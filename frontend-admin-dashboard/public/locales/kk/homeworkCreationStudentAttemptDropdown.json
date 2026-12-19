@@ -1,0 +1,31 @@
+{
+    "dialogs": {
+        "attentionLabel": "Назар аударыңыз",
+        "yes": "Иә",
+        "provideReattempt": {
+            "title": "Қайта тапсыруға рұқсат беру",
+            "confirmMessagePrefix": "Қайта тапсыру мүмкіндігін бергіңіз келетініне сенімдісіз бе, алушы:"
+        },
+        "releaseResult": {
+            "title": "Нәтижені жариялау",
+            "confirmMessagePrefix": "Нәтижені жариялағыңыз келетініне сенімдісіз бе, алушы:"
+        },
+        "revaluateEntireAssessment": {
+            "title": "Бүкіл бағалауды қайта тексеру",
+            "confirmMessagePrefix": "Қайта тексергіңіз келетініне сенімдісіз бе, оқушы:",
+            "confirmMessageSuffix": "бүкіл бағалау бойынша?"
+        }
+    },
+    "dropdown": {
+        "provideReattempt": "Қайта тапсыруға рұқсат беру",
+        "revaluate": "Қайта бағалау",
+        "questionWise": "Сұрақтар бойынша",
+        "entireAssessment": "Бүкіл бағалау",
+        "releaseResult": "Нәтижені жариялау",
+        "openSubmission": "Тапсырылған жұмысты ашу"
+    },
+    "toasts": {
+        "releaseResultSuccess": "Осы бағалау бойынша әрекетіңіз қайта бағаланды. Электрондық поштаңызды тексеріңіз!",
+        "revaluateSuccess": "Осы бағалау бойынша әрекетіңіз қайта бағаланды. Электрондық поштаңызды тексеріңіз!"
+    }
+}

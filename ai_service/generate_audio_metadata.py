@@ -8,7 +8,14 @@ from tqdm import tqdm
 from mutagen import File as MutagenFile
 
 # Configuration constants based on the user's curl requests
-TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJwZXJtaXNzaW9ucyI6W10sImZ1bGxuYW1lIjoiUml5YSAiLCJ1c2VyIjoiYzE1MTI5MGMtMDRmMi00MTM4LWFkNGMtNTQyZjYwM2ZlZWY0IiwiZW1haWwiOiJyaXlhQHZpZHlheWF0YW4uY29tIiwiaXNfcm9vdF91c2VyIjp0cnVlLCJhdXRob3JpdGllcyI6eyI2YjYwMDk0MC0yMTM0LTQwZWMtOTNlZC1iNjFlNDAzYzVhODciOnsicGVybWlzc2lvbnMiOlsiUkVBRCIsIldSSVRFIl0sInJvbGVzIjpbIkFETUlOIl19fSwidXNlcm5hbWUiOiJyaXlhX2phaW4iLCJzdWIiOiJyaXlhX2phaW4iLCJpYXQiOjE3NzYxNzcxNTQsImV4cCI6MTc3ODc2OTE1NH0.9TnqWz5z57eFanTCX3Wwk_76Vsl1KRgfnJGPJNT9P5c"
+# The admin token is read from the environment; it is never kept in this file.
+TOKEN = os.environ.get("VACADEMY_ADMIN_TOKEN", "").strip()
+if not TOKEN:
+    raise SystemExit(
+        "VACADEMY_ADMIN_TOKEN is not set. Export an admin access token first, e.g.\n"
+        "  export VACADEMY_ADMIN_TOKEN=<token>\n"
+        "and run this script again."
+    )
 
 SIGNED_URL_ENDPOINT = "https://backend-stage.vacademy.io/media-service/public/get-signed-url"
 PUBLIC_URL_ENDPOINT = "https://backend-stage.vacademy.io/media-service/get-public-url"

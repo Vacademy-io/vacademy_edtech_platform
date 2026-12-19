@@ -1,0 +1,17 @@
+{
+    "front": "Anverso",
+    "back": "Reverso",
+    "noContent": "Sin contenido",
+    "clickToFlip": "Haz clic para voltear",
+    "clickToFlipBack": "Haz clic para volver a voltear",
+    "flashcard": "Tarjeta de estudio",
+    "imageAspectRatioTitle": "Relación de aspecto de la imagen",
+    "imageAspectRatioOriginal": "Imagen: original",
+    "imageAspectRatioValue": "Imagen: {{label}}",
+    "preview": "Vista previa",
+    "edit": "Editar",
+    "frontLabel": "Anverso (pregunta / término)",
+    "backLabel": "Reverso (respuesta / definición)",
+    "frontPlaceholder": "Anverso: añade texto y/o una imagen…",
+    "backPlaceholder": "Reverso: añade texto y/o una imagen…"
+}

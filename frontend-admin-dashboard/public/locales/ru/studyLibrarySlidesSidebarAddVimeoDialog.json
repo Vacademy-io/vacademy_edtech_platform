@@ -1,0 +1,23 @@
+{
+    "validation": {
+        "urlRequired": "Укажите URL",
+        "enterValidUrl": "Введите корректный URL",
+        "enterValidVimeoUrl": "Введите корректный URL Vimeo"
+    },
+    "defaultVideoName": "Видео Vimeo",
+    "urlPlaceholder": "https://vimeo.com/...",
+    "videoThumbnailAlt": "Миниатюра видео",
+    "updatingLink": "Обновление ссылки...",
+    "addingVideo": "Добавление видео...",
+    "updateVimeoLink": "Обновить ссылку Vimeo",
+    "addVimeoVideo": "Добавить видео Vimeo",
+    "toast": {
+        "invalidVimeoUrl": "Недопустимый URL Vimeo",
+        "durationReadFailed": "Не удалось получить длительность видео из Vimeo. Возможно, видео приватное или произошла ошибка oEmbed. Повторите попытку.",
+        "linkUpdated": "Ссылка Vimeo обновлена!",
+        "videoAdded": "Видео Vimeo добавлено!",
+        "updateLinkFailed": "Не удалось обновить ссылку",
+        "addVideoFailed": "Не удалось добавить видео",
+        "reorderFailed": "Слайд создан, но изменить порядок не удалось"
+    }
+}

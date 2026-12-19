@@ -1,9 +1,14 @@
 package vacademy.io.notification_service.features.firebase_notifications.controller;
 
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 import vacademy.io.notification_service.features.firebase_notifications.service.PushNotificationService;
 import vacademy.io.notification_service.features.firebase_notifications.repository.FcmTokenRepository;
 import vacademy.io.notification_service.features.firebase_notifications.entity.FcmToken;
@@ -23,6 +28,7 @@ import java.util.Optional;
 
 
 
+@Slf4j
 @RestController
 @RequestMapping("/notification-service/push-notifications")
 @CrossOrigin(origins = "*")
@@ -38,16 +44,98 @@ public class PushNotificationController {
     private AnnouncementEventService announcementEventService;
 
     /**
-     * Register FCM token for a user
+     * {@code security.push-register.mode}, for register calls without a sign-in (older learner
+     * app builds send none):
+     * <ul>
+     *   <li>{@code log} (default): accepted, {@code PUSH_REGISTER_WOULD_REFUSE reason=...} is written;</li>
+     *   <li>{@code guard}: accepted unless the token is active for another user
+     *       ({@code token_of_other_user}) or, with {@code security.push-register.anonymous-new-device=refuse},
+     *       the device is not one this user already registered ({@code new_device});</li>
+     *   <li>{@code enforce}: 401 for every call without a sign-in.</li>
+     * </ul>
+     */
+    @org.springframework.beans.factory.annotation.Value("${security.push-register.mode:log}")
+    String pushRegisterMode = "log";
+
+    @org.springframework.beans.factory.annotation.Value("${security.push-register.anonymous-new-device:allow}")
+    String anonymousNewDevice = "allow";
+
+    /**
+     * {@code security.push-deactivate.mode}: {@code log} (default) lets a caller without a
+     * sign-in turn off a device whose token they present and writes
+     * {@code PUSH_DEACTIVATE_WOULD_REFUSE reason=anonymous}; {@code enforce} answers 401. A
+     * signed-in caller only turns off their own registration.
+     */
+    @org.springframework.beans.factory.annotation.Value("${security.push-deactivate.mode:log}")
+    String pushDeactivateMode = "log";
+
+    /** Why a register call without a sign-in is worth refusing, most specific reason first. */
+    String anonymousReason(FcmTokenRequest request) {
+        if (fcmTokenRepository.existsByTokenAndIsActiveTrueAndUserIdNot(request.getToken(), request.getUserId())) {
+            return "token_of_other_user";
+        }
+        boolean known = fcmTokenRepository.existsByTokenAndUserId(request.getToken(), request.getUserId())
+                || knownDevice(request).isPresent();
+        return known ? "anonymous" : "new_device";
+    }
+
+    private Optional<FcmToken> knownDevice(FcmTokenRequest request) {
+        return request.getDeviceId() == null || request.getDeviceId().isBlank() ? Optional.empty()
+                : fcmTokenRepository.findByUserIdAndDeviceId(request.getUserId(), request.getDeviceId());
+    }
+
+    private boolean refusesAnonymous(String reason) {
+        if (isEnforcing(pushRegisterMode)) {
+            return true;
+        }
+        if (pushRegisterMode == null || !"guard".equalsIgnoreCase(pushRegisterMode.trim())) {
+            return false;
+        }
+        return "token_of_other_user".equals(reason) || ("new_device".equals(reason)
+                && anonymousNewDevice != null && "refuse".equalsIgnoreCase(anonymousNewDevice.trim()));
+    }
+
+    static boolean isEnforcing(String mode) {
+        return mode != null && "enforce".equalsIgnoreCase(mode.trim());
+    }
+
+    private static String safe(String s) {
+        if (s == null || s.isBlank()) {
+            return "-";
+        }
+        return s.matches("[A-Za-z0-9_-]{1,64}") ? s : "other";
+    }
+
+    /**
+     * Register FCM token for a user. A signed-in caller can only register a device for
+     * themselves; a signed-out call is staged by {@code security.push-register.mode}.
      */
     @PostMapping("/register")
-    public ResponseEntity<Map<String, Object>> registerToken(@RequestBody FcmTokenRequest request) {
+    public ResponseEntity<Map<String, Object>> registerToken(@AuthenticationPrincipal CustomUserDetails user,
+                                                             @RequestBody FcmTokenRequest request) {
         Map<String, Object> response = new HashMap<>();
-        
+
+        if (user == null) {
+            String reason = anonymousReason(request);
+            boolean refuse = refusesAnonymous(reason);
+            log.warn("{} reason={} platform={} institute={}",
+                    refuse ? "PUSH_REGISTER_REFUSED" : "PUSH_REGISTER_WOULD_REFUSE", reason,
+                    safe(request.getPlatform()), safe(request.getInstituteId()));
+            if (refuse) {
+                response.put("success", false);
+                response.put("message", "Please sign in to turn on notifications for this device");
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+            }
+        } else if (user.getUserId() == null || !user.getUserId().equals(request.getUserId())) {
+            response.put("success", false);
+            response.put("message", "A signed-in user can only register a device for themselves");
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+        }
+
         try {
-            // Check if token already exists for this user/device
-            Optional<FcmToken> existingToken = fcmTokenRepository
-                .findByUserIdAndDeviceIdAndIsActiveTrue(request.getUserId(), request.getDeviceId());
+            // Check if this user/device is already registered. A row turned off at logout is turned
+            // on again: the (user, device) pair is unique, so a second insert would fail.
+            Optional<FcmToken> existingToken = knownDevice(request);
 
             if (existingToken.isPresent()) {
                 // Update existing token
@@ -55,6 +143,7 @@ public class PushNotificationController {
                 token.setToken(request.getToken());
                 token.setPlatform(request.getPlatform());
                 token.setInstituteId(request.getInstituteId());
+                token.setIsActive(true);
                 fcmTokenRepository.save(token);
                 
                 response.put("success", true);
@@ -90,7 +179,9 @@ public class PushNotificationController {
      * Send test notification
      */
     @PostMapping("/send-test")
-    public ResponseEntity<Map<String, Object>> sendTestNotification(@RequestBody FcmNotificationRequest request) {
+    public ResponseEntity<Map<String, Object>> sendTestNotification(@AuthenticationPrincipal CustomUserDetails user,
+                                                                    @RequestBody FcmNotificationRequest request) {
+        SuperAdminAuthUtil.requireSuperAdmin(user);
         Map<String, Object> response = new HashMap<>();
         
         try {
@@ -121,11 +212,26 @@ public class PushNotificationController {
      * Deactivate FCM token
      */
     @PostMapping("/deactivate")
-    public ResponseEntity<Map<String, Object>> deactivateToken(@RequestParam String token) {
+    public ResponseEntity<Map<String, Object>> deactivateToken(@AuthenticationPrincipal CustomUserDetails user,
+                                                               @RequestParam String token) {
         Map<String, Object> response = new HashMap<>();
 
+        if (user == null) {
+            boolean refuse = isEnforcing(pushDeactivateMode);
+            log.warn("{} reason=anonymous", refuse ? "PUSH_DEACTIVATE_REFUSED" : "PUSH_DEACTIVATE_WOULD_REFUSE");
+            if (refuse) {
+                response.put("success", false);
+                response.put("message", "Please sign in to turn off notifications for this device");
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+            }
+        }
+
         try {
-            fcmTokenRepository.deactivateTokenByToken(token);
+            if (user == null) {
+                fcmTokenRepository.deactivateTokenByToken(token);
+            } else {
+                fcmTokenRepository.deactivateTokenOfUser(token, user.getUserId());
+            }
 
             response.put("success", true);
             response.put("message", "FCM token deactivated successfully");

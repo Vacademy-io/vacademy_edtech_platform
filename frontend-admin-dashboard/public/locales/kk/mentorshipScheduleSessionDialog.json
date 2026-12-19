@@ -1,0 +1,18 @@
+{
+    "mentorFallback": "Тәлімгер",
+    "learnerFallback": "білім алушы",
+    "sessionBookedToast": "{{name}} үшін сессия брондалды",
+    "scheduleFailedFallback": "Бұл сессияны жоспарлау мүмкін болмады.",
+    "dialogHeading": "1:1 жоспарлау",
+    "cancelButton": "Бас тарту",
+    "bookingButton": "Брондалуда…",
+    "bookButton": "Сессияны брондау",
+    "introParagraph": "Білім алушы растауды, кездесу сілтемесін және еске салғыштарды өзі брондағандай алады. Одан ештеңе талап етілмейді.",
+    "mentorLabel": "Тәлімгер",
+    "mentorPlaceholder": "Тәлімгерді таңдаңыз",
+    "mentorSearchPlaceholder": "Тәлімгерлерді іздеу…",
+    "mentorEmptyText": "Сәйкес тәлімгерлер жоқ",
+    "learnerLabel": "Білім алушы",
+    "pickTimeLabel": "Уақытты таңдаңыз",
+    "chooseMentorFirst": "Қашан бос екенін көру үшін тәлімгерді таңдаңыз."
+}

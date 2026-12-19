@@ -1,9 +1,13 @@
 package vacademy.io.admin_core_service.features.live_session.provider.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import vacademy.io.admin_core_service.features.live_session.provider.entity.AppConfig;
 import vacademy.io.admin_core_service.features.live_session.provider.entity.BbbServerPool;
 import vacademy.io.admin_core_service.features.live_session.provider.repository.AppConfigRepository;
@@ -17,8 +21,9 @@ import java.util.Map;
  * REST API for managing the BBB server pool.
  * Used by community_service scheduler and admin dashboards.
  *
- * Endpoints are NOT authenticated — called server-to-server.
- * If security is needed, add a secret header check.
+ * No JWT: called server-to-server by community_service over the cluster network. Requests that
+ * arrive through the public ingress (which always adds X-Forwarded-For / X-Real-IP) are refused,
+ * unless security.bbb-pool.public-access is on.
  */
 @RestController
 @RequestMapping("/admin-core-service/bbb/pool")
@@ -28,6 +33,27 @@ public class BbbPoolController {
 
     private final BbbServerPoolRepository poolRepository;
     private final AppConfigRepository configRepository;
+
+    @Value("${security.bbb-pool.public-access:false}")
+    private boolean publicAccess;
+
+    /** Runs before every endpoint of this controller. */
+    @ModelAttribute
+    void clusterCallersOnly(HttpServletRequest request) {
+        if (publicAccess || !cameThroughIngress(request)) {
+            return;
+        }
+        log.warn("BBB_POOL_PUBLIC_REFUSED: {} {}", request.getMethod(), request.getRequestURI());
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not available");
+    }
+
+    static boolean cameThroughIngress(HttpServletRequest request) {
+        return hasText(request.getHeader("X-Forwarded-For")) || hasText(request.getHeader("X-Real-IP"));
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
+    }
 
     // -----------------------------------------------------------------------
     // Pool listing

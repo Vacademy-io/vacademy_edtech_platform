@@ -8,7 +8,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vacademy.io.assessment_service.features.assessment.dto.internal.RegisterAssessmentBatchesRequest;
+import vacademy.io.assessment_service.features.assessment.dto.internal.RegisterLearnerRequest;
+import vacademy.io.assessment_service.features.assessment.dto.internal.RegisterLearnerResponse;
 import vacademy.io.assessment_service.features.assessment.manager.InternalAssessmentBatchRegistrationManager;
+import vacademy.io.assessment_service.features.assessment.manager.InternalLearnerRegistrationManager;
 
 /**
  * Internal (service-to-service) endpoint to add batches to existing assessments.
@@ -29,10 +32,23 @@ import vacademy.io.assessment_service.features.assessment.manager.InternalAssess
 public class InternalAssessmentRegistrationController {
 
     private final InternalAssessmentBatchRegistrationManager manager;
+    private final InternalLearnerRegistrationManager learnerManager;
 
     @PostMapping("/register-batches")
     public ResponseEntity<String> registerBatches(@RequestBody RegisterAssessmentBatchesRequest request) {
         manager.registerBatches(request);
+        return ResponseEntity.ok("Done");
+    }
+
+    /** One person on one assessment; repeating it changes nothing. */
+    @PostMapping("/register-learner")
+    public ResponseEntity<RegisterLearnerResponse> registerLearner(@RequestBody RegisterLearnerRequest request) {
+        return ResponseEntity.ok(learnerManager.register(request));
+    }
+
+    @PostMapping("/grant-attempt")
+    public ResponseEntity<String> grantAttempt(@RequestBody RegisterLearnerRequest request) {
+        learnerManager.grantAttempt(request);
         return ResponseEntity.ok("Done");
     }
 }

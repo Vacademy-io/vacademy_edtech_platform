@@ -1,0 +1,35 @@
+{
+    "tabs": {
+        "inApp": "Қолданба ішінде",
+        "push": "Push",
+        "email": "Электрондық пошта",
+        "whatsapp": "WhatsApp"
+    },
+    "device": {
+        "mobile": "Мобильді",
+        "desktop": "Компьютер"
+    },
+    "inApp": {
+        "badge": "Хабарландыру",
+        "pinned": "Бекітілген",
+        "titlePlaceholder": "Хабарландыру атауы",
+        "contentPlaceholder": "Хабарламаңыз білім алушыларға осылай көрінеді."
+    },
+    "push": {
+        "senderPlaceholder": "Қолданбаңыз",
+        "titlePlaceholder": "Push атауы",
+        "bodyPlaceholder": "Push мәтіні осында көрінеді."
+    },
+    "whatsapp": {
+        "noTemplate": "Мұнда алдын ала қарау үшін «Жеткізу» қадамында бекітілген WhatsApp шаблонын таңдаңыз.",
+        "titleFallback": "Хабарландыру атауы",
+        "contentFallback": "Хабарландыру мазмұны",
+        "senderFallback": "Жіберуші"
+    },
+    "email": {
+        "fromPrefix": "Кімнен: {{sender}}",
+        "senderPlaceholder": "Сіздің мекемеңіз",
+        "noSubject": "(Тақырыпсыз)",
+        "iframeTitle": "Хатты алдын ала қарау"
+    }
+}

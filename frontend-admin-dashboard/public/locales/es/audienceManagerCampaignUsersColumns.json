@@ -1,0 +1,17 @@
+{
+    "columns": {
+        "serialNumber": "N.º",
+        "details": "Detalles",
+        "status": "Estado",
+        "reachOutIn": "Contactar en",
+        "followUpAt": "Seguimiento el",
+        "counsellor": "Asesor",
+        "activityNotes": "Actividad y notas",
+        "submittedOn": "Enviado el"
+    },
+    "actions": {
+        "reassign": "Reasignar",
+        "assign": "Asignar",
+        "deleteLead": "Eliminar lead"
+    }
+}

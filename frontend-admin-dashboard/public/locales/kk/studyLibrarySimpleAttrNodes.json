@@ -1,0 +1,30 @@
+{
+    "audio": {
+        "noAudio": "Аудио жүктеп салынбаған"
+    },
+    "pdf": {
+        "noPdf": "PDF жүктеп салынбаған",
+        "openInNewTab": "PDF файлын жаңа қойындыда ашу"
+    },
+    "fillBlanks": {
+        "title": "Бос орындарды толтырыңыз"
+    },
+    "jupyter": {
+        "notConfigured": "Блокнот бапталмаған",
+        "notConfiguredDetail": "Jupyter блокнотын көрсету үшін жоба атауы мен мазмұн URL мекенжайы қажет",
+        "heading": "Jupyter блокноты: {{name}}",
+        "previewTitle": "Jupyter блокнотын алдын ала қарау",
+        "repository": "Репозиторий:",
+        "branch": "Тармақ:",
+        "location": "Орналасуы:"
+    },
+    "scratch": {
+        "notConfigured": "Scratch жобасы бапталмаған",
+        "notConfiguredDetail": "Scratch жобасын көрсету үшін жоба ID-і қажет",
+        "heading": "Scratch жобасы"
+    },
+    "toc": {
+        "title": "Мазмұны",
+        "subtitle": "Құрылым құжат тақырыпшаларынан автоматты түрде жасалады."
+    }
+}

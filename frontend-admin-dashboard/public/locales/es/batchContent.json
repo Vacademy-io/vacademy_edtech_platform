@@ -1,0 +1,27 @@
+{
+    "picker": {"label": "Batch", "placeholder": "Seleccionar batch"},
+    "chapterNotice": {
+        "title": "Compartido con otros {{count}} batches",
+        "body": "Los archivos que añadas o cambies en este {{chapter}} aparecen en todos ellos.",
+        "makeOwn": "Crear una copia separada para este batch",
+        "confirmTitle": "¿Crear una copia separada para este batch?",
+        "confirmBody": "Este batch tendrá su propia copia de {{chapter}} y de sus archivos. Los cambios aquí ya no aparecerán en los otros {{count}} batches, y los cambios allí ya no aparecerán aquí. Se conserva el progreso de los estudiantes en este batch.",
+        "confirm": "Crear copia",
+        "cancel": "Cancelar",
+        "done": "Este batch ahora tiene su propia copia",
+        "failed": "No se pudo crear la copia. Inténtalo de nuevo."
+    },
+    "batchNotice": {
+        "title": "Este batch comparte su contenido con otros {{count}} batches",
+        "body": "{{modules}} o archivos que añadas, renombres o elimines aquí también cambian en esos batches.",
+        "makeOwn": "Crear una copia separada para este batch",
+        "confirmTitle": "¿Crear una copia separada del contenido de este batch?",
+        "confirmBody": "Este batch tendrá su propia copia de cada {{subject}}, {{module}} y {{chapter}} que comparte (los archivos se reutilizan, no se suben de nuevo). Después, los cambios en este batch se quedan en este batch. Se conserva el progreso de los estudiantes en este batch.",
+        "confirm": "Crear copia",
+        "cancel": "Cancelar",
+        "done": "Este batch ahora tiene su propio contenido",
+        "failed": "No se pudo crear la copia. Inténtalo de nuevo."
+    },
+    "structureWarning": "Este batch comparte este {{module}} con otros {{count}} batches: renombrarlo o eliminarlo lo cambia también allí. Para cambiar solo este batch, cierra esto y usa antes \"Crear una copia separada para este batch\" sobre el contenido.",
+    "otherCourseShared": "Otro curso: este capítulo y sus archivos se compartirán con él (una sola copia, las ediciones se ven en ambos)."
+}

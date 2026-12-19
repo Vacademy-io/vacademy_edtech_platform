@@ -65,10 +65,11 @@ public class AudioSlideController {
             @RequestParam String moduleId,
             @RequestParam String subjectId,
             @RequestParam String packageSessionId,
-            @RequestParam String instituteId) {
+            @RequestParam String instituteId,
+            @RequestAttribute("user") CustomUserDetails userDetails) {
 
         String slideId = audioSlideService.addOrUpdateAudioSlideSimple(
-                addAudioSlideDTO, chapterId, moduleId, subjectId, packageSessionId, instituteId);
+                addAudioSlideDTO, chapterId, moduleId, subjectId, packageSessionId, instituteId, userDetails);
         return ResponseEntity.ok(slideId);
     }
 

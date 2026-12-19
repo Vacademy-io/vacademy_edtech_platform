@@ -25,6 +25,7 @@ import vacademy.io.admin_core_service.features.workflow.dto.execution_log.EmailE
 import vacademy.io.common.logging.SentryLogger;
 
 import vacademy.io.admin_core_service.features.workflow.service.NotificationRateLimitService;
+import vacademy.io.admin_core_service.features.engagement.service.EngagementWorkflowSuppression;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -45,6 +46,14 @@ public class SendEmailNodeHandler implements NodeHandler {
     private final TemplateRepository templateRepository;
     private final WorkflowExecutionLogger executionLogger;
     private final NotificationRateLimitService rateLimitService;
+
+    /** Holds lead nurture back from leads an engagement engine is working. Optional: absent = no hold. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private EngagementWorkflowSuppression engagementSuppression;
+
+    /** Learners on a break (docs/ENROLMENT_BREAKS.md). Optional: absent = no hold. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakGuard enrolmentBreakGuard;
     private final Map<String, Template> templateCache = new java.util.concurrent.ConcurrentHashMap<>();
 
     // Throttling defaults — workflows that fan out to many recipients (e.g., a batch
@@ -189,8 +198,19 @@ public class SendEmailNodeHandler implements NodeHandler {
             int chunkSize = DEFAULT_CHUNK_SIZE;
             long throttleMs = DEFAULT_THROTTLE_MS;
             long chunkTimeoutMs = DEFAULT_CHUNK_TIMEOUT_MS;
+            // Optional, e.g. "PROMOTIONAL_EMAIL" on a marketing node so its mail carries the
+            // unsubscribe footer. Unset stays utility: most workflow mail is receipts and reminders,
+            // which an unsubscribed learner must still get.
+            String nodeLevelEmailType = null;
+            List<String> nodeLevelCc = List.of();
+            String nodeLevelCcMode = null;
             try {
                 com.fasterxml.jackson.databind.JsonNode configRoot = objectMapper.readTree(nodeConfigJson);
+                if (configRoot.has("emailType") && !configRoot.get("emailType").asText("").isBlank()) {
+                    nodeLevelEmailType = normaliseEmailType(configRoot.get("emailType").asText());
+                }
+                nodeLevelCc = readCopyRecipients(configRoot.path("cc"));
+                nodeLevelCcMode = "CC".equalsIgnoreCase(configRoot.path("ccMode").asText("")) ? "CC" : "BCC";
                 if (configRoot.has("templateName") && !configRoot.get("templateName").asText("").isBlank()) {
                     nodeLevelTemplateName = configRoot.get("templateName").asText();
                 }
@@ -215,6 +235,9 @@ public class SendEmailNodeHandler implements NodeHandler {
             } catch (Exception e) {
                 log.warn("Failed to parse node-level template config", e);
             }
+            final String finalNodeEmailType = nodeLevelEmailType;
+            final List<String> finalNodeCc = nodeLevelCc;
+            final String finalNodeCcMode = nodeLevelCcMode;
 
             for (Object item : items) {
                 Map<String, Object> itemContext = new HashMap<>(context);
@@ -272,6 +295,17 @@ public class SendEmailNodeHandler implements NodeHandler {
                 Set<String> sentLog = new HashSet<>();
                 List<String> emailResults = new ArrayList<>();
 
+                // Leads an engagement engine is working right now: the engine owns their outreach, so
+                // a nurture workflow skips them (transactional and learner sends are never held).
+                Set<String> engagedEmails = engagementSuppression != null
+                        && EngagementWorkflowSuppression.appliesTo(context)
+                        ? engagementSuppression.engagedLeadEmails(finalInstituteId) : Set.of();
+                // Learners on a break whose class or fee reminders are stopped (live-class and
+                // membership-expiry events only; see EnrolmentBreakGuard.categoryForWorkflow).
+                final var breakCategory = enrolmentBreakGuard == null ? null
+                        : vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakGuard.categoryForWorkflow(context);
+                final boolean checkBreaks = breakCategory != null && enrolmentBreakGuard.instituteHasActiveBreaks(finalInstituteId);
+
                 // Map to store original items for failure tracking
                 Map<String, Object> recipientToItemMap = new HashMap<>();
 
@@ -294,8 +328,31 @@ public class SendEmailNodeHandler implements NodeHandler {
                         continue;
                     }
 
+                    Object breakUserId = request.get("userId");
+                    if (checkBreaks && breakUserId != null
+                            && enrolmentBreakGuard.isHeld(finalInstituteId, String.valueOf(breakUserId), breakCategory, null, null)) {
+                        log.info("Skipping email to {}: learner on a break with these reminders stopped.", recipient);
+                        skippedCount++;
+                        continue;
+                    }
+
+                    if (!engagedEmails.isEmpty()
+                            && engagedEmails.contains(EngagementWorkflowSuppression.emailKey(recipient))) {
+                        log.info("Skipping email to {}: lead is inside an engagement engine, which owns its outreach.",
+                                recipient);
+                        skippedCount++;
+                        failedEmails.add(EmailExecutionDetails.FailedEmail.builder()
+                                .recipientEmail(recipient)
+                                .errorMessage("Lead is inside an engagement engine; the engine owns its outreach")
+                                .errorType("ENGAGEMENT_ENGINE")
+                                .failureReason("SKIPPED")
+                                .itemData(originalItem)
+                                .build());
+                        continue;
+                    }
+
                     // --- Deduplication Check ---
-                    String dedupeKey = recipient + "::" + subject;
+                    String dedupeKey = recipient.trim().toLowerCase(java.util.Locale.ROOT) + "::" + subject;
                     if (sentLog.contains(dedupeKey)) {
                         log.warn("Duplicate email request for {} with subject ''{}''. Skipping.", recipient, subject);
                         skippedCount++;
@@ -335,6 +392,9 @@ public class SendEmailNodeHandler implements NodeHandler {
                                         .notificationType("EMAIL")
                                         .source("WORKFLOW")
                                         .sourceId("send_attachment_email_batch")
+                                        .emailType(finalNodeEmailType)
+                                        .cc(finalNodeCc)
+                                        .ccMode(finalNodeCcMode)
                                         .users(new ArrayList<>())
                                         .build());
 
@@ -359,11 +419,15 @@ public class SendEmailNodeHandler implements NodeHandler {
 
                         NotificationDTO batchDTO = regularBatchMap.computeIfAbsent(groupingKey, k -> {
                             NotificationDTO newDto = new NotificationDTO();
+                            newDto.setEmailType(finalNodeEmailType);
+                            newDto.setCc(finalNodeCc);
+                            newDto.setCcMode(finalNodeCcMode);
                             newDto.setSubject(subject);
                             newDto.setBody(body);
                             newDto.setNotificationType("EMAIL");
                             newDto.setSource("WORKFLOW");
                             newDto.setSourceId("send_email_node_batch");
+                            newDto.setTemplateName((String) request.get("templateName"));
                             newDto.setUsers(new ArrayList<>());
                             return newDto;
                         });
@@ -988,6 +1052,8 @@ public class SendEmailNodeHandler implements NodeHandler {
                 request.put("subject", template.getSubject());
                 request.put("body", template.getContent());
                 request.put("placeholders", finalVars);
+                // Labels the notification_log row, so the student timeline names the template.
+                request.put("templateName", templateName);
 
             }
             // Fallback to hardcoded subject/body
@@ -1196,6 +1262,35 @@ public class SendEmailNodeHandler implements NodeHandler {
      *    On any OTHER exception we propagate so the outer try/catch marks the
      *    batch failed exactly as it did before chunking was added.
      */
+    private static final Set<String> STANDARD_EMAIL_TYPES = Set.of(
+            "UTILITY_EMAIL", "PROMOTIONAL_EMAIL", "TRANSACTIONAL_EMAIL", "MARKETING_EMAIL");
+
+    /**
+     * The sender key for this step. Institutes name their own senders ("Teacher Email") and the key
+     * is matched exactly, so only the standard types are upper-cased.
+     */
+    static String normaliseEmailType(String raw) {
+        String trimmed = raw.trim();
+        String upper = trimmed.toUpperCase(java.util.Locale.ROOT);
+        return STANDARD_EMAIL_TYPES.contains(upper) ? upper : trimmed;
+    }
+
+    /** Copy recipients from a list or a comma-separated string; anything without an @ is dropped. */
+    static List<String> readCopyRecipients(com.fasterxml.jackson.databind.JsonNode node) {
+        LinkedHashSet<String> out = new LinkedHashSet<>();
+        List<String> raw = new ArrayList<>();
+        if (node.isArray()) {
+            node.forEach(n -> raw.add(n.asText("")));
+        } else if (node.isTextual()) {
+            raw.addAll(Arrays.asList(node.asText().split("[,;]")));
+        }
+        for (String value : raw) {
+            String email = value.trim();
+            if (email.contains("@")) out.add(email);
+        }
+        return new ArrayList<>(out);
+    }
+
     private void sendRegularBatchesChunked(List<NotificationDTO> batches, String instituteId,
             int chunkSize, long throttleMs, long chunkTimeoutMs) {
         boolean firstSend = true;
@@ -1219,6 +1314,10 @@ public class SendEmailNodeHandler implements NodeHandler {
                     chunkDto.setNotificationType(batch.getNotificationType());
                     chunkDto.setSource(batch.getSource());
                     chunkDto.setSourceId(batch.getSourceId());
+                    chunkDto.setEmailType(batch.getEmailType());
+                    chunkDto.setTemplateName(batch.getTemplateName());
+                    chunkDto.setCc(batch.getCc());
+                    chunkDto.setCcMode(batch.getCcMode());
                     chunkDto.setUsers(new ArrayList<>(users.subList(i, end)));
                 }
                 int chunkUserCount = end - i;
@@ -1253,6 +1352,9 @@ public class SendEmailNodeHandler implements NodeHandler {
                             .notificationType(batch.getNotificationType())
                             .source(batch.getSource())
                             .sourceId(batch.getSourceId())
+                            .emailType(batch.getEmailType())
+                            .cc(batch.getCc())
+                            .ccMode(batch.getCcMode())
                             .users(new ArrayList<>(users.subList(i, end)))
                             .build();
                 }

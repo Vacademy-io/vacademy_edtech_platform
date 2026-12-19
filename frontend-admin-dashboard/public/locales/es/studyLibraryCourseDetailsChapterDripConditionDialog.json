@@ -1,0 +1,59 @@
+{
+    "dialog": {
+        "heading": "Condiciones de goteo - {{chapterName}}",
+        "defaultChapterName": "Capítulo",
+        "chapterDripConditions": "Condiciones de goteo del capítulo",
+        "emptyState": "Aún no hay condiciones de goteo para este capítulo."
+    },
+    "packageConflict": {
+        "title": "Condiciones a nivel de curso activas",
+        "courseLevel": "Nivel de curso",
+        "explanation": "Estas condiciones a nivel de curso se aplican a todos los capítulos. Las condiciones específicas de capítulo se desactivan cuando las del curso afectan a capítulos."
+    },
+    "behavior": {
+        "lock": "bloquear"
+    },
+    "behaviorOptions": {
+        "lock": "Bloquear (mostrar pero impedir el acceso)",
+        "hide": "Ocultar (completamente oculto)"
+    },
+    "ruleTypes": {
+        "dateBased": "Por fecha",
+        "completionBased": "Por finalización",
+        "prerequisite": "Requisito previo",
+        "sequential": "Secuencial"
+    },
+    "form": {
+        "releaseDate": "Fecha de publicación",
+        "metric": "Métrica",
+        "averageOfAll": "Promedio de todos",
+        "averageOfLastN": "Promedio de los últimos N",
+        "count": "Cantidad",
+        "thresholdPercent": "Umbral %",
+        "requiredChapters": "Capítulos requeridos",
+        "selectChapters": "Seleccionar capítulos",
+        "requiredChaptersHint": "Selecciona los capítulos que deben completarse antes del desbloqueo",
+        "completionThresholdPercent": "Umbral de finalización %",
+        "prerequisiteThresholdHint": "Porcentaje de finalización requerido para los capítulos previos",
+        "requiresPreviousCompletion": "Requiere completar el capítulo anterior",
+        "sequentialThresholdHint": "Porcentaje de finalización requerido para el capítulo anterior",
+        "behavior": "Comportamiento",
+        "unlockRule": "Regla de desbloqueo",
+        "noRuleConfigured": "No hay ninguna regla configurada. Configura una regla de desbloqueo abajo.",
+        "enableConditionLabel": "Activar esta condición del capítulo",
+        "enableConditionHint": "Controla si esta condición de goteo está activa"
+    },
+    "actions": {
+        "addCondition": "Añadir condición",
+        "edit": "Editar",
+        "deleteConditionTitle": "Eliminar condición",
+        "close": "Cerrar",
+        "saving": "Guardando...",
+        "saveCondition": "Guardar condición"
+    },
+    "alerts": {
+        "cannotDeleteEnabled": "No se puede eliminar una condición activada. Desactiva primero la condición de goteo del capítulo.",
+        "confirmDelete": "¿Seguro que quieres eliminar esta condición de goteo?",
+        "fillRequiredFields": "Completa todos los campos obligatorios"
+    }
+}

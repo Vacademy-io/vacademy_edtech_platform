@@ -70,6 +70,16 @@ public class EmployeeLoan {
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
 
+    @Column(name = "rejection_reason", columnDefinition = "TEXT")
+    private String rejectionReason;
+
+    @Version
+    @Column(name = "version")
+    private Long version;
+
+    @Column(name = "currency", length = 3)
+    private String currency;
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 

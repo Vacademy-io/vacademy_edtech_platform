@@ -1,0 +1,14 @@
+{
+    "columnsLayout": "Бағандар орналасуы",
+    "columnsCount_one": "{{count}} баған",
+    "columnsCount_other": "{{count}} баған",
+    "gapTight": "Тығыз",
+    "gapNormal": "Қалыпты",
+    "gapWide": "Кең",
+    "gapExtraWide": "Өте кең",
+    "preview": "Алдын ала қарау",
+    "edit": "Өңдеу",
+    "columnLabel": "{{number}}-баған",
+    "columnPlaceholder": "{{number}}-баған — мәтін және/немесе сурет…",
+    "emptyColumn": "Бос баған"
+}

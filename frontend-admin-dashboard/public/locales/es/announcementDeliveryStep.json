@@ -1,0 +1,51 @@
+{
+    "channels": {
+        "title": "Canales de entrega",
+        "description": "Cómo llega esto a las personas fuera del producto. Elija todos los que necesite.",
+        "noneSelectedHint": "No hay nada seleccionado: el anuncio solo aparecerá dentro del producto."
+    },
+    "push": {
+        "title": "Notificación push",
+        "description": "Texto breve y fácil de leer de un vistazo. Se entrega a las apps instaladas y por push web."
+    },
+    "email": {
+        "title": "Correo electrónico",
+        "description": "Elija una plantilla guardada o envíe el contenido que escribió en el paso 1."
+    },
+    "whatsapp": {
+        "title": "WhatsApp",
+        "description": "Meta solo entrega plantillas aprobadas, así que elija una y asigne sus variables."
+    },
+    "schedule": {
+        "title": "¿Cuándo debe enviarse?",
+        "type": {
+            "immediate": {
+                "label": "Enviar ahora",
+                "hint": "En cuanto confirme"
+            },
+            "oneTime": {
+                "label": "Programar",
+                "hint": "Una vez, a una hora determinada"
+            },
+            "recurring": {
+                "label": "Repetir",
+                "hint": "Con una programación recurrente"
+            }
+        },
+        "timezone": {
+            "label": "Zona horaria",
+            "hint": "Las horas programadas se interpretan en esta zona horaria, no en la de su navegador."
+        },
+        "oneTime": {
+            "sendAt": "Enviar el"
+        },
+        "quickPick": {
+            "today5pm": "Hoy, 17:00",
+            "tomorrow9am": "Mañana, 9:00",
+            "nextMonday9am": "Próximo lunes, 9:00"
+        },
+        "recurring": {
+            "cronExpression": "Expresión cron"
+        }
+    }
+}

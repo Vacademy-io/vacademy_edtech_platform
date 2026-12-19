@@ -1,0 +1,22 @@
+{
+    "columns": {
+        "status": "МӘРТЕБЕ",
+        "uploadStatus": "Жүктеу мәртебесі",
+        "uploadError": "Жүктеу қатесі"
+    },
+    "placeholders": {
+        "selectGender": "Жынысты таңдаңыз",
+        "selectOption": "Нұсқаны таңдаңыз"
+    },
+    "hints": {
+        "mobileNumberExample": "(Мыс. +91-1234567890)"
+    },
+    "errors": {
+        "viewErrors_one": "Қате ({{count}})",
+        "viewErrors_other": "Қателер ({{count}})"
+    },
+    "uploadResult": {
+        "success": "Сәтті",
+        "failed": "Сәтсіз"
+    }
+}

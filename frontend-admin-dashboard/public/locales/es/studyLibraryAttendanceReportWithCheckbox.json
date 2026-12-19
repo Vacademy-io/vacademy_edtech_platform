@@ -1,0 +1,9 @@
+{
+    "select": "Seleccionar",
+    "srNo": "N.º",
+    "membersName": "Nombre del miembro",
+    "attendanceStatus": "Estado de asistencia",
+    "present": "Presente",
+    "absent": "Ausente",
+    "unmarked": "Sin marcar"
+}

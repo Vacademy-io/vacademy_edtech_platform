@@ -1,0 +1,96 @@
+{
+    "navHeading": "Programar anuncio",
+    "pageHeading": "Programar anuncios",
+    "nav": {
+        "prev": "Anterior",
+        "today": "Hoy",
+        "next": "Siguiente"
+    },
+    "tabs": {
+        "day": "Día",
+        "threeDay": "3 días",
+        "week": "Semana",
+        "month": "Mes"
+    },
+    "modeFilter": {
+        "placeholder": "Filtro de modo",
+        "all": "Todos los modos"
+    },
+    "scheduleNew": "Programar nuevo",
+    "scheduleHere": "Programar aquí",
+    "weekdays": {
+        "sun": "Dom",
+        "mon": "Lun",
+        "tue": "Mar",
+        "wed": "Mié",
+        "thu": "Jue",
+        "fri": "Vie",
+        "sat": "Sáb"
+    },
+    "loading": "Cargando…",
+    "emptyState": {
+        "title": "No hay anuncios programados en este rango",
+        "description": "Seleccione otro rango o programe una nueva campaña."
+    },
+    "showingRange": "Mostrando {{range}}",
+    "moreCount_one": "+{{count}} más",
+    "moreCount_many": "+{{count}} más",
+    "moreCount_other": "+{{count}} más",
+    "actions": {
+        "edit": "Editar",
+        "delete": "Eliminar",
+        "approve": "Aprobar",
+        "reject": "Rechazar"
+    },
+    "toast": {
+        "deleted": "Anuncio programado eliminado",
+        "deleteFailedTitle": "Error al eliminar",
+        "deleteFailedFallback": "Intente de nuevo",
+        "approved": "Aprobado",
+        "approveFailed": "Error al aprobar",
+        "rejected": "Rechazado",
+        "rejectFailed": "Error al rechazar"
+    },
+    "rejectDialog": {
+        "title": "Rechazar anuncio",
+        "reasonPlaceholder": "Motivo",
+        "cancel": "Cancelar",
+        "reject": "Rechazar"
+    },
+    "deleteDialog": {
+        "title": "¿Eliminar el anuncio programado?",
+        "bodyPrefix": "Esto cancelará y eliminará de forma permanente",
+        "bodySuffix": ". No se entregará y no se podrá restaurar.",
+        "defaultTitle": "este anuncio",
+        "cancel": "Cancelar",
+        "deleting": "Eliminando…",
+        "delete": "Eliminar"
+    },
+    "schedule": {
+        "immediate": "Inmediato",
+        "recurring": "Recurrente",
+        "recurringWithCron": "Recurrente · {{cron}}",
+        "cronWithLabel": "CRON {{cron}}"
+    },
+    "subheading": "Un calendario con todos los anuncios y campañas de correo planificados. Elija un día para programar algo nuevo.",
+    "viewLabel": "Vista de calendario",
+    "legend": {
+        "recurring": "Recurrente"
+    },
+    "countInView_one": "{{count}} anuncio",
+    "countInView_many": "{{count}} de anuncios",
+    "countInView_other": "{{count}} anuncios",
+    "nothingScheduled": "Nada programado",
+    "lists": {
+        "upNext": {
+            "title": "Próximamente en esta vista",
+            "empty": "No hay nada planificado en este rango."
+        },
+        "pending": {
+            "title": "En espera de aprobación",
+            "empty": "No hay nada en este rango en espera de aprobación.",
+            "openQueue": "Abrir cola",
+            "notSentYet": "no se envía hasta que se apruebe"
+        }
+    }
+}

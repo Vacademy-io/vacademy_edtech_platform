@@ -1,0 +1,26 @@
+{
+    "labels": {
+        "createdOn": "Жасалған күні:",
+        "startDateAndTime": "Басталу күні мен уақыты:",
+        "endDateAndTime": "Аяқталу күні мен уақыты:",
+        "duration": "Ұзақтығы:",
+        "totalParticipants": "Барлық қатысушылар:"
+    },
+    "stats": {
+        "avgDuration": "Орташа ұзақтығы",
+        "avgMarks": "Орташа балл",
+        "minutesValue": "{{value}} мин"
+    },
+    "legend": {
+        "ongoing": "Орындалуда",
+        "ongoingWithCount": "Орындалуда ({{value}})",
+        "pending": "Күтілуде",
+        "pendingWithCount": "Күтілуде ({{value}})",
+        "attempted": "Орындалған",
+        "attemptedWithCount": "Орындалған ({{value}})"
+    },
+    "unavailable": {
+        "title": "Таңдалған институт үшін шолу қолжетімсіз",
+        "body": "Бұл үй тапсырмасы қазір таңдалған институтпен байланыспаған. Ол тиесілі институтқа ауысып, бетті қайта жүктеңіз."
+    }
+}

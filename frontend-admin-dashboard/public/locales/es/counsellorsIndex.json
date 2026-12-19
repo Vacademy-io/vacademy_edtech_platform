@@ -1,0 +1,79 @@
+{
+    "featureDisabled": {
+        "title": "La página de asesores no está habilitada",
+        "settingsLabel": "Espacio de trabajo del asesor"
+    },
+    "toast": {
+        "markedActive": "Marcado como activo",
+        "statusChangeError": "No se pudo cambiar el estado",
+        "loadLeadsError": "No se pudieron cargar los leads abiertos",
+        "markedInactive": "Marcado como inactivo",
+        "markInactiveError": "No se pudo marcar como inactivo"
+    },
+    "header": {
+        "breadcrumbFallback": "Equipo de asesoría",
+        "titleFallback": "Asesores",
+        "subtitle": "Haga clic en cualquier tarjeta para ver los leads y la actividad reciente de esa persona."
+    },
+    "stats": {
+        "counsellors": "Asesores",
+        "active": "Activos",
+        "assignedLeads": "Leads asignados"
+    },
+    "search": {
+        "placeholder": "Buscar por nombre o correo electrónico…"
+    },
+    "statusFilter": {
+        "all": "Todos",
+        "active": "Activos",
+        "inactive": "Inactivos"
+    },
+    "targets": {
+        "setTargets": "Definir metas"
+    },
+    "viewMode": {
+        "ariaLabel": "Modo de vista",
+        "cardTitle": "Vista de tarjetas",
+        "cards": "Tarjetas",
+        "listTitle": "Vista de lista",
+        "list": "Lista"
+    },
+    "list": {
+        "loading": "Cargando asesores…",
+        "emptyTeam": "Aún no hay asesores en este equipo. Agréguelos en Administrar instituto → Equipos → Organigrama.",
+        "emptyFiltered": "Nadie coincide con sus filtros."
+    },
+    "pagination": {
+        "showing": "Mostrando {{from}}–{{to}} de {{total}}",
+        "loadingSuffix": " · cargando…"
+    },
+    "card": {
+        "unnamed": "Sin nombre",
+        "assignedLeads": "Leads asignados",
+        "team": "Equipo",
+        "targets": "Metas",
+        "active": "Activo",
+        "inactive": "Inactivo",
+        "reassignLeads": "Reasignar leads",
+        "markInactive": "Marcar como inactivo",
+        "markActive": "Marcar como activo",
+        "confirmMarkActive": "¿Volver a marcar a {{name}} como activo?"
+    },
+    "table": {
+        "colCounsellor": "Asesor",
+        "colTeam": "Equipo",
+        "colRating": "Calificación",
+        "colAssignedLeads": "Leads asignados",
+        "colTargets": "Metas",
+        "colStatus": "Estado",
+        "colActions": "Acciones"
+    },
+    "drawer": {
+        "tabLeads": "Leads ({{count}})",
+        "tabActivity": "Actividad",
+        "tabCalls": "Llamadas",
+        "tabCoaching": "Coaching",
+        "tabPerformance": "Rendimiento",
+        "tabTargets": "Metas"
+    }
+}

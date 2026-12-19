@@ -1,4 +1,6 @@
+import i18next from 'i18next';
 import { createBlockNode, setAttrs } from './block-node-factory';
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { encodeBlockData, decodeBlockData } from '../../yoopta-editor-customizations/RichTextField';
 import {
     FlashcardBlockEditor,
@@ -21,11 +23,19 @@ import {
 
 const esc = (s: string): string =>
     s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const escAttr = (s: string | undefined): string => esc(s || '').replace(/"/g, '&quot;');
+
+// buildExportDom below runs outside React (invoked by the Yoopta/Lexical
+// export pipeline, not rendered from a component), so useTranslation isn't
+// available — read the current locale off the shared i18next instance
+// instead, matching the module-scope-function pattern used elsewhere (e.g.
+// simple-attr-nodes.tsx, Payment/utils/utils.ts).
+const t = (key: string, options?: Record<string, unknown>): string =>
+    i18next.t(`studyLibraryPayloadNodes:${key}`, options) as string;
 
 /** Tag-stripped plaintext (legacy data-front/data-back fallback attrs). */
 const htmlToText = (html: string): string => {
-    const tmp = document.createElement('div');
-    tmp.innerHTML = html || '';
+    const tmp = new DOMParser().parseFromString('<body>' + (html || ''), 'text/html').body;
     return (tmp.textContent || '').trim();
 };
 
@@ -76,8 +86,8 @@ export const FlashcardBlock = createBlockNode<FlashcardPayload>({
             ],
         ]);
         el.innerHTML =
-            `<div style="margin-bottom: 12px;"><div style="font-weight: 600; font-size: 12px; color: #007acc; margin-bottom: 4px;">FRONT</div><div>${p.front || ''}</div></div>` + // design-lint-ignore: serialized learner HTML needs literal colours
-            `<div><div style="font-weight: 600; font-size: 12px; color: #007acc; margin-bottom: 4px;">BACK</div><div>${p.back || ''}</div></div>`; // design-lint-ignore: serialized learner HTML needs literal colours
+            `<div style="margin-bottom: 12px;"><div style="font-weight: 600; font-size: 12px; color: #007acc; margin-bottom: 4px;">${esc(t('flashcard.front'))}</div><div>${sanitizeContentHtml(p.front)}</div></div>` + // design-lint-ignore: serialized learner HTML needs literal colours
+            `<div><div style="font-weight: 600; font-size: 12px; color: #007acc; margin-bottom: 4px;">${esc(t('flashcard.back'))}</div><div>${sanitizeContentHtml(p.back)}</div></div>`; // design-lint-ignore: serialized learner HTML needs literal colours
         return el;
     },
     Component: ({ payload, setPayload, readOnly }) => (
@@ -125,13 +135,13 @@ export const TabsBlock = createBlockNode<TabsPayload>({
         const headers = p.tabs
             .map(
                 (t, i) =>
-                    `<div style="padding: 10px 16px; font-weight: 600; font-size: 14px; border-top: 3px solid ${t.color || '#007acc'}; background: ${i === 0 ? '#fff' : '#f5f5f5'}; color: #333;">${esc(t.label)}</div>` // design-lint-ignore: serialized learner HTML needs literal colours
+                    `<div style="padding: 10px 16px; font-weight: 600; font-size: 14px; border-top: 3px solid ${escAttr(t.color || '#007acc')}; background: ${i === 0 ? '#fff' : '#f5f5f5'}; color: #333;">${esc(t.label)}</div>` // design-lint-ignore: serialized learner HTML needs literal colours
             )
             .join('');
         const contents = p.tabs
             .map(
                 (t, i) =>
-                    `<div data-tab-index="${i}" style="display: ${i === 0 ? 'block' : 'none'}; padding: 16px;">${t.content || ''}</div>`
+                    `<div data-tab-index="${i}" style="display: ${i === 0 ? 'block' : 'none'}; padding: 16px;">${sanitizeContentHtml(t.content)}</div>`
             )
             .join('');
         el.innerHTML =
@@ -186,12 +196,12 @@ export const QuizBlock = createBlockNode<QuizPayload>({
         const options = p.options
             .map(
                 (o, i) =>
-                    `<div style="display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px; margin: 6px 0; border: 1px solid #e0e0e0; border-radius: 6px; background: #fff;"><span style="font-weight: 600; color: #007acc;">${letters[i] || i + 1}.</span><div>${o.text || ''}</div></div>` // design-lint-ignore: serialized learner HTML needs literal colours
+                    `<div style="display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px; margin: 6px 0; border: 1px solid #e0e0e0; border-radius: 6px; background: #fff;"><span style="font-weight: 600; color: #007acc;">${letters[i] || i + 1}.</span><div>${sanitizeContentHtml(o.text)}</div></div>` // design-lint-ignore: serialized learner HTML needs literal colours
             )
             .join('');
         el.innerHTML =
-            '<div style="font-weight: 700; font-size: 12px; color: #007acc; margin-bottom: 8px;">QUIZ</div>' + // design-lint-ignore: serialized learner HTML needs literal colours
-            `<div style="margin-bottom: 8px;">${p.question || ''}</div>` +
+            `<div style="font-weight: 700; font-size: 12px; color: #007acc; margin-bottom: 8px;">${esc(t('quiz.label'))}</div>` + // design-lint-ignore: serialized learner HTML needs literal colours
+            `<div style="margin-bottom: 8px;">${sanitizeContentHtml(p.question)}</div>` +
             options;
         return el;
     },
@@ -243,7 +253,7 @@ export const TimelineBlock = createBlockNode<TimelinePayload>({
         const steps = p.steps
             .map(
                 (s) =>
-                    `<div style="display: flex; gap: 12px; padding: 8px 0;"><div style="width: 12px; height: 12px; border-radius: 50%; background: ${s.color}; margin-top: 4px; flex-shrink: 0;"></div><div><div style="font-weight: 600; color: #333;">${esc(s.title)}</div>${s.description ? `<div style="font-size: 14px; color: #666;">${esc(s.description)}</div>` : ''}</div></div>` // design-lint-ignore: serialized learner HTML needs literal colours
+                    `<div style="display: flex; gap: 12px; padding: 8px 0;"><div style="width: 12px; height: 12px; border-radius: 50%; background: ${escAttr(s.color)}; margin-top: 4px; flex-shrink: 0;"></div><div><div style="font-weight: 600; color: #333;">${esc(s.title)}</div>${s.description ? `<div style="font-size: 14px; color: #666;">${esc(s.description)}</div>` : ''}</div></div>` // design-lint-ignore: serialized learner HTML needs literal colours
             )
             .join('');
         el.innerHTML = `<div style="border-left: 2px solid #e0e0e0; padding-left: 16px;">${steps}</div>`; // design-lint-ignore: serialized learner HTML needs literal colours
@@ -299,7 +309,7 @@ export const ColumnsBlock = createBlockNode<ColumnsPayload>({
         el.innerHTML = p.columns
             .map(
                 (c) =>
-                    `<div style="background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px;">${c.content || ''}</div>` // design-lint-ignore: serialized learner HTML needs literal colours
+                    `<div style="background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px;">${sanitizeContentHtml(c.content)}</div>` // design-lint-ignore: serialized learner HTML needs literal colours
             )
             .join('');
         return el;
@@ -325,8 +335,7 @@ const parseDetails = (details: Element): AccordionItem => {
     clone.querySelector(':scope > summary')?.remove();
     // Unwrap the single padding wrapper div the serializer adds
     let content = clone.innerHTML.trim();
-    const tmp = document.createElement('div');
-    tmp.innerHTML = content;
+    const tmp = new DOMParser().parseFromString('<body>' + content, 'text/html').body;
     if (
         tmp.children.length === 1 &&
         tmp.children[0]?.tagName === 'DIV' &&
@@ -362,7 +371,7 @@ export const AccordionBlock = createBlockNode<AccordionPayload>({
         el.innerHTML = p.items
             .map(
                 (item, i) =>
-                    `<details${i === 0 ? ' open' : ''}><summary>${esc(item.heading)}</summary><div style="padding: 4px 0;">${item.content || ''}</div></details>`
+                    `<details${i === 0 ? ' open' : ''}><summary>${esc(item.heading)}</summary><div style="padding: 4px 0;">${sanitizeContentHtml(item.content)}</div></details>`
             )
             .join('');
         return el;
@@ -474,10 +483,10 @@ export const MultiLangCodeBlock = createBlockNode<MultiLangCodePayload>({
             ['style', CARD_STYLE],
         ]);
         el.innerHTML =
-            `<div style="font-weight: 600; font-size: 13px; color: #666; margin-bottom: 8px;">${esc(p.language.toUpperCase())} Code Editor</div>` + // design-lint-ignore: serialized learner HTML needs literal colours
+            `<div style="font-weight: 600; font-size: 13px; color: #666; margin-bottom: 8px;">${esc(t('multiLangCode.editorHeading', { language: p.language.toUpperCase() }))}</div>` + // design-lint-ignore: serialized learner HTML needs literal colours
             `<pre style="background: #263238; color: #fff; padding: 16px; border-radius: 6px; overflow-x: auto; font-size: 14px; white-space: pre;"><code>${esc(p.code)}</code></pre>` + // design-lint-ignore: serialized learner HTML needs literal colours
             (p.output
-                ? `<div style="margin-top: 8px; font-size: 13px; color: #666;">Output: <pre style="background: #f5f5f5; padding: 8px; border-radius: 4px; white-space: pre-wrap;">${esc(p.output)}</pre></div>` // design-lint-ignore: serialized learner HTML needs literal colours
+                ? `<div style="margin-top: 8px; font-size: 13px; color: #666;">${esc(t('multiLangCode.outputLabel'))} <pre style="background: #f5f5f5; padding: 8px; border-radius: 4px; white-space: pre-wrap;">${esc(p.output)}</pre></div>` // design-lint-ignore: serialized learner HTML needs literal colours
                 : '');
         return el;
     },

@@ -1,0 +1,17 @@
+{
+    "legend": {
+        "correct": "Верно",
+        "partiallyCorrect": "Частично верно",
+        "wrongResponses": "Неверные ответы",
+        "skip": "Пропуск"
+    },
+    "checkInsightsButton": "Посмотреть аналитику по вопросам",
+    "dialogTitle": "Аналитика по вопросам",
+    "xAxisLabel": "Вопрос",
+    "yAxisLabel": "Количество участников",
+    "header": {
+        "title": "Анализ вопросов",
+        "selectSectionPlaceholder": "Выберите раздел",
+        "exportButton": "Экспорт"
+    }
+}

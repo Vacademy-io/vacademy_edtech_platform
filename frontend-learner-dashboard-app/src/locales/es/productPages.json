@@ -1,0 +1,262 @@
+{
+    "common": {
+        "back": "Atrás",
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "free": "Gratis",
+        "total": "Total",
+        "processing": "Procesando...",
+        "securedPayment": "Pago seguro",
+        "proceedToCheckout": "Continuar al pago",
+        "freeEnrollment": "Inscripción gratuita",
+        "addToCart": "Añadir al carrito",
+        "peopleAlsoBuy": "Otros también compran",
+        "addSuggested": "+ Añadir",
+        "removeSuggested": "− Quitar",
+        "couponAppliedLabel": "Cupón ({{code}})",
+        "orderSummaryTitle": "Resumen del pedido",
+        "courseFallbackWithIndex": "{{course}} {{index}}",
+        "genericPaymentFailed": "El pago falló. Inténtelo de nuevo.",
+        "couldNotInitiatePayment": "No se pudo iniciar el pago.",
+        "pay": "Pagar {{currency}} {{amount}}",
+        "logoAlt": "logotipo",
+        "itemsSelected": "{{count}} {{course}} seleccionado(s)",
+        "basketSaved": "ahorro de {{amount}}",
+        "basketSavedWithPercent": "ahorro de {{amount}} · {{percent}}%",
+        "basketNextTierAmount": "Añada {{count}} {{course}} más para obtener {{amount}} de descuento.",
+        "basketNextTierAmountMore": "Añada {{count}} {{course}} más para obtener {{amount}} más de descuento.",
+        "basketNextTierPercent": "Añada {{count}} {{course}} más para obtener {{percent}}% de descuento.",
+        "priceChangedReload": "El precio de un curso en su carrito ha cambiado. Revise su carrito e inténtelo de nuevo."
+    },
+    "errors": {
+        "pageNotAvailable": {
+            "title": "Página no disponible",
+            "defaultMessage": "Algo salió mal al cargar esta página."
+        },
+        "instituteNotFound": {
+            "title": "Instituto no encontrado",
+            "message": "No se pudo determinar el instituto de esta página. Use un enlace válido."
+        }
+    },
+    "catalogStep": {
+        "selectPrompt": "Seleccione los {{courses}} en los que desea inscribirse"
+    },
+    "courseFinder": {
+        "continueToRegister": "Continuar al registro",
+        "dialogHeading": "Seleccione su clase",
+        "showCourses": "Mostrar mis {{courses}}",
+        "defaultSubheading": "Elija la suya para ver los {{courses}} disponibles",
+        "courseCount": "{{count}} {{courses}}",
+        "view": "Ver",
+        "skip": "Mostrar todos los {{courses}}",
+        "change": "Cambiar selección"
+    },
+    "cartStep": {
+        "basket": {
+            "spendForTier": "Gaste {{amount}} más para obtener {{offer}} en toda la cesta.",
+            "cartItems": "{{courses}} en su carrito",
+            "emptyTitle": "Aún no hay nada en su carrito",
+            "emptyBody": "Elija al menos un {{course}} para continuar al pago.",
+            "browse": "Explorar {{courses}}",
+            "addAnother": "Añadir otro {{course}}",
+            "included": "Incluido",
+            "groupCount_one": "{{count}} {{course}}",
+            "groupCount_many": "{{count}} {{courses}}",
+            "groupCount_other": "{{count}} {{courses}}",
+            "oneMoreForGroup": "Un {{course}} más para {{group}} suma solo {{amount}}.",
+            "addForTier": "Añada {{count}} {{courses}} más para obtener {{offer}} en toda la cesta.",
+            "addForTier_other": "Añada {{count}} {{courses}} más para obtener {{offer}} en toda la cesta.",
+            "addForTier_many": "Añada {{count}} {{courses}} más para obtener {{offer}} en toda la cesta.",
+            "addForTier_one": "Añada {{count}} {{course}} más para obtener {{offer}} en toda la cesta.",
+            "offersHeading": "Ofertas para usted",
+            "offersLabel": "Ofertas disponibles",
+            "offerApplied": "Aplicada a su pedido",
+            "offerReady": "Lista para aplicar",
+            "offerAddAmount": "Añada {{amount}} más para desbloquear",
+            "offerAddCourses_one": "Añada {{count}} {{course}} más para desbloquear",
+            "offerAddCourses_many": "Añada {{count}} {{courses}} más para desbloquear",
+            "offerAddCourses_other": "Añada {{count}} {{courses}} más para desbloquear",
+            "emptyCart": "Su carrito está vacío",
+            "emptyCartBody": "Elija un {{course}} para ver aquí su total.",
+            "selectedLabel": "Seleccionado",
+            "thisSelection": "esta selección",
+            "removeAll": "Quitar todo",
+            "priceDetails": "Detalles del precio",
+            "itemTotal_one": "Total de artículos ({{count}} {{course}})",
+            "itemTotal_many": "Total de artículos ({{count}} {{courses}})",
+            "itemTotal_other": "Total de artículos ({{count}} {{courses}})",
+            "basketDiscount": "Descuento de la cesta",
+            "percentOff": "({{percent}}% de descuento)",
+            "planSavings": "Ahorro del plan",
+            "offerLine": "Oferta · {{label}}",
+            "pricedPerGroup": "Cada clase tiene su propio precio, por lo que los {{courses}} de distintos hijos no se combinan.",
+            "totalPayable": "Total a pagar",
+            "inclusiveTaxes": "Impuestos incluidos",
+            "youSave": "Usted ahorra {{amount}}",
+            "youSaveWithPercent": "Usted ahorra {{amount}} ({{percent}}%)",
+            "securePayment": "Pago 100% seguro",
+            "viewSummary": "Ver resumen del pedido",
+            "addOneMore": "Añada un {{course}} más por {{amount}}.",
+            "addAnotherGroup": "Añada otro {{course}} de {{group}} por {{amount}}."
+        },
+        "heading": {
+            "title": "Revise su carrito",
+            "subtitlePlanChoice": "Revise su selección y elija el plan que más le convenga antes de continuar.",
+            "subtitleDefault": "Revise sus materias y quite lo que no quería añadir."
+        },
+        "backToCourses": "Volver a los cursos",
+        "couponChanged": "El carrito cambió: vuelva a aplicar su cupón.",
+        "orderSummary": {
+            "subtitle": "Revise su pedido antes de continuar al pago"
+        },
+        "item": {
+            "removeTooltip": "Quitar"
+        },
+        "subtotalItems_one": "Subtotal ({{count}} artículo)",
+        "subtotalItems_many": "Subtotal ({{count}} artículos)",
+        "subtotalItems_other": "Subtotal ({{count}} artículos)",
+        "couponCard": {
+            "errors": {
+                "belowMinItems": "Este código requiere más cursos en su carrito.",
+                "expired": "Este código ha caducado.",
+                "notStarted": "Este código aún no está activo.",
+                "limitReached": "Este código ya se ha usado por completo.",
+                "emailRestricted": "Este código no está disponible para su correo electrónico.",
+                "notApplicable": "Este código no se aplica a estos cursos."
+            },
+            "title": "Código de cupón",
+            "placeholder": "Ingrese el código de cupón",
+            "apply": "Aplicar",
+            "invalidCoupon": "Cupón no válido",
+            "failedToValidate": "No se pudo validar el cupón. Inténtelo de nuevo.",
+            "discountOff": "− {{amount}} de descuento"
+        }
+    },
+    "combinedPaymentStep": {
+        "title": "Pago",
+        "subtotal": "Subtotal",
+        "allPricesIn": "Todos los precios en {{currency}}",
+        "completeEnrollmentFor": "Complete su inscripción para {{count}} {{course}}",
+        "amountPayable": "{{currency}} {{amount}} a pagar",
+        "completingEnrollment": "Completando su inscripción…",
+        "retryEnrollment": "Reintentar inscripción",
+        "openingPayment": "Abriendo el pago...",
+        "courseDescriptionForGateway": "Inscripción para {{count}} {{course}}"
+    },
+    "cpoInstallments": {
+        "noCpoOptionFoundInSelection": "No se encontró una opción de pago CPO en la selección.",
+        "noCpoOptionFound": "No se encontró una opción de pago CPO.",
+        "enrollmentDataMissingRetryLater": "Faltan los datos de inscripción: vuelva atrás e inténtelo de nuevo.",
+        "enrollmentDataMissingRetry": "Faltan los datos de inscripción. Inténtelo de nuevo.",
+        "noPendingInstallmentsFound": "No se encontraron cuotas pendientes después de la inscripción.",
+        "paymentConfirmationFailed": "La confirmación del pago falló.",
+        "loadingSchedule": "Cargando el calendario de cuotas...",
+        "failedToLoadSchedule": "No se pudo cargar el calendario de cuotas.",
+        "selectInstallments": {
+            "title": "Seleccionar cuotas",
+            "subtitle": "Elija las cuotas que desea pagar ahora"
+        },
+        "installmentPaymentDescription": "Pago de cuota"
+    },
+    "multiEnrollForm": {
+        "title": "Datos de registro",
+        "subtitle": "Complete los datos a continuación para finalizar su inscripción",
+        "enrollingFor": "Inscripción para:",
+        "fieldRequired": "{{fieldName}} es obligatorio",
+        "tncRequired": "Acepte los términos y condiciones para continuar",
+        "enterPlaceholder": "Ingrese {{fieldName}}",
+        "readOurTnc": "Lea nuestros",
+        "termsAndConditionsLink": "Términos y condiciones",
+        "tncAgreeCheckbox": "He leído y acepto los Términos y condiciones",
+        "submissionFailed": "El envío falló. Inténtelo de nuevo.",
+        "saving": "Guardando...",
+        "continueToPayment": "Continuar al pago"
+    },
+    "pageRenderer": {
+        "filterBar": {
+            "filterLabel": "Filtrar"
+        },
+        "courseDetailSheet": {
+            "viewLess": "Ver menos",
+            "viewMore": "Ver más",
+            "priceLabel": "Precio",
+            "ratingLabel": "Calificación",
+            "accessLabel": "Acceso",
+            "oneYear": "1 año",
+            "whatYoullLearn": "Lo que aprenderá",
+            "aboutThisCourse": "Acerca de este {{course}}",
+            "whoShouldJoin": "Quién debería unirse",
+            "removeFromCart": "Quitar del carrito"
+        },
+        "courseCard": {
+            "noDescriptionAvailable": "No hay descripción disponible",
+            "percentOff": "{{percent}}% DTO.",
+            "viewCourse": "Ver curso",
+            "addedToCart": "Añadido al carrito"
+        },
+        "courseGrid": {
+            "filtersTitle": "Filtros",
+            "clearAll": "Borrar todo",
+            "showMore": "Mostrar {{count}} más",
+            "showLess": "Mostrar menos",
+            "priceRangeTitle": "Rango de precios",
+            "min": "Mín.",
+            "max": "Máx.",
+            "popularLabel": "Popular",
+            "clear": "Borrar",
+            "searchPlaceholder": "Buscar {{courses}}…",
+            "noCoursesFound": "No se encontraron {{courses}}",
+            "clearFilters": "Borrar filtros",
+            "coursePagesAriaLabel": "Páginas de {{courses}}",
+            "previousPageAriaLabel": "Página anterior",
+            "nextPageAriaLabel": "Página siguiente",
+            "pageAriaLabel": "Página {{page}}",
+            "resultsAvailable": "{{count}} {{course}} disponible(s)",
+            "resultsFound": "{{count}} {{course}} encontrado(s)",
+            "pageSuffix": " · página {{page}} de {{total}}"
+        },
+        "videoEmbed": {
+            "addUrlPlaceholder": "Añada una URL de video en las propiedades",
+            "defaultTitle": "Video"
+        }
+    },
+    "stepRail": {
+        "secureTitle": "Seguro y protegido",
+        "secureNote": "Sus datos están protegidos"
+    },
+    "stepProgress": {
+        "ariaLabel": "Progreso de la inscripción",
+        "steps": {
+            "catalog": "Seleccionar {{courses}}",
+            "cart": "Carrito",
+            "details": "Datos",
+            "payment": "Pago",
+            "installments": "Cuotas"
+        }
+    },
+    "success": {
+        "title": "¡Inscripción completada!",
+        "defaultMessage": "Inscripción exitosa en {{count}} {{course}}. Comience a aprender de inmediato.",
+        "totalPaid": "Total pagado",
+        "youSaved": "Usted ahorró {{amount}}",
+        "access": {
+            "oneYear": "Acceso por 1 año",
+            "months_one": "Acceso por {{count}} mes",
+            "months_many": "Acceso por {{count}} meses",
+            "months_other": "Acceso por {{count}} meses",
+            "days_one": "Acceso por {{count}} día",
+            "days_many": "Acceso por {{count}} días",
+            "days_other": "Acceso por {{count}} días"
+        },
+        "goToMyCourses": "Ir a Mis {{courses}}",
+        "redirecting": "Llevándolo a la siguiente página…",
+        "redirectNow": "Continuar ahora",
+        "loggingIn": "Iniciando su sesión…",
+        "existingAccountHint": "Ya tiene una cuenta. Inicie sesión para abrir sus {{courses}}.",
+        "logInToContinue": "Iniciar sesión"
+    },
+    "planTiles": {
+        "coursesIncluded": "{{count}} {{courses}} incluidos",
+        "oneCourse": "1 {{course}}"
+    }
+}

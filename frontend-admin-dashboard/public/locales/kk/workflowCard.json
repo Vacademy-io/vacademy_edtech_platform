@@ -1,0 +1,49 @@
+{
+    "unknownDate": "Белгісіз",
+    "noDescription": "Сипаттама жоқ",
+    "type": "Түрі:",
+    "schedules": "Кестелер",
+    "cronBadge": "CRON",
+    "lastRun": "соңғы: {{time}}",
+    "nextRun": "келесі: {{time}}",
+    "andMore_one": "және тағы {{count}}…",
+    "andMore_other": "және тағы {{count}}…",
+    "noScheduleAdded": "Кесте қосылмаған",
+    "trigger": "Триггер",
+    "appliesTo": "Қолданылады: {{type}}",
+    "noTriggerDetails": "Триггер мәліметтері жоқ",
+    "created": "Жасалған: {{time}}",
+    "updated": "Жаңартылған: {{time}}",
+    "cron": {
+        "am": "AM",
+        "pm": "PM",
+        "everyDayAt": "Күн сайын {{time}}",
+        "everyDaysAt": "Әр {{days}} {{time}}",
+        "onDayOfEveryMonthAt": "Әр айдың {{day}}-күні {{time}}",
+        "onDayOfMonthsAt": "{{months}}: {{day}}-күні {{time}}",
+        "everyDayOfMonthsAt": "{{months}}: күн сайын {{time}}",
+        "days": {
+            "sunday": "Жексенбі",
+            "monday": "Дүйсенбі",
+            "tuesday": "Сейсенбі",
+            "wednesday": "Сәрсенбі",
+            "thursday": "Бейсенбі",
+            "friday": "Жұма",
+            "saturday": "Сенбі"
+        },
+        "months": {
+            "january": "Қаңтар",
+            "february": "Ақпан",
+            "march": "Наурыз",
+            "april": "Сәуір",
+            "may": "Мамыр",
+            "june": "Маусым",
+            "july": "Шілде",
+            "august": "Тамыз",
+            "september": "Қыркүйек",
+            "october": "Қазан",
+            "november": "Қараша",
+            "december": "Желтоқсан"
+        }
+    }
+}

@@ -1,0 +1,61 @@
+{
+    "dialog": {
+        "heading": "Идут ИИ-звонки"
+    },
+    "status": {
+        "completed": "Завершён",
+        "noAnswer": "Нет ответа",
+        "busy": "Занято",
+        "failed": "Ошибка",
+        "cancelled": "Отменён",
+        "onCall": "Идёт разговор",
+        "ringing": "Гудки",
+        "dialing": "Набор номера",
+        "waitingAt": "№ {{position}} в очереди",
+        "nextUp": "Следующий",
+        "cancelled_queue": "Отменён",
+        "expired": "Истёк"
+    },
+    "header": {
+        "allFinished_one": "Завершён весь {{count}} звонок",
+        "allFinished_few": "Завершены все {{count}} звонка",
+        "allFinished_many": "Завершены все {{count}} звонков",
+        "allFinished_other": "Завершены все {{count}} звонка",
+        "progress": "Завершено {{done}} из {{total}}",
+        "liveSuffix_one": " · {{count}} активный",
+        "liveSuffix_few": " · {{count}} активных",
+        "liveSuffix_many": " · {{count}} активных",
+        "liveSuffix_other": " · {{count}} активных",
+        "waiting_one": "{{count}} ожидает",
+        "waiting_few": "{{count}} ожидают",
+        "waiting_many": "{{count}} ожидают",
+        "waiting_other": "{{count}} ожидают",
+        "waitingWithEta_one": "{{count}} ожидает · осталось около {{eta}}",
+        "waitingWithEta_few": "{{count}} ожидают · осталось около {{eta}}",
+        "waitingWithEta_many": "{{count}} ожидают · осталось около {{eta}}",
+        "waitingWithEta_other": "{{count}} ожидают · осталось около {{eta}}"
+    },
+    "list": {
+        "dialingFirst": "Звоним первому лиду…",
+        "defaultLeadName": "Лид",
+        "duration": "{{minutes}} мин {{seconds}} с",
+        "droppedNotice_one": "{{count}} лиду не будут звонить (отменён или истёк).",
+        "droppedNotice_few": "{{count}} лидам не будут звонить (отменены или истекли).",
+        "droppedNotice_many": "{{count}} лидам не будут звонить (отменены или истекли).",
+        "droppedNotice_other": "{{count}} лида не будут обзванивать (отменены или истекли)."
+    },
+    "error": {
+        "pollPaused": "Обновления в реальном времени приостановлены (повторяем попытку) — звонки продолжаются на сервере."
+    },
+    "footer": {
+        "backgroundNotice": "Работает в фоне — закрытие этого окна не останавливает звонки, а за остальными можно следить в разделе «Звонки → Очередь звонков». Результаты и назначение консультанта появляются автоматически после каждого звонка.",
+        "cancelRemaining": "Отменить оставшиеся",
+        "confirmTitle": "Отменить ожидающие звонки?",
+        "confirmBody_one": "В этой кампании ещё ожидает {{count}} звонок. На уже идущие звонки это не повлияет.",
+        "confirmBody_few": "В этой кампании ещё ожидают {{count}} звонка. На уже идущие звонки это не повлияет.",
+        "confirmBody_many": "В этой кампании ещё ожидают {{count}} звонков. На уже идущие звонки это не повлияет.",
+        "confirmBody_other": "В этой кампании ещё ожидают {{count}} звонка. На уже идущие звонки это не повлияет.",
+        "confirmKeep": "Продолжить звонки",
+        "confirmCancel": "Отменить звонки"
+    }
+}

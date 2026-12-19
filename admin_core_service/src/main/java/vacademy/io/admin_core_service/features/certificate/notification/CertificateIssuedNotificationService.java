@@ -87,7 +87,7 @@ public class CertificateIssuedNotificationService {
                         body,
                         instituteId,
                         null, null,
-                        "UTILITY_EMAIL");
+                        "UTILITY_EMAIL", "CERTIFICATE_ISSUED");
             }
             return true;
         } catch (Exception e) {

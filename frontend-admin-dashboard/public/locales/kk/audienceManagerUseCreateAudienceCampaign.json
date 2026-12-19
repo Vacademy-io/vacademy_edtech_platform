@@ -1,0 +1,8 @@
+{
+    "success": {
+        "createCampaign": "Кампания сәтті жасалды"
+    },
+    "errors": {
+        "createCampaign": "Кампанияны жасау сәтсіз аяқталды"
+    }
+}

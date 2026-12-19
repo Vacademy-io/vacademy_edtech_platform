@@ -1,0 +1,82 @@
+{
+    "toasts": {
+        "updateSuccess": "Данные шага 3 успешно обновлены!",
+        "createSuccess": "Данные шага 3 успешно сохранены!",
+        "saveFailed": "Не удалось сохранить участников."
+    },
+    "header": {
+        "title": "Добавление участников",
+        "description": "Определите, кто может участвовать в этом тесте. Добавляйте учеников из групп, по одному или через открытую регистрацию.",
+        "updateButton": "Обновить",
+        "nextButton": "Далее"
+    },
+    "accessSettings": {
+        "cardTitle": "Настройки доступа участников",
+        "cardDescription": "Выберите, как ученики получают доступ к этому тесту.",
+        "closedTest": {
+            "label": "Закрытый тест",
+            "descriptionSurvey": "Ограничьте опрос определёнными участниками, назначив его группам учебного заведения или выбрав отдельных пользователей ({{term}}).",
+            "descriptionAssessment": "Ограничьте тест определёнными участниками, назначив его группам учебного заведения или выбрав отдельных пользователей ({{term}})."
+        },
+        "openTest": {
+            "label": "Открытый тест",
+            "descriptionSurvey": "Разрешите любому зарегистрироваться на этот опрос по общей ссылке. Пользователей учебного заведения ({{term}}) также можно зарегистрировать заранее.",
+            "descriptionAssessment": "Разрешите любому зарегистрироваться на этот тест по общей ссылке. Пользователей учебного заведения ({{term}}) также можно зарегистрировать заранее."
+        }
+    },
+    "registration": {
+        "titleSurvey": "Регистрация на опрос",
+        "titleAssessment": "Регистрация на тест",
+        "aboutTitleSurvey": "О регистрации на опрос",
+        "aboutTitleAssessment": "О регистрации на тест",
+        "instructionsPlaceholder": "Инструкции по регистрации",
+        "startDateLabel": "Дата и время начала",
+        "endDateLabel": "Дата и время окончания",
+        "formFieldsTitle": "Поля регистрационной формы",
+        "formFieldsSubtitle": "Перетаскивайте поля, чтобы изменить порядок, и настраивайте их",
+        "addFieldHint": "Используйте кнопки ниже, чтобы добавить поле",
+        "addGender": "Добавить пол",
+        "addState": "Добавить регион",
+        "addCity": "Добавить город",
+        "addSchoolCollege": "Добавить школу/колледж",
+        "addCustomField": "Добавить своё поле",
+        "previewButton": "Предпросмотр регистрационной формы",
+        "previewDialogTitle": "Предпросмотр регистрационной формы",
+        "registerNowButton": "Зарегистрироваться"
+    },
+    "shareAccess": {
+        "cardTitle": "Общий доступ",
+        "cardDescription": "Поделитесь с участниками ссылкой для входа или QR-кодом.",
+        "joinLinkLabel": "Ссылка для входа",
+        "joinLinkPlaceholder": "Ссылка для входа",
+        "copyJoinLinkAriaLabel": "Копировать ссылку для входа",
+        "qrCodeLabel": "QR-код",
+        "downloadQrAriaLabel": "Скачать QR-код"
+    },
+    "notifications": {
+        "cardTitle": "Email-уведомления",
+        "cardDescription": "Выберите, какие события запускают автоматические email-оповещения.",
+        "notifyBeforeLabel": "Уведомить за",
+        "items": {
+            "whenCreatedSurvey": "При создании опроса",
+            "whenCreatedAssessment": "При создании теста",
+            "beforeLiveSurvey": "Перед началом опроса",
+            "beforeLiveAssessment": "Перед началом теста",
+            "whenLiveSurvey": "Когда опрос начался",
+            "whenLiveAssessment": "Когда тест начался",
+            "reportGeneratedSurvey": "При создании отчётов по опросу",
+            "reportGeneratedAssessment": "При создании отчётов по тесту"
+        },
+        "participants": {
+            "sectionTitle": "Уведомлять участников"
+        },
+        "parents": {
+            "sectionTitleSurvey": "Уведомлять участников",
+            "sectionTitleAssessment": "Уведомлять родителей",
+            "whenStudentAppearsSurvey": "Когда ученик приступает к опросу",
+            "whenStudentAppearsAssessment": "Когда ученик приступает к тесту",
+            "whenStudentFinishesSurvey": "Когда ученик завершает опрос",
+            "whenStudentFinishesAssessment": "Когда ученик завершает тест"
+        }
+    }
+}

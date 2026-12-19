@@ -1,0 +1,29 @@
+{
+    "action": {
+        "deactivate": "Desactivar",
+        "activate": "Activar"
+    },
+    "deactivate": {
+        "heading": "¿Desactivar {{name}}?",
+        "intro": "Esto desactiva el acceso de todos los miembros de este {{term}}:",
+        "learners": "Los estudiantes pierden el acceso a los cursos en los que se inscribieron a través de este {{term}}.",
+        "team": "Los miembros del equipo pierden su acceso a este {{term}}.",
+        "invites": "Sus enlaces de invitación y de registro dejan de funcionar.",
+        "reversible": "No se elimina nada. Al volver a activar este {{term}} se restablece el mismo acceso.",
+        "confirm": "Desactivar",
+        "pending": "Desactivando..."
+    },
+    "activate": {
+        "heading": "¿Activar {{name}}?",
+        "intro": "Esto restablece el acceso que se desactivó cuando se desactivó este {{term}}: el acceso de los estudiantes a los cursos, el acceso del equipo y los enlaces de invitación.",
+        "leftAlone": "Lo que se haya cambiado manualmente desde entonces (por ejemplo, un estudiante quitado de un curso) se deja como está.",
+        "confirm": "Activar",
+        "pending": "Activando..."
+    },
+    "toast": {
+        "deactivated": "{{name}} desactivado: {{learners}} inscripciones y {{team}} filas de acceso del equipo desactivadas.",
+        "activated": "{{name}} activado: {{learners}} inscripciones y {{team}} filas de acceso del equipo restablecidas.",
+        "failed": "No se pudo cambiar el estado. Inténtalo de nuevo."
+    },
+    "cancel": "Cancelar"
+}

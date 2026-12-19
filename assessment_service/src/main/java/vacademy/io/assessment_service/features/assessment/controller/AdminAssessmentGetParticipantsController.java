@@ -1,6 +1,7 @@
 package vacademy.io.assessment_service.features.assessment.controller;
 
 
+import vacademy.io.assessment_service.core.security.InstituteStaffRoute;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -11,6 +12,7 @@ import vacademy.io.assessment_service.features.assessment.dto.admin_get_dto.requ
 import vacademy.io.assessment_service.features.assessment.dto.admin_get_dto.response.RespondentListResponse;
 import vacademy.io.assessment_service.features.assessment.entity.AssessmentUserRegistration;
 import vacademy.io.assessment_service.features.assessment.manager.AssessmentParticipantsManager;
+import vacademy.io.assessment_service.features.assessment_folder.service.AssessmentFolderAccessGuard;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
 import java.util.List;
@@ -25,7 +27,11 @@ public class AdminAssessmentGetParticipantsController {
     @Autowired
     AssessmentParticipantsManager assessmentParticipantsManager;
 
+    @Autowired
+    AssessmentFolderAccessGuard accessGuard;
+
     @GetMapping("/registered-participants")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId")
     public ResponseEntity<List<AssessmentUserRegistration>> assessmentAdminParticipants(@RequestAttribute("user") CustomUserDetails user,
                                                                                         @RequestParam(name = "instituteId", required = false) String instituteId, @RequestParam(name = "assessmentId", required = false) String assessmentId) {
         return assessmentParticipantsManager.assessmentAdminParticipants(user, instituteId, assessmentId);
@@ -37,11 +43,17 @@ public class AdminAssessmentGetParticipantsController {
                                                                                              @RequestParam(name = "assessmentId") String assessmentId,
                                                                                              @RequestBody AssessmentUserFilter filter,
                                                                                              @RequestParam(name = "pageNo", required = false, defaultValue = DEFAULT_PAGE_NUMBER) Integer pageNo,
-                                                                                             @RequestParam(name = "pageSize", required = false, defaultValue = DEFAULT_PAGE_SIZE) Integer pageSize) {
+                                                                                             @RequestParam(name = "pageSize", required = false, defaultValue = DEFAULT_PAGE_SIZE) Integer pageSize,
+                                                                                             @RequestHeader(value = "clientId", required = false) String clientId) {
+        // The roster carries each participant's email and phone: staff of this institute only.
+        // The queries below are already filtered by instituteId, so pinning it to the caller's
+        // active institute is what stops a signed-in user of another institute reading it.
+        accessGuard.requireStaff(user, clientId, instituteId);
         return assessmentParticipantsManager.getAllParticipantsForAssessment(user, instituteId, assessmentId, filter, pageNo, pageSize);
     }
 
     @PostMapping("/all/respondent-list")
+    @InstituteStaffRoute(assessments = "#assessmentId", sections = "#sectionId")
     public ResponseEntity<RespondentListResponse> respondentList(@RequestAttribute("user") CustomUserDetails user,
                                                                  @RequestParam(name = "assessmentId") String assessmentId,
                                                                  @RequestParam(name = "sectionId") String sectionId,
@@ -53,6 +65,7 @@ public class AdminAssessmentGetParticipantsController {
     }
 
     @GetMapping("/registration-details")
+    @InstituteStaffRoute(registrations = "#registrationId")
     public ResponseEntity<ParticipantRegistrationDetailDto> getParticipantRegistrationDetails(
             @RequestAttribute("user") CustomUserDetails user,
             @RequestParam("registrationId") String registrationId) {

@@ -1,0 +1,42 @@
+{
+    "periods": {
+        "week": "Semanal (recurrente)",
+        "month": "Mensual (recurrente)",
+        "custom": "Rango de fechas personalizado"
+    },
+    "title": "Definir metas de los asesores",
+    "metric": "Métrica",
+    "timeline": "Periodo",
+    "from": "Desde",
+    "to": "Hasta",
+    "applyToAll": {
+        "label": "Aplicar a los {{count}}:",
+        "button": "Aplicar a todos",
+        "placeholder": "p. ej., 50"
+    },
+    "toast": {
+        "invalidBulkValue": "Ingrese un número válido para aplicarlo a todos",
+        "pickDateRange": "Seleccione primero un rango de fechas personalizado",
+        "appliedSuccess_one": "Aplicado a {{count}} asesor",
+        "appliedSuccess_many": "Aplicado a {{count}} asesores",
+        "appliedSuccess_other": "Aplicado a {{count}} asesores",
+        "applyError": "No se pudieron aplicar las metas",
+        "noChanges": "No hay cambios que guardar",
+        "savedSuccess_one": "Se guardó {{count}} meta",
+        "savedSuccess_many": "Se guardaron {{count}} metas",
+        "savedSuccess_other": "Se guardaron {{count}} metas",
+        "saveError": "No se pudieron guardar las metas"
+    },
+    "list": {
+        "customIncomplete": "Seleccione un rango de fechas personalizado para editar las metas.",
+        "loading": "Cargando metas actuales…",
+        "empty": "No hay asesores para definir metas.",
+        "unnamed": "Sin nombre",
+        "noValuePlaceholder": "—"
+    },
+    "footer": {
+        "close": "Cerrar",
+        "save": "Guardar cambios",
+        "saving": "Guardando…"
+    }
+}

@@ -1,0 +1,10 @@
+{
+    "title": "Поддержите бесплатное образование",
+    "chooseAmount": "Выберите сумму пожертвования",
+    "customAmount": {
+        "label": "{{currency}} {{symbol}} Другая",
+        "placeholder": "Введите свою сумму",
+        "minimumAmount": "Минимальная сумма: {{symbol}}{{amount}}"
+    },
+    "continueButton": "Продолжить"
+}

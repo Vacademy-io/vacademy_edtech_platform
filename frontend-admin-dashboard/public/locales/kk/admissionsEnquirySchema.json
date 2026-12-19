@@ -1,0 +1,10 @@
+{
+    "validation": {
+        "campaignNameRequired": "Сұрау атауы міндетті",
+        "campaignNameMinLength": "Атау кемінде 3 таңбадан тұруы керек",
+        "campaignTypeRequired": "Сұрау түрі міндетті",
+        "sessionRequired": "Сессия міндетті",
+        "startDateRequired": "Басталу күні міндетті",
+        "endDateRequired": "Аяқталу күні міндетті"
+    }
+}

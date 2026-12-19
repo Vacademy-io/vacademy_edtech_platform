@@ -1,0 +1,44 @@
+{
+    "card": {
+        "title": "Respuesta del formulario"
+    },
+    "row": {
+        "notProvided": "No proporcionado",
+        "viewAttachment": "Ver archivo adjunto"
+    },
+    "callButton": {
+        "title": "Llamar a este lead",
+        "ariaLabel": "Llamar al lead",
+        "connecting": "Conectando…",
+        "callNow": "Llamar ahora"
+    },
+    "aiCallButton": {
+        "title": "Realizar una llamada con un agente de voz de IA a este lead",
+        "ariaLabel": "Llamada de IA al lead",
+        "calling": "Llamando…",
+        "aiCall": "Llamada de IA",
+        "optionsHeading": "Opciones de llamada de IA",
+        "placeAiCall": "Realizar llamada de IA"
+    },
+    "errors": {
+        "noResponseForCall": "No hay ninguna respuesta de campaña vinculada: no se puede realizar una llamada desde aquí.",
+        "noResponseForAiCall": "No hay ninguna respuesta de campaña vinculada: no se puede realizar una llamada de IA desde aquí."
+    },
+    "editDialog": {
+        "edit": "Editar",
+        "dialogHeading": "Editar respuesta del formulario",
+        "helper": "Corrija las respuestas de este lead. Si cambia aquí el teléfono, el correo o el nombre del propio lead, también se actualizan en su perfil y en las listas de leads.",
+        "readOnly": "Los archivos adjuntos y las respuestas de selección múltiple no se pueden editar aquí.",
+        "cancel": "Cancelar",
+        "saving": "Guardando…",
+        "save": "Guardar cambios",
+        "updateSuccess": "Respuesta del formulario actualizada",
+        "updateError": "No se pudo actualizar la respuesta del formulario",
+        "invalid": {
+            "phoneFormat": "Ingrese un número de teléfono válido para el país seleccionado.",
+            "phone": "Ingrese un número de teléfono completo (al menos 10 dígitos): es el número del propio lead.",
+            "email": "Ingrese un correo electrónico válido: es el correo del propio lead.",
+            "name": "El nombre no puede estar vacío: es el nombre del propio lead."
+        }
+    }
+}

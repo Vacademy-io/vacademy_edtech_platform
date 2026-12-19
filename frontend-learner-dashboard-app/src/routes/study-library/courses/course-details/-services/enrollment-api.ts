@@ -1,4 +1,5 @@
 import axios from "axios";
+import { getCashfreeReturnUrl } from "@/services/cashfree-payment";
 import authenticatedAxiosInstance from "@/lib/auth/axiosInstance";
 import { getUserId } from "@/utils/study-library/get-list-from-stores/getPackageSessionId";
 import {
@@ -1235,9 +1236,9 @@ export const handlePaymentForEnrollment = async (params: {
                     contact: "",
                     email: sanitizedReceiptEmail,
                   },
-              // Cashfree: order/session created later via user-plan-payment API;
-              // return_url is set at that call, so send it empty here.
-              cashfree_request: isCashfree ? { return_url: "" } : {},
+              // Cashfree: send the learner's return page; if this call creates the
+              // order, the backend adds orderId + instituteId to it.
+              cashfree_request: isCashfree ? { return_url: getCashfreeReturnUrl() } : {},
               // PhonePe: Standard Checkout redirect flow — backend stamps
               // orderId + instituteId onto redirect_url before hosting the page.
               phonepe_request: isPhonePe

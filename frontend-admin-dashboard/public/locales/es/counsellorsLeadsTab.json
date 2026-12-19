@@ -1,0 +1,23 @@
+{
+    "loading": "Cargando leads…",
+    "empty": "No hay leads abiertos.",
+    "table": {
+        "expandRow": "Expandir fila",
+        "lead": "Lead",
+        "status": "Estado",
+        "score": "Puntuación",
+        "campaign": "Campaña",
+        "assigned": "Asignado",
+        "actions": "Acciones",
+        "hideTransferHistory": "Ocultar historial de transferencias",
+        "showTransferHistory": "Mostrar historial de transferencias",
+        "transferHistory": "Historial de transferencias",
+        "openLead": "Abrir lead",
+        "call": "Llamar",
+        "reassign": "Reasignar"
+    },
+    "pagination": {
+        "showingRange": "Mostrando {{from}}–{{to}} de {{total}}",
+        "loadingSuffix": " · cargando…"
+    }
+}

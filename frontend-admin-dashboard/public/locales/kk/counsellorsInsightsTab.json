@@ -1,0 +1,42 @@
+{
+    "workSummary": {
+        "title": "Жұмыс қорытындысы",
+        "lastDaysSuffix_one": "· соңғы {{count}} күн",
+        "lastDaysSuffix_other": "· соңғы {{count}} күн",
+        "statusesMovedTo": "Мәртебелер ауыстырылды"
+    },
+    "metric": {
+        "statusChanges": "Мәртебе өзгерістері",
+        "callsMade": "Жасалған қоңыраулар",
+        "connected": "Қосылған",
+        "reach": "Қамту"
+    },
+    "coaching": {
+        "loading": "Коучинг талдауы жүктелуде…",
+        "loadError": "Талдауды жүктеу мүмкін болмады. Егер Call Intelligence бұл бэкендте орналастырылмаса, ол әзірге қолжетімсіз.",
+        "noAnalyzedCalls": "Бұл кеңесші үшін AI талдаған қоңыраулар әзірге жоқ.",
+        "enableHint": "Қоңырау сапасы коучингін көру үшін CRM Intelligence қосып, бірнеше қоңырауды талдаңыз.",
+        "metric": {
+            "callsAnalyzed": "Талданған қоңыраулар",
+            "avgCallerRating": "Қоңырау шалушының орташа рейтингі",
+            "avgOutcomeRating": "Нәтиженің орташа рейтингі",
+            "focusAreas": "Назар аудару салалары"
+        },
+        "skillBreakdown": {
+            "title": "Дағдылар бойынша талдау",
+            "weakestFirst": "· алдымен ең әлсізі"
+        },
+        "whatToImprove": "Нені жақсарту керек",
+        "tipCallCount_one": "{{count}}× қоңырау",
+        "tipCallCount_other": "{{count}}× қоңырау",
+        "objections": {
+            "title": "Жиі кездесетін қарсылықтар",
+            "handled": "өңделген {{handled}}/{{total}}"
+        },
+        "recentCalls": {
+            "title": "Соңғы талданған қоңыраулар",
+            "callerRating": "Қоңырау шалушы {{rating}}",
+            "outcomeRating": "Нәтиже {{rating}}"
+        }
+    }
+}

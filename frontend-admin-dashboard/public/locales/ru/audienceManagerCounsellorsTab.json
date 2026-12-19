@@ -1,0 +1,59 @@
+{
+    "title": "Эффективность консультантов",
+    "summary": {
+        "counsellorCount_one": "{{count}} консультант",
+        "counsellorCount_few": "{{count}} консультанта",
+        "counsellorCount_many": "{{count}} консультантов",
+        "counsellorCount_other": "{{count}} консультанта",
+        "avgResponse": "ср. отклик",
+        "avgConversion": "ср. конв."
+    },
+    "csv": {
+        "headers": {
+            "counsellor": "Консультант",
+            "assigned": "Назначено",
+            "responded": "Обработано",
+            "conversions": "Конверсии",
+            "convRate": "Конв., %",
+            "avgResponse": "Ср. время отклика (мин)",
+            "tatMet": "TAT выполнен, %",
+            "open": "Открыто",
+            "overdue": "Просрочено"
+        }
+    },
+    "table": {
+        "loading": "Загрузка консультантов…",
+        "empty": "В этом периоде нет активности консультантов.",
+        "topPerformer": "Лучший результат",
+        "rowHint": "Нажмите, чтобы увидеть конвертированных лидов этого консультанта ниже",
+        "headers": {
+            "counsellor": "Консультант",
+            "assigned": "Назначено",
+            "responded": "Обработано",
+            "conversions": "Конверсии",
+            "convRate": "Конверсия",
+            "avgResponse": "Ср. отклик",
+            "tatMet": "TAT выполнен",
+            "open": "Открыто",
+            "overdue": "Просрочено"
+        }
+    },
+    "leads": {
+        "title": "Конвертированные лиды — {{name}}",
+        "count_one": "{{count}} учащийся",
+        "count_few": "{{count}} учащихся",
+        "count_many": "{{count}} учащихся",
+        "count_other": "{{count}} учащегося",
+        "loading": "Загрузка конвертированных лидов…",
+        "empty": "У консультанта {{name}} нет конвертированных лидов в этом периоде.",
+        "close": "Закрыть",
+        "headers": {
+            "lead": "Лид",
+            "contact": "Контакт",
+            "courses": "Курсы",
+            "enrolledOn": "Дата зачисления",
+            "source": "Кампания / Источник",
+            "campaign": "Кампания"
+        }
+    }
+}

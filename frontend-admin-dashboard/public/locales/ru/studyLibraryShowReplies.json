@@ -1,0 +1,10 @@
+{
+    "showReplies_one": "Показать ответ ({{count}})",
+    "showReplies_few": "Показать ответы ({{count}})",
+    "showReplies_many": "Показать ответы ({{count}})",
+    "showReplies_other": "Показать ответы ({{count}})",
+    "hideReplies_one": "Скрыть ответ ({{count}})",
+    "hideReplies_few": "Скрыть ответы ({{count}})",
+    "hideReplies_many": "Скрыть ответы ({{count}})",
+    "hideReplies_other": "Скрыть ответы ({{count}})"
+}

@@ -15,6 +15,7 @@
 
 import { v4 as uuidv4 } from 'uuid';
 import type { Node, Edge } from 'reactflow';
+import { DEFAULT_TIMEZONE, periodFor, type ScheduleFrequency } from './schedule-model';
 
 export type RecipeMode = 'event' | 'scheduled';
 
@@ -44,6 +45,20 @@ export interface AutomationRecipe {
         nodes: Node[];
         edges: Edge[];
     };
+    /**
+     * Scheduled recipes only. Which frequencies the configure form offers (default: daily and
+     * weekly) and which one it starts on. A monthly report offers just 'monthly'.
+     */
+    frequencies?: ScheduleFrequency[];
+    defaultFrequency?: ScheduleFrequency;
+    /** Daily schedules: let the admin choose between "the day so far" and "the day before". */
+    dailyCoverChoice?: boolean;
+    /**
+     * Payment reports: what a WhatsApp template for this report should say and the order its
+     * variables arrive in (the variable keys of PAYMENT_REPORT_VARIABLES). Meta approves templates
+     * by hand, so this is a suggestion the admin creates once, not something we can create.
+     */
+    whatsappSuggestion?: { name: string; body: string; order: string[] };
     /** The trigger event name (only used when mode === 'event'). */
     triggerEvent?: string;
     /** Plain-language label shown as the row title. */
@@ -121,6 +136,276 @@ function makeEdge(source: string, target: string, label = ''): Edge {
         animated: true,
     };
 }
+
+/** Every frequency a payment report can run on. */
+const PAYMENT_REPORT_FREQUENCIES: ScheduleFrequency[] = [
+    'daily',
+    'weekly',
+    'every_n_days',
+    'fortnightly',
+    'monthly',
+    'bimonthly',
+    'quarterly',
+    'half_yearly',
+    'yearly',
+];
+
+/** One value a WhatsApp template placeholder can be filled with. */
+export interface PaymentReportVariable {
+    key: string;
+    label: string;
+    /** SpEL the engine evaluates for each recipient. */
+    expr: string;
+    /** Shown in the preview so the admin sees roughly what will arrive. */
+    example: string;
+}
+
+export const PAYMENT_REPORT_VARIABLES: PaymentReportVariable[] = [
+    { key: 'adminName', label: 'Team member’s name', expr: "#ctx['item'].fullName", example: 'Asha' },
+    { key: 'instituteName', label: 'Institute name', expr: "#ctx['instituteName']", example: 'Sunrise Academy' },
+    { key: 'reportTitle', label: 'Report name', expr: "#ctx['reportTitle']", example: 'Failed payments' },
+    { key: 'periodLabel', label: 'Period covered', expr: "#ctx['periodLabel']", example: 'November 2026' },
+    { key: 'focusCount', label: 'How many (this report)', expr: "#ctx['focusCount']", example: '9' },
+    { key: 'focusAmount', label: 'How much (this report)', expr: "#ctx['focusAmount']", example: '₹21,500' },
+    { key: 'paidCount', label: 'Paid payments', expr: "#ctx['paidCount']", example: '142' },
+    { key: 'paidAmount', label: 'Amount collected', expr: "#ctx['paidAmount']", example: '₹452,300' },
+    { key: 'pendingCount', label: 'Pending payments', expr: "#ctx['pendingCount']", example: '9' },
+    { key: 'pendingAmount', label: 'Amount pending', expr: "#ctx['pendingAmount']", example: '₹38,000' },
+    { key: 'failedCount', label: 'Failed payments', expr: "#ctx['failedCount']", example: '6' },
+    { key: 'failedAmount', label: 'Amount failed', expr: "#ctx['failedAmount']", example: '₹21,500' },
+    { key: 'abandonedCount', label: 'Abandoned checkouts', expr: "#ctx['abandonedCount']", example: '11' },
+    { key: 'abandonedAmount', label: 'Amount abandoned', expr: "#ctx['abandonedAmount']", example: '₹64,000' },
+    { key: 'invoiceCount', label: 'Invoices issued', expr: "#ctx['invoiceCount']", example: '138' },
+    { key: 'dueLearners', label: 'Learners with an overdue instalment', expr: "#ctx['dueLearners']", example: '14' },
+    { key: 'dueAmount', label: 'Overdue amount', expr: "#ctx['dueAmount']", example: '₹86,400' },
+    { key: 'upcomingLearners', label: 'Learners with an instalment due soon', expr: "#ctx['upcomingLearners']", example: '23' },
+    { key: 'upcomingAmount', label: 'Amount due soon', expr: "#ctx['upcomingAmount']", example: '₹1,20,000' },
+    { key: 'outstandingAmount', label: 'Everything still to collect', expr: "#ctx['outstandingAmount']", example: '₹5,10,000' },
+    { key: 'nextDueDate', label: 'Next instalment date', expr: "#ctx['nextDueDate']", example: '2026-12-20' },
+];
+
+/**
+ * The WhatsApp template to suggest for each report. The wording stays neutral (no "emailed to
+ * you", no links): a WhatsApp-only team gets no email, and links in a template make Meta approval
+ * harder.
+ */
+const WHATSAPP_SUGGESTIONS: Record<PaymentReportSpec['report'], { name: string; body: string; order: string[] }> = {
+    SUMMARY: {
+        name: 'payments_summary_report',
+        body: 'Hi {{1}}, here is the payments summary for {{2}} at {{3}}. Collected: {{4}}. Awaiting payment: {{5}}. Failed: {{6}}. Invoices issued: {{7}}. Open Manage Payments for the full details.',
+        order: ['adminName', 'periodLabel', 'instituteName', 'paidAmount', 'pendingAmount', 'failedAmount', 'invoiceCount'],
+    },
+    PAID: {
+        name: 'payment_status_report',
+        body: 'Hi {{1}}, {{2}} for {{3}} at {{4}}: {{5}} ({{6}}). Open Manage Payments for the full details.',
+        order: ['adminName', 'reportTitle', 'periodLabel', 'instituteName', 'focusCount', 'focusAmount'],
+    },
+    FAILED: {
+        name: 'payment_status_report',
+        body: 'Hi {{1}}, {{2}} for {{3}} at {{4}}: {{5}} ({{6}}). Open Manage Payments for the full details.',
+        order: ['adminName', 'reportTitle', 'periodLabel', 'instituteName', 'focusCount', 'focusAmount'],
+    },
+    PENDING: {
+        name: 'payment_status_report',
+        body: 'Hi {{1}}, {{2}} for {{3}} at {{4}}: {{5}} ({{6}}). Open Manage Payments for the full details.',
+        order: ['adminName', 'reportTitle', 'periodLabel', 'instituteName', 'focusCount', 'focusAmount'],
+    },
+    ABANDONED: {
+        name: 'payment_status_report',
+        body: 'Hi {{1}}, {{2}} for {{3}} at {{4}}: {{5}} ({{6}}). Open Manage Payments for the full details.',
+        order: ['adminName', 'reportTitle', 'periodLabel', 'instituteName', 'focusCount', 'focusAmount'],
+    },
+    DUE: {
+        name: 'instalments_due_report',
+        body: 'Hi {{1}}, instalments due at {{2}}: {{3}} learners owe {{4}}, and {{5}} more falls due soon. Open Manage Payments to follow up.',
+        order: ['adminName', 'instituteName', 'dueLearners', 'dueAmount', 'upcomingAmount'],
+    },
+};
+
+interface PaymentReportSpec {
+    id: string;
+    icon: string;
+    label: string;
+    whatHappens: string;
+    /** fetch_monthly_payment_export `report` parameter. */
+    report: 'SUMMARY' | 'PAID' | 'FAILED' | 'PENDING' | 'ABANDONED' | 'DUE';
+    defaultFrequency: ScheduleFrequency;
+    sampleTemplateKey: string;
+}
+
+/**
+ * One recipe per payment report. Every one is the same three steps — fetch the report, fetch the
+ * team, mail each member — so the report type and the window are the only things that differ.
+ * `admin_monthly_payment_export` keeps its original id: automations saved with it are still found.
+ */
+function paymentReportRecipe(spec: PaymentReportSpec): AutomationRecipe {
+    return {
+        id: spec.id,
+        icon: spec.icon,
+        label: spec.label,
+        whatHappens: spec.whatHappens,
+        mode: 'scheduled',
+        frequencies: PAYMENT_REPORT_FREQUENCIES,
+        defaultFrequency: spec.defaultFrequency,
+        dailyCoverChoice: spec.report !== 'DUE',
+        defaultSampleTemplateKey: spec.sampleTemplateKey,
+        whatsappSuggestion: WHATSAPP_SUGGESTIONS[spec.report],
+        customGenerator: (form) => {
+            const fetchReport = makeNode('QUERY', `Fetch ${spec.label.toLowerCase()}`, {
+                prebuiltKey: 'fetch_monthly_payment_export',
+                params: {
+                    report: spec.report,
+                    // Windows are cut in the schedule's own timezone, or a report sent at 9 AM Dubai
+                    // would cover Kolkata's days.
+                    period: periodFor(form.schedule),
+                    timezone: form.schedule?.timezone || DEFAULT_TIMEZONE,
+                },
+            }, 250, 50, true);
+            const nodes = [fetchReport];
+            const edges: Edge[] = [];
+            let last = fetchReport;
+            let y = 230;
+            const chain = (node: Node) => {
+                nodes.push(node);
+                edges.push(makeEdge(last.id, node.id));
+                last = node;
+                y += 180;
+            };
+
+            // Email: the ticked members, else every ADMIN. Skipped when the report goes out on
+            // WhatsApp only (a WhatsApp list and no email members).
+            const emailIds = form.recipientUserIds ?? [];
+            const wa = form.whatsapp;
+            if (!wa || emailIds.length > 0) {
+                chain(makeNode('QUERY', 'Fetch admin team', {
+                    prebuiltKey: 'fetch_institute_admin_emails',
+                    params: emailIds.length > 0
+                        ? {
+                            roles: (form.recipientRoles?.length ? form.recipientRoles : ['ADMIN']).join(','),
+                            userIds: emailIds.join(','),
+                        }
+                        : { roles: 'ADMIN' },
+                }, 250, y));
+                chain(makeNode('SEND_EMAIL', `Send to team: ${form.templateName ?? ''}`, {
+                    templateName: form.templateName as string,
+                    on: "#ctx['adminContacts']",
+                    forEach: { operation: 'SEND_EMAIL', eval: "#ctx['item']" },
+                    recipientField: 'email',
+                    templateVars: {
+                        adminName: "#ctx['item'].fullName",
+                        ...Object.fromEntries(
+                            PAYMENT_REPORT_TEMPLATE_KEYS.map((k) => [k, `#ctx['${k}']`]),
+                        ),
+                        instituteName: "#ctx['instituteName']",
+                    },
+                }, 250, y));
+            }
+
+            // WhatsApp: its own member list (listed by mobile number, so a member with a phone and
+            // no email still gets it). The lookup runs after the email send, so it may reuse the
+            // adminContacts key without disturbing it.
+            if (wa) {
+                chain(makeNode('QUERY', 'Fetch WhatsApp team', {
+                    prebuiltKey: 'fetch_institute_admin_emails',
+                    params: {
+                        roles: (wa.roles.length ? wa.roles : ['ADMIN']).join(','),
+                        userIds: wa.userIds.join(','),
+                        contact: 'MOBILE',
+                    },
+                }, 250, y));
+                chain(makeNode('SEND_WHATSAPP', `WhatsApp: ${wa.templateName}`, {
+                    templateName: wa.templateName,
+                    on: "#ctx['adminContacts']",
+                    forEach: { operation: 'SEND_WHATSAPP', eval: "#ctx['item']" },
+                    recipientField: 'mobileNumber',
+                    templateVars: wa.vars,
+                    ...(wa.params ? { _templateParams: wa.params } : {}),
+                    ...(wa.languageCode ? { languageCode: wa.languageCode } : {}),
+                }, 250, y));
+            }
+            return { nodes, edges };
+        },
+    };
+}
+
+/** Context keys the payment-report email templates may read (all set by fetch_monthly_payment_export). */
+export const PAYMENT_REPORT_TEMPLATE_KEYS = [
+    'reportTitle', 'periodLabel', 'totalPayments',
+    'paidCount', 'paidAmount', 'pendingCount', 'pendingAmount',
+    'failedCount', 'failedAmount', 'abandonedCount', 'abandonedAmount',
+    'focusCount', 'focusAmount', 'invoiceCount', 'paymentsCsvRows',
+    'invoiceZipUrl', 'paymentsCsvUrl', 'downloadsHtml',
+    'dueAmount', 'dueLearners', 'upcomingAmount', 'upcomingLearners', 'upcomingDays',
+    'outstandingAmount', 'outstandingLearners', 'nextDueDate',
+    // The institute's logo, name and contact lines, as ready-made header and footer blocks.
+    'instituteLogoUrl', 'brandHeaderHtml', 'brandFooterHtml',
+];
+
+const PAYMENT_REPORT_RECIPES: AutomationRecipe[] = [
+    paymentReportRecipe({
+        id: 'admin_monthly_payment_export',
+        icon: '📦',
+        label: 'Payments summary report',
+        whatHappens:
+            'On the schedule you pick, the admin team gets the paid / pending / failed / abandoned numbers for the period, plus download links for the same Invoices ZIP and payments CSV you get from Manage Payments.',
+        report: 'SUMMARY',
+        defaultFrequency: 'monthly',
+        sampleTemplateKey: 'admin_monthly_payment_export',
+    }),
+    paymentReportRecipe({
+        id: 'admin_payment_report_paid',
+        icon: '✅',
+        label: 'Paid payments report (sales)',
+        whatHappens:
+            'On the schedule you pick, the admin team gets how many payments were paid and how much came in, with the invoices ZIP and the list of paid payments.',
+        report: 'PAID',
+        defaultFrequency: 'daily',
+        sampleTemplateKey: 'admin_payment_status_report',
+    }),
+    paymentReportRecipe({
+        id: 'admin_payment_report_failed',
+        icon: '⚠️',
+        label: 'Failed payments report',
+        whatHappens:
+            'On the schedule you pick, the admin team gets how many payments failed and for how much, with the list of failed payments to follow up on.',
+        report: 'FAILED',
+        defaultFrequency: 'daily',
+        sampleTemplateKey: 'admin_payment_status_report',
+    }),
+    paymentReportRecipe({
+        id: 'admin_payment_report_pending',
+        icon: '⏳',
+        label: 'Pending payments report',
+        whatHappens:
+            'On the schedule you pick, the admin team gets how many payments are still pending and the amount waiting, with the list.',
+        report: 'PENDING',
+        defaultFrequency: 'daily',
+        sampleTemplateKey: 'admin_payment_status_report',
+    }),
+    paymentReportRecipe({
+        id: 'admin_payment_report_abandoned',
+        icon: '🛒',
+        label: 'Abandoned checkouts report',
+        whatHappens:
+            'On the schedule you pick, the admin team gets how many learners started a payment and did not finish it, with the list to follow up on.',
+        report: 'ABANDONED',
+        defaultFrequency: 'daily',
+        sampleTemplateKey: 'admin_payment_status_report',
+    }),
+    paymentReportRecipe({
+        id: 'admin_payment_report_due',
+        icon: '📅',
+        label: 'Instalments due report',
+        whatHappens:
+            'On the schedule you pick, the admin team gets how much is overdue and how many learners owe it, what falls due soon, and the list of learners to chase.',
+        report: 'DUE',
+        defaultFrequency: 'weekly',
+        sampleTemplateKey: 'admin_payment_due_report',
+    }),
+];
+
+/** Marker ids of every payment-report recipe, for screens that list them. */
+export const PAYMENT_REPORT_RECIPE_IDS = PAYMENT_REPORT_RECIPES.map((r) => r.id);
 
 export const AUTOMATION_FEATURES: AutomationFeature[] = [
     {
@@ -791,6 +1076,15 @@ export const AUTOMATION_FEATURES: AutomationFeature[] = [
         ],
     },
     {
+        id: 'admin_payment_reports',
+        section: 'admin',
+        icon: '🧾',
+        title: 'Payment Reports',
+        description:
+            'Scheduled payment numbers, invoices and exports, mailed to your team — daily, weekly, monthly, quarterly or yearly.',
+        recipes: PAYMENT_REPORT_RECIPES,
+    },
+    {
         id: 'admin_attendance',
         section: 'admin',
         icon: '📊',
@@ -979,12 +1273,18 @@ export const AUTOMATION_FEATURES: AutomationFeature[] = [
                         on: "#ctx['adminContacts']",
                         forEach: { operation: 'SEND_EMAIL', eval: "#ctx['item']" },
                         recipientField: 'email',
+                        // The lead-submission context carries the lead as `user` (every
+                        // path sets it) and its number as `phone` (not on form-webhook
+                        // leads, hence the fallback). There is no `lead` key, and a var
+                        // that fails to evaluate is sent as its expression text, so each
+                        // one is written to come out blank rather than fail.
                         templateVars: {
                             adminName: "#ctx['item'].fullName",
                             campaignName: "#ctx['campaignName']",
-                            leadName: "#ctx['lead']['Full Name']",
-                            leadEmail: "#ctx['lead']['Email']",
-                            leadMobile: "#ctx['lead']['Phone Number']",
+                            leadName: "#ctx['user']?.fullName",
+                            leadEmail: "#ctx['user']?.email",
+                            leadMobile: "#ctx['phone'] ?: #ctx['user']?.mobileNumber",
+                            submissionTime: "#ctx['submissionTime']",
                             instituteName: "#ctx['instituteName']",
                         },
                     }, 250, 410);
@@ -1074,6 +1374,56 @@ export const AUTOMATION_FEATURES: AutomationFeature[] = [
                             doubtText: "#ctx['htmlText']",
                             contentType: "#ctx['contentType']",
                             batchId: "#ctx['packageSessionId']",
+                            instituteName: "#ctx['instituteName']",
+                        },
+                    }, 250, 410);
+                    return {
+                        nodes: [trigger, fetchAdmins, send],
+                        edges: [makeEdge(trigger.id, fetchAdmins.id), makeEdge(fetchAdmins.id, send.id)],
+                    };
+                },
+            },
+        ],
+    },
+    {
+        id: 'admin_reviews',
+        section: 'admin',
+        icon: '⭐',
+        title: 'Website reviews',
+        description: 'Know as soon as a visitor sends a review from your website.',
+        recipes: [
+            {
+                id: 'admin_notify_review_submitted',
+                triggerEvent: 'REVIEW_SUBMITTED',
+                icon: '⭐',
+                label: 'Email the team when a visitor sends a review',
+                whatHappens:
+                    'When someone sends a review through the Reviews & feedback section of your website, the admin team gets an email with the stars and the review so it can be approved quickly. Change the channel (WhatsApp, in-app) or who gets it in the workflow builder.',
+                mode: 'event',
+                customGenerator: (form) => {
+                    const trigger = makeNode('TRIGGER', 'Trigger: Site review submitted', {
+                        triggerEvent: 'REVIEW_SUBMITTED',
+                    }, 250, 50, true);
+                    const fetchAdmins = makeNode('QUERY', 'Fetch admin team', {
+                        prebuiltKey: 'fetch_institute_admin_emails',
+                        params: {},
+                    }, 250, 230);
+                    const send = makeNode('SEND_EMAIL', `Send to team: ${form.templateName ?? ''}`, {
+                        templateName: form.templateName as string,
+                        on: "#ctx['adminContacts']",
+                        forEach: { operation: 'SEND_EMAIL', eval: "#ctx['item']" },
+                        recipientField: 'email',
+                        templateVars: {
+                            adminName: "#ctx['item'].fullName",
+                            reviewerName: "#ctx['reviewerName']",
+                            rating: "#ctx['rating']",
+                            ratingStars: "#ctx['ratingStars']",
+                            reviewText: "#ctx['reviewText']",
+                            courseName: "#ctx['courseName']",
+                            city: "#ctx['city']",
+                            designation: "#ctx['designation']",
+                            answersText: "#ctx['answersText']",
+                            siteTag: "#ctx['siteTag']",
                             instituteName: "#ctx['instituteName']",
                         },
                     }, 250, 410);

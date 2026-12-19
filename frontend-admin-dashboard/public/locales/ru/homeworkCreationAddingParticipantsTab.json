@@ -1,0 +1,9 @@
+{
+    "tabs": {
+        "selectBatch": "Выбрать группу",
+        "selectIndividually": "Выбрать по отдельности"
+    },
+    "batchList": {
+        "selectSectionPlaceholder": "Выберите раздел"
+    }
+}

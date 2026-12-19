@@ -1,6 +1,7 @@
 import { useAssessmentStore } from "@/stores/assessment-store";
 import authenticatedAxiosInstance from "@/lib/auth/axiosInstance";
 import { toast } from "sonner";
+import i18next from "i18next";
 import { getBackendErrorMessage } from "@/utils/error-message";
 import {
   Assessment_List_Filter,
@@ -21,6 +22,11 @@ import {
   getEnrolledBatchIds,
 } from "@/services/studentDetails";
 import { useContentStore } from "@/stores/study-library/chapter-sidebar-store";
+import {
+  fetchLearnerAssessmentFolders,
+  OTHERS_FOLDER_ID,
+  type LearnerFolderList,
+} from "@/services/assessment-folders";
 
 export const getStoredDetails = async () => {
   const studentData = await Preferences.get({ key: "StudentDetails" });
@@ -54,7 +60,7 @@ const getStartAssessmentDetails = async () => {
   };
 };
 
-const getDuration = async (): Promise<{
+export const getDuration = async (): Promise<{
   can_switch_section: boolean;
   duration: number;
   distribution_duration: distribution_duration_types;
@@ -87,12 +93,14 @@ export const fetchAssessmentData = async (
   pageNo: number,
   pageSize: number,
   assessmentType: assessmentTypes,
-  assessment_types: string
+  assessment_types: string,
+  /** Assessment folder id, or OTHERS_FOLDER_ID for tests in no folder. */
+  folderId?: string
 ) => {
   try {
     const { student, institute } = await getStoredDetails();
     if (!student || !institute) {
-      toast.error("Missing student or institute details.");
+      toast.error(i18next.t("assessment:util.toast.missingDetails"));
       return;
     }
     // Source batch_ids from a LIVE /details fetch (every enrolled batch) instead
@@ -111,6 +119,11 @@ export const fetchAssessmentData = async (
       get_upcoming_assessments: assessmentType === assessmentTypes.UPCOMING,
       institute_ids: [institute.id],
       sort_columns: {},
+      ...(folderId === OTHERS_FOLDER_ID
+        ? { unfiled_only: true }
+        : folderId
+          ? { folder_id: folderId }
+          : {}),
     };
 
     const response = await authenticatedAxiosInstance.post(
@@ -135,12 +148,37 @@ export const fetchAssessmentData = async (
   }
 };
 
+/**
+ * The folders this learner has tests in, scoped exactly like the assessment list:
+ * the top level, or the subfolders of `parentId`.
+ */
+export const fetchAssessmentFolderList = async (
+  assessment_types: string,
+  parentId?: string
+): Promise<LearnerFolderList | null> => {
+  const { student, institute } = await getStoredDetails();
+  if (!student || !institute) return null;
+  const batchIds = await getEnrolledBatchIds(institute.id, student.user_id);
+  return fetchLearnerAssessmentFolders({
+    instituteId: institute.id,
+    batchIds:
+      batchIds?.length > 0 ? batchIds : [student.package_session_id].filter(Boolean),
+    userIds: [student.user_id],
+    assessmentTypes: [assessment_types],
+    parentId,
+  });
+};
+
 export const storeAssessmentInfo = async (assessmentInfo: any) => {
   await Storage.set({
     key: "InstructionID_and_AboutID",
     value: JSON.stringify(assessmentInfo),
   });
 };
+
+// Large enough to hold a whole tab: the list has no fixed order, so the wanted
+// test can sit anywhere in it.
+const RESOLVE_PAGE_SIZE = 1000;
 
 // Resolve a full assessment record by id from the learner's own lists.
 // Used as a fallback when the InstructionID_and_AboutID storage key is absent
@@ -156,7 +194,12 @@ export const resolveAssessmentById = async (
   ];
 
   for (const tab of tabs) {
-    const response = await fetchAssessmentData(0, 100, tab, "ASSESSMENT");
+    const response = await fetchAssessmentData(
+      0,
+      RESOLVE_PAGE_SIZE,
+      tab,
+      "ASSESSMENT"
+    );
     const assessments = response?.content ?? [];
     const matchedAssessment = assessments.find(
       (assessment: Assessment) => assessment.assessment_id === id
@@ -177,7 +220,7 @@ export const fetchPreviewData = async (
   try {
     const { student, institute } = await getStoredDetails();
     if (!student || !institute) {
-      toast.error("Missing student or institute details.");
+      toast.error(i18next.t("assessment:util.toast.missingDetails"));
       return;
     }
 
@@ -201,7 +244,7 @@ export const fetchPreviewData = async (
     const student_details = await getStudentDetails();
 
     if (!student_details) {
-      toast.error("Student details not found.");
+      toast.error(i18next.t("assessment:util.toast.studentDetailsNotFound"));
       return;
     }
 
@@ -282,8 +325,11 @@ export const fetchPreviewData = async (
 
     const durationData = await getDuration();
     if (response.status === 200) {
-      // Clone response data to avoid direct mutation
-      const responseData = { ...response.data, ...durationData };
+      // Clone response data to avoid direct mutation. The assessment id goes on
+      // the paper: autosave and submit must send the id of the test whose
+      // attempt this is, not "InstructionID_and_AboutID", which opening any
+      // other test's page (another tab) overwrites.
+      const responseData = { ...response.data, ...durationData, assessment_id };
 
       // Iterate over sections to check for randomization
       responseData.section_dtos = responseData.section_dtos.map(
@@ -353,7 +399,7 @@ export const fetchPreviewData = async (
     toast.error(
       getBackendErrorMessage(
         error,
-        "Unable to start the assessment. Please try again."
+        i18next.t("assessment:util.toast.startFailed")
       )
     );
   }

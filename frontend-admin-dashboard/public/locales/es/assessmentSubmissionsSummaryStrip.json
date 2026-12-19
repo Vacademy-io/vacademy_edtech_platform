@@ -1,0 +1,34 @@
+{
+    "tiles": {
+        "submissionsAttempts": {
+            "label": "Entregas / Intentos",
+            "sublabel": "Hojas de respuestas recibidas"
+        },
+        "submitted": {
+            "label": "Intentos",
+            "sublabel": "Estudiantes que intentaron"
+        },
+        "evaluated": {
+            "label": "Calificados",
+            "sublabel": "Calificaciones completadas"
+        },
+        "pendingEvaluation": {
+            "label": "Calificación pendiente",
+            "sublabel": "En espera de calificación"
+        },
+        "resultsReleased": {
+            "label": "Resultados publicados",
+            "sublabel": "Resultados publicados"
+        },
+        "avgHighLow": {
+            "label": "Prom. / Máx. / Mín.  (/ {{totalMarks}})",
+            "value": "{{avg}} / {{high}} / {{low}}"
+        },
+        "ratio": "{{numerator}} / {{denominator}}",
+        "averageScore": {
+            "label": "Puntaje promedio",
+            "value": "{{avg}} / {{totalMarks}}",
+            "sublabel": "Máximo {{high}} · Mínimo {{low}}"
+        }
+    }
+}

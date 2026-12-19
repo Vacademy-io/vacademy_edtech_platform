@@ -10,4 +10,8 @@ public class CreateOnboardingFlowRequest {
     private String name;
     private String description;
     private String startMode; // MANUAL, AUTO, BOTH
+    /** Null = everyone; an empty object = everyone. */
+    private OnboardingAudienceRuleDTO audienceRule;
+    /** Null = by hand only; an empty object = by hand only. */
+    private OnboardingStartRuleDTO startRule;
 }

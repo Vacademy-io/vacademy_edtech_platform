@@ -1,0 +1,27 @@
+{
+    "toast": {
+        "saveSuccess": "Курс сертификатының параметрлері сақталды",
+        "saveFailed": "Курс сертификатының параметрлерін сақтау мүмкін болмады"
+    },
+    "instituteState": {
+        "enabled": "қосулы",
+        "disabled": "өшірулі"
+    },
+    "heading": "Осы курстың сертификат параметрлері",
+    "cancel": "Бас тарту",
+    "saving": "Сақталуда…",
+    "save": "Сақтау",
+    "instituteDefaultSummary": "Институттың әдепкі мәні: <strong>{{pct}}%</strong> аяқтау кезінде сертификаттар <strong>{{state}}</strong>. Мұнда орнатқандарыңыз тек осы курсқа қолданылады.",
+    "certificatesForCourse": "Осы курстың сертификаттары",
+    "choice": {
+        "inherit": "Институттың әдепкі мәнін пайдалану",
+        "enabled": "Қосулы",
+        "disabled": "Өшірулі"
+    },
+    "willReceiveCertificates": "Бұл курстың білім алушылары шектен өткенде сертификат алады.",
+    "noCertificates": "Бұл курс үшін сертификаттар жасалмайды.",
+    "instituteDefaultOffException": "Институттың әдепкі мәні өшірулі — бұл курс ерекше жағдай.",
+    "overrideThresholdLabel": "Бұл курс үшін басқа аяқтау шегін пайдалану",
+    "percentCompletion": "% аяқтау",
+    "certificateDesign": "Сертификат дизайны"
+}

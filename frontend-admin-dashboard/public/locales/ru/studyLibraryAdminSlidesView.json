@@ -1,0 +1,6 @@
+{
+    "toggle": {
+        "switchToInstructorView": "Перейти в режим преподавателя",
+        "switchToLearnerView": "Перейти в режим учащегося"
+    }
+}

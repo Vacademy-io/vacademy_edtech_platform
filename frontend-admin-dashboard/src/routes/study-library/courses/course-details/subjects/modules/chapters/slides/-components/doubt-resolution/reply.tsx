@@ -4,11 +4,16 @@ import { formatISODateTimeReadable } from '@/helpers/formatISOTime';
 import { useGetUserBasicDetails } from '@/services/get_user_basic_details';
 import { getPublicUrl } from '@/services/upload_file';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { EnrollFormUploadImage } from '@/assets/svgs';
 import { getUserId } from '@/utils/userDetails';
 import { Trash } from '@phosphor-icons/react';
+import { sanitizeRichHtml } from '@/lib/sanitize-html';
+import { usePrivateMediaHtml } from '@/components/common/private-media/PrivateMedia';
 
 export const Reply = ({ reply, refetch }: { reply: Doubt; refetch: () => void }) => {
+    const { t } = useTranslation('studyLibraryReply');
+    const replyHtml = usePrivateMediaHtml(reply.html_text);
     const [imageUrl, setImageUrl] = useState<string | null>(null);
     const userId = getUserId();
 
@@ -45,7 +50,7 @@ export const Reply = ({ reply, refetch }: { reply: Doubt; refetch: () => void })
                     </div>
                     <div>
                         <p className="text-xs font-semibold text-neutral-700">
-                            {userBasicDetails?.[0]?.name || 'Anonymous User'}
+                            {userBasicDetails?.[0]?.name || t('anonymousUser')}
                         </p>
                         <p className="text-xs text-neutral-500">
                             {formatISODateTimeReadable(reply.raised_time)}
@@ -60,7 +65,7 @@ export const Reply = ({ reply, refetch }: { reply: Doubt; refetch: () => void })
 
             <div
                 dangerouslySetInnerHTML={{
-                    __html: reply.html_text || '',
+                    __html: sanitizeRichHtml(replyHtml),
                 }}
                 className="custom-html-content pl-[36px] text-sm text-neutral-700" // Indent reply content
             />

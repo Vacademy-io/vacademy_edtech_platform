@@ -13,12 +13,15 @@ import windowStateKeeper from 'electron-window-state';
 import { join } from 'path';
 import notifier from 'node-notifier';
 import { readFileSync } from 'fs';
+import { getActiveWebDirectory } from './ota';
 
 // Read flavor from electron-flavor.json to determine branding
 const flavorBranding: Record<string, { appName: string; iconBase: string }> = {
   ssdc: { appName: 'SSDC Horizon', iconBase: 'ssdc_horizon' },
   shikshanation: { appName: 'Shiksha Nation', iconBase: 'shiksha_nation' },
-  zoe: { appName: 'ZOE Edtech', iconBase: 'zoe' },
+  zoe: { appName: 'ZOE Online School', iconBase: 'zoe' },
+  cbspd: { appName: 'e-CBSPD', iconBase: 'cbspd' },
+  m1: { appName: 'M1 World', iconBase: 'm1' },
 };
 let currentFlavor = 'ssdc';
 try {
@@ -82,6 +85,7 @@ export class ElectronCapacitorApp {
   ];
   private mainWindowState;
   private loadWebApp;
+  private static pluginsLinked = false;
   private customScheme: string;
 
   constructor(
@@ -102,8 +106,12 @@ export class ElectronCapacitorApp {
     }
 
     // Setup our web app loader, this lets us load apps like react, vue, and angular without changing their build chains.
+    // Store builds (Mac App Store / Microsoft Store) cannot self-update, so they
+    // patch by swapping the WEB BUNDLE instead — see ota.ts. This resolves to the
+    // packaged app/ directory for every other build, and also whenever no OTA
+    // bundle is staged or a staged one turns out to be unusable.
     this.loadWebApp = electronServe({
-      directory: join(app.getAppPath(), 'app'),
+      directory: getActiveWebDirectory(join(app.getAppPath(), 'app')),
       scheme: this.customScheme,
     });
 
@@ -259,13 +267,19 @@ export class ElectronCapacitorApp {
         devTools: true,
         webSecurity: false, // Allow cross-origin iframes (for YouTube)
         allowRunningInsecureContent: false,
+        // While macOS reports the window as hidden, Chromium stops running animation frames and
+        // the sign-in fields stay at opacity 0 (an empty page). Keep rendering on that build.
+        backgroundThrottling: !(process.mas && currentFlavor === 'cbspd'),
         // Use preload to inject the electron varriant overrides for capacitor plugins.
         // preload: join(app.getAppPath(), "node_modules", "@capacitor-community", "electron", "dist", "runtime", "electron-rt.js"),
         preload: preloadPath,
       },
     });
     this.mainWindowState.manage(this.MainWindow);
-    this.MainWindow.setContentProtection(true);
+    // Hides the window from screenshots, recordings and remote screens. Off for the
+    // e-CBSPD Mac App Store build: App Review reported "does not load its content", and
+    // a protected window is simply missing from any capture a reviewer takes.
+    this.MainWindow.setContentProtection(!(process.mas && currentFlavor === 'cbspd'));
 
     if (this.CapacitorFileConfig.backgroundColor) {
       this.MainWindow.setBackgroundColor(this.CapacitorFileConfig.electron.backgroundColor);
@@ -349,8 +363,17 @@ export class ElectronCapacitorApp {
       }
     });
 
-    // Link electron plugins into the system.
-    setupCapacitorElectronPlugins();
+    // Link electron plugins into the system — ONCE per process. init() runs again
+    // from the `activate` handler after the user closes the window with the red
+    // button and re-clicks the Dock icon (macOS keeps the app alive), and
+    // setupCapacitorElectronPlugins() registers an ipcMain.handle() per plugin
+    // method; a second registration throws "Attempted to register a second
+    // handler for 'OfflineMedia-getFreeDiskSpace'", which surfaced as an
+    // unhandled-rejection dialog with no window behind it (SN Mac 1.0.1).
+    if (!ElectronCapacitorApp.pluginsLinked) {
+      setupCapacitorElectronPlugins();
+      ElectronCapacitorApp.pluginsLinked = true;
+    }
 
     // When the web app is loaded we hide the splashscreen if needed and show the mainwindow.
     this.MainWindow.webContents.on('dom-ready', () => {
@@ -392,8 +415,10 @@ export class ElectronCapacitorApp {
     const checkForTokens = (_event: any, navUrl: string) => {
       try {
         const parsed = new URL(navUrl);
-        const accessToken = parsed.searchParams.get('accessToken');
-        const refreshToken = parsed.searchParams.get('refreshToken');
+        // In the query, or in the fragment when auth-service puts them there.
+        const fragment = new URLSearchParams(parsed.hash.replace(/^#/, ''));
+        const accessToken = parsed.searchParams.get('accessToken') ?? fragment.get('accessToken');
+        const refreshToken = parsed.searchParams.get('refreshToken') ?? fragment.get('refreshToken');
         const error = parsed.searchParams.get('error');
 
         if (accessToken && refreshToken) {

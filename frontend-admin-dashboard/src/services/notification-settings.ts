@@ -1,4 +1,4 @@
-import axios from 'axios';
+import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import {
     NOTIFICATION_SETTINGS_BASE,
     GET_NOTIFICATION_SETTINGS_BY_INSTITUTE,
@@ -92,6 +92,8 @@ export type EmailCcSettings = {
     /** Applied to every ENABLED trigger, in addition to that trigger's own list. */
     global_cc: string[];
     triggers: Record<string, { enabled: boolean; cc: string[] }>;
+    /** Message type → sender key. Works whether or not copies are enabled. */
+    senders?: Record<string, string>;
 };
 
 /**
@@ -101,9 +103,8 @@ export type EmailCcSettings = {
  * the backend resolver matches on that string, so an unstamped event would render a control
  * here that silently does nothing. Verified against each sender before being added.
  *
- * Known gaps needing a source stamp before they can be listed: live-class emails (all six
- * variants share a generic "ADMIN_CORE" source) and enquiry/invite emails (routed through
- * sendGenericHtmlMailViaUnified, which hardcodes source to "html-email").
+ * Live-class emails (all six variants share the "ADMIN_CORE" source) are left out on purpose: a
+ * copy goes out per learner, so one class of 200 would put 200 emails in the copied inbox.
  */
 export const EMAIL_CC_TRIGGERS: Array<{ key: string; label: string; description: string }> = [
     {
@@ -142,6 +143,26 @@ export const EMAIL_CC_TRIGGERS: Array<{ key: string; label: string; description:
         description: 'Credentials sent when a guardian account is created.',
     },
     {
+        key: 'ENQUIRY_FORM_SUBMISSION',
+        label: 'Enquiry submitted',
+        description: 'Confirmation sent to a parent after an enquiry, with their login details.',
+    },
+    {
+        key: 'APPLICATION_FORM_SUBMISSION',
+        label: 'Application submitted',
+        description: 'Confirmation sent to a parent after an application.',
+    },
+    {
+        key: 'ADMISSION_FORM_SUBMISSION',
+        label: 'Admission confirmed',
+        description: 'Sent to a parent when an admission is confirmed, with their login details.',
+    },
+    {
+        key: 'MEETING_BOOKING',
+        label: 'Meeting booked',
+        description: 'Confirmation sent when a meeting is booked.',
+    },
+    {
         key: 'TEAM_INVITE',
         label: 'Team invite',
         description:
@@ -162,6 +183,7 @@ export function mergeEmailCcSettings(partial?: Partial<EmailCcSettings> | null):
         mode: partial?.mode ?? defaults.mode,
         global_cc: partial?.global_cc ?? defaults.global_cc,
         triggers: partial?.triggers ?? defaults.triggers,
+        senders: partial?.senders ?? {},
     };
 }
 
@@ -236,6 +258,13 @@ export type ChatSettings = {
         files_enabled: boolean;
         max_file_size_mb: number;
     };
+    // What a learner may do to a message they already sent. Students only — teachers and admins keep
+    // both actions regardless. Default true: students could already delete their own messages before
+    // these flags existed, so defaulting them off would silently remove that on upgrade.
+    message_actions: {
+        students_can_edit_own: boolean;
+        students_can_delete_own: boolean;
+    };
 };
 
 // Defaults used when settings.chat is missing. Chat is OFF by default — an admin opts in here; the
@@ -282,6 +311,10 @@ export function getDefaultChatSettings(): ChatSettings {
             images_enabled: true,
             files_enabled: true,
             max_file_size_mb: 25,
+        },
+        message_actions: {
+            students_can_edit_own: true,
+            students_can_delete_own: true,
         },
     };
 }
@@ -351,13 +384,20 @@ export function mergeChatSettings(partial?: DeepPartial<ChatSettings> | null): C
             ...d.attachments,
             ...(p.attachments ?? {}),
         },
+        message_actions: {
+            ...d.message_actions,
+            ...(p.message_actions ?? {}),
+        },
     };
 }
 
 export type FirebaseSettings = {
     enabled?: boolean;
+    /** Write-only: the server never returns a stored key. Set only when pasting a new one. */
     serviceAccountJson?: string | null;
     serviceAccountJsonBase64?: string | null;
+    /** Read-only, from the server: a service-account key is stored for this institute. */
+    configured?: boolean;
 };
 
 export type FirebaseServiceAccountMinimal = {
@@ -497,19 +537,20 @@ export type NotificationSettingsUpsertRequest = {
 export async function getNotificationSettings(): Promise<NotificationSettingsResponse> {
     const instituteId = getInstituteId();
     const url = `${GET_NOTIFICATION_SETTINGS_BY_INSTITUTE}/${instituteId}`;
-    const { data } = await axios.get(url);
+    const { data } = await authenticatedAxiosInstance.get(url);
     return data;
 }
 
 export async function getNotificationDefaultTemplate(): Promise<NotificationSettingsResponse> {
-    const { data } = await axios.get(GET_NOTIFICATION_DEFAULT_TEMPLATE);
+    const { data } = await authenticatedAxiosInstance.get(GET_NOTIFICATION_DEFAULT_TEMPLATE);
     return data;
 }
 
 export async function upsertNotificationSettings(
     request: NotificationSettingsUpsertRequest
 ): Promise<NotificationSettingsResponse> {
-    const { data } = await axios.post(NOTIFICATION_SETTINGS_BASE, request, {
+    // Authenticated: the backend requires an admin of this institute (JWT + clientId header) to save.
+    const { data } = await authenticatedAxiosInstance.post(NOTIFICATION_SETTINGS_BASE, request, {
         headers: { 'Content-Type': 'application/json' },
     });
     return data;

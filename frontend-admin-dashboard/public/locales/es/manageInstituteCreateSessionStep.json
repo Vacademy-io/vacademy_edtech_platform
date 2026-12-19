@@ -1,0 +1,17 @@
+{
+    "selectionLabel": "Selección de {{session}}",
+    "selectExisting": "Seleccionar {{session}} existente",
+    "createNew": "Crear {{session}} nueva",
+    "selectPlaceholder": "Seleccione una {{session}}",
+    "startDate": "Fecha de inicio: {{date}}",
+    "validation": {
+        "selectSession": "Seleccione una sesión"
+    },
+    "searchPlaceholder": "Buscar {{session}}…",
+    "emptyForCourse": "Este curso aún no tiene {{session}}: agregue la primera abajo.",
+    "title": "Elegir {{session}}",
+    "subtitle": "Elija la {{session}} en la que se imparte este grupo, o cree una nueva.",
+    "selectExistingHint": "Use una {{session}} que este curso ya tiene",
+    "createNewHint": "Cree una {{session}} nueva con su propia fecha de inicio",
+    "optionalHint": "Opcional. Omítalo para usar la {{session}} predeterminada."
+}

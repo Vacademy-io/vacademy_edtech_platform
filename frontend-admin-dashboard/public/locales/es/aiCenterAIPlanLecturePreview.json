@@ -1,0 +1,10 @@
+{
+    "failedDialog": {
+        "title": "Error al cargar las preguntas",
+        "message": "Haga clic <retryLink>aquí</retryLink> para reintentar"
+    },
+    "retryButton": "Reintentar",
+    "viewPlanButton": "Ver plan",
+    "loading": "Cargando…",
+    "noDataToast": "¡No hay datos!"
+}

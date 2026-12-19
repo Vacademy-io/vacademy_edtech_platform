@@ -1,0 +1,54 @@
+/* Site Assistant — the few rules utilities can't express. */
+
+/* A multi-course basket bar takes the foot of the viewport at every width
+   (catalogue-tokens.css lifts the WhatsApp bubble to 6.5rem for it); the
+   launcher clears it too, one slot higher when it is stacked above WhatsApp. */
+body.catalogue-has-checkout-bar .site-assistant-launcher {
+  bottom: 6.5rem;
+}
+
+body.catalogue-has-checkout-bar .site-assistant-launcher[data-stack="1"] {
+  bottom: 11rem;
+}
+
+/* The launcher keeps its own position. The app's vibrant button style (index.css:
+   .ui-vibrant button.bg-primary-500 { position: relative }) outranks .absolute / .fixed, which
+   pushed the embed launcher 12px up-left, half out of its 80px frame, once the institute's
+   theme class landed on <html>. */
+.site-assistant-root > button.bg-primary-500.absolute {
+  position: absolute;
+}
+
+.site-assistant-root > button.bg-primary-500.fixed {
+  position: fixed;
+}
+
+/* Phone-width sheet: the page behind it stays put. */
+html.site-assistant-scroll-lock,
+html.site-assistant-scroll-lock body {
+  overflow: hidden;
+}
+
+/* The composer grows with what is typed (where supported), and clears the
+   iOS home indicator in the full-screen sheet. */
+.site-assistant-composer textarea {
+  field-sizing: content;
+}
+
+.site-assistant-composer {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+
+/* The embed frame is transparent: only the launcher / panel paint. */
+html.site-assistant-embed,
+html.site-assistant-embed body,
+html.site-assistant-embed #root {
+  background: transparent !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-assistant-root * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

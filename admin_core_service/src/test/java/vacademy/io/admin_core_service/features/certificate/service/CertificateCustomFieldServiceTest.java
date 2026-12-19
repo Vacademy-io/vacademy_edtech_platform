@@ -87,6 +87,23 @@ class CertificateCustomFieldServiceTest {
         assertEquals("Distinction", tokens.get("{{CF_GRADE}}"));
     }
 
+    @Test
+    void learnerAnswersAreEscapedButStaticWordingIsNot() {
+        CustomFieldValues answer = new CustomFieldValues();
+        answer.setValue("<b>Top</b> & \"best\"");
+        when(values.findBySourceIdAndFieldKeyAndSourceType("user-1", "final_grade", "USER"))
+                .thenReturn(Optional.of(answer));
+
+        Map<String, String> tokens = service.resolveTokens(
+                settingWith("""
+                        [{"key":"GRADE","valueType":"CUSTOM_FIELD","value":"final_grade"},
+                         {"key":"LINE","valueType":"STATIC","value":"Line one<br/>Line two"}]"""),
+                "user-1");
+
+        assertEquals("&lt;b&gt;Top&lt;/b&gt; &amp; &quot;best&quot;", tokens.get("{{CF_GRADE}}"));
+        assertEquals("Line one<br/>Line two", tokens.get("{{CF_LINE}}"));
+    }
+
     /**
      * A blank where a grade should be reads as a broken certificate, so an
      * unanswered field falls back rather than rendering nothing.

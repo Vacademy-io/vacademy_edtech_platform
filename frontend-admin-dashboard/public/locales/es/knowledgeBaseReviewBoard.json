@@ -1,0 +1,42 @@
+{
+    "nudges": {
+        "harder": {
+            "label": "Hacerla más difícil"
+        },
+        "easier": {
+            "label": "Hacerla más fácil"
+        },
+        "moreApplication": {
+            "label": "Más aplicación"
+        }
+    },
+    "emptyState": {
+        "title": "No se pudo redactar ninguna pregunta a partir del material seleccionado.",
+        "description": "Pruebe a ampliar la selección de capítulos o compruebe que esos capítulos se procesaron correctamente."
+    },
+    "marks_one": "{{count}} punto",
+    "marks_many": "{{count}} de puntos",
+    "marks_other": "{{count}} puntos",
+    "status": {
+        "needsFixing": "Requiere corrección",
+        "check": "Revisar"
+    },
+    "markingScheme": "Esquema de calificación",
+    "pageLabel": "página {{page}}",
+    "noPageRecorded": "sin página registrada",
+    "diagramsFromBook_one": "{{count}} diagrama del libro",
+    "diagramsFromBook_many": "{{count}} de diagramas del libro",
+    "diagramsFromBook_other": "{{count}} diagramas del libro",
+    "actions": {
+        "rewrite": "Reescribir",
+        "rewriting": "Reescribiendo…",
+        "edit": "Editar",
+        "delete": "Quitar",
+        "moveUp": "Subir",
+        "moveDown": "Bajar"
+    },
+    "errors": {
+        "sectionRemoved": "La sección de esta pregunta ya no está en el plan."
+    },
+    "diagramMissing": "Requiere un diagrama que no se pudo dibujar: {{description}}. Agregue uno manualmente o reescriba la pregunta."
+}

@@ -1,0 +1,19 @@
+{
+    "installmentDetails": "Detalles de la cuota",
+    "errors": {
+        "unableToLoad": "No se pudieron cargar los detalles de la cuota. Inténtelo de nuevo."
+    },
+    "empty": {
+        "noInstallmentsFound": "No se encontraron cuotas para este grupo de pago."
+    },
+    "table": {
+        "feeType": "Tipo de tarifa",
+        "instNumber": "N.º de cuota",
+        "expected": "Esperado",
+        "discount": "Descuento",
+        "paid": "Pagado",
+        "due": "Pendiente",
+        "dueDate": "Fecha de vencimiento",
+        "status": "Estado"
+    }
+}

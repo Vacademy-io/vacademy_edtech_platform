@@ -1,0 +1,14 @@
+{
+    "heading": "Алдағы сессиялар",
+    "loading": "Жүктелуде…",
+    "learnerFallback": "Білім алушы",
+    "todayBadge": "Бүгін",
+    "joinButton": "Қосылу",
+    "linkPendingTitle": "Кездесу сілтемесі әлі жасалуда. Ол пайда болмаса, әкімшіден Google қосылымын тексеруді сұраңыз.",
+    "linkPendingLabel": "Сілтеме күтілуде",
+    "rescheduleAriaLabel": "{{name}} қатысатын сессияның уақытын ауыстыру",
+    "rescheduleTitle": "Бұл сессияны басқа уақытқа ауыстыру",
+    "cancelAriaLabel": "{{name}} қатысатын сессиядан бас тарту",
+    "cancelTitle": "Бұл сессиядан бас тарту",
+    "thisLearnerFallback": "осы білім алушы"
+}

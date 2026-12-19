@@ -1,0 +1,30 @@
+{
+    "header": {
+        "title": "SCORM модулі",
+        "untitled": "Атаусыз SCORM модулі",
+        "scormVersion": "SCORM {{version}}",
+        "interactiveBadge": "Интерактивті"
+    },
+    "deleted": {
+        "badge": "ЖОЙЫЛҒАН",
+        "heading": "Бұл SCORM модулі жойылған",
+        "description": "SCORM мазмұны енді қолжетімді емес"
+    },
+    "loading": "SCORM мазмұны жүктелуде...",
+    "errors": {
+        "dataNotFound": "SCORM слайдының деректері табылмады",
+        "launchPathNotConfigured": "SCORM іске қосу жолы бапталмаған",
+        "loadFailed": "SCORM мазмұнын жүктеу сәтсіз аяқталды"
+    },
+    "infoBar": {
+        "versionLabel": "Нұсқа:",
+        "entryLabel": "Кіру нүктесі:",
+        "statusLabel": "Күйі:",
+        "openInNewTab": "Жаңа қойындыда ашу"
+    },
+    "iframeTitle": "SCORM мазмұны",
+    "notReady": {
+        "heading": "SCORM пакеті дайын емес",
+        "description": "SCORM іске қосу URL мекенжайы қолжетімсіз. SCORM пакетін қайта жүктеп салыңыз."
+    }
+}

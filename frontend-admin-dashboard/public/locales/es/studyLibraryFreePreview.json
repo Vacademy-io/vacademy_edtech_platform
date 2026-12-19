@@ -1,0 +1,42 @@
+{
+    "heading": "Vista previa gratuita",
+    "intro": "Marca las lecciones que los visitantes pueden abrir en la página del curso antes de inscribirse. El resto sigue bloqueado.",
+    "viewAsVisitor": "Ver como visitante",
+    "notPublic": "Este curso no está en tu catálogo público, así que los visitantes aún no ven sus lecciones gratuitas.",
+    "count": "{{free}} de {{total}} lecciones gratis",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "saved": "Lecciones gratuitas guardadas",
+    "saveFailed": "No se pudieron guardar las lecciones gratuitas. Inténtalo de nuevo.",
+    "loadFailed": "No se pudieron cargar las lecciones.",
+    "retry": "Reintentar",
+    "empty": "Este grupo aún no tiene lecciones publicadas.",
+    "allLessons": "Todas las lecciones",
+    "chapterCount": "{{free}} de {{total}} gratis",
+    "notSupported": "Los exámenes, tareas y otras lecciones no pueden ser vista previa gratuita",
+    "minutesLong": "{{count}} min",
+    "pagesLong": "{{count}} páginas",
+    "document": "Documento",
+    "first": "Primeros",
+    "all": "Todo",
+    "minutes": "min",
+    "pages": "páginas",
+    "limitHint": "Deja la casilla vacía para abrir toda la lección.",
+    "videoLimitHint": "El límite de minutos detiene el reproductor, pero alguien con conocimientos técnicos podría encontrar el video completo. Para un límite estricto, sube un clip corto como lección aparte.",
+    "funnel": {
+        "pageVisitors": "Vieron la página del curso",
+        "previewVisitors": "Abrieron una lección gratis",
+        "leads": "Dejaron su número",
+        "enrolled": "Se inscribieron",
+        "note": "Últimos 30 días. Las visitas se cuentan desde que el curso tiene una lección gratis."
+    },
+    "settings": {
+        "heading": "Lecciones gratuitas",
+        "hint": "Las lecciones marcadas como Vista previa gratuita se abren en la página del curso y en la página /free-lessons de tu sitio.",
+        "gate": "Pedir nombre y teléfono",
+        "second": "Antes de la segunda lección",
+        "first": "Antes de la primera lección",
+        "off": "Nunca"
+    }
+}

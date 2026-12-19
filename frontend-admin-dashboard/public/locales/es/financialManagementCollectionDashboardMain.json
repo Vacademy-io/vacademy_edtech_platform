@@ -1,0 +1,6 @@
+{
+    "errorTitle": "Algo salió mal",
+    "errorMessage": "No pudimos cargar los datos de cobros en este momento.",
+    "retryLoading": "Reintentar carga",
+    "analyzingData": "Analizando datos financieros..."
+}

@@ -1,0 +1,99 @@
+{
+    "actionConfig": {
+        "leadSubmitted": "Лид отправлен",
+        "counselorAssigned": "Назначен консультант",
+        "statusChanged": "Статус изменён",
+        "scoreUpdated": "Балл обновлён",
+        "manualScoreUpdate": "Балл вручную",
+        "followup": "Повторный контакт",
+        "callbackRequested": "Запрошен обратный звонок",
+        "reachout": "Обращение",
+        "leadConverted": "Конвертирован",
+        "leadLost": "Лид потерян",
+        "duplicateMerged": "Дубликат объединён",
+        "paymentReceived": "Платёж получен",
+        "enrollmentCompleted": "Зачислен",
+        "note": "Заметка",
+        "call": "Звонок",
+        "callMade": "Исходящий звонок",
+        "walkInNote": "Заметка о визите",
+        "followupScheduled": "Повторный контакт запланирован",
+        "statusChange": "Статус изменён",
+        "fallback": "Событие",
+        "reEnquiry": "Повторное обращение",
+        "reattempt": "Повторная попытка"
+    },
+    "statusChangeMeta": {
+        "previous": "Ранее"
+    },
+    "counselorMeta": {
+        "unknown": "Неизвестно",
+        "autoPool": "Авто (пул)",
+        "manual": "Вручную"
+    },
+    "callStatus": {
+        "connected": "Соединено",
+        "noAnswer": "Нет ответа",
+        "busy": "Занято",
+        "failed": "Ошибка",
+        "cancelled": "Отменён",
+        "inProgress": "Идёт",
+        "ringing": "Вызов",
+        "queued": "В очереди"
+    },
+    "callOutcome": {
+        "connected": "Дозвонились",
+        "noAnswer": "Нет ответа",
+        "busy": "Занято",
+        "leftVoicemail": "Оставлено голосовое сообщение",
+        "callBackLater": "Перезвонить позже",
+        "notReachable": "Абонент недоступен",
+        "switchedOff": "Телефон выключен",
+        "wrongNumber": "Неверный номер",
+        "interested": "Заинтересован",
+        "notInterested": "Не заинтересован",
+        "followUpScheduled": "Повторный контакт запланирован",
+        "demoScheduled": "Демо запланировано",
+        "converted": "Конвертирован",
+        "doNotCall": "Не звонить"
+    },
+    "duration": {
+        "zero": "0 с",
+        "secondsOnly_one": "{{count}} с",
+        "secondsOnly_few": "{{count}} с",
+        "secondsOnly_many": "{{count}} с",
+        "secondsOnly_other": "{{count}} с",
+        "minutesSeconds": "{{minutes}} мин {{seconds}} с"
+    },
+    "callRecording": {
+        "from": "· от {{caller}}",
+        "download": "Скачать",
+        "loading": "Загрузка…",
+        "playRecording": "Прослушать запись",
+        "addNote": "Добавить заметку"
+    },
+    "emptyState": {
+        "title": "Событий пока нет",
+        "description": "События появляются здесь по мере работы с лидом — заявки, баллы, заметки и другое"
+    },
+    "noProfileLinked": "Профиль лида не привязан",
+    "errorState": {
+        "title": "Не удалось загрузить события",
+        "retry": "Повторить"
+    },
+    "eventRow": {
+        "byPrefix": "автор:",
+        "system": "Система",
+        "activity": "Активность"
+    },
+    "pagination": {
+        "pageOf": "{{current}} / {{total}}",
+        "prev": "Назад",
+        "next": "Далее"
+    },
+    "header": {
+        "title": "Путь лида",
+        "refresh": "Обновить",
+        "refreshAria": "Обновить события пути"
+    }
+}

@@ -173,13 +173,29 @@ def _is_url(s: str) -> bool:
         return False
 
 
+# Sound files referenced by older timelines point at the private media bucket;
+# the same keys are served by the public CDN, so fetch them from there.
+_PRIVATE_MEDIA_PREFIXES = (
+    "https://vacademy-media-storage.s3.amazonaws.com/",
+    "https://vacademy-media-storage.s3.ap-south-1.amazonaws.com/",
+)
+_PUBLIC_MEDIA_BASE = os.environ.get("PUBLIC_MEDIA_CDN_BASE", "https://d1om4dxj9e7kkd.cloudfront.net/")
+
+
+def _public_sound_url(url: str) -> str:
+    for prefix in _PRIVATE_MEDIA_PREFIXES:
+        if url.startswith(prefix):
+            return _PUBLIC_MEDIA_BASE + url[len(prefix):]
+    return url
+
+
 def _download_one(url: str, dest_dir: Path, idx: int) -> Optional[Path]:
     """Download a single URL to dest_dir/cue_{idx:03d}{ext}. Returns the
     local path on success or None on any failure. Errors are logged but
     not raised — caller drops missing cues from the mix."""
     try:
         with httpx.Client(timeout=_CUE_DOWNLOAD_TIMEOUT_S, follow_redirects=True) as client:
-            resp = client.get(url)
+            resp = client.get(_public_sound_url(url))
         if resp.status_code != 200 or not resp.content:
             logger.warning(
                 "[mixer] cue download failed (HTTP %d) %s — dropping",

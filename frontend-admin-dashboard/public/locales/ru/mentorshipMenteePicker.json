@@ -1,0 +1,60 @@
+{
+    "toast": {
+        "allAlreadySelected": "Все подходящие под этот фильтр уже выбраны",
+        "selectedMore_one": "Выбран ещё {{count}} учащийся",
+        "selectedMore_few": "Выбрано ещё {{count}} учащихся",
+        "selectedMore_many": "Выбрано ещё {{count}} учащихся",
+        "selectedMore_other": "Выбрано ещё {{count}} учащихся",
+        "selectAllFailed": "Не удалось загрузить всех подходящих учащихся"
+    },
+    "searchPlaceholder": "Поиск по имени",
+    "batchFilter": {
+        "label": "Поток",
+        "placeholder": "Поиск потоков…"
+    },
+    "selectedSummary": {
+        "count_one": "Выбран {{count}} учащийся",
+        "count_few": "Выбрано {{count}} учащихся",
+        "count_many": "Выбрано {{count}} учащихся",
+        "count_other": "Выбрано {{count}} учащихся",
+        "clearAll": "Очистить всё",
+        "removeAria": "Удалить {{name}}",
+        "more_one": "+ ещё {{count}}",
+        "more_few": "+ ещё {{count}}",
+        "more_many": "+ ещё {{count}}",
+        "more_other": "+ ещё {{count}}"
+    },
+    "pageSelection": {
+        "selectAllAria": "Выбрать всех учащихся на этой странице",
+        "selectAll": "Выбрать всех на странице",
+        "deselectAll": "Снять выбор на странице",
+        "selectAllCount": "Выбрать всех на странице ({{count}})",
+        "deselectAllCount": "Снять выбор на странице ({{count}})"
+    },
+    "selectAllMatching": {
+        "selecting": "Выбор…",
+        "button_one": "Выбрать всех подходящих ({{count}})",
+        "button_few": "Выбрать всех подходящих ({{count}})",
+        "button_many": "Выбрать всех подходящих ({{count}})",
+        "button_other": "Выбрать всех подходящих ({{count}})",
+        "blocked_one": "{{count}} совпадение — отфильтруйте по потоку, чтобы выбрать всех сразу (макс. {{max}})",
+        "blocked_few": "{{count}} совпадения — отфильтруйте по потоку, чтобы выбрать всех сразу (макс. {{max}})",
+        "blocked_many": "{{count}} совпадений — отфильтруйте по потоку, чтобы выбрать всех сразу (макс. {{max}})",
+        "blocked_other": "{{count}} совпадения — отфильтруйте по потоку, чтобы выбрать всех сразу (макс. {{max}})"
+    },
+    "results": {
+        "loading": "Загрузка учащихся…",
+        "loadError": "Не удалось загрузить учащихся.",
+        "retry": "Повторить",
+        "emptyFiltered": "Нет зачисленных учащихся по этому фильтру",
+        "emptyAll": "Зачисленных учащихся пока нет",
+        "selectRowAria": "Выбрать {{name}}"
+    },
+    "pagination": {
+        "range": "{{start}}–{{end}} из {{total}}",
+        "updating": "обновление…",
+        "previousAria": "Предыдущая страница",
+        "nextAria": "Следующая страница",
+        "pageOf": "{{page}} / {{total}}"
+    }
+}

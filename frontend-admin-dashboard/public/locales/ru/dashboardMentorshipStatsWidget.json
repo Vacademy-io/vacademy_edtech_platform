@@ -1,0 +1,32 @@
+{
+    "header": {
+        "eyebrow": "Наставничество",
+        "title": "Наставники и подопечные"
+    },
+    "actions": {
+        "manage": "Управлять",
+        "pendingTooltip": "Ученики, ожидающие назначения наставника",
+        "pendingReview_one": "{{count}} на проверку",
+        "pendingReview_few": "{{count}} на проверку",
+        "pendingReview_many": "{{count}} на проверку",
+        "pendingReview_other": "{{count}} на проверку"
+    },
+    "tiles": {
+        "mentors": {
+            "label": "Наставники",
+            "subtitle": "Активные наставники"
+        },
+        "mentees": {
+            "label": "Подопечные",
+            "subtitle": "Ученики под наставничеством"
+        },
+        "today": {
+            "label": "Сегодня",
+            "subtitle": "Занятия сегодня"
+        },
+        "upcoming": {
+            "label": "Предстоящие",
+            "subtitle": "Ближайшие 7 дней"
+        }
+    }
+}

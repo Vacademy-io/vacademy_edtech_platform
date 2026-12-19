@@ -1,5 +1,7 @@
 package vacademy.io.auth_service.feature.auth.manager;
 
+import vacademy.io.common.core.internal_api_wrapper.ProductConfigClient;
+import vacademy.io.common.product.ProductConfigDTO;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -9,6 +11,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -23,11 +26,19 @@ import vacademy.io.auth_service.feature.auth.dto.WhatsAppOTPRequest;
 import vacademy.io.auth_service.feature.auth.dto.WhatsAppOTPVerifyRequest;
 import vacademy.io.auth_service.feature.auth.enums.ClientNameEnum;
 import vacademy.io.auth_service.feature.auth.service.AuthService;
+import vacademy.io.auth_service.feature.auth.service.LearnerPortalAccessGuard;
+import vacademy.io.auth_service.feature.auth.service.LoginAttemptLimiter;
+import vacademy.io.auth_service.feature.auth.service.UniformAuthResponses;
 import vacademy.io.auth_service.feature.notification.service.NotificationEmailBody;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
+import vacademy.io.auth_service.feature.second_step.service.SignInContext;
+import vacademy.io.auth_service.feature.second_step.service.SignInRoute;
+import vacademy.io.auth_service.feature.second_step.service.SignInStepDecision;
+import vacademy.io.auth_service.feature.second_step.service.SignInStepGate;
 import vacademy.io.common.auth.dto.RefreshTokenRequestDTO;
 import vacademy.io.common.auth.entity.*;
 import vacademy.io.common.auth.enums.UserRoleStatus;
+import vacademy.io.common.auth.service.UserRoleService;
 import vacademy.io.common.auth.repository.RoleRepository;
 import vacademy.io.common.auth.repository.UserPermissionRepository;
 import vacademy.io.common.auth.repository.UserRepository;
@@ -54,6 +65,25 @@ import static vacademy.io.auth_service.feature.auth.constants.AuthConstants.ADMI
 public class AuthManager {
 
     @Autowired
+    private LoginAttemptLimiter loginAttemptLimiter;
+
+    @Autowired
+    private ProductConfigClient productConfigClient;
+
+    /**
+     * Every WhatsApp OTP template on the platform stores the same settings: one
+     * body parameter carrying the code, and the copy-code button carrying it
+     * again. That is not a coincidence — it is the fixed shape of a Meta
+     * AUTHENTICATION template, so a caller naming its own template needs no
+     * per-institute copy of it.
+     */
+    private static final String AUTHENTICATION_TEMPLATE_SETTING_JSON = "{\"language_code\":\"en\","
+            + "\"parameters\":{\"body\":[{\"source\":\"otp\",\"type\":\"text\"}],"
+            + "\"button\":[{\"source\":\"otp\",\"type\":\"text\"}]}}";
+
+    private static final String DEFAULT_OTP_LANGUAGE_CODE = "en";
+
+    @Autowired
     UserRepository userRepository;
 
     @Autowired
@@ -75,6 +105,8 @@ public class AuthManager {
     RestTemplate restTemplate;
     @Autowired
     OriginInstituteResolver originInstituteResolver;
+    @Autowired
+    LearnerPortalAccessGuard learnerPortalAccessGuard;
     @Autowired
     AuthService authService;
     @Autowired
@@ -103,9 +135,22 @@ public class AuthManager {
     @Autowired
     private vacademy.io.auth_service.feature.user.service.UserSessionService userSessionService;
 
+    /** Optional so unit tests built with @InjectMocks behave as switched off. */
+    @Autowired(required = false)
+    private UniformAuthResponses uniformAuthResponses;
+
+    /** Optional for the same reason: absent = the second sign-in step is off. */
+    @Autowired(required = false)
+    private SignInStepGate signInStepGate;
+
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(AuthManager.class);
 
     public JwtResponseDto registerRootUser(RegisterRequest registerRequest) {
+        return registerRootUser(registerRequest, null);
+    }
+
+    /** @param ownProduct set by a self sign-up only: its welcome mail goes out under that product */
+    public JwtResponseDto registerRootUser(RegisterRequest registerRequest, ProductConfigDTO ownProduct) {
         if (Objects.isNull(registerRequest))
             throw new VacademyException("Invalid Request");
 
@@ -170,7 +215,7 @@ public class AuthManager {
 
             userRoleSet.add(userRole);
         });
-        User newUser = authService.createUser(registerRequest, userRoleSet);
+        User newUser = authService.createUser(registerRequest, userRoleSet, ownProduct);
         oAuth2VendorToUserDetailService.verifyEmail(registerRequest.getSubjectId(), registerRequest.getVendorId(),
                 registerRequest.getEmail());
         // Generate a refresh token
@@ -190,9 +235,20 @@ public class AuthManager {
 
     public JwtResponseDto loginUser(AuthRequestDto authRequestDTO) {
 
-        Authentication authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
-                authRequestDTO.getInstituteId() + "@" + authRequestDTO.getUserName(), authRequestDTO.getPassword()));
+        loginAttemptLimiter.checkAllowed(authRequestDTO.getUserName());
+        Authentication authentication;
+        try {
+            authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
+                    authRequestDTO.getInstituteId() + "@" + authRequestDTO.getUserName(), authRequestDTO.getPassword()));
+        } catch (BadCredentialsException | UsernameNotFoundException e) {
+            loginAttemptLimiter.recordFailure(authRequestDTO.getUserName());
+            // The answer is already the same "Bad credentials" for an unknown username and a wrong
+            // password (DaoAuthenticationProvider hides the difference); only the count is added.
+            logIfUnknownUsername(authRequestDTO.getUserName(), "staff_password_login");
+            throw e;
+        }
         if (authentication.isAuthenticated()) {
+            loginAttemptLimiter.recordSuccess(authRequestDTO.getUserName());
 
             String username = authRequestDTO.getUserName();
 
@@ -206,62 +262,112 @@ public class AuthManager {
             // immediately. Nothing is deleted.
             trialAccessGuard.assertNotExpired(authRequestDTO.getInstituteId());
 
-            refreshTokenService.deleteAllRefreshToken(userOptional.get());
-
             User user = userOptional.get();
+            // Refused before anything changes, as it always was (no staff role here = no sign-in).
+            pickStaffRole(user, authRequestDTO.getInstituteId());
 
-            List<UserRole> allUserRoles = userRoleRepository.findByUser(user);
-            Optional<UserRole> nonStudentRole = allUserRoles.stream()
-                    .filter(ur -> List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.INVITED.name())
-                            .contains(ur.getStatus()))
-                    .filter(ur -> ur.getRole() != null && ur.getRole().getName() != null
-                            && !AuthConstants.STUDENT_ROLE.equals(ur.getRole().getName()))
-                    .findFirst();
-
-            // mark as accepted invitation based on Institute for the first eligible
-            // non-student role
-            if (nonStudentRole.isPresent()) {
-                userRoleRepository.updateUserRoleStatusByInstituteIdAndUserId(
-                        UserRoleStatus.ACTIVE.name(),
-                        nonStudentRole.get().getInstituteId(),
-                        List.of(user.getId()));
-            } else {
-                throw new UsernameNotFoundException("invalid user request..!!");
+            SignInContext ctx = SignInContext.builder().clientName(authRequestDTO.getClientName())
+                    .instituteId(authRequestDTO.getInstituteId()).userName(authRequestDTO.getUserName()).build();
+            // Before the other logins are ended or an invite accepted: a sign-in waiting for its
+            // second step changes nothing on the account.
+            SignInStepDecision step = SignInStepGate.decide(signInStepGate, user, SignInRoute.ADMIN_PASSWORD, ctx);
+            if (!step.proceeds()) {
+                return step.challenge();
             }
-
-            RefreshToken refreshToken = refreshTokenService.createRefreshToken(authRequestDTO.getUserName(),
-                    authRequestDTO.getClientName());
-            List<String> userPermissions = userPermissionRepository.findByUserId(user.getId()).stream()
-                    .map(UserPermission::getPermissionId).toList();
-
-            String accessToken = jwtService.generateToken(user, user.getRoles().stream().toList(), userPermissions);
-
-            return JwtResponseDto.builder()
-                    .accessToken(accessToken)
-                    .refreshToken(refreshToken.getToken()).build();
+            return finishPasswordLogin(user, ctx, step.level());
 
         } else {
             throw new UsernameNotFoundException("invalid user request..!!");
         }
     }
 
+    /** The staff role this sign-in is for: the requested institute's first, else any live one. */
+    private UserRole pickStaffRole(User user, String requestedInstituteId) {
+        List<UserRole> allUserRoles = userRoleRepository.findByUser(user);
+        List<UserRole> eligibleStaffRoles = allUserRoles.stream()
+                .filter(UserRoleService::grantsAccess)
+                .filter(ur -> ur.getRole() != null && ur.getRole().getName() != null
+                        && !AuthConstants.STUDENT_ROLE.equals(ur.getRole().getName()))
+                .toList();
+        // Prefer the institute being signed into, so its invite is the one accepted.
+        return eligibleStaffRoles.stream()
+                .filter(ur -> requestedInstituteId != null
+                        && requestedInstituteId.equals(ur.getInstituteId()))
+                .findFirst()
+                .or(() -> eligibleStaffRoles.stream().findFirst())
+                .orElseThrow(() -> new UsernameNotFoundException("invalid user request..!!"));
+    }
+
+    /**
+     * Issues the session of a staff password sign-in whose credentials (and second step, when one
+     * was asked) have been checked.
+     *
+     * @param level how the second step was met; null when the step is off
+     */
+    public JwtResponseDto finishPasswordLogin(User user, SignInContext ctx, String level) {
+        refreshTokenService.beforeNewLogin(user);
+
+        UserRole nonStudentRole = pickStaffRole(user, ctx.getInstituteId());
+        // Accept the pending invitation in that institute. Only INVITED rows move: the
+        // old blanket update also re-activated roles an admin had disabled or deleted,
+        // so "Disable access" was undone by the member's next sign-in.
+        userRoleRepository.activateInvitedRolesByInstituteIdAndUserId(nonStudentRole.getInstituteId(),
+                List.of(user.getId()));
+
+        RefreshToken refreshToken = SignInStepGate.createRefreshToken(refreshTokenService,
+                ctx.getUserName() != null ? ctx.getUserName() : user.getUsername(), ctx.getClientName(), level);
+        List<String> userPermissions = userPermissionRepository.findByUserId(user.getId()).stream()
+                .map(UserPermission::getPermissionId).toList();
+
+        String accessToken = jwtService.generateToken(user, user.getRoles().stream().toList(), userPermissions,
+                refreshToken.getLoginKey());
+
+        return JwtResponseDto.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken.getToken()).build();
+    }
+
     public JwtResponseDto refreshToken(RefreshTokenRequestDTO refreshTokenRequestDTO) {
         return refreshTokenService.findByToken(refreshTokenRequestDTO.getToken())
-                .map(refreshTokenService::verifyExpiration).map(RefreshToken::getUserInfo).map(userInfo -> {
+                .map(refreshTokenService::verifyExpiration).map(found -> {
+                    User userInfo = found.getUserInfo();
 
                     List<UserRole> userRoles = userRoleRepository.findByUser(userInfo);
+                    // Access revoked everywhere (disabled / removed from every team and
+                    // enrolment): stop renewing, so an already signed-in session ends too.
+                    // Users with no role rows at all keep the old behaviour — that is not a
+                    // revocation, and some live sessions (e.g. role-less accounts) depend on it.
+                    if (!userRoles.isEmpty() && userRoles.stream().noneMatch(UserRoleService::grantsAccess)) {
+                        throw new ExpiredTokenException(
+                                "Your access has been removed. Please contact your institute.");
+                    }
                     List<String> userPermissions = userPermissionRepository.findByUserId(userInfo.getId()).stream()
                             .map(UserPermission::getPermissionId).toList();
                     // Generate new access token
-                    String accessToken = jwtService.generateToken(userInfo, userRoles, userPermissions);
-                    // Return the new JWT token
-                    return JwtResponseDto.builder().accessToken(accessToken).build();
+                    RefreshToken login = refreshTokenRequestDTO.isSeparate() ? refreshTokenService.branch(found)
+                            : refreshTokenService.renew(found, refreshTokenRequestDTO.getToken());
+                    String accessToken = jwtService.generateToken(userInfo, userRoles, userPermissions, login.getLoginKey());
+                    // A login with its own refresh token gets the one to use next time.
+                    return JwtResponseDto.builder().accessToken(accessToken)
+                            .refreshToken(login.getLoginKey() == null ? null : login.getToken()).build();
                 }).orElseThrow(() -> new ExpiredTokenException(
-                        refreshTokenRequestDTO.getToken() + " Refresh token is. Please make a new login..!"));
+                        "Refresh token is expired. Please make a new login..!"));
 
     }
 
+    /** Counts unknown usernames on a failed password sign-in; never changes the answer. */
+    private void logIfUnknownUsername(String username, String route) {
+        try {
+            if (!StringUtils.hasText(username) || userRepository.findByUsername(username).isEmpty()) {
+                UniformAuthResponses.logUnknownAccount(route);
+            }
+        } catch (RuntimeException e) {
+            log.debug("Unknown-account count skipped for {}: {}", route, e.getMessage());
+        }
+    }
+
     public String requestOtp(AuthRequestDto authRequestDTO) {
+        long started = System.nanoTime();
         Optional<User> user = null;
 
         // Determine the user identifier strategy for the institute.
@@ -294,13 +400,21 @@ public class AuthManager {
                         AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL);
             }
         }
+        boolean uniform = UniformAuthResponses.isOn(uniformAuthResponses);
         if (user.isEmpty()) {
-            throw new UsernameNotFoundException("invalid user request..!!");
+            UniformAuthResponses.logUnknownAccount("staff_request_otp");
+            if (!uniform) {
+                throw new UsernameNotFoundException("invalid user request..!!");
+            }
         } else {
-            notificationService.sendOtp(makeOtp(authRequestDTO.getEmail()),
+            notificationService.sendOtp(makeOtp(authRequestDTO.getEmail(), authRequestDTO.getProduct()),
                     resolveInstituteIdForMail(authRequestDTO));
-            return "OTP sent to " + authRequestDTO.getEmail();
         }
+        if (uniform) {
+            uniformAuthResponses.padSince(started);
+            return UniformAuthResponses.CODE_SENT;
+        }
+        return "OTP sent to " + authRequestDTO.getEmail();
     }
 
     /**
@@ -333,6 +447,14 @@ public class AuthManager {
     private EmailOTPRequest makeOtp(String email) {
         return EmailOTPRequest.builder().to(email).service("auth-service").subject("OTP Verification")
                 .name("User").build();
+    }
+
+    private EmailOTPRequest makeOtp(String email, String product) {
+        return productConfigClient.get(product)
+                .map(own -> EmailOTPRequest.builder().to(email).service("auth-service")
+                        .subject("Your " + own.getDisplayName() + " verification code")
+                        .name("there").product(own.getProductKey()).build())
+                .orElseGet(() -> makeOtp(email));
     }
 
     public JwtResponseDto loginViaOtp(AuthRequestDto authRequestDTO) {
@@ -374,7 +496,7 @@ public class AuthManager {
             }
             user = userOptional.get();
         }
-        return generateJwtResponse(authRequestDTO, user);
+        return generateJwtResponse(authRequestDTO, user, false);
     }
 
     private void validateOtp(AuthRequestDto authRequestDTO) {
@@ -386,45 +508,71 @@ public class AuthManager {
                 EmailOTPRequest.builder()
                         .otp(authRequestDTO.getOtp())
                         .to(authRequestDTO.getEmail())
+                        .forLogin(true)
                         .build());
         if (!isValidOtp) {
             throw new UsernameNotFoundException("invalid user request..!!");
         }
     }
 
-    private JwtResponseDto generateJwtResponse(AuthRequestDto authRequestDTO, User user) {
+    private JwtResponseDto generateJwtResponse(AuthRequestDto authRequestDTO, User user, boolean whatsAppCode) {
         String username = user.getUsername();
-
-        refreshTokenService.deleteAllRefreshToken(user);
 
         // Resolve instituteId from request or user's roles
         String jwtInstituteId = authRequestDTO.getInstituteId();
         if (jwtInstituteId == null || jwtInstituteId.isBlank()) {
             List<vacademy.io.common.auth.entity.UserRole> userRoles = user.getRoles().stream().toList();
-            if (!userRoles.isEmpty()) jwtInstituteId = userRoles.get(0).getInstituteId();
+            // The admin email OTP form names no institute. Prefer one the user is staff in, so a
+            // staff sign-in is not limited or recorded against an institute they only learn in.
+            if (!userRoles.isEmpty()) jwtInstituteId = userRoles.stream().filter(UserRoleService::isLiveStaffRole)
+                    .findFirst().orElse(userRoles.get(0)).getInstituteId();
         }
 
+        // The learner portal names itself with portal_institute_id; admin callers never do. A staff
+        // member signing in on the admin side is not limited, even if they also learn here.
+        boolean learnerPortal = StringUtils.hasText(authRequestDTO.getPortalInstituteId());
+        boolean staffSignIn = !learnerPortal && holdsRole(user, jwtInstituteId, true);
+
         // ── SESSION LIMIT CHECK (transparent when no limit configured) ──
-        Optional<List<vacademy.io.auth_service.feature.auth.dto.ActiveSessionDTO>> sessionCheck = userSessionService
-                .checkSessionLimit(user.getId(), jwtInstituteId);
-        if (sessionCheck.isPresent()) {
-            return JwtResponseDto.builder()
-                    .sessionLimitExceeded(true)
-                    .activeSessions(sessionCheck.get())
-                    .build();
+        if (!staffSignIn) {
+            Optional<List<vacademy.io.auth_service.feature.auth.dto.ActiveSessionDTO>> sessionCheck = userSessionService
+                    .checkSessionLimit(user.getId(), jwtInstituteId);
+            if (sessionCheck.isPresent()) {
+                return JwtResponseDto.builder()
+                        .sessionLimitExceeded(true)
+                        .activeSessions(sessionCheck.get())
+                        .build();
+            }
         }
         // ── END SESSION LIMIT CHECK ──
 
-        RefreshToken refreshToken = refreshTokenService.createRefreshToken(username, authRequestDTO.getClientName());
+        // One code, one sign-in. The session limit above returns before this, so that retry still works.
+        boolean alreadyUsed = whatsAppCode
+                ? notificationService.whatsAppOtpAlreadyUsed(authRequestDTO.getPhoneNumber(), authRequestDTO.getOtp())
+                : notificationService.emailOtpAlreadyUsed(authRequestDTO.getEmail(), authRequestDTO.getOtp());
+        if (alreadyUsed) {
+            throw new UsernameNotFoundException("Invalid or expired OTP");
+        }
+        // After the check, so a form sent twice cannot drop the new refresh token.
+        refreshTokenService.beforeNewLogin(user);
+
+        // An e-mailed or WhatsApp code is already a one-time proof: no second step.
+        RefreshToken refreshToken = SignInStepGate.createRefreshToken(refreshTokenService, username,
+                authRequestDTO.getClientName(), SignInStepGate.oneTime(signInStepGate));
         List<String> userPermissions = userPermissionRepository.findByUserId(user.getId()).stream()
                 .map(UserPermission::getPermissionId).toList();
 
-        String accessToken = jwtService.generateToken(user, user.getRoles().stream().toList(), userPermissions);
+        String accessToken = learnerPortal
+                ? jwtService.generateLearnerPortalToken(user, user.getRoles().stream().toList(), userPermissions, refreshToken.getLoginKey())
+                : jwtService.generateToken(user, user.getRoles().stream().toList(), userPermissions, refreshToken.getLoginKey());
 
-        // Register the new session (noop for institutes without limit configured)
-        userSessionService.createSession(
-                user.getId(), jwtInstituteId,
-                accessToken, authRequestDTO.getDeviceType());
+        // Register the new session (noop for institutes without limit configured). A staff
+        // sign-in by someone who also learns here is left out, so it takes no learner slot.
+        if (!(staffSignIn && holdsRole(user, jwtInstituteId, false))) {
+            userSessionService.createSession(
+                    user.getId(), jwtInstituteId,
+                    accessToken, authRequestDTO.getDeviceType());
+        }
 
         return JwtResponseDto.builder()
                 .accessToken(accessToken)
@@ -432,7 +580,16 @@ public class AuthManager {
                 .build();
     }
 
+    /** Whether the user has a live staff role ({@code staff}) or learner role in the institute. */
+    private static boolean holdsRole(User user, String instituteId, boolean staff) {
+        return user.getRoles().stream()
+                .anyMatch(userRole -> Objects.equals(instituteId, userRole.getInstituteId())
+                        && UserRoleService.grantsAccess(userRole) && userRole.getRole() != null
+                        && UserRoleService.isStaffRoleName(userRole.getRole().getName()) == staff);
+    }
+
     public String requestWhatsAppOtp(AuthRequestDto authRequestDTO) {
+        long started = System.nanoTime();
         // Validate user exists with phone number
         Optional<User> user = null;
 
@@ -466,7 +623,13 @@ public class AuthManager {
             }
         }
 
+        boolean uniform = UniformAuthResponses.isOn(uniformAuthResponses);
         if (user.isEmpty()) {
+            UniformAuthResponses.logUnknownAccount("staff_request_whatsapp_otp");
+            if (uniform) {
+                uniformAuthResponses.padSince(started);
+                return UniformAuthResponses.CODE_SENT;
+            }
             throw new UsernameNotFoundException("No user found with phone number: " + authRequestDTO.getPhoneNumber());
         }
 
@@ -483,7 +646,12 @@ public class AuthManager {
                 .settingJson(templateConfig.getSettingJson())
                 .build();
 
-        notificationService.sendWhatsAppOtp(whatsAppOTPRequest);
+        assertWhatsAppOtpSent(notificationService.sendWhatsAppOtp(whatsAppOTPRequest),
+                authRequestDTO.getPhoneNumber());
+        if (uniform) {
+            uniformAuthResponses.padSince(started);
+            return UniformAuthResponses.CODE_SENT;
+        }
         return "WhatsApp OTP sent to " + authRequestDTO.getPhoneNumber();
     }
 
@@ -512,6 +680,8 @@ public class AuthManager {
                         AuthConstants.VALID_ROLES_FOR_ADMIN_PORTAL);
             }
             if (userOptional.isEmpty()) {
+                // Reached only with a valid code for this number, so the answer stays as it is.
+                UniformAuthResponses.logUnknownAccount("staff_login_whatsapp_otp");
                 throw new VacademyException("User not found with phone number: " + authRequestDTO.getPhoneNumber());
             }
             user = userOptional.get();
@@ -529,12 +699,14 @@ public class AuthManager {
                         AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL);
             }
             if (userOptional.isEmpty()) {
+                // Reached only with a valid code for this number, so the answer stays as it is.
+                UniformAuthResponses.logUnknownAccount("staff_login_whatsapp_otp");
                 throw new VacademyException("User not found with phone number: " + authRequestDTO.getPhoneNumber());
             }
             user = userOptional.get();
         }
 
-        return generateJwtResponse(authRequestDTO, user);
+        return generateJwtResponse(authRequestDTO, user, true);
     }
 
     private void validateWhatsAppOtp(AuthRequestDto authRequestDTO) {
@@ -545,6 +717,7 @@ public class AuthManager {
         WhatsAppOTPVerifyRequest verifyRequest = WhatsAppOTPVerifyRequest.builder()
                 .phoneNumber(authRequestDTO.getPhoneNumber())
                 .otp(authRequestDTO.getOtp())
+                .forLogin(true)
                 .build();
 
         boolean isValidOtp = notificationService.verifyWhatsAppOTP(verifyRequest);
@@ -559,32 +732,95 @@ public class AuthManager {
      * verification, etc.)
      * Reuses existing notification service flow.
      */
+
+    /**
+     * Reports a WhatsApp OTP send that the provider refused.
+     *
+     * The notification service answers a Meta rejection with
+     * {@code {"success": false, "message": ...}} and HTTP 200 — it does not
+     * throw. Both callers used to discard that and tell the caller "OTP sent",
+     * so a bad template, an unregistered sender or a blocked number all looked
+     * identical to success and the only symptom was a code that never arrived.
+     */
+    private void assertWhatsAppOtpSent(String responseBody, String phoneNumber) {
+        if (responseBody == null || responseBody.isBlank()) {
+            return; // Nothing to read — leave the old optimistic behaviour.
+        }
+        try {
+            com.fasterxml.jackson.databind.JsonNode node =
+                    new com.fasterxml.jackson.databind.ObjectMapper().readTree(responseBody);
+            if (node.has("success") && !node.path("success").asBoolean(true)) {
+                String reason = node.path("message").asText("WhatsApp provider refused the message");
+                log.error("WhatsApp OTP not sent to {}: {}", phoneNumber, reason);
+                throw new VacademyException("Could not send the WhatsApp code: " + reason);
+            }
+        } catch (VacademyException e) {
+            throw e;
+        } catch (Exception e) {
+            // Unreadable body is not proof of failure; don't block a send over it.
+            log.warn("Could not read the WhatsApp OTP response: {}", e.getMessage());
+        }
+    }
+
     public String requestGenericWhatsAppOtp(AuthRequestDto authRequestDTO) {
         if (authRequestDTO.getPhoneNumber() == null || authRequestDTO.getInstituteId() == null) {
             throw new VacademyException("Phone number and Institute ID are required");
         }
 
-        // Fetch template config (same as login flow)
-        NotificationTemplateConfigDTO templateConfig = notificationService
-                .getTemplateConfig("OTP_REQUEST", authRequestDTO.getInstituteId(), "WHATSAPP");
-
-        // Caller-supplied override (e.g. a live session's configured OTP
-        // template) wins over the institute default.
-        String templateName = authRequestDTO.getTemplateName() != null
+        String requestedTemplate = authRequestDTO.getTemplateName() != null
                 && !authRequestDTO.getTemplateName().isBlank()
                         ? authRequestDTO.getTemplateName().trim()
-                        : templateConfig.getTemplateName();
+                        : null;
+
+        String templateName;
+        String languageCode;
+        String settingJson;
+
+        // Try the institute's OTP config first, exactly as before. A caller that
+        // names its own template (a live session's, say) still takes its
+        // languageCode and settingJson from here — those describe the template's
+        // PARAMETERS, and substituting a generic set would send a body-only
+        // template a copy-code button it does not have, which Meta rejects.
+        NotificationTemplateConfigDTO templateConfig = null;
+        try {
+            templateConfig = notificationService
+                    .getTemplateConfig("OTP_REQUEST", authRequestDTO.getInstituteId(), "WHATSAPP");
+        } catch (Exception e) {
+            // Only a caller that brought its own template can proceed without one.
+            if (requestedTemplate == null) {
+                throw e;
+            }
+            log.warn("No OTP_REQUEST config for institute {}; using the named template '{}' with "
+                    + "standard authentication-template settings", authRequestDTO.getInstituteId(),
+                    requestedTemplate);
+        }
+
+        if (templateConfig != null) {
+            templateName = requestedTemplate != null ? requestedTemplate : templateConfig.getTemplateName();
+            languageCode = templateConfig.getLanguageCode();
+            settingJson = templateConfig.getSettingJson();
+        } else {
+            // No institute config at all — fall back to the fixed shape of a Meta
+            // AUTHENTICATION template, which is what an OTP template always is.
+            templateName = requestedTemplate;
+            languageCode = authRequestDTO.getLanguageCode() != null
+                    && !authRequestDTO.getLanguageCode().isBlank()
+                            ? authRequestDTO.getLanguageCode().trim()
+                            : DEFAULT_OTP_LANGUAGE_CODE;
+            settingJson = AUTHENTICATION_TEMPLATE_SETTING_JSON;
+        }
 
         // Send WhatsApp OTP via notification service (same as login flow)
         WhatsAppOTPRequest whatsAppOTPRequest = WhatsAppOTPRequest.builder()
                 .phoneNumber(authRequestDTO.getPhoneNumber())
                 .instituteId(authRequestDTO.getInstituteId())
                 .templateName(templateName)
-                .languageCode(templateConfig.getLanguageCode())
-                .settingJson(templateConfig.getSettingJson())
+                .languageCode(languageCode)
+                .settingJson(settingJson)
                 .build();
 
-        notificationService.sendWhatsAppOtp(whatsAppOTPRequest);
+        assertWhatsAppOtpSent(notificationService.sendWhatsAppOtp(whatsAppOTPRequest),
+                authRequestDTO.getPhoneNumber());
         return "WhatsApp OTP sent to " + authRequestDTO.getPhoneNumber();
     }
 
@@ -620,6 +856,7 @@ public class AuthManager {
         WhatsAppOTPVerifyRequest verifyRequest = WhatsAppOTPVerifyRequest.builder()
                 .phoneNumber(authRequestDTO.getPhoneNumber())
                 .otp(authRequestDTO.getOtp())
+                .forLogin(true)
                 .build();
 
         boolean isValidOtp = notificationService.verifyWhatsAppOTP(verifyRequest);
@@ -644,10 +881,20 @@ public class AuthManager {
         }
 
         if (userOptional.isEmpty()) {
+            // Reached only with a valid code for this number, so the answer stays as it is: the
+            // phone sign-in pages use it to offer sign-up.
+            UniformAuthResponses.logUnknownAccount("phone_otp_login");
             throw new VacademyException("No user found with phone number: " + authRequestDTO.getPhoneNumber());
         }
 
-        return generateJwtResponse(authRequestDTO, userOptional.get());
+        // Learner phone-login pages send their portal's institute; refuse accounts that hold no role
+        // in it. Any role counts: this login never demanded a student role, and that stays true.
+        // Staff/admin callers never send it, so they are untouched. Done before any token work.
+        learnerPortalAccessGuard.assertUserHasAnyRoleInPortal(authRequestDTO.getPortalInstituteId(),
+                userOptional.get(),
+                List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.INVITED.name()));
+
+        return generateJwtResponse(authRequestDTO, userOptional.get(), true);
     }
 
     /**

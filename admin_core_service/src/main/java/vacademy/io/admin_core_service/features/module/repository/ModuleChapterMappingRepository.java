@@ -94,7 +94,11 @@ public interface ModuleChapterMappingRepository extends JpaRepository<ModuleChap
                     AND mo.source = 'MODULE'
                     AND mo.operation = :moduleOperation
                     AND mo.user_id = :userId
-                LEFT JOIN module_chapter_mapping mcm ON mcm.module_id = m.id
+                LEFT JOIN LATERAL (
+                    SELECT DISTINCT mcm1.chapter_id
+                    FROM module_chapter_mapping mcm1
+                    WHERE mcm1.module_id = m.id
+                ) mcm ON TRUE
                 LEFT JOIN chapter c ON c.id = mcm.chapter_id AND c.status IN (:chapterStatusList)
                 JOIN chapter_package_session_mapping cpsm
                     ON cpsm.chapter_id = c.id
@@ -481,6 +485,7 @@ public interface ModuleChapterMappingRepository extends JpaRepository<ModuleChap
                                                 'default_question_time_mins', q.default_question_time_mins,
                                                 'points', q.points,
                                                 're_attempt_count', q.re_attempt_count,
+                                                'show_answer_after_submit', COALESCE(q.show_answer_after_submit, TRUE),
                                                 'auto_evaluation_json', q.auto_evaluation_json,
                                                 'evaluation_type', q.evaluation_type,
                                                 'media_id', q.media_id,
@@ -642,6 +647,7 @@ public interface ModuleChapterMappingRepository extends JpaRepository<ModuleChap
                                                                                                     'text', CASE WHEN o.text_id IS NOT NULL THEN json_build_object('id', o_text_rt.id, 'type', o_text_rt.type, 'content', o_text_rt.content) ELSE NULL END,
                                                                                                     'explanation_text_data', CASE WHEN o.explanation_text_id IS NOT NULL THEN json_build_object('id', o_exp_rt.id, 'type', o_exp_rt.type, 'content', o_exp_rt.content) ELSE NULL END
                                                                                                 )
+                                                                                                ORDER BY o.option_order
                                                                                             )
                                                                                             FROM quiz_slide_question_options o
                                                                                             LEFT JOIN rich_text_data o_text_rt ON o_text_rt.id = o.text_id
@@ -681,7 +687,11 @@ public interface ModuleChapterMappingRepository extends JpaRepository<ModuleChap
                     AND mo.source = 'MODULE'
                     AND mo.operation = :moduleOperation
                     AND mo.user_id = :userId
-                LEFT JOIN module_chapter_mapping mcm ON mcm.module_id = m.id
+                LEFT JOIN LATERAL (
+                    SELECT DISTINCT mcm1.chapter_id
+                    FROM module_chapter_mapping mcm1
+                    WHERE mcm1.module_id = m.id
+                ) mcm ON TRUE
                 LEFT JOIN chapter c ON c.id = mcm.chapter_id AND c.status IN (:chapterStatusList)
                 JOIN chapter_package_session_mapping cpsm
                     ON cpsm.chapter_id = c.id

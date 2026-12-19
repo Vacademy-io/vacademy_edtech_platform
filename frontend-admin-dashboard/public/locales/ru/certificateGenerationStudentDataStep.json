@@ -1,0 +1,14 @@
+{
+    "columns": {
+        "userId": "ID пользователя",
+        "enrollmentId": "ID зачисления",
+        "nameHeader": "Имя ({{term}})",
+        "email": "Email",
+        "institute": "Институт",
+        "phoneNumber": "Номер телефона"
+    },
+    "downloadTemplate": "Скачать шаблон",
+    "headerSelected": "Выбрано ({{term}}): {{count}}",
+    "reviewSubtitle": "Проверьте данные ({{term}}) и загрузите динамическую информацию через CSV",
+    "nextPdfAnnotation": "Далее: разметка PDF"
+}

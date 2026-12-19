@@ -1,0 +1,49 @@
+{
+    "cards": {
+        "total": "Total"
+    },
+    "status": {
+        "willEnroll": "Se inscribirá",
+        "willSkip": "Se omitirá",
+        "willFail": "Fallará"
+    },
+    "reenrolledBanner_one": "{{term}} se volverá a inscribir (acceso anterior vencido o terminado).",
+    "reenrolledBanner_other": "{{term}} se volverán a inscribir (acceso anterior vencido o terminado).",
+    "subOrg": {
+        "heading": "Asignación de suborganización",
+        "noLink": "Sin vínculo con organización",
+        "newSuffix": "{{name}} (nueva)",
+        "notSelected": "No seleccionada",
+        "role": {
+            "adminOnly": "Solo administrador",
+            "admin": "Administrador + {{term}}",
+            "staff": "Personal — {{term}}"
+        }
+    },
+    "emptyState": "No se inscribirá a ningún {{term}} como nuevo. Revisa tu selección o cambia la opción de manejo de duplicados.",
+    "table": {
+        "headers": {
+            "action": "Acción",
+            "status": "Estado",
+            "note": "Nota"
+        },
+        "emptyValue": "—",
+        "actionTaken": {
+            "created": "Inscrito",
+            "reEnrolled": "Reinscrito"
+        },
+        "cpo": {
+            "badge": "CPO",
+            "installments_one": " · {{count}} cuota",
+            "installments_many": " · {{count}} cuotas",
+            "installments_other": " · {{count}} cuotas",
+            "totalAmount": " · total ₹{{amount}}",
+            "recordingNow": "Registrando ₹{{amount}} ahora",
+            "noInitialPayment": "No se registró pago inicial",
+            "schedule_one": "{{count}} cuota, vence {{first}}",
+            "schedule_many": "{{count}} cuotas, {{first}} → {{last}}",
+            "schedule_other": "{{count}} cuotas, {{first}} → {{last}}"
+        }
+    },
+    "noPlanConfigured": "Aún no hay precio para esta invitación: elige Automático (Predeterminado) para una inscripción gratuita o define primero su precio en Configuración de pagos."
+}

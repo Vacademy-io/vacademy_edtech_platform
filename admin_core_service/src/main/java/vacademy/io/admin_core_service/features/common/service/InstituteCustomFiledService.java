@@ -46,6 +46,10 @@ public class InstituteCustomFiledService {
     private InstituteCustomFieldRepository instituteCustomFieldRepository;
 
     @Autowired
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.name_split.NameSplitSettingService nameSplitSettingService;
+
+    @Autowired
     private CustomFieldRepository customFieldRepository;
 
     @Autowired
@@ -151,8 +155,16 @@ public class InstituteCustomFiledService {
             } else {
                 instCF = new InstituteCustomField(dto);
                 instCF.setCustomFieldId(cf.getId());
+                // A caller that sends no required flag for a new mapping (API, MCP, copied
+                // invites) used to get false, so a field the institute marks Required came out
+                // optional on the new form. Start from the field's own setting instead; an
+                // explicit true/false from the builder still wins.
+                if (dto.getIsMandatory() == null) {
+                    instCF.setIsMandatory(Boolean.TRUE.equals(cf.getIsMandatory()));
+                }
             }
-            
+            keepNameFieldsRequired(instCF);
+
             instCFList.add(instCF);
         }
 
@@ -178,6 +190,28 @@ public class InstituteCustomFiledService {
      * to tolerate historical duplicates that share field_key — we always
      * take the first (most recent by created_at DESC).
      */
+    /**
+     * "Separate first and last name": while it is on, First Name and Last Name stay required
+     * on every invite and audience form, whatever a form's Required switch says.
+     */
+    private void keepNameFieldsRequired(InstituteCustomField mapping) {
+        try {
+            if (nameSplitSettingService == null || mapping == null
+                    || !(CustomFieldTypeEnum.ENROLL_INVITE.name().equals(mapping.getType())
+                            || CustomFieldTypeEnum.AUDIENCE_FORM.name().equals(mapping.getType()))) {
+                return;
+            }
+            var setting = nameSplitSettingService.getSetting(mapping.getInstituteId());
+            if (setting.isEnabled()
+                    && (Objects.equals(mapping.getCustomFieldId(), setting.getFirstNameFieldId())
+                            || Objects.equals(mapping.getCustomFieldId(), setting.getLastNameFieldId()))) {
+                mapping.setIsMandatory(true);
+            }
+        } catch (Exception e) {
+            // never block a form save on this
+        }
+    }
+
     private CustomFields findOrCreateCustomFieldWithLock(String fieldKey, CustomFieldDTO cfDto) {
         List<CustomFields> active = customFieldRepository.findByFieldKeyWithLock(fieldKey,
                 StatusEnum.ACTIVE.name());
@@ -392,6 +426,8 @@ public class InstituteCustomFiledService {
         //    For new ad-hoc fields (empty custom_field.id in DTO), they
         //    won't be in the pre-upsert snapshot so they're safe.
         if (existingBeforeUpsert.isEmpty()) {
+            // A brand-new form: nothing to soft-delete, but its name fields still need tidying.
+            tidyNameFields(instituteId, type, typeId);
             return;
         }
 
@@ -425,6 +461,16 @@ public class InstituteCustomFiledService {
                     .findAllById(toDelete.stream().map(InstituteCustomField::getId).collect(Collectors.toList()));
             freshRows.forEach(row -> row.setStatus(StatusEnum.DELETED.name()));
             instituteCustomFieldRepository.saveAll(freshRows);
+        }
+
+        // "Separate first and last name": First Name and Last Name sit together and stay
+        // required on every invite and audience form, whatever order the builder sent.
+        tidyNameFields(instituteId, type, typeId);
+    }
+
+    private void tidyNameFields(String instituteId, String type, String typeId) {
+        if (nameSplitSettingService != null) {
+            nameSplitSettingService.tidySavedForm(instituteId, type, typeId);
         }
     }
 
@@ -835,6 +881,14 @@ public class InstituteCustomFiledService {
                     return dto;
                 })
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * Same as the overload below, for callers that hold an institute id but not
+     * the entity — the `institute` argument there is accepted and never read.
+     */
+    public String updateCustomField(CustomFieldDTO request, String fieldId) {
+        return updateCustomField(null, request, fieldId);
     }
 
     public String updateCustomField(Institute institute, CustomFieldDTO request, String fieldId) {

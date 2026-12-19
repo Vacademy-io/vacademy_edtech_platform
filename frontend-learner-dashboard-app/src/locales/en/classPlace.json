@@ -1,0 +1,8 @@
+{
+    "inPerson": "In person",
+    "inPersonOrOnline": "In person or online",
+    "floor": "Floor {{floor}}",
+    "map": "Map",
+    "substitute": "{{name}} (substitute)",
+    "now": "Now"
+}

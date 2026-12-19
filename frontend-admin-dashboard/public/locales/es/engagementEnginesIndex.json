@@ -1,0 +1,54 @@
+{
+    "title": "Motores de interacción",
+    "subtitle": "Asistentes de IA que trabajan cada uno en un objetivo. Deciden a quién contactar, cuándo y qué decir; usted aprueba los mensajes.",
+    "actions": {
+        "taskInbox": "Bandeja de tareas",
+        "newEngine": "Nuevo motor",
+        "createFirstEngine": "Crear su primer motor"
+    },
+    "error": "No se pudieron cargar los motores. Actualice la página.",
+    "empty": {
+        "title": "Aún no hay motores",
+        "description": "Cree un motor para un objetivo, como reactivar a {{term}} inactivos o un desafío de 14 días. Redacta todos los mensajes para que usted los revise antes de enviarlos."
+    },
+    "card": {
+        "noChannels": "Sin canales habilitados",
+        "cadence": "cada {{hours}} h",
+        "lastRun": "Última revisión {{when}}",
+        "stats": {
+            "members": "miembros",
+            "drafted": "redactados · 30 d",
+            "completed": "completados · 30 d",
+            "failed": "fallidos · 30 d"
+        },
+        "hint": {
+            "templatesPending": "Apruebe una plantilla de WhatsApp para activarlo",
+            "dryRun": "Prueba: los borradores son simulados, no se envía nada",
+            "draft": "Agregue personas y luego inicie una prueba o active"
+        }
+    },
+    "toolbar": {
+        "search": "Buscar motores por nombre u objetivo",
+        "allChannels": "Todos los canales",
+        "anyLanguage": "Cualquier idioma",
+        "showArchived": "Mostrar archivados",
+        "cards": "Tarjetas",
+        "table": "Tabla"
+    },
+    "filteredEmpty": {
+        "title": "Ningún motor coincide con estos filtros",
+        "clear": "Borrar filtros"
+    },
+    "table": {
+        "engine": "Motor",
+        "status": "Estado",
+        "channels": "Canales",
+        "language": "Idioma",
+        "cadence": "Cadencia",
+        "members": "Miembros",
+        "drafted": "Redactados · 30 d",
+        "completed": "Completados · 30 d",
+        "lastRun": "Última revisión"
+    },
+    "retry": "Reintentar"
+}

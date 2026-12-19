@@ -1,0 +1,17 @@
+{
+    "leadSourceLabel": "Origen del lead:",
+    "selectSourcePlaceholder": "Seleccionar origen",
+    "zohoForms": "Zoho Forms",
+    "facebookLeads": "Facebook Leads",
+    "startDate": "Fecha de inicio",
+    "endDate": "Fecha de fin",
+    "to": "a",
+    "quick": "Rápido:",
+    "last7Days": "Últimos 7 días",
+    "last14Days": "Últimos 14 días",
+    "last30Days": "Últimos 30 días",
+    "last90Days": "Últimos 90 días",
+    "thisMonth": "Este mes",
+    "lastMonth": "Mes pasado",
+    "refresh": "Actualizar"
+}

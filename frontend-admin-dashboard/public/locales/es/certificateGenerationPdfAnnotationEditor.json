@@ -1,0 +1,66 @@
+{
+    "toolbar": {
+        "title": "Editor de imágenes",
+        "fieldsMapped_one": "{{count}} campo asignado",
+        "fieldsMapped_many": "{{count}} campos asignados",
+        "fieldsMapped_other": "{{count}} campos asignados",
+        "hint": "• Clic para seleccionar • Doble clic para editar",
+        "save": "Guardar",
+        "clearAll": "Borrar todo"
+    },
+    "canvas": {
+        "imageAlt": "Plantilla de certificado",
+        "editingTitle": "Presione Enter o Escape para terminar la edición",
+        "selectTitle": "Clic para seleccionar, doble clic para editar el texto",
+        "deleteFieldTitle": "Eliminar campo",
+        "loading": "Cargando plantilla...",
+        "dropHere": "Suelte el campo aquí",
+        "dropHint": "Ubique el campo en su plantilla de certificado"
+    },
+    "summary": {
+        "title": "Asignaciones de campos ({{count}})",
+        "position": "x:{{x}}, y:{{y}}"
+    },
+    "properties": {
+        "title": "Propiedades del campo",
+        "removeButton": "Quitar",
+        "closeTitle": "Cerrar propiedades",
+        "fontSize": {
+            "label": "Tamaño de fuente",
+            "pxValue": "{{value}}px"
+        },
+        "fontFamily": {
+            "label": "Familia de fuente"
+        },
+        "fontWeight": {
+            "label": "Grosor de fuente",
+            "normal": "Normal",
+            "bold": "Negrita"
+        },
+        "textColor": {
+            "label": "Color del texto"
+        },
+        "textAlignment": {
+            "label": "Alineación del texto",
+            "left": "Izquierda",
+            "center": "Centro",
+            "right": "Derecha"
+        },
+        "backgroundColor": {
+            "label": "Color de fondo",
+            "clear": "Quitar",
+            "current": "Actual: {{value}}",
+            "transparent": "transparente"
+        },
+        "position": {
+            "label": "Posición",
+            "x": "Posición X",
+            "y": "Posición Y"
+        },
+        "size": {
+            "label": "Tamaño del campo",
+            "width": "Ancho",
+            "height": "Alto"
+        }
+    }
+}

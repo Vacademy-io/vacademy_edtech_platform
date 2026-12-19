@@ -1,0 +1,22 @@
+{
+    "withdrawSuccess": "Curso retirado de la revisión",
+    "withdrawFailed": "No se pudo retirar de la revisión",
+    "errorLoadingCourses": "Error al cargar los cursos",
+    "retry": "Reintentar",
+    "coursesInReview": "Cursos en revisión",
+    "reviewedByAdminsNote": "Estos cursos están siendo revisados actualmente por los administradores.",
+    "emptyState": {
+        "title": "No hay cursos en revisión",
+        "description": "No tienes ningún curso en revisión en este momento."
+    },
+    "submitted": "Enviado {{time}}",
+    "inReview": "En revisión",
+    "update": "Actualizar",
+    "viewCourse": "Ver curso",
+    "withdrawing": "Retirando...",
+    "withdrawFromReview": "Retirar de la revisión",
+    "reviewProcess": {
+        "title": "Proceso de revisión",
+        "description": "Una vez enviados, tus cursos serán revisados por los administradores. Puedes retirar cursos de la revisión en cualquier momento si necesitas hacer cambios."
+    }
+}

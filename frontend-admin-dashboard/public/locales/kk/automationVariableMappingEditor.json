@@ -1,0 +1,41 @@
+{
+    "systemFields": {
+        "fullName": "Толық аты-жөні",
+        "email": "Электрондық пошта",
+        "mobileNumber": "Мобильді нөмір",
+        "username": "Пайдаланушы аты",
+        "userId": "Пайдаланушы ID",
+        "dateOfBirth": "Туған күні",
+        "gender": "Жынысы",
+        "address": "Мекенжай",
+        "city": "Қала",
+        "region": "Аймақ / Облыс",
+        "pinCode": "Пин-код"
+    },
+    "sources": {
+        "systemField": "Жүйелік өріс",
+        "customField": "Реттелетін өріс",
+        "session": "Сессия айнымалысы",
+        "context": "Контекст (phone, instituteId, …)",
+        "fixed": "Тұрақты мән"
+    },
+    "emptyState": "Сәйкестендірулер әлі жоқ. {{placeholder}} толтырғышын пайдаланушы деректерінен әдепкі мәнмен шешу үшін біреуін қосыңыз.",
+    "placeholderName": "placeholderName",
+    "remove": "Жою",
+    "selectSystemField": "— Жүйелік өрісті таңдаңыз —",
+    "selectCustomField": "— Реттелетін өрісті таңдаңыз —",
+    "loadingCustomFields": "Жүктелуде…",
+    "customFieldOption": "{{name}} ({{type}})",
+    "noCustomFieldsFound": "Бұл институт үшін реттелетін өрістер табылмады.",
+    "loadError": "Қате: {{message}}",
+    "retry": "Қайталау",
+    "fieldPlaceholder": {
+        "fixed": "Тура мән",
+        "context": "phone | instituteId | userId | messageText",
+        "session": "сессия айнымалысының кілті"
+    },
+    "defaultValuePlaceholder": "Әдепкі (мән жоқ болғанда қолданылады)",
+    "addVariable": "Айнымалы қосу",
+    "noInstituteId": "instituteId қолжетімді емес",
+    "loadCustomFieldsFailed": "Реттелетін өрістерді жүктеу сәтсіз аяқталды"
+}

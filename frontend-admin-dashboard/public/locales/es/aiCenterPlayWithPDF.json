@@ -1,0 +1,45 @@
+{
+    "header": {
+        "title": "Chatear con un documento",
+        "subtitle": "Suelte un PDF y pregunte lo que quiera: resúmenes, preguntas o explicaciones."
+    },
+    "upload": {
+        "dropTitle": "Suelte su documento aquí o haga clic para elegirlo",
+        "dropSubtitle": "PDF, Word o PowerPoint: lo que desee para chatear.",
+        "fallbackFileName": "Chat con el documento",
+        "statusUploading": "Subiendo…",
+        "statusProcessing": "Leyendo…",
+        "statusReady": "Listo para chatear",
+        "workingUploading": "Leyendo su archivo…",
+        "workingProcessing": "Preparando su documento para chatear…",
+        "resetAriaLabel": "Empezar de nuevo con otro documento"
+    },
+    "chat": {
+        "emptyTitle": "Pregunte lo que quiera sobre este documento",
+        "emptySubtitle": "Use las sugerencias de abajo o escriba su propia pregunta.",
+        "suggestions": {
+            "mainIdea": "¿Cuál es la idea principal de este documento?",
+            "summarize": "Resuma los puntos clave.",
+            "generateQuestions": "Genere 5 preguntas sobre los conceptos principales."
+        },
+        "pending": "Leyendo el documento…",
+        "inputPlaceholder": "Pregunte lo que quiera sobre este documento…",
+        "send": "Enviar",
+        "historyTitle": "Historial de chat"
+    },
+    "errors": {
+        "unsupportedFormat": "No podemos leer archivos .{{ext}}. Pruebe con PDF, Word o PowerPoint.",
+        "uploadIncomplete": "La carga no se completó. ¿Desea intentarlo de nuevo?",
+        "readFailed": "No pudimos leer este archivo. ¿Prueba con otro?",
+        "genericFailure": "Algo salió mal al leer su archivo. ¿Intenta de nuevo?",
+        "noResponse": "Aún no hay respuesta. ¿Intenta preguntar de nuevo?"
+    },
+    "recentFiles": {
+        "title": "Sus chats recientes",
+        "fallbackLabel": "Chat de documento",
+        "emptyHint": "Sus sesiones de chat aparecerán aquí. Suelte un documento arriba para iniciar una."
+    },
+    "tasksList": {
+        "heading": "Vsmart Chat"
+    }
+}

@@ -1,10 +1,12 @@
 package vacademy.io.notification_service.features.announcements.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import vacademy.io.notification_service.features.announcements.enums.ScheduleType;
+import vacademy.io.notification_service.features.announcements.validation.FutureInScheduleZone;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -40,6 +42,10 @@ public class CreateAnnouncementRequest {
     
     @Size(max = 50, message = "Timezone must not exceed 50 characters")
     private String timezone;
+
+    /** Optional correlation: what this announcement is about ("LEAD") and which one. */
+    private String entity;
+    private String entityId;
     
     // Recipients (Inclusions)
     @NotEmpty(message = "At least one recipient is required")
@@ -118,9 +124,12 @@ public class CreateAnnouncementRequest {
             @Size(max = 255, message = "Field name must not exceed 255 characters")
             private String fieldName;
 
-            @NotBlank(message = "Field value is required")
-            @Size(max = 1000, message = "Field value must not exceed 1000 characters")
-            private String fieldValue;
+            // Selected values: a dropdown filter sends several (any of them matches), a text
+            // filter one. A plain string is still accepted, which keeps stored filters readable.
+            @NotEmpty(message = "Field value is required")
+            @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
+            private List<@NotBlank(message = "Field value is required")
+                    @Size(max = 1000, message = "Field value must not exceed 1000 characters") String> fieldValue;
 
             // Optional: operator type (equals, contains, startsWith, etc.)
             @Size(max = 50, message = "Operator must not exceed 50 characters")
@@ -201,6 +210,7 @@ public class CreateAnnouncementRequest {
     @Setter
     @AllArgsConstructor
     @NoArgsConstructor
+    @FutureInScheduleZone
     public static class SchedulingRequest {
         
         @NotNull(message = "Schedule type is required")
@@ -212,7 +222,7 @@ public class CreateAnnouncementRequest {
         @Size(max = 50, message = "Timezone must not exceed 50 characters")
         private String timezone;
         
-        @Future(message = "Start date must be in the future")
+        // Future-ness is checked in the schedule's timezone by @FutureInScheduleZone
         private LocalDateTime startDate;
         
         private LocalDateTime endDate;

@@ -1,0 +1,164 @@
+{
+    "productPageOffer": {
+        "seeAll": "Барлығын көру",
+        "pickPage": "Курстарын осында көрсету үшін қасиеттер панелінде өнім бетін таңдаңыз.",
+        "loading": "Курстар жүктелуде…",
+        "noCourses": "Бұл өнім бетінде әлі белсенді курстар жоқ.",
+        "courseFallback": "Курс",
+        "free": "Тегін",
+        "viewCourse": "Курсты көру",
+        "enrolNow": "Қазір тіркелу",
+        "addToCart": "Себетке салу",
+        "checkout": "Төлемге өту",
+        "basketPreviewCount_one": "{{count}} курс таңдалды",
+        "basketPreviewCount_other": "{{count}} курс таңдалды",
+        "hiddenCountCapped_one": "+ тағы {{count}} курс — қатар толық өнім бетіне сілтейтін карточкамен аяқталады.",
+        "hiddenCountCapped_other": "+ тағы {{count}} курс — қатар толық өнім бетіне сілтейтін карточкамен аяқталады.",
+        "hiddenCountPaged_one": "+ тағы {{count}} курс — келушілер {{totalPages}} бетті парақтайды{{suffix}}.",
+        "hiddenCountPaged_other": "+ тағы {{count}} курс — келушілер {{totalPages}} бетті парақтайды{{suffix}}.",
+        "pagedSuffixCarousel": ", әр қатарды бүйірге айналдырады",
+        "pagedSuffixScrollable": ", бөлім ішінде айналдырады"
+    },
+    "leadForm": {
+        "pickCampaign": "Қасиеттер панелінде кампанияны таңдаңыз — оның форма өрістері осында көрсетіледі.",
+        "loading": "Форма өрістері жүктелуде…",
+        "noFields": "Бұл кампанияда әлі форма өрістері жоқ — оларды Аудитория менеджерінде қосыңыз.",
+        "submit": "Жіберу"
+    },
+    "detailBlocks": {
+        "empty": "Құжаттағыңыз келетін әр бағдарлама үшін блок қосыңыз."
+    },
+    "header": {
+        "getStarted": "Бастау",
+        "logoAlt": "Логотип"
+    },
+    "hero": {
+        "titleFallback": "Басты тақырып",
+        "getStarted": "Бастау",
+        "photoFallback": "Фото {{index}}",
+        "imageArea": "Сурет аймағы"
+    },
+    "footer": {
+        "platform": "Платформа",
+        "bottomNote": "© 2025"
+    },
+    "stats": {
+        "empty": "Статистика әлі қосылмаған"
+    },
+    "testimonial": {
+        "textFallback": "Пікір мәтіні…",
+        "authorFallback": "Оқушы",
+        "empty": "Пікірлерді қасиеттер панелінде қосыңыз"
+    },
+    "mediaShowcase": {
+        "slideFallback": "Слайд {{index}}",
+        "moreSlides_one": "+тағы {{count}}",
+        "moreSlides_other": "+тағы {{count}}",
+        "slideCount_one": "{{count}} слайд · слайдер макеті",
+        "slideCount_other": "{{count}} слайд · слайдер макеті",
+        "mediaItemFallback": "Медиа элемент",
+        "typeImage": "Сурет",
+        "typeVideo": "Бейне",
+        "empty": "Қасиеттер панелінде слайдтар немесе медиа элементтер қосыңыз"
+    },
+    "video": {
+        "addUrl": "Қасиеттерде бейне URL мекенжайын қосыңыз"
+    },
+    "ctaBanner": {
+        "headingFallback": "Әрекетке шақыру"
+    },
+    "gallery": {
+        "imageFallback": "Сурет {{index}}"
+    },
+    "dataPlaceholder": {
+        "defaultDescription": "Жарияланған бетте тірі деректерді көрсетеді"
+    },
+    "marquee": {
+        "defaultItem1": "Ең жоғары бағаланған курстар",
+        "defaultItem2": "10 000+ оқушы",
+        "defaultItem3": "Сарапшы оқытушылар",
+        "scrollingHint": "→ айналдыру"
+    },
+    "dispatcher": {
+        "buyRentHeading": "Жолыңызды таңдаңыз",
+        "buy": "Сатып алу",
+        "rent": "Жалға алу",
+        "courseCatalogLabel": "Курстар каталогы",
+        "courseCatalogDesc": "Тірі курстарды көрсетеді — «{{title}}»",
+        "ourCoursesDefault": "Біздің курстар",
+        "bookCatalogueLabel": "Кітаптар каталогы",
+        "bookCatalogueDesc": "Тірі кітаптарды көрсетеді — «{{title}}»",
+        "bookCollectionDefault": "Кітаптар жинағы",
+        "cartLabel": "Сатып алу себеті",
+        "cartDesc": "Элементтері мен төлем процесі бар оқушы себеті",
+        "courseDetailsLabel": "Курс мәліметтері",
+        "courseDetailsDesc": "Ағымдағы курстың мәлімет деректерін көрсетеді",
+        "bookDetailsLabel": "Кітап мәліметтері",
+        "bookDetailsDesc": "Ағымдағы кітаптың мәлімет деректерін көрсетеді",
+        "policyLabel": "Саясат беті",
+        "policyDesc": "Саясат / шарттар мазмұнын көрсетеді",
+        "tabItemFallback": "Элемент {{index}}",
+        "tabTabFallback": "Қойынды {{index}}",
+        "tabContentDefault": "Қойынды мазмұны",
+        "logoCloudEmptyTicker": "Қасиеттер панелі арқылы жүгіртпе элементтерін қосыңыз",
+        "logoCloudEmptyLogos": "Қасиеттер панелі арқылы логотиптер қосыңыз",
+        "mapEmbedPreview": "Карта енгізбесін алдын ала көру",
+        "mapEmbedAddUrl": "Google Maps енгізу URL мекенжайын қосыңыз",
+        "countdownHeadingFallback": "Іс-шара басталуына дейін",
+        "unitDays": "Күн",
+        "unitHours": "Сағат",
+        "unitMins": "Мин",
+        "unitSecs": "Сек",
+        "textBlockDefault": "Мәтін блогы — мазмұнды өңдеу үшін басыңыз",
+        "uploadImage": "Сурет жүктеу",
+        "buttonFallback": "Түйме",
+        "newsletterPlaceholder": "Электрондық поштаңызды енгізіңіз",
+        "newsletterButton": "Жазылу",
+        "columnLayoutLabel": "{{cols}} бағанды макет · аралық: {{gap}}",
+        "slotEmpty": "{{index}}-слот — бос",
+        "slotComponentCount_one": "{{count}} компонент",
+        "slotComponentCount_other": "{{count}} компонент",
+        "filterCategory": "Санат",
+        "filterLevel": "Деңгей",
+        "filterPrice": "Баға",
+        "courseImage": "Курс суреті",
+        "courseGridNote": "Курстар торы · мазмұн жұмыс кезінде жүктеледі",
+        "htmlPageEmptyTitle": "Бос HTML беті",
+        "htmlPageEmptyBody": "HTML және CSS кодын Қасиеттер панеліне қойыңыз.",
+        "htmlBlockLabel": "HTML блогы",
+        "htmlBlockEmpty": "Бос HTML блогы",
+        "unknownComponent": "Белгісіз компонент: {{type}}"
+    },
+    "documentViewer": {
+        "noFile": "PDF әлі жоқ",
+        "addPdf": "PDF файлын оң жақтағы панельде қосыңыз",
+        "openDocument": "Құжатты ашу",
+        "download": "PDF жүктеп алу"
+    },
+    "scormViewer": {
+        "title": "SCORM пакеті",
+        "noPackage": "Панельге SCORM zip файлын жүктеңіз",
+        "playsInPreview": "Пакет Веб-сайт көрінісінде ойнатылады"
+    },
+    "blog": {
+        "sampleCategory": "Оқу кеңестері",
+        "sampleTitle": "Үлгі жазба {{n}}",
+        "sampleExcerpt": "Мұнда мақаланың қысқаша анонсы көрсетіледі.",
+        "readMore": "Толығырақ оқу",
+        "liveNote": "Жарияланған жазбалар тірі сайтта осында көрінеді. Оларды Беттерді басқару → Блог бөлімінде жазыңыз."
+    },
+    "jobOpenings": {
+        "view": "Жұмыс сипаттамасын көру",
+        "empty": "Әзірге жұмыс орындары жоқ — бөлім параметрлерінде қосыңыз.",
+        "liveNote": "Әр жұмыс орны тірі сайтта өз бетінде ашылады."
+    },
+    "catalogFeatures": {
+        "hero": "Басты блок",
+        "streamIcons": "Бағыт белгішелері",
+        "streamTabs": "Бағыт қойындылары",
+        "filterSidebar": "Сүзгі бүйір панелі",
+        "highlightedRows_one": "{{count}} бөлектелген қатар",
+        "highlightedRows_other": "{{count}} бөлектелген қатар",
+        "editorialCards": "Редакциялық карточкалар"
+    }
+}

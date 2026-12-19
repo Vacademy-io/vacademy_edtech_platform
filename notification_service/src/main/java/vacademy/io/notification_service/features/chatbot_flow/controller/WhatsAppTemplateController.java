@@ -1,5 +1,8 @@
 package vacademy.io.notification_service.features.chatbot_flow.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
+import vacademy.io.notification_service.features.chatbot_flow.security.ChatbotItemOwner;
+import vacademy.io.notification_service.config.StaffScreenGuard;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -16,10 +19,13 @@ import java.util.Map;
 @Slf4j
 public class WhatsAppTemplateController {
 
+    private final StaffScreenGuard staffScreenGuard;
+    private final ChatbotItemOwner itemOwner;
     private final WhatsAppTemplateManagerService templateService;
 
     @PostMapping
-    public ResponseEntity<WhatsAppTemplateDTO> createDraft(@RequestBody WhatsAppTemplateDTO dto) {
+    public ResponseEntity<WhatsAppTemplateDTO> createDraft(@RequestBody WhatsAppTemplateDTO dto, HttpServletRequest httpRequest) {
+        staffScreenGuard.requireInstitute(httpRequest, dto.getInstituteId());
         log.info("Creating template draft: name={}, institute={}", dto.getName(), dto.getInstituteId());
         return ResponseEntity.ok(templateService.createDraft(dto));
     }
@@ -30,26 +36,31 @@ public class WhatsAppTemplateController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<WhatsAppTemplateDTO> getTemplate(@PathVariable String id) {
+    public ResponseEntity<WhatsAppTemplateDTO> getTemplate(@PathVariable String id, HttpServletRequest httpRequest) {
+        staffScreenGuard.requireInstitute(httpRequest, itemOwner.whatsAppTemplate(id));
         return ResponseEntity.ok(templateService.getById(id));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<WhatsAppTemplateDTO> updateTemplate(
-            @PathVariable String id, @RequestBody WhatsAppTemplateDTO dto) {
+            @PathVariable String id, @RequestBody WhatsAppTemplateDTO dto, HttpServletRequest httpRequest) {
+        staffScreenGuard.requireInstitute(httpRequest, itemOwner.whatsAppTemplate(id));
+        staffScreenGuard.requireInstitute(httpRequest, dto.getInstituteId());
         log.info("Updating template: id={}", id);
         return ResponseEntity.ok(templateService.update(id, dto));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteTemplate(@PathVariable String id) {
+    public ResponseEntity<Void> deleteTemplate(@PathVariable String id, HttpServletRequest httpRequest) {
+        staffScreenGuard.requireInstitute(httpRequest, itemOwner.whatsAppTemplate(id));
         log.info("Deleting template: id={}", id);
         templateService.delete(id);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{id}/submit")
-    public ResponseEntity<WhatsAppTemplateDTO> submitToMeta(@PathVariable String id) {
+    public ResponseEntity<WhatsAppTemplateDTO> submitToMeta(@PathVariable String id, HttpServletRequest httpRequest) {
+        staffScreenGuard.requireInstitute(httpRequest, itemOwner.whatsAppTemplate(id));
         log.info("Submitting template to Meta: id={}", id);
         return ResponseEntity.ok(templateService.submitToMeta(id));
     }

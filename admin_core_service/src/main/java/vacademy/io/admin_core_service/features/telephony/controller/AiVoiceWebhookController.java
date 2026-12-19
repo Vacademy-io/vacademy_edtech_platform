@@ -3,6 +3,7 @@ package vacademy.io.admin_core_service.features.telephony.controller;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -11,6 +12,8 @@ import vacademy.io.admin_core_service.features.telephony.core.AiCallingConfigSer
 import vacademy.io.admin_core_service.features.telephony.core.AiVoiceWebhookService;
 import vacademy.io.admin_core_service.features.telephony.enums.ProviderType;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -61,7 +64,8 @@ public class AiVoiceWebhookController {
         if (instituteId == null || instituteId.isBlank()) {
             return envelope(HttpStatus.BAD_REQUEST, false, "instituteId query param is required.", null);
         }
-        if (!authorized(instituteId, token, headerToken)) {
+        Sender sender = checkSender(provider, instituteId, token, headerToken);
+        if (sender == Sender.REFUSED) {
             return envelope(HttpStatus.UNAUTHORIZED, false, "Unauthorized. Invalid or missing token.", null);
         }
         if (body == null || body.isBlank()) {
@@ -77,7 +81,7 @@ public class AiVoiceWebhookController {
             // Best-effort: a failure here never fails the webhook.
             for (String resultId : r.savedIds()) {
                 try {
-                    outcomeProcessor.process(resultId);
+                    outcomeProcessor.process(resultId, sender == Sender.VERIFIED);
                 } catch (Exception ex) {
                     log.error("ai-voice webhook: outcome processing failed for result {}", resultId, ex);
                 }
@@ -94,17 +98,45 @@ public class AiVoiceWebhookController {
         }
     }
 
-    private boolean authorized(String instituteId, String token, String headerToken) {
+    /**
+     * Sender check on the report token, staged by {@code telephony.ai-voice-webhook.mode}:
+     * {@code log} (default) accepts a report that carries no token and writes
+     * {@code AI_VOICE_WEBHOOK_WOULD_REFUSE reason=no_secret|missing_token}; {@code enforce}
+     * answers 401. A wrong token is always refused, and so is a missing one when the
+     * institute has its own secret.
+     */
+    @Value("${telephony.ai-voice-webhook.mode:log}")
+    String mode = "log";
+
+    enum Sender { VERIFIED, UNVERIFIED, REFUSED }
+
+    Sender checkSender(String provider, String instituteId, String token, String headerToken) {
         // ONE source of truth (institute secret else the global property), shared with
-        // VoiceBotInternalController.callContext — so the token our own voice bot
+        // VoiceBotInternalController.callContext, so the token our own voice bot
         // presents is provably the token checked here. Reading different sources
         // 401-dropped every VACADEMY_AI report on envs with a global secret set.
         String secret = configService.getEffectiveWebhookSecret(instituteId);
-        if (secret == null || secret.isBlank()) {
-            log.warn("ai-voice webhook: no webhook secret configured for institute {} — accepting unauthenticated POST", instituteId);
-            return true;
+        boolean hasSecret = secret != null && !secret.isBlank();
+        if (hasSecret && (matches(secret, token) || matches(secret, headerToken))) {
+            return Sender.VERIFIED;
         }
-        return secret.equals(token) || secret.equals(headerToken);
+        boolean presented = (token != null && !token.isBlank()) || (headerToken != null && !headerToken.isBlank());
+        boolean enforce = mode != null && "enforce".equalsIgnoreCase(mode.trim());
+        String reason = !hasSecret ? "no_secret" : presented ? "bad_token" : "missing_token";
+        boolean refuse = enforce || (hasSecret && (presented || configService.hasOwnWebhookSecret(instituteId)));
+        log.warn("{} provider={} institute={} reason={}",
+                refuse ? "AI_VOICE_WEBHOOK_REFUSED" : "AI_VOICE_WEBHOOK_WOULD_REFUSE",
+                safe(provider), safe(instituteId), reason);
+        return refuse ? Sender.REFUSED : Sender.UNVERIFIED;
+    }
+
+    private static boolean matches(String secret, String given) {
+        return given != null && MessageDigest.isEqual(
+                secret.getBytes(StandardCharsets.UTF_8), given.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String safe(String value) {
+        return value != null && value.matches("[A-Za-z0-9_-]{1,64}") ? value : "other";
     }
 
     private ResponseEntity<Map<String, Object>> envelope(HttpStatus status, boolean ok, String msg, Object data) {

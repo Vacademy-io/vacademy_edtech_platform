@@ -1,0 +1,58 @@
+{
+    "description": "Жалақыдан ұсталған TDS бойынша енгізілген төлемдер. Form 24Q әр тоқсанды осылармен салыстырады, сондықтан мұнда жоқ төлем сонда сәйкессіздік болып шығады.",
+    "recordChallan": "Challan жазу",
+    "toast": {
+        "recorded": "Challan жазылды",
+        "removed": "Challan жойылды"
+    },
+    "errors": {
+        "record": "Challan жазу мүмкін болмады.",
+        "remove": "Challan жою мүмкін болмады.",
+        "load": "Challan тізілімін жүктеу мүмкін болмады."
+    },
+    "empty": {
+        "title": "Challan жазылмаған",
+        "description": "{{financialYear}} {{quarter}} үшін әлі ештеңе енгізілмеген."
+    },
+    "table": {
+        "depositDate": "Енгізу күні",
+        "bsrCode": "BSR коды",
+        "serial": "Сериялық нөмір",
+        "amount": "Сома",
+        "interest": "Пайыз",
+        "fee": "Алым"
+    },
+    "removeChallanAria": "Challan жою",
+    "totalDeposited": "Барлығы енгізілді · {{financialYear}} {{quarter}}",
+    "dialog": {
+        "heading": "TDS challan жазу",
+        "cancel": "Бас тарту",
+        "save": "Challan сақтау",
+        "saving": "Сақталуда…"
+    },
+    "fields": {
+        "financialYear": "Қаржы жылы",
+        "financialYearPlaceholder": "2025-26",
+        "quarter": "Тоқсан",
+        "depositDate": "Енгізу күні",
+        "amountDeposited": "Енгізілген сома",
+        "bsrCode": "BSR коды",
+        "bsrCodePlaceholder": "Банк бөлімшесінің коды",
+        "challanSerial": "Challan сериялық нөмірі",
+        "interest": "Пайыз",
+        "fee": "Алым",
+        "notes": "Ескертпелер"
+    },
+    "deleteDialog": {
+        "title": "Бұл challan жою керек пе?",
+        "description": "{{date}} күні енгізілген {{amount}} Form 24Q салыстыруында енді есепке алынбайды.",
+        "unknownDate": "белгісіз күн",
+        "keepIt": "Қалдыру",
+        "remove": "Жою"
+    },
+    "validation": {
+        "financialYearFormat": "2025-26 пішімін қолданыңыз",
+        "depositDateRequired": "Енгізу күні міндетті",
+        "amountPositive": "Сома нөлден көп болуы керек"
+    }
+}

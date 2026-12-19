@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import React, { useMemo, useEffect } from 'react';
 import {
     Dialog,
@@ -163,7 +164,7 @@ export const ResponseDistributionModal: React.FC<DistributionModalProps> = ({
                                             <div
                                                 className="prose prose-sm min-w-0 max-w-none flex-1 text-slate-700 transition-colors duration-200 group-hover:text-slate-800"
                                                 dangerouslySetInnerHTML={{
-                                                    __html: optionStat.name,
+                                                    __html: sanitizeContentHtml(optionStat.name),
                                                 }}
                                             />
                                         </div>

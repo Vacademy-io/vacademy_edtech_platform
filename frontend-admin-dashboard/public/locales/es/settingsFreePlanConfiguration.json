@@ -1,0 +1,13 @@
+{
+    "title": "Configuración del plan gratuito",
+    "courseAccess": {
+        "label": "Acceso al curso *",
+        "unlimited": "Acceso ilimitado",
+        "limited": "Acceso limitado"
+    },
+    "accessDuration": {
+        "label": "Duración del acceso (días) *",
+        "placeholder": "Introduce el número de días"
+    },
+    "accessNote": "Se aplica cuando un administrador asigna a un estudiante a este plan. Los estudiantes que se inscriben por sí mismos mediante un enlace de invitación toman sus días de acceso de la Duración de acceso del estudiante de esa invitación."
+}

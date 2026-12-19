@@ -1,0 +1,15 @@
+{
+    "dialog": {
+        "heading": "Қайда көшіру",
+        "submitLabel": "Көшіру",
+        "busyLabel": "Көшірілуде…"
+    },
+    "toast": {
+        "copiedSuccess": "Слайд сәтті көшірілді!",
+        "copiedToLocations_one": "Слайд {{count}} орынға көшірілді",
+        "copiedToLocations_other": "Слайд {{count}} орынға көшірілді",
+        "copyFailed": "Слайдты көшіру сәтсіз аяқталды",
+        "partialSuccess_one": "{{total}} орынның {{count}} орнына көшірілді. Қалғанын төменде қайталаңыз.",
+        "partialSuccess_other": "{{total}} орынның {{count}} орнына көшірілді. Қалғанын төменде қайталаңыз."
+    }
+}

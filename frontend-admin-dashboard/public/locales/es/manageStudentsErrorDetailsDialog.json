@@ -1,0 +1,32 @@
+{
+    "title": {
+        "apiError": "Error de carga",
+        "validationError": "Errores de validación"
+    },
+    "apiError": {
+        "heading": "Falló la carga de este registro",
+        "sqlStatementLabel": "Sentencia SQL:",
+        "unknownError": "Error desconocido",
+        "unknownUploadError": "Se produjo un error desconocido durante la carga.",
+        "rowDataHeading": "Datos de la fila",
+        "table": {
+            "field": "Campo",
+            "value": "Valor"
+        }
+    },
+    "validationErrors": {
+        "table": {
+            "position": "Posición",
+            "error": "Error",
+            "resolution": "Solución",
+            "currentValue": "Valor actual"
+        },
+        "rowPosition": "En la fila {{row}} de {{field}}"
+    },
+    "common": {
+        "notAvailable": "N/D"
+    },
+    "buttons": {
+        "close": "Cerrar"
+    }
+}

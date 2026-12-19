@@ -1,0 +1,28 @@
+{
+    "header": {
+        "title": "Live Class Actions",
+        "description": "Control what this role can do with classes on the Live Sessions page."
+    },
+    "rows": {
+        "singleScheduleEnabled": {
+            "label": "Allow scheduling a class",
+            "hint": "Lets this role create a single class."
+        },
+        "bulkScheduleEnabled": {
+            "label": "Allow bulk scheduling",
+            "hint": "Lets this role create many classes at once. With both scheduling options off, the Schedule buttons are hidden."
+        },
+        "allowEditSessions": {
+            "label": "Allow editing classes",
+            "hint": "Shows \"Edit\" on upcoming, live and draft classes. Editing includes changing the date and time."
+        },
+        "allowDeleteSessions": {
+            "label": "Allow deleting upcoming and draft classes",
+            "hint": "Shows \"Delete\" on upcoming, live and draft classes."
+        },
+        "allowDeletePastSessions": {
+            "label": "Allow deleting past classes",
+            "hint": "Shows \"Delete\" in the \"…\" menu of each class on the Past tab. On for admins by default and off for every other role. Every delete is recorded in the Activity Log with the name of the person who did it."
+        }
+    }
+}

@@ -1,0 +1,81 @@
+{
+    "emptyState": {
+        "title": "Selecciona una conversación",
+        "subtitle": "Elige un contacto de la izquierda para ver los mensajes"
+    },
+    "backToConversations": "Volver a las conversaciones",
+    "idLabel": "ID: {{id}}",
+    "escalation": {
+        "title": "Esperando tu respuesta",
+        "reason": {
+            "maxTurns": "La conversación alcanzó su límite de respuestas automáticas.",
+            "aiError": "El asistente no pudo generar una respuesta.",
+            "manual": "Traspasada por un administrador.",
+            "default": "El asistente no tenía la información para responder, así que dijo que lo consultaría con el equipo.",
+            "existingLead": "Un lead existente volvió a escribir a través del chatbot. No se creó ningún lead nuevo: el contacto se registró en su lead existente.",
+            "crmSaveFailed": "El chatbot no pudo guardar este lead en el CRM. Sus respuestas están abajo: añádelas al CRM manualmente."
+        },
+        "askedQuote": "Preguntó: «{{message}}»",
+        "messageQuote": "Su mensaje: «{{message}}»",
+        "answersQuote": "Sus respuestas:\n{{message}}"
+    },
+    "loadError": {
+        "retrying": "Reintentando…",
+        "tryAgain": "Intentar de nuevo"
+    },
+    "loadOlder": {
+        "loading": "Cargando...",
+        "cta": "Cargar mensajes anteriores"
+    },
+    "noMessages": "Aún no hay mensajes en esta conversación",
+    "bot": "Bot",
+    "team": "Equipo",
+    "viaTemplate": "mediante la plantilla «{{name}}»",
+    "notDelivered": "No entregado",
+    "accountLevelFailure": "Esto afecta a todos los mensajes de WhatsApp de este número, no solo a este chat.",
+    "errorCode": "Código de error de WhatsApp {{code}}",
+    "viewDocument": "Ver documento",
+    "attachmentAlt": "adjunto",
+    "origin": {
+        "workflow": "Enviado por el flujo de trabajo «{{name}}»",
+        "workflowUnnamed": "Enviado por un flujo de trabajo",
+        "chatbotFlow": "Enviado por el flujo del chatbot «{{name}}»",
+        "chatbotFlowUnnamed": "Enviado por un flujo del chatbot",
+        "adminResend": "Reenviado por {{name}}",
+        "adminResendUnnamed": "Reenviado por un administrador"
+    },
+    "templateCategory": {
+        "MARKETING": "Marketing",
+        "UTILITY": "Utilidad",
+        "AUTHENTICATION": "Autenticación"
+    },
+    "noFailureReason": "WhatsApp no informó de ningún motivo para este mensaje.",
+    "inbound": {
+        "kind": {
+            "image": "Foto",
+            "video": "Vídeo",
+            "audio": "Audio",
+            "voice": "Mensaje de voz",
+            "sticker": "Sticker",
+            "document": "Documento",
+            "location": "Ubicación",
+            "contacts": "Tarjeta de contacto",
+            "reaction": "Reacción",
+            "unsupported": "Un tipo de mensaje que WhatsApp no comparte con las aplicaciones empresariales",
+            "form_response": "Respuesta de formulario",
+            "other": "Adjunto"
+        },
+        "mediaError": {
+            "expired": "WhatsApp ya no tiene este archivo: los archivos multimedia se conservan unos 30 días.",
+            "tooLarge": "Este archivo es demasiado grande para previsualizarlo aquí.",
+            "notConfigured": "WhatsApp no está configurado para este instituto, por lo que no se puede obtener el archivo.",
+            "failed": "No se pudo cargar este archivo desde WhatsApp."
+        },
+        "loading": "Cargando {{kind}}…",
+        "openInMaps": "Abrir en Google Maps",
+        "unnamedContact": "Contacto sin nombre",
+        "reactedTo": "Reaccionó con {{emoji}} a «{{preview}}»",
+        "reactedToMessage": "Reaccionó con {{emoji}} a un mensaje",
+        "reactionRemoved": "Quitó una reacción"
+    }
+}

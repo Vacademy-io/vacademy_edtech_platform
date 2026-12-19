@@ -1,0 +1,72 @@
+{
+    "dialogHeading": "Transcripción",
+    "statusPill": {
+        "transcriptReady": "Transcripción lista",
+        "wordCount_one": "{{formattedCount}} palabra",
+        "wordCount_other": "{{formattedCount}} palabras",
+        "wordCount_many": "{{formattedCount}} palabras"
+    },
+    "languages": {
+        "en": "Inglés",
+        "hi": "Hindi",
+        "bn": "Bengalí",
+        "ta": "Tamil",
+        "te": "Telugu",
+        "mr": "Maratí",
+        "gu": "Guyaratí",
+        "kn": "Canarés",
+        "ml": "Malayalam",
+        "pa": "Panyabí",
+        "ur": "Urdu",
+        "source": "Origen"
+    },
+    "reader": {
+        "transcriptLabel": "Transcripción en {{language}}",
+        "emptyTranscript": "La transcripción de esta grabación está vacía.",
+        "loadingTranscript": "Cargando transcripción…"
+    },
+    "buttons": {
+        "copy": "Copiar",
+        "back": "Atrás",
+        "retry": "Reintentar"
+    },
+    "actions": {
+        "createAssessment": {
+            "title": "Crear evaluación",
+            "description": "Genera automáticamente una evaluación de opción múltiple a partir de esta clase y publícala en tus lotes.",
+            "cta": "Crear evaluación"
+        },
+        "generateNotes": {
+            "title": "Generar apuntes de la clase",
+            "description": "Convierte esta transcripción en apuntes de estudio claros y estructurados que puedes compartir con los alumnos.",
+            "cta": "Generar apuntes"
+        }
+    },
+    "loading": {
+        "generatingNotes": "Generando apuntes de la clase…",
+        "usuallyTakes": "Suele tardar de 5 a 15 segundos."
+    },
+    "errors": {
+        "couldNotGenerateNotes": "No se pudieron generar los apuntes.",
+        "transcriptTooShort": "La transcripción está vacía o es demasiado corta para generar apuntes",
+        "cachingFailed": "Los apuntes se generaron, pero falló el guardado en caché: vuelve a generarlos para reintentar.",
+        "generateFailed": "Error al generar los apuntes",
+        "pdfGenerationFailed": "No se pudo generar el PDF",
+        "notesNotReady": "Los apuntes aún no están listos para exportar."
+    },
+    "toasts": {
+        "copied": "{{label}} copiado",
+        "clipboardError": "No se pudo acceder al portapapeles",
+        "notesGenerated": "Apuntes de la clase generados",
+        "pdfDownloaded": "PDF descargado"
+    },
+    "loaded": {
+        "backToActions": "← Volver a las acciones",
+        "generated": "Generado {{timeAgo}}",
+        "addToCourse": "Añadir al curso",
+        "lectureNotes": "Apuntes de la clase",
+        "preparing": "Preparando…",
+        "downloadPdf": "Descargar PDF",
+        "regenerate": "Regenerar"
+    }
+}

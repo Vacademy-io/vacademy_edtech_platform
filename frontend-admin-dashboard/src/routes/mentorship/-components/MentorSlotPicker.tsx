@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CalendarX, CaretLeft, CaretRight, WarningCircle } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -30,12 +31,50 @@ export function MentorSlotPicker({
     value: string | null;
     onChange: (slot: string | null) => void;
 }) {
+    const { t } = useTranslation('mentorshipMentorSlotPicker');
+    const week = useSlotWeek();
+    const query = useMentorSlots({ instituteId, slug, duration, ...week.params });
+
+    if (!slug) {
+        return (
+            <div className="flex items-start gap-2 rounded-lg border border-warning-200 bg-warning-50 p-3">
+                <WarningCircle size={18} weight="fill" className="mt-0.5 shrink-0 text-warning-600" />
+                <p className="text-caption text-neutral-600">
+                    {t('noBookingPage')}
+                </p>
+            </div>
+        );
+    }
+    return <SlotPicker week={week} query={query} value={value} onChange={onChange} />;
+}
+
+/** The 7 days on screen, and what to ask the server for them. */
+export function useSlotWeek() {
     const tz = useMemo(() => browserTimezone(), []);
     const [weekOffset, setWeekOffset] = useState(0);
-    const [dayKey, setDayKey] = useState<string | null>(null);
-
     const range = useMemo(() => slotWindow(weekOffset), [weekOffset]);
-    const query = useMentorSlots({ instituteId, slug, from: range.from, to: range.to, tz, duration });
+    return { weekOffset, setWeekOffset, range, params: { from: range.from, to: range.to, tz } };
+}
+
+/** The week strip and the times, for free slots from any source. */
+export function SlotPicker({
+    week: { weekOffset, setWeekOffset, range, params },
+    query,
+    value,
+    onChange,
+}: {
+    week: ReturnType<typeof useSlotWeek>;
+    query: {
+        data?: { slots?: string[]; timezone?: string | null };
+        isLoading: boolean;
+        isError: boolean;
+        refetch: () => void;
+    };
+    value: string | null;
+    onChange: (slot: string | null) => void;
+}) {
+    const { t } = useTranslation('mentorshipMentorSlotPicker');
+    const [dayKey, setDayKey] = useState<string | null>(null);
 
     const byDay = useMemo(() => groupSlotsByDay(query.data?.slots ?? []), [query.data]);
 
@@ -48,18 +87,6 @@ export function MentorSlotPicker({
             return range.days.map(isoDate).find((key) => (byDay[key]?.length ?? 0) > 0) ?? null;
         });
     }, [byDay, range.days]);
-
-    if (!slug) {
-        return (
-            <div className="flex items-start gap-2 rounded-lg border border-warning-200 bg-warning-50 p-3">
-                <WarningCircle size={18} weight="fill" className="mt-0.5 shrink-0 text-warning-600" />
-                <p className="text-caption text-neutral-600">
-                    This mentor has no booking page yet, so there are no slots to pick. Enable
-                    booking for them from the mentor list first.
-                </p>
-            </div>
-        );
-    }
 
     const daySlots = dayKey ? byDay[dayKey] ?? [] : [];
 
@@ -74,7 +101,7 @@ export function MentorSlotPicker({
                     // Offset 0 already starts today; going back would only show the past.
                     disable={weekOffset === 0}
                     onClick={() => setWeekOffset((w) => Math.max(0, w - 1))}
-                    aria-label="Previous week"
+                    aria-label={t('previousWeek')}
                 >
                     <CaretLeft size={16} />
                 </MyButton>
@@ -83,7 +110,7 @@ export function MentorSlotPicker({
                     {' – '}
                     {range.days[6]?.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
                     {' · '}
-                    {query.data?.timezone || tz}
+                    {query.data?.timezone || params.tz}
                 </span>
                 <MyButton
                     type="button"
@@ -91,7 +118,7 @@ export function MentorSlotPicker({
                     scale="small"
                     layoutVariant="icon"
                     onClick={() => setWeekOffset((w) => w + 1)}
-                    aria-label="Next week"
+                    aria-label={t('nextWeek')}
                 >
                     <CaretRight size={16} />
                 </MyButton>
@@ -138,22 +165,21 @@ export function MentorSlotPicker({
                 </div>
             ) : query.isError ? (
                 <div className="flex flex-col items-start gap-2 rounded-lg border border-danger-100 bg-danger-50 p-3">
-                    <p className="text-caption text-danger-600">Couldn&apos;t load available slots.</p>
+                    <p className="text-caption text-danger-600">{t('couldNotLoadSlots')}</p>
                     <MyButton
                         type="button"
                         buttonType="secondary"
                         scale="small"
                         onClick={() => query.refetch()}
                     >
-                        Retry
+                        {t('retry')}
                     </MyButton>
                 </div>
             ) : daySlots.length === 0 ? (
                 <div className="flex flex-col items-center gap-1.5 rounded-lg border border-dashed border-neutral-200 p-6 text-center">
                     <CalendarX size={28} className="text-neutral-300" />
                     <p className="text-caption text-neutral-500">
-                        No free slots this week. Try the next one, or widen the mentor&apos;s
-                        availability.
+                        {t('noFreeSlots')}
                     </p>
                 </div>
             ) : (

@@ -69,6 +69,12 @@ public abstract class BaseHealthController {
     @Autowired
     protected HealthDiagnosticsService healthService;
 
+    /** The public ingress always adds these headers; calls between our services do not have them. */
+    static boolean cameThroughIngress(jakarta.servlet.http.HttpServletRequest request) {
+        return request != null && (org.springframework.util.StringUtils.hasText(request.getHeader("X-Forwarded-For"))
+                || org.springframework.util.StringUtils.hasText(request.getHeader("X-Real-IP")));
+    }
+
     /**
      * Ultra-lightweight ping with JVM metrics snapshot.
      *
@@ -79,8 +85,12 @@ public abstract class BaseHealthController {
      * threads_waiting > 200 → thread pool may be exhausted
      */
     @GetMapping("/ping")
-    public ResponseEntity<HealthPingResponse> ping() {
-        return ResponseEntity.ok(healthService.buildPingResponse());
+    public ResponseEntity<HealthPingResponse> ping(jakarta.servlet.http.HttpServletRequest request) {
+        HealthPingResponse ping = healthService.buildPingResponse();
+        if (cameThroughIngress(request)) {
+            ping.setJvm(null); // memory and threads are for our own services
+        }
+        return ResponseEntity.ok(ping);
     }
 
     /**

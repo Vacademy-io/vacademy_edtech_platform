@@ -1,0 +1,48 @@
+{
+    "title": "Límite de IA alcanzado",
+    "defaultMessage": "Ha alcanzado el límite de uso de {{feature}}.",
+    "fallbackFeature": "esta función de IA",
+    "fields": {
+        "feature": "Función",
+        "resets": "Se restablece",
+        "setBy": "Definido por"
+    },
+    "usedOfLimit": {
+        "credits": "{{used}} de {{limit}} créditos",
+        "requests": "{{used}} de {{limit}} solicitudes",
+        "usd": "{{used}} de {{limit}} USD"
+    },
+    "periodUsage": {
+        "DAY": "Usado hoy",
+        "WEEK": "Usado esta semana",
+        "MONTH": "Usado este mes",
+        "PLAN_PERIOD": "Usado en este período del plan",
+        "OTHER": "Usado"
+    },
+    "setBy": {
+        "INSTITUTE": "Su institución",
+        "PLATFORM": "{{brandTitle}}"
+    },
+    "scope": {
+        "USER": "Su límite personal",
+        "ROLE": "El límite de su rol",
+        "ROLE_CLASS": "El límite de su rol",
+        "INSTITUTE": "El límite de toda la institución",
+        "PLATFORM": "Un límite de la plataforma",
+        "OTHER": "Un límite de uso"
+    },
+    "hint": {
+        "admin": "Puede aumentar o quitar este límite en Configuración → IA → Límites.",
+        "adminPlatform": "Este límite lo define {{brand}}. Contáctelos para cambiarlo.",
+        "member": "Intente de nuevo después del restablecimiento o pida al administrador de su institución que aumente el límite."
+    },
+    "actions": {
+        "reviewLimits": "Revisar límites",
+        "ok": "Aceptar"
+    },
+    "warning": {
+        "withPct": "Ha usado el {{pct}}% del límite de IA de {{feature}}.",
+        "noPct": "Está cerca del límite de IA de {{feature}}.",
+        "description": "Dejará de funcionar para usted cuando se alcance el límite."
+    }
+}

@@ -1,0 +1,46 @@
+{
+    "header": {
+        "title": "Preguntas a partir de una foto",
+        "subtitle": "Tome o suba una foto de un examen impreso. Lo convertiremos en un conjunto digital editable."
+    },
+    "dropzone": {
+        "instruction": "Suelte una foto aquí o haga clic para elegirla",
+        "hint": "JPG o PNG: las fotos nítidas funcionan mejor, incluso las manuscritas."
+    },
+    "fileCard": {
+        "removeAriaLabel": "Quitar archivo",
+        "status": {
+            "uploading": "Subiendo…",
+            "processing": "Leyendo…",
+            "ready": "Listo para extraer",
+            "generating": "Extrayendo preguntas",
+            "done": "Listo"
+        }
+    },
+    "workingLabel": {
+        "uploading": "Leyendo su foto…",
+        "processing": "Examinando las preguntas…",
+        "generating": "Extrayendo preguntas. Normalmente tarda unos 30 segundos."
+    },
+    "generatingState": {
+        "title": "Extrayendo preguntas",
+        "subtitle": "Leyendo su foto y digitalizando cada pregunta. Normalmente unos 30 segundos."
+    },
+    "questionConfig": {
+        "ctaLabel": "Extraer preguntas"
+    },
+    "recentFiles": {
+        "title": "Sus extracciones recientes",
+        "emptyHint": "Sus conjuntos de preguntas extraídos aparecerán aquí. Suelte una foto arriba para empezar.",
+        "fallbackLabel": "Extracción sin título"
+    },
+    "productName": "Vsmart Image",
+    "errors": {
+        "unsupportedFormat": "No podemos leer archivos .{{ext}}. Pruebe con JPG o PNG.",
+        "uploadFailed": "La carga no se completó. ¿Desea intentarlo de nuevo?",
+        "processFailed": "No pudimos leer esta imagen. ¿Prueba con una más nítida?",
+        "readFailed": "Algo salió mal al leer su imagen. ¿Intenta de nuevo?",
+        "extractionFailed": "No pudimos terminar esta extracción. ¿Desea intentarlo de nuevo?",
+        "generateFailed": "No pudimos extraer preguntas de esta imagen. ¿Prueba con una foto más nítida?"
+    }
+}

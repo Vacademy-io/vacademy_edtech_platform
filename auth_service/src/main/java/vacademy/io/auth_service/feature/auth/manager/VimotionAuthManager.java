@@ -1,5 +1,8 @@
 package vacademy.io.auth_service.feature.auth.manager;
 
+import vacademy.io.auth_service.feature.second_step.service.SignInContext;
+import vacademy.io.auth_service.feature.second_step.service.SignInRoute;
+import vacademy.io.auth_service.feature.second_step.service.SignInStepGate;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -21,6 +24,7 @@ import vacademy.io.auth_service.feature.auth.dto.VimotionVerifyOtpResponse;
 import vacademy.io.auth_service.feature.auth.dto.VimotionLoginRequest;
 import vacademy.io.auth_service.feature.auth.dto.WhatsAppOTPVerifyRequest;
 import vacademy.io.auth_service.feature.auth.service.AuthService;
+import vacademy.io.auth_service.feature.auth.service.LoginAttemptLimiter;
 import vacademy.io.auth_service.feature.auth.service.VimotionSignupTokenService;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
 import vacademy.io.auth_service.feature.util.UsernameGenerator;
@@ -55,6 +59,9 @@ public class VimotionAuthManager {
     private NotificationService notificationService;
 
     @Autowired
+    private LoginAttemptLimiter loginAttemptLimiter;
+
+    @Autowired
     private VimotionSignupTokenService signupTokenService;
 
     @Autowired
@@ -87,6 +94,10 @@ public class VimotionAuthManager {
     @Value("${vimotion.invite-only.enabled:false}")
     private boolean inviteOnlyEnabled;
 
+    /** Optional so unit tests built with @InjectMocks behave as switched off. */
+    @Autowired(required = false)
+    private SignInStepGate signInStepGate;
+
     public JwtResponseDto login(VimotionLoginRequest request) {
         if (request == null
                 || !StringUtils.hasText(request.getEmail())
@@ -95,16 +106,23 @@ public class VimotionAuthManager {
         }
 
         String normalizedEmail = request.getEmail().trim().toLowerCase();
-        User user = userRepository.findFirstByEmailOrderByCreatedAtDesc(normalizedEmail)
-                .orElseThrow(() -> new VacademyException(HttpStatus.UNAUTHORIZED, "Invalid email or password"));
+        loginAttemptLimiter.checkAllowed(normalizedEmail);
+        Optional<User> found = userRepository.findFirstByEmailOrderByCreatedAtDesc(normalizedEmail);
+        if (found.isEmpty()) {
+            loginAttemptLimiter.recordFailure(normalizedEmail);
+            throw new VacademyException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
+        }
+        User user = found.get();
 
         // App-wide PasswordEncoder is NoOp (see ApplicationSecurityConfig); plain
         // string compare matches the AuthenticationManager behavior used by
         // /login-root. If the encoder ever switches to bcrypt this will need to
         // route through PasswordEncoder.matches.
         if (user.getPassword() == null || !user.getPassword().equals(request.getPassword())) {
+            loginAttemptLimiter.recordFailure(normalizedEmail);
             throw new VacademyException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
         }
+        loginAttemptLimiter.recordSuccess(normalizedEmail);
 
         java.util.List<UserRole> userRoles = user.getRoles() == null
                 ? java.util.Collections.emptyList()
@@ -114,9 +132,12 @@ public class VimotionAuthManager {
                     "This account has no studio attached");
         }
 
-        refreshTokenService.deleteAllRefreshToken(user);
-        RefreshToken refreshToken = refreshTokenService.createRefreshToken(
-                user.getUsername(), "VIMOTION-WEB");
+        // Recorded only (TWO_STEP_WOULD_ASK for staff); this route never asks.
+        String level = SignInStepGate.decide(signInStepGate, user, SignInRoute.VIMOTION_PASSWORD,
+                SignInContext.builder().clientName("VIMOTION-WEB").build()).level();
+        refreshTokenService.beforeNewLogin(user);
+        RefreshToken refreshToken = SignInStepGate.createRefreshToken(refreshTokenService,
+                user.getUsername(), "VIMOTION-WEB", level);
 
         return authService.generateJwtTokenForUser(user, refreshToken, userRoles);
     }
@@ -283,7 +304,7 @@ public class VimotionAuthManager {
         }
     }
 
-    private User upsertVimotionUser(VimotionSignupRequest request, Set<UserRole> roles) {
+    User upsertVimotionUser(VimotionSignupRequest request, Set<UserRole> roles) {
         String normalizedEmail = request.getEmail() == null ? null : request.getEmail().toLowerCase();
         String normalizedPhone = request.getPhoneNumber() == null
                 ? null
@@ -293,9 +314,8 @@ public class VimotionAuthManager {
         User user;
         if (existing.isPresent()) {
             user = existing.get();
-            if (!StringUtils.hasText(user.getMobileNumber()) && StringUtils.hasText(normalizedPhone)) {
-                user.setMobileNumber(normalizedPhone);
-            }
+            // An existing account keeps its sign-in identifiers (e-mail, mobile number) as they
+            // are; only an empty name is filled. A new account takes the phone below.
             if (!StringUtils.hasText(user.getFullName()) && StringUtils.hasText(request.getFullName())) {
                 user.setFullName(request.getFullName());
             }

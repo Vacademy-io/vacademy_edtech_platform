@@ -1,0 +1,125 @@
+{
+    "loadError": "Тәлімгерлік деректерін жүктеу мүмкін болмады.",
+    "retry": "Қайталау",
+    "mentorFallback": "Тәлімгер",
+    "learnerFallback": "Білім алушы",
+    "viewAllSessions": "Барлық сессияларды көру",
+    "viewAllMentors": "Барлық тәлімгерлерді көру",
+    "kpi": {
+        "mentors": {
+            "label": "Тәлімгерлер",
+            "hint": "Командаңызда"
+        },
+        "studentsMentored": {
+            "label": "Тәлімгерлігі бар студенттер",
+            "hint_one": "{{count}} белсенді жұп",
+            "hint_other": "{{count}} белсенді жұп",
+            "detail_one": "{{count}} жұп · {{mentors}} тәлімгер",
+            "detail_other": "{{count}} жұп · {{mentors}} тәлімгер"
+        },
+        "sessionsAhead": {
+            "label": "Алдағы сессиялар",
+            "hint": "Келесі 7 күн"
+        },
+        "averageRating": {
+            "label": "Орташа рейтинг",
+            "hintRated_one": "Бағаланған {{count}} тәлімгерден",
+            "hintRated_other": "Бағаланған {{count}} тәлімгерден",
+            "hintNone": "Әзірге бағалар жоқ",
+            "detailRated_one": "Бағаланған {{count}} тәлімгерден · {{ratings}} баға",
+            "detailRated_other": "Бағаланған {{count}} тәлімгерден · {{ratings}} баға"
+        },
+        "requests": {
+            "label": "Күтіп тұрған сұраулар",
+            "detail": "Шешіміңізді күтуде"
+        }
+    },
+    "outcomes": {
+        "cardTitle": "Сессия нәтижелері",
+        "cardSubtitle": "Барлық уақыттағы сессиялар қорытындысы",
+        "empty": "Әзірге сессиялар жоқ. Тәлімгерлер нәтижелерді тіркегеннен кейін олар осында пайда болады.",
+        "completed": "Аяқталған",
+        "noShows": "Келмегендер",
+        "cancelled": "Бас тартылған",
+        "awaitingReview": "Тексеруді күтуде",
+        "totalLabel": "сессия барлығы"
+    },
+    "workload": {
+        "cardTitle": "Тәлімгерлер жүктемесі",
+        "cardSubtitle": "Тәлімгерге шаққандағы студенттер",
+        "empty": "Әзірге тәлімгерлер жоқ.",
+        "countOfCap": "{{count}} / {{cap}}",
+        "fullSuffix": " · толы",
+        "noUpcoming": "алда ештеңе жоқ",
+        "upcomingCount_one": "{{count}} алда",
+        "upcomingCount_other": "{{count}} алда"
+    },
+    "attention": {
+        "cardTitle": "Назар аударуды қажет етеді",
+        "cardSubtitle": "Сізді күтіп тұрған істер",
+        "allCaughtUp": "Бәрі орындалды",
+        "allCaughtUpDescription": "Күтіп тұрған сұраулар жоқ және барлық сессия тіркелген.",
+        "requestsTitle": "Білім алушылардың сұраулары күтуде",
+        "requestsDetail_one": "{{count}} білім алушы тәлімгерге бекітілуді күтуде",
+        "requestsDetail_other": "{{count}} білім алушы тәлімгерге бекітілуді күтуде",
+        "reviewRequests": "Сұрауларды қарау",
+        "awaitingTitle": "Тексеруді күтіп тұрған сессиялар",
+        "awaitingDetail_one": "{{count}} сессияның нәтижесін тіркеу керек",
+        "awaitingDetail_other": "{{count}} сессияның нәтижесін тіркеу керек",
+        "reviewSessions": "Сессияларды қарау",
+        "fullTitle": "Шегіне жеткен тәлімгерлер",
+        "fullDetail_one": "{{count}} тәлімгер жаңадан {{learners}} ала алмайды",
+        "fullDetail_other": "{{count}} тәлімгер жаңадан {{learners}} ала алмайды",
+        "noBookingTitle": "Брондау беті жоқ тәлімгерлер",
+        "noBookingDetail_one": "{{count}} тәлімгерді брондау мүмкін емес ({{learners}} үшін)",
+        "noBookingDetail_other": "{{count}} тәлімгерді брондау мүмкін емес ({{learners}} үшін)",
+        "openMentors": "Тәлімгерлерді ашу"
+    },
+    "upcoming": {
+        "cardTitle": "Алдағы сессиялар",
+        "cardSubtitle": "Келесі 5 сессия",
+        "empty": "Әзірге ештеңе брондалмаған.",
+        "durationMinutes_one": "{{count}} мин",
+        "durationMinutes_other": "{{count}} мин",
+        "linkReady": "Meet сілтемесі дайын",
+        "linkPending": "Сілтеме күтілуде"
+    },
+    "hero": {
+        "eyebrow": "Тәлімгерлік · барлық уақыт",
+        "unit": "сессия өткізілді",
+        "sub": "{{upcoming}} алда · {{awaiting}} нәтижесінің тіркелуін күтуде",
+        "today": "Бүгінгі сессиялар",
+        "attendance": "Қатысу",
+        "listed": "Анықтамалықта көрсетілген"
+    },
+    "insights": {
+        "top": {
+            "title": "{{name}} тәлім алушылары ең риза",
+            "text_one": "★ {{rating}}, {{count}} баға — қазіргі ең жоғары бағаланған тәлімгер.",
+            "text_other": "★ {{rating}}, {{count}} баға — қазіргі ең жоғары бағаланған тәлімгер."
+        },
+        "noShow": {
+            "title": "Тіркелген сессиялардың {{rate}}%-ында қатысушы келмеген",
+            "text_one": "{{count}} сессияға келмеу тіркелді ({{learners}}). Алдыңғы күні кешке еске салу көмектеседі.",
+            "text_other": "{{count}} сессияға келмеу тіркелді ({{learners}}). Алдыңғы күні кешке еске салу көмектеседі."
+        },
+        "full": {
+            "title_one": "{{count}} тәлімгер шегіне жеткен",
+            "title_other": "{{count}} тәлімгер шегіне жеткен",
+            "text": "Шек арттырылмайынша немесе тәлім алушы ажыратылмайынша, оларға түскен сұрауларды мақұлдау мүмкін емес."
+        },
+        "noBooking": {
+            "title_one": "{{count}} тәлімгердің брондау беті жоқ",
+            "title_other": "{{count}} тәлімгердің брондау беті жоқ",
+            "text": "Әзірге олармен 1:1 сессия брондау мүмкін емес ({{learners}} үшін)."
+        }
+    },
+    "top": {
+        "cardTitle": "Үздік тәлімгерлер",
+        "cardSubtitle": "Рейтинг пен баға саны бойынша",
+        "empty": "Әзірге бағалар жоқ. Сессиялары бағаланғаннан кейін тәлімгерлер осында пайда болады.",
+        "rating": "★ {{rating}}",
+        "detail_one": "{{count}} баға · {{students}} {{learners}}",
+        "detail_other": "{{count}} баға · {{students}} {{learners}}"
+    }
+}

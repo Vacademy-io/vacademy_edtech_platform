@@ -1,0 +1,32 @@
+{
+    "validation": {
+        "urlRequired": "La URL es obligatoria",
+        "urlInvalid": "Introduce una URL válida",
+        "youtubeUrlInvalid": "Introduce una URL de YouTube válida"
+    },
+    "defaults": {
+        "videoName": "Vídeo de YouTube"
+    },
+    "fields": {
+        "urlPlaceholder": "https://www.youtube.com/watch?v=..."
+    },
+    "preview": {
+        "thumbnailAlt": "Miniatura del vídeo"
+    },
+    "toasts": {
+        "invalidYoutubeUrl": "URL de YouTube no válida",
+        "durationReadFailed": "No se pudo leer la duración del vídeo desde YouTube. Inténtalo de nuevo.",
+        "youtubeLoading": "YouTube aún se está cargando. Espera un momento e inténtalo de nuevo.",
+        "updateSuccess": "¡Enlace del vídeo actualizado correctamente!",
+        "addSuccess": "¡Vídeo añadido correctamente!",
+        "updateFailed": "No se pudo actualizar el enlace",
+        "addFailed": "No se pudo añadir el vídeo",
+        "reorderFailed": "La diapositiva se creó, pero falló la reordenación"
+    },
+    "actions": {
+        "updatingLink": "Actualizando enlace...",
+        "addingVideo": "Añadiendo vídeo...",
+        "updateLink": "Actualizar enlace de YouTube",
+        "addVideo": "Añadir vídeo de YouTube"
+    }
+}

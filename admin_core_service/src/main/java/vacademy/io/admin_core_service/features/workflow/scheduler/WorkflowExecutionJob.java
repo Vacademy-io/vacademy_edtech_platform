@@ -91,12 +91,8 @@ public class WorkflowExecutionJob implements Job {
                     log.warn(
                             "Workflow schedule {} is already being executed by another instance (Duplicate key). Skipping execution.",
                             schedule.getId());
-
-                    SentryLogger.logWarning("Scheduled workflow skipped - duplicate execution (another pod)", Map.of(
-                            "schedule.id", schedule.getId(),
-                            "workflow.id", schedule.getWorkflowId(),
-                            "operation", "WorkflowExecutionJob.duplicateSkipped"
-                    ));
+                    // Expected with several pods (the other one ran it); no Sentry event --
+                    // it was ~2k events every few days of the monthly quota.
                 } catch (Exception e) {
                     log.error("Error executing workflow schedule: {}", schedule.getId(), e);
                     String idempotencyKey = generateIdempotencyKey(schedule);
@@ -172,8 +168,7 @@ public class WorkflowExecutionJob implements Job {
             schedule.setLastRunAt(now);
             schedule.setUpdatedAt(now);
 
-            Instant nextRunTime = workflowScheduleService.calculateNextRunTime(schedule.getCronExpression(),
-                    schedule.getTimezone());
+            Instant nextRunTime = workflowScheduleService.calculateNextRunForSchedule(schedule, now);
             schedule.setNextRunAt(nextRunTime);
 
             WorkflowSchedule updatedSchedule = workflowScheduleService.updateSchedule(schedule.getId(), schedule);

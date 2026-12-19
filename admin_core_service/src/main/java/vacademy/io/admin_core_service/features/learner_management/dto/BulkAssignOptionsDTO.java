@@ -40,6 +40,18 @@ public class BulkAssignOptionsDTO {
     @JsonFormat(shape = JsonFormat.Shape.STRING, timezone = "UTC")
     private Date paymentDate;
 
+    /**
+     * How the payment was made (mode, sub-option, reference) for every learner in this run,
+     * recorded with the payment date / transaction id. See OfflinePaymentDetailsService.
+     */
+    private vacademy.io.admin_core_service.features.offline_payment.dto.OfflinePaymentDetailsDTO paymentDetails;
+
+    /**
+     * First day these learners attend live classes of the batches they are enrolled into here; may
+     * be in the future, unlike paymentDate. Null = from the enrolment. See ClassStartService.
+     */
+    private java.time.LocalDate classStartDate;
+
     /** true = preview only, no database writes */
     @Builder.Default
     private boolean dryRun = false;

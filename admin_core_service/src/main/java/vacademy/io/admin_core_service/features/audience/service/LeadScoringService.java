@@ -11,8 +11,10 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import vacademy.io.admin_core_service.features.audience.entity.Audience;
 import vacademy.io.admin_core_service.features.audience.entity.AudienceResponse;
 import vacademy.io.admin_core_service.features.audience.entity.LeadScore;
+import vacademy.io.admin_core_service.features.audience.repository.AudienceRepository;
 import vacademy.io.admin_core_service.features.audience.repository.AudienceResponseRepository;
 import vacademy.io.admin_core_service.features.audience.repository.LeadScoreRepository;
 import vacademy.io.admin_core_service.features.common.repository.CustomFieldValuesRepository;
@@ -61,7 +63,13 @@ public class LeadScoringService {
     private LeadScoreRepository leadScoreRepository;
 
     @Autowired
+    private LeadTierService leadTierService;
+
+    @Autowired
     private AudienceResponseRepository audienceResponseRepository;
+
+    @Autowired
+    private AudienceRepository audienceRepository;
 
     @Autowired
     private EnquiryRepository enquiryRepository;
@@ -123,17 +131,23 @@ public class LeadScoringService {
         // Per-institute weights + recency decay (LEAD_SETTING.data, cached 5 min)
         LeadScoringSettingService.ScoringConfig cfg = leadScoringSettingService.get(instituteId);
 
+        // Automatic scoring switched OFF (Lead Settings): the score is only the campaign's
+        // initial score, so every factor is 0 and none of their queries run. Tiers then come
+        // from manual picks or the AI-call outcome mapping instead of score bands.
+        boolean auto = cfg.autoScoring();
+
         // Factor 1: Source Quality (0-100)
-        int sourceScore = calculateSourceScore(sourceType);
+        int sourceScore = auto ? calculateSourceScore(sourceType) : 0;
 
         // Factor 2: Profile Completeness (0-100)
-        int completenessScore = calculateCompletenessScore(audienceResponseId, enquiryId);
+        int completenessScore = auto ? calculateCompletenessScore(audienceResponseId, enquiryId) : 0;
 
         // Factor 3: Recency (0-100)
-        int recencyScore = calculateRecencyScore(audienceResponseId, cfg.decayDays());
+        int recencyScore = auto ? calculateRecencyScore(audienceResponseId, cfg.decayDays()) : 0;
 
         // Factor 4: Engagement (0-100)
-        int engagementScore = calculateEngagementScore(enquiryId, audienceResponseId, userIdForEngagement);
+        int engagementScore = auto
+                ? calculateEngagementScore(enquiryId, audienceResponseId, userIdForEngagement) : 0;
 
         // Weighted sum (single division avoids rounding errors in the final score)
         int baseScore = (sourceScore * cfg.sourceWeight()
@@ -182,6 +196,9 @@ public class LeadScoringService {
         if (initialScore != null) {
             factors.put("initial_score", Map.of("value", initialScore));
         }
+        if (!auto) {
+            factors.put("auto_scoring", Map.of("enabled", false));
+        }
 
         String factorsJson;
         try {
@@ -207,8 +224,9 @@ public class LeadScoringService {
         leadScore.setLastCalculatedAt(new Timestamp(System.currentTimeMillis()));
 
         LeadScore saved = leadScoreRepository.save(leadScore);
+        String savedTier = leadTierService.deriveTier(saved.getInstituteId(), saved.getRawScore());
         logger.info("Lead score calculated: response={}, score={}, tier={}",
-                audienceResponseId, rawScore, saved.getTier());
+                audienceResponseId, rawScore, savedTier);
 
         // Log SCORE_UPDATED whenever the score is set or changes (including initial calculation).
         if (!Integer.valueOf(rawScore).equals(oldRawScore)) {
@@ -226,7 +244,7 @@ public class LeadScoringService {
                         title, desc,
                         Map.of("old_score", oldRawScore != null ? oldRawScore : 0,
                                "new_score", rawScore,
-                               "tier", saved.getTier() != null ? saved.getTier() : ""),
+                               "tier", savedTier != null ? savedTier : ""),
                         responseForScoring != null ? responseForScoring.getStudentUserId() : null
                 );
             } catch (Exception e) {
@@ -274,6 +292,14 @@ public class LeadScoringService {
             logger.error("Error getting institute for recalculation", e);
         }
 
+        // Never scored yet (an intake path that skipped scoring): take the institute from
+        // the lead's list, so a recalculation can create the first score instead of no-oping.
+        if (instituteId == null && StringUtils.hasText(response.getAudienceId())) {
+            instituteId = audienceRepository.findById(response.getAudienceId())
+                    .map(Audience::getInstituteId)
+                    .orElse(null);
+        }
+
         if (instituteId == null) {
             logger.warn("Cannot determine institute for response: {}", audienceResponseId);
             return;
@@ -293,7 +319,11 @@ public class LeadScoringService {
      * Percentile is an expensive operation (touches all rows) so it runs as batch.
      */
     @Scheduled(fixedRate = 15 * 60 * 1000) // 15 minutes
-    @SchedulerLock(name = "LeadScoringService_batchRecalculatePercentiles", lockAtMostFor = "PT14M", lockAtLeastFor = "PT30S")
+    // lockAtLeastFor sits just under the 15-minute rate. Each of the 4 replicas ticks on its
+    // own fixedRate timer, so a 30s floor only stopped CONCURRENT runs: the job ran about once
+    // per replica per interval (266 runs in 16 h instead of ~64). Same fix as
+    // AirtelCcrImportScheduler; cron-scheduled jobs fire together and do not need it.
+    @SchedulerLock(name = "LeadScoringService_batchRecalculatePercentiles", lockAtMostFor = "PT14M", lockAtLeastFor = "PT14M")
     @Transactional
     public void batchRecalculatePercentiles() {
         logger.info("Starting batch percentile recalculation...");

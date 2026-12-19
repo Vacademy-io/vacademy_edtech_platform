@@ -1,0 +1,55 @@
+{
+    "navHeading": "Библиотека",
+    "pageTitle": "{{title}} — Библиотека",
+    "toast": {
+        "alreadyOwned": "Эта библиотека у вас уже есть",
+        "unlocked": "{{title}} теперь ваша. Повторно плата не взимается.",
+        "unlockFailed": "Не удалось открыть эту библиотеку"
+    },
+    "notFound": {
+        "message": "Эта библиотека недоступна",
+        "back": "Назад в базу знаний"
+    },
+    "backButton": "Библиотека",
+    "facts": {
+        "sources_one": "{{formatted}} источник",
+        "sources_few": "{{formatted}} источника",
+        "sources_many": "{{formatted}} источников",
+        "sources_other": "{{formatted}} источника",
+        "pages_one": "{{formatted}} страница",
+        "pages_few": "{{formatted}} страницы",
+        "pages_many": "{{formatted}} страниц",
+        "pages_other": "{{formatted}} страницы"
+    },
+    "unlocked": {
+        "chip": "Открыто",
+        "heading": "Доступно вам",
+        "description": "Эта библиотека доступна везде, где вы создаёте вопросники или задания.",
+        "createPaper": "Создать вопросник"
+    },
+    "locked": {
+        "credits_one": "{{count}} кредит",
+        "credits_few": "{{count}} кредита",
+        "credits_many": "{{count}} кредитов",
+        "credits_other": "{{count}} кредита",
+        "description": "Разовый платёж. Навсегда ваша, включая материалы, которые мы добавим позже.",
+        "unlockButton": "Открыть эту библиотеку",
+        "unlocking": "Открытие…",
+        "creditNote": "Создание вопросников, как обычно, расходует кредиты дополнительно."
+    },
+    "about": {
+        "heading": "Об этой библиотеке"
+    },
+    "topics": {
+        "heading": "Что внутри",
+        "description": "Все темы, которые охватывает эта библиотека. Вопросы составляются по ним, и каждый указывает страницу-источник.",
+        "preparing": "Темы для этой библиотеки ещё готовятся."
+    },
+    "capabilities": {
+        "heading": "Что можно создать",
+        "questionPapers": "Вопросники",
+        "assessmentSections": "Разделы заданий",
+        "courses": "Курсы",
+        "comingSoon": "Скоро"
+    }
+}

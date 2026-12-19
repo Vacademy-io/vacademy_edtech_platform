@@ -1,0 +1,30 @@
+{
+    "emptyHint": {
+        "default": "Нет данных за этот период."
+    },
+    "skeleton": {
+        "ariaLabel": "Загрузка отчёта"
+    },
+    "errorState": {
+        "deployPendingTitle": "Для этого отчёта нужна последняя версия бэкенда — развёртывание ожидается",
+        "genericTitle": "Не удалось загрузить этот отчёт",
+        "deployPendingBody": "Конечная точка для этой вкладки пока отсутствует в этой среде. Она заработает автоматически после следующего развёртывания бэкенда.",
+        "genericBody": "Что-то пошло не так при получении данных. Проверьте соединение и повторите попытку.",
+        "retry": "Повторить"
+    },
+    "export": {
+        "defaultLabel": "Экспорт CSV",
+        "dialogTitle": "Выберите столбцы для экспорта",
+        "selectAll": "Выбрать все",
+        "deselectAll": "Снять выбор",
+        "columnsSelected": "{{selected}} / {{total}} столбцов",
+        "cancel": "Отмена",
+        "export": "Экспорт"
+    },
+    "breakdownBar": {
+        "converted_one": "({{count}} конв.)",
+        "converted_few": "({{count}} конв.)",
+        "converted_many": "({{count}} конв.)",
+        "converted_other": "({{count}} конв.)"
+    }
+}

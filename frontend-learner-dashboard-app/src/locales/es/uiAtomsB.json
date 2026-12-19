@@ -1,0 +1,20 @@
+{
+    "common": {
+        "close": "Cerrar"
+    },
+    "pagination": {
+        "ariaLabel": "paginación",
+        "previous": {
+            "ariaLabel": "Ir a la página anterior",
+            "label": "Anterior"
+        },
+        "next": {
+            "ariaLabel": "Ir a la página siguiente",
+            "label": "Siguiente"
+        },
+        "morePages": "Más páginas"
+    },
+    "sidebar": {
+        "toggleSidebar": "Mostrar u ocultar barra lateral"
+    }
+}

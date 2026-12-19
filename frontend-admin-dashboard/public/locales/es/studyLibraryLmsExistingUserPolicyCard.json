@@ -1,0 +1,10 @@
+{
+    "courseSettings": "Configuración del curso",
+    "passwordsWillBeReset": "Las contraseñas de los usuarios existentes del LMS se restablecerán al inscribirlos en este curso.",
+    "existingUsersLeftUntouched": "Los usuarios existentes del LMS no se modificarán en este curso.",
+    "couldNotSaveSetting": "No se pudo guardar la configuración. Inténtalo de nuevo.",
+    "existingLmsUsers": "Usuarios existentes del LMS",
+    "resetPasswordOnEnrolment": "Restablecer su contraseña al inscribirse",
+    "resetPasswordDescription": "Cuando alguien se inscribe y ya tiene una cuenta en el LMS conectado, se sobrescribe la contraseña de esa cuenta con la de aquí. Déjalo desactivado para inscribirlo en el curso sin cambiar la contraseña que ya tiene: la opción segura en una migración, donde no se deben alterar las cuentas existentes.",
+    "emailUnchangedDescription": "Su correo es lo que permite encontrar la cuenta del LMS, por lo que nunca se cambia. Solo se sobrescribe la contraseña; su nombre y demás datos de perfil se mantienen."
+}

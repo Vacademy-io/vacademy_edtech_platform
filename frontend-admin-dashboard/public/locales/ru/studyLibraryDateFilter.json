@@ -1,0 +1,18 @@
+{
+    "label": {
+        "date": "Дата"
+    },
+    "options": {
+        "today": "Сегодня",
+        "thisWeek": "Эта неделя",
+        "thisMonth": "Этот месяц",
+        "thisYear": "Этот год",
+        "custom": "Другой период"
+    },
+    "customRange": {
+        "pickARange": "Выберите период",
+        "clear": "Очистить",
+        "cancel": "Отмена",
+        "apply": "Применить"
+    }
+}

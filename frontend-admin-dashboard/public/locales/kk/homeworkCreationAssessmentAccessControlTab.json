@@ -1,0 +1,15 @@
+{
+    "sections": {
+        "creationAccessTitle": "Үй тапсырмасын жасауға қолжетімділік",
+        "liveNotificationsTitle": "Үй тапсырмасы туралы тірі хабарламалар",
+        "submissionReportsTitle": "Үй тапсырмасын тапсыру және есептерге қолжетімділік",
+        "evaluationTitle": "Бағалауға қолжетімділік"
+    },
+    "roles": {
+        "admin": "Әкімші",
+        "contentCreator": "Контент жасаушы",
+        "assessmentCreator": "Бағалау жасаушы",
+        "evaluator": "Бағалаушы",
+        "teacher": "Мұғалім"
+    }
+}

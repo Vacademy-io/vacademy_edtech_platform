@@ -13,10 +13,18 @@ import {
   useMemo,
 } from "react";
 import { v4 as uuidv4 } from "uuid";
+import { useTranslation } from "react-i18next";
 import { useTrackingStore } from "@/stores/study-library/youtube-video-tracking-store";
 import { getEpochTimeInMillis } from "./utils";
 import { formatVideoTime } from "@/utils/study-library/tracking/formatVideoTime";
+import {
+  extendSegment,
+  startSegment,
+  toTimestamp,
+  type WatchSegment,
+} from "@/utils/study-library/tracking/watchSegment";
 import { calculateNetDuration } from "@/utils/study-library/tracking/calculateNetDuration";
+import { toReportableDurationMs } from "@/utils/study-library/tracking/toReportableDurationMs";
 import { useVideoSync } from "@/hooks/study-library/useVideoSync";
 import Player from "@vimeo/player";
 import {
@@ -81,6 +89,7 @@ export const VimeoPlayerComp: React.FC<VimeoPlayerProps> = ({
   enableConcentrationScore = true,
   concentrationSettings,
 }) => {
+  const { t } = useTranslation("libraryCommonB");
   const { activeItem } = useContentStore();
   const addActivity = useTrackingStore((state) => state.addActivity);
   const activityId = useRef(uuidv4());
@@ -97,12 +106,16 @@ export const VimeoPlayerComp: React.FC<VimeoPlayerProps> = ({
   const videoEndTime = useRef<number>(0);
   const [elapsedTime, setElapsedTime] = useState(0);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
-  const currentStartTimeRef = useRef("");
-  const timestampDurationRef = useRef(0);
+  // The stretch being watched. A ref, because the Vimeo event handlers are
+  // registered once and must always see the current one.
+  const segmentRef = useRef<WatchSegment | null>(null);
+  const segmentStartedAtRef = useRef(0);
+  const lastPositionRef = useRef(0);
+  // Bumped when a stretch is finished and has to reach the server now.
+  const [flushRequest, setFlushRequest] = useState(0);
   const [isFirstPlay, setIsFirstPlay] = useState(true);
   const updateIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const { syncVideoTrackingData } = useVideoSync();
-  const currentStartTimeInEpochRef = useRef<number>(0);
 
   const [isPlayed, setIsPlayed] = useState(false);
   const [player, setPlayer] = useState<Player | null>(null);
@@ -216,10 +229,60 @@ export const VimeoPlayerComp: React.FC<VimeoPlayerProps> = ({
     setCurrentYoutubeTime(currentTime);
   }, [currentTime, setCurrentYoutubeTime]);
 
+  // Writing a note pauses the video.
+  useEffect(() => {
+    const { setPauseActiveMedia } = useMediaRefsStore.getState();
+    setPauseActiveMedia(() => void player?.pause());
+    return () => setPauseActiveMedia(null);
+  }, [player]);
+
   useEffect(() => {
     setAnsweredQuestions({});
     lastQuestionCheckTimeRef.current = 0;
   }, [memoizedQuestions, videoId]);
+
+  // Watched segments, driven by the positions the player itself reports.
+  const openSegment = (seconds: number) => {
+    const now = getEpochTimeInMillis();
+    segmentStartedAtRef.current = now;
+    segmentRef.current = startSegment(uuidv4(), seconds * 1000, now);
+  };
+
+  const closeSegment = () => {
+    const segment = segmentRef.current;
+    segmentRef.current = null;
+    // Drop zero-length stretches — play() can be aborted before the video
+    // advances, and the backend rejects them.
+    if (segment && segment.end > segment.start) {
+      currentTimestamps.current.push(toTimestamp(segment));
+    }
+  };
+
+  const trackPosition = (seconds: number) => {
+    lastPositionRef.current = seconds;
+    const segment = segmentRef.current;
+    if (!segment) return;
+    const extended = extendSegment(
+      segment,
+      seconds * 1000,
+      getEpochTimeInMillis(),
+    );
+    if (extended) {
+      segmentRef.current = extended;
+    } else {
+      // A seek: what was skipped over has not been watched.
+      closeSegment();
+      openSegment(seconds);
+    }
+  };
+
+  const finishSegment = (seconds?: number) => {
+    if (!segmentRef.current) return;
+    if (seconds !== undefined) trackPosition(seconds);
+    closeSegment();
+    videoEndTime.current = getEpochTimeInMillis();
+    setFlushRequest((n) => n + 1);
+  };
 
   // Initialize Vimeo Player
   useEffect(() => {
@@ -275,23 +338,31 @@ export const VimeoPlayerComp: React.FC<VimeoPlayerProps> = ({
         setLoadError(true);
       });
 
-    vimeoPlayer.on("play", () => {
+    // Vimeo can fire play/pause without any data, so `seconds` is optional.
+    vimeoPlayer.on("play", (data?: { seconds: number } | null) => {
+      if (!videoStartTime.current) {
+        videoStartTime.current = getEpochTimeInMillis();
+      }
+      videoEndTime.current = 0;
+      // A wrong guess corrects itself: the first timeupdate reads as a seek.
+      if (!segmentRef.current) {
+        openSegment(data?.seconds ?? lastPositionRef.current);
+      }
       setIsPlayed(true);
     });
 
-    vimeoPlayer.on("pause", () => {
+    vimeoPlayer.on("pause", (data?: { seconds: number } | null) => {
+      finishSegment(data?.seconds);
       setIsPlayed(false);
     });
 
-    vimeoPlayer.on("ended", () => {
+    vimeoPlayer.on("ended", (data?: { seconds: number } | null) => {
+      finishSegment(data?.seconds);
       setIsPlayed(false);
-      stopTimer();
-      stopProgressTracking();
-      endCurrentTimestamp();
-      syncTrackingData();
     });
 
     vimeoPlayer.on("timeupdate", (data: { seconds: number }) => {
+      trackPosition(data.seconds);
       setCurrentTime(data.seconds);
       if (onTimeUpdate) {
         onTimeUpdate(data.seconds);
@@ -601,8 +672,12 @@ export const VimeoPlayerComp: React.FC<VimeoPlayerProps> = ({
     startVerificationTimer,
   ]);
 
-  const calculatePercentageWatched = (totalDuration: number) => {
-    const netDuration = calculateNetDuration(currentTimestamps.current);
+  const calculatePercentageWatched = (
+    totalDuration: number,
+    timestamps: typeof currentTimestamps.current,
+  ) => {
+    if (!(totalDuration > 0)) return "0.00";
+    const netDuration = calculateNetDuration(timestamps);
     return ((netDuration / totalDuration) * 100).toFixed(2);
   };
 
@@ -610,7 +685,6 @@ export const VimeoPlayerComp: React.FC<VimeoPlayerProps> = ({
     if (timerRef.current) return;
     timerRef.current = setInterval(() => {
       setElapsedTime((prev) => prev + 1);
-      timestampDurationRef.current += 1;
     }, 1000);
   }, []);
 
@@ -690,69 +764,40 @@ export const VimeoPlayerComp: React.FC<VimeoPlayerProps> = ({
     enableConcentrationScore,
   ]);
 
-  // Timestamp tracking functions
-  const startNewTimestamp = useCallback(() => {
-    const now = formatVideoTime(currentTime);
-    currentStartTimeRef.current = now;
-    currentStartTimeInEpochRef.current = getEpochTimeInMillis();
-    timestampDurationRef.current = 0;
-  }, [currentTime]);
-
-  const endCurrentTimestamp = useCallback(() => {
-    if (currentStartTimeRef.current) {
-      const endTime = formatVideoTime(currentTime);
-      const startSeconds = currentStartTimeRef.current
-        .split(":")
-        .reduce(
-          (acc: number, val: string, i: number) =>
-            acc + parseInt(val) * Math.pow(60, 1 - i),
-          0,
-        );
-
-      // Drop zero-duration (or negative) timestamps — can happen when play() is
-      // aborted before the video advances (PlayInterrupted race). The backend
-      // rejects these as "Invalid activity duration".
-      if (currentTime > startSeconds) {
-        currentTimestamps.current.push({
-          id: uuidv4(),
-          start_time: currentStartTimeRef.current,
-          end_time: endTime,
-          start: startSeconds * 1000,
-          end: currentTime * 1000,
-        });
-      }
-
-      currentStartTimeRef.current = "";
-    }
-  }, [currentTime]);
-
-  // Sync tracking data
+  // Sync tracking data. useVideoSync returns a fresh closure on every render,
+  // so keep the latest one in a ref and give callers a stable identity — an
+  // effect that depends on this must not be torn down and rebuilt each render.
+  // (The YouTube player gets this for free by holding its interval in a ref.)
+  const syncFnRef = useRef(syncVideoTrackingData);
+  syncFnRef.current = syncVideoTrackingData;
   const syncTrackingData = useCallback(() => {
-    syncVideoTrackingData();
-  }, [syncVideoTrackingData]);
+    syncFnRef.current();
+  }, []);
 
   // Handle play state changes for tracking
   useEffect(() => {
     if (isPlayed) {
       if (isFirstPlay) {
-        videoStartTime.current = getEpochTimeInMillis();
         setIsFirstPlay(false);
         syncTrackingData();
       }
-      startNewTimestamp();
       startTimer();
       startProgressTracking();
     } else {
       stopTimer();
       stopProgressTracking();
-      endCurrentTimestamp();
-      videoEndTime.current = getEpochTimeInMillis();
     }
   }, [isPlayed]);
 
   // Periodic sync — cadence = min(video duration, 60s). Short videos sync at
   // their own length so the worst-case unsynced window is bounded by the
   // video length, not by a fixed 60s.
+  //
+  // Every dependency here must be stable while playing. This player re-renders
+  // ~4x a second (setCurrentTime from the 250ms progress poll, setElapsedTime
+  // every 1s); anything that changes identity per render tears the interval
+  // down before it can ever fire, which is how the whole periodic sync went
+  // silently dead and left one POST per viewing session.
   useEffect(() => {
     if (!isPlayed) return;
     const periodMs = Math.max(
@@ -770,9 +815,15 @@ export const VimeoPlayerComp: React.FC<VimeoPlayerProps> = ({
     return () => clearInterval(interval);
   }, [isPlayed, syncTrackingData, duration]);
 
-  // Activity tracking effect
-  useEffect(() => {
-    const endTime = videoEndTime.current || getEpochTimeInMillis();
+  // Records the viewing session in the tracking store. Kept in a ref so the
+  // unmount flush records the latest state.
+  const recordActivity = () => {
+    // Nothing to record until the learner has pressed play.
+    if (!videoStartTime.current) return Promise.resolve();
+
+    const segment = segmentRef.current;
+    const open =
+      segment && segment.end > segment.start ? toTimestamp(segment) : null;
 
     const newActivity = {
       id: activeItem?.id || "",
@@ -780,13 +831,19 @@ export const VimeoPlayerComp: React.FC<VimeoPlayerProps> = ({
       source: "VIDEO" as const,
       source_id: videoId,
       start_time: videoStartTime.current,
-      end_time: endTime,
+      // Zero while playing: the session then ends "now".
+      end_time: videoEndTime.current || getEpochTimeInMillis(),
       duration: elapsedTime.toString(),
       timestamps: currentTimestamps.current,
-      percentage_watched: calculatePercentageWatched(duration),
+      percentage_watched: calculatePercentageWatched(
+        duration,
+        open ? [...currentTimestamps.current, open] : currentTimestamps.current,
+      ),
       sync_status: "STALE" as const,
-      current_start_time: currentStartTimeRef.current,
-      current_start_time_in_epoch: currentStartTimeInEpochRef.current,
+      current_start_time: segment ? formatVideoTime(segment.start / 1000) : "",
+      current_start_time_in_epoch: segmentStartedAtRef.current,
+      open_segment: open,
+      video_duration_ms: toReportableDurationMs(duration),
       ...(enableConcentrationScore && {
         concentration_score: {
           id: concentrationScoreId.current,
@@ -800,7 +857,21 @@ export const VimeoPlayerComp: React.FC<VimeoPlayerProps> = ({
       }),
       new_activity: true,
     };
-    addActivity(newActivity, true);
+    return addActivity(newActivity, true);
+  };
+  const recordActivityRef = useRef(recordActivity);
+  recordActivityRef.current = recordActivity;
+
+  const recordAndSync = useCallback(() => {
+    recordActivityRef
+      .current()
+      .then(() => syncTrackingData())
+      .catch(() => {});
+  }, [syncTrackingData]);
+
+  // Activity tracking effect
+  useEffect(() => {
+    recordActivityRef.current().catch(() => {});
   }, [
     elapsedTime,
     duration,
@@ -815,6 +886,11 @@ export const VimeoPlayerComp: React.FC<VimeoPlayerProps> = ({
     activeItem?.id,
     enableConcentrationScore,
   ]);
+
+  // Sync as soon as a stretch finishes (pause or end of video).
+  useEffect(() => {
+    if (flushRequest > 0) recordAndSync();
+  }, [flushRequest, recordAndSync]);
 
   // Prevent right-click
   useEffect(() => {
@@ -845,6 +921,12 @@ export const VimeoPlayerComp: React.FC<VimeoPlayerProps> = ({
       if (fullscreenControlsTimeoutRef.current)
         clearTimeout(fullscreenControlsTimeoutRef.current);
       if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
+      // Leaving the slide mid-playback: save the stretch being watched.
+      if (segmentRef.current) {
+        closeSegment();
+        videoEndTime.current = getEpochTimeInMillis();
+        recordAndSync();
+      }
     };
   }, []);
 
@@ -998,13 +1080,13 @@ export const VimeoPlayerComp: React.FC<VimeoPlayerProps> = ({
       {/* Video Unavailable Overlay */}
       {loadError && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-black px-4">
-          <div className="flex max-w-sm flex-col items-center gap-3 rounded-xl bg-white p-6 text-center shadow-2xl">
+          <div className="flex max-w-sm flex-col items-center gap-stack rounded-xl bg-white p-6 text-center shadow-2xl">
             <WarningCircle weight="fill" className="size-10 text-danger-500" />
             <p className="text-base font-semibold text-neutral-700">
-              This video is unavailable
+              {t("vimeoPlayer.unavailable.title")}
             </p>
             <p className="text-sm text-neutral-500">
-              It could not be loaded. Please contact your admin.
+              {t("vimeoPlayer.unavailable.body")}
             </p>
           </div>
         </div>
@@ -1024,10 +1106,10 @@ export const VimeoPlayerComp: React.FC<VimeoPlayerProps> = ({
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60">
           <div className="rounded-xl bg-white p-6 text-center shadow-2xl">
             <p className="mb-2 text-sm text-gray-500">
-              Select the middle number to continue
+              {t("vimeoPlayer.verification.selectMiddleNumber")}
             </p>
             <p className="mb-4 text-xs text-gray-400">
-              Time remaining: {verificationCountdown}s
+              {t("vimeoPlayer.verification.timeRemaining", { seconds: verificationCountdown })}
             </p>
             <div className="flex gap-4">
               {verificationNumbers.map((num, index) => (

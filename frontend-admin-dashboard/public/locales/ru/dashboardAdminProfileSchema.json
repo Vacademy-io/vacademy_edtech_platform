@@ -1,0 +1,6 @@
+{
+    "validation": {
+        "nameRequired": "Укажите имя",
+        "invalidEmail": "Неверный адрес email"
+    }
+}

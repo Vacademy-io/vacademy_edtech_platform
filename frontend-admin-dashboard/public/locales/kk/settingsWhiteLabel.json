@@ -1,0 +1,350 @@
+{
+    "roles": {
+        "learnerPortal": "Білім алушы порталы",
+        "adminPortal": "Әкімші порталы",
+        "teacherPortal": "Оқытушы порталы"
+    },
+    "allowedRoles": {
+        "label": "Кім кіре алады",
+        "placeholderAdmin": "Тек әкімшілер",
+        "placeholderTeacher": "Тек оқытушылар мен әкімшілер",
+        "hintAdmin": "Әкімшілер әрқашан кіре алады. Белгіленген рөлдердің бірі жоқ кез келген адамға бұл доменде кіруге тыйым салынады.",
+        "hintTeacher": "Оқытушылар мен әкімшілер әрқашан кіре алады. Белгіленген рөлдердің бірі жоқ кез келген адамға бұл доменде кіруге тыйым салынады.",
+        "summary": "+ {{roles}}"
+    },
+    "deleteDomain": {
+        "tooltip": "Бұл доменді жою",
+        "portalUrlTooltip": "Бұл домен — электрондық хаттарыңыз сілтеме жасайтын портал URL мекенжайы. Алдымен басқа доменді негізгі етіңіз.",
+        "title": "Доменді жою керек пе?",
+        "description": "{{domain}} порталыңызды ашуды тоқтатады, оның брендинг және кіру баптаулары жойылады. Бұл әрекетті қайтару мүмкін емес.",
+        "cancel": "Бас тарту",
+        "confirm": "Жою",
+        "success": "{{domain}} жойылды",
+        "failed": "Доменді жою мүмкін болмады"
+    },
+    "status": {
+        "configured": "Бапталған",
+        "notConfigured": "Бапталмаған"
+    },
+    "configValue": {
+        "yes": "✓ Иә",
+        "no": "✗ Жоқ"
+    },
+    "imageUpload": {
+        "uploadFailed": "Суретті жүктеп салу сәтсіз аяқталды",
+        "changeImage": "Суретті өзгерту",
+        "removeImage": "Суретті алып тастау",
+        "iconPreviewAlt": "Белгішені алдын ала қарау",
+        "fileUuidPlaceholder": "немесе файл UUID енгізіңіз"
+    },
+    "pagesDomain": {
+        "cnameHint": "Егер бұл жеке (vacademy.io емес) домен болса, DNS провайдеріңізде CNAME қосыңыз:",
+        "sslHint": "Cloudflare тексергеннен кейін SSL автоматты түрде іске қосылады."
+    },
+    "configForm": {
+        "branding": {
+            "heading": "Брендинг",
+            "tabTitleLabel": "Қойынды атауы",
+            "tabTitlePlaceholder": "Менің мектебім",
+            "tabIconLabel": "Қойынды белгішесі файлының ID-і",
+            "themeLabel": "Тақырып / Түс",
+            "themePlaceholder": "#4F46E5 немесе theme-name",
+            "fontFamilyLabel": "Қаріп тобы",
+            "fontFamilyPlaceholder": "Inter, Roboto, т.б.",
+            "hideNameLabel": "Институт атауын жасыру",
+            "hideNameHint": "Логотипіңізде институт атауы бар болса, қосыңыз. Бүйірлік панельде және кіру бетінде атауды жасырады.",
+            "stackNameLabel": "Атауды логотип астына орналастыру",
+            "stackNameHint": "Бүйірлік панель тақырыбында институт атауын логотиптің жанында емес, астында ортаға туралап көрсетеді.",
+            "applyNamingLabel": "Кіру және тіркелу беттерінде жеке атауларды қолдану",
+            "applyNamingHint": "Атау баптауларында орнатылған терминдерді (мысалы, Курс → Бағдарлама) тек кіргеннен кейін ғана емес, кіргенге дейін де көрсетеді.",
+            "logoWidthLabel": "Логотип ені (px)",
+            "logoWidthHint": "Әдепкі мәнді қолдану үшін бос қалдырыңыз. Бүйірлік панель логотипі шетінен шетіне дейін толық енді алуы үшін 250+ орнатып, биіктікті тазалаңыз.",
+            "logoHeightLabel": "Логотип биіктігі (px)",
+            "logoHeightHint": "Енге пропорционалды масштабтау үшін бос қалдырыңыз (толық енді бүйірлік панель логотипі үшін міндетті). Логотипті бекітілген аумаққа сыйдыру үшін мән орнатыңыз."
+        },
+        "auth": {
+            "heading": "Аутентификация",
+            "allowSignup": "Тіркелуге рұқсат ету",
+            "googleAuth": "Google арқылы кіру",
+            "githubAuth": "GitHub арқылы кіру",
+            "emailOtpAuth": "Email OTP арқылы кіру",
+            "phoneAuth": "Телефон арқылы кіру",
+            "usernamePasswordAuth": "Пайдаланушы аты/құпиясөз арқылы кіру",
+            "convertUsernameLowercase": "Пайдаланушы атын кіші әріптерге түрлендіру"
+        },
+        "phone": {
+            "heading": "Телефон енгізу параметрлері",
+            "preferredCountriesLabel": "Таңдаулы елдер",
+            "preferredCountriesHint": "Бірінші таңдалған ел білім алушы және әкімші порталдарындағы телефон өрістерінде алдын ала таңдалады. Толық тізім ел таңдағыштағы ретті анықтайды. Ретін өзгерту үшін әр белгідегі ↑ / ↓ көрсеткілерін пайдаланыңыз.",
+            "geoModeLabel": "Пішін шетелде ашылғанда",
+            "geoModePreview": "Сіз {{detected}} аймағындасыз. Осы баптаулармен бұл порталдағы телефон өрісі {{resolved}} мәнінен басталады. Басқа елді алдын ала көру үшін кез келген пішін URL-іне ?phoneCountry=ru қосыңыз.",
+            "geoModePreviewUnknown": "Бұл браузерден аймағыңызды анықтау мүмкін болмады, сондықтан қосалқы нұсқа қолданылады: бұл порталдағы телефон өрісі {{resolved}} мәнінен басталады.",
+            "geoModes": {
+                "INSTITUTE_FIRST": {
+                    "label": "Таңдаулы елдер басым",
+                    "hint": "Жоғарыдағы тізім шешеді. Пішін ашылған ел тек таңдаулы елдерді таңдамаған болсаңыз ғана қолданылады — сондықтан Ресейде ашылған пішін Үндістанды әдепкі етудің орнына +7 кодынан басталады."
+                },
+                "GEO_FIRST": {
+                    "label": "Келушінің еліне сәйкес",
+                    "hint": "Пішін ашылған ел алдын ала таңдалады; таңдаулы елдеріңіз таңдағыштың қалған бөлігінің ретін анықтайды. Бірнеше елден оқуға қабылдасаңыз, ең қолайлы нұсқа."
+                },
+                "INSTITUTE_ONLY": {
+                    "label": "Тек таңдаулы елдер",
+                    "hint": "Пішіннің қай жерден ашылғаны ешқашан ескерілмейді. Жинайтын барлық телефон нөмірлеріңіз бір елге тиесілі болса, осыны таңдаңыз."
+                }
+            }
+        },
+        "routes": {
+            "heading": "Маршруттар",
+            "redirectLabel": "Қайта бағыттау URL-і",
+            "redirectPlaceholder": "/dashboard",
+            "afterLoginLabel": "Кіргеннен кейінгі маршрут",
+            "afterLoginPlaceholder": "/dashboard",
+            "afterLogoutLabel": "Шыққаннан кейінгі маршрут",
+            "afterLogoutPlaceholder": "/login",
+            "homeClickLabel": "Басты бет белгішесін басқандағы маршрут",
+            "homeClickPlaceholder": "/",
+            "rootCatalogueLabel": "Басты беттегі (/) веб-сайт",
+            "rootCatalogueNone": "Жоқ — / қайта бағыттау маршрутына өтеді",
+            "rootCatalogueLoading": "Сайттар жүктелуде…",
+            "rootCatalogueDraft": "{{tag}} (жоба)",
+            "rootCatalogueHint": "Таңдалған Manage Pages сайты осы доменнің түбірінде, ал оның беттері /<page> мекенжайында ашылады. Ескі /<site>/… сілтемелері жұмыс істей береді."
+        },
+        "links": {
+            "heading": "Сілтемелер",
+            "privacyPolicyLabel": "Құпиялылық саясатының URL-і",
+            "privacyPolicyPlaceholder": "https://myschool.com/privacy",
+            "termsLabel": "Шарттар мен ережелер URL-і",
+            "termsPlaceholder": "https://myschool.com/terms",
+            "playStoreLabel": "Play Store сілтемесі",
+            "playStorePlaceholder": "https://play.google.com/...",
+            "appStoreLabel": "App Store сілтемесі",
+            "appStorePlaceholder": "https://apps.apple.com/...",
+            "windowsLabel": "Windows қолданбасының сілтемесі",
+            "macLabel": "Mac қолданбасының сілтемесі",
+            "genericUrlPlaceholder": "https://..."
+        }
+    },
+    "notAvailable": {
+        "strong": "Бұл орнатылымда қолжетімсіз.",
+        "description": "Cloudflare API тіркелгі деректері бапталмаған. Платформа әкімшісіне хабарласыңыз."
+    },
+    "header": {
+        "title": "White-Label доменін баптау",
+        "description": "Әр портал үшін жеке домендерді, брендингті, аутентификация баптауларын және басқаларын конфигурациялаңыз.",
+        "refreshStatus": "Күйді жаңарту"
+    },
+    "currentConfig": {
+        "title": "Ағымдағы конфигурация",
+        "primaryUrlsLabel": "Негізгі портал URL-дері (институт бойынша әдепкі)",
+        "noPortalUrls": "Портал URL-дері орнатылмаған.",
+        "domainRoutingEntries": "Домен маршруттау жазбалары",
+        "totalBadge": "Барлығы: {{count}}"
+    },
+    "setupCard": {
+        "titleUpdate": "Домендерді қосу / жаңарту",
+        "titleNew": "Жаңа баптау",
+        "descriptionPart1": "Төменде домен жазбаларын қосыңыз. Брендингті, аутентификацияны, маршруттар мен сілтемелерді баптау үшін әр жазбадағы",
+        "settingsLabel": "⚙ Баптаулар",
+        "descriptionPart2": "түймесін басыңыз.",
+        "tip": {
+            "label": "Кеңес:",
+            "enterPrefix": "Енгізіңіз:",
+            "vacademySuffix": "— Vacademy субдомендері үшін, немесе",
+            "customSuffix": "— жеке домендер үшін. Әр рөлге біреуін ⭐ Негізгі деп белгілеңіз."
+        },
+        "roleLabel": "Рөл",
+        "domainLabel": "Домен",
+        "domainPlaceholder": "learn.myschool.com",
+        "primary": "Негізгі",
+        "setPrimary": "Негізгі ету",
+        "primaryTooltip": "Осы рөлдің портал URL-і — домен белсенді болған соң электрондық хаттарда қолданылады",
+        "setPrimaryTooltip": "Бұл доменді осы рөлдің портал URL-і ретінде қолдану",
+        "settingsToggle": "Баптаулар",
+        "toggleSettingsTooltip": "Баптауларды ашу/жабу",
+        "removeTooltip": "Алып тастау",
+        "addAnotherDomain": "Тағы домен қосу",
+        "configuring": "Бапталуда…",
+        "updateButton": "White-Label баптауын жаңарту",
+        "applyButton": "White-Label баптауын қолдану",
+        "preservedHint": "Бар жазбалар сақталады. Тек тізімдегі домендер жасалады/жаңартылады.",
+        "draftRestored": "Осы қойындыдан шықпай тұрып қосып жатқан домендеріңіз қалпына келтірілді. Баптауды қолданбайынша ештеңе іске қосылмайды.",
+        "discardDraft": "Бас тартып, сақталған домендерді қайта жүктеу",
+        "unsavedChanges": "Сақталмаған өзгерістер бар — сақтау үшін «Қолдану» түймесін басыңыз."
+    },
+    "toast": {
+        "noInstituteSelected": "Институт таңдалмаған",
+        "addAtLeastOneDomain": "Кемінде бір домен жазбасын қосыңыз",
+        "setupCompleted": "White-label баптауы аяқталды! 🎉",
+        "setupFailed": "Баптау сәтсіз аяқталды.",
+        "portalUrlAdopted": "{{roles}} портал URL-і енді іске қосылды және сақталды."
+    },
+    "setupResult": {
+        "title": "Баптау аяқталды",
+        "pagesCustomDomains": "Pages жеке домендері",
+        "pagesHint": "Бұлар хост шынымен қызмет көрсетуі үшін оны қолданбаға тіркейді. Жалғыз DNS жазбасы жеткіліксіз.",
+        "dnsRecordsConfigured": "Бапталған DNS жазбалары"
+    },
+    "routingEntryCard": {
+        "cloudflareStatusTooltip": "Cloudflare жеке домен күйі",
+        "tabPrefix": "Қойынды: {{value}}",
+        "themePrefix": "Тақырып: {{value}}",
+        "showDetailsTooltip": "Толық мәліметті көрсету",
+        "cnameInstructionPrefix": "Провайдеріңізде мына DNS жазбасын қосыңыз:",
+        "cnameInstructionSuffix": "— бұл доменді іске қосу үшін:",
+        "dnsType": "Түрі",
+        "dnsName": "Атауы",
+        "dnsValue": "Мәні",
+        "sslAutoActivate": "Cloudflare жазбаны тексергеннен кейін SSL автоматты түрде іске қосылады.",
+        "defaultCountryTooltip": "Әдепкі таңдалған ел",
+        "preferredCountries": "Таңдаулы елдер",
+        "fields": {
+            "domain": "Домен",
+            "subdomain": "Субдомен",
+            "tabTitle": "Қойынды атауы",
+            "tabIcon": "Қойынды белгішесі",
+            "theme": "Тақырып",
+            "font": "Қаріп",
+            "redirect": "Қайта бағыттау",
+            "afterLogin": "Кіргеннен кейін",
+            "afterLogout": "Шыққаннан кейін",
+            "homeClick": "Басты бетті басу",
+            "signUp": "Тіркелу",
+            "googleAuth": "Google арқылы кіру",
+            "githubAuth": "GitHub арқылы кіру",
+            "emailOtp": "Email OTP",
+            "phoneAuth": "Телефон арқылы кіру",
+            "userPassAuth": "Аты/құпиясөз арқылы кіру",
+            "privacyPolicy": "Құпиялылық саясаты",
+            "terms": "Шарттар",
+            "playStore": "Play Store",
+            "appStore": "App Store",
+            "windows": "Windows",
+            "mac": "Mac",
+            "hideInstituteName": "Институт атауын жасыру",
+            "logoWidth": "Логотип ені (px)",
+            "logoHeight": "Логотип биіктігі (px)",
+            "stackNameBelowLogo": "Атау логотип астында"
+        },
+        "portalUrl": "Портал URL-і",
+        "portalUrlTooltip": "Электрондық хаттар мен ортақ сілтемелер қазір осы доменді қолданады",
+        "primaryPending": "Негізгі · күтілуде",
+        "primaryPendingTooltip": "Портал URL-і ретінде таңдалды — бұл домен белсенді болған соң сақталады",
+        "willBeAdoptedOnceActive": "Портал URL-і ретінде таңдалды. Бұл домен белсенді болған соң автоматты түрде сақталады — оған дейін электрондық хаттар мен сілтемелер ағымдағы портал URL-ін қолданады."
+    },
+    "subOrg": {
+        "label": "Еншілес ұйым",
+        "none": "Бас институт",
+        "untitled": "Атаусыз еншілес ұйым",
+        "badgeTooltip": "Бұл портал осы еншілес ұйым үшін брендтелген және тек соған арналған",
+        "searchPlaceholder": "Еншілес ұйымдарды іздеу…",
+        "searchEmpty": "Бұл атауға сәйкес еншілес ұйым жоқ."
+    },
+    "shortLinkDns": {
+        "title": "Қысқа сілтеме домені",
+        "description": "Қысқа сілтемелері u.vacademy.io орнына өз доменінде жұмыс істеуі үшін бұл жазбаны клиентке портал CNAME жазбаларымен бірге жіберіңіз.",
+        "hostLabel": "Қысқа сілтемелер мына жерден беріледі",
+        "dnsType": "Түрі",
+        "dnsName": "Атауы",
+        "dnsValue": "Мәні",
+        "dnsTtl": "TTL",
+        "dnsProxy": "Прокси",
+        "ttlAuto": "Авто",
+        "proxyOff": "Тек DNS — прокси қоспаңыз",
+        "copy": "Жазбаны көшіру",
+        "copied": "DNS жазбасы көшірілді",
+        "copyFailed": "Көшіру мүмкін болмады — мәндерді қолмен таңдаңыз",
+        "platformNote": "Жазбаның өзі ештеңе істемейді: платформа тобы бұл хостты ingress-ке қосып, доменді осы институтқа тіркеуі де керек. Жазба іске қосылмай тұрып доменді тіркесеңіз, қысқа сілтемелер u.vacademy.io-ға қайтудың орнына бұзылады."
+    },
+    "googleSignIn": {
+        "title": "Google арқылы кіру брендингі",
+        "description": "Google-дың \"Continue with Google\" экранында vacademy.io орнына өз брендіңіздің атауын көрсетіңіз. OAuth клиентін өзіңіздің Google Cloud жобаңызда жасап, осында қойыңыз.",
+        "status": {
+            "notSet": "Орнатылмаған",
+            "active": "Белсенді",
+            "paused": "Кідіртілген"
+        },
+        "loading": "Google арқылы кіру баптаулары жүктелуде…",
+        "loadFailed": "Google арқылы кіру баптауларын жүктеу мүмкін болмады",
+        "notSetHint": "Бұл орнатылғанша, Google кіру экранында білім алушыларыңызға vacademy.io көрсетеді.",
+        "redirectUriLabel": "Рұқсат етілген қайта бағыттау URI-і (мұны Google OAuth клиентіңізге қосыңыз)",
+        "copy": "Көшіру",
+        "copied": "Көшірілді",
+        "copyFailed": "Көшіру мүмкін болмады. Мәтінді таңдап, қолмен көшіріңіз.",
+        "clientIdLabel": "Client ID",
+        "clientIdPlaceholder": "1234567890-abc123.apps.googleusercontent.com",
+        "clientIdInvalid": "Google клиент ID-і .apps.googleusercontent.com деп аяқталады",
+        "clientSecretLabel": "Client secret",
+        "clientSecretPlaceholder": "GOCSPX-…",
+        "clientSecretKeepPlaceholder": "Сақталған. Ағымдағы құпия кілтті қалдыру үшін бос қалдырыңыз",
+        "clientSecretHint": "Шифрланған түрде сақталады. Сақтағаннан кейін қайта ешқашан көрсетілмейді.",
+        "enabledLabel": "Google арқылы кіру үшін осы клиентті қолдану",
+        "enabledHint": "Баптауларды жоймай, әдепкі (vacademy.io) экранына оралу үшін өшіріңіз.",
+        "beforeSaveWarning": "Қолданбаңыз Published болып, Google оны тексергеннен кейін ғана сақтаңыз (Verification Center \"Verified\" көрсетеді). Әйтпесе білім алушылар \"Access blocked\" көреді немесе Google әлі де vacademy.io көрсетеді.",
+        "save": "Сақтау",
+        "saving": "Сақталуда…",
+        "saved": "Сақталды. 5 минут ішінде күшіне енеді.",
+        "saveFailed": "Google клиентін сақтау мүмкін болмады",
+        "remove": "Алып тастау",
+        "removeConfirm": "Google арқылы кіру әдепкі vacademy.io экранына оралады. Клиентті кез келген уақытта қайта қоса аласыз.",
+        "removed": "Алып тасталды. Google арқылы кіру әдепкі күйге оралды.",
+        "removeFailed": "Google клиентін алып тастау мүмкін болмады",
+        "lastUpdated": "Соңғы жаңарту: {{date}}",
+        "guideTitle": "Қадамдық баптау нұсқаулығы",
+        "guideIntro": "Шамамен 30 минуттық жұмыс, содан кейін Google тексеруіне 2–3 жұмыс күні. Сізге Google аккаунты, доменіңіздің DNS-іне қолжетімділік және брендіңіздің жалпыға ашық веб-сайты қажет.",
+        "downloadPdf": "PDF нұсқаулықты жүктеп алу (скриншоттармен)",
+        "privacyFallback": "құпиялылық саясатыңыздың URL-і (https://<your learner portal>/privacy-policy)",
+        "guide": {
+            "project": {
+                "title": "Google Cloud жобасын жасаңыз",
+                "body": "console.cloud.google.com/projectcreate бетін ашып, жобаға брендіңіздің атын беріп, Create түймесін басыңыз. Беттің жоғарғы жағында жаңа жоба таңдалғанын тексеріңіз."
+            },
+            "owner": {
+                "title": "Vacademy-ді жоба иесі (Owner) ретінде қосыңыз",
+                "body": "IAM & Admin → IAM → Grant access → {{account}} → Role: Basic → Owner → Save. Google арқылы кіру vacademy.io-да аяқталады, ал Google қолданбаңызды тек жоба иесі сол доменді растаған кезде ғана тексереді."
+            },
+            "consent": {
+                "title": "OAuth келісім экранын бастаңыз",
+                "body": "APIs & Services → OAuth consent screen → Get started. App name: веб-сайтыңызда жазылғандай дәл брендіңіз. Audience: External. Байланыс email-ін қосып, саясатты қабылдап, Create басыңыз."
+            },
+            "branding": {
+                "title": "Branding бөлімін толтырыңыз",
+                "body": "Logo: шаршы, 120×120 px. Home page: жалпыға ашық веб-сайтыңыз. Privacy policy: {{privacyUrl}}. Authorized domains: веб-сайтыңыздың домені және vacademy.io. Содан кейін Save басыңыз."
+            },
+            "scopes": {
+                "title": "Үш кіру рұқсатын (scope) қосыңыз",
+                "body": "Data Access → Add or remove scopes → тек userinfo.email, userinfo.profile және openid белгілеңіз → Update → Save. Кез келген басқа scope Google тексеруін апталарға созады."
+            },
+            "client": {
+                "title": "OAuth клиентін жасаңыз",
+                "body": "Clients → Create client → Web application → Authorized redirect URIs → {{redirectUri}} қосыңыз → Create. JSON файлын бірден жүктеп алыңыз: Google құпия кілтті тек бір рет көрсетеді."
+            },
+            "domain": {
+                "title": "Доменіңізді растаңыз",
+                "body": "Google Search Console → Add property → Domain → доменіңіз. Берілген TXT жазбасын DNS провайдеріңізде қосып, Verify басыңыз. DNS бір сағатқа дейін уақыт алуы мүмкін."
+            },
+            "footer": {
+                "title": "Веб-сайтыңыздан құпиялылық саясатына сілтеме қойыңыз",
+                "body": "Басты бетіңіздің төменгі колонтитулына {{privacyUrl}} сілтемесін қосыңыз. Басты бетінде құпиялылық саясатына сілтеме жоқ қолданбаларды Google қабылдамайды."
+            },
+            "publish": {
+                "title": "Қолданбаны жариялаңыз",
+                "body": "Audience → Publish app → Confirm. Күй \"In production\" болып өзгереді."
+            },
+            "verify": {
+                "title": "Тексеруге жіберіңіз",
+                "body": "Verification Center → бренд тексеруіне жіберіңіз. Google әдетте 2–3 жұмыс күні ішінде email арқылы жауап береді. Кез келген сұраққа тез жауап беріңіз."
+            },
+            "save": {
+                "title": "Клиентті осында қойыңыз",
+                "body": "Verification Center \"Verified\" көрсеткенде, жоғарыға Client ID мен Client secret мәндерін қойып, Save басыңыз. Содан кейін білім алушы порталында \"Continue with Google\" байқап көріңіз: Google брендіңіздің атауын көрсетуі тиіс."
+            }
+        },
+        "validation": {
+            "clientIdRequired": "Google OAuth клиентіңізден Client ID енгізіңіз",
+            "clientSecretRequired": "Google OAuth клиентіңізден Client secret енгізіңіз"
+        },
+        "removeTitle": "Google клиентіңізді алып тастау керек пе?",
+        "cancel": "Бас тарту"
+    }
+}

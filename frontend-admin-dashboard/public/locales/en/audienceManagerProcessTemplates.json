@@ -1,0 +1,72 @@
+{
+    "title": "New process",
+    "pick": "Start from a ready-made process, or build your own.",
+    "blank": {
+        "name": "Start empty",
+        "text": "Add every step yourself."
+    },
+    "templates": {
+        "school": {
+            "name": "School admission",
+            "text": "Form, papers, a meeting with the parents, the offer, the fee and joining."
+        },
+        "college": {
+            "name": "College or university admission",
+            "text": "Application fee, papers, entrance test, merit list, the offer and enrolment."
+        },
+        "coaching": {
+            "name": "Coaching admission",
+            "text": "Their details, a scholarship test, counselling, the fee and the batch."
+        }
+    },
+    "name": "Name",
+    "stepsTitle": "Steps",
+    "stepsHint": "Untick what you do not do. You can change everything later.",
+    "amount": "Amount ({{currency}})",
+    "amountFor": "{{step}}: amount in {{currency}}",
+    "amountNeeded": "Enter the amount for each fee.",
+    "useFor": "Use for applications to",
+    "notNow": "Decide later",
+    "useForHint": "People who apply to this intake go through these steps.",
+    "noIntakes": "No intake is free to use it yet. Create one under Intakes and choose this process there.",
+    "create": "Create",
+    "creating": "Creating…",
+    "back": "Back",
+    "created": "Process created",
+    "failed": "Something was not created. Open the process and add what is missing.",
+    "steps": {
+        "applicationForm": "Application form",
+        "enquiryDetails": "Your details",
+        "registrationFee": "Registration fee",
+        "applicationFee": "Application fee",
+        "documents": "Documents",
+        "entranceTest": "Entrance test",
+        "scholarshipTest": "Scholarship test",
+        "parentMeeting": "Meeting with the parents",
+        "interview": "Interview",
+        "counselling": "Counselling",
+        "offer": "Offer of admission",
+        "admissionFee": "Admission fee",
+        "firstFee": "First fee",
+        "enrolment": "Enrolment",
+        "welcome": "Before the first day"
+    },
+    "fields": {
+        "dateOfBirth": "Date of birth",
+        "parentName": "Parent or guardian name",
+        "parentPhone": "Parent or guardian phone",
+        "address": "Address",
+        "previousSchool": "Previous school or college",
+        "previousResult": "Last result or percentage"
+    },
+    "checklist": {
+        "idCard": "ID card",
+        "uniformBooks": "Uniform and books",
+        "transport": "Transport",
+        "originals": "Original papers checked",
+        "hostel": "Hostel or transport",
+        "material": "Study material",
+        "timetable": "Batch timetable",
+        "appLogin": "App login explained"
+    }
+}

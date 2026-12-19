@@ -1,0 +1,48 @@
+{
+    "common": {
+        "open": "Abrir",
+        "attention": "Atención",
+        "dateText": "Fecha",
+        "timeText": "Hora",
+        "reminderBodyPrefix": "Se enviará un recordatorio de la tarea a los",
+        "participants_one": "{{count}} participante",
+        "participants_many": "{{count}} participantes",
+        "participants_other": "{{count}} participantes",
+        "reminderBodySuffix": "que aún no se han presentado, de los lotes asignados."
+    },
+    "menu": {
+        "viewHomeworkDetails": "Ver detalles de la tarea",
+        "deleteHomework": "Eliminar tarea"
+    },
+    "reminderDialog": {
+        "title": "Enviar recordatorio",
+        "send": "Enviar"
+    },
+    "deleteDialog": {
+        "title": "Eliminar tarea",
+        "confirmPrefix": "¿Está seguro de que desea eliminar",
+        "confirmSuffix": "?",
+        "slidesDeleteFailedToast": "La evaluación se eliminó, pero no se pudieron quitar las diapositivas de su curso.",
+        "successToast": "¡La evaluación se ha eliminado correctamente!",
+        "delete": "Eliminar"
+    },
+    "pauseDialog": {
+        "title": "Pausar estado en vivo",
+        "pauseUntilLabel": "Pausar hasta",
+        "pause": "Pausar"
+    },
+    "resumeDialog": {
+        "title": "Reanudar estado en vivo",
+        "confirmPrefix": "¿Desea reanudar su tarea en vivo",
+        "testName": "The Human Eye and The Colourful World",
+        "confirmSuffix": "?",
+        "resume": "Reanudar"
+    },
+    "reopenDialog": {
+        "title": "Reabrir tarea",
+        "selectDateTime": "Seleccione la fecha y hora de reapertura de la tarea",
+        "startDateTimeLabel": "Fecha y hora de inicio",
+        "endDateTimeLabel": "Fecha y hora de finalización",
+        "reopen": "Reabrir"
+    }
+}

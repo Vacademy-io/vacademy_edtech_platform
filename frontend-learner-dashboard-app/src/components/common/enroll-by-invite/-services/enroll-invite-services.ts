@@ -1,9 +1,11 @@
+import { isBlankPhone } from "@/lib/phone-validation";
 import {
   BASE_URL,
   ENROLL_OPEN_STUDENT_URL,
   ENROLL_USER_INVITE_PAYMENT_URL,
   GET_PAYMENT_GATEWAY_DETAILS_URL,
   PEYMENT_LOG_STATUS_URL,
+  STOCK_HOLD_RELEASE_URL,
   ENROLLMENT_FORM_SUBMIT,
   ENROLLMENT_POLICY_URL,
   CPO_OPEN_DUES_URL,
@@ -12,12 +14,14 @@ import {
   CPO_ENROLL_WITHOUT_PAYMENT_URL,
 } from "@/constants/urls";
 import { isNullOrEmptyOrUndefined } from "@/lib/utils";
+import { getCashfreeReturnUrl } from "@/services/cashfree-payment";
 import axios from "axios";
 import {
   FieldRenderType,
   getFieldRenderType,
 } from "../-utils/custom-field-helpers";
 import { format } from "date-fns";
+import { composeFromEntries, nameRoleOf, nameSplitForForm } from "@/lib/name-split";
 
 export const getEnrollInviteData = async ({
   instituteId,
@@ -186,7 +190,12 @@ const getPhoneField = (registrationData: RegistrationDataType): string => {
       value.render_type || getFieldRenderType(key, value.type || "text");
     return renderType === FieldRenderType.PHONE;
   });
-  return phoneEntry ? phoneEntry[1].value : "";
+  const value = phoneEntry ? phoneEntry[1].value : "";
+  // A form may leave its phone field optional, and the phone widget keeps the selected
+  // country's dial code in the box — so a skipped field reads back as "+91". Storing that as
+  // the learner's mobile number, or handing it to a payment gateway as their contact, is worse
+  // than storing nothing.
+  return isBlankPhone(value) ? "" : value;
 };
 
 /**
@@ -195,6 +204,21 @@ const getPhoneField = (registrationData: RegistrationDataType): string => {
  * Uses keyword matching instead of hardcoded keys
  */
 export const getFullNameField = (registrationData: RegistrationDataType): string => {
+  // Separate first and last name: when the form has a Last Name field, the
+  // account name is "First Last". The First Name field keeps its full_name key,
+  // so this must run before the "full" key match below.
+  const composed = composeFromEntries(
+    Object.entries(registrationData).map(([key, field]) => ({
+      id: field?.id,
+      key,
+      label: field?.name,
+      value: field?.value,
+    }))
+  );
+  if (composed) {
+    return composed;
+  }
+
   // First, try to find a single full name field (e.g., "full_name", "Full Name")
   const fullNameEntry = Object.entries(registrationData).find(([key]) => {
     const lowerKey = key.toLowerCase();
@@ -287,6 +311,17 @@ export const getPasswordField = (
  */
 const getKeysToExclude = (registrationData: RegistrationDataType): string[] => {
   const keysToExclude: string[] = [];
+  // With a Last Name field on the form, First Name and Last Name are kept as
+  // answers too (they feed eWay, emails and the profile), not only folded into
+  // full_name.
+  // Only while "Separate first and last name" is on; otherwise unchanged.
+  const hasLastNameField =
+    nameSplitForForm(
+      Object.entries(registrationData).map(([key, field]) => ({ key, label: field.name }))
+    ).enabled &&
+    Object.entries(registrationData).some(
+      ([key, field]) => nameRoleOf({ id: field?.id, key, label: field?.name }) === "LAST"
+    );
 
   Object.entries(registrationData).forEach(([key, value]) => {
     const lowerKey = key.toLowerCase();
@@ -304,12 +339,15 @@ const getKeysToExclude = (registrationData: RegistrationDataType): string[] => {
     }
 
     // Exclude name-related fields
+    const keepNameAnswer =
+      hasLastNameField && nameRoleOf({ id: value?.id, key, label: value?.name }) !== "NONE";
     if (
-      (lowerKey.includes("name") &&
+      !keepNameAnswer &&
+      ((lowerKey.includes("name") &&
         (lowerKey.includes("full") ||
           lowerKey.includes("first") ||
           lowerKey.includes("last"))) ||
-      lowerKey === "name"
+        lowerKey === "name")
     ) {
       keysToExclude.push(key);
     }
@@ -481,11 +519,12 @@ export const handleEnrollLearnerForPayment = async ({
         }
       : {};
 
-  // For Cashfree: Creates enrollment with payment pending; return_url is set when calling user-plan-payment
+  // For Cashfree: the learner's return page; if this call creates the order, the backend adds
+  // orderId + instituteId to it.
   const cashfree_request =
     paymentVendor === "CASHFREE"
       ? {
-        return_url: "", // Set by frontend when calling user-plan-payment API
+        return_url: getCashfreeReturnUrl(),
       }
       : {};
 
@@ -616,6 +655,27 @@ export const handleGetPaymentCompletionStatus = ({
     queryFn: () => getPaymentCompletionStatus({ paymentLogId }),
     staleTime: 60 * 60 * 1000,
   };
+};
+
+/**
+ * Puts back the stock held for an unpaid order. Call it, without awaiting, when
+ * the learner closes the gateway window: the server only releases holds on an
+ * order that is still unpaid, needs no login, and expires the rest on its own
+ * after 30 minutes. It never throws, so it can never get in the way of the
+ * "payment cancelled" handling that follows.
+ */
+export const releaseStockHold = async (
+  paymentLogId: string | null | undefined,
+): Promise<void> => {
+  const id = paymentLogId?.trim();
+  if (!id) return;
+  try {
+    await axios.post(STOCK_HOLD_RELEASE_URL, null, {
+      params: { paymentLogId: id },
+    });
+  } catch (error) {
+    console.warn("[releaseStockHold] Could not release the stock hold:", error);
+  }
 };
 
 // Enrollment Policy API 
@@ -864,7 +924,8 @@ export const enrollCpoLearnerForPaymentViaInvite = async ({
         institute_id: instituteId,
         stripe_request: {},
         razorpay_request,
-        cashfree_request: {},
+        cashfree_request:
+          paymentVendor === "CASHFREE" ? { return_url: getCashfreeReturnUrl() } : {},
         pay_pal_request: {},
         eway_request: {},
         include_pending_items: true,
@@ -949,7 +1010,7 @@ export const payCpoInstallments = async (req: CpoPayInstallmentsRequest) => {
       stripe_request,
       razorpay_request,
       eway_request,
-      cashfree_request: vendor === "CASHFREE" ? { return_url: "" } : {},
+      cashfree_request: vendor === "CASHFREE" ? { return_url: getCashfreeReturnUrl() } : {},
       pay_pal_request: {},
       include_pending_items: true,
     },

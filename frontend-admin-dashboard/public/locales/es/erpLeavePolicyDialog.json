@@ -1,0 +1,76 @@
+{
+    "dialog": {
+        "editHeading": "Editar política de licencias",
+        "addHeading": "Agregar política de licencias"
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "saving": "Guardando…",
+        "saveChanges": "Guardar cambios",
+        "createPolicy": "Crear política"
+    },
+    "info": {
+        "accrualExplanationPrefix": "El tipo de devengo determina cómo la tarea programada acredita la cuota: ",
+        "accrualExplanationSuffix": " significa que cada ejecución suma el monto de devengo al saldo de todos los empleados elegibles. Prorrateado ajusta proporcionalmente el primer período de quien ingresa a mitad de período, de modo que quien ingresa a la mitad de un mes recibe la mitad en lugar del total."
+    },
+    "noLeaveTypes": "Aún no hay tipos de licencia; cree uno primero en la pestaña Tipos de licencia. Una política debe asociarse a un tipo.",
+    "fields": {
+        "leaveType": {
+            "label": "Tipo de licencia",
+            "fallback": "Licencia"
+        },
+        "annualQuota": {
+            "label": "Cuota anual (días)",
+            "placeholder": "12",
+            "description": "El derecho de todo el año."
+        },
+        "accrualType": {
+            "label": "Tipo de devengo"
+        },
+        "accrualAmount": {
+            "label": "Monto de devengo (días)",
+            "placeholder": "1",
+            "description": "Se acredita en cada ejecución de {{accrualLabel}}."
+        },
+        "applicableAfterDays": {
+            "label": "Aplicable después de (días de servicio)",
+            "placeholder": "90",
+            "description": "En blanco significa que se aplica desde la fecha de ingreso."
+        },
+        "effectiveFrom": {
+            "label": "Vigente desde"
+        },
+        "effectiveTo": {
+            "label": "Vigente hasta",
+            "description": "En blanco deja la política sin fecha de fin."
+        },
+        "status": {
+            "label": "Estado"
+        }
+    },
+    "checkbox": {
+        "proRata": {
+            "label": "Prorrateo para quienes ingresan a mitad de período",
+            "description": "Desactivado significa que quien ingresa recibe el devengo completo del período en su primera ejecución, sin importar cuántos días haya trabajado."
+        }
+    },
+    "toast": {
+        "updated": "Política actualizada",
+        "created": "Política creada"
+    },
+    "errors": {
+        "saveFailed": "No se pudo guardar la política de licencias."
+    },
+    "validation": {
+        "leaveTypeRequired": "Seleccione el tipo de licencia que rige esta política",
+        "annualQuotaRequired": "Ingrese la cuota anual en días",
+        "annualQuotaFormat": "Solo días, p. ej. 12 o 12,5",
+        "accrualTypeRequired": "Seleccione cómo se acredita la cuota",
+        "accrualAmountRequired": "Ingrese cuántos días acredita cada período",
+        "accrualAmountFormat": "Solo días, p. ej. 1 o 1,5",
+        "wholeDaysOnly": "Solo días enteros",
+        "effectiveFromRequired": "Una política necesita una fecha de inicio",
+        "statusRequired": "Seleccione un estado",
+        "endBeforeStart": "La fecha de fin no puede ser anterior a la fecha de inicio"
+    }
+}

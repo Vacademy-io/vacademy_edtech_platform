@@ -1,0 +1,19 @@
+{
+    "header": {
+        "title": "Пішін өрістері ({{count}})",
+        "subtitle": "Ретін өзгерту үшін өрістерді сүйреңіз"
+    },
+    "quickAddButtons": {
+        "gender": "Жынысын қосу",
+        "state": "Штат/облыс қосу",
+        "city": "Қала қосу",
+        "schoolCollege": "Мектеп/колледж қосу",
+        "address": "Мекенжай қосу",
+        "pincode": "Пошта индексі",
+        "fatherName": "Әкесінің аты",
+        "motherName": "Анасының аты",
+        "parentPhoneNumber": "Ата-ананың телефон нөмірі",
+        "parentEmail": "Ата-ананың эл. поштасы"
+    },
+    "addCustomFieldButton": "Арнаулы өріс қосу"
+}

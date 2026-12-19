@@ -1,0 +1,108 @@
+{
+    "common": {
+        "emailInvalid": "Жарамды электрондық пошта мекенжайын енгізіңіз",
+        "fullNameMinLength": "Толық аты кемінде 2 таңбадан тұруы керек",
+        "usernameMinLength": "Пайдаланушы аты кемінде 3 таңбадан тұруы керек",
+        "passwordMinLength": "Құпиясөз кемінде 8 таңбадан тұруы керек",
+        "passwordsDontMatch": "Құпиясөздер сәйкес келмейді",
+        "registerFailed": "Пайдаланушыны тіркеу мүмкін болмады",
+        "creatingAccount": "Аккаунт құрылуда...",
+        "createAccount": "Аккаунт құру",
+        "back": "Артқа",
+        "verifyContinue": "Растау және жалғастыру",
+        "completeYourProfileTitle": "Профильді толтырыңыз",
+        "fullNameLabel": "Толық аты",
+        "fullNamePlaceholder": "Толық атыңыз",
+        "usernameLabel": "Пайдаланушы аты *",
+        "usernamePlaceholder": "Пайдаланушы атын таңдаңыз",
+        "passwordLabel": "Құпиясөз *",
+        "passwordPlaceholder": "Құпиясөз ойлап табыңыз",
+        "confirmPasswordLabel": "Құпиясөзді растаңыз *",
+        "confirmPasswordPlaceholder": "Құпиясөзді растаңыз",
+        "resendSuccessToast": "Растау коды қайта жіберілді!",
+        "resendFailedToast": "Растау кодын қайта жіберу мүмкін болмады",
+        "invalidOtpToast": "Растау коды жарамсыз"
+    },
+    "validation": {
+        "usernameMaxLength": "Пайдаланушы аты 30 таңбадан аз болуы керек",
+        "fullNameMaxLength": "Толық аты 100 таңбадан аз болуы керек",
+        "passwordComplexity": "Құпиясөзде кемінде бір бас әріп, бір кіші әріп және бір сан болуы керек",
+        "instituteIdInvalid": "Институт ID жарамсыз",
+        "emailFormatError": "Электрондық пошта пішімі жарамсыз",
+        "usernameFormatError": "Пайдаланушы аты пішімі жарамсыз",
+        "fullNameFormatError": "Толық аты пішімі жарамсыз",
+        "passwordFormatError": "Құпиясөз пішімі жарамсыз",
+        "instituteIdFormatError": "Институт ID пішімі жарамсыз",
+        "generalFailed": "Тексеру сәтсіз аяқталды"
+    },
+    "emailOtpSignup": {
+        "toast": {
+            "alreadyEnrolled": "Пайдаланушы әлдеқашан тіркелген. Оның орнына кіріңіз.",
+            "otpIncomplete": "6 таңбалы кодты толық енгізіңіз",
+            "emailVerified": "Электрондық пошта сәтті расталды!",
+            "accountCreated": "Аккаунт сәтті құрылды!",
+            "accountCreateFailed": "Аккаунт құру мүмкін болмады"
+        },
+        "otpStep": {
+            "checkEmail": "Поштаңызды тексеріңіз",
+            "codeSentTo": "6 таңбалы код мына мекенжайға жіберілді:",
+            "backToEmail": "Поштаға оралу",
+            "resendIn": "{{seconds}} с кейін қайта жіберу",
+            "resendCode": "Кодты қайта жіберу",
+            "verifying": "Расталуда...",
+            "verifyOtp": "OTP растау"
+        },
+        "finalStep": {
+            "subtitle": "Тіркеуді аяқтау үшін деректеріңізді енгізіңіз",
+            "fullNameLabelRequired": "Толық аты *",
+            "fullNamePlaceholderEnter": "Толық атыңызды енгізіңіз",
+            "showPassword": "Құпиясөзді көрсету",
+            "hidePassword": "Құпиясөзді жасыру",
+            "showConfirmPassword": "Растау құпиясөзін көрсету",
+            "hideConfirmPassword": "Растау құпиясөзін жасыру"
+        },
+        "successStep": {
+            "title": "Аккаунт сәтті құрылды!",
+            "subtitle": "Платформамызға қош келдіңіз"
+        }
+    },
+    "githubSignup": {
+        "otpLengthError": "OTP 6 саннан тұруы керек",
+        "toast": {
+            "oauthFailed": "GitHub арқылы аутентификациялау мүмкін болмады",
+            "otpSent": "Растау коды поштаңызға жіберілді!",
+            "sendOtpFailed": "Растау кодын жіберу мүмкін болмады"
+        },
+        "processing": "Өңделуде...",
+        "otpVerification": {
+            "title": "Поштаңызды растаңыз",
+            "subtitleSentTo": "Растау коды мына мекенжайға жіберілді:",
+            "codeLabel": "Растау коды",
+            "codePlaceholder": "6 таңбалы кодты енгізіңіз",
+            "resendIn": "Кодты {{seconds}} с кейін қайта жіберу",
+            "resendPrompt": "Код келмеді ме? Қайта жіберу"
+        },
+        "credentialsStep": {
+            "subtitle": "Атыңызды GitHub-тан алдық. Пайдаланушы атыңыз бен құпиясөзіңізді орнатыңыз."
+        },
+        "emailOtpStep": {
+            "title": "Электрондық поштаны растау қажет",
+            "subtitle": "GitHub поштаңыз жасырын. Жалғастыру үшін электрондық пошта мекенжайын енгізіңіз.",
+            "emailLabel": "Электрондық пошта мекенжайы *",
+            "emailPlaceholder": "Электрондық пошта мекенжайын енгізіңіз"
+        },
+        "button": "GitHub арқылы жалғастыру"
+    },
+    "googleSignup": {
+        "toast": {
+            "oauthFailed": "Google арқылы аутентификациялау мүмкін болмады"
+        },
+        "connecting": "Google-ға қосылуда...",
+        "credentialsStep": {
+            "subtitle": "Атыңызды Google-дан алдық. Пайдаланушы атыңыз бен құпиясөзіңізді орнатыңыз."
+        },
+        "button": "Google арқылы жалғастыру",
+        "testButton": "🧪 Тікелей тіркеуді тексеру",
+        "backToOptions": "← Нұсқаларға оралу"
+    }
+}

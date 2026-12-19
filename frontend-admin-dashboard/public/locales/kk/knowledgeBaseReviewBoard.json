@@ -1,0 +1,40 @@
+{
+    "nudges": {
+        "harder": {
+            "label": "Қиындату"
+        },
+        "easier": {
+            "label": "Жеңілдету"
+        },
+        "moreApplication": {
+            "label": "Қолдану көбірек"
+        }
+    },
+    "emptyState": {
+        "title": "Таңдалған материалдан бірде-бір сұрақ жазу мүмкін болмады.",
+        "description": "Тарау таңдауын кеңейтіп көріңіз немесе сол тараулардың дұрыс өңделгенін тексеріңіз."
+    },
+    "marks_one": "{{count}} балл",
+    "marks_other": "{{count}} балл",
+    "status": {
+        "needsFixing": "Түзетуді қажет етеді",
+        "check": "Тексеру"
+    },
+    "markingScheme": "Бағалау схемасы",
+    "pageLabel": "{{page}}-бет",
+    "noPageRecorded": "бет жазылмаған",
+    "diagramsFromBook_one": "кітаптан {{count}} диаграмма",
+    "diagramsFromBook_other": "кітаптан {{count}} диаграмма",
+    "actions": {
+        "rewrite": "Қайта жазу",
+        "rewriting": "Қайта жазылуда…",
+        "edit": "Өңдеу",
+        "delete": "Жою",
+        "moveUp": "Жоғары жылжыту",
+        "moveDown": "Төмен жылжыту"
+    },
+    "errors": {
+        "sectionRemoved": "Бұл сұрақтың бөлімі жоспарда жоқ."
+    },
+    "diagramMissing": "Сызу мүмкін болмаған диаграмма қажет: {{description}}. Қолмен қосыңыз немесе сұрақты қайта жазыңыз."
+}

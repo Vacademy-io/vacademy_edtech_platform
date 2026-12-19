@@ -26,6 +26,9 @@ import java.util.List;
 @Service
 public class NotificationService {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(NotificationService.class);
+
+
     @Autowired
     private InternalClientUtils internalClientUtils;
 
@@ -141,7 +144,40 @@ public class NotificationService {
         }
     }
 
+    /**
+     * Uses up the code a sign-in was checked with (sent with {@code forLogin}); call it just before
+     * handing out tokens. True when the code has already signed someone in, so this sign-in must stop.
+     * When notification-service cannot say, the sign-in goes on: the code itself was checked a moment ago.
+     */
+    public boolean emailOtpAlreadyUsed(String email, String otp) {
+        return otpAlreadyUsed(NotificationConstant.USE_EMAIL_OTP,
+                EmailOTPRequest.builder().to(email).otp(otp).build());
+    }
+
+    /** As {@link #emailOtpAlreadyUsed}, for a WhatsApp code. */
+    public boolean whatsAppOtpAlreadyUsed(String phoneNumber, String otp) {
+        return otpAlreadyUsed(NotificationConstant.USE_WHATSAPP_OTP,
+                WhatsAppOTPVerifyRequest.builder().phoneNumber(phoneNumber).otp(otp).build());
+    }
+
+    private boolean otpAlreadyUsed(String route, Object request) {
+        try {
+            ResponseEntity<String> response = internalClientUtils.makeHmacRequest(clientName,
+                    HttpMethod.POST.name(), notificationServerBaseUrl, route, request);
+            return response != null && "false".equals(response.getBody() == null ? null : response.getBody().trim());
+        } catch (RuntimeException e) {
+            log.warn("OTP_USE_NOT_RECORDED route={} error={}", route, e.getClass().getSimpleName());
+            return false;
+        }
+    }
+
     // ==================== Unified Send Bridge ====================
+
+    /**
+     * Every email auth-service sends is account access (login details, password reset, invites,
+     * sign-up), which email billing never charges or holds back.
+     */
+    static final String BILLING_CLASS_ACCOUNT = "FREE";
 
     public UnifiedSendResponse sendUnified(UnifiedSendRequest request) {
         ResponseEntity<String> response = internalClientUtils.makeHmacRequest(
@@ -180,9 +216,30 @@ public class NotificationService {
                         .email(request.getTo()).build()))
                 .options(UnifiedSendRequest.SendOptions.builder()
                         .emailSubject(request.getSubject())
+                        .billingClass(BILLING_CLASS_ACCOUNT)
                         .emailBody(request.getBody())
                         .emailType(emailType)
                         .source(source)
+                        .build())
+                .build());
+    }
+
+    /** The same send under a product's own address, for the mail its self sign-up triggers. */
+    public UnifiedSendResponse sendGenericHtmlMailAs(GenericEmailRequest request, String instituteId,
+            String fromEmail, String fromName) {
+        return sendUnified(UnifiedSendRequest.builder()
+                .instituteId(instituteId != null ? instituteId : "")
+                .channel("EMAIL")
+                .recipients(List.of(UnifiedSendRequest.Recipient.builder()
+                        .email(request.getTo()).build()))
+                .options(UnifiedSendRequest.SendOptions.builder()
+                        .emailSubject(request.getSubject())
+                        .billingClass(BILLING_CLASS_ACCOUNT)
+                        .emailBody(request.getBody())
+                        .emailType("UTILITY_EMAIL")
+                        .fromEmail(fromEmail)
+                        .fromName(fromName)
+                        .source("auth-service")
                         .build())
                 .build());
     }
@@ -220,6 +277,7 @@ public class NotificationService {
                 .recipients(recipients)
                 .options(UnifiedSendRequest.SendOptions.builder()
                         .emailSubject(dto.getSubject())
+                        .billingClass(BILLING_CLASS_ACCOUNT)
                         .emailBody(dto.getBody())
                         .emailType("UTILITY_EMAIL")
                         .source(dto.getSource())

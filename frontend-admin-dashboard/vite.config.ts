@@ -1,6 +1,7 @@
 /// <reference types="vitest" />
 import react from '@vitejs/plugin-react-swc';
 import path from 'path';
+import fs from 'fs';
 import { defineConfig, loadEnv } from 'vite';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import { TanStackRouterVite } from '@tanstack/router-plugin/vite';
@@ -8,6 +9,8 @@ import svgr from 'vite-plugin-svgr';
 // import { VitePWA } from 'vite-plugin-pwa';
 import flowbiteReact from 'flowbite-react/plugin/vite';
 import { visualizer } from 'rollup-plugin-visualizer';
+import { leadAgentExtensionZip } from './scripts/lead-agent-extension-zip.mjs';
+import { iconDirectImports } from './scripts/icon-direct-imports.mjs';
 
 // https://vitejs.dev/config https://vitest.dev/config
 export default defineConfig(({ mode }) => {
@@ -20,6 +23,8 @@ export default defineConfig(({ mode }) => {
             react(),
             tsconfigPaths(),
             TanStackRouterVite(),
+            // /downloads/lead-agent-extension.zip for the Lead Agent's Extension tab.
+            leadAgentExtensionZip(path.resolve(__dirname, '../lead-agent-extension')),
             // Temporarily disabled PWA plugin due to build error
             // VitePWA({
             //     registerType: 'autoUpdate',
@@ -67,6 +72,43 @@ export default defineConfig(({ mode }) => {
             //     },
             // }),
             svgr({ include: '**/*.svg' }),
+            // Build-only: import icons from their own files instead of the
+            // phosphor/lucide barrels, so Rollup does not load ~7,000 icon modules
+            // (a third of the module graph) just to tree-shake them away. Same
+            // modules end up in the bundle. See scripts/icon-direct-imports.mjs.
+            iconDirectImports(),
+            // Emit one merged catalog per locale (locales/_merged/<lng>.json)
+            // alongside the per-namespace files public/ already copies over.
+            // src/i18n.ts fetches the merged file once and first render waits
+            // for it — killing the load race where components (useMemo with []
+            // deps, react-query fetchers capturing t() output) rendered before
+            // their namespace arrived and froze raw keys permanently. Build-time
+            // only: dev serves public/locales/* per-namespace and the backend
+            // falls back to that automatically.
+            {
+                name: 'merged-locale-catalogs',
+                apply: 'build' as const,
+                generateBundle() {
+                    const localesRoot = path.resolve(__dirname, 'public/locales');
+                    if (!fs.existsSync(localesRoot)) return;
+                    for (const lng of fs.readdirSync(localesRoot)) {
+                        const dir = path.join(localesRoot, lng);
+                        if (!fs.statSync(dir).isDirectory()) continue;
+                        const merged: Record<string, unknown> = {};
+                        for (const file of fs.readdirSync(dir)) {
+                            if (!file.endsWith('.json')) continue;
+                            merged[file.replace(/\.json$/, '')] = JSON.parse(
+                                fs.readFileSync(path.join(dir, file), 'utf8')
+                            );
+                        }
+                        this.emitFile({
+                            type: 'asset',
+                            fileName: `locales/_merged/${lng}.json`,
+                            source: JSON.stringify(merged),
+                        });
+                    }
+                },
+            },
             // flowbiteReact(),
             // Replace CORS-blocked easy-email default images with local SVG placeholders.
             // Each preset thumbnail (IMAGE_08–IMAGE_71) maps to a unique wireframe SVG.
@@ -199,8 +241,11 @@ export default defineConfig(({ mode }) => {
         build: {
             rollupOptions: {
                 external: (id) => {
-                    // Handle problematic dependencies
-                    if (id.includes('woff2-wasm')) return true;
+                    // Never externalize Excalidraw's woff2-wasm: an external import
+                    // ships as a raw `../src/.../woff2-wasm` path that the CDN answers
+                    // with index.html, so the font-subset chunk fails to load, every
+                    // slide thumbnail/export fires vite:preloadError and
+                    // chunk-reload.ts reloads the volt editor in a loop.
                     // Don't externalize pyodide - it needs to be bundled
                     if (id.includes('pyodide')) return false;
                     return false;
@@ -221,6 +266,13 @@ export default defineConfig(({ mode }) => {
                     interop: 'esModule',
                     manualChunks(id) {
                         if (id.includes('node_modules')) {
+                            // CBE spreadsheet grid. Before the React rule: the path
+                            // `@fortune-sheet/react/` contains "/react/" and would put the
+                            // whole grid in the eagerly loaded react-vendor chunk. Left to
+                            // Rollup, it stays in the lazy fortune-workbook chunk (a named
+                            // chunk would also pull in deps other routes share, e.g. uuid).
+                            if (id.includes('/@fortune-sheet/')) return undefined;
+
                             // Core React
                             if (id.includes('/react/') || id.includes('/react-dom/'))
                                 return 'react-vendor';
@@ -382,6 +434,12 @@ export default defineConfig(({ mode }) => {
                 // not blocked on file I/O. Leave at 2; it costs nothing.
                 maxParallelFileOps: 2,
             },
+            // @rollup/plugin-commonjs builds a sourcemap for every CJS module in
+            // node_modules unless told not to (its default is on, whatever
+            // build.sourcemap says), and Rollup decodes and keeps each one in memory
+            // until the end. sourcemap is false below, so none of them is ever written.
+            // Merged with Vite's own include/extensions defaults.
+            commonjsOptions: { sourceMap: false },
             target: 'esnext',
             minify: 'esbuild', // Use esbuild instead of terser for faster, less memory-intensive builds
             chunkSizeWarningLimit: 1000,
@@ -447,10 +505,31 @@ export default defineConfig(({ mode }) => {
             setupFiles: '.vitest/setup',
             // `**/test.{ts,tsx}` came in with the vendored excalidraw setup and
             // matches only files named literally `test.ts`, so no `*.test.ts`
-            // in this repo has ever run. Route-local tests are added
-            // explicitly rather than by widening to `src/**/*.test.*`, which
-            // would sweep in excalidraw's vendored suite and its own harness.
-            include: ['**/test.{ts,tsx}', 'src/routes/**/*.test.{ts,tsx}'],
+            // in this repo has ever run. Route- and service-local tests are
+            // added explicitly rather than by widening to `src/**/*.test.*`,
+            // which would sweep in excalidraw's vendored suite (it lives under
+            // src/components/common/excalidraw) and its own harness.
+            include: [
+                '**/test.{ts,tsx}',
+                'src/routes/**/*.test.{ts,tsx}',
+                'src/services/**/*.test.{ts,tsx}',
+                'src/constants/**/*.test.{ts,tsx}',
+                'src/lib/**/*.test.{ts,tsx}',
+                'src/i18n/**/*.test.{ts,tsx}',
+                'src/components/templates/**/*.test.{ts,tsx}',
+                'src/components/common/layout-container/sidebar/**/*.test.{ts,tsx}',
+                'src/components/shared/whatsapp/**/*.test.{ts,tsx}',
+                'src/components/shared/{applications,intakes,departments,electives,admission-setup}/**/*.test.{ts,tsx}',
+                'src/components/common/study-library/add-course/**/*.test.{ts,tsx}',
+                'src/components/common/payments/**/*.test.{ts,tsx}',
+                'src/components/common/assessment-folders/**/*.test.{ts,tsx}',
+                'src/components/cbe/**/*.test.{ts,tsx}',
+                'src/components/common/student-slide-tracking/**/*.test.{ts,tsx}',
+                'src/components/quill/**/*.test.{ts,tsx}',
+                'src/components/common/class-notes/**/*.test.{ts,tsx}',
+                'src/components/common/class-board/**/*.test.{ts,tsx}',
+                'src/native/**/*.test.{ts,tsx}',
+            ],
         },
         server: {
             headers: {
@@ -461,7 +540,7 @@ export default defineConfig(({ mode }) => {
                 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, PATCH, OPTIONS',
                 'Access-Control-Allow-Headers': 'X-Requested-With, content-type, Authorization',
                 'Content-Security-Policy':
-                    "default-src * 'unsafe-inline' 'unsafe-eval' data: blob: wasm:; worker-src * blob:; frame-src *; frame-ancestors 'self' https://www.youtube.com https://youtube.com https://*.youtube.com;",
+                    "default-src * 'unsafe-inline' 'unsafe-eval' data: blob: wasm:; worker-src * blob:; frame-src *; frame-ancestors 'self' http://localhost:* https://www.youtube.com https://youtube.com https://*.youtube.com;",
             },
             proxy: {
                 // --- Local backend microservices ---------------------------------

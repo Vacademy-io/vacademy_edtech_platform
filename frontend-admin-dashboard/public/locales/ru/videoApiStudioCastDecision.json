@@ -1,0 +1,33 @@
+{
+    "header": {
+        "title": "Ваши персонажи · {{count}}"
+    },
+    "voice": {
+        "autoOption": "Голос автоматически",
+        "ariaLabel": "Голос для {{name}}"
+    },
+    "redo": {
+        "button": "Переделать",
+        "placeholder": "Что изменить? например, старше, более тёплая улыбка, строгое сари…"
+    },
+    "upload": {
+        "uploading": "Загрузка…",
+        "replace": "Заменить",
+        "useMyImage": "Использовать моё изображение"
+    },
+    "footer": {
+        "changesSummary_one": "Перед съёмкой будет применено {{count}} изменение.",
+        "changesSummary_few": "Перед съёмкой будет применено {{count}} изменения.",
+        "changesSummary_many": "Перед съёмкой будет применено {{count}} изменений.",
+        "changesSummary_other": "Перед съёмкой будет применено {{count}} изменения.",
+        "noChanges": "Эти лица будут появляться во всех сценах.",
+        "submitDefault": "Одобрить персонажей и снять",
+        "submitWithChanges_one": "Обновить {{count}} и снять",
+        "submitWithChanges_few": "Обновить {{count}} и снять",
+        "submitWithChanges_many": "Обновить {{count}} и снять",
+        "submitWithChanges_other": "Обновить {{count}} и снять"
+    },
+    "toast": {
+        "uploadFailed": "Не удалось загрузить. Попробуйте изображение меньшего размера."
+    }
+}

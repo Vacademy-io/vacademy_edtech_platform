@@ -1,0 +1,26 @@
+{
+    "tabs": {
+        "batchSelection": "Selección por lote",
+        "individualSelection": "Selección individual"
+    },
+    "studentCount_one": "{{count}} estudiante",
+    "studentCount_many": "{{count}} de estudiantes",
+    "studentCount_other": "{{count}} estudiantes",
+    "clickRowHint": "Haga clic en una fila para comenzar el ingreso de datos",
+    "search": {
+        "placeholder": "Buscar por nombre..."
+    },
+    "table": {
+        "headers": {
+            "studentName": "Nombre del estudiante",
+            "status": "Estado",
+            "score": "Puntaje"
+        },
+        "empty": "No se encontraron estudiantes"
+    },
+    "status": {
+        "attempted": "Intentado",
+        "pending": "Pendiente",
+        "registered": "Registrado"
+    }
+}

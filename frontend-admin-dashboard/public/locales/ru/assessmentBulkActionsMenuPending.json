@@ -1,0 +1,13 @@
+{
+    "menu": {
+        "sendWhatsApp": "Отправить напоминание в WhatsApp",
+        "sendEmail": "Отправить напоминание по email",
+        "removeParticipants": "Удалить участников"
+    },
+    "actionInfo": {
+        "selectedStudents_one": "{{count}} учащийся",
+        "selectedStudents_few": "{{count}} учащихся",
+        "selectedStudents_many": "{{count}} учащихся",
+        "selectedStudents_other": "{{count}} учащегося"
+    }
+}

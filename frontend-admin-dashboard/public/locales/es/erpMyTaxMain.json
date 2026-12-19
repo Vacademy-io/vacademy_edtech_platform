@@ -1,0 +1,61 @@
+{
+    "validation": {
+        "amountNonNegative": "Ingrese un monto de cero o más"
+    },
+    "oldRegimeFields": {
+        "section_80c": {
+            "label": "Seguro de vida, PPF, ELSS, capital de préstamo hipotecario",
+            "hint": "Sección 80C · se cuenta hasta el límite legal"
+        },
+        "section_80d": {
+            "label": "Primas de seguro médico",
+            "hint": "Sección 80D · para usted y sus dependientes"
+        },
+        "section_80ccd1b": {
+            "label": "Aporte adicional a NPS",
+            "hint": "Sección 80CCD(1B) · adicional a 80C"
+        },
+        "section_80e": {
+            "label": "Intereses pagados por un préstamo educativo",
+            "hint": "Sección 80E"
+        },
+        "hra_rent_paid": {
+            "label": "Alquiler pagado este año",
+            "hint": "Alquiler total del año, no por mes"
+        }
+    },
+    "toast": {
+        "saved": "Su declaración se guardó"
+    },
+    "errors": {
+        "saveFailed": "No se pudo guardar su declaración.",
+        "loadFailed": "No se pudo cargar su declaración."
+    },
+    "intro": "Indique a nómina lo que planea deducir este año fiscal, para que el impuesto retenido de cada salario mensual se acerque a lo que realmente deberá. Declarar es una expresión de intención: su equipo de RR. HH. verifica los comprobantes por separado.",
+    "financialYearLabel": "Año fiscal",
+    "lockedNotice": {
+        "verified": "Su equipo de RR. HH. verificó esta declaración, por lo que ya no se puede modificar aquí. Si algo debe corregirse, consúltelos.",
+        "locked": "Su equipo de RR. HH. bloqueó esta declaración, por lo que ya no se puede modificar aquí. Si algo debe corregirse, consúltelos."
+    },
+    "whichRegime": "¿Qué régimen desea?",
+    "regimeCards": {
+        "new": {
+            "title": "Régimen nuevo",
+            "blurb": "Tasas de impuesto más bajas, pero casi sin deducciones: no deduce nada y paga un porcentaje menor."
+        },
+        "old": {
+            "title": "Régimen anterior",
+            "blurb": "Tasas más altas, pero puede deducir 80C, 80D y HRA según lo que realmente gastó."
+        }
+    },
+    "newRegimeNote": "No hay nada que declarar en el régimen nuevo: sus tasas más bajas ya suponen que no se aplican deducciones. Guarde esto y la nómina usará los tramos del régimen nuevo durante el resto del año.",
+    "metroCheckbox": {
+        "label": "Alquilo en una ciudad metropolitana",
+        "hint": "Delhi, Mumbai, Kolkata o Chennai. Cambia qué parte de su alquiler se cuenta."
+    },
+    "hraNote": "No declara una cifra de HRA directamente: la nómina calcula la parte exenta a partir del alquiler pagado, su componente de HRA y si vive en una ciudad metropolitana.",
+    "saving": "Guardando…",
+    "updateDeclaration": "Actualizar mi declaración",
+    "saveDeclaration": "Guardar mi declaración",
+    "keepReceiptsNote": "Puede modificarla hasta que su equipo de RR. HH. la verifique. Conserve los recibos: se le pedirán comprobantes antes de que cierre el año."
+}

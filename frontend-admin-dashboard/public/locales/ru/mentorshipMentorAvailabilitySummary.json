@@ -1,0 +1,17 @@
+{
+    "noHoursSet": "Недельные часы не заданы — учащимся не предлагается ни одного слота.",
+    "sessionDuration_one": "Сессия {{count}} минута",
+    "sessionDuration_few": "Сессия {{count}} минуты",
+    "sessionDuration_many": "Сессия {{count}} минут",
+    "sessionDuration_other": "Сессия {{count}} минуты",
+    "defaultLength": "Длительность по умолчанию",
+    "days": {
+        "monday": "Понедельник",
+        "tuesday": "Вторник",
+        "wednesday": "Среда",
+        "thursday": "Четверг",
+        "friday": "Пятница",
+        "saturday": "Суббота",
+        "sunday": "Воскресенье"
+    }
+}

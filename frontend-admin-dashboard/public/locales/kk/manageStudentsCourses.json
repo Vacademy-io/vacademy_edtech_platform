@@ -1,0 +1,48 @@
+{
+    "noStudentSelected": {
+        "title": "Студент деректері қолжетімсіз",
+        "hint": "Ешбір білім алушы таңдалмаған немесе институтты анықтау мүмкін болмады."
+    },
+    "emptyState": {
+        "title": "{{term}} тағайындалмаған",
+        "hint": "Бастау үшін бағдарлама тағайындаңыз."
+    },
+    "actions": {
+        "assignToCourse": "+ {{term}} тағайындау",
+        "removeFromCourse": "{{term}} тізімінен алып тастау",
+        "manageAccess": "Қолжетімділікті басқару",
+        "filter": "Сүзгі",
+        "filterCount": "Сүзгі ({{count}})",
+        "allLevels": "Барлығы"
+    },
+    "heroStats": {
+        "inProgress": "Жүруде",
+        "completed": "Аяқталған",
+        "past": "Өткен"
+    },
+    "sections": {
+        "inProgressTitle": "Жүріп жатқан {{term}}",
+        "completedTitle": "Аяқталған {{term}}",
+        "pastTitle": "Өткен {{term}}",
+        "noneInProgress": "Жүріп жатқан {{term}} жоқ",
+        "noneCompleted": "Аяқталған {{term}} жоқ",
+        "nonePast": "Өткен {{term}} жоқ",
+        "completedBadge": "Аяқталған"
+    },
+    "course": {
+        "unnamed": "Атауы жоқ курс",
+        "sessionLabel": "{{term}}: {{name}}"
+    },
+    "enrolledOn": "Тіркелген күні: {{date}}",
+    "accessWindow": {
+        "unlimited": "Қолжетімділік: шектеусіз",
+        "expired": "Қолжетімділік {{date}} күні аяқталды",
+        "daysLeft_one": "Қолжетімділік {{date}} дейін · {{count}} күн қалды",
+        "daysLeft_other": "Қолжетімділік {{date}} дейін · {{count}} күн қалды"
+    },
+    "pagination": {
+        "prev": "Алдыңғы",
+        "next": "Келесі"
+    },
+    "fallbackStudentName": "Студент"
+}

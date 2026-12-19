@@ -1,0 +1,13 @@
+{
+    "searchPlaceholder": "Search by name or phone...",
+    "feeType": "Fee Type",
+    "noCentre": "No {{term}}",
+    "clearAll": "Clear All",
+    "status": {
+        "label": "Status",
+        "paid": "Paid",
+        "partial": "Partial",
+        "pending": "Pending",
+        "overdue": "Overdue"
+    }
+}

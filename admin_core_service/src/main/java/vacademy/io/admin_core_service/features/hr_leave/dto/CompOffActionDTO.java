@@ -15,4 +15,14 @@ import lombok.NoArgsConstructor;
 public class CompOffActionDTO {
 
     private Boolean approved;
+
+    /**
+     * The admin screens send the decision as a word (status: APPROVED / REJECTED),
+     * not as the boolean. Without this the field was dropped and the decision lost.
+     */
+    @com.fasterxml.jackson.annotation.JsonSetter("status")
+    public void setDecision(String decision) {
+        if ("APPROVED".equalsIgnoreCase(decision)) this.approved = Boolean.TRUE;
+        else if ("REJECTED".equalsIgnoreCase(decision)) this.approved = Boolean.FALSE;
+    }
 }

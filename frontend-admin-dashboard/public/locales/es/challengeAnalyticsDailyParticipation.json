@@ -1,0 +1,53 @@
+{
+    "title": "Métricas de participación diaria",
+    "subtitle": "Actividad de mensajes y tasas de respuesta por día",
+    "emptyState": "No hay datos de participación para el período seleccionado",
+    "kpi": {
+        "days": "Días",
+        "sent": "Enviados",
+        "received": "Recibidos",
+        "response": "Respuesta"
+    },
+    "tabs": {
+        "chart": "Gráficos",
+        "table": "Detalle por día"
+    },
+    "charts": {
+        "responseRateTrend": "Tendencia de la tasa de respuesta",
+        "messagesByDay": "Mensajes por día",
+        "completeOverview": "Vista general completa",
+        "outgoingLabel": "Salientes",
+        "incomingLabel": "Entrantes",
+        "outgoingMessagesLabel": "Mensajes salientes",
+        "incomingMessagesLabel": "Mensajes entrantes",
+        "responseRateLabel": "Tasa de respuesta",
+        "responseRateValue": "Tasa de respuesta: {{value}}%",
+        "responseValue": "Respuesta: {{value}}%",
+        "messagesCount_one": "{{count}} msj.",
+        "messagesCount_many": "{{count}} msjs.",
+        "messagesCount_other": "{{count}} msjs.",
+        "usersCount_one": "{{count}} usuario",
+        "usersCount_many": "{{count}} usuarios",
+        "usersCount_other": "{{count}} usuarios"
+    },
+    "table": {
+        "day": "Día",
+        "label": "Etiqueta",
+        "outgoing": "Salientes",
+        "incoming": "Entrantes",
+        "responseRate": "Tasa de respuesta",
+        "trend": "Tendencia",
+        "status": "Estado"
+    },
+    "status": {
+        "noMessages": "Sin mensajes",
+        "lowEngagement": "Baja participación",
+        "good": "Bueno"
+    },
+    "templates": {
+        "breakdown": "Desglose de plantillas",
+        "dayHeading": "Día {{day}} - {{label}}",
+        "outgoing": "Plantillas salientes:",
+        "incoming": "Plantillas entrantes:"
+    }
+}

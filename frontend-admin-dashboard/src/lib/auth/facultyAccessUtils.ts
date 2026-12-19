@@ -109,7 +109,9 @@ export const processAccessMappings = (
         if (!subOrgMap.has(subOrgId)) {
             subOrgMap.set(subOrgId, {
                 subOrgId,
-                subOrgName: mapping.name,
+                // `name` on a team member's grant is the member's own name, so prefer the
+                // sub-org's institute name; `name` only covers an older admin-core.
+                subOrgName: mapping.suborgName || mapping.name,
                 instituteLogoFileId: mapping.instituteLogoFileId,
                 linkageType,
                 packageIds: [],

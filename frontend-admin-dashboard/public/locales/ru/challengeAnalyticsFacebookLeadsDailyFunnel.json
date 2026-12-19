@@ -1,0 +1,15 @@
+{
+    "title": "Воронка ежедневных сообщений — лиды из Facebook",
+    "subtitle": "Отправки и ответы по дням в цепочке для лидов",
+    "kpis": {
+        "days": "Дни",
+        "sent": "Отправлено",
+        "replied": "Ответили",
+        "response": "Отклик"
+    },
+    "loading": "Загрузка…",
+    "emptyTitle": "Сообщений цепочки пока нет",
+    "emptyDescription": "За этот период лидам из Facebook не отправлялись сообщения WhatsApp из цепочки лида.",
+    "messagesByDayHeading": "Сообщения по дням",
+    "responseRateTrendHeading": "Динамика отклика"
+}

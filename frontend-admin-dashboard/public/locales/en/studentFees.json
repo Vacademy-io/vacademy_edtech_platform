@@ -1,0 +1,145 @@
+{
+    "title": "Student Fees",
+    "loadFailed": "Could not load student fees.",
+    "retry": "Try again",
+    "empty": "No students match.",
+    "selected": "Selected",
+    "search": "Search by name, email or phone",
+    "allBatches": "All batches",
+    "allCentres": "Every {{centre}}",
+    "limitedTo": "Showing {{names}}",
+    "noBatch": "Not in a batch",
+    "noBatchGroup": "Invoices and fees with no batch",
+    "noCentreGroup": "Head office",
+    "showAll": "Show all {{count}}",
+    "daysOverdue_one": "{{count}} day",
+    "daysOverdue_other": "{{count}} days",
+    "installmentsLeft_one": "{{count}} installment left",
+    "installmentsLeft_other": "{{count}} installments left",
+    "overdueCount_one": "{{count}} overdue",
+    "overdueCount_other": "{{count}} overdue",
+    "noAccess": {
+        "title": "Student fees are not switched on for your role",
+        "text": "Ask an admin to turn them on for you from this page."
+    },
+    "card": {
+        "total": "Total fees",
+        "totalNote_one": "{{count}} student",
+        "totalNote_other": "{{count}} students",
+        "paid": "Paid",
+        "paidNote": "{{percent}}% of total fees",
+        "pending": "Pending",
+        "pendingNote": "Still to be collected",
+        "overdue": "Overdue",
+        "overdueNote_one": "{{count}} student is late",
+        "overdueNote_other": "{{count}} students are late",
+        "dueSoon": "Due soon",
+        "dueSoonNote": "Falls due in the next {{days}} days"
+    },
+    "age": {
+        "title": "Overdue for",
+        "upTo30": "Up to 30 days",
+        "from31": "31 to 60 days",
+        "from61": "61 to 90 days",
+        "over90": "Over 90 days"
+    },
+    "view": {
+        "students": "Students",
+        "batch": "By batch",
+        "centre": "By {{centre}}"
+    },
+    "status": {
+        "ALL": "All",
+        "OVERDUE": "Overdue",
+        "DUE_SOON": "Due soon",
+        "PENDING": "Due later",
+        "UNRECORDED": "No payment recorded",
+        "PAID": "Paid",
+        "NOTHING_DUE": "Nothing to pay",
+        "NO_PLAN": "No fee plan"
+    },
+    "statusHelp": {
+        "OVERDUE": "A fee is past its due date",
+        "DUE_SOON": "Nothing is late; a fee falls due soon",
+        "PENDING": "A balance is left, all of it due later",
+        "UNRECORDED": "On a paid plan, but no payment was ever recorded. Record the payment, or check that access was meant to be free",
+        "PAID": "Everything due so far is paid",
+        "NOTHING_DUE": "On a free plan, or the fee is paid by someone else",
+        "NO_PLAN": "In a batch without any fee plan"
+    },
+    "sort": {
+        "label": "Sort by",
+        "PRIORITY": "Most overdue",
+        "OLDEST_OVERDUE": "Overdue the longest",
+        "NEXT_DUE": "Due date, soonest first",
+        "PENDING": "Most pending",
+        "PAID": "Most paid",
+        "NAME": "Name, A to Z"
+    },
+    "col": {
+        "name": "Student",
+        "enrollmentNumber": "Enrollment no.",
+        "phone": "Phone",
+        "parentPhone": "Parent phone",
+        "email": "Email",
+        "batch": "Batch",
+        "centre": "Centre",
+        "feeType": "Fee type",
+        "status": "Status",
+        "currency": "Currency",
+        "total": "Total fees",
+        "paid": "Paid",
+        "paidOfTotal": "Paid / total",
+        "pending": "Pending",
+        "overdue": "Overdue",
+        "daysOverdue": "Days overdue",
+        "dueSoon": "Due soon",
+        "nextDue": "Next due",
+        "nextDueAmount": "Next due amount",
+        "pendingInstallments": "Installments left",
+        "lastPayment": "Last payment",
+        "students": "Students",
+        "contact": "Contact"
+    },
+    "contact": {
+        "open": "Contact {{name}}",
+        "whatsapp": {
+            "student": "WhatsApp student",
+            "parent": "WhatsApp parent"
+        },
+        "call": {
+            "student": "Call student ({{number}})",
+            "parent": "Call parent ({{number}})"
+        }
+    },
+    "reminder": {
+        "overdue": "Hello {{name}}, this is a reminder from {{institute}}. A fee of {{amount}} was due on {{date}} and is still unpaid. Please pay it soon. If you have already paid, please ignore this message.",
+        "upcoming": "Hello {{name}}, this is a reminder from {{institute}}. A fee of {{amount}} is due on {{date}}.",
+        "hello": "Hello {{name}}, this is {{institute}}."
+    },
+    "export": {
+        "button": "Export CSV",
+        "busy": "Exporting…",
+        "none": "There are no students to export.",
+        "done_one": "Exported {{count}} student.",
+        "done_other": "Exported {{count}} students.",
+        "truncated": "Exported the first {{count}} students. Choose a batch to export the rest.",
+        "failed": "Could not export. Please try again."
+    },
+    "access": {
+        "button": "Who can see this",
+        "title": "Who can see student fees",
+        "text": "Admins always can. Turn the page on for any other role that should.",
+        "textCentres": "Admins always can, for the whole institute. Turn the page on for any other role that should. Staff who belong to a {{centre}} only ever see students of their own {{centre}} here.",
+        "teacher": "Teacher",
+        "scopeTitle": "Limit the other payment pages to their own {{centre}} too",
+        "scopeText": "Applies to staff of a {{centre}} on Manage Payments, Payment Dashboard and Manage Finances. While this is off, anyone you give those pages to sees the whole institute.",
+        "loading": "Loading roles…",
+        "loadFailed": "Could not load the roles. Close this and try again.",
+        "save": "Save",
+        "saving": "Saving…",
+        "cancel": "Cancel",
+        "saved": "Access saved.",
+        "saveFailed": "Could not save: {{names}}"
+    }
+}

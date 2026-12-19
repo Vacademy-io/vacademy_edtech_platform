@@ -1,0 +1,56 @@
+{
+    "dialog": {
+        "titleSelectPlan": "Seleccionar plan de pago",
+        "titleConfigureReferral": "Configurar referidos para {{planName}}",
+        "descriptionSelectPlan": "Elige el plan de pago para el que quieres configurar los referidos",
+        "descriptionSelectReferral": "Elige un programa de referidos para este plan de pago"
+    },
+    "planList": {
+        "empty": "No hay planes de pago disponibles",
+        "noReferralConfigured": "Sin referidos configurados"
+    },
+    "currentReferral": {
+        "configuredLabel": "Configurado actualmente: {{name}}",
+        "changeHint": "Haz clic en otro programa de referidos abajo para cambiarlo, o elimina el actual",
+        "remove": "Eliminar"
+    },
+    "referralList": {
+        "empty": "No hay programas de referidos disponibles",
+        "currentBadge": "Actual"
+    },
+    "refereeBenefit": {
+        "label": "El referido recibe:",
+        "freeDays_one": "{{count}} día gratis",
+        "freeDays_many": "{{count}} días gratis",
+        "freeDays_other": "{{count}} días gratis",
+        "bonusContentDefaultTitle": "Contenido adicional",
+        "contentTypePrefix": "Tipo:",
+        "contentTypeLink": "Enlace externo",
+        "contentTypeFile": "Carga de archivo",
+        "templatePrefix": "Plantilla:",
+        "discountPercentage": "{{value}}% de descuento",
+        "discountFixed": "₹{{value}} de descuento",
+        "pointsSystemTitle": "Sistema de puntos",
+        "pointsPerReferral_one": "{{count}} punto por referido",
+        "pointsPerReferral_many": "{{count}} puntos por referido",
+        "pointsPerReferral_other": "{{count}} puntos por referido",
+        "genericOff": "{{value}} de descuento"
+    },
+    "referrerBenefit": {
+        "label": "Quien refiere recibe:",
+        "refCount_one": "{{count}} referido",
+        "refCount_many": "{{count}} referidos",
+        "refCount_other": "{{count}} referidos",
+        "typePoints": "Puntos",
+        "typeContent": "Contenido",
+        "typeReward": "Recompensa",
+        "noRewards": "Sin recompensas",
+        "moreCount": "+{{count}} más"
+    },
+    "vesting": {
+        "label": "{{count}} d de adquisición"
+    },
+    "actions": {
+        "addNewReferral": "+ Añadir nuevo programa de referidos"
+    }
+}

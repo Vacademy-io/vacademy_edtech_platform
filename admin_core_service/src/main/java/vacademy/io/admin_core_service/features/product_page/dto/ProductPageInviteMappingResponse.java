@@ -2,6 +2,7 @@ package vacademy.io.admin_core_service.features.product_page.dto;
 
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Data;
 import vacademy.io.admin_core_service.features.user_subscription.dto.PaymentPlanDTO;
 
@@ -22,6 +23,13 @@ public class ProductPageInviteMappingResponse {
     private String paymentPlanId;
     private PaymentPlanDTO paymentPlan;
 
+    /**
+     * Compact shape only: index into the page's {@code paymentPlans}. When set,
+     * {@code paymentPlan} is null. Absent on every other response.
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Integer paymentPlanRef;
+
     private boolean preselected;
     private int displayOrder;
     private String status;
@@ -34,6 +42,14 @@ public class ProductPageInviteMappingResponse {
 
     /** Payment option type (ONE_TIME, SUBSCRIPTION, FREE, DONATION, CPO). */
     private String paymentOptionType;
+
+    /**
+     * Whether the payment option prices by the viewer's country (regional pricing). Read by
+     * RegionalPriceResolver in memory before the response is written; never serialized, so
+     * the public product-page JSON is unchanged.
+     */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private Boolean regionalPricingEnabled;
 
     /** Course preview media (file ID) — resolved from the package for card thumbnails. */
     private String coursePreviewImageMediaId;

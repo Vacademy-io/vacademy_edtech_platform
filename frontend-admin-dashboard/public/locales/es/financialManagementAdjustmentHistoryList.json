@@ -1,0 +1,37 @@
+{
+    "searchPlaceholder": "Buscar por nombre o teléfono del estudiante…",
+    "clear": "Borrar",
+    "filters": {
+        "allTypes": "Todos los tipos",
+        "from": "Desde:",
+        "to": "Hasta:"
+    },
+    "adjustmentType": {
+        "concession": "Concesión",
+        "penalty": "Penalización"
+    },
+    "errors": {
+        "unableToLoad": "No se pudo cargar el historial",
+        "tryAgain": "Inténtelo de nuevo."
+    },
+    "empty": {
+        "noActivity": "Sin actividad",
+        "tryClearingFilters": "Pruebe a borrar los filtros.",
+        "noActivityYet": "Aún no hay actividad de ajustes que coincida con esta vista."
+    },
+    "table": {
+        "date": "Fecha",
+        "student": "Estudiante",
+        "feeType": "Tipo de tarifa",
+        "type": "Tipo",
+        "amount": "Monto",
+        "event": "Evento",
+        "by": "Por",
+        "reason": "Motivo"
+    },
+    "pagination": {
+        "pageOf": "Página {{page}} de {{totalPages}}",
+        "total": "en total",
+        "updating": "actualizando…"
+    }
+}

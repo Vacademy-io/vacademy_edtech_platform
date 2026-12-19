@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { SmallDummyProfile } from "@/assets/svgs";
+import SmallDummyProfile from "@/assets/svgs/small-dummy-profile.svg";
 
 /** Circular author avatar with a neutral placeholder — sized for compact rows. */
 export const DoubtAvatar = ({

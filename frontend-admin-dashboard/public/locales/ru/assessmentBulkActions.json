@@ -1,0 +1,13 @@
+{
+    "selectedCount_one": "Выбран [{{count}}]",
+    "selectedCount_few": "Выбрано [{{count}}]",
+    "selectedCount_many": "Выбрано [{{count}}]",
+    "selectedCount_other": "Выбрано [{{count}}]",
+    "reset": "Сбросить",
+    "bulkActions": "Массовые действия",
+    "selectAll_one": "Выбрать все {{count}}",
+    "selectAll_few": "Выбрать все {{count}}",
+    "selectAll_many": "Выбрать все {{count}}",
+    "selectAll_other": "Выбрать все {{count}}",
+    "selectingAll": "Выбор всех…"
+}

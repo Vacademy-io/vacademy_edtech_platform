@@ -1,0 +1,64 @@
+{
+    "card": {
+        "title": "Qui et quand",
+        "edit": "Modifier",
+        "notActive": "Personne n'entre dans ce parcours tant que vous ne l'avez pas activé."
+    },
+    "who": {
+        "title": "Pour qui",
+        "help": "Laissez une case vide pour inclure tout le monde. Si vous en remplissez plusieurs, la personne doit répondre à toutes.",
+        "everyone": "Tout le monde",
+        "newOnly": "Nouveaux uniquement",
+        "returningOnly": "Anciens uniquement",
+        "leadList": "Liste de prospects",
+        "any": "Tous",
+        "search": "Rechercher…",
+        "selectedCount_one": "{{count}} sélectionné",
+        "selectedCount_many": "{{count}} sélectionnés",
+        "selectedCount_other": "{{count}} sélectionnés",
+        "learnerType": {
+            "ANY": "Nouveaux et anciens",
+            "NEW": "Nouveaux uniquement",
+            "RETURNING": "Anciens uniquement"
+        }
+    },
+    "when": {
+        "title": "Quand il démarre",
+        "help": "Le personnel peut toujours démarrer un parcours depuis le profil d'une personne. Choisissez un événement pour qu'il démarre aussi tout seul.",
+        "manual": "Démarré à la main par le personnel",
+        "events": {
+            "ENROLLED": "Quand quelqu'un rejoint un groupe ({{batch}})",
+            "PAYMENT_RECEIVED": "Quand un paiement est reçu",
+            "LEAD_RECEIVED": "Quand un nouveau prospect arrive",
+            "LEAD_STATUS_CHANGED": "Quand le statut d'un prospect change"
+        },
+        "leadStatusIs": "Quand un prospect passe à {{status}}",
+        "statusLabel": "Statut du prospect",
+        "pickStatus": "Choisir un statut",
+        "autoNote": "S'applique aux personnes à partir de maintenant, y compris celles ajoutées en masse. Si plusieurs parcours conviennent à la même personne, seul le plus précis démarre."
+    },
+    "dialog": {
+        "heading": "Pour qui est ce parcours et quand il démarre",
+        "cancel": "Annuler",
+        "saving": "Enregistrement…",
+        "save": "Enregistrer"
+    },
+    "toasts": {
+        "saved": "Enregistré",
+        "saveError": "Enregistrement impossible. Veuillez réessayer."
+    },
+    "people": {
+        "column": "Personnes",
+        "summary": "{{inProgress}} en cours, {{completed}} terminés",
+        "stuck_one": "{{count}} bloqué depuis plus de 7 jours",
+        "stuck_many": "{{count}} bloqués depuis plus de 7 jours",
+        "stuck_other": "{{count}} bloqués depuis plus de 7 jours",
+        "stuckTitle": "Bloqués depuis plus de 7 jours",
+        "stuckDetail": "En attente sur la même étape"
+    },
+    "start": {
+        "suggested": "Prévus pour cette personne",
+        "other": "Autres parcours",
+        "alreadyOn": "Cette personne suit déjà ce parcours."
+    }
+}

@@ -1,3 +1,8 @@
+/**
+ * A Python twin lives in ai_service/app/services/course_knowledge/drip.py
+ * (the student AI uses it to decide which lessons it may quote). Change both,
+ * and update the shared fixtures in __fixtures__/drip_parity_cases.json.
+ */
 import type {
   DripConditionJson,
   DripConditionRule,
@@ -7,6 +12,7 @@ import type {
   CompletionBasedParams,
   PrerequisiteParams,
   SequentialParams,
+  BatchUnitCompleteParams,
 } from "./types";
 import {
   isDateBasedParams,
@@ -14,6 +20,7 @@ import {
   isCompletionBasedParams,
   isPrerequisiteBasedParams,
   isSequentialBasedParams,
+  isBatchUnitCompleteParams,
 } from "./types";
 
 /**
@@ -48,15 +55,12 @@ export interface LearnerProgressData {
   /** Batch/session start date, used by `relative_date` rules anchored to it. */
   sessionStartDate?: Date | string | null;
   /**
-   * Narrow the "first item is always accessible" escape hatch to progress
-   * rules only, so a time rule on item 0 is actually honoured.
-   *
-   * Defaults to false, which keeps the original broad exemption. Institutes
-   * that have never opted into the configured-rules path still have live
-   * date rules whose first item has been open for months; flipping that
-   * silently would close it under them.
+   * Syllabus units the learner's batch has completed, for
+   * `batch_unit_complete` rules. null/undefined means unknown (still loading,
+   * lookup failed) or syllabus tracking is off — such rules then pass, so a
+   * failed lookup never locks material.
    */
-  strictFirstItem?: boolean;
+  batchUnlockedUnitIds?: string[] | null;
 }
 
 /**
@@ -305,6 +309,29 @@ function evaluateRule(
       };
     }
 
+    case "batch_unit_complete": {
+      if (!isBatchUnitCompleteParams(params)) {
+        return { passed: true, message: "Invalid batch unit params" };
+      }
+      const unlocked = progressData.batchUnlockedUnitIds;
+      // Unknown or tracking off: never lock on it.
+      if (unlocked === null || unlocked === undefined) {
+        return { passed: true };
+      }
+      const { unit_id, unit_title } = params as BatchUnitCompleteParams;
+      if (unlocked.includes(unit_id)) {
+        return { passed: true };
+      }
+      const unit =
+        typeof unit_title === "string" && unit_title.trim() !== ""
+          ? unit_title
+          : "the previous unit";
+      return {
+        passed: false,
+        message: `Opens when your batch completes ${unit}`,
+      };
+    }
+
     default:
       return { passed: true };
   }
@@ -350,15 +377,16 @@ export function evaluateDripCondition(
   // PROGRESS rule. Those rules read "finish what came before", and nothing
   // comes before item 0 — without this they deadlock the whole course.
   //
-  // Under `strictFirstItem` time rules are excluded from the exemption. They
-  // cannot deadlock (the clock always advances), and a day-wise schedule that
-  // silently unlocked its first item early would be wrong: "Day 5" has to mean
-  // day 5 even for the first chapter of a module. Opt-in, because live courses
-  // already rely on the broader exemption.
+  // Time rules get no such exemption. They cannot deadlock (the clock always
+  // advances), and a schedule that silently opened its first item early would
+  // be wrong: "Day 5" has to mean day 5 even for the first chapter of a
+  // module, and "unlock on the 19th" has to hold for the first slide too.
+  // (This used to be opt-in behind strictFirstItem; dropped once no legacy
+  // time rule in production was still in the future, Sep 2026.)
   const itemIndex = progressData.itemIndex ?? 0;
-  const rulesDeadlockOnFirstItem =
-    !progressData.strictFirstItem ||
-    condition.rules.every((rule) => PROGRESS_RULE_TYPES.includes(rule.type));
+  const rulesDeadlockOnFirstItem = condition.rules.every((rule) =>
+    PROGRESS_RULE_TYPES.includes(rule.type)
+  );
   if (itemIndex === 0 && rulesDeadlockOnFirstItem) {
     return {
       isLocked: false,

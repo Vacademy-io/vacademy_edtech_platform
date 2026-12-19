@@ -1,0 +1,67 @@
+{
+    "dropzone": {
+        "hint": "Suelta aquí imágenes o PDF"
+    },
+    "preview": {
+        "empty": "Nada que previsualizar"
+    },
+    "textarea": {
+        "placeholder": "Describe lo que quieres crear…"
+    },
+    "attach": {
+        "title": "Adjuntar imágenes o PDF de referencia",
+        "ariaLabel": "Adjuntar archivos de referencia"
+    },
+    "pdfExtract": {
+        "title": "Extraer el texto del PDF y usarlo como indicación (reemplaza el texto actual)",
+        "ariaLabel": "Extraer PDF como indicación"
+    },
+    "previewToggle": {
+        "title": "Alternar vista previa de Markdown/LaTeX",
+        "ariaLabel": "Alternar vista previa"
+    },
+    "dialogueChip": {
+        "title": "Las escenas de diálogo de la historia están activadas (se configura en Ajustes)",
+        "modeDrama": "Drama",
+        "modeStorybook": "Cuento ilustrado",
+        "modelOmni": "Omni",
+        "modelSeedance": "Seedance"
+    },
+    "durationChip": {
+        "title": "Duración objetivo (se configura en Ajustes)"
+    },
+    "send": {
+        "titleReady": "Generar (Enter)",
+        "titleAvatarMissing": "Elige un presentador en ⚙ Ajustes → Presentador antes de generar",
+        "ariaReady": "Generar",
+        "ariaAvatarMissing": "Elige un presentador antes de generar"
+    },
+    "footer": {
+        "courseCta": "¿Quieres crear un curso completo con IA?",
+        "credits_one": "{{value}} crédito",
+        "credits_many": "{{value}} créditos",
+        "credits_other": "{{value}} créditos"
+    },
+    "toasts": {
+        "sampleAudioUnavailable": "El audio de muestra aún no está disponible",
+        "hostMissingTitle": "Elige primero un presentador",
+        "hostMissingDescription": "Abre ⚙ Ajustes → pestaña Presentador y elige un avatar guardado, o guarda uno en la pestaña Avatares.",
+        "pdfExtractSuccess": "Contenido del PDF extraído correctamente",
+        "pdfExtractFailed": "No se pudo extraer el contenido del PDF",
+        "filesSkipped_one": "{{count}} archivo omitido (solo se aceptan imágenes y PDF)",
+        "filesSkipped_many": "{{count}} archivos omitidos (solo se aceptan imágenes y PDF)",
+        "filesSkipped_other": "{{count}} archivos omitidos (solo se aceptan imágenes y PDF)",
+        "maxFilesAllowed_one": "Se permite un máximo de {{count}} archivo",
+        "maxFilesAllowed_many": "Se permite un máximo de {{count}} archivos",
+        "maxFilesAllowed_other": "Se permite un máximo de {{count}} archivos",
+        "fileSizeExceeded": "{{fileName}} supera el límite de {{maxSizeMb}} MB",
+        "filesAttached_one": "{{count}} archivo adjunto",
+        "filesAttached_many": "{{count}} archivos adjuntos",
+        "filesAttached_other": "{{count}} archivos adjuntos",
+        "filesAttachedPartial": "{{success}} adjuntados, {{failed}} fallidos",
+        "filesUploadFailed_one": "No se pudo subir {{count}} archivo",
+        "filesUploadFailed_many": "No se pudieron subir {{count}} archivos",
+        "filesUploadFailed_other": "No se pudieron subir {{count}} archivos",
+        "attachmentsUploadFailed": "No se pudieron subir los adjuntos"
+    }
+}

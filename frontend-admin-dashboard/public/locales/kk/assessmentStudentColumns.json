@@ -1,0 +1,30 @@
+{
+    "columns": {
+        "details": "Мәліметтер",
+        "name": "Аты",
+        "attemptDate": "Тапсыру күні",
+        "startTime": "Басталу уақыты",
+        "endTime": "Аяқталу уақыты",
+        "duration": "Ұзақтығы",
+        "score": "Ұпай",
+        "evaluationStatus": "Бағалау күйі",
+        "resultStatus": "Нәтиже күйі",
+        "enrollmentNumber": "Тіркеу нөмірі",
+        "gender": "Жынысы",
+        "responseTime": "Жауап беру уақыты",
+        "phoneNumber": "Телефон нөмірі",
+        "emailId": "Электрондық пошта",
+        "city": "Қала",
+        "state": "Аймақ",
+        "submission": "Жұмыс"
+    },
+    "status": {
+        "released": "Жарияланған",
+        "pending": "Күтілуде",
+        "notAvailable": "Жоқ",
+        "notReleased": "Жарияланбаған"
+    },
+    "tooltip": {
+        "instantSubmit": "Лезде тапсырылды — өлшенетін уақыт жұмсалмаған. Тапсырмаған немесе автоматты тапсырылған болуы мүмкін."
+    }
+}

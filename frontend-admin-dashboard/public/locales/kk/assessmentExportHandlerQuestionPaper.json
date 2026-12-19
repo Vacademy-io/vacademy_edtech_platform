@@ -1,0 +1,18 @@
+{
+    "export": {
+        "exporting": "Экспортталуда...",
+        "button": "{{format}} экспорттау"
+    },
+    "setLabel": " ({{letter}} нұсқасы)",
+    "fileName": {
+        "base": "Paper",
+        "withSet": "Paper {{letter}}",
+        "answerKeySuffix": "(Answer Key)"
+    },
+    "progress": {
+        "title": "PDF жасалуда",
+        "subtitle": "Бұл біраз уақыт алуы мүмкін",
+        "cancelAriaLabel": "PDF жасауды тоқтату",
+        "percentComplete": "{{progress}}% аяқталды"
+    }
+}

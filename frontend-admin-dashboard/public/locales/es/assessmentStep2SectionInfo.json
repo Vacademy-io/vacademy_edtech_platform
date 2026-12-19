@@ -1,0 +1,108 @@
+{
+    "header": {
+        "deleteSection": "Eliminar sección",
+        "mcqSingle": "Opción múltiple (una)",
+        "mcqMulti": "Opción múltiple (varias)",
+        "total": "Total"
+    },
+    "uploadSection": {
+        "title": "Cargar cuestionario",
+        "subtitle": "Elija cómo desea llenar esta sección con preguntas.",
+        "manualCard": {
+            "title": "Crear manualmente",
+            "subtitle": "Escriba las preguntas una por una"
+        },
+        "manualDialog": {
+            "title": "Crear cuestionario manualmente"
+        },
+        "csvCard": {
+            "title": "Cargar CSV / Excel",
+            "subtitle": "Importe preguntas desde una hoja"
+        },
+        "csvDialog": {
+            "title": "Revisar preguntas de CSV / Excel"
+        },
+        "savedCard": {
+            "title": "Elegir cuestionario guardado",
+            "subtitle": "Reutilice un cuestionario existente"
+        },
+        "savedDialog": {
+            "title": "Elegir un cuestionario guardado de la lista",
+            "description": "Seleccione un cuestionario guardado previamente para agregarlo a esta sección"
+        }
+    },
+    "criteria": {
+        "title": "Criterios de evaluación",
+        "subtitle": "Deje que la IA redacte rúbricas de evaluación para cada pregunta.",
+        "generateAll": "Generar todos los criterios",
+        "stopProgress": "Detener ({{current}}/{{total}})"
+    },
+    "dialogs": {
+        "confirmBulkGenerate_one": "¿Generar criterios con IA para la {{count}} pregunta de esta sección?",
+        "confirmBulkGenerate_many": "¿Generar criterios con IA para las {{count}} preguntas de esta sección?",
+        "confirmBulkGenerate_other": "¿Generar criterios con IA para las {{count}} preguntas de esta sección?",
+        "cancel": "Cancelar"
+    },
+    "toasts": {
+        "noQuestionsInSection": "No hay preguntas en esta sección",
+        "generationCancelled": "Generación cancelada por el usuario",
+        "questionAlreadyHasCriteria": "La pregunta {{number}} ya tiene criterios",
+        "questionZeroMarksSkip": "La pregunta {{number}} tiene 0 puntos, se omite",
+        "failedGenerateCriteriaForQuestion": "No se pudieron generar criterios para la pregunta {{number}}: {{error}}",
+        "generatedCriteriaSuccess_one": "¡Se generaron criterios para {{count}} pregunta!",
+        "generatedCriteriaSuccess_many": "¡Se generaron criterios para {{count}} preguntas!",
+        "generatedCriteriaSuccess_other": "¡Se generaron criterios para {{count}} preguntas!",
+        "failedGenerateCriteriaCount_one": "No se pudieron generar criterios para {{count}} pregunta",
+        "failedGenerateCriteriaCount_many": "No se pudieron generar criterios para {{count}} preguntas",
+        "failedGenerateCriteriaCount_other": "No se pudieron generar criterios para {{count}} preguntas",
+        "questionUpdated": "Pregunta actualizada",
+        "questionUpdateFailed": "No se pudo actualizar la pregunta",
+        "questionInvalid": "Complete la pregunta y sus opciones antes de guardar."
+    },
+    "sectionDescription": {
+        "title": "Descripción de la sección",
+        "placeholder": "Describa esta sección"
+    },
+    "duration": {
+        "questionDuration": "Duración por pregunta",
+        "sectionDuration": "Duración de la sección",
+        "hrs": "h",
+        "minutes": "minutos"
+    },
+    "markingScheme": {
+        "marksPerQuestion": {
+            "title": "Puntos por pregunta",
+            "subtitle": "Puntos predeterminados otorgados por respuestas correctas"
+        },
+        "negativeMarking": "Puntuación negativa",
+        "partialMarking": "Puntuación parcial"
+    },
+    "randomization": {
+        "problemRandomization": "Aleatorización de problemas"
+    },
+    "table": {
+        "surveyQuestionsTitle": "Preguntas de la encuesta",
+        "adaptiveMarkingRulesTitle": "Reglas de puntuación adaptativa",
+        "questionCount_one": "{{count}} pregunta",
+        "questionCount_many": "{{count}} preguntas",
+        "questionCount_other": "{{count}} preguntas",
+        "headers": {
+            "qno": "N.º",
+            "question": "Pregunta",
+            "surveyQuestion": "Pregunta de la encuesta",
+            "questionType": "Tipo de pregunta",
+            "marks": "Puntos",
+            "penalty": "Penalización",
+            "time": "Tiempo",
+            "criteria": "Criterios"
+        },
+        "editQuestion": "Editar pregunta",
+        "editQuestionMissing": "No se pudo cargar esta pregunta.",
+        "saveQuestion": "Guardar pregunta",
+        "savingQuestion": "Guardando…",
+        "correctOption": "Opción correcta"
+    },
+    "totalMarks": {
+        "label": "Puntos totales"
+    }
+}

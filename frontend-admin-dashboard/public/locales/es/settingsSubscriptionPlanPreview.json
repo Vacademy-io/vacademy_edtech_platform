@@ -1,0 +1,22 @@
+{
+    "cardTitle": "Vista previa de intervalos de suscripción",
+    "subtitle": "Vista previa en vivo de tus intervalos de suscripción con comparación de características",
+    "errors": {
+        "missingPlans": "Error: faltan los datos de los planes de suscripción",
+        "missingCurrency": "Error: no se ha seleccionado la moneda"
+    },
+    "emptyState": {
+        "title": "Aún no hay intervalos de suscripción activados",
+        "description": "Activa los intervalos y define precios en los ajustes para ver las tarjetas de vista previa",
+        "howToTitle": "Para mostrar un plan:",
+        "step1": "Activa el plan con el interruptor",
+        "step2": "Define un precio válido mayor que 0"
+    },
+    "plan": {
+        "customIntervalTitle": "Plan {{interval}}",
+        "defaultTitle": "Plan personalizado",
+        "percentOff": "{{value}}% de descuento",
+        "amountOff": "{{symbol}}{{value}} de descuento",
+        "selectPlan": "Elegir plan"
+    }
+}

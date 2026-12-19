@@ -1,0 +1,94 @@
+{
+    "title": "Statut de parcours",
+    "description": "Où en est chaque apprenant dans chaque groupe : en apprentissage, en pause, à risque, suspendu. Affiché dans la liste des apprenants et sur leur profil. Statut uniquement : rien n'est envoyé aux apprenants.",
+    "loadFailed": "Impossible de charger ce paramètre.",
+    "retry": "Réessayer",
+    "toggleLabel": "Utiliser le statut de parcours",
+    "statuses": {
+        "title": "Statuts",
+        "hint": "Renommez, recolorez et réordonnez les statuts. Chacun garde sa clé : changer un nom ne perd aucune donnée.",
+        "label": "Nom du statut",
+        "kind": "Type",
+        "color": "Couleur de {{label}}",
+        "up": "Monter",
+        "down": "Descendre",
+        "remove": "Supprimer le statut",
+        "newPlaceholder": "Nom du nouveau statut",
+        "add": "Ajouter un statut",
+        "duplicate": "Un statut porte déjà ce nom.",
+        "kindsHint": "Le type décide du comportement : la vérification À risque ne change que les apprenants au statut Actif, jamais un statut de pause, arrêté ou de reprise."
+    },
+    "kinds": {
+        "ACTIVE": "Actif (en apprentissage)",
+        "BREAK": "Pause",
+        "RISK": "À risque",
+        "STOPPED": "Arrêté",
+        "REENTRY": "Reprise"
+    },
+    "rules": {
+        "title": "Avec les pauses et suspensions",
+        "default": "Statut d'une nouvelle inscription",
+        "defaultHint": "Tout groupe sans statut propre a celui-ci.",
+        "onPause": "Au début d'une pause",
+        "onPauseHint": "Appliqué au groupe en pause (un statut arrêté est conservé).",
+        "onResume": "À la fin de la pause",
+        "onResumeHint": "Appliqué si le groupe est encore sur un statut de pause.",
+        "noChange": "Ne pas changer"
+    },
+    "risk": {
+        "title": "Vérification À risque",
+        "hint": "Une fois par jour, un apprenant au statut Actif est marqué à risque dans un groupe quand une des règles ci-dessous s'applique. Mettez 0 pour désactiver une règle.",
+        "toggle": "Lancer la vérification À risque chaque jour",
+        "status": "Statut à appliquer",
+        "classes": "Cours manqués d'affilée",
+        "classesHint": "A manqué chacun des N derniers cours du groupe (cours où la présence a été prise).",
+        "fee": "Paiement en retard (jours)",
+        "feeHint": "L'échéance de l'abonnement est dépassée de plus de ce nombre de jours.",
+        "autoReturn": "Les remettre au statut d'une nouvelle inscription quand ils reviennent en cours ou paient (seulement ceux marqués par la vérification).",
+        "noMessages": "La vérification ne change que le statut. Aucun e-mail, WhatsApp ni notification n'est envoyé."
+    },
+    "offNote": "Désactiver masque le statut de parcours partout. Les statuts enregistrés sont conservés pour une réactivation.",
+    "audit": "Chaque changement est enregistré sur la chronologie de l'apprenant : qui, quand et pourquoi.",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "saved": "Paramètre de statut de parcours enregistré.",
+    "saveFailed": "Impossible d'enregistrer le paramètre.",
+    "reentry": {
+        "title": "Reprise",
+        "hint": "Démarrez une reprise depuis le profil de l'élève : le groupe passe au statut Reprise, avec un cours supplémentaire ou un cours passerelle pour rattraper.",
+        "autoReturn": "Repasser à {{status}} après la date de reprise",
+        "noStatus": "Ajoutez un statut de type Reprise pour utiliser le formulaire de reprise."
+    },
+    "keeps": {
+        "title": "Ce que chaque statut conserve",
+        "hint": "Choisissez ce que l'apprenant garde pour chaque statut. Un changement de statut l'applique via Pauses et suspensions ; revenir à un statut qui garde tout y met fin.",
+        "status": "Statut",
+        "fee": "Rappels de frais",
+        "class": "Rappels de cours",
+        "materials": "Supports de cours",
+        "recordings": "Enregistrements des cours",
+        "on": "Oui",
+        "off": "Non",
+        "access": {
+            "ALL": "Tout",
+            "RECEIVED": "Déjà reçus seulement",
+            "NONE": "Rien"
+        },
+        "notSet": "Non défini : chaque statut garde tout, comme aujourd'hui. Définissez-le pour arrêter des rappels ou limiter le contenu selon le statut.",
+        "startBlank": "Partir de tout activé",
+        "useSuggested": "Utiliser les règles suggérées",
+        "howItWorks": "Seuls des rappels s'arrêtent → suspension des rappels (la facturation continue). Du contenu limité → pause (facturation en pause, dates décalées à la reprise). Les pauses définies par l'équipe ne sont jamais modifiées.",
+        "turnOff": "Ne plus utiliser ces règles",
+        "breaksOff": "Les pauses et suspensions sont désactivées pour cet établissement : ces règles ne s'appliquent pas. Activez-les dans Paramètres → Pauses et suspensions."
+    },
+    "longBreak": {
+        "title": "Pauses longues",
+        "hint": "Une pause plus longue que ceci fait passer l'apprenant à un autre statut au lieu du statut de pause (par exemple Suspendu après 45 jours).",
+        "days": "Pause longue au-delà de (jours)",
+        "daysHint": "0 = désactivé. Compte les jours prévus de la pause, ou les jours écoulés pour une pause sans fin.",
+        "status": "Statut d'une pause longue",
+        "statusHint": "Seuls les apprenants sur un simple statut de pause sont déplacés.",
+        "from": "S'applique aux apprenants en",
+        "fromHint": "Seuls ces statuts sont déplacés. Une pause qui commence sur l'un d'eux compte aussi."
+    }
+}

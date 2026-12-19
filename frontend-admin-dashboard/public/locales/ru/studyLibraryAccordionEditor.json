@@ -1,0 +1,13 @@
+{
+    "heading": "Аккордеон",
+    "addSection": "Добавить раздел",
+    "tabs": {
+        "preview": "Просмотр",
+        "edit": "Редактирование"
+    },
+    "sectionNumber": "Раздел {{number}}",
+    "sectionTitlePlaceholder": "Название раздела…",
+    "sectionContentPlaceholder": "Содержимое раздела — добавьте текст и/или изображение…",
+    "removeSection": "Удалить раздел",
+    "emptySection": "Пустой раздел"
+}

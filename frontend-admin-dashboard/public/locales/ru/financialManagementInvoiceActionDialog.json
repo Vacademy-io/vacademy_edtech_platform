@@ -1,0 +1,10 @@
+{
+    "title": "Создать счёт",
+    "invoiceFor": "Счёт для",
+    "generating": "Создание...",
+    "downloadInvoice": "Скачать счёт",
+    "sendInvoiceViaEmail": "Отправить счёт по почте",
+    "recipientEmail": "Email получателя",
+    "sending": "Отправка...",
+    "sendEmail": "Отправить письмо"
+}

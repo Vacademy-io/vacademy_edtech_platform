@@ -1,0 +1,37 @@
+{
+    "toast": {
+        "noteAdded": "Nota añadida",
+        "addNoteFailed": "No se pudo añadir la nota",
+        "chatOpenFailed": "No se pudo abrir el chat. Inténtalo de nuevo."
+    },
+    "schedule": {
+        "button": "Programar sesión 1:1",
+        "buttonTitle": "Reservar una sesión individual para este estudiante; no tiene que hacer nada"
+    },
+    "message": {
+        "button": "Mensaje",
+        "off": "Los mensajes están desactivados para este instituto.",
+        "turnOn": "Activar mensajes en la aplicación",
+        "offSuffix": "para enviar mensajes a los estudiantes desde aquí."
+    },
+    "sections": {
+        "learning": "Aprendizaje",
+        "scheduledCalls": "Llamadas programadas",
+        "notes": "Notas"
+    },
+    "learning": {
+        "empty": "Este estudiante aún no ha empezado ningún curso."
+    },
+    "calls": {
+        "empty": "Aún no hay sesiones reservadas con este estudiante.",
+        "defaultTitle": "Sesión",
+        "join": "Unirse"
+    },
+    "notes": {
+        "sharedHint": "Se comparte con la cronología de actividad de tu equipo para este estudiante.",
+        "addPlaceholder": "Añadir una nota…",
+        "label": "Nota",
+        "add": "Añadir",
+        "empty": "Aún no hay notas: añade una arriba para llevar el seguimiento de este estudiante."
+    }
+}

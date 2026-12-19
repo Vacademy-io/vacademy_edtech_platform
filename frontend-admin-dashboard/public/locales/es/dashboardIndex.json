@@ -1,0 +1,402 @@
+{
+    "volt": {
+        "title": "Te damos la bienvenida a Volt",
+        "subtitle": "El futuro de las presentaciones interactivas.",
+        "redirecting": "Redirigiéndote a tu espacio de trabajo..."
+    },
+    "alertsDialog": {
+        "title": "Alertas del sistema",
+        "loading": "Cargando...",
+        "loadMore": "Cargar más",
+        "empty": "No se encontraron alertas"
+    },
+    "myCourses": {
+        "title": "Mis cursos",
+        "viewAll": "Ver todo",
+        "description": "Acceso rápido a tus cursos creados y envíos",
+        "authored": "Cursos creados",
+        "inReview": "En revisión",
+        "loadError": "No se pudieron cargar los datos del curso"
+    },
+    "page": {
+        "title": "Panel",
+        "metaDescription": "Esta página muestra el panel del instituto."
+    },
+    "greeting": {
+        "morning": "Buenos días, <strong>{{name}}!</strong>",
+        "afternoon": "Buenas tardes, <strong>{{name}}!</strong>",
+        "evening": "Buenas noches, <strong>{{name}}!</strong>"
+    },
+    "subtitle": {
+        "admin": "Así le va hoy a {{instituteName}}.",
+        "adminFallbackInstitute": "tu instituto",
+        "nonAdmin": "Sigue tus cursos y estudiantes de un vistazo."
+    },
+    "header": {
+        "roleFallback": "Administrador"
+    },
+    "welcomeVideo": {
+        "text": "¡Te damos la bienvenida! Nos alegra tenerte aquí. Configuremos tu panel de administración y hagamos el aprendizaje fluido y atractivo.",
+        "textGeneral": "¡Te damos la bienvenida! Nos alegra tenerte aquí. Configuremos tu panel de administración para que tu instituto funcione sin problemas."
+    },
+    "profileCard": {
+        "title": "Completa el perfil de tu instituto",
+        "dismissAriaLabel": "Descartar la tarjeta de perfil completo",
+        "percentComplete": "{{percent}}% completado"
+    },
+    "namingCard": {
+        "title": "Configuración de nombres",
+        "description": "Personaliza las convenciones de nombres usadas en todo tu instituto",
+        "button": "Configuración de nombres",
+        "dismissAriaLabel": "Descartar la tarjeta de configuración de nombres"
+    },
+    "revenueTrends": {
+        "subOrgTitle": "Importe cobrado: mi organización"
+    },
+    "roleTypeCard": {
+        "title": "Usuarios por tipo de rol"
+    },
+    "aiCard": {
+        "dismissAriaLabel": "Descartar la tarjeta de funciones de IA",
+        "title": "¡Prueba las nuevas funciones de IA!",
+        "description": "Explora herramientas de IA de vanguardia para mejorar tu enseñanza",
+        "features": {
+            "pdf": "Preguntas desde PDF",
+            "lectureAudio": "Preguntas desde audio de clase",
+            "sortTopicWise": "Ordenar preguntas por tema",
+            "image": "Preguntas desde imagen",
+            "lectureFeedback": "Obtener comentarios de la clase",
+            "planLecture": "Planifica tu clase"
+        },
+        "manyMore": "Y muchas más"
+    },
+    "assistant": {
+        "name": "Chatbot del instituto",
+        "heading": "¿Qué te gustaría hacer hoy?",
+        "description": "Haz una pregunta o elige una tarea para empezar.",
+        "openChat": "Abrir chat",
+        "inputLabel": "Pregunta a {{chatbotName}}",
+        "placeholder": "¿En qué puedo ayudarte?",
+        "inputHint": "Intro para enviar · Mayús + Intro para una nueva línea",
+        "submit": "Preguntar al asistente",
+        "suggestionsLabel": "Tareas sugeridas. Selecciona una para editar tu pregunta.",
+        "loading": "Cargando tu asistente",
+        "unavailable": "El asistente no está disponible temporalmente. Tu panel sigue listo para usarse.",
+        "retry": "Intentar de nuevo",
+        "starters": {
+            "overview": {
+                "label": "Revisar cuotas pendientes",
+                "prompt": "¿Cuánto hay pendiente en cuotas en todo el instituto?"
+            },
+            "learner": {
+                "label": "Nuevos estudiantes esta semana",
+                "prompt": "¿Qué estudiantes se inscribieron en los últimos 7 días?"
+            },
+            "assessments": {
+                "label": "Evaluaciones pendientes",
+                "prompt": "¿Qué entregas de evaluaciones siguen pendientes de calificar?"
+            },
+            "announcement": {
+                "label": "Anuncios recientes",
+                "prompt": "Muestra los últimos 5 anuncios que enviamos."
+            },
+            "schedule": {
+                "label": "Clases de hoy",
+                "prompt": "¿Qué clases están programadas para hoy?"
+            },
+            "payments": {
+                "label": "Revisar cuotas del estudiante",
+                "prompt": "Ayúdame a revisar las cuotas vencidas de un estudiante."
+            },
+            "batch": {
+                "label": "Altas por lote",
+                "prompt": "¿Cuántos estudiantes se unieron a cada lote en los últimos 30 días?"
+            },
+            "help": {
+                "label": "Ayuda con una tarea",
+                "prompt": "¿Cómo creo un curso?",
+                "promptGeneral": "¿Cómo añado a un miembro del equipo?"
+            },
+            "crmNewLeads": {
+                "label": "Nuevos leads esta semana",
+                "prompt": "¿Cuántos leads llegaron esta semana?"
+            },
+            "crmFirstContact": {
+                "label": "Esperando el primer contacto",
+                "prompt": "¿Qué leads llevan más tiempo esperando el primer contacto?"
+            },
+            "crmFeesDue": {
+                "label": "Cuotas a vencer esta semana",
+                "prompt": "¿Quién debe cuotas esta semana?"
+            },
+            "setup": {
+                "label": "Configurar admisiones",
+                "prompt": "Configura las admisiones de mi institución"
+            },
+            "missing": {
+                "label": "¿Qué me falta?",
+                "prompt": "¿Qué me falta?"
+            }
+        },
+        "instituteName": "Chatbot del instituto {{instituteName}}",
+        "helpDescription": "Pregúntame cómo o dónde hacer cualquier cosa en tu espacio de administración.",
+        "crmCopy": {
+            "crm_leads": "Leads y consultas",
+            "crm_calls": "Llamadas y devoluciones de llamada",
+            "crm_meetings": "Reuniones y páginas de reservas",
+            "crm_messages": "Mensajes de leads",
+            "crm_reports": "Informes del CRM",
+            "crm_collections": "Admisiones, pagos pendientes y cobros",
+            "admissionsNoFeePlan": "Admisiones de este mes sin plan de cuotas",
+            "crm_lead_activity": "Registra llamadas, notas y seguimientos en los leads: confirmas cada cambio en una tarjeta",
+            "crm_lead_edits": "Cambia el estado, nivel, datos y etiquetas de un lead: confirmas en una tarjeta",
+            "crm_team_edits": "Asigna leads y pausa o reanuda la asignación: confirmas en una tarjeta",
+            "crm_lead_intake": "Añade o importa leads: confirmas en una tarjeta",
+            "crm_lead_merges": "Fusiona leads duplicados: confirmas en una tarjeta",
+            "crm_meeting_edits": "Registra resultados de reuniones: confirmas en una tarjeta",
+            "examples": {
+                "leadFollowUp": "Añade un seguimiento al lead de Asha para mañana a las 11:00",
+                "leadStatus": "Pasa el lead de Asha a Interesado",
+                "assignLeads": "Asigna los nuevos leads de Meta a Ravi",
+                "pauseRouting": "Pausa la asignación de leads a Ravi esta semana",
+                "addLead": "Añade a Priya Shah como nuevo lead del seminario de hoy",
+                "mergeLeads": "Fusiona los dos leads de Asha Verma",
+                "meetingOutcome": "Marca como hecha la reunión de hoy con Asha y anota que quiere el lote del fin de semana"
+            }
+        },
+        "voice": {
+            "start": "Di tu pregunta",
+            "starting": "Iniciando el micrófono…",
+            "stop": "Detener y transcribir",
+            "cancel": "Cancelar grabación",
+            "recording": "Grabando",
+            "elapsed": "{{elapsed}} de {{limit}}",
+            "transcribing": "Convirtiendo tu voz en texto…",
+            "dismiss": "Descartar",
+            "field": {
+                "start": "Habla en lugar de escribir: {{field}}",
+                "done": "Tus palabras se añadieron al cuadro. Revísalas."
+            },
+            "announce": {
+                "started": "Grabando. Pulsa Detener cuando termines.",
+                "done": "Tus palabras están en el cuadro de mensaje. Revísalas y envía.",
+                "cancelled": "Grabación cancelada.",
+                "limit": "La grabación se detuvo al llegar al límite de {{minutes}} minutos."
+            },
+            "errors": {
+                "permission": "El acceso al micrófono está bloqueado. Permítelo en la configuración del sitio de tu navegador e inténtalo de nuevo.",
+                "noMic": "No se encontró un micrófono o lo está usando otra aplicación.",
+                "noSpeech": "No oímos nada. Inténtalo de nuevo un poco más cerca del micrófono.",
+                "tooLong": "Esa grabación es demasiado larga. Mantén las preguntas por debajo de {{minutes}} minutos.",
+                "rateLimited": "Demasiadas grabaciones en poco tiempo. Espera un momento e inténtalo de nuevo.",
+                "server": "La entrada de voz no está disponible en este momento. Escribe tu pregunta."
+            }
+        },
+        "capabilityCopy": {
+            "search_help_knowledge": "Guías prácticas",
+            "learner_data": "Consultas de estudiantes: asistencia, notas, actividad, inicios de sesión",
+            "payments": "Cuotas y pagos",
+            "batch_data": "Listas de lotes",
+            "schedule": "Horarios de clases",
+            "institute_overview": "Estadísticas del instituto",
+            "learner_edits": "Hacer cambios (con tu confirmación)",
+            "assessments": "Resultados de evaluaciones y calificaciones pendientes",
+            "announcements": "Enviar anuncios (con tu confirmación)",
+            "examples": {
+                "createCourse": "¿Cómo creo un curso?",
+                "inviteMember": "¿Cómo invito a un miembro del equipo?",
+                "addToBatch": "¿Dónde añado a un estudiante a un lote?",
+                "findLearner": "¿Qué estudiantes se inscribieron en los últimos 7 días?",
+                "studentAttendance": "¿Cuál es la asistencia de este estudiante este mes?",
+                "overdueFees": "¿Este estudiante tiene cuotas vencidas?",
+                "liveNow": "¿Qué clases están en vivo ahora mismo?",
+                "pendingFees": "¿Cuánto hay pendiente en cuotas en todo el instituto?",
+                "extendAccess": "Ampliar la caducidad del acceso de un estudiante",
+                "pendingEvaluation": "¿Qué entregas siguen pendientes de calificar?",
+                "sendAnnouncement": "Muestra los últimos 5 anuncios que enviamos"
+            },
+            "setup_guide": "Guía de configuración: revisa lo que está listo y ayuda a terminar"
+        },
+        "panel": {
+            "label": "Chat de {{chatbotName}}",
+            "status": {
+                "ready": "Aquí para ayudar",
+                "thinking": "Pensando…",
+                "pastChat": "Chat anterior"
+            },
+            "greeting": "Hola {{name}}, ¿en qué puedo ayudarte?",
+            "greetingNoName": "¡Hola! ¿En qué puedo ayudarte?",
+            "greetingHint": "Pregunta sobre tu instituto o empieza con una de estas opciones.",
+            "canHelpWith": "En qué puedo ayudar",
+            "showAllCapabilities": "Mostrar todo ({{count}})",
+            "showFewerCapabilities": "Mostrar menos",
+            "tryAsking": "Prueba a preguntar",
+            "recentChats": "Chats recientes",
+            "viewAll": "Ver todo",
+            "actions": {
+                "history": "Chats recientes",
+                "newChat": "Nuevo chat",
+                "expand": "Ampliar panel",
+                "shrink": "Reducir panel",
+                "close": "Cerrar asistente",
+                "back": "Volver al chat",
+                "send": "Enviar mensaje",
+                "copy": "Copiar respuesta",
+                "copied": "Copiado",
+                "continue": "Continuar este chat",
+                "clearStudent": "Dejar de preguntar sobre este estudiante",
+                "resize": "Arrastra para cambiar el ancho del panel"
+            },
+            "history": {
+                "search": "Buscar chats",
+                "today": "Hoy",
+                "earlier": "Anteriores",
+                "empty": "Aún no hay chats. Tus conversaciones aparecerán aquí.",
+                "noMatches": "Ningún chat coincide con “{{query}}”.",
+                "error": "No se pudieron cargar tus chats.",
+                "retry": "Intentar de nuevo",
+                "loading": "Cargando tus chats",
+                "loadMore": "Mostrar más",
+                "current": "Actual",
+                "untitled": "Chat sin título",
+                "open": "Abrir chat: {{title}}",
+                "delete": "Eliminar chat: {{title}}",
+                "deletePrompt": "¿Eliminar este chat?",
+                "confirmDelete": "Eliminar",
+                "keep": "Conservar"
+            },
+            "pastChat": {
+                "notice": "Estás viendo un chat anterior. Al enviar un mensaje lo continúas.",
+                "loading": "Abriendo el chat…"
+            },
+            "followUps": "Preguntas de seguimiento sugeridas",
+            "videos": {
+                "label": "Vídeos relacionados",
+                "watch": "Ver",
+                "webinarRecording": "Grabación del seminario web",
+                "opensInNewTab": "Se abre en una pestaña nueva"
+            },
+            "activity": {
+                "thinking": "Pensando…",
+                "working": "Trabajando en ello…"
+            },
+            "composer": {
+                "label": "Mensaje para {{chatbotName}}",
+                "placeholder": "Pregunta al asistente…"
+            },
+            "askingAbout": "Preguntando sobre:",
+            "tableLabel": "Tabla",
+            "card": {
+                "title": "Confirma este cambio",
+                "beforeConfirm": "Antes de confirmar",
+                "confirm": "Confirmar",
+                "cancel": "Cancelar",
+                "working": "Procesando…",
+                "executed": "Confirmado y aplicado",
+                "cancelled": "Cancelado",
+                "applying": "Ya se está aplicando",
+                "failed": "No aplicado",
+                "expired": "Caducado. Vuelve a preguntar para hacer este cambio."
+            },
+            "errors": {
+                "loadChat": "No se pudo abrir ese chat. Inténtalo de nuevo.",
+                "continue": "No se pudo reabrir ese chat. Inténtalo de nuevo.",
+                "delete": "No se pudo eliminar ese chat. Inténtalo de nuevo."
+            },
+            "planner": {
+                "title": "Calculando los pasos a partir del código",
+                "noteStart": "Leyendo las pantallas y tus datos. Nada cambia hasta que confirmes.",
+                "noteLonger": "Sigue en marcha: los cambios grandes tardan un poco más. Nada cambia hasta que confirmes.",
+                "noteLong": "Tarda más de lo habitual, pero sigue en marcha. Nada cambia hasta que confirmes.",
+                "earlier_one": "{{count}} paso anterior",
+                "earlier_other": "{{count}} pasos anteriores"
+            },
+            "agent": {
+                "modeLabel": "Cómo usa el asistente el portal",
+                "modes": {
+                    "do": {
+                        "label": "Hazlo",
+                        "hint": "El asistente hace clic y rellena por ti"
+                    },
+                    "show": {
+                        "label": "Muéstrame",
+                        "hint": "El asistente señala; tú haces clic"
+                    },
+                    "tell": {
+                        "label": "Solo dime",
+                        "hint": "Responde con palabras; la página no se mueve"
+                    }
+                },
+                "approve": {
+                    "title": "¿Permitir que el asistente haga clic en «{{label}}»?",
+                    "hint": "Este botón cambia datos. También puedes hacer clic tú en la página.",
+                    "stop": "Detener",
+                    "allow": "Permitir"
+                },
+                "timelineTitle": "Trabajando en el portal",
+                "timelineNote": "Mira la página junto al chat. Todo lo que cambia datos espera tu visto bueno.",
+                "showResult": "Muéstrame el resultado en la pantalla."
+            },
+            "moreCapabilities": "+{{count}} más"
+        },
+        "pageAsk": {
+            "button": "Preguntar",
+            "buttonLabel": "Preguntar a {{chatbotName}} sobre esta página",
+            "menuTitle": "Preguntar a {{chatbotName}} sobre esta página",
+            "somethingElse": "Preguntar otra cosa",
+            "questions": {
+                "leadsNotContacted": "¿Qué nuevos leads aún no han sido contactados?",
+                "leadsBySource": "¿Cuántos leads llegaron esta semana, por origen?",
+                "leadsOverdueFollowUps": "¿Qué seguimientos están vencidos y de qué asesor?",
+                "leadsNoActivity": "¿Qué leads abiertos llevan 7 días sin actividad?",
+                "learnersRecent": "¿Quién se inscribió en los últimos 7 días?",
+                "learnersOverdueFees": "¿Qué estudiantes tienen las mayores cuotas vencidas?",
+                "learnersInBatch": "Lista los estudiantes de un lote",
+                "feesOverdue30": "¿Quién tiene cuotas vencidas hace más de 30 días?",
+                "feesCollectedMonth": "¿Cuánto cobramos este mes?",
+                "feesWhoOwesWeek": "¿Quién debe cuotas esta semana?",
+                "feesOutstanding": "¿Cuál es el total de cuotas pendientes?",
+                "assessmentsPending": "¿Qué entregas siguen pendientes de calificar?",
+                "assessmentsToppers": "¿Quién obtuvo la mejor nota en el último examen?",
+                "assessmentsNotAttempted": "¿Quién aún no ha realizado el último examen?"
+            },
+            "tip": {
+                "lead": "La próxima vez, simplemente pregunta:",
+                "ask": "Preguntar ahora",
+                "stop": "No mostrar consejos",
+                "dismiss": "Descartar consejo"
+            },
+            "welcome": {
+                "hint": "¡Te damos la bienvenida! Puedo ayudarte a configurar tu instituto. Empieza con una de estas opciones o pregunta lo que quieras.",
+                "startHere": "Empieza aquí",
+                "questions": {
+                    "firstSteps": "¿Qué debería configurar primero?",
+                    "createCourse": "¿Cómo creo un curso?",
+                    "addLearners": "¿Cómo añado estudiantes a un lote?",
+                    "inviteTeam": "¿Cómo invito a mi equipo?"
+                }
+            }
+        },
+        "helpOffer": {
+            "title": "Hola {{name}}, ¿en qué puedo ayudarte?",
+            "titleNoName": "¡Hola! ¿En qué puedo ayudarte?",
+            "dashboard": "Pregúntame lo que quieras sobre tu instituto: leads, cuotas, estudiantes o cómo hacer algo.",
+            "stuck": "¿Buscas algo? Cuéntame qué intentas hacer y te ayudo.",
+            "placeholder": "Escribe tu pregunta…",
+            "inputLabel": "Tu pregunta",
+            "send": "Preguntar",
+            "dismiss": "Cerrar",
+            "stop": "No mostrar esto de nuevo"
+        }
+    },
+    "quickActions": {
+        "title": "Acciones rápidas"
+    },
+    "overview": {
+        "title": "Resumen del instituto"
+    },
+    "sourceError": {
+        "message": "No se pudo cargar",
+        "retry": "Reintentar"
+    }
+}

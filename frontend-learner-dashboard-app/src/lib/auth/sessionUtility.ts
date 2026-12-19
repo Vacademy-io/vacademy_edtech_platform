@@ -1,3 +1,4 @@
+import { serverNow } from "./server-time";
 import axios, { type AxiosResponse } from "axios";
 import { Preferences as Storage } from "@capacitor/preferences";
 import { jwtDecode } from "jwt-decode";
@@ -131,7 +132,7 @@ const isTokenExpired = (token: string | null): boolean => {
 
     if (!isNullOrEmptyOrUndefined(tokenData.exp)) {
       const expirationTime = new Date(tokenData.exp * 1000); // Convert seconds to milliseconds
-      return expirationTime <= new Date(); // Check if expiration time is less than or equal to current time
+      return expirationTime <= new Date(serverNow()); // Check if expiration time is less than or equal to current time
     } else {
       // Expiration time not found in token, consider it expired
       return true;
@@ -196,6 +197,9 @@ async function refreshTokens(
 
 // Non-sensitive UI preferences that should survive logout.
 const LOGOUT_PRESERVE_KEYS = ["theme-code", "theme-custom-color", "vite-ui-theme"];
+// "Remember this device" from two-step sign-in (lib/auth/sign-in-step.ts) must outlive the
+// session it was made in, or the next sign-in asks for a code again.
+const LOGOUT_PRESERVE_PREFIXES = ["vac_device_trust_"];
 
 // Expire every cookie on the current host AND every parent domain (so legacy
 // `.vacademy.io`-scoped cookies are removed too).
@@ -230,6 +234,12 @@ const clearWebStorage = (): void => {
     const preserved = LOGOUT_PRESERVE_KEYS.map(
       (key) => [key, localStorage.getItem(key)] as const
     );
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key && LOGOUT_PRESERVE_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+        preserved.push([key, localStorage.getItem(key)] as const);
+      }
+    }
     localStorage.clear();
     for (const [key, value] of preserved) {
       if (value !== null) localStorage.setItem(key, value);
@@ -359,6 +369,17 @@ const removeTokensAndLogout = async (): Promise<void> => {
       "@/services/user-enrollment-status"
     );
     clearUserScopedReadCaches();
+  } catch {
+    /* best-effort */
+  }
+
+  // The in-memory branding copy outlives the storage wipe above when the logout
+  // does not reload the page. Same dynamic import reason as above.
+  try {
+    const { setCachedInstituteBranding } = await import(
+      "@/services/domain-routing"
+    );
+    setCachedInstituteBranding(null);
   } catch {
     /* best-effort */
   }

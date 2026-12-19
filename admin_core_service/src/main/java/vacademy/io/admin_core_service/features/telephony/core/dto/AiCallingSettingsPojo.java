@@ -48,6 +48,16 @@ public class AiCallingSettingsPojo {
     private int maxCallsPerDayPerLead = 3;
 
     /**
+     * A connected call in which the caller said at least this many words is treated as
+     * ENGAGED: if it still lands on a "no conclusion" disposition (Incomplete, an
+     * unmapped label, a refused booking) it is handed to a human instead of re-dialed.
+     * Measured by the bot from the transcript, not judged by the model. 40 is the
+     * threshold at which the 2026-09-09 audit found every call was a real two-sided
+     * conversation rather than a greeting exchange; voicemail greetings run 25–35.
+     */
+    private int engagedCallerWords = 40;
+
+    /**
      * Hard ceiling on AI dials for the WHOLE institute in a rolling 24h window
      * (across every lead, campaign and click-to-call — all funnel through
      * {@code AiCallService.placeCall}). The cheapest runaway-spend guardrail: one
@@ -61,6 +71,13 @@ public class AiCallingSettingsPojo {
     private int retryGapMinutes = 120;
     /** Minutes before re-checking a lead deferred for being outside its calling shift / at the day cap. */
     private int recheckMinutes = 30;
+
+    /**
+     * Minutes after the call at which the AI rings a lead who asked to be called back but gave no
+     * time at all (outcome Callback). One such call per lead, see {@code AiCallFollowThrough}; after
+     * that, and for 0 (the default), a person is asked to pick the time instead.
+     */
+    private int callbackNoTimeDelayMinutes = 0;
 
     /**
      * Time windows (institute timezone) the AI bot may (re)dial in — supports
@@ -92,8 +109,57 @@ public class AiCallingSettingsPojo {
      */
     private List<String> customDispositions = new ArrayList<>();
 
+    /**
+     * Disposition -> lead-status-key map, e.g. {@code {"Quiz_Link_Sent": "FOLLOWUP"}}.
+     *
+     * <p>Without this the only workflow-independent status writer matches a disposition
+     * to a status whose NAME equals it, so an agent vocabulary like {@code Quiz_Link_Sent}
+     * or {@code Counselling_Scheduled} matches nothing and the lead keeps whatever it had.
+     * That is survivable while a workflow is alive to route the outcome, and silently
+     * wrong the moment one is not — a booked counselling session sitting at Not Reachable
+     * because the call landed after the workflow closed.
+     *
+     * <p>Consulted BEFORE the name match, which stays as the fallback. Keys are matched
+     * case- and separator-insensitively, so "quiz link sent" finds "Quiz_Link_Sent".
+     * An unmapped disposition, or one pointing at a status the institute does not have,
+     * leaves the lead untouched exactly as before.
+     */
+    private java.util.Map<String, String> dispositionStatusMap = new java.util.LinkedHashMap<>();
+
+    /**
+     * Disposition -> lead-tier-key map, e.g. {@code {"Interested": "HOT", "Not_Interested": "COLD"}}.
+     *
+     * <p>When an AI call (manual, bulk or workflow) ends with a mapped disposition, the lead's
+     * tier is set to that key once the outcome commits. Keys are matched case- and
+     * separator-insensitively, like {@link #dispositionStatusMap}. Empty / absent = the call
+     * never touches the tier (the behaviour before this setting existed). A value that is not
+     * one of the institute's tiers is skipped with a warning.
+     */
+    private java.util.Map<String, String> tierOnDispositions = new java.util.LinkedHashMap<>();
+
     private String assignmentMode = "ROUND_ROBIN";
     private boolean assignExhaustedToHuman = true;
+
+    /**
+     * Hand a lead the AI has QUALIFIED to the audience's counsellor pool even when the lead
+     * already has an owner.
+     *
+     * <p>Off by default, because the owner-keeps-the-lead rule exists for a real flow: a
+     * counsellor rings a lead, marks it DNP, the bot re-calls it, and rotating that lead away
+     * would take it off the person actively working it.
+     *
+     * <p>On, for the opposite flow: a bulk list of previously-worked leads is moved into an
+     * AI-calling list. Every one of them arrives already owned, so the pool is never consulted
+     * and a booked counselling session lands silently on whoever last held the lead — often
+     * someone who has already given up on it. Turning this on makes a genuine qualification
+     * route to the pool that the list is attached to.
+     *
+     * <p>Scope is deliberately narrow: only a REAL qualification (a disposition in
+     * {@link #assignOnDispositions}) can move an owned lead. The exhausted-retries hand-off
+     * ({@link #assignExhaustedToHuman}) never does — "nobody picked up" is not a reason to
+     * take a lead off its counsellor.
+     */
+    private boolean reassignQualifiedToPool = false;
 
     /**
      * Auto-capture unknown INBOUND callers as leads. When the AI helpline answers a
@@ -103,6 +169,9 @@ public class AiCallingSettingsPojo {
      * helpline wants it; a purely-outbound institute does not).
      */
     private InboundLeadCapture inboundLeadCapture = new InboundLeadCapture();
+
+    /** Answer voice calls made to the institute's WhatsApp number. OFF by default. */
+    private WhatsAppCalls whatsappCalls = new WhatsAppCalls();
 
     /**
      * The product's fixed AI-outcome vocabulary — the rows the "AI Calling" settings
@@ -206,6 +275,21 @@ public class AiCallingSettingsPojo {
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class InboundLeadCapture {
         private boolean enabled = false;
+    }
+
+    /**
+     * Incoming WhatsApp calls: {@code agentId} (an ai_agent id) answers them. While this is
+     * off, or no enabled agent is chosen, a call is left alone — never rejected, because the
+     * institute may have another system answering the same number.
+     */
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class WhatsAppCalls {
+        private boolean enabled = false;
+        private String agentId;
+        private boolean record = true;
     }
 
     /**

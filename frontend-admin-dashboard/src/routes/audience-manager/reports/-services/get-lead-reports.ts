@@ -6,6 +6,7 @@
  */
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { GET_COUNSELOR_PERFORMANCE, GET_LEAD_REPORT_SUMMARY } from '@/constants/urls';
+import { normalizeCounselorPerformance, normalizeLeadReportSummary } from './normalize-lead-reports';
 
 // ── Lead summary ────────────────────────────────────────────────────────
 
@@ -17,6 +18,8 @@ export interface LeadReportTotals {
     conversion_rate: number | null;
     responded_leads: number | null;
     avg_response_minutes: number | null;
+    /** Median of the same — not dragged up by a few very late replies. */
+    median_response_minutes?: number | null;
     tat_met_count: number | null;
     tat_met_rate: number | null;
     overdue_leads: number;
@@ -31,6 +34,8 @@ export interface StatusBreakdown {
 
 export interface SourceBreakdown {
     source_type: string;
+    /** Set when source_type is the leads' campaign type. */
+    campaign_type?: string | null;
     total: number;
     converted: number;
 }
@@ -54,6 +59,10 @@ export interface LeadReportSummary {
     by_source: SourceBreakdown[];
     by_tier: TierBreakdown[];
     trend_by_day: DailyTrendPoint[];
+    /** Counsellors a team filter resolved to (absent without one) — carried into drill-throughs. */
+    scope_counsellor_ids?: string[] | null;
+    /** Counts leave out converted leads (hidden in All Leads) — drill-throughs do the same. */
+    excludes_converted?: boolean;
 }
 
 export async function fetchLeadReportSummary(
@@ -62,12 +71,21 @@ export async function fetchLeadReportSummary(
     toDate?: string,
     teamId?: string,
     counsellorUserId?: string,
-    audienceId?: string
+    audienceId?: string,
+    subOrgIds?: string[]
 ): Promise<LeadReportSummary> {
     const { data } = await authenticatedAxiosInstance.get(GET_LEAD_REPORT_SUMMARY, {
-        params: { instituteId, fromDate, toDate, teamId, counsellorUserId, audienceId },
+        params: {
+            instituteId,
+            fromDate,
+            toDate,
+            teamId,
+            counsellorUserId,
+            audienceId,
+            sub_org_ids: subOrgIds?.length ? subOrgIds.join(',') : undefined,
+        },
     });
-    return data;
+    return normalizeLeadReportSummary(data);
 }
 
 // ── Counsellor performance ─────────────────────────────────────────────
@@ -89,6 +107,9 @@ export interface CounselorRow {
 export interface CounselorPerformance {
     from_date: string;
     to_date: string;
+    /** TAT threshold in minutes used for tat_met (null when TAT is disabled). */
+    tat_minutes?: number | null;
+    /** Same threshold in whole hours, rounded up — prefer tat_minutes. */
     tat_hours: number | null;
     rows: CounselorRow[];
     summary: {
@@ -109,5 +130,5 @@ export async function fetchCounselorPerformance(
     const { data } = await authenticatedAxiosInstance.get(GET_COUNSELOR_PERFORMANCE, {
         params: { instituteId, fromDate, toDate, teamId, counsellorUserId, audienceId },
     });
-    return data;
+    return normalizeCounselorPerformance(data);
 }

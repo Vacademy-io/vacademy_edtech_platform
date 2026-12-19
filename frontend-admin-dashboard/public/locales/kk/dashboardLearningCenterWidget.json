@@ -1,0 +1,19 @@
+{
+    "header": {
+        "title": "Оқу орталығы",
+        "description": "{{courseTerm}}, {{sessionTerm}} және оқу материалдарын басқару"
+    },
+    "features": {
+        "studyLibrary": {
+            "title": "Оқу кітапханасы",
+            "description": "Курс материалдары мен ресурстарға кіру"
+        },
+        "liveSessions": {
+            "description": "Тікелей оқыту сеанстарын басқару"
+        },
+        "batchManagement": {
+            "titleTemplate": "{{term}} басқару",
+            "description": "Студенттерді топтарға ұйымдастыру"
+        }
+    }
+}

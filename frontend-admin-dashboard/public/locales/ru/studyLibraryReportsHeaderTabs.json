@@ -1,0 +1,35 @@
+{
+    "tabs": {
+        "batch": "Группа",
+        "liveClasses": "Онлайн-занятия",
+        "leaderboard": "Таблица лидеров"
+    },
+    "reportSettings": "Настройки отчётов",
+    "reportsSettingsHeading": "Настройки отчётов",
+    "generateTypeReports": "Создавать отчёты: {{type}}",
+    "sendReportsToStudentViaMail": "Отправлять отчёты учащемуся по почте",
+    "sendReportsToStudentViaWhatsapp": "Отправлять отчёты учащемуся в WhatsApp",
+    "sendReportsToParentViaMail": "Отправлять отчёты родителю/опекуну по почте",
+    "sendReportsToParentViaWhatsapp": "Отправлять отчёты родителю/опекуну в WhatsApp",
+    "studentLearningProgressReport": "Отчёт об успеваемости учащегося",
+    "batchLearningProgressReport": "Отчёт об успеваемости группы",
+    "saveChanges": "Сохранить изменения",
+    "toast": {
+        "settingsUpdated": "Настройки обновлены!",
+        "updateFailed": "Не удалось обновить",
+        "loadFailed": "Не удалось загрузить сохранённые настройки, поэтому всё начинается без отметок."
+    },
+    "auto": {
+        "title": "Отправлять эти отчёты автоматически",
+        "what": "Тот же отчёт, что и «Создать отчёт»: отчёт самого ученика и отчёт по группе, где не названы другие ученики.",
+        "sendAt": "Время отправки",
+        "timezone": "Время указано по {{tz}}.",
+        "when": "Ежедневный отчёт охватывает вчерашний день. Еженедельный уходит по понедельникам за последние 7 дней, ежемесячный 1-го числа за прошлый месяц.",
+        "emailFrom": "Email от",
+        "defaultSender": "Отправитель по умолчанию",
+        "whatsappTemplate": "Шаблон WhatsApp (отчёт идёт в заголовке-документе)",
+        "whatsappPick": "Выберите одобренный шаблон с заголовком-документом",
+        "whatsappNone": "Нет одобренного шаблона WhatsApp с заголовком-документом.",
+        "whatsappSkipped": "Пока шаблон не выбран, копии в WhatsApp не отправляются."
+    }
+}

@@ -1,0 +1,32 @@
+{
+    "header": {
+        "title": "Archivos adjuntos",
+        "optionalPdfOnly": "Opcional · Solo PDF",
+        "selectedCount_one": "· {{count}} de 3 seleccionado",
+        "selectedCount_many": "· {{count}} de 3 seleccionados",
+        "selectedCount_other": "· {{count}} de 3 seleccionados"
+    },
+    "description": "Se cargan al enviar esta entrada.",
+    "slots": {
+        "student": {
+            "label": "Hoja de respuestas del estudiante",
+            "hint": "El escaneo de lo que escribió el estudiante. Se muestra como su respuesta enviada."
+        },
+        "checked": {
+            "label": "Hoja de respuestas revisada",
+            "hint": "La copia evaluada con sus puntajes y observaciones. Se muestra al estudiante junto con su resultado."
+        },
+        "report": {
+            "label": "Informe",
+            "hint": "Un informe de resultados opcional que preparó fuera de la plataforma."
+        }
+    },
+    "removeAria": "Quitar {{label}}",
+    "dropzone": {
+        "uploadPrompt": "Haga clic para cargar o arrastre y suelte"
+    },
+    "rejections": {
+        "notPdf": "\"{{fileName}}\" no es un PDF. Los escaneos deben cargarse como archivos PDF.",
+        "emptyFile": "\"{{fileName}}\" está vacío (0 bytes). Expórtelo de nuevo e inténtelo otra vez."
+    }
+}

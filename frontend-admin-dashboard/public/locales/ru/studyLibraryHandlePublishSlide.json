@@ -1,0 +1,18 @@
+{
+    "errorSavingSlide": "Ошибка при сохранении слайда",
+    "couldNotReadContent": "Не удалось прочитать содержимое редактора. Повторите попытку.",
+    "slidePublished": "Слайд успешно опубликован!",
+    "confirmForcePublish": "Чтобы избежать случайной потери данных, подтвердите действие.\n\n{{serverMessage}}\n\nВы уверены, что хотите опубликовать эту версию?",
+    "slidePublishedForced": "Слайд опубликован (принудительная перезапись).",
+    "errorPublishingSlide": "Ошибка при публикации слайда",
+    "videoSlideMissing": "Отсутствуют данные видеослайда.",
+    "quizPublished": "Тест успешно опубликован!",
+    "quizPublishFailed": "Не удалось опубликовать тест",
+    "audioSlideMissing": "Отсутствуют данные аудиослайда.",
+    "scormSlideMissing": "Отсутствуют данные SCORM-слайда.",
+    "scormSlidePublished": "SCORM-слайд успешно опубликован!",
+    "errorPublishingScormSlide": "Ошибка при публикации SCORM-слайда",
+    "assessmentSlideMissing": "Отсутствуют данные слайда с оцениванием.",
+    "assessmentSlidePublished": "Слайд с оцениванием успешно опубликован!",
+    "errorPublishingAssessmentSlide": "Ошибка при публикации слайда с оцениванием"
+}

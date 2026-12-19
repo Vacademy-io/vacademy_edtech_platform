@@ -1,0 +1,37 @@
+{
+    "dialog": {
+        "title": "Соңғы жұмысыңыз",
+        "close": "Жабу",
+        "searchPlaceholder": "Атауы немесе файл аты бойынша іздеу…",
+        "clearSearch": "Іздеуді тазалау",
+        "itemCount_one": "Барлық құралдар бойынша {{count}} элемент",
+        "itemCount_other": "Барлық құралдар бойынша {{count}} элемент"
+    },
+    "sourceFilters": {
+        "all": "Барлық көздер",
+        "pdf": "PDF файлдары",
+        "audio": "Аудио",
+        "image": "Фотолар",
+        "doc": "Құжаттар",
+        "none": "Тақырып бойынша"
+    },
+    "dateBuckets": {
+        "today": "Бүгін",
+        "yesterday": "Кеше",
+        "earlierThisWeek": "Осы аптаның басында",
+        "older": "Бұрынырақ"
+    },
+    "emptyState": {
+        "nothingHereYet": "Әзірге ештеңе жоқ",
+        "nothingHereYetDescription": "Жасаған кез келген нәрсеңіз осы жерде көрсетіледі.",
+        "noMatches": "Сәйкестік жоқ",
+        "noMatchesDescription": "Басқа іздеу сөзін немесе сүзгіні байқап көріңіз.",
+        "clearFilters": "Сүзгілерді тазалау"
+    },
+    "pagination": {
+        "showingRange": "{{total}} ішінен {{start}}–{{end}} көрсетілуде",
+        "prev": "Алдыңғы",
+        "next": "Келесі",
+        "pageOf": "{{current}}-бет, барлығы {{total}}"
+    }
+}

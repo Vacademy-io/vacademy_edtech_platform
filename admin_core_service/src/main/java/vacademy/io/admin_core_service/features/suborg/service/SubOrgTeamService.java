@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.suborg.service;
 
+import vacademy.io.admin_core_service.core.external.ExternalCallLog;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
@@ -107,6 +108,9 @@ public class SubOrgTeamService {
     @Autowired
     private SubOrgAccessScopeService subOrgAccessScopeService;
 
+    @Autowired
+    private vacademy.io.admin_core_service.core.security.InstituteAccessValidator instituteAccessValidator;
+
     /** Resolves a sub-org invite's package sessions when an assign request doesn't name them. */
     @Autowired
     private vacademy.io.admin_core_service.features.enroll_invite.service
@@ -207,7 +211,7 @@ public class SubOrgTeamService {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(10000);
         factory.setReadTimeout(30000);
-        return new RestTemplate(factory);
+        return ExternalCallLog.attach(new RestTemplate(factory));
     }
 
     private String currentRequestAuthHeader() {
@@ -247,6 +251,11 @@ public class SubOrgTeamService {
         // For non-admin callers, reject system roles.
         boolean callerIsSystemAdmin = hasSystemRole(caller, request.getInstituteId(), "ADMIN", "TEACHER");
         String roleName = request.getRoleName();
+        // Commerce roles are granted only from the team screen by an institute ADMIN, never
+        // through a sub-org team invite.
+        if (vacademy.io.admin_core_service.core.security.InstituteAccessValidator.isCommerceRoleName(roleName)) {
+            throw new VacademyException("Commerce roles cannot be assigned to a sub-org team member");
+        }
         if (!callerIsSystemAdmin) {
             if (!StringUtils.hasText(roleName) || SYSTEM_ROLES.contains(roleName.toUpperCase())) {
                 throw new VacademyException("Sub-org admins can only assign custom roles");
@@ -264,6 +273,12 @@ public class SubOrgTeamService {
             }
         }
 
+        // Only an ADMIN of the institute may create another ADMIN there. hasSystemRole reads
+        // authorities minted for the clientId institute, which need not be this one.
+        if ("ADMIN".equalsIgnoreCase(roleName)) {
+            instituteAccessValidator.requireInstituteAdmin(caller, request.getInstituteId());
+        }
+
         // Validate package sessions are within caller's scope (sub-org admins only).
         // Invite-level access is auto-linked from the selected PSes, so there's no separate
         // invite_ids field on the request — the form doesn't let the caller pick invites.
@@ -271,6 +286,15 @@ public class SubOrgTeamService {
                 ? request.getPackageSessionIds() : new ArrayList<>();
         if (requestedPsIds.isEmpty()) {
             throw new VacademyException("At least one package session must be selected");
+        }
+        // A sub-org's team can only be given that sub-org's own courses, whoever is adding
+        // them (a parent admin included). The form already lists only these.
+        Set<String> subOrgPsIds = new HashSet<>(
+                resolveSubOrgPackageSessionIds(request.getSubOrgId(), request.getInstituteId()));
+        for (String psId : requestedPsIds) {
+            if (!subOrgPsIds.contains(psId)) {
+                throw new VacademyException("Package session " + psId + " does not belong to this sub-org");
+            }
         }
         if (!callerIsSystemAdmin) {
             Set<String> accessiblePs = new HashSet<>(facultyMappingRepository
@@ -781,11 +805,25 @@ public class SubOrgTeamService {
      * - Anyone else   → empty list.
      */
     public Map<String, Object> listAccessibleGrants(CustomUserDetails caller, String instituteId) {
+        return listAccessibleGrants(caller, instituteId, null);
+    }
+
+    /**
+     * Same as above, but when {@code subOrgId} is given the list is narrowed to the courses
+     * that sub-org actually owns. Without this the Add Member form of one sub-org offered
+     * every course the caller could reach (all of the institute's, for a parent admin), so
+     * a team member could be granted a course the sub-org was never given.
+     */
+    public Map<String, Object> listAccessibleGrants(CustomUserDetails caller, String instituteId,
+                                                    String subOrgId) {
         if (caller == null) {
             throw new VacademyException("Authentication required");
         }
         if (!StringUtils.hasText(instituteId)) {
             throw new VacademyException("institute_id is required");
+        }
+        if (StringUtils.hasText(subOrgId)) {
+            ensureCallerCanAccessSubOrg(caller, instituteId, subOrgId);
         }
 
         Map<String, Object> result = new java.util.HashMap<>();
@@ -803,6 +841,12 @@ public class SubOrgTeamService {
         } else {
             psIds = facultyMappingRepository.findAccessIdsByUserIdAndInstituteId(
                     caller.getUserId(), instituteId, List.of("ACTIVE"));
+        }
+
+        if (StringUtils.hasText(subOrgId)) {
+            Set<String> subOrgPsIds = new HashSet<>(resolveSubOrgPackageSessionIds(subOrgId, instituteId));
+            psIds = psIds.stream().filter(subOrgPsIds::contains)
+                    .collect(java.util.stream.Collectors.toList());
         }
 
         result.put("package_session_ids", psIds);

@@ -1,0 +1,10 @@
+{
+    "notInPlan": {
+        "title": "Esto no forma parte del plan de su instituto",
+        "description": "Esta función no está incluida en el plan actual de su instituto. Comuníquese con su administrador si la necesita.",
+        "cta": "Ir al panel"
+    },
+    "displaySettings": {
+        "managedNote": "Algunos elementos son gestionados por el equipo de la plataforma y no se muestran aquí."
+    }
+}

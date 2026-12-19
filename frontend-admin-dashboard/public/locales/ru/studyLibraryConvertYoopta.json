@@ -1,0 +1,10 @@
+{
+    "conversionFailed": "(ошибка преобразования — не удалось разобрать документ)",
+    "formatting": {
+        "textColour": "цвет текста",
+        "backgroundColour": "цвет фона / выделения",
+        "textAlignment": "выравнивание текста",
+        "customFontSizes": "пользовательские размеры шрифта",
+        "highlightUnderlineStrikethrough": "выделение / подчёркивание / зачёркивание"
+    }
+}

@@ -1,0 +1,55 @@
+{
+    "toast": {
+        "allAlreadySelected": "Todos los que coinciden con este filtro ya estaban seleccionados",
+        "selectedMore_one": "Se seleccionó {{count}} estudiante más",
+        "selectedMore_many": "Se seleccionaron {{count}} estudiantes más",
+        "selectedMore_other": "Se seleccionaron {{count}} estudiantes más",
+        "selectAllFailed": "No se pudieron cargar todos los estudiantes coincidentes"
+    },
+    "searchPlaceholder": "Buscar por nombre",
+    "batchFilter": {
+        "label": "Lote",
+        "placeholder": "Buscar lotes…"
+    },
+    "selectedSummary": {
+        "count_one": "{{count}} estudiante seleccionado",
+        "count_many": "{{count}} estudiantes seleccionados",
+        "count_other": "{{count}} estudiantes seleccionados",
+        "clearAll": "Borrar todo",
+        "removeAria": "Quitar a {{name}}",
+        "more_one": "+{{count}} más",
+        "more_many": "+{{count}} más",
+        "more_other": "+{{count}} más"
+    },
+    "pageSelection": {
+        "selectAllAria": "Seleccionar a todos los estudiantes de esta página",
+        "selectAll": "Seleccionar todos en esta página",
+        "deselectAll": "Deseleccionar todos en esta página",
+        "selectAllCount": "Seleccionar todos en esta página ({{count}})",
+        "deselectAllCount": "Deseleccionar todos en esta página ({{count}})"
+    },
+    "selectAllMatching": {
+        "selecting": "Seleccionando…",
+        "button_one": "Seleccionar la {{count}} coincidencia",
+        "button_many": "Seleccionar las {{count}} coincidencias",
+        "button_other": "Seleccionar las {{count}} coincidencias",
+        "blocked_one": "{{count}} coincidencia: filtra por lote para seleccionarlas todas a la vez (máx. {{max}})",
+        "blocked_many": "{{count}} coincidencias: filtra por lote para seleccionarlas todas a la vez (máx. {{max}})",
+        "blocked_other": "{{count}} coincidencias: filtra por lote para seleccionarlas todas a la vez (máx. {{max}})"
+    },
+    "results": {
+        "loading": "Cargando estudiantes…",
+        "loadError": "No se pudieron cargar los estudiantes.",
+        "retry": "Reintentar",
+        "emptyFiltered": "Ningún estudiante inscrito coincide con este filtro",
+        "emptyAll": "Aún no hay estudiantes inscritos",
+        "selectRowAria": "Seleccionar a {{name}}"
+    },
+    "pagination": {
+        "range": "{{start}}–{{end}} de {{total}}",
+        "updating": "actualizando…",
+        "previousAria": "Página anterior",
+        "nextAria": "Página siguiente",
+        "pageOf": "{{page}} / {{total}}"
+    }
+}

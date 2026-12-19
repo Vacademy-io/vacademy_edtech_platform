@@ -1,0 +1,96 @@
+{
+    "dialog": {
+        "eyebrow": "Создать план",
+        "title": "Новый план оплаты"
+    },
+    "summary": {
+        "feeTypes": "Типы платы",
+        "totalAmount": "Общая сумма",
+        "paymentDates": "Даты платежей"
+    },
+    "classSelect": {
+        "label": "Выберите класс",
+        "placeholder": "Выберите классы...",
+        "searchPlaceholder": "Поиск классов...",
+        "noClasses": "Нет доступных классов",
+        "noMatch": "Нет классов, соответствующих поиску",
+        "selectedBadge_one": "Выбран {{count}} класс",
+        "selectedBadge_few": "Выбрано {{count}} класса",
+        "selectedBadge_many": "Выбрано {{count}} классов",
+        "selectedBadge_other": "Выбрано {{count}} класса",
+        "selectedSummary_one": "Выбран {{count}} класс",
+        "selectedSummary_few": "Выбрано {{count}} класса",
+        "selectedSummary_many": "Выбрано {{count}} классов",
+        "selectedSummary_other": "Выбрано {{count}} класса"
+    },
+    "packageName": {
+        "label": "Название пакета",
+        "placeholder": "например, План оплаты Elite 2026"
+    },
+    "status": {
+        "label": "Статус",
+        "active": "Активен",
+        "draft": "Черновик"
+    },
+    "approval": {
+        "label": "Зачислять учеников после одобрения",
+        "description": "Если включено, ученики, записавшиеся по этому плану, ждут одобрения администратора, прежде чем получат доступ к курсу."
+    },
+    "feeType": {
+        "remove": "Удалить",
+        "defaultName": "Тип платы {{index}}",
+        "installmentCount_one": "{{count}} платёж",
+        "installmentCount_few": "{{count}} платежа",
+        "installmentCount_many": "{{count}} платежей",
+        "installmentCount_other": "{{count}} платежа",
+        "nameLabel": "Название платы",
+        "namePlaceholder": "например, плата за обучение",
+        "descriptionLabel": "Описание",
+        "descriptionPlaceholder": "Краткое описание",
+        "totalAmountLabel": "Общая сумма (₹)",
+        "amountPlaceholder": "например, 50000",
+        "hasInstallments": "Есть платежи в рассрочку",
+        "refundable": "Возвращается",
+        "latePenalty": "Штраф за просрочку",
+        "penaltyPlaceholder": "%",
+        "paymentFrequency": "Периодичность платежей",
+        "presetMultiplier": "({{count}}x)",
+        "installmentCountPlaceholder": "Число платежей",
+        "columnIndex": "№",
+        "columnAmount": "Сумма (₹)",
+        "columnStartDate": "Дата начала",
+        "columnEndDate": "Дата окончания",
+        "columnDueDate": "Срок оплаты",
+        "remainingToAllocate": "Осталось распределить ₹{{amount}}",
+        "exceedsTotal": "Превышает общую сумму на ₹{{amount}}",
+        "total": "Итого",
+        "optional": "По желанию (только для тех, кто берёт)"
+    },
+    "presets": {
+        "installment": {
+            "annual": "Ежегодно",
+            "halfYearly": "Раз в полгода",
+            "quarterly": "Ежеквартально",
+            "monthly": "Ежемесячно",
+            "custom": "Свой вариант"
+        },
+        "feeType": {
+            "tuitionLabel": "Плата за обучение",
+            "tuitionDescription": "Обычная плата за обучение в течение учебного года",
+            "examLabel": "Плата за экзамены",
+            "examDescription": "Расходы на экзамены и оценивание",
+            "libraryLabel": "Плата за библиотеку",
+            "libraryDescription": "Доступ к библиотеке и ресурсам",
+            "transportLabel": "Плата за транспорт",
+            "transportDescription": "Расходы на школьный транспорт",
+            "hostelLabel": "Плата за общежитие",
+            "hostelDescription": "Расходы на проживание в общежитии",
+            "labLabel": "Плата за лаборатории",
+            "labDescription": "Использование лабораторий и материалов"
+        }
+    },
+    "addFeeType": "Добавить тип платы",
+    "cancel": "Отмена",
+    "saving": "Сохранение...",
+    "savePackage": "Сохранить пакет"
+}

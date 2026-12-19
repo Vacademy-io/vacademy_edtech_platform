@@ -1,0 +1,232 @@
+package vacademy.io.auth_service.feature.second_step.service;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+import org.springframework.web.util.HtmlUtils;
+import vacademy.io.auth_service.feature.auth.dto.AuthRequestDto;
+import vacademy.io.auth_service.feature.auth.dto.WhatsAppOTPVerifyRequest;
+import vacademy.io.auth_service.feature.auth.manager.AuthManager;
+import vacademy.io.auth_service.feature.institute_oauth.service.OAuthClientSecretCipher;
+import vacademy.io.auth_service.feature.notification.service.NotificationService;
+import vacademy.io.auth_service.feature.second_step.store.SecondStepStore;
+import vacademy.io.common.auth.entity.User;
+import vacademy.io.common.notification.dto.EmailOTPRequest;
+import vacademy.io.common.notification.dto.GenericEmailRequest;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+
+/**
+ * Sends and checks the codes that meet the second step (e-mail, WhatsApp, authenticator app,
+ * recovery code), keeps the per-user wrong-answer count, and sends the notices about it.
+ */
+@Service
+public class SecondStepFactors {
+
+    private static final Logger log = LoggerFactory.getLogger(SecondStepFactors.class);
+
+    public static final String EMAIL = "EMAIL";
+    public static final String WHATSAPP = "WHATSAPP";
+    public static final String TOTP = "TOTP";
+    public static final String RECOVERY = "RECOVERY";
+
+    /** Audit events that double as counters. */
+    public static final String EVENT_SENT = "SENT";
+    public static final String EVENT_FAILED = "FAILED";
+
+    static final int SENDS_PER_USER_PER_HOUR = 10;
+    static final int WRONG_PER_USER_PER_HOUR = 10;
+    static final Duration HOLD = Duration.ofMinutes(15);
+
+    private final SecondStepStore store;
+    private final NotificationService notificationService;
+    private final AuthManager authManager;
+    private final OAuthClientSecretCipher cipher;
+    Clock clock = Clock.systemUTC();
+
+    public SecondStepFactors(SecondStepStore store, NotificationService notificationService, AuthManager authManager,
+                             OAuthClientSecretCipher cipher) {
+        this.store = store;
+        this.notificationService = notificationService;
+        this.authManager = authManager;
+        this.cipher = cipher;
+    }
+
+    public static String normaliseMethod(String method) {
+        return method == null ? null : method.trim().toUpperCase(Locale.ROOT);
+    }
+
+    /** 429 while the user is held after too many wrong answers. */
+    public void assertNotHeld(String userId) {
+        Optional<SecondStepStore.UserStep> step = store.findUserStep(userId);
+        Instant now = clock.instant();
+        if (step.isPresent() && step.get().heldUntil() != null && step.get().heldUntil().isAfter(now)) {
+            throw new SignInStepRefusedException(HttpStatus.TOO_MANY_REQUESTS, SignInStepRefusedException.HELD,
+                    "Too many wrong codes. Please wait 15 minutes, or sign in with a code sent to your e-mail.");
+        }
+    }
+
+    /** 429 when the user has had too many codes this hour. */
+    public void assertMaySend(String userId) {
+        if (store.countEvents(userId, EVENT_SENT, clock.instant().minus(Duration.ofHours(1)))
+                >= SENDS_PER_USER_PER_HOUR) {
+            throw new SignInStepRefusedException(HttpStatus.TOO_MANY_REQUESTS,
+                    SignInStepRefusedException.TOO_MANY_SENDS, "Too many codes sent. Please try again later.");
+        }
+    }
+
+    /** Sends a code to the user's e-mail or WhatsApp. The caller has checked the limits. */
+    public void sendCode(User user, String channel, String instituteId) {
+        if (EMAIL.equals(channel)) {
+            notificationService.sendOtp(EmailOTPRequest.builder().to(user.getEmail().trim()).service("auth-service")
+                    .subject("Your sign-in verification code").name("there").build(),
+                    StringUtils.hasText(instituteId) ? instituteId : null);
+        } else if (WHATSAPP.equals(channel)) {
+            if (!StringUtils.hasText(instituteId)) {
+                throw new SignInStepRefusedException(HttpStatus.BAD_REQUEST,
+                        SignInStepRefusedException.METHOD_UNAVAILABLE, "WhatsApp codes are not available here.");
+            }
+            AuthRequestDto request = new AuthRequestDto();
+            request.setPhoneNumber(digits(user.getMobileNumber()));
+            request.setInstituteId(instituteId);
+            authManager.requestGenericWhatsAppOtp(request);
+        } else {
+            throw new SignInStepRefusedException(HttpStatus.BAD_REQUEST, SignInStepRefusedException.METHOD_UNAVAILABLE,
+                    "Codes can be sent by EMAIL or WHATSAPP.");
+        }
+        store.audit(user.getId(), user.getId(), instituteId, EVENT_SENT, channel, clock.instant());
+    }
+
+    /**
+     * Checks a code. Returns the level it meets (CODE, TOTP, RECOVERY) or null when it is wrong.
+     * A right authenticator or recovery code is used up here.
+     */
+    public String check(User user, String method, String code) {
+        if (!StringUtils.hasText(code) || code.length() > 64) {
+            return null;
+        }
+        String typed = code.trim();
+        return switch (method == null ? "" : method) {
+            case EMAIL -> SignInStepGate.hasEmail(user) && verifyEmail(user.getEmail().trim(), typed)
+                    ? SecondStepLevel.CODE : null;
+            case WHATSAPP -> SignInStepGate.hasPhone(user) && verifyWhatsApp(digits(user.getMobileNumber()), typed)
+                    ? SecondStepLevel.CODE : null;
+            case TOTP -> checkTotp(user.getId(), typed) ? SecondStepLevel.TOTP : null;
+            case RECOVERY -> useRecoveryCode(user, typed) ? SecondStepLevel.RECOVERY : null;
+            default -> null;
+        };
+    }
+
+    private boolean verifyEmail(String email, String otp) {
+        try {
+            return Boolean.TRUE.equals(notificationService.verifyOTP(EmailOTPRequest.builder().to(email).otp(otp)
+                    .build()));
+        } catch (RuntimeException e) {
+            log.warn("TWO_STEP_CODE_CHECK_FAILED channel=EMAIL error={}", e.getClass().getSimpleName());
+            return false;
+        }
+    }
+
+    private boolean verifyWhatsApp(String phone, String otp) {
+        try {
+            return Boolean.TRUE.equals(notificationService.verifyWhatsAppOTP(WhatsAppOTPVerifyRequest.builder()
+                    .phoneNumber(phone).otp(otp).build()));
+        } catch (RuntimeException e) {
+            log.warn("TWO_STEP_CODE_CHECK_FAILED channel=WHATSAPP error={}", e.getClass().getSimpleName());
+            return false;
+        }
+    }
+
+    private boolean checkTotp(String userId, String typed) {
+        Optional<SecondStepStore.UserStep> step = store.findUserStep(userId);
+        if (step.isEmpty() || !step.get().totpEnabled()) {
+            return false;
+        }
+        byte[] secret = decryptSecret(step.get().totpSecretEnc());
+        if (secret == null) {
+            return false;
+        }
+        long matched = SecondStepCrypto.matchTotp(secret, typed, clock.instant().getEpochSecond());
+        // A code that has already been accepted once is not accepted again.
+        return matched >= 0 && store.useTotpStep(userId, matched);
+    }
+
+    private boolean useRecoveryCode(User user, String typed) {
+        for (SecondStepStore.RecoveryCode code : store.unusedRecoveryCodes(user.getId())) {
+            if (SecondStepCrypto.constantTimeEquals(code.codeHash(),
+                    SecondStepCrypto.recoveryHash(code.salt(), typed))) {
+                if (!store.markRecoveryCodeUsed(code.id(), clock.instant())) {
+                    return false;
+                }
+                int left = store.unusedRecoveryCodes(user.getId()).size();
+                SignInStepGate.event("RECOVERY_USED", user.getId(), null, null, null, null, RECOVERY);
+                store.audit(user.getId(), user.getId(), null, "RECOVERY_USED", "left=" + left, clock.instant());
+                notify(user, null, "A recovery code was used to sign in",
+                        "A recovery code was just used to sign in to your account. You have " + left
+                                + " recovery code" + (left == 1 ? "" : "s") + " left. If this was not you, "
+                                + "change your password and contact your institute.");
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Counts a wrong answer for the user; ten within an hour holds the step for 15 minutes. */
+    public void recordWrongAnswer(User user, String method) {
+        Instant now = clock.instant();
+        store.audit(user.getId(), user.getId(), null, EVENT_FAILED, method, now);
+        SignInStepGate.event("FAILED", user.getId(), null, null, null, null, method);
+        if (store.countEvents(user.getId(), EVENT_FAILED, now.minus(Duration.ofHours(1))) >= WRONG_PER_USER_PER_HOUR) {
+            store.holdUntil(user.getId(), now.plus(HOLD));
+            SignInStepGate.event("LOCKED", user.getId(), null, null, null, null, method);
+        }
+    }
+
+    // ── Authenticator secrets ──
+
+    public boolean canStoreSecrets() {
+        return cipher.isConfigured();
+    }
+
+    public String encryptSecret(byte[] secret) {
+        return cipher.encrypt(SecondStepCrypto.base32Encode(secret));
+    }
+
+    public byte[] decryptSecret(String encrypted) {
+        String base32 = cipher.decryptOrNull(encrypted);
+        return base32 == null ? null : SecondStepCrypto.base32Decode(base32);
+    }
+
+    // ── Notices ──
+
+    /** A short plain notice to one user. Best effort: never fails the action it reports. */
+    public void notify(User user, String instituteId, String subject, String text) {
+        if (!SignInStepGate.hasEmail(user)) {
+            return;
+        }
+        try {
+            GenericEmailRequest mail = new GenericEmailRequest();
+            mail.setTo(user.getEmail().trim());
+            mail.setSubject(subject);
+            mail.setBody("<p>" + HtmlUtils.htmlEscape(text) + "</p>");
+            notificationService.sendGenericHtmlMailViaUnified(mail, instituteId);
+        } catch (RuntimeException e) {
+            log.warn("TWO_STEP_NOTICE_NOT_SENT user={} error={}", user.getId(), e.getClass().getSimpleName());
+        }
+    }
+
+    public void notifyAll(List<User> users, String instituteId, String subject, String text) {
+        users.forEach(u -> notify(u, instituteId, subject, text));
+    }
+
+    static String digits(String phone) {
+        return phone == null ? "" : phone.replaceAll("\\D", "");
+    }
+}

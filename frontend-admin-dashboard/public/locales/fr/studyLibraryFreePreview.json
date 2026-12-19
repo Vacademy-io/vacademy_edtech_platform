@@ -1,0 +1,42 @@
+{
+    "heading": "Aperçu gratuit",
+    "intro": "Cochez les leçons que les visiteurs peuvent ouvrir sur la page du cours avant de s’inscrire. Le reste demeure verrouillé.",
+    "viewAsVisitor": "Voir comme visiteur",
+    "notPublic": "Ce cours n’est pas dans votre catalogue public : les visiteurs ne voient pas encore ses leçons gratuites.",
+    "count": "{{free}} leçons gratuites sur {{total}}",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "saved": "Leçons gratuites enregistrées",
+    "saveFailed": "Impossible d’enregistrer les leçons gratuites. Veuillez réessayer.",
+    "loadFailed": "Impossible de charger les leçons.",
+    "retry": "Réessayer",
+    "empty": "Ce groupe n’a pas encore de leçon publiée.",
+    "allLessons": "Toutes les leçons",
+    "chapterCount": "{{free}} gratuites sur {{total}}",
+    "notSupported": "Les tests, devoirs et certaines autres leçons ne peuvent pas être un aperçu gratuit",
+    "minutesLong": "{{count}} min",
+    "pagesLong": "{{count}} pages",
+    "document": "Document",
+    "first": "Premières",
+    "all": "Tout",
+    "minutes": "min",
+    "pages": "pages",
+    "limitHint": "Laissez la case vide pour ouvrir toute la leçon.",
+    "videoLimitHint": "La limite de minutes arrête le lecteur, mais un visiteur averti pourrait trouver la vidéo complète. Pour une limite stricte, ajoutez un court extrait comme leçon à part.",
+    "funnel": {
+        "pageVisitors": "Ont vu la page du cours",
+        "previewVisitors": "Ont ouvert une leçon gratuite",
+        "leads": "Ont laissé leur numéro",
+        "enrolled": "Inscrits",
+        "note": "30 derniers jours. Les visites sont comptées dès que le cours a une leçon gratuite."
+    },
+    "settings": {
+        "heading": "Leçons gratuites",
+        "hint": "Les leçons marquées Aperçu gratuit s’ouvrent sur la page du cours et sur la page /free-lessons de votre site.",
+        "gate": "Demander le nom et le téléphone",
+        "second": "Avant la deuxième leçon",
+        "first": "Avant la première leçon",
+        "off": "Jamais"
+    }
+}

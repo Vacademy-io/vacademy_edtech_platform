@@ -8,6 +8,8 @@ export interface ProviderDetails {
     name: string;
     isConfigured: boolean;
     isActive: boolean;
+    /** The server's JSON spells `isConfigured` as `configured`. */
+    configured?: boolean;
     credentials: Record<string, string> | null;
 }
 
@@ -159,6 +161,22 @@ export async function getChannelMappings(): Promise<ChannelMapping[]> {
         params: { instituteId },
     });
     return response.data;
+}
+
+/** The business name and number WhatsApp messages go from (Meta / Com.bot lines). */
+export interface WhatsAppSenderProfile {
+    businessName?: string;
+    number?: string;
+}
+
+export async function getWhatsAppSenderProfile(): Promise<WhatsAppSenderProfile> {
+    const instituteId = getInstituteId();
+    const response = await authenticatedAxiosInstance({
+        method: 'GET',
+        url: `${CHANNEL_MAPPING_BASE}/sender-profile`,
+        params: { instituteId },
+    });
+    return response.data ?? {};
 }
 
 export async function createChannelMapping(mapping: {

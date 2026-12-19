@@ -1,0 +1,13 @@
+{
+    "untitledField": "Атаусыз өріс",
+    "newFieldBadge": "(жаңа)",
+    "mandatoryLabel": "Міндетті",
+    "hiddenLabel": "Жасырын",
+    "accessButton": "Қолжетімділік",
+    "emptyState": "Әзірге тіркелген өрістер жоқ. Бар таңдаулы өрісті тіркеңіз немесе жаңасын жасаңыз.",
+    "pickerPlaceholderEmpty": "Тіркейтін өрістер қалмады",
+    "pickerPlaceholderDefault": "Бар өрісті(лерді) тіркеу…",
+    "attachButton": "Тіркеу",
+    "attachButtonWithCount": "Тіркеу ({{count}})",
+    "createNewFieldButton": "Жаңа өріс жасау"
+}

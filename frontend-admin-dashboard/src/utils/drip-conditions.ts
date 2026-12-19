@@ -9,6 +9,20 @@ import {
     DripScheduleDefaults,
     RelativeDateParams,
 } from '@/types/course-settings';
+import {
+    getTerminology,
+    getTerminologyPlural,
+} from '@/components/common/layout-container/sidebar/utils';
+import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+
+/**
+ * Rules that wait on the learner doing something, as opposed to the clock.
+ *
+ * Only these sit behind the institute's "apply progress rules" opt-in on the
+ * learner side; date and day-wise rules are enforced as soon as they are saved.
+ */
+export const isProgressRule = (rule: DripConditionRule): boolean =>
+    rule.type !== 'date_based' && rule.type !== 'relative_date' && rule.type !== 'batch_unit_complete';
 
 /**
  * Generate a unique ID for drip conditions
@@ -64,6 +78,10 @@ export const formatDripRule = (rule: DripConditionRule): string => {
             const seqParams = rule.params as { threshold: number };
             return `Previous item completed ≥ ${seqParams.threshold}%`;
         }
+        case 'batch_unit_complete': {
+            const unitParams = rule.params as { unit_title?: string };
+            return `When the batch completes ${unitParams.unit_title || 'a unit'}`;
+        }
         default:
             return 'Custom rule';
     }
@@ -107,13 +125,13 @@ export const getBehaviorIcon = (behavior: DripConditionBehavior): string => {
 export const getLevelDisplayName = (level: DripConditionLevel): string => {
     switch (level) {
         case 'package':
-            return 'Course';
+            return getTerminology(ContentTerms.Course, SystemTerms.Course);
         case 'subject':
             return 'Subject';
         case 'module':
             return 'Module';
         case 'chapter':
-            return 'Chapter';
+            return getTerminology(ContentTerms.Chapters, SystemTerms.Chapters);
         case 'slide':
             return 'Slide';
         default:
@@ -173,7 +191,9 @@ export const validateDripCondition = (
 
         // Validate target is required
         if (!config.target) {
-            errors.push(`${prefix} Target is required (subject, module, chapter or slide)`);
+            errors.push(
+                `${prefix} Target is required (subject, module, ${getTerminology(ContentTerms.Chapters, SystemTerms.Chapters).toLocaleLowerCase()} or slide)`
+            );
         }
 
         // Validate behavior
@@ -262,7 +282,9 @@ const validateRule = (rule: DripConditionRule, index: number): string[] => {
                 threshold?: number;
             };
             if (!preqParams.required_chapters && !preqParams.required_slides) {
-                errors.push(`${prefix} Required chapters or slides must be specified`);
+                errors.push(
+                    `${prefix} Required ${getTerminologyPlural(ContentTerms.Chapters, SystemTerms.Chapters).toLocaleLowerCase()} or slides must be specified`
+                );
             }
             if (
                 (preqParams.required_chapters && preqParams.required_chapters.length === 0) ||
@@ -290,6 +312,11 @@ const validateRule = (rule: DripConditionRule, index: number): string[] => {
             }
             break;
         }
+        case 'batch_unit_complete': {
+            const unitParams = rule.params as { unit_id?: string };
+            if (!unitParams.unit_id) errors.push(`${prefix} Choose the unit the batch must complete`);
+            break;
+        }
     }
 
     return errors;
@@ -310,6 +337,8 @@ export const getRuleTypeDisplayName = (type: DripConditionRuleType): string => {
             return 'Prerequisite';
         case 'sequential':
             return 'Sequential';
+        case 'batch_unit_complete':
+            return 'When the batch completes a unit';
         default:
             return type;
     }
@@ -360,6 +389,8 @@ export const createDefaultRule = (type: DripConditionRuleType): DripConditionRul
                     threshold: 100,
                 },
             };
+        case 'batch_unit_complete':
+            return { type: 'batch_unit_complete', params: { unit_id: '' } };
     }
 };
 

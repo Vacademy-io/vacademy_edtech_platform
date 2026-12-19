@@ -1,0 +1,17 @@
+{
+    "noAccessTokenFound": "Қолжетімділік токені табылмады",
+    "invalidTokenData": "Токен деректері жарамсыз",
+    "instituteFallbackName": "Институт {{idPrefix}}...",
+    "noInstituteAccess": "Сізде ешбір институтқа қолжетімділік жоқ",
+    "pleaseSelectAnInstitute": "Институтты таңдаңыз",
+    "selectedInstituteNotFound": "Таңдалған институт табылмады",
+    "loadingInstitutes": "Институттар жүктелуде...",
+    "selectYourInstitute": "Институтыңызды таңдаңыз",
+    "chooseInstituteToAccess": "Кіргіңіз келетін институтты таңдаңыз",
+    "loadingInstituteDetails": "Институт мәліметтері жүктелуде...",
+    "selectInstituteLabel": "Институтты таңдау",
+    "selectAnInstitute": "Институтты таңдаңыз",
+    "pleaseSelectAnInstituteToContinue": "Жалғастыру үшін институтты таңдаңыз",
+    "continueToDashboard": "Басқару тақтасына өту",
+    "backToLogin": "Кіру бетіне оралу"
+}

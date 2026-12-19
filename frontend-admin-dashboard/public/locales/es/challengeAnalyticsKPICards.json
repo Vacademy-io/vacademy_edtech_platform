@@ -1,0 +1,14 @@
+{
+    "activeUsers": "Usuarios activos",
+    "reachedSuffix": "de {{total}} alcanzados",
+    "usersReached": "Usuarios alcanzados",
+    "totalUniqueUsers": "Total de usuarios únicos",
+    "totalMessages": "Total de mensajes",
+    "sentAndReceived": "Enviados y recibidos",
+    "responseRate": "Tasa de respuesta",
+    "overallEngagement": "Participación general",
+    "completionRate": "Tasa de finalización",
+    "challengeCompleted": "Desafío completado",
+    "totalDays": "Total de días",
+    "challengeDuration": "Duración del desafío"
+}

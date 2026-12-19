@@ -1,0 +1,39 @@
+{
+    "header": {
+        "title": "Evaluaciones con IA",
+        "subtitle": "Todas las ejecuciones de evaluación con IA de esta evaluación. Abra una ejecución para revisar y ajustar los puntajes antes de publicar el resultado."
+    },
+    "emptyStates": {
+        "noAssessment": "No se seleccionó ninguna evaluación. Abra esta página desde la pestaña Entregas de una evaluación.",
+        "error": "No se pudieron cargar las evaluaciones. Inténtelo de nuevo.",
+        "noEvaluations": "Aún no se ha iniciado ninguna evaluación con IA para esta evaluación."
+    },
+    "table": {
+        "columns": {
+            "participant": "Participante",
+            "status": "Estado",
+            "progress": "Progreso",
+            "started": "Inicio",
+            "actions": "Acciones"
+        },
+        "unknownParticipant": "Desconocido",
+        "notAvailable": "—"
+    },
+    "status": {
+        "completed": "Completada",
+        "needsReview_one": "Requiere revisión ({{count}})",
+        "needsReview_many": "Requiere revisión ({{count}})",
+        "needsReview_other": "Requiere revisión ({{count}})",
+        "failed": "Fallida",
+        "cancelled": "Cancelada",
+        "inProgress": "En curso"
+    },
+    "actions": {
+        "open": "Abrir",
+        "retry": "Reintentar"
+    },
+    "toasts": {
+        "restartSuccess": "Evaluación con IA reiniciada",
+        "restartError": "No se pudo reiniciar la evaluación. Inténtelo de nuevo."
+    }
+}

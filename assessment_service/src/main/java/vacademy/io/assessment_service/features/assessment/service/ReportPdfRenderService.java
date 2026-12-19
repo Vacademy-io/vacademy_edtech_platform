@@ -50,6 +50,10 @@ public class ReportPdfRenderService {
     @Autowired
     private StudentReportHtmlV2Builder studentReportHtmlV2Builder;
 
+    /** Report option: an assessment's profile can hide every per-question item. */
+    @Autowired
+    private vacademy.io.assessment_service.features.assessment.service.aireport.ReportProfileService reportProfileService;
+
     @Autowired
     private StudentReportAnalyticsService studentReportAnalyticsService;
 
@@ -58,6 +62,10 @@ public class ReportPdfRenderService {
 
     @Autowired
     private StudentAttemptRepository studentAttemptRepository;
+
+    /** The institute's performance remarks (Settings → Assessment), for the PERFORMANCE card. */
+    @Autowired
+    private vacademy.io.assessment_service.features.client.AdminCoreServiceClient adminCoreServiceClient;
 
     @Value("${assessment.report.v2.enabled:true}")
     private boolean reportV2Enabled;
@@ -107,6 +115,10 @@ public class ReportPdfRenderService {
                 ? assessmentRepository.findById(ctx.getAssessmentId()).orElse(null)
                 : null;
         String evaluationType = assessment != null ? assessment.getEvaluationType() : null;
+        vacademy.io.assessment_service.features.assessment.service.aireport.ReportOptions options =
+                ctx.getAssessmentId() != null && ctx.getInstituteId() != null
+                        ? reportProfileService.reportOptions(ctx.getAssessmentId(), ctx.getInstituteId())
+                        : vacademy.io.assessment_service.features.assessment.service.aireport.ReportOptions.ALL;
         boolean autoEvaluated = !"MANUAL".equalsIgnoreCase(evaluationType);
 
         String attemptId = detail != null && detail.getQuestionOverallDetailDto() != null
@@ -143,10 +155,31 @@ public class ReportPdfRenderService {
                 .studentName(studentName)
                 .registrationUsername(registration != null ? registration.getUsername() : null)
                 .userEmail(registration != null ? registration.getUserEmail() : null)
+                // Only when this assessment chose fields (report_options.student_fields).
+                .studentDetails(reportProfileService != null
+                        ? reportProfileService.studentDetails(ctx.getAssessmentId(), attemptId)
+                        : null)
                 .fullLeaderboard(ctx.getFullLeaderboard())
                 .sections(ctx.getSections())
                 .analytics(analytics)
+                .hideQuestionWise(!options.showQuestionWise())
+                .hideYourAnswer(!options.showYourAnswer())
+                .hideCorrectAnswer(!options.showCorrectAnswer())
+                .hideExplanation(!options.showExplanation())
+                .performanceRemarks(performanceRemarks(ctx.getInstituteId()))
                 .build());
+    }
+
+    /** The institute's remarks; none (the percentile label stays) when unset or unreadable. */
+    private vacademy.io.assessment_service.features.assessment.service.aireport.PerformanceRemarks performanceRemarks(
+            String instituteId) {
+        if (instituteId == null || adminCoreServiceClient == null) return null;
+        try {
+            return adminCoreServiceClient.getPerformanceRemarks(instituteId);
+        } catch (Exception e) {
+            log.warn("[report-v2] performance remarks unavailable for institute {}: {}", instituteId, e.getMessage());
+            return null;
+        }
     }
 
     /** The student's display name only exists on the cohort leaderboard rows — match by attempt id. */

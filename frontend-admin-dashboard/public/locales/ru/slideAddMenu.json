@@ -1,0 +1,169 @@
+{
+    "toasts": {
+        "reorderFailed": "Слайд создан, но изменить порядок не удалось",
+        "createDocFailed": "Не удалось создать новый документ",
+        "assignmentCreated": "Задание успешно создано!",
+        "assignmentCreateFailedRetry": "Не удалось создать задание. Попробуйте ещё раз.",
+        "presentationCreateFailed": "Не удалось создать новую презентацию",
+        "jupyterCreateFailed": "Не удалось создать блокнот Jupyter",
+        "scratchCreateFailed": "Не удалось создать проект Scratch",
+        "discussionCreateFailed": "Не удалось создать обсуждение",
+        "activityCreateFailed": "Не удалось создать слайд",
+        "codeCreateFailed": "Не удалось создать редактор кода",
+        "slideAutoPublished": "Слайд создан и автоматически опубликован для проверки",
+        "quizCreated": "Квиз успешно создан!",
+        "quizCreateFailedRetry": "Не удалось создать квиз. Попробуйте ещё раз."
+    },
+    "menu": {
+        "quickAdd": {
+            "label": "Быстрое добавление (массово)",
+            "description": "Массовая загрузка и добавление нескольких слайдов"
+        },
+        "pdf": {
+            "label": "Документ PDF",
+            "description": "Загрузить файлы PDF"
+        },
+        "ppt": {
+            "label": "Презентация PPT",
+            "description": "Загрузить файлы PPT/PPTX (преобразуются в PDF)"
+        },
+        "doc": {
+            "label": "Документ",
+            "description": "Документы Word и другие"
+        },
+        "uploadDoc": {
+            "label": "Загрузить с устройства",
+            "description": "Загрузить готовый документ"
+        },
+        "createDocLexical": {
+            "label": "Создать новый документ",
+            "description": "Начать с пустого документа"
+        },
+        "createHtmlDoc": {
+            "label": "ИИ-документ",
+            "description": "Насыщенная интерактивная страница, созданная ИИ"
+        },
+        "createDocLegacy": {
+            "label": "Создать документ (старый редактор)",
+            "description": "Устарело — старый редактор документов"
+        },
+        "video": {
+            "label": "Видео",
+            "description": "Видеоконтент"
+        },
+        "uploadVideo": {
+            "label": "Загрузить видеофайл",
+            "description": "Загрузить с устройства"
+        },
+        "youtubeVideo": {
+            "label": "Видео YouTube",
+            "description": "Добавить ссылку YouTube"
+        },
+        "vimeoVideo": {
+            "label": "Видео Vimeo",
+            "description": "Добавить ссылку Vimeo"
+        },
+        "generateAiVideo": {
+            "label": "Создать с ИИ",
+            "description": "Создать видео по теме или этой главе"
+        },
+        "aiVideo": {
+            "label": "ИИ-видео",
+            "description": "Видео в стиле преподавателя, созданное ИИ по вашей теме"
+        },
+        "question": {
+            "label": "Вопрос",
+            "description": "Интерактивные вопросы"
+        },
+        "assignment": {
+            "label": "Задание",
+            "description": "Задания для учащихся"
+        },
+        "presentation": {
+            "label": "Презентация",
+            "description": "Интерактивные презентации"
+        },
+        "jupyterNotebook": {
+            "label": "Блокнот Jupyter",
+            "description": "Интерактивные блокноты для программирования"
+        },
+        "scratchProject": {
+            "label": "Проект Scratch",
+            "description": "Блоки визуального программирования"
+        },
+        "discussion": {
+            "label": "Обсуждение",
+            "description": "Задайте вопрос; учащиеся отвечают и поддерживают друг друга"
+        },
+        "flashcards": {
+            "label": "Карточки",
+            "description": "Колода для изучения: переверните и отметьте «Знаю» или «Ещё учу»"
+        },
+        "poll": {
+            "label": "Опрос",
+            "description": "Один вопрос и несколько вариантов; учащиеся видят ответы класса"
+        },
+        "game": {
+            "label": "Игра",
+            "description": "Интерактивная HTML-игра; лучший результат сохраняется"
+        },
+        "aiSession": {
+            "label": "ИИ-занятие",
+            "description": "ИИ-репетитор обучает, проверяет, проводит интервью или ролевую игру с каждым учащимся"
+        },
+        "spreadsheet": {
+            "label": "Таблица (Excel)",
+            "description": "Загрузите .xlsx; учащиеся видят таблицу только для чтения"
+        },
+        "quiz": {
+            "label": "Квиз",
+            "description": "Слайд с квизом на время"
+        },
+        "documentQuiz": {
+            "label": "Документ + квиз",
+            "description": "PDF или PowerPoint рядом с вопросами квиза"
+        },
+        "audio": {
+            "label": "Аудио",
+            "description": "Аудиослайд с воспроизведением"
+        },
+        "codeEditor": {
+            "label": "Редактор кода",
+            "description": "Интерактивная среда программирования"
+        },
+        "scorm": {
+            "label": "Пакет SCORM",
+            "description": "Импорт модулей SCORM 1.2/2004"
+        },
+        "assessment": {
+            "label": "Тестирование",
+            "description": "Привязать или создать тестирование"
+        },
+        "linkAssessment": {
+            "label": "Привязать существующее тестирование",
+            "description": "Выберите уже созданное тестирование"
+        },
+        "createAssessment": {
+            "label": "Создать новое тестирование",
+            "description": "Создать тестирование вручную в этом слайде"
+        }
+    },
+    "addSlideButtonTitle": "Добавить один слайд — выберите тип (документ, PDF, видео, квиз, код…)",
+    "addSlide": "Добавить слайд",
+    "quickAddButtonTitle": "Быстрое добавление — загрузить и опубликовать сразу несколько слайдов",
+    "quickAdd": "Быстрое добавление",
+    "dialogs": {
+        "uploadPdf": "Загрузить документ PDF",
+        "uploadDoc": "Загрузить документ",
+        "addYoutubeVideo": "Добавить видео YouTube",
+        "uploadVideoFile": "Загрузить видеофайл",
+        "createQuestion": "Создать вопрос",
+        "addAudioSlide": "Добавить аудиослайд",
+        "uploadPpt": "Загрузить презентацию PPT",
+        "importScorm": "Импортировать пакет SCORM",
+        "linkAssessment": "Привязать тестирование",
+        "addVimeoVideo": "Добавить видео Vimeo",
+        "uploadSpreadsheet": "Добавить таблицу (Excel)",
+        "addDocumentQuiz": "Добавить документ + квиз"
+    }
+}

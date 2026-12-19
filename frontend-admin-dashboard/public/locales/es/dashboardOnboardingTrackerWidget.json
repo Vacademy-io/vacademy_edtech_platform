@@ -1,0 +1,24 @@
+{
+    "header": {
+        "progress_one": "Estado de su implementación · {{count}}% completado",
+        "progress_many": "Estado de su implementación · {{count}}% completado",
+        "progress_other": "Estado de su implementación · {{count}}% completado"
+    },
+    "empty": {
+        "message": "Aún no hay hitos."
+    },
+    "status": {
+        "done": "Hecho",
+        "inProgress": "En curso",
+        "blocked": "Bloqueado",
+        "notStarted": "No iniciado"
+    },
+    "milestone": {
+        "eta": "Fecha estimada: {{date}}",
+        "confirmButton": "Confirmar"
+    },
+    "comment": {
+        "placeholder": "Agregar un comentario para el equipo…",
+        "sendButton": "Enviar"
+    }
+}

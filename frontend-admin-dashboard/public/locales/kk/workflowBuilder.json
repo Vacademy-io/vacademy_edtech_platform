@@ -1,0 +1,185 @@
+{
+    "weekdays": {
+        "mon": "Дс",
+        "monShort": "Д",
+        "tue": "Сс",
+        "tueShort": "С",
+        "wed": "Ср",
+        "wedShort": "С",
+        "thu": "Бс",
+        "thuShort": "Б",
+        "fri": "Жм",
+        "friShort": "Ж",
+        "sat": "Сн",
+        "satShort": "С",
+        "sun": "Жс",
+        "sunShort": "Ж"
+    },
+    "schedulePicker": {
+        "heading": "3-қадам — Кестені орнату",
+        "howOften": "Қаншалықты жиі іске қосылуы керек?",
+        "frequency": {
+            "daily": {
+                "label": "Күнделікті",
+                "desc": "Күн сайын"
+            },
+            "weekly": {
+                "label": "Апта сайын",
+                "desc": "Нақты күндерді таңдаңыз"
+            },
+            "monthly": {
+                "label": "Ай сайын",
+                "desc": "Айына бір рет"
+            },
+            "interval": {
+                "label": "Қайталанатын",
+                "desc": "Әр X минут сайын"
+            },
+            "custom": {
+                "label": "Арнаулы",
+                "desc": "Cron өрнегі"
+            }
+        },
+        "atWhatTime": "Қай уақытта?",
+        "onWhichDays": "Қай күндері?",
+        "presets": {
+            "weekdays": "Жұмыс күндері",
+            "weekends": "Демалыс күндері",
+            "monWedFri": "Дс, Ср, Жм",
+            "tueThu": "Сс, Бс",
+            "everyDay": "Күн сайын"
+        },
+        "onWhichDayOfMonth": "Айдың қай күні?",
+        "runEvery": "Іске қосу аралығы: әр",
+        "minutes": "минут",
+        "intervalPresets": {
+            "min15": "15 мин",
+            "min30": "30 мин",
+            "hour1": "1 сағат",
+            "hours2": "2 сағат",
+            "hours6": "6 сағат",
+            "hours12": "12 сағат"
+        },
+        "cronLabel": "Cron өрнегі (Quartz пішімі)",
+        "cronPlaceholder": "0 0 9 * * ?",
+        "cronHint": "Пішім: сек мин сағ күн ай апта_күні. Мысалы, \"0 0 9 * * ?\" = күн сайын 9:00",
+        "summary": {
+            "daily": "Күн сайын {{time}} уақытында іске қосылады",
+            "selectAtLeastOneDay": "Кемінде бір күнді таңдаңыз",
+            "weekdaysOnly": "Жұмыс күндері (Дс-Жм) {{time}} уақытында іске қосылады",
+            "customDays": "Әр {{days}} {{time}} уақытында іске қосылады",
+            "monthly": "Әр айдың {{day}}-күні {{time}} уақытында іске қосылады",
+            "interval_one": "Әр {{count}} минут сайын іске қосылады",
+            "interval_other": "Әр {{count}} минут сайын іске қосылады",
+            "customPlaceholder": "Cron өрнегін енгізіңіз"
+        },
+        "timezone": "Уақыт белдеуі",
+        "timezones": {
+            "kolkata": "Asia/Kolkata (IST)",
+            "utc": "UTC",
+            "newYork": "America/New_York (EST)",
+            "london": "Europe/London (GMT)",
+            "dubai": "Asia/Dubai (GST)"
+        },
+        "startDate": "Басталу күні",
+        "endDate": "Аяқталу күні (міндетті емес)"
+    },
+    "setup": {
+        "title": "Жаңа жұмыс процесін жасау",
+        "orManual": "немесе қолмен баптаңыз",
+        "optional": "(міндетті емес)",
+        "back": "Артқа",
+        "step1": {
+            "heading": "Бұл жұмыс процесін қалай атаймыз?",
+            "subheading": "Мақсатын сипаттайтын атау беріңіз.",
+            "nameLabel": "Жұмыс процесінің атауы",
+            "namePlaceholder": "мысалы, Тіркелгеннен кейінгі сәлемдесу хаты",
+            "descriptionLabel": "Сипаттама",
+            "descriptionPlaceholder": "Бұл жұмыс процесі не істейтінін қысқаша сипаттаңыз",
+            "next": "Келесі: Триггер түрін таңдау"
+        },
+        "step2": {
+            "heading": "Бұл жұмыс процесі қашан іске қосылуы керек?",
+            "subheading": "Жұмыс процесін не бастайтынын таңдаңыз — оқиға немесе кесте.",
+            "eventDriven": {
+                "title": "Бірдеңе болғанда",
+                "desc": "Оқушы тіркелгенде, форма толтырғанда, төлем сәтсіз болғанда және т.б. іске қосылады."
+            },
+            "scheduled": {
+                "title": "Кесте бойынша",
+                "desc": "Белгіленген уақытта іске қосылады — күнделікті, апта сайын, ай сайын немесе арнаулы."
+            },
+            "nextEvent": "Келесі: Оқиғаны таңдау",
+            "nextSchedule": "Келесі: Кестені орнату",
+            "triggerNodeName": "Триггер: {{event}}"
+        },
+        "step3": {
+            "eventHeading": "Бұл жұмыс процесін қай оқиға іске қосуы керек?",
+            "eventSubheading": "Оқиғаны таңдаңыз, қаласаңыз оны нақты нысанмен шектеңіз.",
+            "selectEventLabel": "Оқиғаны таңдау",
+            "selectEventPlaceholder": "-- Оқиғаны таңдаңыз --",
+            "generalCategory": "Жалпы",
+            "scopeHeading": "Қамту аясы (міндетті емес)",
+            "scopeHint": "Нақты {{type}} таңдаңыз немесе әрқайсысы үшін іске қосылуы үшін \"Барлығы\" күйінде қалдырыңыз.",
+            "triggerDescriptionLabel": "Триггер сипаттамасы",
+            "triggerDescriptionPlaceholder": "мысалы, Жаңа оқушы тіркелгенде сәлемдесу хатын жіберу",
+            "scheduleHeading": "Кестені орнатыңыз",
+            "scheduleSubheading": "Бұл жұмыс процесі қаншалықты жиі және қашан іске қосылатынын таңдаңыз.",
+            "next": "Келесі: Жұмыс процесін құру"
+        },
+        "steps": {
+            "name": "Атауы",
+            "triggerType": "Триггер түрі",
+            "eventSetup": "Оқиғаны баптау",
+            "schedule": "Кесте",
+            "buildWorkflow": "Жұмыс процесін құру"
+        }
+    },
+    "triggerSummary": {
+        "allOf": "барлық {{type}}",
+        "selectedCount_one": "{{count}} таңдалды…",
+        "selectedCount_other": "{{count}} таңдалды…",
+        "noLongerExists": "{{id}} — енді жоқ"
+    },
+    "configSummary": {
+        "eventTrigger": "Оқиға триггері",
+        "schedule": "Кесте",
+        "editSetup": "Баптауды өңдеу",
+        "everyMinutes_one": "Әр {{count}} мин",
+        "everyMinutes_other": "Әр {{count}} мин",
+        "starts": "Басталуы: {{date}}",
+        "ends": "Аяқталуы: {{date}}"
+    },
+    "canvas": {
+        "namePlaceholder": "Жұмыс процесінің атауы...",
+        "eventDriven": "Оқиғаға негізделген",
+        "scheduled": "Жоспарланған",
+        "wizard": "Шебер",
+        "testRun": "Сынақ іске қосу",
+        "testRunning": "Орындалуда...",
+        "saveDraft": "Жобаны сақтау",
+        "publish": "Жариялау",
+        "dismiss": "Жабу",
+        "descriptionLabel": "Сипаттама",
+        "descriptionPlaceholder": "Бұл жұмыс процесі не істейтінін сипаттаңыз...",
+        "nodesUnit_one": "түйін",
+        "nodesUnit_other": "түйін",
+        "connectionsUnit_one": "байланыс",
+        "connectionsUnit_other": "байланыс",
+        "emptyHint": "Баптау үшін түйінді басыңыз немесе жұмыс процесін құру үшін сол жақ палитрадан түйіндерді сүйреп әкеліңіз.",
+        "testRunResultsHeading": "Сынақ іске қосу нәтижелері (құрғақ іске қосу)",
+        "testRunFailedAlert": "Сынақ іске қосу сәтсіз. Мәліметтер үшін консольді тексеріңіз."
+    },
+    "validation": {
+        "nameRequired": "Жұмыс процесінің атауы міндетті",
+        "addNode": "Кемінде бір түйін қосыңыз",
+        "addNodeBeforeTest": "Сынақ алдында кемінде бір түйін қосыңыз",
+        "selectTriggerEvent": "Оқиғаға негізделген жұмыс процестері үшін триггер оқиғасын таңдаңыз",
+        "enterCron": "Жоспарланған жұмыс процестері үшін cron өрнегін енгізіңіз",
+        "nodesNotConnected_one": "{{count}} түйін қосылмаған: {{names}}",
+        "nodesNotConnected_other": "{{count}} түйін қосылмаған: {{names}}",
+        "genericValidationError": "Тексеру қатесі",
+        "unknownError": "Белгісіз қате",
+        "saveFailed": "Сақтау мүмкін болмады: {{message}}"
+    }
+}

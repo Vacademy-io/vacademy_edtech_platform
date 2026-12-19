@@ -1,0 +1,162 @@
+{
+    "toast": {
+        "enrollmentSuccessRedirecting": "Тіркелу сәтті аяқталды! Басқару тақтасына өту...",
+        "loginSuccessRedirecting": "Кіру сәтті аяқталды! Басқару тақтасына өту...",
+        "autoRenewalConsentRequired": "Жалғастыру үшін автоматты жаңарту шарттарымен келісіңіз."
+    },
+    "errors": {
+        "failedToLoadInstallmentSchedule": "Бөліп төлеу кестесін жүктеу мүмкін болмады. Қайталап көріңіз.",
+        "selectAtLeastOneInstallment": "Төлеу үшін кемінде бір бөлікті таңдаңыз.",
+        "paymentAmountMustBePositive": "Төлем сомасы нөлден көп болуы керек.",
+        "noCpoPaymentOptionFound": "CPO төлем нұсқасы табылмады.",
+        "enrollmentSucceededNoUserPlanId": "Тіркелу аяқталды, бірақ userPlanId қайтарылмады. Қайталап көріңіз.",
+        "noPendingInstallmentsGenerated": "Күтілетін бөліп төлеулер жасалмады. Қолдау қызметіне хабарласыңыз.",
+        "failedToCreateRazorpayOrder": "Razorpay тапсырысын жасау мүмкін болмады",
+        "failedToInitiatePayment": "Төлемді бастау мүмкін болмады",
+        "stripeNotReady": "Stripe төлемі әлі дайын емес. Күтіп, қайталап көріңіз.",
+        "paymentProcessingFailed": "Төлемді өңдеу сәтсіз аяқталды",
+        "paymentFailed": "Төлем сәтсіз аяқталды",
+        "completePaymentForm": "Төлем пішінін толтырыңыз",
+        "cpoVendorNotSupported": "Төлем шлюзі CPO арқылы тіркелуге қолдау көрсетілмейді. Қолдау қызметіне хабарласыңыз.",
+        "enrollmentFailed": "Тіркелу сәтсіз аяқталды",
+        "phonepeCheckoutFailed": "PhonePe төлемін бастау мүмкін болмады. Қайталап көріңіз немесе қолдау қызметіне хабарласыңыз.",
+        "failedToInitiatePhonepePayment": "PhonePe төлемін бастау мүмкін болмады",
+        "enrollmentCreatedNoUserPlanId": "Тіркелу жасалды, бірақ пайдаланушы жоспарының ID алынбады. Қолдау қызметіне хабарласыңыз.",
+        "emailRequiredForPayment": "Төлем үшін электрондық пошта қажет.",
+        "loginRequiredForPayment": "Төлемді аяқтау үшін жүйеге кіріңіз.",
+        "failedToInitializePaymentContactSupport": "Төлемді іске қосу мүмкін болмады. Қайталап көріңіз немесе қолдау қызметіне хабарласыңыз.",
+        "failedToLoadCashfree": "Cashfree төлем шлюзін жүктеу мүмкін болмады.",
+        "paymentInitializationFailed": "Төлемді іске қосу сәтсіз аяқталды.",
+        "failedToInitiateCashfreePayment": "Cashfree төлемін бастау мүмкін болмады",
+        "razorpayComponentNotReady": "Razorpay компоненті дайын емес",
+        "failedToCompleteEnrollment": "Тіркелуді аяқтау мүмкін болмады",
+        "userPlanIdNotReceived": "Пайдаланушы жоспарының ID алынбады.",
+        "paymentSessionMissingLoginRequired": "Жауапта төлем сеансы жоқ. Төлемді аяқтау үшін жүйеге кіріңіз.",
+        "emailRequired": "Электрондық пошта қажет.",
+        "failedToInitializePayment": "Төлемді іске қосу мүмкін болмады.",
+        "failedToInitializePaymentFallback": "Төлемді іске қосу мүмкін болмады"
+    },
+    "autopay": {
+        "trialBanner": "{{trialDays}} күндік тегін сынақ мерзімін ₹{{authAmount}} сомасымен қосыңыз, {{trialDays}} күн ішінде кез келген уақытта бас тартуға болады.",
+        "setupHeading": "Автоматты жаңартуды қалай орнатқыңыз келеді?",
+        "upiLabel": "UPI Autopay",
+        "upiHint": "GPay, PhonePe, Paytm",
+        "cardLabel": "Карта",
+        "cardHint": "Дебеттік / кредиттік карта",
+        "consentTrial": {
+            "agreePrefix": "Мен келісемін:",
+            "authorizedToday": "бүгін рұқсат етіледі",
+            "refundedSuffix": "(қайтарылады)",
+            "toStartMy": "менің мына мерзімімді бастау үшін",
+            "trialDaysLabel": "{{days}} күндік тегін сынақ",
+            "fromDay": ". Мына күннен бастап",
+            "listSeparator": ",",
+            "willBeChargedCycle": "егер одан бұрын бас тартпасам, әр төлем кезеңінде сақталған төлем әдісінен алынады."
+        },
+        "consentAutoRenew": {
+            "agreePrefix": "Мен автоматты жаңартуға келісемін:",
+            "willBeChargedPeriod": "әр төлем кезеңінде сақталған төлем әдісінен алынады. Профильден кез келген уақытта бас тарта аламын."
+        }
+    },
+    "stepBadge": {
+        "ofThree": "{{step}}-қадам / 3",
+        "ofTwo": "{{step}}-қадам / 2"
+    },
+    "wizardPills": {
+        "details": "Мәліметтер",
+        "plan": "Жоспар",
+        "confirm": "Растау",
+        "pay": "Төлеу"
+    },
+    "bundledCourses": {
+        "whatsIncluded": "Не кіреді",
+        "detailsLoading": "{{course}} мәліметтері жүктелуде...",
+        "fallbackLabel": "{{course}} {{index}}"
+    },
+    "badges": {
+        "installmentPlan": "Бөліп төлеу жоспары",
+        "free": "Тегін"
+    },
+    "footer": {
+        "privacyPolicy": "Құпиялылық саясаты",
+        "termsAndConditions": "Шарттар мен ережелер"
+    },
+    "defaultCourseEnrollmentName": "{{course}} бойынша тіркелу",
+    "defaultCourseEnrollmentDescription": "{{course}} бойынша тіркелу үшін төлем",
+    "defaultThisCourse": "осы {{course}}",
+    "planDuration": {
+        "days_one": "{{count}} күн",
+        "days_other": "{{count}} күн",
+        "months_one": "{{count}} ай",
+        "months_other": "{{count}} ай"
+    },
+    "planDescriptions": {
+        "payInInstallments": "Бөліп төлеу",
+        "donationPlan": "Қайырымдылық жоспарына қолжетімділік.",
+        "freePlan": "Тегін жоспарға қолжетімділік.",
+        "oneTimePlan": "Бір реттік төлем жоспарына қолжетімділік.",
+        "subscriptionPlan": "Жазылым жоспарына қолжетімділік."
+    },
+    "subscriptionPlan": {
+        "discount": {
+            "percentageOff": "{{amount}}% жеңілдік",
+            "fixedOff": "{{currency}}{{amount}} жеңілдік"
+        },
+        "unit": {
+            "month": "ай",
+            "days": "күн"
+        }
+    },
+    "successStep": {
+        "title": "Тіркелу өтінімі жіберілді!",
+        "defaultMessage": {
+            "intro": "{{courseName}} қызығушылығыңыз үшін рахмет. Тіркелу өтінімі сәтті жіберілді. Кіру деректері тіркелген электрондық пошта мекенжайыңызға жіберілді",
+            "outro": ". Берілген электрондық пошта мен құпиясөзді пайдаланып кіріңіз"
+        },
+        "approvalRequired": {
+            "title": "Бекіту қажет",
+            "body": "Тіркелу өтінімі біздің команданың қарауында. Бекітілгеннен кейін электрондық пошта арқылы хабарлама аласыз."
+        },
+        "redirectingToDashboard": "Басқару тақтасына өту...",
+        "continue": "Жалғастыру",
+        "loginNow": "Қазір кіру"
+    },
+    "cardValidator": {
+        "tooShort": "Карта нөмірі тым қысқа",
+        "typeNotRecognized": "Карта түрі танылмады",
+        "invalidLength": "{{cardType}} үшін карта ұзындығы жарамсыз",
+        "invalidNumber": "Карта нөмірі жарамсыз",
+        "invalidMonth": "Ай жарамсыз",
+        "expired": "Картаның мерзімі өткен",
+        "cvvRequired": "CVV қажет",
+        "cvvLength": "CVV {{expectedLength}} таңбадан тұруы керек",
+        "brands": {
+            "visa": "Visa",
+            "mastercard": "Mastercard",
+            "amex": "American Express",
+            "discover": "Discover",
+            "diners": "Diners Club",
+            "jcb": "JCB",
+            "unknown": "Белгісіз"
+        }
+    },
+    "fieldValidation": {
+        "required": "Бұл өріс міндетті",
+        "invalidEmail": "Жарамды электрондық пошта мекенжайын енгізіңіз",
+        "invalidPhone": "Жарамды телефон нөмірін енгізіңіз",
+        "invalidUrl": "Жарамды URL енгізіңіз",
+        "invalidNumber": "Жарамды сан енгізіңіз",
+        "invalidDate": "Жарамды күнді енгізіңіз"
+    },
+    "ewayEncryption": {
+        "libraryUnavailable": "Шифрлау кітапханасы қолжетімсіз. Бетті жаңартып, қайталап көріңіз.",
+        "encryptFailed": "Төлем мәліметтерін шифрлау мүмкін болмады. Қайталап көріңіз.",
+        "unexpectedError": "Күтпеген қате орын алды. Қайталап көріңіз."
+    },
+    "useStripePayment": {
+        "notInitialized": "Stripe іске қосылмаған. Бетті жаңартыңыз.",
+        "cardElementNotFound": "Карта элементі табылмады. Бетті жаңартыңыз.",
+        "processingFailed": "Төлемді өңдеу сәтсіз аяқталды",
+        "unexpectedError": "Күтпеген қате орын алды"
+    }
+}

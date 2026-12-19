@@ -1,0 +1,60 @@
+{
+    "trigger": "Мәліметтерді өңдеу",
+    "dialogHeading": "Лид профилін өңдеу",
+    "cancel": "Бас тарту",
+    "saving": "Сақталуда…",
+    "saveChanges": "Өзгерістерді сақтау",
+    "toast": {
+        "updateSuccess": "Лид профилі жаңартылды",
+        "updateError": "Лид профилін жаңарту сәтсіз аяқталды"
+    },
+    "validation": {
+        "required": "Бұл өрісті толтыру міндетті",
+        "invalidEmail": "Электрондық пошта мекенжайы жарамсыз",
+        "invalidEmailShort": "Электрондық пошта жарамсыз"
+    },
+    "sections": {
+        "identity": {
+            "title": "Жеке мәліметтер",
+            "helper": "Аты-жөні мен негізгі ақпараты."
+        },
+        "contact": {
+            "title": "Байланыс",
+            "helper": "Хабарласудың негізгі арналары."
+        },
+        "guardian": {
+            "title": "Қамқоршы",
+            "helper": "Ата-ана / қамқоршы байланысы (міндетті емес)."
+        },
+        "additional": {
+            "title": "Қосымша мәліметтер",
+            "helper": "Лид пішінінде жиналған жауаптар."
+        }
+    },
+    "fields": {
+        "fullName": {
+            "label": "Толық аты-жөні",
+            "placeholder": "Толық аты-жөні"
+        },
+        "email": {
+            "label": "Электрондық пошта",
+            "placeholder": "name@example.com"
+        },
+        "mobile": {
+            "label": "Ұялы телефон нөмірі",
+            "placeholder": "123 456 7890"
+        },
+        "guardianName": {
+            "label": "Қамқоршының аты-жөні",
+            "placeholder": "Қамқоршының аты-жөні"
+        },
+        "guardianMobile": {
+            "label": "Қамқоршының ұялы телефоны",
+            "placeholder": "123 456 7890"
+        },
+        "guardianEmail": {
+            "label": "Қамқоршының электрондық поштасы",
+            "placeholder": "guardian@example.com"
+        }
+    }
+}

@@ -1,0 +1,111 @@
+{
+    "common": {
+        "cancel": "Отмена",
+        "save": "Сохранить",
+        "saving": "Сохранение…",
+        "loading": "Загрузка…",
+        "memberFallback": "Участник",
+        "typeCommunity": "Сообщество",
+        "typeDirectMessage": "Личное сообщение",
+        "typeGroupMessages": "Групповые сообщения",
+        "noPermissionToPost": "У вас нет прав писать здесь."
+    },
+    "conversationList": {
+        "typeFallback": {
+            "batchGroup": "Группа {{batch}}"
+        },
+        "empty": {
+            "title": "Бесед пока нет",
+            "description": "Начните новую беседу или откройте канал сообщества."
+        },
+        "noMessagesYet": "Сообщений пока нет",
+        "unreadOverflow": "99+"
+    },
+    "thread": {
+        "loadEarlier": "Загрузить предыдущие сообщения",
+        "empty": "Сообщений пока нет. Поздоровайтесь, чтобы начать беседу.",
+        "deletedMessage": "Это сообщение удалено",
+        "editMessage": "Изменить сообщение",
+        "deleteMessage": "Удалить сообщение",
+        "attachmentAltFallback": "вложение",
+        "attachmentNameFallback": "Вложение",
+        "failedAria": "Не удалось отправить сообщение",
+        "retry": "Повторить",
+        "dismissFailedAria": "Скрыть неотправленное сообщение",
+        "sendingAria": "Отправка сообщения",
+        "sending": "Отправка…",
+        "timestampEdited": "{{time}} · изменено",
+        "dayToday": "Сегодня",
+        "dayYesterday": "Вчера",
+        "editDialog": {
+            "inputAria": "Текст сообщения",
+            "notice": "Все участники беседы увидят изменение с пометкой «изменено»."
+        },
+        "deleteDialog": {
+            "body": "Сообщение будет удалено для всех участников беседы. Это действие нельзя отменить.",
+            "confirm": "Удалить"
+        }
+    },
+    "composer": {
+        "placeholder": "Введите сообщение…",
+        "attachAria": "Прикрепить изображение",
+        "sendAria": "Отправить сообщение",
+        "removeAttachmentAria": "Удалить вложение",
+        "disabledDefault": "Вы не можете писать в этой беседе.",
+        "imageOnlyError": "Поддерживаются только изображения.",
+        "uploadFailedError": "Не удалось загрузить изображение. Попробуйте ещё раз."
+    },
+    "communityRules": {
+        "defaultTitle": "Правила сообщества",
+        "acceptNotice": "Примите правила, чтобы писать в этом канале.",
+        "accept": "Принять и продолжить",
+        "accepting": "Принятие…"
+    },
+    "newChatModal": {
+        "title": "Новое сообщение",
+        "searchPlaceholder": "Поиск людей по имени…",
+        "everyone": "Все",
+        "empty": "Никого не найдено.",
+        "opening": "Открытие…",
+        "startError": "Не удалось начать чат. Попробуйте ещё раз."
+    },
+    "ruleRejection": {
+        "slowMode": "Включён медленный режим — подождите перед следующей отправкой",
+        "blockedByModeration": "Сообщение заблокировано: содержит запрещённое слово",
+        "rulesNotAcknowledged": "Сначала примите правила сообщества",
+        "linksNotAllowed": "Ссылки здесь запрещены",
+        "attachmentsNotAllowed": "Вложения здесь запрещены",
+        "newMemberReadonly": "Новые участники пока не могут писать",
+        "chatDisabled": "Чат отключён для этого учебного заведения"
+    },
+    "screen": {
+        "loadThreadError": "Не удалось загрузить беседу.",
+        "sendGenericError": "Не удалось отправить сообщение.",
+        "deleteError": "Не удалось удалить сообщение. Попробуйте ещё раз.",
+        "editError": "Не удалось сохранить изменение. Попробуйте ещё раз.",
+        "acknowledgeError": "Не удалось принять правила. Попробуйте ещё раз.",
+        "ackGateReason": "Примите правила сообщества выше, чтобы начать писать.",
+        "headerGroupFallback": "Группа",
+        "newMessage": "Новое сообщение",
+        "chatDisabledTitle": "Сообщения в приложении отключены для вашего учебного заведения",
+        "chatDisabledDescription": "Сообщения сейчас недоступны. Зайдите позже или обратитесь к администратору учебного заведения.",
+        "header": {
+            "messages": "Сообщения",
+            "refreshAria": "Обновить",
+            "backAria": "Назад",
+            "communitySubtitle": "Сообщество учебного заведения"
+        },
+        "emptySelection": {
+            "title": "Выберите беседу",
+            "description": "Выберите беседу из списка, откройте канал сообщества или начните новое личное сообщение."
+        }
+    },
+    "batchPanel": {
+        "disabledFallback": "Сообщения отключены для этого учебного заведения",
+        "genericErrorTitle": "Не удалось загрузить обсуждение",
+        "genericErrorDescription": "Что-то пошло не так при открытии сообщений. Повторите попытку позже."
+    },
+    "route": {
+        "openChatError": "Не удалось открыть чат. Попробуйте ещё раз."
+    }
+}

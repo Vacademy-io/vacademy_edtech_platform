@@ -1,0 +1,117 @@
+{
+    "description": "Los idiomas de la tienda, las etiquetas de fotos, los modelos de bloques de contenido y las redirecciones del sitio anterior.",
+    "readOnly": "Puedes ver esta configuración; la modifica un gerente de tienda que actúe para todas las ubicaciones.",
+    "saved": "Configuración del escaparate guardada",
+    "conflict": "Otra persona guardó esta configuración desde que la abriste. Recarga para ver sus valores.",
+    "reload": "Recargar",
+    "appliesFromNow": "Se aplica a partir de ahora. La tienda muestra el cambio en menos de un minuto.",
+    "withinAMinute": "Los cambios llegan a la tienda en menos de un minuto.",
+    "site": {
+        "title": "Idiomas de la tienda",
+        "description": "La tienda usa los idiomas de su sitio. Se definen en Gestionar páginas, no aquí.",
+        "baseLanguage": "Idioma base",
+        "languages": "Idiomas",
+        "notSet": "Sin definir",
+        "edit": "Editar idiomas en Gestionar páginas",
+        "none": "Esta tienda aún no tiene sitio. Crea uno en Gestionar páginas; hasta entonces la tienda usa inglés."
+    },
+    "catalogue": {
+        "title": "Etiquetas de fotos y bloques de contenido",
+        "description": "Lo que ofrece el editor de productos para las fotos y para los bloques de texto adicionales."
+    },
+    "tags": {
+        "title": "Etiquetas de fotos",
+        "hint": "Las etiquetas que puede llevar la foto de un producto. La etiqueta principal es la que la tienda muestra primero en una tarjeta y en una galería.",
+        "builtIn": "La tienda usa las etiquetas integradas. Añade, quita o elige una etiqueta principal para personalizar la lista.",
+        "lead": "Etiqueta principal",
+        "leadBadge": "Principal",
+        "leadHint": "Elige una etiqueta como principal, o ninguna.",
+        "remove": "Quitar la etiqueta {{tag}}",
+        "new": "Nueva etiqueta",
+        "newPlaceholder": "p. ej. REAL",
+        "add": "Añadir etiqueta",
+        "inUseNote": "Una etiqueta que aún llevan fotos no se puede quitar; cambia primero esas fotos."
+    },
+    "blocks": {
+        "title": "Modelos de bloques de contenido",
+        "hint": "Códigos que el editor de productos ofrece en «Añadir bloque», con el encabezado que la tienda muestra sobre el bloque.",
+        "empty": "Aún no hay modelos. Los productos pueden usar cualquier código.",
+        "code": "Código",
+        "titleIn": {
+            "hi": "Encabezado en hindi",
+            "en": "Encabezado en inglés"
+        },
+        "remove": "Quitar el modelo {{code}}",
+        "add": "Añadir modelo",
+        "removeNote": "Quitar un modelo conserva el texto que ya tienen los productos."
+    },
+    "errors": {
+        "tagInvalid": "Usa letras A-Z, dígitos y _ (hasta 32).",
+        "tagTaken": "Esta etiqueta ya está en la lista.",
+        "tooManyTags": "Máximo {{max}} etiquetas.",
+        "codeInvalid": "Usa a-z, 0-9 y un solo _ entre ellos.",
+        "codeTaken": "Este código aparece dos veces.",
+        "titleTooLong": "Un encabezado tiene como máximo {{max}} caracteres."
+    },
+    "redirects": {
+        "title": "Redirecciones del sitio anterior",
+        "description": "A dónde envían las direcciones antiguas a los compradores. Sube un CSV, revísalo y luego confírmalo.",
+        "format": "Columnas del CSV: from_path, to_path, status_code, match_type. Máximo 2 MB y 20.000 filas.",
+        "export": "Exportar CSV",
+        "undo": "Deshacer la última subida",
+        "upload": "Subir CSV",
+        "fileTooBig": "El archivo supera los 2 MB.",
+        "committed": "Redirecciones guardadas: {{created}} nuevas, {{updated}} modificadas",
+        "undone": "Subida deshecha: {{removed}} eliminadas, {{restored}} restauradas",
+        "deleted": "Redirección eliminada",
+        "search": "Buscar",
+        "searchPlaceholder": "Dirección antigua o nueva",
+        "matchType": "Coincidencia",
+        "any": "Cualquiera",
+        "match": {
+            "EXACT": "Exacta",
+            "PREFIX": "Empieza por"
+        },
+        "status": "Estado",
+        "statuses": {
+            "301": "301 movida",
+            "302": "302 temporal",
+            "410": "410 eliminada"
+        },
+        "empty": "Ninguna redirección coincide.",
+        "gone": "Eliminada (410)",
+        "columns": {
+            "from": "Dirección antigua",
+            "to": "Dirección nueva",
+            "status": "Estado",
+            "match": "Coincidencia",
+            "actions": "Acciones",
+            "row": "Fila",
+            "severity": "Tipo",
+            "problem": "Problema"
+        },
+        "delete": "Eliminar la redirección {{path}}",
+        "pageOf": "Página {{page}} de {{pages}} · {{total}} redirecciones",
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "deleteTitle": "¿Eliminar esta redirección?",
+        "deleteConfirm": "Eliminar",
+        "deleteBody": "Los compradores que abran {{path}} ya no serán redirigidos.",
+        "undoTitle": "¿Deshacer la última subida?",
+        "undoConfirm": "Deshacer subida",
+        "undoBody": "Las filas que añadió la subida se eliminan y las que cambió recuperan sus valores anteriores.",
+        "plan": "{{file}}: {{total}} filas: {{create}} nuevas, {{update}} modificadas, {{unchanged}} sin cambios.",
+        "issueCounts": "{{errors}} errores, {{warnings}} advertencias",
+        "wholeFile": "Archivo",
+        "severity": {
+            "error": "Error",
+            "warning": "Advertencia"
+        },
+        "issuesTruncated": "Solo se muestran los primeros problemas.",
+        "commit": "Confirmar"
+    },
+    "productEditor": {
+        "presets": "Modelos de la tienda:",
+        "presetsHint": "Se definen en Configuración → Escaparate. Cualquier otro código también funciona."
+    }
+}

@@ -1,0 +1,23 @@
+{
+    "dialog": {
+        "heading": "Бағалау уақытын ұлғайту"
+    },
+    "assessment": {
+        "title": "Бүкіл бағалау",
+        "increaseByLabel": "Ұлғайту мөлшері",
+        "selectSectionPlaceholder": "Бөлімді таңдаңыз",
+        "doneButton": "Дайын"
+    },
+    "section": {
+        "title": "{{index}}-бөлім",
+        "increaseByLabel": "Ұлғайту мөлшері",
+        "selectSectionPlaceholder": "Бөлімді таңдаңыз",
+        "doneButton": "Дайын"
+    },
+    "question": {
+        "title": "{{index}}-сұрақ",
+        "increaseByLabel": "Ұлғайту мөлшері",
+        "selectSectionPlaceholder": "Бөлімді таңдаңыз",
+        "doneButton": "Дайын"
+    }
+}

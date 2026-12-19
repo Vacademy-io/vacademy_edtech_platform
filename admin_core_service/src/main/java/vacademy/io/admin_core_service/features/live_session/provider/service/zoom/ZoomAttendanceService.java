@@ -44,6 +44,7 @@ public class ZoomAttendanceService {
     private final SessionScheduleRepository scheduleRepository;
     private final vacademy.io.admin_core_service.features.live_session.repository.LiveSessionRepository liveSessionRepository;
     private final vacademy.io.admin_core_service.features.live_session.service.AttendanceCriteriaEvaluator attendanceCriteriaEvaluator;
+    private final vacademy.io.admin_core_service.features.live_session.service.ClassCheckinService classCheckinService;
 
     /**
      * Polling fallback: pulls Zoom's post-meeting participant report and records
@@ -125,6 +126,8 @@ public class ZoomAttendanceService {
             attendanceCriteriaEvaluator.evaluate(criteriaSession, schedule, roster, adminMarked);
         }
 
+        classCheckinService.recordZoomReport(schedule, attendees);
+
         schedule.setLastAttendanceSyncAt(new Date());
         scheduleRepository.save(schedule);
         return upserts;
@@ -144,8 +147,7 @@ public class ZoomAttendanceService {
                 log.setProviderJoinTime(agg.joinTime);
             }
             log.setProviderMeetingId(schedule.getProviderMeetingId());
-            log.setStatus("PRESENT");
-            log.setStatusType("ONLINE");
+            log.markJoinedOnline();
             log.setUpdatedAt(now);
             liveSessionLogsRepository.save(log);
         } else {
@@ -192,8 +194,7 @@ public class ZoomAttendanceService {
             LiveSessionLogs log = existing.get();
             log.setProviderJoinTime(joinTimeIso);
             log.setProviderMeetingId(providerMeetingId);
-            log.setStatus("PRESENT");
-            log.setStatusType("ONLINE");
+            log.markJoinedOnline();
             log.setUpdatedAt(now);
             liveSessionLogsRepository.save(log);
         } else {

@@ -50,6 +50,13 @@ That's all Android needs: `build.gradle` generates the `sunriseAcademy` product
 flavor, sets `app_name`, and copies `GoogleServiceConfigs/sunrise-academy/google-services.json`
 into the flavor's source set on the next build.
 
+**Live classes inside the app + tablet screen share (optional).** Add
+`"liveScreenShare": true` and `"meetingHosts": ["meet.vacademy.io", "meet2.vacademy.io"]`
+to the entry. The flavor then depends on the `:vacademy-meet` module and opens BBB classes
+in its own meeting screen, with a native Share screen button. This adds microphone/camera
+permissions and a mediaProjection + microphone foreground service, so the Play listing needs
+the foreground-service declaration. Without the key, classes keep opening in the browser.
+
 ### 4. Add the web/branding flavor — **one entry** (`flavor.config.ts` → `ADMIN_FLAVORS`)
 ```ts
 'sunrise-academy': {
@@ -82,6 +89,16 @@ Duplicate the **App** target in Xcode and set, on the new target:
 - `ASSETCATALOG_COMPILER_APPICON_NAME = SunriseIcon`
 - point its `GoogleService-Info.plist` Copy-Bundle-Resource at
   `GoogleServiceConfigs/sunrise-academy/GoogleService-Info.plist`
+
+- **Vacademy Meet screen share:** the duplicate carries the `Embed Foundation Extensions` phase,
+  which embeds `ScreenShare.appex` (bundle id `io.vacademy.admin.app.ScreenShare`). For the
+  new app, either:
+  - duplicate the **ScreenShare** target as well and give it `<new bundle id>.ScreenShare`; or
+  - delete that embed phase and the target dependency from the duplicate. Then the app opens
+    classes in-app without the Share button.
+
+  If you keep it, set `MEET_APP_GROUP = group.<new bundle id>` on BOTH targets, and enable App
+  Groups on both App IDs.
 
 This mirrors the learner app's per-institute targets. (Android needs no equivalent
 manual step — flavors are generated.)

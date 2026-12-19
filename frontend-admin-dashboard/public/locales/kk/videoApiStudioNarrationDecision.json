@@ -1,0 +1,20 @@
+{
+    "header": {
+        "title_one": "Дыбыстық түсіндірме ({{count}} кадр)",
+        "title_other": "Дыбыстық түсіндірме ({{count}} кадр)",
+        "wordsEstimate_one": "{{count}} сөз · ≈ {{seconds}} с",
+        "wordsEstimate_other": "{{count}} сөз · ≈ {{seconds}} с"
+    },
+    "hooks": {
+        "pickLabel": "Бастапқы сөйлем — қармақты таңдаңыз:",
+        "draft": "Жоба"
+    },
+    "shot": {
+        "placeholder": "Бұл кадрда дыбыстық түсіндірме жоқ"
+    },
+    "actions": {
+        "letAiDecide": "ЖИ шешсін",
+        "saveAndContinue": "Сақтап, жалғастыру",
+        "approveAndContinue": "Мақұлдап, жалғастыру"
+    }
+}

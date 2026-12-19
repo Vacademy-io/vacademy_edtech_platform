@@ -1,0 +1,81 @@
+{
+    "toast": {
+        "loadTemplatesFailed": "Үлгілерді жүктеу мүмкін болмады",
+        "fileTooLarge": "{{fileName}} көлемі {{fileSize}}. WhatsApp {{kindLabel}} үшін {{limit}} рұқсат етеді.",
+        "uploadFailed": "Жүктеу сәтсіз. Қайталап көріңіз.",
+        "noPublicLink": "Жүктелген файл үшін жалпыға ортақ сілтемені алу мүмкін болмады.",
+        "downgradedToDocument": "WhatsApp {{fileType}} файлын {{asLabel}} ретінде көрсете алмайды, сондықтан ол құжат ретінде жіберіледі.",
+        "voiceNotesUnavailable": "Дауыстық хабарламаларға жаңартылған хабарландыру қызметі қажет. Мүмкіндік жасалған, бірақ әлі орналастырылмаған.",
+        "unsupportedRecordingFormat": "Бұл браузер тек WebM аудиосын жаза алады, оны WhatsApp қабылдамайды. Chrome 126+, Safari немесе Firefox қолданып көріңіз.",
+        "micAccessDenied": "Микрофонға қол жеткізу мүмкін болмады. Браузер рұқсатын тексеріңіз.",
+        "attachmentsUnavailable": "Тіркемелерге жаңартылған хабарландыру қызметі қажет. Мүмкіндік жасалған, бірақ әлі орналастырылмаған.",
+        "messageNotSent": "Хабарлама жіберілмеді",
+        "notDeliveredNote": "Ол чатта жеткізілмеген деп белгіленген.",
+        "templateSent": "«{{name}}» үлгісі жіберілді",
+        "templateNotSent": "«{{name}}» үлгісі жіберілмеді",
+        "providerRejectedNoReason": "Провайдер жіберуді себеп көрсетпей қабылдамады.",
+        "couldNotSendTemplate": "«{{name}}» үлгісін жіберу мүмкін болмады",
+        "templateHeaderFileMissing": "«{{name}}» үлгісінің тақырыбында {{kind}} қажет, бірақ үлгіде ешқайсысы сақталмаған. WhatsApp үлгілерін ашып, алдымен {{kind}} жүктеңіз."
+    },
+    "mediaKindPlural": {
+        "document": "құжаттар",
+        "image": "суреттер",
+        "video": "бейнелер",
+        "audio": "аудиолар"
+    },
+    "mediaKindLabel": {
+        "document": "құжат",
+        "image": "сурет",
+        "video": "бейне",
+        "audio": "аудио"
+    },
+    "downgradeAsLabel": {
+        "image": "фото",
+        "video": "бейне",
+        "audio": "аудио"
+    },
+    "thisFormat": "осы пішім",
+    "sentAsDocument": "құжат ретінде жіберілді",
+    "audioNoCaption": "WhatsApp аудионы жазусыз жібереді",
+    "windowClosed": {
+        "title": "24 сағаттық жауап беру терезесі жабылды.",
+        "body": "Олар сізге қайта жазғанша WhatsApp қарапайым хабарламалар мен тіркемелерді қабылдамайды — оның орнына бекітілген",
+        "linkText": "үлгіні",
+        "suffix": "жіберіңіз."
+    },
+    "templateLabel": "[Үлгі: {{name}}]",
+    "templateShortLabel": "[Үлгі] {{name}}",
+    "removeAttachment": "Тіркемені жою",
+    "recordingInProgress": "Дауыстық хабарлама жазылуда · {{duration}}",
+    "cancel": "Бас тарту",
+    "sendTemplateTooltip": "Үлгіні жіберу (24 сағат терезесінен тыс хабарламалар үшін)",
+    "sendTemplateHeader": "Үлгіні жіберу (24 сағат терезесінен тыс)",
+    "searchTemplatesPlaceholder": "Үлгілерді іздеу...",
+    "noApprovedTemplates": "Бекітілген үлгілер табылмады",
+    "captionPlaceholder": "Жазу қосыңыз...",
+    "messagePlaceholder": "Хабарлама жазыңыз...",
+    "attachTooltip": "Фото, бейне немесе құжат тіркеу",
+    "attachmentsUnavailableTooltip": "Тіркемелерге жаңартылған хабарландыру қызметі қажет — әлі орналастырылмаған",
+    "stopRecordingTooltip": "Жазуды тоқтатып, тіркеу",
+    "recordVoiceNoteTooltip": "Дауыстық хабарлама жазу",
+    "templateDialog": {
+        "heading": "Үлгіні жіберу",
+        "to": "Кімге: {{phone}}",
+        "valuesLabel": "Мәндерді толтырыңыз",
+        "valueFallback": "{{n}}-мән",
+        "valuePlaceholder": "мысалы, {{value}}",
+        "missingValues_one": "{{count}} мән әлі бос",
+        "missingValues_other": "{{count}} мән әлі бос",
+        "headerMissing": "Бұл үлгінің тақырыбында {{kind}} қажет, бірақ онда ешқайсысы сақталмаған. WhatsApp үлгілерін ашып, алдымен {{kind}} жүктеңіз.",
+        "note": "Контакт дәл осы хабарламаны алады. Үлгілерді жіберу кезінде өзгертуге болмайды.",
+        "emptyBody": "Бұл үлгіде хабарлама мәтіні жоқ.",
+        "media": {
+            "image": "Сурет",
+            "video": "Бейне",
+            "document": "Құжат"
+        },
+        "cancel": "Бас тарту",
+        "send": "Үлгіні жіберу",
+        "sending": "Жіберілуде…"
+    }
+}

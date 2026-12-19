@@ -1,0 +1,86 @@
+{
+    "certificateDialog": {
+        "title": "{{course}} completado",
+        "subtitle": "¡Felicitaciones! Ha obtenido un certificado.",
+        "courseLabel": "{{course}}:",
+        "sessionLabel": "{{session}}:",
+        "levelLabel": "{{level}}:"
+    },
+    "videoPlayer": {
+        "vimeoTitle": "Reproductor de video de Vimeo",
+        "unsupported": "Su navegador no admite la etiqueta de video."
+    },
+    "youtubePlayer": {
+        "title": "Reproductor de video de YouTube"
+    },
+    "contentSections": {
+        "whatYoullLearn": "Lo que aprenderá",
+        "aboutCourse": "Acerca de este {{course}}",
+        "whoShouldJoin": "A quién va dirigido"
+    },
+    "enrollment": {
+        "configTitle": "Configuración de {{course}}",
+        "previewModeLabel": "Modo de vista previa de {{course}}",
+        "previewModeDescription": "Explore la estructura de {{course}}. Inscríbase para acceder a {{slides}} y materiales.",
+        "noSessionForCourse": "No hay {{session}} disponible para este {{course}}",
+        "notEnrolledInSession": "No está inscrito en ninguna {{session}} de este {{course}}",
+        "noActiveSessionsConfigured": "Es posible que este {{course}} no tenga {{session}} activa configurada.",
+        "contactToEnroll": "Comuníquese con su {{teacher}} o {{admin}} para inscribirse.",
+        "selectSessionPlaceholder": "Seleccionar {{session}}",
+        "selectLevelPlaceholder": "Seleccionar {{level}}",
+        "certificateAvailable": "Certificado disponible",
+        "certificateDescription": "Ya puede ver o descargar su certificado.",
+        "enrollButton": "Inscribirse"
+    },
+    "ratings": {
+        "heading": "Calificaciones y reseñas",
+        "subheading": "Opiniones y calificaciones de la comunidad",
+        "feedbackLabel": "Su opinión",
+        "feedbackPlaceholder": "Escriba su opinión...",
+        "ratingLabel": "Calificación",
+        "starCount_one": "{{count}} estrella",
+        "starCount_many": "{{count}} de estrellas",
+        "starCount_other": "{{count}} estrellas",
+        "submitting": "Enviando...",
+        "submitFeedback": "Enviar opinión",
+        "notAvailable": "N/D",
+        "totalReviews": "{{count}} reseñas",
+        "noReviewsTitle": "Aún no hay reseñas",
+        "noReviewsDescription": "Sea la primera persona en compartir su experiencia con este {{course}}",
+        "noReviewText": "No se proporcionó texto de reseña",
+        "toast": {
+            "failedToSubmit": "No se pudo enviar la calificación",
+            "unexpectedError": "Ocurrió un error inesperado",
+            "selectRatingRequired": "Seleccione una calificación antes de enviar",
+            "thankYou": "¡Gracias por su opinión!"
+        }
+    },
+    "errorPage": {
+        "title": "Contenido no disponible",
+        "description": "No pudimos cargar los detalles de este contenido. Es posible que se haya eliminado o que haya un problema en nuestros servidores."
+    },
+    "subjectsRoute": {
+        "title": "Centro de aprendizaje",
+        "metaDescription": "Página del Centro de aprendizaje"
+    },
+    "slideCounts": {
+        "video": "Diapositivas de video",
+        "code": "Diapositivas de código",
+        "pdf": "Diapositivas PDF",
+        "document": "Diapositivas DOC",
+        "question": "Diapositivas de preguntas",
+        "assignment": "Diapositivas de tareas",
+        "presentation": "Diapositivas de presentación",
+        "jupyterNotebook": "Diapositivas de Jupyter Notebook",
+        "scratchProject": "Diapositivas de proyecto Scratch",
+        "discussion": "Diapositivas de debate",
+        "quiz": "Diapositivas de cuestionario",
+        "codeEditor": "Diapositivas de editor de código",
+        "genericFallback": "Diapositivas de {{type}}"
+    },
+    "common": {
+        "close": "Cerrar",
+        "viewCertificate": "Ver certificado",
+        "goBack": "Volver"
+    }
+}

@@ -1,0 +1,17 @@
+{
+    "title": "{{package}} басқару",
+    "badge_one": "{{count}} {{packages}}",
+    "badge_other": "{{count}} {{packages}}",
+    "subtitle": "Сататын әрбір {{batch}} — баға, ұсыныстар, шақырулар, мазмұн және оқытушылар бір кестеде.",
+    "actions": {
+        "offers": "Ұсыныс бағасын қолдану",
+        "bulkCreate": "Жаппай жасау"
+    },
+    "empty": {
+        "title": "{{packages}} табылмады",
+        "text": "Ағымдағы сүзгілерге сәйкес {{packages}} жоқ. Іздеу шарттарын өзгертіп көріңіз.",
+        "clear": "Сүзгілерді тазалау"
+    },
+    "loading": "{{packages}} жүктелуде…",
+    "showing": "{{total}} {{packages}} ішінен {{from}} – {{to}} көрсетілуде"
+}

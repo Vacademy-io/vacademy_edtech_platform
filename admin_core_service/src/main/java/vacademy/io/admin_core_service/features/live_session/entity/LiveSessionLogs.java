@@ -79,6 +79,14 @@ public class LiveSessionLogs {
     private Integer providerTotalDurationMinutes;
 
     /**
+     * Exact seconds in the meeting, when the provider reports that precisely
+     * (BBB does; Zoom gives whole minutes, leaving this NULL). The minutes
+     * column above is a floor of this and is kept for existing consumers.
+     */
+    @Column(name = "provider_total_duration_seconds")
+    private Integer providerTotalDurationSeconds;
+
+    /**
      * Audit of the attendance-criteria evaluation for this row: verdict, reason,
      * attendedMinutes, scheduledMinutes, requiredMinutes, thresholdPercent,
      * previousStatus, evaluatedAt. Attendance is disputed data, so an absence
@@ -86,6 +94,26 @@ public class LiveSessionLogs {
      */
     @Column(name = "attendance_evaluation_json", columnDefinition = "TEXT")
     private String attendanceEvaluationJson;
+
+    /** Minutes late, on a PRESENT row. */
+    @Column(name = "late_minutes")
+    private Integer lateMinutes;
+
+    /** LEAVE, on an ABSENT row the teacher marked as on leave. */
+    @Column(name = "absence_reason")
+    private String absenceReason;
+
+    /** ROLL_CALL for a mark made in the room. */
+    @Column(name = "mark_source")
+    private String markSource;
+
+    /** Present because they joined online, unless the teacher already took the roll in the room. */
+    public void markJoinedOnline() {
+        if (!"ROLL_CALL".equals(markSource)) {
+            status = "PRESENT";
+            statusType = "ONLINE";
+        }
+    }
 
     @Column(name = "created_at", insertable = false, updatable = false)
     private Timestamp createdAt;

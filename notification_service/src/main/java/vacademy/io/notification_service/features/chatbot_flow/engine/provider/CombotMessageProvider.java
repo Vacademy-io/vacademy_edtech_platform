@@ -10,6 +10,7 @@ import org.springframework.web.client.RestTemplate;
 import vacademy.io.notification_service.constants.NotificationConstants;
 import vacademy.io.notification_service.institute.InstituteInfoDTO;
 import vacademy.io.notification_service.institute.InstituteInternalService;
+import vacademy.io.notification_service.util.LogMask;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -29,21 +30,36 @@ public class CombotMessageProvider implements ChatbotMessageProvider {
 
     /** Config cache: instituteId → {config, fetchedAt}. TTL = 5 minutes. */
     private Map<String, CachedConfig> configCache = new ConcurrentHashMap<>();
+    /** Sent in place of an empty body variable; Meta rejects blank text parameters. */
+    private static final String BLANK_PARAM_PLACEHOLDER = "-";
     private static final long CONFIG_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
     private record CachedConfig(ProviderConfig config, long fetchedAt) {
         boolean isExpired() { return System.currentTimeMillis() - fetchedAt > CONFIG_TTL_MS; }
     }
 
+    /** Business name and number per institute, as Meta shows them. TTL = 30 minutes. */
+    private final Map<String, CachedProfile> profileCache = new ConcurrentHashMap<>();
+    private static final long PROFILE_TTL_MS = 30 * 60 * 1000;
+
+    private record CachedProfile(SenderProfile profile, long fetchedAt) {
+        boolean isExpired() { return System.currentTimeMillis() - fetchedAt > PROFILE_TTL_MS; }
+    }
+
+    /** The WhatsApp line messages go from: the business name and number people see. */
+    public record SenderProfile(String businessName, String number) {}
+
     /** Evict cached config for an institute (called when provider settings change). */
     public void evictConfig(String instituteId) {
         configCache.remove(instituteId);
+        profileCache.remove(instituteId);
         log.info("Evicted COMBOT/META config cache for institute {}", instituteId);
     }
 
     /** Evict all cached configs. */
     public void evictAllConfigs() {
         configCache.clear();
+        profileCache.clear();
         log.info("Evicted all COMBOT/META config caches");
     }
 
@@ -100,7 +116,15 @@ public class CombotMessageProvider implements ChatbotMessageProvider {
             Map<String, Object> bodyComponent = new LinkedHashMap<>();
             bodyComponent.put("type", "body");
             List<Map<String, String>> parameters = new ArrayList<>();
-            for (String val : bodyParams) {
+            for (int i = 0; i < bodyParams.size(); i++) {
+                String val = bodyParams.get(i);
+                // Meta rejects a blank text parameter (131008 "missing text value") and fails the
+                // whole message, so a recipient with one empty field would never get it.
+                if (val == null || val.isBlank()) {
+                    log.warn("Blank value for WhatsApp body variable {{{}}} in template {}; sending placeholder",
+                            i + 1, templateName);
+                    val = BLANK_PARAM_PLACEHOLDER;
+                }
                 parameters.add(Map.of("type", "text", "text", val));
             }
             bodyComponent.put("parameters", parameters);
@@ -145,8 +169,8 @@ public class CombotMessageProvider implements ChatbotMessageProvider {
     }
 
     @Override
-    public void sendInteractive(String phone, Map<String, Object> interactivePayload,
-                                 String instituteId, String businessChannelId) {
+    public String sendInteractive(String phone, Map<String, Object> interactivePayload,
+                                   String instituteId, String businessChannelId) {
         ProviderConfig config = resolveConfig(instituteId);
         if (config == null) throw new RuntimeException("COMBOT/META config not found for institute: " + instituteId);
 
@@ -199,7 +223,7 @@ public class CombotMessageProvider implements ChatbotMessageProvider {
         payload.put("type", "interactive");
         payload.put("interactive", interactive);
 
-        sendPayload(config, payload);
+        return sendPayload(config, payload);
     }
 
     @Override
@@ -218,7 +242,7 @@ public class CombotMessageProvider implements ChatbotMessageProvider {
     }
 
     @Override
-    public void sendMedia(String phone, String mediaType, String mediaUrl, String caption,
+    public String sendMedia(String phone, String mediaType, String mediaUrl, String caption,
                            String filename, String instituteId, String businessChannelId) {
         ProviderConfig config = resolveConfig(instituteId);
         if (config == null) throw new RuntimeException("COMBOT/META config not found for institute: " + instituteId);
@@ -240,7 +264,34 @@ public class CombotMessageProvider implements ChatbotMessageProvider {
         payload.put("type", mediaType);
         payload.put(mediaType, mediaObj); // "image": {...}, "video": {...}, etc.
 
-        sendPayload(config, payload);
+        return sendPayload(config, payload);
+    }
+
+    /**
+     * Base URL + token for reading this institute's inbound WhatsApp media (Meta Graph API, or the Com.bot proxy when the institute sends through Com.bot).
+     * Null when the institute has no usable configuration.
+     */
+    public ProviderMediaCredentials mediaCredentials(String instituteId) {
+        ProviderConfig config = resolveConfig(instituteId);
+        if (config == null || config.apiUrl == null || config.apiUrl.isBlank()
+                || config.apiKey == null || config.apiKey.isBlank()) {
+            return null;
+        }
+        return new ProviderMediaCredentials(config.apiUrl, config.apiKey);
+    }
+
+    /**
+     * Credentials for WhatsApp calling. Only a direct Meta Cloud API connection can take calls: the
+     * Com.bot proxy has no calling endpoints, so it gets null.
+     */
+    public ProviderCallingCredentials callingCredentials(String instituteId) {
+        ProviderConfig config = resolveConfig(instituteId);
+        if (config == null || config.apiUrl == null || !config.apiUrl.startsWith("https://graph.facebook.com")
+                || config.apiKey == null || config.apiKey.isBlank()
+                || config.phoneNumberId == null || config.phoneNumberId.isBlank()) {
+            return null;
+        }
+        return new ProviderCallingCredentials(config.apiUrl, config.apiKey, config.phoneNumberId);
     }
 
     private String sendPayload(ProviderConfig config, Map<String, Object> payload) {
@@ -251,7 +302,8 @@ public class CombotMessageProvider implements ChatbotMessageProvider {
         headers.set("Authorization", "Bearer " + config.apiKey);
 
         // Log payload summary at INFO, full payload at DEBUG
-        log.info("Sending to Meta API: to={}, type={}", payload.get("to"), payload.get("type"));
+        log.info("Sending to Meta API: to={}, type={}", LogMask.phone(String.valueOf(payload.get("to"))),
+                payload.get("type"));
         if (log.isDebugEnabled()) {
             try {
                 log.debug("Full Meta payload: {}", objectMapper.writeValueAsString(payload));
@@ -265,7 +317,7 @@ public class CombotMessageProvider implements ChatbotMessageProvider {
                 log.error("COMBOT/META API error: status={}, body={}", response.getStatusCode(), response.getBody());
                 throw new RuntimeException("WhatsApp API returned " + response.getStatusCode());
             }
-            log.debug("COMBOT/META message sent successfully to {}", payload.get("to"));
+            log.debug("COMBOT/META message sent successfully to {}", LogMask.phone(String.valueOf(payload.get("to"))));
             return extractMessageId(response.getBody());
         } catch (Exception e) {
             log.error("Failed to send message via COMBOT/META: {}", e.getMessage());
@@ -292,6 +344,51 @@ public class CombotMessageProvider implements ChatbotMessageProvider {
             log.warn("Could not parse message id from provider response: {}", e.getMessage());
             return null;
         }
+    }
+
+    /**
+     * The business name and number of the institute's Meta or Com.bot WhatsApp line, read from
+     * the phone number itself. Null when the line is not set up or the provider will not say;
+     * a miss is cached too, so a send screen opening never waits on a failing lookup twice.
+     */
+    public SenderProfile senderProfile(String instituteId) {
+        CachedProfile cached = profileCache.get(instituteId);
+        if (cached != null && !cached.isExpired()) {
+            return cached.profile();
+        }
+        SenderProfile profile = fetchSenderProfile(resolveConfig(instituteId));
+        profileCache.put(instituteId, new CachedProfile(profile, System.currentTimeMillis()));
+        return profile;
+    }
+
+    private SenderProfile fetchSenderProfile(ProviderConfig config) {
+        if (config == null || isBlank(config.apiUrl) || isBlank(config.apiKey) || isBlank(config.phoneNumberId)) {
+            return null;
+        }
+        String url = config.apiUrl + "/" + config.phoneNumberId + "?fields=display_phone_number,verified_name";
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("Authorization", "Bearer " + config.apiKey);
+        try {
+            ResponseEntity<String> response = restTemplate.exchange(url, HttpMethod.GET,
+                    new HttpEntity<>(headers), String.class);
+            if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+                return null;
+            }
+            JsonNode body = objectMapper.readTree(response.getBody());
+            String name = body.path("verified_name").asText("").trim();
+            String number = body.path("display_phone_number").asText("").trim();
+            if (name.isEmpty() && number.isEmpty()) {
+                return null;
+            }
+            return new SenderProfile(name.isEmpty() ? null : name, number.isEmpty() ? null : number);
+        } catch (Exception e) {
+            log.warn("Could not read the WhatsApp business name and number: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    private static boolean isBlank(String s) {
+        return s == null || s.isBlank();
     }
 
     private ProviderConfig resolveConfig(String instituteId) {

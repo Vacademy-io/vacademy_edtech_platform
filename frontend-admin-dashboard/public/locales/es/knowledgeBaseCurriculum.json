@@ -1,0 +1,27 @@
+{
+    "board": "Junta",
+    "class": "Clase",
+    "subject": "Materia",
+    "choose": "Elegir…",
+    "classLabel": "Clase {{number}}",
+    "whichBook": "¿Qué libro?",
+    "chapters_one": "{{count}} capítulo",
+    "chapters_many": "{{count}} capítulos",
+    "chapters_other": "{{count}} capítulos",
+    "pages_one": "{{formatted}} página",
+    "pages_many": "{{formatted}} páginas",
+    "pages_other": "{{formatted}} páginas",
+    "pickHeading": "Del plan de estudios",
+    "orOwn": "…o una de sus propias bases de conocimiento:",
+    "browser": {
+        "heading": "Libros de texto",
+        "description": "Libros de texto NCERT, capítulo por capítulo, de uso gratuito. Elija una clase, abra un libro y cree un examen o un curso con los capítulos que seleccione.",
+        "empty": "Aún no hay nada cargado para esta clase.",
+        "createPaper": "Crear examen",
+        "createCourse": "Crear curso"
+    },
+    "boardOrExam": "Junta / Examen",
+    "loading": "Cargando…",
+    "stateBoards": "Juntas estatales",
+    "competitiveExams": "Exámenes competitivos"
+}

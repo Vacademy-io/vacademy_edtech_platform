@@ -1,0 +1,51 @@
+{
+    "title": "Схема автоматизации",
+    "nodeCount_one": "{{count}} узел",
+    "nodeCount_few": "{{count}} узла",
+    "nodeCount_many": "{{count}} узлов",
+    "nodeCount_other": "{{count}} узла",
+    "connectionCount_one": "{{count}} связь",
+    "connectionCount_few": "{{count}} связи",
+    "connectionCount_many": "{{count}} связей",
+    "connectionCount_other": "{{count}} связи",
+    "emptyState": {
+        "title": "Схема сценария недоступна",
+        "description": "Возможно, в этом сценарии нет настроенных узлов"
+    },
+    "tip": {
+        "label": "Совет:",
+        "description": "Перетаскивайте мышью, чтобы перемещаться по схеме. Для изменения масштаба используйте кнопки масштабирования. Нажмите на узел, чтобы увидеть сведения о нём."
+    },
+    "executions": {
+        "title": "Запуски",
+        "count_one": "{{count}} запуск",
+        "count_few": "{{count}} запуска",
+        "count_many": "{{count}} запусков",
+        "count_other": "{{count}} запуска"
+    },
+    "filters": {
+        "startDateTime": "Дата и время начала",
+        "endDateTime": "Дата и время окончания",
+        "search": "Найти",
+        "reset": "Сбросить",
+        "timezoneNote": "Время передаётся в запросе как GMT/UTC."
+    },
+    "table": {
+        "started": "Начато",
+        "completed": "Завершено",
+        "status": "Статус",
+        "idempotencyKey": "Ключ идемпотентности",
+        "loading": "Загрузка запусков…",
+        "loadFailed": "Не удалось загрузить запуски",
+        "empty": "За выбранный период запусков не найдено."
+    },
+    "pagination": {
+        "pageOf": "Страница {{page}} из {{total}}",
+        "previous": "Назад",
+        "next": "Далее"
+    },
+    "nodeDetails": {
+        "description": "Описание:",
+        "configuration": "Параметры конфигурации:"
+    }
+}

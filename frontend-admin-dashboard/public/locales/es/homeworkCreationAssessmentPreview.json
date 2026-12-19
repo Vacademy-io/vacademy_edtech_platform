@@ -1,0 +1,22 @@
+{
+    "joinLink": {
+        "label": "Enlace de acceso:"
+    },
+    "announcement": {
+        "dialogTitle": "Anuncio de tarea en vivo",
+        "empty": "No hay anuncios",
+        "postedTodayAt": "Hoy, 11:28 AM"
+    },
+    "actions": {
+        "save": "Guardar",
+        "exit": "Salir",
+        "addQuestion": "Agregar pregunta"
+    },
+    "questionType": {
+        "MCQS": "Opción múltiple (una correcta)",
+        "MCQM": "Opción múltiple (varias correctas)"
+    },
+    "errors": {
+        "incompleteQuestions": "¡Algunas de sus preguntas están incompletas o requieren atención!"
+    }
+}

@@ -1,0 +1,15 @@
+{
+    "header": {
+        "title": "{{term}} тіркеу",
+        "description": "{{term}} тіркеуі мен шақыруларын басқару"
+    },
+    "badges": {
+        "learnerCount": "{{count}} {{term}}",
+        "batchCount": "{{count}} {{term}}"
+    },
+    "actions": {
+        "inviteNew": "Жаңа {{term}} шақыру",
+        "manageList": "{{term}} тізімін басқару",
+        "enrollmentRequests": "Тіркеу сұраулары"
+    }
+}

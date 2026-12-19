@@ -1,0 +1,12 @@
+{
+    "toolbar": {
+        "bold": "Қалың",
+        "italic": "Көлбеу",
+        "underline": "Асты сызылған",
+        "bulletList": "Маркерленген тізім",
+        "numberedList": "Нөмірленген тізім",
+        "insertLink": "Сілтеме кірістіру",
+        "insertImage": "Сурет кірістіру",
+        "linkPrompt": "Сілтеме URL мекенжайы:"
+    }
+}

@@ -1,0 +1,87 @@
+{
+    "summaryView": {
+        "overview": "Обзор",
+        "keyTakeaways": "Главные выводы"
+    },
+    "flashcardsView": {
+        "questionLabel": "Вопрос",
+        "answerLabel": "Ответ",
+        "clickToFlip": "Нажмите, чтобы перевернуть",
+        "previous": "Назад",
+        "next": "Далее",
+        "cardCounter": "Карточка {{current}} из {{total}}"
+    },
+    "classworkView": {
+        "emptyState": "Классная работа не задана"
+    },
+    "homeworkView": {
+        "emptyState": "Домашнее задание не задано"
+    },
+    "toasts": {
+        "instituteDetailsUnavailable": "Данные института недоступны",
+        "quizGenerationStarted": "Создание теста началось! Ожидаем результат...",
+        "quizGeneratedSuccess": "Тест успешно создан!",
+        "quizSavedFailed": "Тест создан, но не удалось сохранить его в журнал",
+        "quizTimedOut": "Время создания теста истекло",
+        "quizGenerationFailedPoll": "Не удалось создать тест",
+        "quizGenerationFailedStart": "Не удалось начать создание теста",
+        "noNotesAvailable": "Нет конспектов для скачивания",
+        "notesDownloadSuccess": "PDF с конспектами успешно скачан!",
+        "notesDownloadFailed": "Не удалось создать PDF с конспектами",
+        "noSummaryAvailable": "Нет краткого содержания для скачивания",
+        "summaryDownloadSuccess": "PDF с кратким содержанием успешно скачан!",
+        "summaryDownloadFailed": "Не удалось создать PDF с кратким содержанием",
+        "noQuizAvailable": "Нет теста для скачивания",
+        "noClassworkAvailable": "Нет классной работы для скачивания",
+        "classworkDownloadSuccess": "PDF с классной работой успешно скачан!",
+        "classworkDownloadFailed": "Не удалось создать PDF с классной работой",
+        "noHomeworkAvailable": "Нет домашнего задания для скачивания",
+        "homeworkDownloadSuccess": "PDF с домашним заданием успешно скачан!",
+        "homeworkDownloadFailed": "Не удалось создать PDF с домашним заданием",
+        "generatingPlaceholder": "Создание: {{label}}... (TODO)"
+    },
+    "tabs": {
+        "transcription": {
+            "label": "Расшифровка",
+            "description": "Полная текстовая расшифровка аудио"
+        },
+        "notes": {
+            "label": "Конспекты",
+            "description": "Структурированные конспекты по материалу"
+        },
+        "summary": {
+            "label": "Краткое содержание",
+            "description": "Краткое содержание ключевых моментов, созданное ИИ"
+        },
+        "flashcards": {
+            "label": "Карточки",
+            "description": "Учебные карточки"
+        },
+        "quiz": {
+            "label": "Тест",
+            "description": "Автоматически созданные вопросы теста"
+        },
+        "slides": {
+            "label": "Слайды",
+            "description": "План слайдов презентации"
+        },
+        "videos": {
+            "label": "Идеи для видео",
+            "description": "Предложения по видеоконтенту"
+        },
+        "homework": {
+            "label": "Домашнее задание",
+            "description": "Идеи домашних заданий"
+        },
+        "classwork": {
+            "label": "Классная работа",
+            "description": "Идеи активностей на занятии"
+        }
+    },
+    "emptyState": {
+        "title": "{{label}} ещё не создано",
+        "hint": "Создайте {{label}} из расшифровки, чтобы увидеть содержимое здесь.",
+        "generateButton": "Создать: {{label}}"
+    },
+    "downloadButton": "Скачать PDF"
+}

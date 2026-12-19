@@ -1,0 +1,39 @@
+{
+    "cardTitle": "Төлем конфигурациясы",
+    "addPaymentPlan": "Төлем жоспарын қосу",
+    "defaultCurrency": "Әдепкі валюта",
+    "selectCurrencyPlaceholder": "Валютаны таңдаңыз",
+    "defaultCurrencyHint": "Төлем жоспарында өз валютасы болмаған жағдайда шоттар, төлем тарихы және қолмен ұзарту үшін қолданылады. Таңдаған бойда сақталады.",
+    "defaultCurrencySaved": "Әдепкі валюта орнатылды: {{currency}}",
+    "defaultCurrencySaveError": "Әдепкі валютаны сақтау мүмкін болмады",
+    "sections": {
+        "freeOptions": "Тегін нұсқалар",
+        "paidOptions": "Ақылы нұсқалар"
+    },
+    "planCount_one": "{{count}} жоспар",
+    "planCount_other": "{{count}} жоспар",
+    "planPreviewTitle": "Жоспарды алдын ала қарау - {{name}}",
+    "intervalPlanFallback": "{{value}} {{unit}} жоспары",
+    "discounts": {
+        "percentageOff": "{{amount}}% жеңілдік",
+        "fixedOff": "{{symbol}}{{amount}} жеңілдік",
+        "nameWithInterval": "{{discountLabel}} - {{intervalTitle}}"
+    },
+    "toasts": {
+        "noPaymentOptions": "Төлем нұсқалары табылмады. Алғашқы төлем жоспарыңызды жасаңыз!",
+        "loadFailed": "Төлем нұсқаларын жүктеу сәтсіз аяқталды",
+        "defaultUpdated": "Әдепкі төлем жоспары сәтті жаңартылды",
+        "feePlanCreated": "Ақы жоспары сәтті жасалды",
+        "planUpdated": "Төлем жоспары сәтті жаңартылды",
+        "planCreated": "Төлем жоспары сәтті жасалды"
+    },
+    "errors": {
+        "generic": "Мына әрекетте қате: {{operation}}"
+    },
+    "operations": {
+        "setDefaultPlan": "әдепкі жоспарды орнату",
+        "editPlan": "жоспарды өңдеу",
+        "savePaymentPlan": "төлем жоспарын сақтау",
+        "previewPlan": "жоспарды алдын ала қарау"
+    }
+}

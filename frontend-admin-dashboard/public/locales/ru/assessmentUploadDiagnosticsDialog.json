@@ -1,0 +1,37 @@
+{
+    "header": {
+        "title": "Проверка загруженных вопросов",
+        "summary_one": "{{grouped}} из {{count}} вопроса требует внимания",
+        "summary_few": "{{grouped}} из {{count}} вопросов требуют внимания",
+        "summary_many": "{{grouped}} из {{count}} вопросов требуют внимания",
+        "summary_other": "{{grouped}} из {{count}} вопроса требуют внимания",
+        "errorsCount_one": "— {{count}} с ошибками",
+        "errorsCount_few": "— {{count}} с ошибками",
+        "errorsCount_many": "— {{count}} с ошибками",
+        "errorsCount_other": "— {{count}} с ошибками",
+        "warningsCount_one": ", {{count}} с предупреждениями",
+        "warningsCount_few": ", {{count}} с предупреждениями",
+        "warningsCount_many": ", {{count}} с предупреждениями",
+        "warningsCount_other": ", {{count}} с предупреждениями"
+    },
+    "actionsBar": {
+        "summary": "Пропустить: {{skipCount}} · будет добавлено в форму: {{proceedCount}}",
+        "skipAll": "Пропустить все",
+        "skipNone": "Не пропускать"
+    },
+    "listItem": {
+        "questionNumber": "В{{number}}",
+        "errorBadge": "Ошибка",
+        "warningBadge": "Предупреждение"
+    },
+    "footer": {
+        "copyDiagnostics": "Копировать диагностический JSON",
+        "cancel": "Отмена",
+        "keepAllAndEdit": "Оставить все и редактировать",
+        "skipAndProceed": "Пропустить и продолжить ({{count}})"
+    },
+    "toasts": {
+        "copySuccess": "Диагностические данные скопированы в буфер обмена",
+        "copyFailed": "Не удалось скопировать в буфер обмена"
+    }
+}

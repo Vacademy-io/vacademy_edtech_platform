@@ -1,0 +1,21 @@
+{
+    "heading": "Оқушылар мен курстар",
+    "manage": "Басқару",
+    "recentEnrollments": {
+        "label": "Соңғы тіркеулер",
+        "oweFees_one": "{{count}} оқушының берешегі бар",
+        "oweFees_other": "{{count}} оқушының берешегі бар",
+        "empty": "Әлі тіркеулер жоқ",
+        "learnerFallback": "Оқушы",
+        "joined": "{{date}} қосылды",
+        "due": "{{amount}} төлеуге",
+        "paid": "Төленді"
+    },
+    "courses": {
+        "label": "Менің курстарым",
+        "fallbackName": "Курс",
+        "empty": "Әлі курстар тағайындалмаған",
+        "learnerCountTitle_one": "{{count}} оқушы",
+        "learnerCountTitle_other": "{{count}} оқушы"
+    }
+}

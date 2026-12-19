@@ -1,0 +1,14 @@
+{
+    "noLiveTests": "No hay pruebas en vivo actualmente.",
+    "noUpcomingTests": "No hay pruebas próximas programadas.",
+    "noPreviousTests": "No hay pruebas anteriores disponibles.",
+    "noDraftTests": "No hay pruebas en borrador disponibles.",
+    "mode": "Modo",
+    "type": "Tipo",
+    "assessmentsList": "Lista de evaluaciones",
+    "helmet": {
+        "title": "Evaluar pruebas",
+        "description": "Esta página muestra la lista de todas las pruebas programadas y también permite programar una evaluación."
+    },
+    "noCourseDialogType": "Creando evaluación"
+}

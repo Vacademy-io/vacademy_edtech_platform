@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.audience.dto.reports.custom;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import lombok.AllArgsConstructor;
@@ -60,5 +61,11 @@ public class CustomReportCatalogDTO {
     public static class Option {
         private String value;
         private String label;
+        /** Status options only: lead_status.parent_id (null for a stage), omitted otherwise. */
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private String parentId;
+        /** Status options only: the stage key the status rolls up to, omitted otherwise. */
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private String groupKey;
     }
 }

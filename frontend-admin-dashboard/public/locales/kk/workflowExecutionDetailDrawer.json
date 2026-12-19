@@ -1,0 +1,12 @@
+{
+    "title": "Орындау мәліметтері",
+    "started": "Басталды",
+    "completed": "Аяқталды",
+    "duration": "Ұзақтығы",
+    "idempotencyKey": "Идемпотенттілік кілті",
+    "viewOnDiagram": "Диаграммада көру",
+    "nodeExecutionLogs": "Түйіндердің орындалу журналдары",
+    "nodeExecutionLogsCount": "Түйіндердің орындалу журналдары ({{count}})",
+    "loadingLogs": "Журналдар жүктелуде...",
+    "noNodeLogsFound": "Түйін журналдары табылмады"
+}

@@ -1,0 +1,158 @@
+{
+    "navHeading": "Motor",
+    "backToAll": "Todos los motores",
+    "loadError": "No se pudo cargar este motor.",
+    "viewTaskInbox": "Ver bandeja de tareas",
+    "detail": {
+        "activeMember_one": "miembro activo",
+        "activeMember_many": "de miembros activos",
+        "activeMember_other": "miembros activos",
+        "resolveAudience": "Agregar personas ahora",
+        "resolving": "Agregando personas…"
+    },
+    "statusActions": {
+        "DRY_RUN": "Iniciar prueba simulada",
+        "ACTIVE": "Activar",
+        "PAUSED": "Pausar",
+        "ARCHIVED": "Archivar"
+    },
+    "creditsPausedBanner": "Los créditos se agotaron, por lo que este motor dejó de decidir qué hacer a continuación. No se redacta ni envía nada nuevo hasta que agregue créditos. Las respuestas a quienes escriben siguen saliendo.",
+    "templatesPendingBanner": "Este motor envía por WhatsApp: apruebe al menos una plantilla abajo antes de que pueda activarse.",
+    "brief": {
+        "title": "El brief",
+        "amend": "Enmendar",
+        "empty": "No hay brief definido.",
+        "version": "versión {{version}}"
+    },
+    "config": {
+        "title": "Configuración",
+        "channels": "Canales",
+        "noChannels": "Ninguno",
+        "language": "Idioma",
+        "cadenceLabel": "Contacta",
+        "cadence": "cada {{hours}} h",
+        "quietHours": "Horario de silencio",
+        "dataPoints": "Datos",
+        "noDataPoints": "Solo los básicos"
+    },
+    "amendDialog": {
+        "heading": "Enmendar el brief",
+        "description": "El brief crece por enmiendas: esto se agrega al final y el original nunca se reescribe. Se aplica en el próximo contacto natural con cada persona.",
+        "placeholder": "p. ej., Mencione también el nuevo lote de fin de semana que empieza el próximo mes.",
+        "cancel": "Cancelar",
+        "submit": "Agregar enmienda",
+        "saving": "Guardando…"
+    },
+    "autonomy": {
+        "title": "Envío automático",
+        "allowAutoSend": "Permitir envío automático",
+        "keepAsCopilot": "Detener envío automático",
+        "autoSendChannels": "Canales de envío automático",
+        "noAutoSend": "Ningún canal envía por sí solo. Cada mensaje lo espera a usted en la bandeja de tareas.",
+        "holdout": "Grupo de prueba",
+        "holdoutValue": "{{pct}}% (agregados, nunca reciben mensajes)",
+        "badge": {
+            "off": "Envío automático desactivado: usted revisa cada mensaje",
+            "ramping": "En prueba · {{approved}} de {{target}} aprobados",
+            "sendingAutonomously": "Enviando de forma autónoma",
+            "dryRun": "Prueba simulada (simulado)",
+            "onEngineStatus": "Autonomía activada · motor {{status}}"
+        },
+        "statusFor": "Estado de {{channel}}",
+        "rampingHintChannel_one": "Por ahora usted revisa cada mensaje de {{channel}}. Apruebe {{count}} más y {{channel}} empezará a enviar por sí solo.",
+        "rampingHintChannel_many": "Por ahora usted revisa cada mensaje de {{channel}}. Apruebe {{count}} más y {{channel}} empezará a enviar por sí solo.",
+        "rampingHintChannel_other": "Por ahora usted revisa cada mensaje de {{channel}}. Apruebe {{count}} más y {{channel}} empezará a enviar por sí solo.",
+        "rampingHintShort": "Apruebe {{count}} más para enviar por sí solo."
+    },
+    "archiveDialog": {
+        "title": "¿Archivar este motor?",
+        "description": "Deja de decidir y enviar de forma definitiva. Las tareas que ya están en la bandeja de entrada y los mensajes anteriores se conservan.",
+        "cancel": "Conservarlo",
+        "confirm": "Archivar"
+    },
+    "kpi": {
+        "members": "Miembros activos",
+        "holdout": "{{pct}}% en el grupo de prueba (nunca reciben mensajes)",
+        "noHoldout": "Sin grupo de control",
+        "approved": "Envíos aprobados",
+        "graduateAfter": "El envío automático empieza tras {{n}} aprobaciones",
+        "cadence": "Contacta",
+        "quiet": "Horario de silencio {{window}}",
+        "nextRun": "Próximo contacto",
+        "notScheduled": "Sin programar",
+        "lastRun": "Último contacto {{when}}"
+    },
+    "status": {
+        "title": "Estado y audiencia",
+        "sources": "Elegidos de",
+        "people": "personas",
+        "change": "Cambiar estado",
+        "noTransitions": "Los motores archivados no pueden cambiar de estado.",
+        "footnote": "Pausar detiene todos los mensajes. “Detener envío automático” sigue redactando mensajes para que usted los revise.",
+        "noSources": "No se eligió nada",
+        "sourcesMore": "+{{count}} más"
+    },
+    "retry": "Intentar de nuevo",
+    "approvalsWaiting": {
+        "title_one": "{{count}} acción está esperando su aprobación",
+        "title_many": "{{count}} de acciones están esperando su aprobación",
+        "title_other": "{{count}} acciones están esperando su aprobación",
+        "aiCalls_one": "Incluye {{count}} llamada de IA. Se realiza solo después de que la apruebe en la bandeja de entrada.",
+        "aiCalls_many": "Incluye {{count}} de llamadas de IA. Se realizan solo después de que las apruebe en la bandeja de entrada.",
+        "aiCalls_other": "Incluye {{count}} llamadas de IA. Se realizan solo después de que las apruebe en la bandeja de entrada.",
+        "text": "No se ejecuta nada hasta que lo apruebe en la bandeja de entrada.",
+        "open": "Revisar en la bandeja de entrada"
+    },
+    "noPeople": {
+        "title": "Aún no hay nadie en este motor",
+        "text": "Agregue a las personas de los lotes y listas que eligió. No se envía nada hasta que active el motor."
+    },
+    "activateDialog": {
+        "title_one": "¿Iniciar este motor para {{count}} persona?",
+        "title_many": "¿Iniciar este motor para {{count}} de personas?",
+        "title_other": "¿Iniciar este motor para {{count}} personas?",
+        "descriptionAuto": "Empieza a contactar a las personas ahora. Los canales configurados para enviar por sí solos enviarán sin preguntar una vez terminada su prueba; todo lo demás lo espera a usted en la bandeja de tareas.",
+        "descriptionCopilot": "Empieza a redactar mensajes ahora. Cada mensaje lo espera a usted en la bandeja de tareas; nada sale sin su aprobación.",
+        "noPeople": "Aún no se ha agregado a nadie, así que no hay a quién contactar. Presione primero “Agregar personas ahora”.",
+        "cancel": "Todavía no",
+        "confirm": "Iniciar motor"
+    },
+    "contacts": {
+        "title": "Contactos de alerta",
+        "subtitle": "A quién se avisa cuando este motor necesita a una persona",
+        "change": "Cambiar",
+        "fallback": "No se eligió a nadie. Se avisa a quien creó el motor.",
+        "fallbackCreator": "No se eligió a nadie, así que se avisa a {{name}} (quien creó este motor).",
+        "counsellorNote": "También se avisa al asesor de cada lead. Las alertas llegan como alerta de campana y como correo.",
+        "meetingOwner": "Las reuniones usan la cuenta de esta persona"
+    },
+    "updates": {
+        "title": "Novedades y ofertas",
+        "subtitle": "Felicitaciones de festividades u ofertas por un tiempo determinado. Se considera a todos los de la lista de este motor cuando inicia, y no se envía nada después de que termina.",
+        "add": "Agregar novedad",
+        "empty": "Aún no hay novedades.",
+        "end": "Terminar ahora",
+        "dates": "{{start}} a {{end}}",
+        "templateLabel": "WhatsApp: {{name}}",
+        "state": {
+            "live": "Activa",
+            "scheduled": "Programada",
+            "ended": "Terminada"
+        },
+        "dialogHeading": "Agregar una novedad u oferta",
+        "dialogHint": "El agente decide a quién le corresponde y cómo decirlo. Cada persona la recibe una vez, dentro de los límites de contacto y el horario de silencio del motor. Todo lo que esté esperando aprobación se cancela cuando termina.",
+        "message": "¿Qué se debe comunicar a las personas?",
+        "messagePlaceholder": "p. ej., Oferta de Diwali: 20% de descuento en el plan anual hasta el 10 de noviembre.",
+        "start": "Inicia (vacío = ahora)",
+        "endDate": "Termina",
+        "template": "Plantilla de WhatsApp",
+        "noTemplate": "Sin WhatsApp, solo otros canales",
+        "templateHint": "WhatsApp requiere una plantilla aprobada por Meta que diga esto. Solo se usa mientras esta novedad esté activa.",
+        "cancel": "Cancelar",
+        "save": "Agregar novedad",
+        "saving": "Agregando...",
+        "added": "Novedad agregada",
+        "endedToast": "Novedad terminada",
+        "saveFailed": "No se pudo guardar esta novedad. Inténtelo de nuevo."
+    }
+}

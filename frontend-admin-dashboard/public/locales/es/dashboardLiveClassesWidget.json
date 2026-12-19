@@ -1,0 +1,50 @@
+{
+    "header": {
+        "addButton": "Agregar",
+        "upcomingSessionsCount_one": "{{count}} sesión próxima",
+        "upcomingSessionsCount_many": "{{count}} sesiones próximas",
+        "upcomingSessionsCount_other": "{{count}} sesiones próximas",
+        "noUpcomingSessions": "No hay sesiones próximas programadas"
+    },
+    "emptyState": {
+        "noSessionsScheduledYet": "Aún no hay {{term}} programadas"
+    },
+    "sessionCard": {
+        "upcomingLabel": "Próxima",
+        "deleteSession": "Eliminar sesión",
+        "viewParticipantDetails": "Ver detalles de participantes"
+    },
+    "moreCount_one": "+{{count}} más",
+    "moreCount_many": "+{{count}} más",
+    "moreCount_other": "+{{count}} más",
+    "participantDialog": {
+        "heading": "Detalles de participantes",
+        "tabs": {
+            "registeredUsers": "Usuarios registrados",
+            "attendance": "Asistencia"
+        },
+        "registration": {
+            "title": "Registros",
+            "exportButton": "Exportar"
+        },
+        "attendance": {
+            "title": "Asistencia",
+            "exportButton": "Exportar"
+        }
+    },
+    "deleteDialog": {
+        "heading": "Informe de asistencia",
+        "confirmMessage": "¿Desea eliminar todas las clases de esta sesión?",
+        "yes": "Sí",
+        "no": "No"
+    },
+    "csvExport": {
+        "registrationsDownloaded": "Registros descargados correctamente.",
+        "attendanceDownloaded": "Informe de asistencia descargado correctamente.",
+        "attendanceStatus": {
+            "present": "Presente",
+            "absent": "Ausente",
+            "unmarked": "Sin marcar"
+        }
+    }
+}

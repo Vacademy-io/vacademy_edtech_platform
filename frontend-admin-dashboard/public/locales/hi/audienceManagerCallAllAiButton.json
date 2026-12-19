@@ -1,0 +1,74 @@
+{
+    "button": {
+        "label": "AI से सभी को कॉल करें",
+        "viewProgress": "View AI call progress",
+        "selectionLabel": "AI कॉल"
+    },
+    "dialog": {
+        "heading": "AI से सभी लीड को कॉल करें",
+        "selectionHeading": "चुनी गई लीड को AI से कॉल करें"
+    },
+    "footer": {
+        "cancel": "रद्द करें",
+        "starting": "शुरू हो रहा है…",
+        "callLeads_one": "{{count}} लीड को कॉल करें",
+        "callLeads_other": "{{count}} लीड को कॉल करें",
+        "callLeadsGeneric": "लीड को कॉल करें",
+        "scheduleLeads_one": "{{count}} लीड को {{time}} के लिए शेड्यूल करें",
+        "scheduleLeads_other": "{{count}} लीड्स को {{time}} के लिए शेड्यूल करें",
+        "scheduleLeadsGeneric": "कॉल शेड्यूल करें"
+    },
+    "body": {
+        "checkingEligibility": "जाँच की जा रही है कि कितनी लीड को कॉल किया जा सकता है…",
+        "eligibleOfTotal_one": "इस सूची में <bold>{{eligible}}</bold> लीड को कॉल किया जा सकता है, कुल {{count}} में से (उनके पास सहेजा गया संपर्क नंबर है)।",
+        "eligibleOfTotal_other": "इस सूची में <bold>{{eligible}}</bold> लीड को कॉल किया जा सकता है, कुल {{count}} में से (उनके पास सहेजा गया संपर्क नंबर है)।",
+        "disclaimer": "AI एजेंट हर लीड को बैकग्राउंड में क्रमबद्ध तरीके से कॉल करता है और कॉलिंग क्रेडिट खर्च करता है। कॉल के बाद हर लीड का परिणाम और काउंसलर असाइनमेंट अपने आप हो जाता है। शुरू होने के बाद इसे वापस नहीं लिया जा सकता।",
+        "noneEligible": "इस सूची में किसी भी लीड के पास कॉल करने के लिए संपर्क नंबर नहीं है।",
+        "selectionEligible_one": "चुनी गई {{count}} लीड में से <bold>{{eligible}}</bold> को कॉल किया जा सकता है (उनके पास सहेजा गया संपर्क नंबर है)।",
+        "selectionEligible_other": "चुनी गई {{count}} लीड में से <bold>{{eligible}}</bold> को कॉल किया जा सकता है (उनके पास सहेजा गया संपर्क नंबर है)।",
+        "selectionNoneEligible": "चुनी गई किसी भी लीड के पास कॉल करने के लिए संपर्क नंबर नहीं है।",
+        "scope": {
+            "label": "किसे कॉल करें",
+            "selectedOption_one": "केवल चुनी गई {{count}} लीड",
+            "selectedOption_other": "केवल चुनी गई {{count}} लीड",
+            "allOption_one": "इस सूची की सभी {{count}} योग्य लीड",
+            "allOption_other": "इस सूची की सभी {{count}} योग्य लीड"
+        },
+        "parallel": {
+            "label": "एक साथ कितनी कॉल",
+            "options": {
+                "one": "1 — एक बार में एक कॉल",
+                "two": "2 समानांतर में",
+                "three": "3 समानांतर में"
+            },
+            "caption": "जैसे ही एक कॉल समाप्त होती है, अगली कॉल शुरू हो जाती है, ताकि एक साथ अधिकतम इतनी ही कॉल चल रही हों।"
+        },
+        "when": {
+            "label": "कब कॉल करें",
+            "nowOption": "अभी",
+            "laterOption": "बाद के लिए शेड्यूल करें",
+            "pickerLabel": "कॉल शुरू करने की तारीख और समय ({{timeZone}})",
+            "caption": "कॉल इसी समय शुरू होंगी। अगर यह समय आपके कॉलिंग घंटों से बाहर है, तो कॉल अगले कॉलिंग समय तक रुकेंगी। शेड्यूल की गई कॉल डायल होने से पहले कॉल क्यू पेज से रद्द की जा सकती हैं।",
+            "errors": {
+                "missing": "तारीख और समय चुनें।",
+                "past": "आने वाला समय चुनें।",
+                "tooFar": "कॉल अधिकतम 30 दिन आगे तक शेड्यूल की जा सकती हैं।"
+            },
+            "zoneLabel": "टाइमज़ोन",
+            "defaultZoneOption": "{{label}} (AI कॉलिंग डिफ़ॉल्ट)",
+            "localEquivalent": "आपकी घड़ी में यह {{local}} है।",
+            "outsideHours": "यह समय आपके कॉलिंग घंटों ({{hours}}) से बाहर है। कॉल इसके बजाय {{start}} पर शुरू होंगी।",
+            "carryOver": "{{end}} तक जो कॉल पूरी नहीं होंगी, वे {{resume}} पर जारी रहेंगी।"
+        }
+    },
+    "toast": {
+        "noneDispatched": "कोई AI कॉल नहीं की गई",
+        "queued_one": "{{count}} AI कॉल कतार में लगाई गई",
+        "queued_other": "{{count}} AI कॉल कतार में लगाई गईं",
+        "scheduled_one": "{{time}} के लिए {{count}} AI कॉल शेड्यूल की गई",
+        "scheduled_other": "{{time}} के लिए {{count}} AI कॉल शेड्यूल की गईं"
+    },
+    "errors": {
+        "startFailed": "AI कॉल अभियान शुरू नहीं किया जा सका"
+    }
+}

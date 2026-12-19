@@ -1,0 +1,48 @@
+{
+    "cancel": "Болдырмау",
+    "saving": "Сақталуда…",
+    "toast": {
+        "updated": "Ауысым жаңартылды",
+        "created": "Ауысым жасалды"
+    },
+    "errors": {
+        "save": "Ауысымды сақтау мүмкін болмады."
+    },
+    "dialog": {
+        "editHeading": "Ауысымды өзгерту",
+        "addHeading": "Ауысым қосу",
+        "saveChanges": "Өзгерістерді сақтау",
+        "createShift": "Ауысым жасау"
+    },
+    "fields": {
+        "name": "Атауы",
+        "namePlaceholder": "Жалпы ауысым",
+        "code": "Коды",
+        "codePlaceholder": "GEN",
+        "codeDescription": "Бас әріптермен, бос орынсыз — қызметкерлерді топтап тағайындағанда қолданылады.",
+        "startTime": "Басталу уақыты",
+        "endTime": "Аяқталу уақыты",
+        "breakMinutes": "Үзіліс (минут)",
+        "breakDescription": "Жұмыс істелген сағаттардан шегеріледі.",
+        "gracePeriodMinutes": "Жеңілдік кезеңі (минут)",
+        "gracePeriodDescription": "Күн кешікті болып саналмай тұрып, адам қаншалықты кеш келе алады.",
+        "minHoursFullDay": "Толық күн үшін ең аз сағат",
+        "minHoursHalfDay": "Жарты күн үшін ең аз сағат"
+    },
+    "switches": {
+        "nightShiftLabel": "Түнгі ауысым",
+        "nightShiftDescription": "Ауысым түн ортасынан асады — 00:00-ден кейінгі шығу белгісі ауысым басталған күнге жатады.",
+        "defaultShiftLabel": "Әдепкі ауысым",
+        "defaultShiftDescription": "Ауысымы тағайындалмаған қызметкерлер осы ауысымда деп есептеледі."
+    },
+    "validation": {
+        "nameRequired": "Ауысымға ат беріңіз",
+        "codeMinLength": "Код кемінде 2 таңбадан тұруы керек",
+        "codeFormat": "Тек бас әріптер, сандар және асты сызылған таңба — бос орынсыз",
+        "startTimeRequired": "Басталу уақыты міндетті",
+        "endTimeRequired": "Аяқталу уақыты міндетті",
+        "wholeMinutesOnly": "Тек бүтін минут",
+        "hoursExampleFull": "Сағат, мысалы 8 немесе 7.5",
+        "hoursExampleHalf": "Сағат, мысалы 4"
+    }
+}

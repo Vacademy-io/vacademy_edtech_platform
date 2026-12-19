@@ -1,0 +1,100 @@
+{
+    "penStyle": {
+        "title": "Bolígrafo en la copia corregida",
+        "hint": "Cómo escribe la IA las notas y observaciones en la copia del estudiante.",
+        "ink": "Color de tinta",
+        "font": "Letra manuscrita",
+        "size": "Tamaño",
+        "inks": {
+            "RED": "Rojo",
+            "BLUE": "Azul",
+            "GREEN": "Verde",
+            "BLACK": "Negro",
+            "PURPLE": "Morado"
+        },
+        "fonts": {
+            "DAWNING_OF_A_NEW_DAY": "Docente (predeterminada)",
+            "COVERED_BY_YOUR_GRACE": "Natural",
+            "OVER_THE_RAINBOW": "Garabateada",
+            "CAVEAT": "Rápida",
+            "CEDARVILLE_CURSIVE": "Cursiva",
+            "KALAM": "Clásica (Kalam)",
+            "PATRICK_HAND": "Clásica (Patrick Hand)",
+            "ARCHITECTS_DAUGHTER": "Clásica (Architects Daughter)"
+        },
+        "sizes": {
+            "SMALL": "Pequeño",
+            "MEDIUM": "Mediano",
+            "LARGE": "Grande"
+        },
+        "sample": "Buen trabajo · 4/5",
+        "customInk": "Personalizado",
+        "darkness": "Intensidad",
+        "darknessLight": "Suave",
+        "darknessDark": "Intensa",
+        "saveHint": "Las copias usarán este bolígrafo una vez que guarde esta configuración.",
+        "previewButton": "Ver cómo se verá",
+        "previewTitle": "Cómo se verá una copia corregida",
+        "previewNote": "Una página de ejemplo, dibujada igual que una copia corregida real. Las observaciones de las copias reales provienen de la revisión de la IA.",
+        "previewLoading": "Dibujando la página…",
+        "previewError": "No se pudo dibujar la vista previa.",
+        "previewRetry": "Intentar de nuevo",
+        "previewAlt": "Página de respuestas de ejemplo corregida con el bolígrafo elegido"
+    },
+    "redraw": {
+        "button": "Actualizar copia corregida",
+        "staleBanner": "Cambió notas, observaciones o anotaciones del bolígrafo. Actualice la copia corregida para que el PDF del estudiante las muestre.",
+        "dialogTitle": "Actualizar copia corregida",
+        "dialogHint": "La copia se dibuja de nuevo con sus correcciones. Las notas, observaciones y anotaciones que cambió reemplazan las de la IA; todo lo demás permanece igual.",
+        "keepPen": "Mantener el bolígrafo con el que se corrigió esta copia",
+        "layout": "Observaciones",
+        "layoutKeep": "Como se corrigió",
+        "layoutInside": "Sobre la copia",
+        "layoutOutside": "Junto a la copia",
+        "cancel": "Cancelar",
+        "submit": "Actualizar copia",
+        "working": "Dibujando la copia...",
+        "done": "Copia corregida actualizada",
+        "failed": "No se pudo actualizar la copia corregida. Intente de nuevo."
+    },
+    "notes": {
+        "title": "Anotaciones del bolígrafo en la copia",
+        "hint": "Elimine una anotación o reescríbala. Se aplica al actualizar la copia corregida.",
+        "empty": "La IA no escribió anotaciones para esta pregunta.",
+        "remove": "Eliminar",
+        "undo": "Conservar",
+        "removed": "Eliminada",
+        "edit": "Reescribir",
+        "editPlaceholder": "Lo que debe decir la anotación",
+        "styles": {
+            "tick": "Marca de verificación",
+            "cross": "Cruz",
+            "circle": "Círculo",
+            "strike": "Tachado",
+            "strikethrough": "Tachado",
+            "underline": "Subrayado",
+            "margin_note": "Nota al margen",
+            "region_note": "Nota",
+            "brace": "Llave",
+            "summary": "Resumen",
+            "feedback": "Observación",
+            "deduction_reason": "Motivo de descuento",
+            "language": "Marca de idioma",
+            "other": "Marca"
+        }
+    },
+    "manual": {
+        "remarksFor": "Observaciones de P{{number}}",
+        "remarksPlaceholder": "Observaciones para esta pregunta (opcional)",
+        "overallRemarks": "Observaciones"
+    },
+    "aiImport": {
+        "button": "Traer marcas de la IA",
+        "working": "Trayendo marcas de la IA...",
+        "hint": "Coloque las marcas, notas y puntajes de la revisión de la IA en esta copia para poder moverlos, editarlos o eliminarlos.",
+        "done": "Se colocaron {{marks}} marcas de la IA en la copia; se completaron {{questions}} puntajes de preguntas. Muévalos, edítelos o elimínelos como los suyos.",
+        "none": "Esta copia aún no tiene una revisión de la IA terminada.",
+        "already": "Las marcas de la IA ya están en esta copia.",
+        "failed": "No se pudieron traer las marcas de la IA. Intente de nuevo."
+    }
+}

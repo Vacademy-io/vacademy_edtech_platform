@@ -1,14 +1,19 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { EditStudentDetailsFormValues } from '../-components/students-list/student-side-view/student-overview/EditStudentDetails';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { EDIT_LEARNER_DETAILS } from '@/constants/urls';
 import { toast } from 'sonner';
 import { useStudentSidebar } from '../-context/selected-student-sidebar-context';
 import { getCustomFieldSettingsFromCache } from '@/services/custom-field-settings';
+import { isBlankPhone } from '@/lib/phone-validation';
+import { useNameSplitSetting } from '@/hooks/use-name-split-setting';
 
 export const useEditStudentDetails = () => {
     const queryClient = useQueryClient();
     const { selectedStudent } = useStudentSidebar();
+    const { t } = useTranslation('manageStudentsEditStudentDetailsService');
+    const { setting: nameSplit } = useNameSplitSetting();
     return useMutation({
         mutationFn: (data: EditStudentDetailsFormValues) => {
             // Get custom field IDs from cache to distinguish system vs custom fields
@@ -16,6 +21,11 @@ export const useEditStudentDetails = () => {
             const customFieldIds = new Set(
                 customFieldSettings?.customFields?.map((cf) => cf.id) || []
             );
+            // Split names: the First Name / Last Name answers are saved with the edit.
+            if (nameSplit.enabled) {
+                if (nameSplit.first_name_field_id) customFieldIds.add(nameSplit.first_name_field_id);
+                if (nameSplit.last_name_field_id) customFieldIds.add(nameSplit.last_name_field_id);
+            }
 
             // Build custom_field_values array (ONLY custom fields, NOT system fields)
             const customFieldValues = data.custom_fields
@@ -40,7 +50,8 @@ export const useEditStudentDetails = () => {
                     city: data.city || '',
                     region: data.state || '',
                     pin_code: data.pin_code || '',
-                    mobile_number: data.contact_number || '',
+                    // A dial-code-only value ("+91") means no number was entered.
+                    mobile_number: isBlankPhone(data.contact_number) ? '' : data.contact_number || '',
                     date_of_birth: data.date_of_birth || '',
                     gender: data.gender,
                     profile_pic_file_id: data.face_file_id || '',
@@ -61,14 +72,14 @@ export const useEditStudentDetails = () => {
             return authenticatedAxiosInstance.put(`${EDIT_LEARNER_DETAILS}`, payload);
         },
         onSuccess: () => {
-            toast.success('Student details updated successfully');
+            toast.success(t('updateSuccess'));
             queryClient.invalidateQueries({ queryKey: ['students'] });
             queryClient.invalidateQueries({
                 queryKey: ['GET_USER_CREDENTIALS', selectedStudent?.user_id || ''],
             });
         },
         onError: () => {
-            toast.error('Failed to update student details');
+            toast.error(t('updateError'));
         },
     });
 };

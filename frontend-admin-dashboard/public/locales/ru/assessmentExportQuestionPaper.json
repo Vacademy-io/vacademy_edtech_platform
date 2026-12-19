@@ -1,0 +1,12 @@
+{
+    "trigger": {
+        "label": "Экспорт"
+    },
+    "settingsButton": "Настройки экспорта",
+    "close": "Закрыть",
+    "letterhead": {
+        "upload": "Фирменный бланк",
+        "delete": "Удалить фирменный бланк"
+    },
+    "answerKeyToggle": "С ключом ответов"
+}

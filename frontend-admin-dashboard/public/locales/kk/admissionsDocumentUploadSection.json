@@ -1,0 +1,12 @@
+{
+    "requiredDocuments": "Қажетті құжаттар",
+    "supportedFormats": "Қолдау көрсетіледі: JPG, PNG, PDF (ең көбі 2MB)",
+    "upload": "Жүктеу",
+    "documents": {
+        "photo": "Паспорт өлшеміндегі фото",
+        "birthCert": "Туу туралы куәлік",
+        "aadhar": "Aadhaar картасы",
+        "tc": "Ауыстыру куәлігі",
+        "reportCard": "Алдыңғы табель"
+    }
+}

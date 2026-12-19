@@ -3,9 +3,16 @@ package vacademy.io.admin_core_service.features.live_session.service;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+import vacademy.io.admin_core_service.features.class_timetable.service.ClassScheduleGuard;
+import vacademy.io.admin_core_service.features.hr_attendance.entity.Holiday;
+import vacademy.io.admin_core_service.features.hr_attendance.repository.HolidayRepository;
 import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionStep1RequestDTO;
 import vacademy.io.admin_core_service.features.live_session.entity.LiveSession;
+import vacademy.io.admin_core_service.features.live_session.entity.ScheduleNotification;
 import vacademy.io.admin_core_service.features.live_session.entity.SessionSchedule;
+import vacademy.io.admin_core_service.features.live_session.enums.NotificationStatusEnum;
+import vacademy.io.admin_core_service.features.live_session.enums.NotificationTypeEnum;
 import vacademy.io.admin_core_service.features.live_session.enums.LinkType;
 import vacademy.io.admin_core_service.features.live_session.enums.LiveSessionStatus;
 import vacademy.io.admin_core_service.features.live_session.util.TimezoneNormalizer;
@@ -26,13 +33,26 @@ import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
 public class Step1Service {
 
+    /** Frontend StreamingPlatform.ZOOM — must stay lowercase, see getLinkTypeFromUrl. */
+    static final String ZOOM_LINK_TYPE = "zoom";
+    /** Frontend StreamingPlatform.MEET — must stay exactly this, see getLinkTypeFromUrl. */
+    static final String GMEET_LINK_TYPE = "google meet";
+    /** Frontend StreamingPlatform.BBB (Vacademy Meet) — lowercase, see getLinkTypeFromUrl. */
+    static final String BBB_LINK_TYPE = "bbb";
+
+
     @Autowired
     private LiveSessionRepository sessionRepository;
+
+    @Autowired
+    private ClassScheduleGuard classScheduleGuard;
 
     @Autowired
     private SessionScheduleRepository scheduleRepository;
@@ -42,6 +62,12 @@ public class Step1Service {
 
     @Autowired
     private WorkflowTriggerService workflowTriggerService;
+
+    @Autowired
+    private LiveSessionInstructorService instructorService;
+
+    @Autowired
+    private HolidayRepository holidayRepository;
 
     public LiveSession step1AddService(LiveSessionStep1RequestDTO request, CustomUserDetails user) {
         return step1AddService(request, user, true);
@@ -57,9 +83,30 @@ public class Step1Service {
     public LiveSession step1AddService(LiveSessionStep1RequestDTO request,
                                        CustomUserDetails user,
                                        boolean fireWorkflow) {
+        boolean isCreate = !StringUtils.hasText(request.getSessionId());
         LiveSession session = getOrCreateSession(request, user);
+        // Both before any change: a refused save must leave the class as it was.
+        ClassScheduleGuard.Place place = classScheduleGuard.placeAfter(session, request);
+        classScheduleGuard.beforeEdit(session, request, place, user);
         updateSessionFields(session, request, user);
+        session.setDeliveryMode(place.mode());
+        session.setVenueId(place.venueId());
         LiveSession savedSession = sessionRepository.save(session);
+
+        if (isCreate) {
+            // The person scheduling the class is its instructor until somebody
+            // says otherwise in step 2. Seeding here rather than relying on the
+            // creator fallback means the admin sees a pre-filled, editable list
+            // instead of an empty one.
+            try {
+                instructorService.seedCreatorAsInstructor(savedSession.getId(), user.getUserId());
+            } catch (Exception e) {
+                // The creator fallback covers this, so a failed seed must not
+                // fail the scheduling request.
+                log.warn("Failed to seed creator as live-session instructor sessionId={}: {}",
+                        savedSession.getId(), e.getMessage());
+            }
+        }
 
         // Handle all schedule operations intelligently
         if (request.getSessionId() != null && !request.getSessionId().isEmpty()) {
@@ -67,7 +114,7 @@ public class Step1Service {
             handleScheduleUpdatesForExistingSession(request, savedSession);
         } else {
             // Create mode: use original logic
-            handleDeletedSchedules(request);
+            handleDeletedSchedules(request, savedSession);
             handleAddedSchedules(request, savedSession);
             handleUpdatedSchedules(request);
         }
@@ -98,13 +145,24 @@ public class Step1Service {
      */
     private void handleScheduleUpdatesForExistingSession(LiveSessionStep1RequestDTO request, LiveSession session) {
         // Step 1: Handle explicit deletions first
-        handleDeletedSchedules(request);
+        handleDeletedSchedules(request, session);
+
+        // Step 1b: Apply the per-class edits (new time, link, ...) to the classes that have not
+        // started yet BEFORE the day/time pattern below is compared with what is stored. The form
+        // sends every existing class as an update, so a slot whose time changed is still found
+        // under its new time. Without this the pattern step saw "no class at the new time", deleted
+        // every upcoming class of the slot and created them again.
+        java.time.ZoneId zone = sessionZone(session);
+        applyUpdatedSchedulesInPlace(request, zone);
 
         // Step 2: Get all existing schedules (excluding already deleted ones)
+        // A date that was moved on its own is managed on its own: the series edit must not match it
+        // against the weekly slots, delete it as a "removed" slot, or move it back.
         List<SessionSchedule> existingSchedules = scheduleRepository.findBySessionId(session.getId()).stream()
                 .filter(s -> !LiveSessionStatus.DELETED.name().equalsIgnoreCase(s.getStatus()))
+                .filter(s -> s.getRescheduledAt() == null)
                 .toList();
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(zone);
 
         // Separate past and future schedules
         List<SessionSchedule> futureSchedules = existingSchedules.stream()
@@ -235,6 +293,8 @@ public class Step1Service {
                         .toList();
             }
 
+            Set<LocalDate> holidays = holidaysToSkip(request, newStartDate, newEndDate);
+
             // Step 5: Process each day pattern in the request
             for (LiveSessionStep1RequestDTO.ScheduleDTO dto : request.getAddedSchedules()) {
                 // If schedule has an ID and exists in DB, treat it as a single schedule update
@@ -284,10 +344,24 @@ public class Step1Service {
                     createFrom = null;
                 }
 
+                // An edit never back-fills classes that should already have happened, and never
+                // creates one for a time that has already passed today.
+                if (createFrom != null && createFrom.isBefore(today)) {
+                    createFrom = getNextOrSameDay(today, dayOfWeek);
+                }
+                if (createFrom != null && createFrom.equals(today)
+                        && !dtoStartTime.toLocalTime().isAfter(java.time.LocalTime.now(zone))) {
+                    createFrom = createFrom.plusWeeks(1);
+                }
+
                 // Create schedules for the extended period
                 if (createFrom != null) {
                     LocalDate current = createFrom;
                     while (!current.isAfter(newEndDate)) {
+                        if (holidays.contains(current)) {
+                            current = current.plusWeeks(1);
+                            continue;
+                        }
                         // Use properties from the DTO (which should match last week's data)
                         SessionSchedule schedule = new SessionSchedule();
                         schedule.setSessionId(session.getId());
@@ -330,11 +404,23 @@ public class Step1Service {
                 // that gap
                 if (!existingSchedulesForDay.isEmpty()) {
                     LocalDate firstExistingDate = toLocalDate(existingSchedulesForDay.get(0).getMeetingDate());
-                    LocalDate firstExpectedDate = getNextOrSameDay(newStartDate, dayOfWeek);
+                    // Only a start date that moved earlier into the future is a gap to fill. Weeks
+                    // that have already passed are history, and the classes of a slot whose time
+                    // just changed start at its first upcoming week, so they would look like a gap.
+                    LocalDate firstExpectedDate = getNextOrSameDay(
+                            newStartDate.isBefore(today) ? today : newStartDate, dayOfWeek);
+                    if (firstExpectedDate.equals(today)
+                            && !dtoStartTime.toLocalTime().isAfter(java.time.LocalTime.now(zone))) {
+                        firstExpectedDate = firstExpectedDate.plusWeeks(1);
+                    }
 
                     if (firstExpectedDate.isBefore(firstExistingDate)) {
                         LocalDate current = firstExpectedDate;
                         while (current.isBefore(firstExistingDate)) {
+                            if (holidays.contains(current)) {
+                                current = current.plusWeeks(1);
+                                continue;
+                            }
                             SessionSchedule schedule = new SessionSchedule();
                             schedule.setSessionId(session.getId());
                             schedule.setRecurrenceType(request.getRecurrenceType());
@@ -373,8 +459,8 @@ public class Step1Service {
             }
         }
 
-        // Always process updated_schedules if present (independent of added_schedules)
-        handleUpdatedSchedules(request);
+        // updated_schedules were applied up front (step 1b), only to classes that have not started,
+        // so past classes keep the time they were held at.
 
         // ONCE-recurrence sync: when an admin edits a one-time session and only
         // changes start_time / last_entry_time, the frontend often doesn't
@@ -456,7 +542,11 @@ public class Step1Service {
             }
         }
 
-        if (dto.getLink() != null) {
+        String incomingLink = dto.getLink() != null ? dto.getLink() : request.getDefaultMeetLink();
+        if (wouldStealProviderMeeting(incomingLink, schedule.getProviderMeetingId(), schedule.getLinkType())) {
+            log.info("keeping provider link for scheduleId={} meetingId={} (incoming link is a "
+                    + "different meeting of the same provider)", schedule.getId(), schedule.getProviderMeetingId());
+        } else if (dto.getLink() != null) {
             schedule.setCustomMeetingLink(dto.getLink());
             schedule.setLinkType(resolveScheduleLinkType(dto.getLink(), request.getLinkType()));
         } else if (request.getDefaultMeetLink() != null) {
@@ -489,6 +579,10 @@ public class Step1Service {
     private LocalDate toLocalDate(java.util.Date date) {
         if (date == null)
             return null;
+        if (date instanceof java.sql.Date) {
+            // java.sql.Date.toInstant() throws; it is what a freshly saved row carries.
+            return ((java.sql.Date) date).toLocalDate();
+        }
         return date.toInstant()
                 .atZone(ZoneOffset.UTC)
                 .toLocalDate();
@@ -552,6 +646,10 @@ public class Step1Service {
 
         // New Field
         session.setAllowPlayPause(request.isAllowPlayPause());
+        if (request.getShowToLearners() != null)
+            session.setShowToLearners(request.getShowToLearners());
+        if (request.getTutorFeedbackEnabled() != null)
+            session.setTutorFeedbackEnabled(request.getTutorFeedbackEnabled());
         // Normalize rather than store verbatim: the read queries splice this column into
         // `AT TIME ZONE`, so an unresolvable value (older ICU clients still send the legacy
         // `Asia/Calcutta`, which prod Postgres dropped) aborts the whole query and takes
@@ -583,7 +681,15 @@ public class Step1Service {
             }
         }
 
-        session.setCreatedByUserId(user.getUserId());
+        // Only stamp the creator on first create. This used to run on every
+        // step-1 call, so editing somebody else's class silently transferred
+        // ownership of it. That was invisible before V524; now that
+        // created_by_user_id decides who can see a session (and who is its
+        // implicit instructor), an admin opening a teacher's class to fix a
+        // typo would have taken it away from that teacher.
+        if (!StringUtils.hasText(session.getCreatedByUserId())) {
+            session.setCreatedByUserId(user.getUserId());
+        }
 
         Object learnerButtonConfig = request.getLearnerButtonConfig();
 
@@ -615,15 +721,42 @@ public class Step1Service {
         }
     }
 
-    private void handleDeletedSchedules(LiveSessionStep1RequestDTO request) {
+    /**
+     * A class whose start time has passed is soft-deleted (status DELETED +
+     * deleted_at), never removed: Settings → Live class usage still has to
+     * count a class that ran and was deleted afterwards. Classes still in the
+     * future are removed as before.
+     */
+    private void handleDeletedSchedules(LiveSessionStep1RequestDTO request, LiveSession session) {
         if (request.getDeletedScheduleIds() != null) {
             // First, disable all notifications for these schedule IDs
             scheduleNotificationRepository.disableNotificationsByScheduleIds(request.getDeletedScheduleIds(),
                     "DISABLED");
 
-            // Then delete the schedules from session_schedule table
+            java.time.ZoneId zone;
+            try {
+                zone = java.time.ZoneId.of(TimezoneNormalizer.normalize(session != null ? session.getTimezone() : null));
+            } catch (Exception e) {
+                zone = java.time.ZoneId.of(TimezoneNormalizer.DEFAULT_TIMEZONE);
+            }
+            java.time.Instant now = java.time.Instant.now();
+            List<String> started = new java.util.ArrayList<>();
             for (String id : request.getDeletedScheduleIds()) {
-                scheduleRepository.deleteById(id);
+                SessionSchedule schedule = scheduleRepository.findById(id).orElse(null);
+                if (schedule == null) continue;
+                boolean hasStarted = schedule.getMeetingDate() == null
+                        || toLocalDate(schedule.getMeetingDate())
+                                .atTime(schedule.getStartTime() != null
+                                        ? schedule.getStartTime().toLocalTime() : LocalTime.MIDNIGHT)
+                                .atZone(zone).toInstant().isBefore(now);
+                if (hasStarted) {
+                    started.add(id);
+                } else {
+                    scheduleRepository.deleteById(id);
+                }
+            }
+            if (!started.isEmpty()) {
+                scheduleRepository.softDeleteScheduleByIdIn(started);
             }
         }
     }
@@ -636,6 +769,7 @@ public class Step1Service {
                     .toLocalDate();
             LocalDate endDate = LocalDate.parse(request.getSessionEndDate(), DateTimeFormatter.ISO_DATE);
 
+            Set<LocalDate> holidays = holidaysToSkip(request, startDate, endDate);
             for (LiveSessionStep1RequestDTO.ScheduleDTO dto : request.getAddedSchedules()) {
                 // If schedule has an ID and exists in DB, treat it as an update instead
                 if (dto.getId() != null && !dto.getId().isEmpty() && scheduleRepository.existsById(dto.getId())) {
@@ -647,6 +781,10 @@ public class Step1Service {
 
                 LocalDate current = getNextOrSameDay(startDate, dayOfWeek);
                 while (!current.isAfter(endDate)) {
+                    if (holidays.contains(current)) {
+                        current = current.plusWeeks(1);
+                        continue;
+                    }
                     SessionSchedule schedule = new SessionSchedule();
                     schedule.setSessionId(session.getId());
                     schedule.setRecurrenceType(request.getRecurrenceType());
@@ -663,9 +801,11 @@ public class Step1Service {
                     schedule.setLastEntryTime(Time.valueOf(computedLastEntryTime));
 
                     schedule.setCustomMeetingLink(dto.getLink() != null ? dto.getLink() : request.getDefaultMeetLink());
+                    // Same fallback as every other path: a Vacademy Meet class has no link yet,
+                    // so the type must come from the platform picked, not from the empty link.
                     schedule.setLinkType(dto.getLink() != null
-                            ? getLinkTypeFromUrl(dto.getLink())
-                            : getLinkTypeFromUrl(request.getDefaultMeetLink()));
+                            ? resolveScheduleLinkType(dto.getLink(), request.getLinkType())
+                            : resolveScheduleLinkType(request.getDefaultMeetLink(), request.getLinkType()));
                     schedule.setCustomWaitingRoomMediaId(null);
 
                     if (dto.getDefaultClassLink() != null) {
@@ -714,10 +854,15 @@ public class Step1Service {
         }
     }
 
-    private void updateSingleSchedule(LiveSessionStep1RequestDTO.ScheduleDTO dto, LiveSessionStep1RequestDTO request) {
+    void updateSingleSchedule(LiveSessionStep1RequestDTO.ScheduleDTO dto, LiveSessionStep1RequestDTO request) {
         SessionSchedule schedule = scheduleRepository.findById(dto.getId())
                 .orElseThrow(() -> new RuntimeException("Schedule not found with id: " + dto.getId()));
+        applyScheduleUpdate(schedule, dto, request);
+        scheduleRepository.save(schedule);
+    }
 
+    private void applyScheduleUpdate(SessionSchedule schedule, LiveSessionStep1RequestDTO.ScheduleDTO dto,
+            LiveSessionStep1RequestDTO request) {
         // Update day
         if (dto.getDay() != null) {
             schedule.setRecurrenceKey(dto.getDay().toLowerCase());
@@ -734,8 +879,14 @@ public class Step1Service {
             }
         }
 
-        // Update meeting link and link type
-        if (dto.getLink() != null) {
+        // Update meeting link and link type. The edit form sends one link per weekday, so
+        // applying it blindly would point every later occurrence at one occurrence's meeting.
+        // Same guard as updateScheduleProperties: a provider-managed class keeps its own meeting.
+        String incomingLink = dto.getLink() != null ? dto.getLink() : request.getDefaultMeetLink();
+        if (wouldStealProviderMeeting(incomingLink, schedule.getProviderMeetingId(), schedule.getLinkType())) {
+            log.info("keeping provider link for scheduleId={} meetingId={} (incoming link is a "
+                    + "different meeting of the same provider)", schedule.getId(), schedule.getProviderMeetingId());
+        } else if (dto.getLink() != null) {
             schedule.setCustomMeetingLink(dto.getLink());
             schedule.setLinkType(resolveScheduleLinkType(dto.getLink(), request.getLinkType()));
         } else if (request.getDefaultMeetLink() != null) {
@@ -756,8 +907,116 @@ public class Step1Service {
             schedule.setDefaultClassName(dto.getDefaultClassName());
             schedule.setDefaultClassLinkType(getLinkTypeFromUrl(dto.getDefaultClassLink()));
         }
+    }
 
-        scheduleRepository.save(schedule);
+    private java.time.ZoneId sessionZone(LiveSession session) {
+        try {
+            return java.time.ZoneId.of(TimezoneNormalizer.normalize(session != null ? session.getTimezone() : null));
+        } catch (Exception e) {
+            return java.time.ZoneId.of(TimezoneNormalizer.DEFAULT_TIMEZONE);
+        }
+    }
+
+    /**
+     * Applies updated_schedules to the stored classes that have not started yet, keeping each
+     * class (same id, same meeting) and moving its pending reminders with it. A class that is
+     * gone, deleted or already started is skipped: its time is history.
+     */
+    private void applyUpdatedSchedulesInPlace(LiveSessionStep1RequestDTO request, java.time.ZoneId zone) {
+        if (request.getUpdatedSchedules() == null) {
+            return;
+        }
+        java.time.LocalDateTime now = java.time.LocalDateTime.now(zone);
+        for (LiveSessionStep1RequestDTO.ScheduleDTO dto : request.getUpdatedSchedules()) {
+            if (dto.getId() == null || dto.getId().isBlank()) {
+                continue;
+            }
+            SessionSchedule schedule = scheduleRepository.findById(dto.getId()).orElse(null);
+            if (schedule == null || LiveSessionStatus.DELETED.name().equalsIgnoreCase(schedule.getStatus())
+                    || schedule.getRescheduledAt() != null || hasStarted(schedule, now)) {
+                continue;
+            }
+            Time oldStart = schedule.getStartTime();
+            Time oldEnd = schedule.getLastEntryTime();
+            applyScheduleUpdate(schedule, dto, request);
+            scheduleRepository.save(schedule);
+            shiftPendingReminders(schedule, oldStart, oldEnd);
+        }
+    }
+
+    private boolean hasStarted(SessionSchedule schedule, java.time.LocalDateTime now) {
+        LocalDate date = toLocalDate(schedule.getMeetingDate());
+        if (date == null) {
+            return false;
+        }
+        LocalTime time = schedule.getStartTime() != null ? schedule.getStartTime().toLocalTime() : LocalTime.MIDNIGHT;
+        return !java.time.LocalDateTime.of(date, time).isAfter(now);
+    }
+
+    /** Moves the send time of a class's pending reminders by the same amount the class moved. */
+    private void shiftPendingReminders(SessionSchedule schedule, Time oldStart, Time oldEnd) {
+        if (oldStart == null || schedule.getStartTime() == null) {
+            return;
+        }
+        long startDelta = java.time.Duration.between(oldStart.toLocalTime(), schedule.getStartTime().toLocalTime())
+                .toMinutes();
+        long endDelta = oldEnd != null && schedule.getLastEntryTime() != null
+                ? java.time.Duration.between(oldEnd.toLocalTime(), schedule.getLastEntryTime().toLocalTime())
+                        .toMinutes()
+                : startDelta;
+        if (startDelta == 0 && endDelta == 0) {
+            return;
+        }
+        for (ScheduleNotification n : scheduleNotificationRepository.findByScheduleId(schedule.getId())) {
+            if (n.getTriggerTime() == null
+                    || !NotificationStatusEnum.PENDING.name().equals(n.getStatus())) {
+                continue;
+            }
+            long delta = NotificationTypeEnum.POST.name().equals(n.getType()) ? endDelta : startDelta;
+            if (delta != 0) {
+                n.setTriggerTime(n.getTriggerTime().plusMinutes(delta));
+                scheduleNotificationRepository.save(n);
+            }
+        }
+    }
+
+    /**
+     * Detects the provider from a meeting URL.
+     *
+     * <p>Returns the values the FRONTEND matches on ({@code StreamingPlatform}: "zoom",
+     * "google meet"), NOT the enum names. The admin dashboard's recurring-session branch
+     * compares linkType case-sensitively against those literals; anything else — including
+     * {@code LinkType.ZOOM.name()} ("ZOOM") and {@code LinkType.GMEET.name()} ("GMEET") —
+     * falls through to a plain participant link, so the teacher's "Start as Host" silently
+     * joined them as an attendee and the class never actually started. The backend is
+     * unaffected either way: it reads this field through
+     * {@code MeetingProvider.fromString()}, which upper-cases and accepts both spellings.
+     */
+    /**
+     * True when applying {@code incomingLink} would point a provider-managed occurrence at a
+     * DIFFERENT meeting of the SAME provider.
+     *
+     * <p>The edit DTO carries one link per weekday, but each occurrence gets its own provider
+     * meeting. Applying the DTO link blindly re-pointed every later occurrence of that weekday
+     * at the FIRST occurrence's meeting while provider_meeting_id kept its own — host and
+     * learners then joined different rooms and the class recorded where nobody was.
+     *
+     * <p>Deliberately narrow: switching provider (Zoom to YouTube, say), clearing the link, or
+     * supplying a link for this row's own meeting all return false and are applied as before.
+     * Only the same-provider-wrong-meeting case is refused, because that one is never intentional.
+     */
+    static boolean wouldStealProviderMeeting(String incomingLink, String providerMeetingId, String currentLinkType) {
+        if (providerMeetingId == null || providerMeetingId.isBlank()
+                || incomingLink == null || incomingLink.isBlank()
+                || currentLinkType == null || currentLinkType.isBlank()) {
+            return false;
+        }
+        // A link for this very meeting is harmless — same room, so let it through.
+        if (incomingLink.contains(providerMeetingId)) {
+            return false;
+        }
+        // Different provider entirely means a deliberate switch, not the weekday collision.
+        return getLinkTypeFromUrl(incomingLink).equalsIgnoreCase(currentLinkType);
     }
 
     public static String getLinkTypeFromUrl(String link) {
@@ -768,9 +1027,13 @@ public class Step1Service {
         if (lowerLink.contains("youtube.com") || lowerLink.contains("youtu.be")) {
             return LinkType.YOUTUBE.name();
         } else if (lowerLink.contains("zoom.us") || lowerLink.contains("zoom.com")) {
-            return LinkType.ZOOM.name();
+            return ZOOM_LINK_TYPE;
         } else if (lowerLink.contains("meet.google.com")) {
-            return LinkType.GMEET.name();
+            return GMEET_LINK_TYPE;
+        } else if (lowerLink.contains("/bigbluebutton/")) {
+            // A Vacademy Meet join link written back after the meeting is provisioned. Without this
+            // it fell through to RECORDED and the class lost its Start button.
+            return BBB_LINK_TYPE;
         } else if (List.of("meeting.zoho.com", "meeting.zoho.in", "meeting.zoho.eu").stream()
                 .anyMatch(lowerLink::contains)) {
             return LinkType.ZOHO_MEETING.name();
@@ -790,6 +1053,14 @@ public class Step1Service {
             return requestLinkType;
         }
         return fromUrl;
+    }
+
+    private Set<LocalDate> holidaysToSkip(LiveSessionStep1RequestDTO request, LocalDate from, LocalDate to) {
+        if (!Boolean.TRUE.equals(request.getSkipHolidays()) || !StringUtils.hasText(request.getInstituteId())) {
+            return Set.of();
+        }
+        return holidayRepository.findClassHolidays(request.getInstituteId(), from, to).stream()
+                .map(Holiday::getDate).collect(Collectors.toSet());
     }
 
     private LocalDate getNextOrSameDay(LocalDate startDate, String dayOfWeekStr) {

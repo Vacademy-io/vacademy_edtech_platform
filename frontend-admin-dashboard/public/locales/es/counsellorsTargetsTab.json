@@ -1,0 +1,41 @@
+{
+    "period": {
+        "week": "Semanal",
+        "month": "Mensual",
+        "custom": "Personalizado"
+    },
+    "periodOptions": {
+        "week": "Semanal (recurrente)",
+        "month": "Mensual (recurrente)",
+        "custom": "Rango personalizado"
+    },
+    "progress": {
+        "thisWeek": "Esta semana",
+        "thisMonth": "Este mes"
+    },
+    "configuredTargets": {
+        "heading": "Metas configuradas",
+        "loading": "Cargando…",
+        "empty": "No hay metas definidas. Use “Definir metas” en la lista de asesores para agregar una."
+    },
+    "toast": {
+        "removeSuccess": "Meta eliminada",
+        "removeError": "No se pudo eliminar la meta",
+        "saveSuccess": "Meta guardada",
+        "saveError": "No se pudo guardar la meta"
+    },
+    "form": {
+        "heading": "Agregar / actualizar meta",
+        "metric": "Métrica",
+        "timeline": "Periodo",
+        "target": "Meta",
+        "targetPlaceholder": "p. ej., 50",
+        "from": "Desde",
+        "to": "Hasta",
+        "save": "Guardar meta",
+        "saving": "Guardando…"
+    },
+    "row": {
+        "removeTarget": "Eliminar meta"
+    }
+}

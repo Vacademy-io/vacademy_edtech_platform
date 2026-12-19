@@ -1,0 +1,18 @@
+{
+    "header": {
+        "title": "Seleccionar grupo y {{subjectPlural}}"
+    },
+    "search": {
+        "placeholder": "Buscar grupos..."
+    },
+    "subjects": {
+        "selectLabel": "Seleccionar materias",
+        "selectPlaceholder": "Seleccionar materias",
+        "description": "Puede seleccionar varias materias para este grupo",
+        "requiredError": "Se requiere al menos una materia"
+    },
+    "emptyState": {
+        "noMatchingBatches": "No hay grupos coincidentes",
+        "noBatchesAvailable": "No hay grupos disponibles"
+    }
+}

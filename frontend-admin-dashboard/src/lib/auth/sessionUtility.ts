@@ -1,7 +1,8 @@
+import { noteServerTime, serverNow } from './server-time';
 import axios, { type AxiosResponse } from 'axios';
 import Cookies from 'js-cookie';
 import { jwtDecode } from 'jwt-decode';
-import { REFRESH_TOKEN_URL } from '@/constants/urls';
+import { END_CURRENT_LOGIN, REFRESH_TOKEN_URL } from '@/constants/urls';
 import { UnauthorizedResponse } from '@/constants/auth/unauthorizeresponse';
 import { IAccessToken, TokenKey, Tokens } from '@/constants/auth/tokens';
 import { isNullOrEmptyOrUndefined } from '../utils';
@@ -93,7 +94,7 @@ const isTokenExpired = (token: string | null): boolean => {
         const tokenData = jwtDecode(token);
         if (!isNullOrEmptyOrUndefined(tokenData.exp)) {
             const expirationTime = new Date(tokenData.exp * 1000);
-            return expirationTime <= new Date();
+            return expirationTime <= new Date(serverNow());
         }
     } catch (error) {
         console.error('Error decoding token:', error);
@@ -163,14 +164,30 @@ const getUserRoles = (token: string | null): string[] => {
     return [...new Set(roles)]; // Remove duplicates
 };
 
-// Generate SSO URL with tokens for cross-domain authentication
-const generateSSOUrl = (targetDomain: string, redirectPath?: string): string | null => {
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const refreshToken = getTokenFromCookie(TokenKey.refreshToken);
+// Generate SSO URL with tokens for cross-domain authentication. The other site gets a login of its
+// own: if both held the same refresh token, each renewal on one would use up the other's.
+const generateSSOUrl = async (
+    targetDomain: string,
+    redirectPath?: string
+): Promise<string | null> => {
+    let accessToken = getTokenFromCookie(TokenKey.accessToken);
+    let refreshToken = getTokenFromCookie(TokenKey.refreshToken);
 
-    if (!accessToken || !refreshToken || isTokenExpired(accessToken)) {
-        return null;
+    if (!accessToken || !refreshToken) return null;
+    try {
+        const { data } = await axios.post<Partial<Tokens>>(
+            REFRESH_TOKEN_URL,
+            { token: refreshToken, separate: true },
+            { timeout: 10000 }
+        );
+        if (data?.accessToken && data.refreshToken) {
+            accessToken = data.accessToken;
+            refreshToken = data.refreshToken;
+        }
+    } catch {
+        // Hand over this site's own login, as before.
     }
+    if (isTokenExpired(accessToken)) return null;
 
     const baseUrl = `https://${targetDomain}`;
     const params = new URLSearchParams({
@@ -180,13 +197,8 @@ const generateSSOUrl = (targetDomain: string, redirectPath?: string): string | n
         ...(redirectPath && { redirect: redirectPath }),
     });
 
-    // Copy URL to clipboard for easy sharing
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-        const fullUrl = `${baseUrl}?${params.toString()}`;
-        navigator.clipboard.writeText(fullUrl).catch((err) => {
-            console.warn('Failed to copy URL to clipboard:', err);
-        });
-    }
+    // Never put this URL on the clipboard: it carries live access + refresh tokens, and a
+    // clipboard is readable by other apps and survives into whatever gets pasted next.
     return `${baseUrl}?${params.toString()}`;
 };
 
@@ -219,15 +231,50 @@ const handleSSOLogin = (): boolean => {
     return false;
 };
 
+/** Only a 4xx from the refresh call says the login is over; anything else may work next time. */
+const isRefreshRejected = (error: unknown): boolean => {
+    const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+    return typeof status === 'number' && status >= 400 && status < 500;
+};
+
+let renewal: Promise<void> | null = null;
+let renewalUnavailable = false;
+
+/** Before a page opens: an access token that ran out is renewed instead of asking to sign in again. */
+const renewExpiredSession = (): Promise<void> => {
+    const accessToken = getTokenFromCookie(TokenKey.accessToken);
+    const refreshToken = getTokenFromCookie(TokenKey.refreshToken);
+    if (!accessToken || !refreshToken || !isTokenExpired(accessToken)) return Promise.resolve();
+    renewal ??= refreshTokens(refreshToken)
+        .then(() => {
+            renewalUnavailable = false;
+        })
+        .catch((error) => {
+            renewalUnavailable = !isRefreshRejected(error);
+        })
+        .finally(() => {
+            renewal = null;
+        });
+    return renewal;
+};
+
+/** Signed in, or only unable to renew right now (offline, server busy). */
+const hasLiveSession = (): boolean => {
+    const accessToken = getTokenFromCookie(TokenKey.accessToken);
+    const refreshToken = getTokenFromCookie(TokenKey.refreshToken);
+    return !!accessToken && !!refreshToken && (!isTokenExpired(accessToken) || renewalUnavailable);
+};
+
 // Refresh tokens and update cookies
 async function refreshTokens(refreshToken: string): Promise<UnauthorizedResponse | Tokens> {
     console.log('[Token Refresh] Starting token refresh...');
 
     try {
+        // The endpoint is POST-only and reads the token from a JSON body.
         const response: AxiosResponse<Tokens> = await axios({
-            method: 'GET',
+            method: 'POST',
             url: REFRESH_TOKEN_URL,
-            params: { token: refreshToken },
+            data: { token: refreshToken },
             timeout: 10000, // 10 second timeout
         });
 
@@ -237,15 +284,19 @@ async function refreshTokens(refreshToken: string): Promise<UnauthorizedResponse
             hasRefreshToken: !!response.data?.refreshToken,
         });
 
-        if (!response.data?.accessToken || !response.data?.refreshToken) {
+        if (!response.data?.accessToken) {
             throw new Error('Invalid response from token refresh endpoint');
         }
 
+        noteServerTime(response.data.accessToken);
+        // The admin endpoint returns only a new access token; the refresh token itself does not
+        // change, so keep the stored one when the response omits it.
+        const nextRefreshToken = response.data.refreshToken || refreshToken;
         await setTokenInStorage(TokenKey.accessToken, response.data.accessToken);
-        await setTokenInStorage(TokenKey.refreshToken, response.data.refreshToken);
+        await setTokenInStorage(TokenKey.refreshToken, nextRefreshToken);
 
         console.log('[Token Refresh] Tokens stored successfully');
-        return response.data;
+        return { ...response.data, refreshToken: nextRefreshToken };
     } catch (error) {
         console.error('[Token Refresh] Failed to refresh tokens:', error);
 
@@ -257,12 +308,6 @@ async function refreshTokens(refreshToken: string): Promise<UnauthorizedResponse
                 message: error.message,
             });
 
-            // If it's a 511 error, this might indicate a network-level auth issue
-            if (error.response?.status === 511) {
-                throw new Error(
-                    'Network authentication required. Please check your connection and try again.'
-                );
-            }
         }
 
         throw error;
@@ -278,14 +323,22 @@ async function refreshTokens(refreshToken: string): Promise<UnauthorizedResponse
 // the institute name and T&C/Privacy links (the redirect is client-side, so
 // index.tsx's bootstrap never re-runs to refetch it).
 const LOGOUT_PRESERVE_KEYS = [
+    // Evalezy tutorials (routes/evalezy/-lib/tutorials.ts): offered once after sign-up.
+    'evalezy-welcome-tutorial',
     'theme-code',
     'theme-custom-color',
     'vite-ui-theme',
     'current_domain_branding',
+    // A website "Buy <plan>" click waiting for sign-up / log-in (lib/plan-buy-intent.ts):
+    // no user data, expires in a day; the logged-out sign-up page itself triggers a logout.
+    'plan-buy-intent',
 ];
 // Key PREFIXES whose entries also survive logout — per-surface layout choices
 // such as the leads "Manage Column" show/hide (crm-lead-columns:<surface>).
-const LOGOUT_PRESERVE_PREFIXES = ['crm-lead-columns:'];
+// `crm-saved-views:` = a person's saved Recent Leads filter views, keyed by institute + user.
+// `vac_device_trust_` = "remember this device" from two-step sign-in (lib/auth/sign-in-step.ts):
+// it must outlive the session it was made in, or the next sign-in asks for a code again.
+const LOGOUT_PRESERVE_PREFIXES = ['crm-lead-columns:', 'crm-saved-views:', 'vac_device_trust_'];
 
 // Expire every cookie visible to this document on the current host AND every
 // parent domain (so legacy `.vacademy.io`-scoped cookies are removed too).
@@ -375,6 +428,22 @@ const clearBrowserCaches = (): void => {
     }
 };
 
+// Ask the server to end this login, so its tokens stop working too. For "Log out" only, before
+// removeCookiesAndLogout() wipes the token. Never waits and never fails the logout.
+const endLoginOnServer = (): void => {
+    const token = getTokenFromCookie(TokenKey.accessToken);
+    if (!token) return;
+    try {
+        void fetch(END_CURRENT_LOGIN, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` },
+            keepalive: true,
+        }).catch(() => {});
+    } catch {
+        /* best-effort */
+    }
+};
+
 // Clear ALL client-side session data on logout: auth cookies, every other
 // cookie, localStorage, sessionStorage and browser caches (Cache Storage +
 // IndexedDB). Centralised so every logout entry-point (navbar, vimotion sidebar,
@@ -412,6 +481,9 @@ const debugTokenStatus = (): void => {
 
 export {
     refreshTokens,
+    renewExpiredSession,
+    hasLiveSession,
+    endLoginOnServer,
     removeCookiesAndLogout,
     setAuthorizationCookie,
     getTokenFromCookie,

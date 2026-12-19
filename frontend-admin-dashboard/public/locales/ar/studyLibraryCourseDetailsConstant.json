@@ -1,0 +1,18 @@
+{
+    "tabs": {
+        "outline": "المخطط",
+        "contentStructure": "هيكل المحتوى",
+        "assessment": "التقييم",
+        "quizResults": "نتائج الاختبار",
+        "pulse": "النبض",
+        "reports": "التقارير",
+        "certificates": "الشهادات",
+        "downloads": "التنزيلات",
+        "settings": "الإعدادات",
+        "discussion": "المناقشة",
+        "tutorMode": "وضع المعلم",
+        "aiKnowledge": "معرفة الذكاء الاصطناعي",
+        "syllabus": "المنهج",
+        "engagement": "المشاركة"
+    }
+}

@@ -1,0 +1,19 @@
+{
+    "removedFrom": "{{chapterName}} тарауынан алып тасталды",
+    "couldNotRemove": "Сілтемені алып тастау мүмкін болмады. Қайталап көріңіз.",
+    "addedTo": "Қосылған орны:",
+    "removeFromAriaLabel": "{{chapterName}} тарауынан алып тастау",
+    "remove": "Алып тастау",
+    "removeThisSlideTitle": "Бұл слайд алып тасталсын ба?",
+    "removeThisSlideDescription": "Бұл слайдты тараудан да алып тастайды.",
+    "cancel": "Бас тарту",
+    "removingEllipsis": "Алып тасталуда…",
+    "rename": "Атын өзгерту",
+    "renameAriaLabel": "{{chapterName}} тарауындағы слайдтың атын өзгерту",
+    "renameTitle": "Слайд атын өзгерту",
+    "nameLabel": "Атауы",
+    "save": "Сақтау",
+    "savingEllipsis": "Сақталуда…",
+    "renamed": "Атауы жаңартылды",
+    "couldNotRename": "Атын өзгерту мүмкін болмады. Қайталап көріңіз."
+}

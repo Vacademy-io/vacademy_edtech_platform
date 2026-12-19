@@ -1,0 +1,51 @@
+{
+    "restricted": {
+        "title": "El pago variable es restringido",
+        "description": "Los ingresos y deducciones únicos solo son visibles para los roles de RR. HH. Pida a un administrador que le otorgue acceso de Gerente de RR. HH. o Administrador de RR. HH. en este instituto."
+    },
+    "tabs": {
+        "adjustments": "Ajustes",
+        "teachingPay": "Pago por docencia",
+        "incentives": "Incentivos"
+    },
+    "toast": {
+        "removed": "Ajuste eliminado"
+    },
+    "errors": {
+        "deleteFailed": "No se pudo eliminar este ajuste. Si una ejecución de nómina ya lo tomó, rechace primero esa ejecución.",
+        "loadFailed": "No se pudieron cargar los ajustes de este mes."
+    },
+    "columns": {
+        "employee": "Empleado",
+        "type": "Tipo",
+        "code": "Código",
+        "label": "Etiqueta",
+        "amount": "Monto",
+        "runScope": "Alcance de la ejecución",
+        "source": "Origen",
+        "pickedUp": "Tomado"
+    },
+    "manualSource": "MANUAL",
+    "inPayroll": "En nómina",
+    "pending": "Pendiente",
+    "locked": "Bloqueado",
+    "removeAdjustment": "Eliminar {{label}}",
+    "adjustmentNoun": "ajuste",
+    "thisAdjustment": "Este ajuste",
+    "intro": "Ingresos y deducciones únicos para un solo mes: un incentivo, un retroactivo, una recuperación. Cada uno espera aquí hasta que una ejecución de nómina de su mes y alcance lo toma; una vez tomado, queda bloqueado y solo se puede deshacer rechazando esa ejecución.",
+    "monthLabel": "Mes",
+    "addAdjustment": "Agregar ajuste",
+    "retrying": "Reintentando…",
+    "retry": "Reintentar",
+    "emptyState": {
+        "title": "Nada adicional este mes",
+        "description": "No hay ajustes registrados para el mes seleccionado. Todo lo que agregue aquí será tomado por la siguiente ejecución de nómina correspondiente."
+    },
+    "removeDialog": {
+        "title": "¿Eliminar este ajuste?",
+        "description": "{{label}} dejará de aplicarse a la siguiente ejecución de nómina de {{month}}/{{year}}. Esta acción no se puede deshacer; tendría que agregarlo de nuevo."
+    },
+    "keepIt": "Conservar",
+    "removing": "Eliminando…",
+    "remove": "Eliminar"
+}

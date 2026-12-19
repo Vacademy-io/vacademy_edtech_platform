@@ -1,0 +1,41 @@
+{
+    "title": "Integración con LMS",
+    "loading": "Cargando…",
+    "builtInLms": "el LMS integrado de Vacademy",
+    "moodleCourseId": "ID de curso de Moodle",
+    "courseIdInLms": "ID del curso en el LMS",
+    "enrolSyncNotice": {
+        "prefix": "Cuando los alumnos se inscriben en este curso, se configuran en",
+        "suffix": "."
+    },
+    "noConnections": {
+        "prefix": "Aún no hay conexiones de LMS. Añade una en",
+        "settingsPath": "Configuración → Conecta tu LMS",
+        "suffix": " y luego vuelve aquí para aplicarla."
+    },
+    "setupHeading": "Configura el LMS de este curso",
+    "lmsConnectionLabel": "Conexión de LMS",
+    "chooseConnectionPlaceholder": "Elige una conexión",
+    "moodleCourseIdPlaceholder": "p. ej. 74",
+    "courseIdPlaceholder": "ID del curso en el LMS",
+    "courseIdHelp": {
+        "prefix": "El ID de este curso en",
+        "suffix": ". El sitio y el token provienen de la conexión: solo cambia el ID del curso en cada curso."
+    },
+    "additionalFieldsLabel": "Campos adicionales (opcional)",
+    "fieldKeyPlaceholder": "clave (p. ej. roleId)",
+    "fieldValuePlaceholder": "valor",
+    "removeFieldAriaLabel": "Quitar campo",
+    "addFieldButton": "Añadir campo",
+    "additionalFieldsHelp": "Cualquier par clave-valor adicional se guarda en el JSON de configuración de LMS de este curso (p. ej. un campo personalizado que lee un flujo de trabajo).",
+    "applyingButton": "Aplicando…",
+    "applyButton": "Usar este LMS para el curso",
+    "errors": {
+        "loadFailed": "No se pudo cargar la información del LMS",
+        "pickConnection": "Primero elige una conexión de LMS.",
+        "applyFailed": "No se pudo aplicar la conexión de LMS"
+    },
+    "toasts": {
+        "applySuccess": "Este curso ahora se sincroniza con {{lmsName}}."
+    }
+}

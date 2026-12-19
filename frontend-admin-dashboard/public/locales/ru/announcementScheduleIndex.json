@@ -1,0 +1,98 @@
+{
+    "navHeading": "Запланировать объявление",
+    "pageHeading": "Запланированные объявления",
+    "nav": {
+        "prev": "Назад",
+        "today": "Сегодня",
+        "next": "Далее"
+    },
+    "tabs": {
+        "day": "День",
+        "threeDay": "3 дня",
+        "week": "Неделя",
+        "month": "Месяц"
+    },
+    "modeFilter": {
+        "placeholder": "Фильтр по режиму",
+        "all": "Все режимы"
+    },
+    "scheduleNew": "Запланировать новое",
+    "scheduleHere": "Запланировать здесь",
+    "weekdays": {
+        "sun": "Вс",
+        "mon": "Пн",
+        "tue": "Вт",
+        "wed": "Ср",
+        "thu": "Чт",
+        "fri": "Пт",
+        "sat": "Сб"
+    },
+    "loading": "Загрузка…",
+    "emptyState": {
+        "title": "В этом диапазоне нет запланированных объявлений",
+        "description": "Выберите другой диапазон или запланируйте новую кампанию."
+    },
+    "showingRange": "Показан период: {{range}}",
+    "moreCount_one": "+{{count}} ещё",
+    "moreCount_few": "+{{count}} ещё",
+    "moreCount_many": "+{{count}} ещё",
+    "moreCount_other": "+{{count}} ещё",
+    "actions": {
+        "edit": "Изменить",
+        "delete": "Удалить",
+        "approve": "Одобрить",
+        "reject": "Отклонить"
+    },
+    "toast": {
+        "deleted": "Запланированное объявление удалено",
+        "deleteFailedTitle": "Не удалось удалить",
+        "deleteFailedFallback": "Попробуйте ещё раз",
+        "approved": "Одобрено",
+        "approveFailed": "Не удалось одобрить",
+        "rejected": "Отклонено",
+        "rejectFailed": "Не удалось отклонить"
+    },
+    "rejectDialog": {
+        "title": "Отклонить объявление",
+        "reasonPlaceholder": "Причина",
+        "cancel": "Отмена",
+        "reject": "Отклонить"
+    },
+    "deleteDialog": {
+        "title": "Удалить запланированное объявление?",
+        "bodyPrefix": "Отправка будет отменена, а объявление удалено навсегда:",
+        "bodySuffix": ". Оно не будет доставлено, и его нельзя будет восстановить.",
+        "defaultTitle": "это объявление",
+        "cancel": "Отмена",
+        "deleting": "Удаление…",
+        "delete": "Удалить"
+    },
+    "schedule": {
+        "immediate": "Сразу",
+        "recurring": "Повторяющееся",
+        "recurringWithCron": "Повторяющееся · {{cron}}",
+        "cronWithLabel": "CRON {{cron}}"
+    },
+    "subheading": "Календарь всех запланированных объявлений и email-кампаний. Выберите день, чтобы запланировать новое.",
+    "viewLabel": "Вид календаря",
+    "legend": {
+        "recurring": "Повторяющееся"
+    },
+    "countInView_one": "{{count}} объявление",
+    "countInView_few": "{{count}} объявления",
+    "countInView_many": "{{count}} объявлений",
+    "countInView_other": "{{count}} объявления",
+    "nothingScheduled": "Ничего не запланировано",
+    "lists": {
+        "upNext": {
+            "title": "Скоро в этом периоде",
+            "empty": "В этом диапазоне ничего не запланировано."
+        },
+        "pending": {
+            "title": "Ожидают одобрения",
+            "empty": "В этом диапазоне нет объявлений, ожидающих одобрения.",
+            "openQueue": "Открыть очередь",
+            "notSentYet": "не отправляется до одобрения"
+        }
+    }
+}

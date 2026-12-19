@@ -1,0 +1,70 @@
+{
+    "dialog": {
+        "title": "Настройки рендеринга",
+        "description": "Настройте параметры видео перед рендерингом."
+    },
+    "resolution": {
+        "label": "Разрешение",
+        "optionLabel": "{{resolution}} ({{dimensions}})"
+    },
+    "fps": {
+        "label": "Частота кадров",
+        "optionLabel": "{{fps}} кадр/с"
+    },
+    "captions": {
+        "label": "Субтитры"
+    },
+    "captionPreview": {
+        "ariaLabel": "Предпросмотр субтитров",
+        "sampleText": "Так будут выглядеть ваши субтитры в этом размере."
+    },
+    "stylePreset": {
+        "label": "Пресет стиля",
+        "customBadge": "Свой",
+        "customTooltip": "Настройки не совпадают ни с одним готовым пресетом"
+    },
+    "position": {
+        "label": "Положение",
+        "top": "Сверху",
+        "bottom": "Снизу"
+    },
+    "size": {
+        "label": "Размер",
+        "small": "Маленький",
+        "medium": "Средний",
+        "large": "Большой"
+    },
+    "textColor": {
+        "label": "Цвет текста"
+    },
+    "background": {
+        "label": "Фон",
+        "opacityLabel": "Непрозрачность фона: {{value}}%"
+    },
+    "displayMode": {
+        "label": "Режим отображения",
+        "phrase": "По фразам",
+        "karaoke": "Караоке"
+    },
+    "font": {
+        "label": "Шрифт",
+        "system": "Системный"
+    },
+    "weight": {
+        "label": "Насыщенность"
+    },
+    "textOutline": {
+        "label": "Обводка текста: {{width}}px",
+        "colorTitle": "Цвет обводки"
+    },
+    "highlightColor": {
+        "label": "Цвет подсветки (активное слово в караоке)"
+    },
+    "watermark": {
+        "label": "Водяной знак"
+    },
+    "actions": {
+        "cancel": "Отмена",
+        "startRender": "Начать рендеринг"
+    }
+}

@@ -1,0 +1,59 @@
+{
+    "emptyState": {
+        "title": "Análisis de plantillas",
+        "message": "No hay datos de plantillas disponibles"
+    },
+    "header": {
+        "title": "Análisis de plantillas por día",
+        "subtitle": "Mensajes y participación por día y plantilla"
+    },
+    "viewToggle": {
+        "chart": "Vista de gráfico",
+        "table": "Vista de tabla"
+    },
+    "summary": {
+        "totalDays": "Total de días",
+        "messagesSent": "Mensajes enviados",
+        "responses": "Respuestas",
+        "usersReached": "Usuarios alcanzados",
+        "responseRate": "Tasa de respuesta"
+    },
+    "tabs": {
+        "messagesByDay": "Mensajes por día",
+        "usersByDay": "Usuarios por día",
+        "combinedView": "Vista combinada"
+    },
+    "tooltip": {
+        "outgoing": "Salientes: {{value}}",
+        "incoming": "Entrantes: {{value}}",
+        "uniqueUsersOut": "Usuarios únicos (salientes): {{value}}",
+        "uniqueUsersIn": "Usuarios únicos (entrantes): {{value}}"
+    },
+    "series": {
+        "outgoingMessages": "Mensajes salientes",
+        "incomingMessages": "Mensajes entrantes",
+        "uniqueUsersOutgoing": "Usuarios únicos (salientes)",
+        "uniqueUsersIncoming": "Usuarios únicos (entrantes)",
+        "messagesSent": "Mensajes enviados",
+        "responses": "Respuestas",
+        "responseRatePercent": "Tasa de respuesta (%)"
+    },
+    "table": {
+        "day": "Día",
+        "outgoingUsers": "Usuarios salientes",
+        "outgoingMessages": "Mensajes salientes",
+        "incomingUsers": "Usuarios entrantes",
+        "incomingMessages": "Mensajes entrantes",
+        "responseRate": "Tasa de respuesta",
+        "templates": "Plantillas"
+    },
+    "dayLabel": "Día {{number}}",
+    "outgoingTemplates": "Plantillas salientes",
+    "incomingTemplatesResponses": "Plantillas entrantes (respuestas)",
+    "usersCount_one": "{{count}} usuario",
+    "usersCount_many": "{{count}} de usuarios",
+    "usersCount_other": "{{count}} usuarios",
+    "messagesCount_one": "{{count}} mensaje",
+    "messagesCount_many": "{{count}} de mensajes",
+    "messagesCount_other": "{{count}} mensajes"
+}

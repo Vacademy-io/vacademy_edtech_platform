@@ -155,6 +155,7 @@ public class CallingReportService {
             LEFT JOIN user_lead_profile ulp
                 ON ulp.user_id = ar.user_id AND ulp.institute_id = a.institute_id
             LEFT JOIN lead_status ls ON ls.id = ar.lead_status_id
+            LEFT JOIN lead_status stg ON stg.id = COALESCE(ls.parent_id, ls.id)
             LEFT JOIN call_disposition_catalog cdc
               ON cdc.institute_id = tcl.institute_id AND cdc.disposition_key = tcl.disposition_key
             WHERE tcl.institute_id = :instituteId
@@ -177,6 +178,7 @@ public class CallingReportService {
                    MAX(ar.parent_name) AS lead_name,
                    MAX(ar.parent_mobile) AS lead_phone,
                    MAX(ls.label) AS lead_status_label,
+                   MAX(stg.label) AS lead_stage_label,
                    MAX(ls.color) AS lead_status_color,
                    COUNT(DISTINCT tcl.id) AS attempts,
                    COUNT(DISTINCT tcl.id) FILTER (WHERE tcl.status = ANY(STRING_TO_ARRAY(:connectedCsv, ','))) AS connected,
@@ -218,6 +220,7 @@ public class CallingReportService {
             FROM audience_response ar
             JOIN audience a ON a.id = ar.audience_id AND a.institute_id = :instituteId
             LEFT JOIN lead_status ls ON ls.id = ar.lead_status_id
+            LEFT JOIN lead_status stg ON stg.id = COALESCE(ls.parent_id, ls.id)
             LEFT JOIN LATERAL (
                 SELECT lu.user_id FROM linked_users lu
                 WHERE lu.source = 'ENQUIRY' AND lu.source_id = ar.enquiry_id
@@ -245,10 +248,12 @@ public class CallingReportService {
                    ar.user_id,
                    ar.parent_name AS lead_name,
                    ar.parent_mobile AS lead_phone,
-                   COALESCE(ar.source_type, 'UNKNOWN') AS source_type,
+                   """ + ReportSourceSql.effective("ar.source_type", "a.campaign_type") + """
+                       AS source_type,
                    TO_CHAR(ar.submitted_at, """ + ISO_UTC + """
             ) AS submitted_at,
                    ls.label AS lead_status_label,
+                   stg.label AS lead_stage_label,
                    ls.color AS lead_status_color,
                    COALESCE(lu.user_id, ulp.assigned_counselor_id) AS counsellor_user_id
             """ + UNCALLED_LEADS_BASE + """
@@ -454,6 +459,7 @@ public class CallingReportService {
                                     .sourceType(rs.getString("source_type"))
                                     .submittedAt(rs.getString("submitted_at"))
                                     .leadStatusLabel(rs.getString("lead_status_label"))
+                                    .leadStageLabel(rs.getString("lead_stage_label"))
                                     .leadStatusColor(rs.getString("lead_status_color"))
                                     .counsellorUserId(rs.getString("counsellor_user_id"))
                                     .build());
@@ -484,6 +490,7 @@ public class CallingReportService {
                                     .leadName(rs.getString("lead_name"))
                                     .leadPhone(rs.getString("lead_phone"))
                                     .leadStatusLabel(rs.getString("lead_status_label"))
+                                    .leadStageLabel(rs.getString("lead_stage_label"))
                                     .leadStatusColor(rs.getString("lead_status_color"))
                                     .counsellorUserId(rs.getString("counsellor_user_id"))
                                     .attempts(rs.getLong("attempts"))

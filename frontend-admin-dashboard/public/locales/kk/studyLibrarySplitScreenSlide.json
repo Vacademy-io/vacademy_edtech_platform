@@ -1,0 +1,11 @@
+{
+    "videoFallbackTitle": "Бейне",
+    "unknownSplitScreenType": "Бөлінген экранның белгісіз түрі",
+    "videoNotFoundTitle": "Бейне табылмады",
+    "videoNotFoundDescription": "Бұл бөлінген экранның бейне слайды табылмады. Бейне слайдтың әлі бар-жоғын тексеріңіз.",
+    "videoIdLabel": "Бейне ID-і: {{videoId}}",
+    "splitScreenModeTitle": "Бөлінген экран режимі",
+    "untitledVideo": "Атаусыз бейне",
+    "videoBeingGenerated": "Бейне жасалып жатыр...",
+    "videoBeingGeneratedHint": "Бұл бірнеше минут алуы мүмкін. Кейінірек қайта кіріп тексеріңіз."
+}

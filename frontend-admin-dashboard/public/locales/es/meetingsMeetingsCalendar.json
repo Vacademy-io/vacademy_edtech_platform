@@ -1,0 +1,19 @@
+{
+    "untitledMeeting": "Reunión",
+    "today": "Hoy",
+    "previousMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "dayAriaLabel_one": "Ver {{count}} reunión el {{date}}",
+    "dayAriaLabel_many": "Ver {{count}} reuniones el {{date}}",
+    "dayAriaLabel_other": "Ver {{count}} reuniones el {{date}}",
+    "moreCount": "+{{count}} más",
+    "joinMeeting": "Unirse a la reunión",
+    "status": {
+        "confirmed": "Confirmada",
+        "pending": "Pendiente",
+        "completed": "Completada",
+        "noShow": "No asistió",
+        "cancelled": "Cancelada",
+        "rescheduled": "Reprogramada"
+    }
+}

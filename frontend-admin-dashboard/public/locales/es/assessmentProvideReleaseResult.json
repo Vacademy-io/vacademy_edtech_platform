@@ -1,0 +1,11 @@
+{
+    "dialog": {
+        "heading": "Publicar resultado",
+        "confirmTextPrefix": "¿Está seguro de que desea publicar el resultado de los seleccionados",
+        "confirmSuffix": "?"
+    },
+    "doneButton": "Listo",
+    "toasts": {
+        "releaseSuccess": "Su resultado de esta evaluación se publicó para los estudiantes seleccionados. ¡Revise su correo electrónico!"
+    }
+}

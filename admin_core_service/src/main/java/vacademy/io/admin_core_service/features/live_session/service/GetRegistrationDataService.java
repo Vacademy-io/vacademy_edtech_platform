@@ -1,16 +1,23 @@
 package vacademy.io.admin_core_service.features.live_session.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import vacademy.io.admin_core_service.features.institute.enums.SettingKeyEnums;
+import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
+import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingService;
 import vacademy.io.admin_core_service.features.live_session.dto.RegistrationFromResponseDTO;
 import vacademy.io.admin_core_service.features.live_session.entity.SessionGuestRegistration;
 import vacademy.io.admin_core_service.features.common.repository.CustomFieldRepository;
 import vacademy.io.admin_core_service.features.live_session.repository.SessionGuestRegistrationRepository;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class GetRegistrationDataService {
@@ -18,6 +25,9 @@ public class GetRegistrationDataService {
         private final CustomFieldRepository customFieldRepository;
         private final SessionGuestRegistrationRepository sessionGuestRegistrationRepository;
         private final LiveSessionPaymentService liveSessionPaymentService;
+        private final InstituteRepository instituteRepository;
+        private final InstituteSettingService instituteSettingService;
+        private final ObjectMapper publicPageMapper = new ObjectMapper();
 
         public RegistrationFromResponseDTO getRegistrationData(String sessionId) {
                 List<CustomFieldRepository.FlatFieldProjection> flatList = customFieldRepository
@@ -57,7 +67,8 @@ public class GetRegistrationDataService {
                                 null, null, null,
                                 first.getRequireEmailVerification(),
                                 first.getRequirePhoneVerification(),
-                                first.getWhatsappOtpTemplateName());
+                                first.getWhatsappOtpTemplateName(),
+                                publicPageOf(first.getInstituteId()));
 
                 // Paid session: surface the fee so the public form can show the price
                 // and route the registrant through the payment step.
@@ -67,6 +78,24 @@ public class GetRegistrationDataService {
                         response.setCurrency(plan.getCurrency());
                 });
                 return response;
+        }
+
+        /** LIVE_SESSION_SETTING.publicPage for the institute; null when unset or unreadable. */
+        private Map<String, Object> publicPageOf(String instituteId) {
+                if (instituteId == null || instituteId.isBlank()) {
+                        return null;
+                }
+                try {
+                        return instituteRepository.findById(instituteId)
+                                        .map(institute -> LiveSessionPublicPageSetting.from(
+                                                        instituteSettingService.getSettingData(institute,
+                                                                        SettingKeyEnums.LIVE_SESSION_SETTING.name()),
+                                                        publicPageMapper))
+                                        .orElse(null);
+                } catch (Exception e) {
+                        log.debug("Public page setting unreadable for institute {}, using the fixed layout", instituteId, e);
+                        return null;
+                }
         }
 
         public Optional<String> checkEmailRegistration(String email, String sessionId) {

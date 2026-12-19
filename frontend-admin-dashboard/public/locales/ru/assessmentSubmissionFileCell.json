@@ -1,0 +1,10 @@
+{
+    "checking": "Проверка...",
+    "submitted": "Отправлено",
+    "notSubmitted": "Не отправлено",
+    "viewSubmission": "Просмотреть работу",
+    "upload": "Загрузить",
+    "submissionHeading": "Работа",
+    "fileNamePrefix": "Работа",
+    "loadFailedError": "Не удалось загрузить работу. Повторите попытку."
+}

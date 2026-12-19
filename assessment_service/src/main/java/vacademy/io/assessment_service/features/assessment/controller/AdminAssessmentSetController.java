@@ -1,5 +1,6 @@
 package vacademy.io.assessment_service.features.assessment.controller;
 
+import vacademy.io.assessment_service.core.security.InstituteStaffRoute;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,6 +17,7 @@ public class AdminAssessmentSetController {
     AdminSetManager adminSetManager;
 
     @PostMapping("/submit")
+    @InstituteStaffRoute(assessments = "#assessmentId")
     public ResponseEntity<String> submitAssessmentSet(@RequestAttribute("user") CustomUserDetails userDetails,
                                                       @RequestParam(name = "assessmentId") String assessmentId,
                                                       @RequestBody SetCreateRequest request) {
@@ -23,6 +25,7 @@ public class AdminAssessmentSetController {
     }
 
     @PostMapping("/get-all")
+    @InstituteStaffRoute(assessments = "#assessmentId")
     public ResponseEntity<AssessmentAllSetResponse> getAssessmentSets(@RequestAttribute("user") CustomUserDetails userDetails,
                                                                       @RequestParam(name = "assessmentId") String assessmentId) {
         return adminSetManager.getAllSetsForAssessment(userDetails, assessmentId);

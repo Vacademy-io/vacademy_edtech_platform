@@ -8,6 +8,13 @@ export interface CourseInformation {
     bannerImageEnabled: boolean;
     bannerImageRequired: boolean;
     courseMediaEnabled: boolean;
+    /**
+     * Show "Page template content" (and its headings / button text) in Add / Edit Course →
+     * Course page. Only institutes whose website has a custom HTML course page template
+     * need it. Optional and treated as `false` when missing, so it stays hidden for every
+     * institute that has not switched it on.
+     */
+    coursePageTemplateEnabled?: boolean;
 }
 
 export interface CourseStructure {
@@ -80,7 +87,8 @@ export type DripConditionRuleType =
     | 'relative_date'
     | 'completion_based'
     | 'prerequisite'
-    | 'sequential';
+    | 'sequential'
+    | 'batch_unit_complete';
 export type DripConditionMetric = 'average_of_last_n' | 'average_of_all';
 /** What a day-wise rule counts day 1 from. */
 export type DripAnchor = 'enrollment' | 'session_start';
@@ -121,12 +129,20 @@ export interface SequentialParams {
     threshold: number; // 0-100
 }
 
+/** Opens once the learner's batch has taught every portion of a syllabus unit. */
+export interface BatchUnitCompleteParams {
+    unit_id: string;
+    /** Stored for the learner's lock message. */
+    unit_title?: string;
+}
+
 export type DripConditionRuleParams =
     | DateBasedParams
     | RelativeDateParams
     | CompletionBasedParams
     | PrerequisiteParams
-    | SequentialParams;
+    | SequentialParams
+    | BatchUnitCompleteParams;
 
 export interface DripConditionRule {
     type: DripConditionRuleType;
@@ -221,6 +237,12 @@ export interface OfferPricingSettings {
 export interface EnrollmentNotificationsSettings {
     showNotifyLearners: boolean;
     showSendCredentials: boolean;
+    /**
+     * Whether the standard payment-confirmation email goes out after a purchase. Unlike the two
+     * flags above this is not a bulk-dialog visibility toggle: the backend reads it on every
+     * successful payment (PaymentNotificatonService.isPaymentConfirmationEmailEnabled).
+     */
+    sendPaymentConfirmationEmail: boolean;
 }
 
 /**
@@ -278,6 +300,7 @@ export const DEFAULT_COURSE_SETTINGS: CourseSettingsData = {
         bannerImageEnabled: true,
         bannerImageRequired: true,
         courseMediaEnabled: true,
+        coursePageTemplateEnabled: false,
     },
     courseStructure: {
         defaultDepth: 3,
@@ -322,6 +345,7 @@ export const DEFAULT_COURSE_SETTINGS: CourseSettingsData = {
     enrollmentNotifications: {
         showNotifyLearners: true,
         showSendCredentials: true,
+        sendPaymentConfirmationEmail: true,
     },
     copiedSlideStatus: 'KEEP_DRAFT',
 };

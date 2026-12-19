@@ -1,0 +1,33 @@
+{
+    "button": {
+        "uploadCsv": "CSV жүктеп салу",
+        "downloadTemplate": "Үлгіні жүктеп алу",
+        "preview": "Алдын ала қарау",
+        "showUploadedFile": "Жүктелген файлды көрсету",
+        "upload": "Жүктеп салу"
+    },
+    "dialog": {
+        "title": "CSV жүктеп салу"
+    },
+    "dropzone": {
+        "instructions": "CSV файлын осында сүйреп әкеліңіз немесе таңдау үшін басыңыз",
+        "fileSizeKb": "{{size}} КБ"
+    },
+    "errors": {
+        "csvOnly": "Тек CSV файлдарын жүктеңіз",
+        "headersUnavailable": "Тақырыптар конфигурациясы қолжетімсіз",
+        "parseCsv": "CSV талдау қатесі",
+        "fixValidationErrors": "Жүктеп салу алдында тексеру қателерін түзетіңіз!",
+        "fixErrors": "Қателерді түзетіңіз",
+        "uploadFailed": "CSV жүктеп салу сәтсіз аяқталды"
+    },
+    "toast": {
+        "uploadCompleted": "Жүктеп салу аяқталды! {{success}} сәтті, {{failed}} сәтсіз"
+    },
+    "notification": {
+        "heading": "Хабарландыру параметрі",
+        "dontNotify": "Хабарламау",
+        "notify": "Хабарлау: {{term}}",
+        "description": "Тіркелуі туралы хабарландыру хаттарын жібергіңіз келе ме? Алушы: {{term}}"
+    }
+}

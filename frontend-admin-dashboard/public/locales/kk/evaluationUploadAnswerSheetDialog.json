@@ -1,0 +1,13 @@
+{
+    "uploadStudentAnswerSheetHeading": "Оқушының жауап парағын жүктеу",
+    "cancel": "Бас тарту",
+    "uploadingEllipsis": "Жүктелуде...",
+    "uploadAndView": "Жүктеу және қарау",
+    "uploadOnBehalfHint": "Оқушы жауабын жүктей алмаса, оның сізге жіберген жауап парағын (мысалы, электрондық пошта немесе WhatsApp арқылы) жүктеп, оның атынан бағалаңыз.",
+    "change": "Өзгерту",
+    "clickToUploadOrDrag": "Жүктеу үшін басыңыз немесе сүйреп әкеліңіз",
+    "pdfOnly": "Тек PDF",
+    "uploadFailedTryAgain": "Файлды жүктеу сәтсіз аяқталды, қайталап көріңіз",
+    "answerSheetUploaded": "Оқушы үшін жауап парағы жүктелді",
+    "couldNotUploadAnswerSheet": "Жауап парағын жүктеу мүмкін болмады"
+}

@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 /**
  * Utility functions for processing document content
  * Supports Mermaid diagram rendering
@@ -36,7 +37,7 @@ export const processDocumentContent = (content: string): string => {
   if (!content) return '';
 
   const tempDiv = document.createElement('div');
-  tempDiv.innerHTML = content;
+  tempDiv.innerHTML = sanitizeContentHtml(content);
 
   const codeBlocks = tempDiv.querySelectorAll('pre code, pre');
 

@@ -1,0 +1,15 @@
+{
+    "title": "Настройки скидок",
+    "changeButton": "Изменить настройки скидок",
+    "noDiscount": {
+        "label": "Скидка не применена"
+    },
+    "badge": {
+        "active": "Активна"
+    },
+    "value": {
+        "percentOff": "Скидка {{value}}%",
+        "amountOff": "Скидка ₹{{value}}"
+    },
+    "expires": "Действует до: {{date}}"
+}

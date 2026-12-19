@@ -1,0 +1,70 @@
+{
+    "dialog": {
+        "headingEdit": "Изменить критерии оценки",
+        "headingAdd": "Добавить критерии оценки"
+    },
+    "footer": {
+        "cancel": "Отмена",
+        "save": "Сохранить критерии"
+    },
+    "questionInfo": {
+        "typeLabel": "Тип вопроса:",
+        "maxMarksLabel": "Макс. баллы:"
+    },
+    "tabs": {
+        "manual": "Вручную",
+        "ai": "Создать с ИИ",
+        "template": "Использовать шаблон"
+    },
+    "manual": {
+        "criteriaHeading": "Критерий {{index}}",
+        "nameLabel": "Название критерия",
+        "namePlaceholder": "напр., Качество содержания",
+        "descriptionLabel": "Описание",
+        "descriptionPlaceholder": "напр., Глубина и точность содержания",
+        "maxMarksLabel": "Макс. баллы",
+        "maxMarksPlaceholder": "0",
+        "addCriteria": "Добавить критерий",
+        "saveAsTemplateLabel_one": "Сохранить как шаблон для повторного использования ({{questionType}} — {{count}} балл)",
+        "saveAsTemplateLabel_few": "Сохранить как шаблон для повторного использования ({{questionType}} — {{count}} балла)",
+        "saveAsTemplateLabel_many": "Сохранить как шаблон для повторного использования ({{questionType}} — {{count}} баллов)",
+        "saveAsTemplateLabel_other": "Сохранить как шаблон для повторного использования ({{questionType}} — {{count}} балла)",
+        "totalMarks_one": "Итого: {{achieved}} / {{count}} балл",
+        "totalMarks_few": "Итого: {{achieved}} / {{count}} балла",
+        "totalMarks_many": "Итого: {{achieved}} / {{count}} баллов",
+        "totalMarks_other": "Итого: {{achieved}} / {{count}} балла",
+        "totalMarksValidSuffix": " ✓",
+        "totalMarksInvalidSuffix": " (должно совпадать с баллами за вопрос)"
+    },
+    "ai": {
+        "generatedBanner": "✓ Критерии успешно созданы!",
+        "marksBadge_one": "{{count}} балл",
+        "marksBadge_few": "{{count}} балла",
+        "marksBadge_many": "{{count}} баллов",
+        "marksBadge_other": "{{count}} балла",
+        "regenerate": "Создать заново",
+        "emptyPrompt": "Пусть ИИ создаст критерии оценки для этого вопроса",
+        "generateButton": "Создать с помощью ИИ"
+    },
+    "template": {
+        "selectPrompt": "Выберите шаблон:",
+        "emptyState": "Для этого типа вопроса шаблоны не найдены",
+        "criteriaCount_one": "{{count}} критерий",
+        "criteriaCount_few": "{{count}} критерия",
+        "criteriaCount_many": "{{count}} критериев",
+        "criteriaCount_other": "{{count}} критерия",
+        "marksCount_one": "{{count}} балл",
+        "marksCount_few": "{{count}} балла",
+        "marksCount_many": "{{count}} баллов",
+        "marksCount_other": "{{count}} балла"
+    },
+    "toasts": {
+        "criteriaGenerated": "Критерии успешно созданы!",
+        "generateFailed": "Не удалось создать критерии. Попробуйте ещё раз.",
+        "templateSaved": "Критерии сохранены как шаблон!",
+        "templateSaveFailed": "Не удалось сохранить шаблон",
+        "invalidMarksDistribution": "Неверное распределение баллов",
+        "criteriaSaved": "Критерии успешно сохранены!",
+        "incompleteCriteria": "Заполните критерии перед сохранением"
+    }
+}

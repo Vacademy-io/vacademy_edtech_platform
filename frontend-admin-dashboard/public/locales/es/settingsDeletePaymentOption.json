@@ -1,0 +1,52 @@
+{
+    "dialog": {
+        "title": "Eliminar opción de pago - {{name}}"
+    },
+    "loading": {
+        "checking": "Comprobando invitaciones vinculadas...",
+        "loadingButton": "Cargando...",
+        "loadButton": "Cargar invitaciones vinculadas"
+    },
+    "select": {
+        "alert_one": "Esta opción de pago está vinculada a {{count}} invitación. Primero asigna una opción de pago diferente a cada invitación.",
+        "alert_many": "Esta opción de pago está vinculada a {{count}} invitaciones. Primero asigna una opción de pago diferente a cada invitación.",
+        "alert_other": "Esta opción de pago está vinculada a {{count}} invitaciones. Primero asigna una opción de pago diferente a cada invitación.",
+        "progress": "Progreso: {{completed}} de {{total}} completadas",
+        "status": {
+            "updated": "Actualizada",
+            "failed": "Fallida",
+            "updating": "Actualizando...",
+            "pending": "Pendiente"
+        },
+        "selectLabel": "Seleccionar nueva opción de pago",
+        "selectPlaceholder": "Selecciona una opción de pago",
+        "updateButton": "Actualizar",
+        "updatedTo": "✓ Actualizada a: {{name}}",
+        "errorPrefix": "Error: {{error}}",
+        "continueButton": "Todo actualizado: continuar con la eliminación"
+    },
+    "confirm": {
+        "noInvitesAlert": "Esta opción de pago no tiene invitaciones vinculadas y se puede eliminar sin riesgo.",
+        "warningAlert": "Esta acción no se puede deshacer. Escribe \"delete\" abajo para confirmar la eliminación.",
+        "inputLabel": "Escribe \"delete\" para confirmar",
+        "inputPlaceholder": "Escribe 'delete' para confirmar"
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "deleteButton": "Eliminar opción de pago",
+        "deletingButton": "Eliminando..."
+    },
+    "toasts": {
+        "loadInvitesFailed": "No se pudieron cargar las invitaciones vinculadas",
+        "selectPaymentOption": "Selecciona una opción de pago",
+        "paymentOptionNotFound": "No se encontró la opción de pago seleccionada",
+        "inviteNotFound": "No se encontró la invitación con ID {{id}} entre las invitaciones vinculadas",
+        "updateSuccess": "Opción de pago de la invitación actualizada correctamente",
+        "updateFailed": "No se pudo actualizar la invitación",
+        "updateAllRequired": "Actualiza todas las invitaciones vinculadas antes de eliminar",
+        "confirmTextRequired": "Escribe \"delete\" para confirmar",
+        "deleteSuccess": "Opción de pago eliminada correctamente",
+        "deleteFailed": "No se pudo eliminar la opción de pago"
+    },
+    "unknownPaymentOption": "Desconocida"
+}

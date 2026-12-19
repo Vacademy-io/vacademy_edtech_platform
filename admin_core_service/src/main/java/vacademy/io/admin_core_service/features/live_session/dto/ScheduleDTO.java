@@ -50,4 +50,6 @@ public interface ScheduleDTO {
     String getProviderRecordingsJson();
     /** Provider host-start URL (Zoom: start_url with embedded ZAK). Lets admin click "Start as Host" without prompts. */
     String getProviderHostUrl();
+    /** True when this one date was moved on its own (the series edit leaves it alone). */
+    Boolean getRescheduled();
 }

@@ -1,0 +1,59 @@
+{
+    "searchPlaceholder": "Поиск по телефону или имени...",
+    "retrying": "Повторная попытка…",
+    "tryAgain": "Повторить",
+    "loading": "Загрузка...",
+    "botHandedOver": "Бот передал беседу",
+    "notDelivered": "Не доставлено",
+    "notDeliveredCount_one": "{{count}} сообщение не доставлено",
+    "notDeliveredCount_few": "{{count}} сообщения не доставлено",
+    "notDeliveredCount_many": "{{count}} сообщений не доставлено",
+    "notDeliveredCount_other": "{{count}} сообщения не доставлено",
+    "notDeliveredCountShort_one": "{{count}} не доставлено",
+    "notDeliveredCountShort_few": "{{count}} не доставлено",
+    "notDeliveredCountShort_many": "{{count}} не доставлено",
+    "notDeliveredCountShort_other": "{{count}} не доставлено",
+    "filters": {
+        "all": {
+            "label": "Все",
+            "title": "Все беседы"
+        },
+        "unanswered": {
+            "label": "Без ответа",
+            "title": "Чат-бот передал эти беседы, и пока никто не ответил"
+        },
+        "failed": {
+            "label": "Не доставлено",
+            "title": "Беседы, в которых WhatsApp отклонил сообщение"
+        }
+    },
+    "empty": {
+        "unanswered": "На все беседы ответили",
+        "failed": "Все сообщения доставлены",
+        "all": "Бесед пока нет"
+    },
+    "escalation": {
+        "maxTurns": "Беседа достигла лимита автоматических ответов",
+        "aiError": "Ассистент не смог сформировать ответ",
+        "manual": "Передано администратором",
+        "noInfo": "У ассистента не было информации для ответа",
+        "withMessage": "{{why}}\n\nВопрос: {{message}}",
+        "existingLead": "Существующий лид снова написал",
+        "crmSaveFailed": "Чат-бот не смог сохранить этого лида в CRM",
+        "withLeadMessage": "{{why}}\n\nСообщение: {{message}}",
+        "withAnswers": "{{why}}\n\nОтветы:\n{{message}}"
+    },
+    "lastKind": {
+        "image": "Фото",
+        "video": "Видео",
+        "audio": "Аудио",
+        "voice": "Голосовое сообщение",
+        "sticker": "Стикер",
+        "document": "Документ",
+        "location": "Местоположение",
+        "contacts": "Карточка контакта",
+        "other": "Вложение",
+        "reaction": "Реакция {{emoji}}",
+        "reactionRemoved": "Реакция удалена"
+    }
+}

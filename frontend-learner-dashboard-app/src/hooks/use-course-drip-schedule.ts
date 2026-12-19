@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useDripConditionStore } from "@/stores/study-library/drip-conditions-store";
 import { getInstituteId } from "@/utils/study-library/get-list-from-stores/getPackageSessionId";
 import {
+  fetchBatchUnlockedUnits,
+  readSyllabusTrackingEnabled,
   fetchEnrollmentAnchor,
   readInstituteDripSettings,
   refreshInstituteDripSettings,
 } from "@/services/drip-schedule";
 import { useDripClock } from "@/hooks/use-drip-clock";
 import {
+  enforceableCondition,
   resolveDripCondition,
   type DripConditionJson,
   type DripConditionLevel,
@@ -15,18 +19,27 @@ import {
 
 type ContentLevel = Exclude<DripConditionLevel, "package">;
 
+const BATCH_UNITS_STALE_MS = 5 * 60 * 1000;
+
 export interface CourseDripSchedule {
   /** Institute master switch — nothing locks when this is off. */
   enabled: boolean;
   /**
-   * Whether this institute has opted into enforcing the rules stored in its
-   * course settings. Off by default; see ResolvedDripConditions.
+   * Whether this institute has opted into enforcing PROGRESS rules stored in
+   * its course settings. Off by default; see ResolvedDripConditions. Time
+   * rules (fixed date, day-wise) are enforced regardless.
    */
   applyConfiguredRules: boolean;
   /** Day 1 for `relative_date` rules anchored to the learner's own enrollment. */
   enrollmentDate: string | null;
   /** Day 1 for rules anchored to the batch instead of the individual. */
   sessionStartDate: string | null;
+  /**
+   * Syllabus units this batch has completed, for `batch_unit_complete` rules.
+   * Null while unknown, when no such rule is configured, when syllabus
+   * tracking is off, or when the lookup failed — those rules then pass.
+   */
+  batchUnlockedUnitIds: string[] | null;
   /**
    * The moment evaluations should treat as "now". Advances once a minute while
    * this course has a time-based rule pending, so locked cards open by
@@ -104,13 +117,15 @@ export function useCourseDripSchedule(
 
   const ruleTypesPresent = useMemo(() => {
     const types = new Set<string>();
-    if (!enabled || !applyConfiguredRules) return types;
+    if (!enabled) return types;
     conditions.forEach((condition) => {
       const configs = Array.isArray(condition.drip_condition)
         ? condition.drip_condition
         : [condition.drip_condition];
       configs.forEach((config) =>
-        config?.rules?.forEach((rule) => types.add(rule.type)),
+        enforceableCondition(config, applyConfiguredRules)?.rules.forEach(
+          (rule) => types.add(rule.type),
+        ),
       );
     });
     return types;
@@ -119,6 +134,30 @@ export function useCourseDripSchedule(
   // Only fetched when a day-wise rule could actually need it, and only once per
   // batch — the enrollment date does not move.
   const needsAnchor = ruleTypesPresent.has("relative_date");
+
+  // Only fetched when a batch-syllabus rule is configured; cached for a few
+  // minutes since staff mark units taught at most a few times a day.
+  // Rules saved on a chapter or slide are not in the course-wide settings, so
+  // an institute with syllabus tracking on always looks the units up.
+  const { data: syllabusTrackingOn = false } = useQuery({
+    queryKey: ["drip-syllabus-tracking-enabled"],
+    queryFn: readSyllabusTrackingEnabled,
+    enabled,
+    staleTime: BATCH_UNITS_STALE_MS,
+  });
+  const needsBatchUnits =
+    enabled && (ruleTypesPresent.has("batch_unit_complete") || syllabusTrackingOn);
+  const { data: batchUnlockedUnitIds = null } = useQuery({
+    queryKey: ["drip-batch-unlocked-units", packageSessionId],
+    queryFn: async () => {
+      const instituteId = await getInstituteId();
+      if (!instituteId || !packageSessionId) return null;
+      return fetchBatchUnlockedUnits(instituteId, packageSessionId);
+    },
+    enabled: needsBatchUnits && Boolean(packageSessionId),
+    staleTime: BATCH_UNITS_STALE_MS,
+    retry: false,
+  });
 
   // Time rules are the only ones that can pass without the learner doing
   // anything, so they are the only reason to keep a clock running.
@@ -159,16 +198,18 @@ export function useCourseDripSchedule(
       now,
       enrollmentDate: cachedEnrollmentDate,
       sessionStartDate,
-      // The single gate. Until an institute opts in, no rule stored in the
-      // settings blob reaches a learner and the page behaves exactly as it
-      // did before this path existed.
+      batchUnlockedUnitIds,
+      // The institute switch is the only gate on time rules: a date or
+      // day-wise rule the admin saved locks as soon as it is saved. Progress
+      // rules additionally need the per-institute opt-in — resolveDripCondition
+      // narrows each condition to what this institute enforces.
       conditionFor: (level, levelId) =>
-        enabled && applyConfiguredRules
-          ? resolveDripCondition(conditions, {
-              level,
-              levelId,
-              packageId: courseId,
-            })
+        enabled
+          ? resolveDripCondition(
+              conditions,
+              { level, levelId, packageId: courseId },
+              { applyConfiguredRules },
+            )
           : null,
     }),
     [
@@ -177,6 +218,7 @@ export function useCourseDripSchedule(
       now,
       cachedEnrollmentDate,
       sessionStartDate,
+      batchUnlockedUnitIds,
       conditions,
       courseId,
     ],

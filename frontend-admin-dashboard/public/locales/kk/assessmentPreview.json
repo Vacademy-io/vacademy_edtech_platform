@@ -1,0 +1,27 @@
+{
+    "toasts": {
+        "updateSuccess": "Осы бағалаудың сұрақ қағазы сәтті жаңартылды!",
+        "incompleteQuestions": "Кейбір сұрақтарыңыз толық емес немесе назар аударуды қажет етеді!"
+    },
+    "header": {
+        "joinLinkLabel": "Қосылу сілтемесі:"
+    },
+    "announcementDialog": {
+        "title": "Тікелей бағалау хабарландыруы",
+        "empty": "Хабарландыру жоқ",
+        "timestampPlaceholder": "Бүгін, 11:28"
+    },
+    "actions": {
+        "save": "Сақтау",
+        "exit": "Шығу",
+        "addQuestion": "Сұрақ қосу"
+    },
+    "questionTypes": {
+        "mcqSingleCorrect": "MCQ (бір дұрыс жауап)",
+        "mcqMultipleCorrect": "MCQ (бірнеше дұрыс жауап)",
+        "cbeResponse": "Электрондық кесте және жазбаша жауап"
+    },
+    "emptyStates": {
+        "noQuestions": "Сұрақ жоқ."
+    }
+}

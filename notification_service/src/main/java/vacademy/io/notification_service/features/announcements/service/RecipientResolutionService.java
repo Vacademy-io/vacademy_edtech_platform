@@ -32,6 +32,9 @@ public class RecipientResolutionService {
     private final CustomFieldFilterRecipientResolver customFieldFilterResolver;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    /** User ids fetched per call to admin-core centralized resolution. */
+    private static final int RESOLUTION_PAGE_SIZE = 5000;
+
     /**
      * Resolves announcement recipients (roles, users, package_sessions, tags) to actual user IDs
      * Ensures deduplication and handles exclusions (identified by "EXCLUDE:" prefix in recipientId)
@@ -40,35 +43,60 @@ public class RecipientResolutionService {
     public List<String> resolveRecipientsToUsers(String announcementId) {
         log.info("Resolving recipients for announcement: {}", announcementId);
 
+        // Fetch announcement to get institute ID
+        Announcement announcement = announcementRepository.findById(announcementId)
+            .orElseThrow(() -> new RuntimeException("Announcement not found: " + announcementId));
+
+        return resolveUserIds(announcement.getInstituteId(), announcementId,
+                recipientRepository.findByAnnouncementId(announcementId));
+    }
+
+    /**
+     * Resolves recipient rows — persisted, or built in memory for a draft that has not been saved
+     * (see {@code AnnouncementService.buildRecipientEntities}) — to unique user IDs.
+     * Tries the centralized admin-core API first and falls back to the per-type resolvers.
+     *
+     * @param label only used in logs (the announcement ID, or a description of the draft)
+     */
+    public List<String> resolveUserIds(String instituteId, String label, List<AnnouncementRecipient> allRecipients) {
         try {
             // Try to use centralized resolution first
-            return resolveRecipientsToUsersCentralized(announcementId);
+            return resolveRecipientsToUsersCentralized(instituteId, label, allRecipients);
         } catch (Exception e) {
-            log.warn("Centralized recipient resolution failed for announcement {}, falling back to legacy method", announcementId, e);
+            // The legacy resolvers know nothing of per-row custom-field filters: falling back
+            // would send a filtered campaign (say, one product narrowed by Job Title) to the
+            // whole product. Fail instead, so nobody wrong is messaged.
+            if (hasCustomFieldFilters(allRecipients)) {
+                log.error("Centralized recipient resolution failed for {}, which has custom field filters; not falling back", label, e);
+                throw new IllegalStateException("Could not resolve the filtered recipients of " + label
+                        + ": " + e.getMessage(), e);
+            }
+            log.warn("Centralized recipient resolution failed for {}, falling back to legacy method", label, e);
             // Fallback to legacy method
-            return resolveRecipientsToUsersLegacy(announcementId);
+            return resolveRecipientsToUsersLegacy(instituteId, label, allRecipients);
         }
+    }
+
+    private static boolean hasCustomFieldFilters(List<AnnouncementRecipient> rows) {
+        return rows.stream().anyMatch(r -> r.getRecipientType() == RecipientType.CUSTOM_FIELD_FILTER
+                || (r.getCustomFieldFilters() != null && !r.getCustomFieldFilters().isBlank()));
     }
 
     /**
      * New centralized resolution method - uses admin-core-service centralized API
      */
-    private List<String> resolveRecipientsToUsersCentralized(String announcementId) {
-        log.debug("Using centralized recipient resolution for announcement: {}", announcementId);
-
-        // Fetch announcement to get institute ID
-        Announcement announcement = announcementRepository.findById(announcementId)
-            .orElseThrow(() -> new RuntimeException("Announcement not found: " + announcementId));
-
-        // Fetch all recipients
-        List<AnnouncementRecipient> allRecipients = recipientRepository.findByAnnouncementId(announcementId);
+    private List<String> resolveRecipientsToUsersCentralized(String instituteId, String label,
+                                                            List<AnnouncementRecipient> allRecipients) {
+        log.debug("Using centralized recipient resolution for {}", label);
 
         // Build centralized request
-        CentralizedRecipientResolutionRequest request = buildCentralizedRequest(announcement, allRecipients);
+        CentralizedRecipientResolutionRequest request = buildCentralizedRequest(instituteId, label, allRecipients);
 
         // Call centralized API with pagination to get all users
         List<String> allUserIds = new ArrayList<>();
-        int pageSize = 1000; // Match the default page size
+        // Each page is a count plus a page query over the whole audience in admin-core, so few
+        // large pages beat many small ones: a 5,000-learner product resolves in one round trip.
+        int pageSize = RESOLUTION_PAGE_SIZE;
 
         while (true) {
             request.setPageNumber(allUserIds.size() / pageSize);
@@ -86,36 +114,24 @@ public class RecipientResolutionService {
             }
         }
 
-        log.info("Centralized resolution completed for announcement {}: {} unique users", announcementId, allUserIds.size());
+        log.info("Centralized resolution completed for {}: {} unique users", label, allUserIds.size());
         return allUserIds;
     }
 
     /**
      * Legacy resolution method - kept as fallback
      */
-    private List<String> resolveRecipientsToUsersLegacy(String announcementId) {
-        log.debug("Using legacy recipient resolution for announcement: {}", announcementId);
+    private List<String> resolveRecipientsToUsersLegacy(String announcementInstituteId, String label,
+                                                       List<AnnouncementRecipient> allRecipients) {
+        log.debug("Using legacy recipient resolution for {}", label);
 
-        // Fetch all recipients and separate inclusions from exclusions based on prefix
-        List<AnnouncementRecipient> allRecipients = recipientRepository.findByAnnouncementId(announcementId);
+        // Separate inclusions from exclusions based on prefix
         List<AnnouncementRecipient> recipients = allRecipients.stream()
                 .filter(r -> !r.isExclusion())
                 .toList();
         List<AnnouncementRecipient> exclusions = allRecipients.stream()
                 .filter(AnnouncementRecipient::isExclusion)
                 .toList();
-
-        Announcement announcement = null;
-        String announcementInstituteId = null;
-        try {
-            announcement = announcementRepository.findById(announcementId)
-                .orElse(null);
-            if (announcement != null) {
-                announcementInstituteId = announcement.getInstituteId();
-            }
-        } catch (Exception e) {
-            log.warn("Failed to fetch announcement {} while resolving recipients", announcementId, e);
-        }
 
         // Step 1: Resolve all included recipients
         Set<String> includedUserIds = resolveRecipientList(recipients, announcementInstituteId, "inclusions");
@@ -136,7 +152,7 @@ public class RecipientResolutionService {
         }
 
         List<String> finalUserList = new ArrayList<>(includedUserIds);
-        log.info("Final resolved recipients for announcement {}: {} unique users", announcementId, finalUserList.size());
+        log.info("Final resolved recipients for {}: {} unique users", label, finalUserList.size());
 
         return finalUserList;
     }
@@ -159,11 +175,12 @@ public class RecipientResolutionService {
      *    a display name. Try parsing as exclusions; if it's not an exclusion shape, treat it
      *    as a display name and continue without exclusions.
      */
-    private CentralizedRecipientResolutionRequest buildCentralizedRequest(Announcement announcement, List<AnnouncementRecipient> allRecipients) {
+    private CentralizedRecipientResolutionRequest buildCentralizedRequest(String instituteId, String label,
+                                                                          List<AnnouncementRecipient> allRecipients) {
         CentralizedRecipientResolutionRequest request = new CentralizedRecipientResolutionRequest();
-        request.setInstituteId(announcement.getInstituteId());
+        request.setInstituteId(instituteId);
         request.setPageNumber(0);
-        request.setPageSize(1000);
+        request.setPageSize(RESOLUTION_PAGE_SIZE);
 
         List<CentralizedRecipientResolutionRequest.RecipientWithExclusions> built = new ArrayList<>();
 
@@ -176,9 +193,19 @@ public class RecipientResolutionService {
             String type = recipient.getRecipientType().name();
             String actualRecipientId = recipient.getActualRecipientId();
 
+            // Filters narrowing this row (stored in their own column since V47).
+            List<CentralizedRecipientResolutionRequest.RecipientWithExclusions.CustomFieldFilter> rowFilters =
+                    parseStoredFilters(recipient.getCustomFieldFilters());
+            if (recipient.getCustomFieldFilters() != null && !recipient.getCustomFieldFilters().isBlank()
+                    && rowFilters.isEmpty()) {
+                // Stored filters that cannot be read must not widen the row to everyone.
+                log.warn("Recipient {} has unreadable custom field filters; skipping it", recipient.getId());
+                continue;
+            }
+
             // USER / ROLE: pre-resolve to concrete user IDs, then emit them as USER recipients.
             if ("USER".equals(type) || "ROLE".equals(type)) {
-                Set<String> resolvedUserIds = preResolveToUserIds(type, actualRecipientId, announcement.getInstituteId());
+                Set<String> resolvedUserIds = preResolveToUserIds(type, actualRecipientId, instituteId);
                 if (resolvedUserIds.isEmpty()) {
                     log.warn("Pre-resolution of {} recipient '{}' yielded no users; skipping",
                             type, actualRecipientId);
@@ -189,6 +216,9 @@ public class RecipientResolutionService {
                             new CentralizedRecipientResolutionRequest.RecipientWithExclusions();
                     userRecipient.setRecipientType("USER");
                     userRecipient.setRecipientId(userId);
+                    if (!rowFilters.isEmpty()) {
+                        userRecipient.setCustomFieldFilters(rowFilters);
+                    }
                     built.add(userRecipient);
                 }
                 continue;
@@ -202,7 +232,7 @@ public class RecipientResolutionService {
             if ("CUSTOM_FIELD_FILTER".equals(type)) {
                 // recipientName holds a JSON array of CustomFieldFilter (NOT exclusions).
                 List<CentralizedRecipientResolutionRequest.RecipientWithExclusions.CustomFieldFilter> filters =
-                        parseStoredFilters(recipient.getRecipientName());
+                        !rowFilters.isEmpty() ? rowFilters : parseStoredFilters(recipient.getRecipientName());
                 if (filters.isEmpty()) {
                     log.warn("CUSTOM_FIELD_FILTER recipient {} has no resolvable filters; skipping",
                             recipient.getId());
@@ -212,11 +242,16 @@ public class RecipientResolutionService {
             } else {
                 // Try recipientName as stored exclusions JSON; otherwise treat as a display name.
                 List<CentralizedRecipientResolutionRequest.RecipientWithExclusions.Exclusion> exclusions =
-                        parseStoredExclusions(recipient.getRecipientName(), announcement.getInstituteId());
+                        parseStoredExclusions(recipient.getRecipientName(), instituteId);
                 if (!exclusions.isEmpty()) {
                     rwe.setExclusions(exclusions);
-                    log.info("Attached {} exclusions to recipient {}={} for announcement {}",
-                            exclusions.size(), type, actualRecipientId, announcement.getId());
+                    log.info("Attached {} exclusions to recipient {}={} for {}",
+                            exclusions.size(), type, actualRecipientId, label);
+                }
+                if (!rowFilters.isEmpty()) {
+                    rwe.setCustomFieldFilters(rowFilters);
+                    log.info("Attached {} custom field filters to recipient {}={} for {}",
+                            rowFilters.size(), type, actualRecipientId, label);
                 }
             }
 
@@ -275,7 +310,7 @@ public class RecipientResolutionService {
                     log.warn("Skipping filter with neither customFieldId nor fieldName");
                     continue;
                 }
-                if (f.getFieldValue() == null) {
+                if (f.getFieldValue() == null || f.getFieldValue().isEmpty()) {
                     log.warn("Skipping filter with null fieldValue (customFieldId={}, fieldName={})",
                             f.getCustomFieldId(), f.getFieldName());
                     continue;

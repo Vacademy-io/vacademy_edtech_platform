@@ -1,0 +1,144 @@
+{
+    "validation": {
+        "descriptionRequired": "La descripción es obligatoria",
+        "minQuantity": "Mín. 1",
+        "priceMustBePositive": "Debe ser > 0",
+        "lineItemsRequired": "Se requiere al menos una línea",
+        "dueDateRequired": "La fecha de vencimiento es obligatoria",
+        "currencyRequired": "La moneda es obligatoria"
+    },
+    "success": {
+        "copyFailed": "No se pudo copiar al portapapeles",
+        "invoiceUpdatedTitle": "¡Factura actualizada!",
+        "invoiceCreatedTitle": "¡Factura creada!",
+        "totalLabel": "Total:",
+        "paymentLinkLabel": "Enlace de pago",
+        "copyPaymentLinkTitle": "Copiar enlace de pago",
+        "whatsappShared": "WhatsApp se abrió con los enlaces de pago y del PDF",
+        "shareOnWhatsapp": "Compartir por WhatsApp",
+        "preparingWhatsapp": "Preparando…",
+        "downloadPdf": "Descargar PDF",
+        "downloadingPdf": "Descargando…",
+        "close": "Cerrar"
+    },
+    "review": {
+        "helperText": "Estos valores rellenan tu plantilla de factura. Edita lo que quieras antes de crearla: la vista previa se actualiza en directo.",
+        "previewLabel": "Vista previa de la factura",
+        "previewTitle": "Vista previa de la factura",
+        "retry": "Reintentar",
+        "groups": {
+            "invoice": "Factura",
+            "billTo": "Facturar a",
+            "institute": "Institución",
+            "tax": "Impuestos",
+            "amounts": "Importes",
+            "notes": "Notas"
+        }
+    },
+    "items": {
+        "loadingSettings": "Cargando ajustes…",
+        "heading": "Artículos",
+        "table": {
+            "description": "Descripción",
+            "qty": "Cant.",
+            "price": "Precio",
+            "amount": "Importe"
+        },
+        "descriptionPlaceholder": "p. ej. Cuota del curso",
+        "removeItem": "Quitar",
+        "addItem": "Añadir artículo"
+    },
+    "summary": {
+        "subtotal": "Subtotal",
+        "applyTax": "Aplicar {{taxLabel}}",
+        "taxRateAriaLabel": "Porcentaje de {{taxLabel}}",
+        "taxIncludedNote": "Incl. {{taxRate}}% de {{taxLabel}} (los precios ya incluyen impuestos)",
+        "total": "Total",
+        "taxLabelFallback": "Impuesto"
+    },
+    "emailNotice": "El correo de la factura se enviará automáticamente al alumno después del pago.",
+    "form": {
+        "dueDateLabel": "Fecha de vencimiento",
+        "currencyLabel": "Moneda"
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "next": "Siguiente: revisar y previsualizar",
+        "loadingPreview": "Cargando vista previa…",
+        "back": "Atrás",
+        "saveChanges": "Guardar cambios",
+        "createInvoice": "Crear factura",
+        "saving": "Guardando…",
+        "creating": "Creando…"
+    },
+    "errors": {
+        "previewFailed": "No se pudo generar la vista previa de la factura. Inténtalo de nuevo.",
+        "createFailed": "No se pudo crear la factura"
+    },
+    "heading": {
+        "invoice": "Factura — {{userName}}",
+        "reviewInvoice": "Revisar factura — {{userName}}",
+        "editInvoice": "Editar factura {{invoiceNumber}} — {{userName}}",
+        "createInvoice": "Crear factura — {{userName}}"
+    },
+    "productLink": {
+        "heading": "Producto (opcional)",
+        "modes": {
+            "none": "Sin producto",
+            "renewal": "Renovar una membresía",
+            "newEnrollment": "Inscribir en un nuevo {{course}}"
+        },
+        "membershipLabel": "Membresía a renovar",
+        "membershipPlaceholder": "Elige una membresía",
+        "noMemberships": "Este alumno no tiene ninguna membresía que renovar",
+        "loading": "Cargando…",
+        "accessUntilLabel": "Acceso hasta (opcional)",
+        "accessUntilHint": "Vacío: se amplía según la validez del plan desde su fecha de fin actual (o desde el día del pago si ya caducó).",
+        "renewalLinePrefix": "Renovación",
+        "coursePlaceholder": "Elige…",
+        "inviteLabel": "Invitación",
+        "planLabel": "Plan",
+        "planDefault": "Plan predeterminado",
+        "noInvite": "Aún no hay ninguna invitación configurada para esto: el alumno obtiene acceso gratuito mediante una nueva invitación predeterminada.",
+        "notifyLearner": "Enviar el correo de inscripción cuando se pague",
+        "applyAsMemberPrice": "Cobrar {{amount}} también en futuras renovaciones (en lugar del precio del plan)",
+        "renewalNote": "La membresía se renueva cuando se paga esta factura. El importe de la factura es el precio de esta renovación y el pago se registra en la membresía.",
+        "enrollmentNote": "El alumno se inscribe cuando se paga esta factura. El importe de la factura es el precio y el pago se registra en la nueva membresía.",
+        "errors": {
+            "chooseMembership": "Elige la membresía que renueva esta factura",
+            "chooseCourse": "Elige en qué inscribe esta factura al alumno",
+            "orgAssociated": "Este inscribe a los alumnos en una organización. Usa Inscribir alumno en su lugar.",
+            "chooseInvite": "Elige una invitación",
+            "cpo": "Esto se paga en cuotas (plan de tarifas). Usa Inscribir alumno; sus cuotas se facturan allí.",
+            "renewalPrice": "Introduce el precio de renovación (mayor que cero)"
+        },
+        "status": {
+            "renewalChip": "Renovación",
+            "enrolmentChip": "Inscripción",
+            "pending": "se aplica al pagar",
+            "inProgress": "aplicando…",
+            "applied": "aplicado",
+            "appliedUntil": "aplicado · acceso hasta {{date}}",
+            "failed": "no aplicado",
+            "cancelled": "no aplicado (factura cancelada)",
+            "retry": "Reintentar",
+            "retrying": "Aplicando…",
+            "appliedToast": "Aplicado",
+            "retryFailed": "No se pudo aplicar",
+            "appliedAwaitingPayment": "aplicado · acceso hasta {{date}} · pago pendiente",
+            "appliedAwaitingPaymentNoDate": "aplicado · pago pendiente",
+            "pendingNow": "aún no aplicado",
+            "renewsAt": "se renueva a {{amount}} ({{plan}})"
+        },
+        "applyNowRenewal": "Renovar ahora, cobrar el pago más tarde",
+        "applyNowEnrol": "Inscribir ahora, cobrar el pago más tarde",
+        "applyNowNote": "Se aplica en cuanto se crea la factura. El pago se registra en la membresía cuando llegue. Cancelar la factura después no lo deshace.",
+        "applyAsMemberPriceHint": "La membresía pasa a un plan con este precio y la misma validez. Si ningún plan tiene este precio, se crea uno privado en el que solo está este alumno; el plan original no cambia.",
+        "courseSearch": "Buscar por {{course}}, nivel, lote o sesión",
+        "courseEmpty": "No hay coincidencias",
+        "applyAsMemberPriceCustom": "Cobrar un precio personalizado en futuras renovaciones (en lugar del precio del plan)",
+        "renewalPriceLabel": "Precio de renovación",
+        "renewalPriceSuffix": "{{currency}} por renovación",
+        "autopayWarning": "El pago automático está activado para esta membresía. Si su fecha de renovación ({{date}}) llega antes de que se pague esta factura, el pago automático también cobrará al alumno. Marca \"Renovar ahora\" abajo o asegúrate de que la factura se pague antes."
+    }
+}

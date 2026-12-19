@@ -1,0 +1,17 @@
+{
+    "audioDataNotFound": "No se encontraron los datos de la diapositiva de audio",
+    "failedToLoadAudio": "No se pudo cargar el audio",
+    "failedToPlayAudio": "No se pudo reproducir el audio",
+    "playbackError": "Error de reproducción de audio",
+    "audioLabel": "Audio",
+    "deletedTag": "ELIMINADO",
+    "audioDeletedTitle": "Este audio ha sido eliminado",
+    "audioDeletedSubtitle": "El contenido de audio ya no está disponible",
+    "loadingAudio": "Cargando audio...",
+    "audioThumbnailAlt": "Miniatura del audio",
+    "untitledAudio": "Audio sin título",
+    "durationLabel": "Duración: {{time}}",
+    "pauseAriaLabel": "Pausar",
+    "playAriaLabel": "Reproducir",
+    "transcriptLabel": "Transcripción"
+}

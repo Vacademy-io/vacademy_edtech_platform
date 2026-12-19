@@ -1,0 +1,12 @@
+{
+    "popover": {
+        "title": "Сұрақ параметрлері",
+        "questionTypeLabel": "Сұрақ түрі"
+    },
+    "comprehensionText": "Түсіну мәтіні",
+    "questionLabel": "Сұрақ",
+    "answerLabel": "Жауап:",
+    "removeOptionTitle": "Нұсқаны жою",
+    "addOptionButton": "Нұсқа қосу",
+    "explanationLabel": "Түсініктеме:"
+}

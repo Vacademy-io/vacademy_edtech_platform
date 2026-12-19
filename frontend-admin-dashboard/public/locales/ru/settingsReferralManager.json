@@ -1,0 +1,131 @@
+{
+    "header": {
+        "title": "Реферальные программы",
+        "subtitle": "Управляйте несколькими реферальными программами с разными схемами вознаграждений",
+        "createNewProgram": "Создать новую программу"
+    },
+    "emptyState": {
+        "title": "Реферальные программы не созданы",
+        "description": "Создайте первую реферальную программу, чтобы стимулировать приглашения"
+    },
+    "rewardTypeLabels": {
+        "percentageDiscount": "Скидка в процентах",
+        "fixedDiscount": "Фиксированная скидка",
+        "bonusContent": "Бонусные материалы",
+        "freeDays": "Бесплатные дни",
+        "pointsSystem": "Балльная система"
+    },
+    "programCard": {
+        "defaultBadge": "По умолчанию",
+        "refereeBenefit": {
+            "title": "Бонус приглашённому",
+            "empty": "Бонус приглашённому не настроен",
+            "percentOff": "Скидка {{value}}%",
+            "amountOff": "Скидка ₹{{value}}",
+            "freeDays": "Бесплатных дней: {{value}}",
+            "points": "Баллов: {{value}}",
+            "bonusContentFallback": "Бонусные материалы",
+            "templateLabel": "Шаблон: {{template}}"
+        },
+        "referrerTiers": {
+            "title": "Уровни пригласившего",
+            "empty": "Уровни пригласившего не настроены",
+            "referralCount_one": "{{count}} приглашение",
+            "referralCount_few": "{{count}} приглашения",
+            "referralCount_many": "{{count}} приглашений",
+            "referralCount_other": "{{count}} приглашения",
+            "pointsValue": "+{{value}} балл.",
+            "percentUnit": "%",
+            "daysUnit": "д",
+            "currencyUnit": "₹",
+            "moreTiers_one": "+ещё {{count}} уровень",
+            "moreTiers_few": "+ещё {{count}} уровня",
+            "moreTiers_many": "+ещё {{count}} уровней",
+            "moreTiers_other": "+ещё {{count}} уровня"
+        },
+        "settings": {
+            "title": "Настройки программы",
+            "vestingPeriod": "Срок закрепления",
+            "days_one": "{{count}} день",
+            "days_few": "{{count}} дня",
+            "days_many": "{{count}} дней",
+            "days_other": "{{count}} дня",
+            "combineOffers": "Совмещение предложений",
+            "yes": "Да",
+            "no": "Нет"
+        },
+        "actions": {
+            "view": "Просмотр"
+        }
+    },
+    "modal": {
+        "subtitle": "Сведения и настройки программы",
+        "defaultBadge": "По умолчанию",
+        "editProgram": "Изменить программу",
+        "close": "Закрыть",
+        "refereeBenefits": {
+            "title": "Бонусы приглашённому (разовые)",
+            "percentUnit": "%",
+            "daysUnit": " дн.",
+            "pointsUnit": " баллов",
+            "empty": "Для этой программы бонус приглашённому не настроен.",
+            "deliveryLabel": "Доставка:",
+            "emailBadge": "📧 Email",
+            "whatsappBadge": "💬 WhatsApp",
+            "contentDetails": {
+                "title": "Сведения о материале",
+                "contentType": "Тип материала:",
+                "titleLabel": "Название:",
+                "template": "Шаблон:",
+                "templateValue": "Шаблон {{number}}",
+                "file": "Файл:",
+                "uploadedBadge": "✓ Загружено"
+            }
+        },
+        "referrerRewards": {
+            "title": "Вознаграждения пригласившему (по уровням)",
+            "referralCount_one": "{{count}} приглашение",
+            "referralCount_few": "{{count}} приглашения",
+            "referralCount_many": "{{count}} приглашений",
+            "referralCount_other": "{{count}} приглашения",
+            "deliveryLabel": "Доставка:",
+            "emailBadge": "📧 Email",
+            "whatsappBadge": "💬 WhatsApp",
+            "pointsSystemDetails": {
+                "title": "Сведения о балльной системе",
+                "perReferral": "За приглашение:",
+                "pointsEarnedValue": "+{{value}} баллов",
+                "rewardAt": "Вознаграждение при:",
+                "pointsValue": "Баллов: {{value}}",
+                "referralsNeeded": "Нужно приглашений:",
+                "reward": "Вознаграждение:",
+                "percentOff": "Скидка {{value}}%",
+                "daysOff": "Дней: {{value}}",
+                "amountOff": "Скидка {{value}}₹"
+            },
+            "contentDetails": {
+                "title": "Сведения о материале",
+                "contentType": "Тип материала:",
+                "titleLabel": "Название:",
+                "template": "Шаблон:",
+                "templateValue": "Шаблон {{number}}",
+                "file": "Файл:",
+                "uploadedBadge": "✓ Загружено"
+            }
+        },
+        "settings": {
+            "title": "Настройки программы",
+            "vestingPeriod": "Срок закрепления",
+            "days_one": "{{count}} день",
+            "days_few": "{{count}} дня",
+            "days_many": "{{count}} дней",
+            "days_other": "{{count}} дня",
+            "combineWithOtherOffers": "Совмещение с другими предложениями",
+            "yes": "Да",
+            "no": "Нет",
+            "programStatus": "Статус программы",
+            "default": "По умолчанию",
+            "available": "Доступна"
+        }
+    }
+}

@@ -33,13 +33,16 @@ _SVG_TAGS = {
     "clipPath", "linearGradient", "radialGradient", "stop", "pattern", "filter",
     "feGaussianBlur", "feOffset", "feBlend", "feColorMatrix",
 }
+# del/ins/strike: see the note on _CUSTOM_HTML_TAGS in routers/page_builder.py
+# — nh3 keeps a disallowed tag's children, so a missing <del> silently degrades
+# a struck price to plain text and kills the `del { … }` rule that styles it.
 PAGE_HTML_TAGS = {
     "a", "article", "aside", "b", "blockquote", "br", "button", "caption",
-    "cite", "code", "dd", "div", "dl", "dt", "em", "figcaption", "figure",
-    "footer", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "i", "img",
-    "li", "main", "mark", "nav", "ol", "p", "pre", "s", "section", "small",
-    "span", "strong", "sub", "sup", "table", "tbody", "td", "tfoot", "th",
-    "thead", "time", "tr", "u", "ul",
+    "cite", "code", "dd", "del", "div", "dl", "dt", "em", "figcaption",
+    "figure", "footer", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr",
+    "i", "img", "ins", "li", "main", "mark", "nav", "ol", "p", "pre", "s",
+    "section", "small", "span", "strike", "strong", "sub", "sup", "table",
+    "tbody", "td", "tfoot", "th", "thead", "time", "tr", "u", "ul",
 } | _SVG_TAGS
 
 _SVG_ATTRS = {
@@ -68,18 +71,27 @@ _STYLE_RE = re.compile(r"<style\b[^>]*>(.*?)</style\s*>", re.I | re.S)
 _LINK_CSS_RE = re.compile(r'<link\b[^>]*rel=["\']?stylesheet["\']?[^>]*>', re.I)
 _HREF_RE = re.compile(r'href=["\']([^"\']+)["\']', re.I)
 _BODY_RE = re.compile(r"<body\b[^>]*>(.*)</body\s*>", re.I | re.S)
-_CSS_IMPORT_RE = re.compile(r"@import\b[^;]*;", re.I)
+# A quoted URL or url(...) is consumed whole first: Google Fonts' `wght@400;500`
+# holds a `;`, and stopping there left `500;...');` whose quote broke the sheet.
+_CSS_IMPORT_RE = re.compile(
+    r"""@import\b(?:\s*(?:url\(\s*(?:"[^"]*"|'[^']*'|[^)]*)\s*\)|"[^"]*"|'[^']*'))?[^;]*(?:;|$)""", re.I
+)
 _CSS_URL_RE = re.compile(r"url\(\s*['\"]?([^'\")]+)['\"]?\s*\)", re.I)
-_BANNED_CSS_RE = re.compile(r"expression\s*\(|behavior\s*:|-moz-binding|javascript\s*:", re.I)
+_BANNED_CSS_RE = re.compile(r"expression\s*\(|(?<![\w-])behavior\s*:|-moz-binding|javascript\s*:", re.I)
 _SRC_RE = re.compile(r'(<img\b[^>]*?\bsrc=["\'])([^"\']*)(["\'])', re.I)
 _ANCHOR_RE = re.compile(r'<a\b([^>]*?)\bhref=["\']([^"\']*)["\']([^>]*)>', re.I)
 _REMOTE_RE = re.compile(r"^(https?:)?//", re.I)
 
 
+# A page template's own placeholder, e.g. {{session.cover}} or {{course.image}}. It is not an address at all: the
+# learner app swaps it for a vetted media URL when the page renders, so it must survive wherever an image goes.
+PAGE_TOKEN_RE = re.compile(r"^\{\{\s*(?:session|course|institute)\.[a-z_]+\s*\}\}$")
+
+
 def _is_local_asset(url: str) -> bool:
     """A path that only resolves inside the uploaded bundle."""
     u = (url or "").strip()
-    if not u or u.startswith("#") or u.startswith("data:"):
+    if not u or u.startswith("#") or u.startswith("data:") or PAGE_TOKEN_RE.match(u):
         return False
     return not _REMOTE_RE.match(u) and not u.startswith("mailto:") and not u.startswith("tel:")
 

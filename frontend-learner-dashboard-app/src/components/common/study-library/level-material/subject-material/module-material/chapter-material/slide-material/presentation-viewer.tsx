@@ -1,13 +1,11 @@
 import type React from "react";
 import { getLearnerTrackingSettings } from "@/services/learner-tracking-settings";
-import { useEffect, useState, useRef, useCallback, lazy, Suspense } from "react";
+import { useEffect, useState, useRef, useCallback, Suspense } from "react";
 import { FileX } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
 // Lazy load ExcalidrawViewer (3.7MB) - only load when presentation slide is viewed
-const ExcalidrawViewer = lazy(() =>
-  import("./ExcalidrawViewer").then(mod => ({ default: mod.ExcalidrawViewer }))
-);
+const ExcalidrawViewer = lazyNamed(() => import("./ExcalidrawViewer"), "ExcalidrawViewer");
 
 // Loading fallback for Excalidraw
 const ExcalidrawLoadingFallback = () => {
@@ -26,6 +24,7 @@ import { usePresentationTrackingStore } from "@/stores/study-library/presentatio
 import { usePresentationSync } from "@/hooks/study-library/usePresentationSync";
 import { useContentStore } from "@/stores/study-library/chapter-sidebar-store";
 import { v4 as uuidv4 } from 'uuid';
+import { lazyNamed } from "@/lib/lazy-named";
 
 interface PresentationViewerProps {
   slide: Slide;
@@ -389,8 +388,8 @@ const PresentationViewer: React.FC<PresentationViewerProps> = ({ slide }) => {
       {/* Pause overlay */}
       {isPaused && (
         <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-sm mx-4 text-center">
-            <h3 className="text-lg font-medium text-gray-900 mb-2">
+          <div className="bg-white rounded-lg p-6 max-w-sm mx-4 text-center space-y-2">
+            <h3 className="text-lg font-medium text-gray-900">
               {t("presentation.sessionPausedTitle")}
             </h3>
             <p className="text-sm text-gray-600">

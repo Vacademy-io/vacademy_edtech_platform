@@ -1,0 +1,189 @@
+{
+    "common": {
+        "loading": "Cargando...",
+        "resetToDefaults": "Restablecer valores predeterminados",
+        "visible": "Visible",
+        "hidden": "Oculto",
+        "locked": "Bloqueado",
+        "default": "Predeterminado",
+        "remove": "Quitar",
+        "route": "Ruta",
+        "labelPlaceholder": "Etiqueta",
+        "tabName": "Nombre de la pestaña",
+        "subTabs": "Subpestañas",
+        "addSubTab": "Añadir subpestaña",
+        "addCustomTab": "Añadir pestaña personalizada"
+    },
+    "sections": {
+        "coursesPermissions": "Cursos y permisos",
+        "layoutNavigation": "Diseño y navegación",
+        "contentLearners": "Contenido y estudiantes",
+        "dashboardAccess": "Panel y acceso"
+    },
+    "coursePage": {
+        "title": "Configuración de la página del curso",
+        "description": "Controla la visibilidad de los elementos de la página del curso.",
+        "viewInviteLinks": "Ver enlaces de invitación",
+        "viewShortInviteLinks": "Ver enlaces de invitación cortos",
+        "viewCourseConfiguration": "Ver la configuración del curso",
+        "viewCourseOverviewItem": "Ver el elemento de resumen del curso",
+        "viewContentNumbering": "Ver la numeración del contenido",
+        "allowViewSlidesInReadOnly": "Permitir ver diapositivas en cursos publicados / en revisión (solo lectura)",
+        "showAddSubject": "Mostrar el botón \"Añadir asignatura\" (Esquema y estructura del contenido)",
+        "showAddModule": "Mostrar el botón \"Añadir módulo\" (Esquema y estructura del contenido)",
+        "showAddChapter": "Mostrar el botón \"Añadir capítulo\" (Esquema y estructura del contenido)",
+        "showAddSlide": "Mostrar el botón \"Añadir diapositiva\" (Esquema y estructura del contenido)",
+        "showLearnerProgressReport": "Mostrar la pestaña \"Progreso del estudiante\" en Informes (progreso del curso por estudiante)",
+        "showAdvancedCourseIds": "Mostrar el menú de ID avanzados en los detalles del curso (curso / sesión del paquete / sesión / nivel)"
+    },
+    "coursePermission": {
+        "title": "Permisos del curso",
+        "description": "Controla lo que este rol puede hacer en un curso y sus diapositivas.",
+        "directEditPublishedCourse": "Puede editar directamente (sin copiar para editar / aprobación)",
+        "showCopyTo": "Puede copiar diapositivas",
+        "showMoveTo": "Puede mover diapositivas",
+        "showDelete": "Puede eliminar diapositivas",
+        "canEditCourseStructure": "Puede editar asignaturas / módulos / capítulos",
+        "canDeleteCourseStructure": "Puede eliminar asignaturas / módulos / capítulos",
+        "showBulkUpload": "Mostrar el botón de carga masiva (ZIP)",
+        "canDeleteCourse": "Puede eliminar cursos",
+        "requireCourseApproval": "Exigir la aprobación del administrador antes de publicar cursos nuevos (Enviar a revisión)"
+    },
+    "authoredCoursesCard": {
+        "title": "Tarjeta de cursos creados",
+        "description": "Controla qué acciones aparecen en la tarjeta del curso en Explorar cursos → Cursos creados.",
+        "showCopyToEdit": "Mostrar el botón \"Copiar para editar\""
+    },
+    "courseListCard": {
+        "title": "Tarjeta de lista de cursos",
+        "description": "Controla qué detalles aparecen en cada tarjeta de curso en Explorar cursos.",
+        "showEnrolledStudentCount": "Mostrar el número de estudiantes inscritos"
+    },
+    "courseCreation": {
+        "title": "Creación de cursos",
+        "description": "Controla quién puede crear cursos, los accesos a la IA y los valores predeterminados de configuración de capítulos.",
+        "showCreateCourse": "Permitir crear cursos (mostrar el botón \"Añadir curso\")",
+        "showCreateCourseWithAI": "Mostrar \"Crear curso con IA\"",
+        "requirePackageSelectionForNewChapter": "Exigir la selección de la sesión del paquete al añadir un capítulo nuevo",
+        "showAdvancedSettings": "Mostrar configuración avanzada",
+        "limitToSingleLevel": "Limitar el curso a un solo nivel"
+    },
+    "courseListTabs": {
+        "title": "Pestañas de la lista de cursos",
+        "description": "Configura las pestañas visibles, su orden y la pestaña predeterminada. La aprobación de cursos es solo para administradores y permanece oculta para este rol."
+    },
+    "courseDetailsTabs": {
+        "title": "Pestañas de detalles del curso",
+        "description": "Elige qué pestañas son visibles y define la pestaña predeterminada.",
+        "offlineLockedMessage": "Desactivado porque las descargas sin conexión están deshabilitadas para el instituto (Configuración → Acceso sin conexión)."
+    },
+    "uiOptions": {
+        "title": "Opciones de interfaz",
+        "description": "Preferencias globales de interfaz",
+        "showSupportButton": "Mostrar el botón de soporte",
+        "showSidebar": "Mostrar la barra lateral",
+        "showAiCredits": "Mostrar los créditos de IA",
+        "showStatus": "Mostrar el estado",
+        "showSettings": "Mostrar la configuración",
+        "showSettingsDescription": "Oculta el engranaje de Configuración en la barra lateral. Aún puedes abrir la Configuración directamente en /settings.",
+        "showAssistDock": "Mostrar el panel lateral derecho",
+        "showAssistDockDescription": "Guías, Formación, Asistente, Incidencias, Novedades, Explorar y App de administración. Oculto para este rol de forma predeterminada."
+    },
+    "sidebarCategories": {
+        "title": "Categorías de la barra lateral",
+        "description": "Configura la visibilidad, el orden y la categoría predeterminada de la barra lateral.",
+        "aiToolsLabel": "Herramientas de IA",
+        "recommendedHint": "Orden recomendado: {{order}}.",
+        "useRecommended": "Usar el orden recomendado"
+    },
+    "sidebarTabs": {
+        "title": "Pestañas de la barra lateral",
+        "description": "Ordena y activa o desactiva la visibilidad. La pestaña de Configuración siempre está oculta para los profesores.",
+        "tabLms": "LMS",
+        "tabCrm": "CRM",
+        "tabAiTools": "Herramientas de IA",
+        "defaultCustomTabLabel": "Pestaña personalizada",
+        "defaultCustomSubTabLabel": "Subpestaña personalizada",
+        "alsoIn": "También en: {{groups}} (ocultarlo aquí también lo oculta allí)"
+    },
+    "courseContentTypes": {
+        "title": "Tipos de contenido del curso",
+        "description": "Habilita o deshabilita los tipos de contenido de diapositivas. El video tiene una opción adicional de preguntas dentro del video.",
+        "pdf": "PDF",
+        "ppt": "Presentación PPT",
+        "codeEditor": "Editor de código",
+        "document": "Documento",
+        "question": "Pregunta",
+        "quiz": "Cuestionario",
+        "assignment": "Tarea",
+        "jupyterNotebook": "Jupyter Notebook",
+        "scratch": "Scratch",
+        "discussion": "Debate",
+        "audio": "Audio",
+        "scorm": "Paquete SCORM",
+        "assessment": "Evaluación",
+        "video": "Video",
+        "showInVideoQuestion": "Pregunta dentro del video visible",
+        "showAddVideoQuestion": "Puede añadir preguntas a las diapositivas de video",
+        "showConvertToSplitScreen": "Puede convertir el video a pantalla dividida"
+    },
+    "studentSideView": {
+        "overviewTab": "Pestaña Resumen",
+        "coursesTab": "Pestaña Cursos",
+        "testTab": "Pestaña Pruebas",
+        "progressTab": "Pestaña Progreso",
+        "notificationTab": "Pestaña Notificaciones",
+        "membershipTab": "Pestaña Membresía",
+        "paymentHistoryTab": "Pestaña Historial de pagos",
+        "userTaggingTab": "Pestaña Etiquetado de usuarios",
+        "badgesTab": "Pestaña Insignias",
+        "fileTab": "Pestaña Archivos",
+        "portalAccessTab": "Pestaña Acceso al portal",
+        "reportsTab": "Pestaña Informes",
+        "enrollDerollTab": "Pestaña Inscribir/Dar de baja",
+        "enquiryTab": "Pestaña Consultas",
+        "applicationTab": "Pestaña Solicitudes",
+        "leadTab": "Pestaña Perfil del lead",
+        "fullHistoryTab": "Pestaña Historial completo",
+        "workflowsTab": "Pestaña Flujos de trabajo",
+        "parentTab": "Pestaña Tutor legal",
+        "onboardingTab": "Pestaña Incorporación",
+        "liveSessionTab": "Pestaña Sesiones en vivo",
+        "academicActivityTab": "Pestaña Actividad académica"
+    },
+    "learnerManagement": {
+        "title": "Gestión de estudiantes",
+        "description": "Configura los permisos y controles de acceso para la gestión de estudiantes.",
+        "allowPortalAccess": "Permitir el acceso al portal del estudiante",
+        "allowViewPassword": "Permitir ver la contraseña del estudiante",
+        "allowEditCredentials": "Permitir editar el usuario y la contraseña del estudiante",
+        "allowSendResetPasswordMail": "Permitir enviar el correo de restablecimiento de contraseña",
+        "showApprovalToggle": "Mostrar el interruptor de solicitudes de aprobación en la lista de estudiantes",
+        "allowDeletePayments": "Permitir eliminar definitivamente pagos y facturas (no se puede deshacer)",
+        "canApplyDiscounts": "Permitir aplicar descuentos al inscribir estudiantes, asignar en masa o crear facturas"
+    },
+    "dashboardWidgets": {
+        "title": "Widgets del panel",
+        "description": "Ordena y activa o desactiva los widgets que pueden ver los profesores."
+    },
+    "permissions": {
+        "title": "Permisos",
+        "description": "Configura la visibilidad y el acceso de edición del instituto y del perfil.",
+        "canViewInstituteDetails": "Puede ver los detalles del instituto",
+        "canEditInstituteDetails": "Puede editar los detalles del instituto",
+        "canViewProfileDetails": "Puede ver los detalles del perfil",
+        "canEditProfileDetails": "Puede editar los detalles del perfil"
+    },
+    "postLoginRedirect": {
+        "title": "Redirección tras iniciar sesión",
+        "description": "Elige a dónde se redirige a los profesores después de iniciar sesión."
+    },
+    "subOrg": {
+        "thisRoleFallback": "este rol"
+    },
+    "toast": {
+        "saveSuccess": "Configuración de visualización del rol personalizado guardada",
+        "saveFailed": "No se pudo guardar: {{message}}",
+        "unknownError": "Error desconocido"
+    }
+}

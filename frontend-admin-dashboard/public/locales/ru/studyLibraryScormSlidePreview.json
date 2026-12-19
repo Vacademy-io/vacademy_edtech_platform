@@ -1,0 +1,30 @@
+{
+    "header": {
+        "title": "Модуль SCORM",
+        "untitled": "Модуль SCORM без названия",
+        "scormVersion": "SCORM {{version}}",
+        "interactiveBadge": "Интерактивный"
+    },
+    "deleted": {
+        "badge": "УДАЛЕНО",
+        "heading": "Этот модуль SCORM удалён",
+        "description": "Содержимое SCORM больше недоступно"
+    },
+    "loading": "Загрузка содержимого SCORM...",
+    "errors": {
+        "dataNotFound": "Данные слайда SCORM не найдены",
+        "launchPathNotConfigured": "Путь запуска SCORM не настроен",
+        "loadFailed": "Не удалось загрузить содержимое SCORM"
+    },
+    "infoBar": {
+        "versionLabel": "Версия:",
+        "entryLabel": "Точка входа:",
+        "statusLabel": "Статус:",
+        "openInNewTab": "Открыть в новой вкладке"
+    },
+    "iframeTitle": "Содержимое SCORM",
+    "notReady": {
+        "heading": "Пакет SCORM не готов",
+        "description": "URL запуска SCORM недоступен. Загрузите пакет SCORM повторно."
+    }
+}

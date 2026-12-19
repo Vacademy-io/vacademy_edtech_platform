@@ -1,0 +1,50 @@
+{
+    "discount": {
+        "maxCap": ", máx. ₹{{amount}}"
+    },
+    "validity": {
+        "noExpiry": "Sin caducidad",
+        "until": "hasta {{date}}"
+    },
+    "filters": {
+        "searchPlaceholder": "Buscar por código",
+        "searchAriaLabel": "Buscar cupones por código",
+        "statusAriaLabel": "Filtrar por estado"
+    },
+    "status": {
+        "all": "Todos los estados",
+        "active": "Activo",
+        "inactive": "Inactivo",
+        "deleted": "Eliminado"
+    },
+    "actions": {
+        "createCoupon": "Crear cupón",
+        "tryAgain": "Reintentar"
+    },
+    "table": {
+        "code": "Código",
+        "discount": "Descuento",
+        "validity": "Vigencia",
+        "usage": "Uso",
+        "status": "Estado",
+        "actions": "Acciones",
+        "productPageBadge": "página de producto"
+    },
+    "confirm": {
+        "deleteMessage": "¿Eliminar el cupón \"{{code}}\"? Los canjes existentes se conservan; esto solo impide nuevas aplicaciones."
+    },
+    "toasts": {
+        "deleted": "Cupón \"{{code}}\" eliminado"
+    },
+    "errors": {
+        "deleteFailed": "No se pudo eliminar el cupón",
+        "loadFailed": "No se pudieron cargar los cupones",
+        "loadTitle": "No se pudieron cargar los cupones"
+    },
+    "empty": {
+        "filteredTitle": "Ningún cupón coincide con estos filtros",
+        "emptyTitle": "Aún no hay cupones",
+        "filteredSubtitle": "Prueba a borrar la búsqueda o el filtro de estado.",
+        "emptySubtitle": "Crea un cupón para que {{learnerPlural}} puedan aplicar un descuento al pagar."
+    }
+}

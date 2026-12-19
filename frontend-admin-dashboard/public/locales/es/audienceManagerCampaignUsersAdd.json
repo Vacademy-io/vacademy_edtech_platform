@@ -1,0 +1,52 @@
+{
+    "schema": {
+        "campaignIdRequired": "El ID de la campaña es obligatorio"
+    },
+    "navHeading": "Agregar respuesta",
+    "helmet": {
+        "title": "Agregar respuesta - {{name}}",
+        "description": "Agregue una respuesta en nombre de un encuestado."
+    },
+    "backButton": "Volver a usuarios de {{audienceTerm}}",
+    "header": {
+        "description": "Complete los datos siguientes para enviar una respuesta en nombre de un encuestado.",
+        "cardDescription": "Agregue los datos de la persona para añadirla como lead en este {{audienceTerm}}."
+    },
+    "emptyState": {
+        "title": "No hay campos de formulario configurados para este {{audienceTerm}}.",
+        "hint": "Agregue primero campos personalizados para comenzar a recopilar respuestas."
+    },
+    "form": {
+        "sectionTitle": "Datos del encuestado",
+        "requiredFields": "Campos obligatorios",
+        "cancel": "Cancelar",
+        "submitting": "Enviando...",
+        "submit": "Enviar respuesta",
+        "requiredHint": "Todos los campos marcados con <star>*</star> son obligatorios",
+        "loadingFields": "Cargando formulario…"
+    },
+    "validation": {
+        "missingFields": "Complete los campos obligatorios: {{fields}}"
+    },
+    "toast": {
+        "success": "¡Respuesta enviada correctamente!",
+        "genericError": "No se pudo enviar la respuesta. Inténtelo de nuevo."
+    },
+    "audienceFallbackName": "este {{audienceTerm}}",
+    "footer": {
+        "responsesAppearUnder": "Las respuestas aparecen en <bold>{{audienceName}}</bold> dentro de su lista de {{audienceTerm}}."
+    },
+    "assign": {
+        "label": "Asignar a asesor",
+        "placeholder": "Seleccionar asesor (opcional)",
+        "loading": "Cargando asesores…",
+        "search": "Buscar asesor…",
+        "empty": "No se encontró ningún asesor.",
+        "hint": "Si se deja vacío, el lead sigue su enrutamiento habitual.",
+        "optional": "(opcional)"
+    },
+    "duplicateBlock": {
+        "title": "Este lead ya existe",
+        "ok": "Aceptar"
+    }
+}

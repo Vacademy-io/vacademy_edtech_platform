@@ -1,0 +1,93 @@
+{
+    "installmentPresets": {
+        "annual": "Жылдық",
+        "halfYearly": "Жарты жылдық",
+        "quarterly": "Тоқсандық",
+        "monthly": "Айлық",
+        "custom": "Реттелетін"
+    },
+    "feeTypePresets": {
+        "tuitionFee": {
+            "label": "Оқу ақысы",
+            "description": "Оқу жылына арналған тұрақты оқу төлемдері"
+        },
+        "examFee": {
+            "label": "Емтихан ақысы",
+            "description": "Емтихан және бағалау төлемдері"
+        },
+        "libraryFee": {
+            "label": "Кітапхана ақысы",
+            "description": "Кітапханаға кіру және ресурстар үшін төлемдер"
+        },
+        "transportFee": {
+            "label": "Көлік ақысы",
+            "description": "Мектеп көлігі үшін төлемдер"
+        },
+        "hostelFee": {
+            "label": "Жатақхана ақысы",
+            "description": "Жатақханада тұру төлемдері"
+        },
+        "labFee": {
+            "label": "Зертхана ақысы",
+            "description": "Зертхананы пайдалану және материалдар үшін төлемдер"
+        }
+    },
+    "feeTypeEditor": {
+        "defaultName": "Төлем түрі {{number}}",
+        "installmentCount_one": "{{count}} бөліп төлеу",
+        "installmentCount_other": "{{count}} бөліп төлеу",
+        "remove": "Алып тастау",
+        "feeName": {
+            "label": "Төлем атауы",
+            "placeholder": "мыс. Оқу ақысы"
+        },
+        "description": {
+            "label": "Сипаттама",
+            "placeholder": "Қысқаша сипаттама"
+        },
+        "totalAmount": {
+            "label": "Жалпы сома (₹)",
+            "placeholder": "мыс. 50000"
+        },
+        "hasInstallments": "Бөліп төлеу бар",
+        "refundable": "Қайтарылады",
+        "latePenalty": "Кешіктіру айыппұлы",
+        "penaltyPercentagePlaceholder": "%",
+        "paymentFrequency": "Төлем жиілігі",
+        "installmentCountPlaceholder": "Бөліп төлеу саны",
+        "installmentTable": {
+            "remaining": "Бөлуге ₹{{amount}} қалды",
+            "exceeds": "Жалпы сомадан ₹{{amount}} асып кетті",
+            "columns": {
+                "number": "#",
+                "amount": "Сома (₹)",
+                "startDate": "Басталу күні",
+                "endDate": "Аяқталу күні",
+                "dueDate": "Төлеу мерзімі"
+            },
+            "total": "Барлығы"
+        }
+    },
+    "classMultiSelect": {
+        "label": "Сыныпты таңдаңыз",
+        "placeholder": "Сыныптарды таңдаңыз...",
+        "selectedCount_one": "{{count}} сынып таңдалды",
+        "selectedCount_other": "{{count}} сынып таңдалды",
+        "searchPlaceholder": "Сыныптарды іздеу...",
+        "noClassesAvailable": "Қолжетімді сыныптар жоқ",
+        "noSearchResults": "Іздеуіңізге сәйкес сыныптар жоқ"
+    },
+    "summary": {
+        "feeTypes": "Төлем түрлері",
+        "totalAmount": "Жалпы сома"
+    },
+    "status": {
+        "label": "Күйі",
+        "active": "Белсенді",
+        "draft": "Жоба"
+    },
+    "feeTypesSection": {
+        "title": "Төлем түрлері",
+        "addFeeType": "Төлем түрін қосу"
+    }
+}

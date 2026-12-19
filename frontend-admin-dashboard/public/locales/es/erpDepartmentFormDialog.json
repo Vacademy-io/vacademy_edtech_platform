@@ -1,0 +1,26 @@
+{
+    "editHeading": "Editar departamento",
+    "addHeading": "Agregar departamento",
+    "cancel": "Cancelar",
+    "saveChanges": "Guardar cambios",
+    "saving": "Guardando…",
+    "noParent": "Sin departamento superior (nivel principal)",
+    "fields": {
+        "nameLabel": "Nombre",
+        "namePlaceholder": "p. ej. Académico",
+        "codeLabel": "Código",
+        "codePlaceholder": "p. ej. ACAD",
+        "codeHelp": "Código corto utilizado en informes y exportaciones de nómina.",
+        "parentLabel": "Departamento superior",
+        "descriptionLabel": "Descripción",
+        "descriptionPlaceholder": "De qué es responsable este departamento"
+    },
+    "toasts": {
+        "updated": "Departamento actualizado",
+        "added": "Departamento agregado"
+    },
+    "errors": {
+        "nameRequired": "Asigne un nombre al departamento",
+        "saveFailed": "No se pudo guardar este departamento"
+    }
+}

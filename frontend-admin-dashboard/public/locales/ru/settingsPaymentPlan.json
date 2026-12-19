@@ -1,0 +1,58 @@
+{
+    "step1": {
+        "planNameLabel": "Название тарифа *",
+        "planNamePlaceholder": "Введите название тарифа",
+        "planCurrencyLabel": "Валюта тарифа",
+        "setAsDefault": "Сделать тарифом по умолчанию"
+    },
+    "units": {
+        "days": "Дни",
+        "months": "Месяцы"
+    },
+    "subscription": {
+        "title": "Настройка тарифа с подпиской",
+        "durationUnitLabel": "Единица длительности",
+        "durationUnitHint": "Эта единица применяется ко всем ценовым интервалам",
+        "pricingIntervals": "Ценовые интервалы",
+        "addInterval": "Добавить интервал",
+        "intervalTitleLabel": "Название",
+        "durationLabel": "Длительность ({{unit}})",
+        "priceLabel": "Цена",
+        "featuresLabel": "Возможности",
+        "removeInterval": "Удалить интервал",
+        "intervalPlanFallback": "Тариф {{value}} {{unit}}",
+        "planChangeLabel": "Участники могут перейти на этот тариф",
+        "planChangeHint": "(сначала включите смену тарифов для этого варианта)"
+    },
+    "donation": {
+        "title": "Настройка пожертвований",
+        "suggestedAmountsLabel": "Предлагаемые суммы ({{currency}})",
+        "suggestedAmountsPlaceholder": "10, 25, 50, 100",
+        "minimumAmountLabel": "Минимальная сумма ({{currency}})",
+        "allowCustomAmounts": "Разрешить произвольные суммы"
+    },
+    "discounts": {
+        "title": "Применить скидки к тарифу",
+        "subtitle": "Задайте скидки для каждого интервала тарифа или ценового уровня",
+        "subscriptionIntervalColumn": "Интервал подписки",
+        "originalPriceColumn": "Исходная цена",
+        "discountTypeColumn": "Тип скидки",
+        "discountAmountColumn": "Размер скидки",
+        "finalPriceColumn": "Итоговая цена",
+        "planTypeColumn": "Тип тарифа",
+        "noDiscount": "Без скидки",
+        "percentOff": "Скидка %",
+        "flatOff": "Фиксированная скидка",
+        "oneTimePayment": "Разовый платёж",
+        "save": "Экономия {{amount}}",
+        "noPricingInfo": "Для этого типа тарифа нет информации о ценах."
+    },
+    "actions": {
+        "back": "Назад",
+        "cancel": "Отмена",
+        "saving": "Сохранение...",
+        "updatePlan": "Обновить тариф",
+        "next": "Далее",
+        "updatePaymentPlan": "Обновить тарифный план"
+    }
+}

@@ -29,6 +29,9 @@ import vacademy.io.admin_core_service.features.fee_management.entity.FeeType;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.institute.service.TemplateService;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingService;
+import vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot;
+import vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileResolver;
+import vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileNumbering;
 import vacademy.io.admin_core_service.features.invoice.entity.Invoice;
 import vacademy.io.admin_core_service.features.invoice.entity.InvoiceLineItem;
 import vacademy.io.admin_core_service.features.invoice.repository.InvoiceLineItemRepository;
@@ -136,6 +139,68 @@ public class SchoolFeeReceiptService {
     @Autowired
     private InstituteStudentRepository instituteStudentRepository;
 
+    @Autowired
+    private vacademy.io.admin_core_service.features.common.repository.CustomFieldValuesRepository customFieldValuesRepository;
+
+    /** Null in tests that build this service by hand; every use checks. */
+    @Autowired(required = false)
+    private BillingProfileResolver billingProfileResolver;
+
+    /**
+     * The billing profile a new receipt for these bills is issued under: the profile of the
+     * centre the bills share (the centre the receipt is filed under), else the institute's
+     * default profile, else none. Always none for an institute that has no profile.
+     */
+    private BillingProfileSnapshot sellerProfileFor(String instituteId, List<StudentFeePayment> bills) {
+        if (billingProfileResolver == null || bills == null) {
+            return null;
+        }
+        return billingProfileResolver.resolve(instituteId,
+                () -> vacademy.io.admin_core_service.features.centre.service.CentreResolver
+                        .singleCentre(bills.stream().map(StudentFeePayment::getSubOrgId).toList()));
+    }
+
+    /** The institute as the receipt names it: with the billing profile's identity when one applies. */
+    private static Institute sellerInstitute(Institute institute, BillingProfileSnapshot seller) {
+        return seller != null ? seller.overlayOn(institute) : institute;
+    }
+
+    /**
+     * Fills the tokens that exist only for a billing profile's details. With no profile the
+     * template is returned as it is.
+     */
+    private static String withSellerDetails(String template, BillingProfileSnapshot seller) {
+        if (seller == null || template == null) {
+            return template;
+        }
+        StringBuilder taxIds = new StringBuilder();
+        for (BillingProfileSnapshot.TaxId id : seller.allTaxIds()) {
+            if (taxIds.length() > 0) {
+                taxIds.append("<br/>");
+            }
+            if (StringUtils.hasText(id.getLabel())) {
+                taxIds.append(escapeText(id.getLabel().trim())).append(": ");
+            }
+            taxIds.append(escapeText(id.getValue().trim()));
+        }
+        return template
+                .replace("{{seller_legal_name}}", escapeText(seller.getLegalName()))
+                .replace("{{seller_tax_id_label}}", escapeText(seller.getTaxIdLabel()))
+                .replace("{{seller_tax_id}}", escapeText(seller.getTaxId()))
+                .replace("{{seller_tax_ids}}", taxIds.toString())
+                .replace("{{seller_bank_details}}", escapeText(seller.getBankDetails()).replace("\n", "<br/>"))
+                .replace("{{seller_footer}}", escapeText(seller.getFooterText()).replace("\n", "<br/>"))
+                .replace("{{seller_terms}}", escapeText(seller.getTermsText()).replace("\n", "<br/>"));
+    }
+
+    private static String escapeText(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.trim().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                .replace("\"", "&quot;");
+    }
+
     /**
      * Generate a school fee receipt PDF and send it via email.
      * This is the only public method — called from SchoolEnrollService after FIFO
@@ -199,14 +264,16 @@ public class SchoolFeeReceiptService {
             BigDecimal balanceDue = totalExpected.add(totalPenalty).subtract(totalConcession).subtract(totalPaid);
 
             // 5. Generate receipt number
-            InvoiceNumberAllocation receiptAllocation = generateReceiptNumber(instituteId);
+            final BillingProfileSnapshot sellerProfile = sellerProfileFor(instituteId, feePayments);
+            InvoiceNumberAllocation receiptAllocation = generateReceiptNumber(instituteId, userId,
+                    firstUserPlanId(feePayments), sellerProfile);
             String receiptNumber = receiptAllocation.number();
 
             // 6. Load school fee receipt template
-            String templateHtml = loadSchoolFeeReceiptTemplate(instituteId);
+            String templateHtml = withSellerDetails(loadSchoolFeeReceiptTemplate(instituteId), sellerProfile);
 
             // 7. Replace placeholders (includes fee table HTML)
-            String filledTemplate = replacePlaceholders(templateHtml, user, institute, feePayments,
+            String filledTemplate = replacePlaceholders(templateHtml, user, sellerInstitute(institute, sellerProfile), feePayments,
                     receiptNumber, amountPaid, transactionId, paymentMode,
                     totalExpected, totalPaid, totalConcession, totalPenalty, balanceDue, currency);
 
@@ -219,7 +286,7 @@ public class SchoolFeeReceiptService {
             // 10. Save to invoice table
             Invoice invoice = saveReceipt(userId, instituteId, receiptAllocation, pdfFileId,
                     amountPaid, totalExpected, totalPaid, totalConcession, totalPenalty, balanceDue, currency,
-                    "STUDENT_FEE_PAYMENT", feePayments.get(0).getId());
+                    "STUDENT_FEE_PAYMENT", feePayments.get(0).getId(), feePayments, sellerProfile, paymentLogId);
 
             // 11. Save line items (one per installment)
             saveLineItems(invoice, feePayments, currency);
@@ -312,14 +379,16 @@ public class SchoolFeeReceiptService {
             BigDecimal balanceDue = totalExpected.add(totalPenalty).subtract(totalConcession).subtract(totalPaid);
 
             // 5. Generate receipt number
-            InvoiceNumberAllocation receiptAllocation = generateReceiptNumber(instituteId);
+            final BillingProfileSnapshot sellerProfile = sellerProfileFor(instituteId, feePayments);
+            InvoiceNumberAllocation receiptAllocation = generateReceiptNumber(instituteId, userId,
+                    firstUserPlanId(feePayments), sellerProfile);
             String receiptNumber = receiptAllocation.number();
 
             // 6. Load school fee receipt template
-            String templateHtml = loadSchoolFeeReceiptTemplate(instituteId);
+            String templateHtml = withSellerDetails(loadSchoolFeeReceiptTemplate(instituteId), sellerProfile);
 
             // 7. Replace placeholders (includes fee table HTML)
-            String filledTemplate = replacePlaceholders(templateHtml, user, institute, feePayments,
+            String filledTemplate = replacePlaceholders(templateHtml, user, sellerInstitute(institute, sellerProfile), feePayments,
                     receiptNumber, amountPaid, transactionId, paymentMode,
                     totalExpected, totalPaid, totalConcession, totalPenalty, balanceDue, currency);
 
@@ -332,7 +401,7 @@ public class SchoolFeeReceiptService {
             // 10. Save to invoice table
             Invoice invoice = saveReceipt(userId, instituteId, receiptAllocation, pdfFileId,
                     amountPaid, totalExpected, totalPaid, totalConcession, totalPenalty, balanceDue, currency,
-                    "STUDENT_FEE_PAYMENT", feePayments.get(0).getId());
+                    "STUDENT_FEE_PAYMENT", feePayments.get(0).getId(), feePayments, sellerProfile, paymentLogId);
 
             // 11. Save line items (only for paid installments)
             saveLineItems(invoice, feePayments, currency);
@@ -403,11 +472,13 @@ public class SchoolFeeReceiptService {
         }
         BigDecimal balanceDue = totalExpected.add(totalPenalty).subtract(totalConcession).subtract(totalPaid);
 
-        InvoiceNumberAllocation receiptAllocation = generateReceiptNumber(instituteId);
+        final BillingProfileSnapshot sellerProfile = sellerProfileFor(instituteId, feePayments);
+        InvoiceNumberAllocation receiptAllocation = generateReceiptNumber(instituteId, userId,
+                firstUserPlanId(feePayments), sellerProfile);
         String receiptNumber = receiptAllocation.number();
-        String templateHtml = loadSchoolFeeReceiptTemplate(instituteId);
+        String templateHtml = withSellerDetails(loadSchoolFeeReceiptTemplate(instituteId), sellerProfile);
 
-        String filledTemplate = replacePlaceholders(templateHtml, user, institute, feePayments,
+        String filledTemplate = replacePlaceholders(templateHtml, user, sellerInstitute(institute, sellerProfile), feePayments,
                 receiptNumber, totalPaid, receiptNumber, "STATEMENT",
                 totalExpected, totalPaid, totalConcession, totalPenalty, balanceDue, currency);
 
@@ -417,7 +488,7 @@ public class SchoolFeeReceiptService {
         // Save invoice record
         saveReceipt(userId, instituteId, receiptAllocation, pdfFileId,
                 totalPaid, totalExpected, totalPaid, totalConcession, totalPenalty, balanceDue, currency,
-                "STUDENT_FEE_PAYMENT", feePayments.get(0).getId());
+                "STUDENT_FEE_PAYMENT", feePayments.get(0).getId(), feePayments, sellerProfile);
 
         return pdfFileId;
     }
@@ -456,7 +527,14 @@ public class SchoolFeeReceiptService {
      * silently restarted from 1 whenever the prefix changed — and would have restarted on
      * every format change once numbering became configurable.
      */
-    private InvoiceNumberAllocation generateReceiptNumber(String instituteId) {
+    /** The user plan the paid installments belong to (they come from one plan). */
+    private static String firstUserPlanId(List<StudentFeePayment> feePayments) {
+        return feePayments == null ? null : feePayments.stream()
+                .map(StudentFeePayment::getUserPlanId).filter(StringUtils::hasText).findFirst().orElse(null);
+    }
+
+    private InvoiceNumberAllocation generateReceiptNumber(String instituteId, String userId, String userPlanId,
+            BillingProfileSnapshot sellerProfile) {
         Institute institute = instituteRepository.findById(instituteId).orElse(null);
         InvoiceNumberConfig config = InvoiceNumberConfig.fromInvoiceSettings(
                 institute != null ? getInvoiceSettings(institute) : null);
@@ -466,11 +544,25 @@ public class SchoolFeeReceiptService {
         // without this fallback every receipt would silently be numbered "INV-…" the moment
         // this feature shipped. Falling back to the legacy RCT- shape keeps today's numbers
         // exactly and lets admins opt in by adding {{doc_type}} to their format.
-        if (!config.usesDocType()) {
+        // An institute that numbers per learner (numberingSeries, e.g. one series per branch)
+        // wants these receipts in the same series as its invoices, so its own format is kept
+        // and the learner picks the series. Everyone else gets the RCT- shape exactly as before.
+        boolean perLearnerSeries = !config.getSeries().isEmpty() && StringUtils.hasText(userId);
+        if (!config.usesDocType() && !perLearnerSeries) {
             config = config.withFormat(RECEIPT_PREFIX + "-{{YYYYMMDD}}-{{seq}}");
         }
 
         InvoiceNumberContext context = InvoiceNumberContext.builder()
+                // The value pinned on the enrolment first, so every installment of a course
+                // stays in one series; then the learner's profile or latest lead.
+                .learnerFieldLookup(perLearnerSeries
+                        ? fieldId -> {
+                            String pinned = StringUtils.hasText(userPlanId)
+                                    ? customFieldValuesRepository.findLatestValueForEnrollment(fieldId, userPlanId)
+                                    : null;
+                            return pinned != null ? pinned : customFieldValuesRepository.findLatestValueForUser(fieldId, userId);
+                        }
+                        : null)
                 .instituteId(instituteId)
                 .instituteName(institute != null ? institute.getInstituteName() : null)
                 .instituteCode(config.getInstituteCode())
@@ -483,6 +575,8 @@ public class SchoolFeeReceiptService {
                 .docType(RECEIPT_PREFIX)
                 .build();
 
+        // A billing profile with its own series numbers its receipts there; otherwise unchanged.
+        config = BillingProfileNumbering.apply(sellerProfile, config, context);
         InvoiceNumberAllocation allocation = invoiceNumberService.generate(config, context);
         log.debug("Generated receipt number: {}", allocation.number());
         return allocation;
@@ -1107,8 +1201,30 @@ public class SchoolFeeReceiptService {
             BigDecimal totalExpected, BigDecimal totalPaid,
             BigDecimal totalConcession, BigDecimal totalPenalty,
             BigDecimal balanceDue, String currency,
-            String source, String sourceId) {
+            String source, String sourceId, List<StudentFeePayment> coveredBills,
+            BillingProfileSnapshot sellerProfile) {
+        return saveReceipt(userId, instituteId, allocation, pdfFileId, amountPaid, totalExpected, totalPaid,
+                totalConcession, totalPenalty, balanceDue, currency, source, sourceId, coveredBills, sellerProfile,
+                null);
+    }
+
+    /** @param paymentLogId the payment the receipt is issued for, kept with it; null for a statement */
+    private Invoice saveReceipt(String userId, String instituteId, InvoiceNumberAllocation allocation,
+            String pdfFileId, BigDecimal amountPaid,
+            BigDecimal totalExpected, BigDecimal totalPaid,
+            BigDecimal totalConcession, BigDecimal totalPenalty,
+            BigDecimal balanceDue, String currency,
+            String source, String sourceId, List<StudentFeePayment> coveredBills,
+            BillingProfileSnapshot sellerProfile, String paymentLogId) {
         Invoice invoice = new Invoice();
+        if (sellerProfile != null) {
+            invoice.setBillingProfileId(sellerProfile.getProfileId());
+        }
+        // A receipt is filed under the centre its bills share (null = head office or mixed).
+        if (coveredBills != null) {
+            invoice.setSubOrgId(vacademy.io.admin_core_service.features.centre.service.CentreResolver
+                    .singleCentre(coveredBills.stream().map(StudentFeePayment::getSubOrgId).toList()));
+        }
         invoice.setInvoiceNumber(allocation.number());
         // The sequence position must be persisted alongside the number — it IS the
         // institute's counter, so a receipt saved without it is invisible to the next
@@ -1140,6 +1256,15 @@ public class SchoolFeeReceiptService {
             receiptData.put("totalPenalty", totalPenalty);
             receiptData.put("balanceDue", balanceDue);
             receiptData.put("amountPaidNow", amountPaid);
+            if (paymentLogId != null && !paymentLogId.isBlank()) {
+                // So the receipt can be found again if its payment is later taken back.
+                receiptData.put(vacademy.io.admin_core_service.features.fee_control.service.FeeReceiptLinks.PAYMENT_KEY,
+                        paymentLogId);
+            }
+            if (sellerProfile != null) {
+                // The seller details as issued, so a later re-render never follows a profile edit.
+                receiptData.put(BillingProfileSnapshot.JSON_KEY, BillingProfileResolver.toStored(sellerProfile));
+            }
             ObjectMapper objectMapper = new ObjectMapper();
             invoice.setInvoiceDataJson(objectMapper.writeValueAsString(receiptData));
         } catch (Exception e) {
@@ -1203,11 +1328,30 @@ public class SchoolFeeReceiptService {
 
             // Replace placeholders in email
             String learnerName = user.getFullName() != null ? user.getFullName() : user.getEmail();
+            // The reused course "Invoice Email" template also carries the institute and
+            // amount placeholders (same set InvoiceService fills); left unfilled they went
+            // out as raw {{institute_name}} etc.
+            String instName = institute != null && institute.getInstituteName() != null
+                    ? institute.getInstituteName() : "";
+            String instAddress = institute != null ? buildInstituteAddress(institute) : "";
+            String instContact = institute == null ? ""
+                    : institute.getMobileNumber() != null ? institute.getMobileNumber()
+                    : institute.getEmail() != null ? institute.getEmail() : "";
+            String totalAmount = invoice.getTotalAmount() != null ? invoice.getTotalAmount().toPlainString() : "0.00";
             body = body.replace("{{invoice_number}}", receiptNumber)
                     .replace("{{learner_name}}", learnerName)
+                    .replace("{{user_name}}", learnerName)
+                    .replace("{{total_amount}}", totalAmount)
+                    .replace("{{document_type}}", "Receipt")
+                    .replace("{{institute_name}}", instName)
+                    .replace("{{institute_address}}", instAddress)
+                    .replace("{{institute_contact}}", instContact)
                     .replace("{{invoice_pdf_link}}", "Please find your fee receipt attached to this email.");
             subject = subject.replace("{{invoice_number}}", receiptNumber)
-                    .replace("{{learner_name}}", learnerName);
+                    .replace("{{learner_name}}", learnerName)
+                    .replace("{{user_name}}", learnerName)
+                    .replace("{{document_type}}", "Receipt")
+                    .replace("{{institute_name}}", instName);
 
             // Build attachment
             String attachmentName = "receipt_" + receiptNumber + ".pdf";

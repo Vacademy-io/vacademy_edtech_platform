@@ -1,0 +1,48 @@
+{
+    "tabs": {
+        "active": "Activos",
+        "invited": "Invitados"
+    },
+    "addMember": "Agregar miembro",
+    "search": {
+        "ariaLabel": "Buscar miembros",
+        "placeholder": "Buscar por nombre, correo o teléfono",
+        "clearAriaLabel": "Borrar búsqueda"
+    },
+    "filters": {
+        "roleLabel": "Rol",
+        "rolePlaceholder": "Buscar rol…",
+        "summary_one": "{{filtered}} de {{count}} miembro",
+        "summary_many": "{{filtered}} de {{count}} miembros",
+        "summary_other": "{{filtered}} de {{count}} miembros",
+        "chipSearchLabel": "Búsqueda",
+        "chipRoleLabel": "Rol",
+        "clearAll": "Borrar todo"
+    },
+    "table": {
+        "member": "Miembro",
+        "email": "Correo electrónico",
+        "phone": "Teléfono",
+        "roles": "Roles",
+        "status": "Estado",
+        "pendingDues": "Pagos pendientes",
+        "actions": "Acciones"
+    },
+    "empty": {
+        "noMatch": "Ningún miembro coincide con sus filtros.",
+        "none": "No se encontraron miembros."
+    },
+    "dues": {
+        "pendingCount_one": "{{count}} pendiente",
+        "pendingCount_many": "{{count}} pendientes",
+        "pendingCount_other": "{{count}} pendientes"
+    },
+    "actions": {
+        "removeFrom": "Quitar de {{org}}"
+    },
+    "toast": {
+        "removeScheduled": "Se programó la baja del miembro: el acceso continúa hasta la fecha elegida",
+        "removed": "Miembro quitado de {{org}}",
+        "removeFailed": "No se pudo quitar al miembro"
+    }
+}

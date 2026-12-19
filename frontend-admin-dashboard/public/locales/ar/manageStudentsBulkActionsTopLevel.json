@@ -1,0 +1,15 @@
+{
+    "selectedCount_zero": "محدد",
+    "selectedCount_one": "محدد",
+    "selectedCount_two": "محددان",
+    "selectedCount_few": "محددة",
+    "selectedCount_many": "محددًا",
+    "selectedCount_other": "محدد",
+    "reset": "إعادة تعيين",
+    "bulkActions": "إجراءات جماعية",
+    "selectAllMatching": "تحديد الكل ({{count, number}})",
+    "selecting": "جارٍ التحديد…",
+    "selectingProgress": "جارٍ تحديد {{loaded}} من {{total}}…",
+    "allSelected": "تم تحديد الكل ({{count, number}})",
+    "selectAllError": "تعذّر تحديد الجميع — حاول مرة أخرى."
+}

@@ -1,0 +1,60 @@
+{
+    "dialog": {
+        "headingEdit": "Бағалау өлшемшартын өңдеу",
+        "headingAdd": "Бағалау өлшемшартын қосу"
+    },
+    "footer": {
+        "cancel": "Бас тарту",
+        "save": "Өлшемшартты сақтау"
+    },
+    "questionInfo": {
+        "typeLabel": "Сұрақ түрі:",
+        "maxMarksLabel": "Ең жоғары балл:"
+    },
+    "tabs": {
+        "manual": "Қолмен",
+        "ai": "AI арқылы жасау",
+        "template": "Үлгіні қолдану"
+    },
+    "manual": {
+        "criteriaHeading": "Өлшемшарт {{index}}",
+        "nameLabel": "Өлшемшарт атауы",
+        "namePlaceholder": "мысалы, Мазмұн сапасы",
+        "descriptionLabel": "Сипаттама",
+        "descriptionPlaceholder": "мысалы, Мазмұнның тереңдігі мен дәлдігі",
+        "maxMarksLabel": "Ең жоғары балл",
+        "maxMarksPlaceholder": "0",
+        "addCriteria": "Өлшемшарт қосу",
+        "saveAsTemplateLabel_one": "Қайта қолдану үшін үлгі ретінде сақтау ({{questionType}} - {{count}} балл)",
+        "saveAsTemplateLabel_other": "Қайта қолдану үшін үлгі ретінде сақтау ({{questionType}} - {{count}} балл)",
+        "totalMarks_one": "Барлығы: {{achieved}} / {{count}} балл",
+        "totalMarks_other": "Барлығы: {{achieved}} / {{count}} балл",
+        "totalMarksValidSuffix": " ✓",
+        "totalMarksInvalidSuffix": " (сұрақ баллына сәйкес болуы керек)"
+    },
+    "ai": {
+        "generatedBanner": "✓ Өлшемшарттар сәтті жасалды!",
+        "marksBadge_one": "{{count}} балл",
+        "marksBadge_other": "{{count}} балл",
+        "regenerate": "Қайта жасау",
+        "emptyPrompt": "AI осы сұрақ үшін бағалау өлшемшарттарын жасасын",
+        "generateButton": "AI арқылы жасау"
+    },
+    "template": {
+        "selectPrompt": "Қолданылатын үлгіні таңдаңыз:",
+        "emptyState": "Бұл сұрақ түрі үшін үлгілер табылмады",
+        "criteriaCount_one": "{{count}} өлшемшарт",
+        "criteriaCount_other": "{{count}} өлшемшарт",
+        "marksCount_one": "{{count}} балл",
+        "marksCount_other": "{{count}} балл"
+    },
+    "toasts": {
+        "criteriaGenerated": "Өлшемшарттар сәтті жасалды!",
+        "generateFailed": "Өлшемшарттарды жасау мүмкін болмады. Қайталап көріңіз.",
+        "templateSaved": "Өлшемшарттар үлгі ретінде сақталды!",
+        "templateSaveFailed": "Үлгіні сақтау мүмкін болмады",
+        "invalidMarksDistribution": "Баллдардың бөлінуі дұрыс емес",
+        "criteriaSaved": "Өлшемшарттар сәтті сақталды!",
+        "incompleteCriteria": "Сақтамас бұрын өлшемшарттарды толтырыңыз"
+    }
+}

@@ -1,0 +1,107 @@
+{
+    "toasts": {
+        "settingsSaved": "Configuración de tutores guardada",
+        "saveFailed": "No se pudo guardar la configuración de tutores"
+    },
+    "enableCard": {
+        "title": "Configuración de tutores",
+        "description": "Controla si la vinculación de tutores y estudiantes (asignación masiva, vista lateral del estudiante y completado retroactivo) está disponible en todo el instituto. Al desactivarla se oculta toda la interfaz de vinculación sin eliminar los vínculos existentes.",
+        "loading": "Cargando configuración de tutores…",
+        "enabledLabel": "Activar vinculación de tutores",
+        "disabledLabel": "Vinculación de tutores desactivada"
+    },
+    "parentPortal": {
+        "title": "Portal para padres",
+        "description": "Permite que los tutores vinculados sigan el progreso, la asistencia, las pruebas, las clases en vivo, las cuotas y las recompensas de su hijo desde la app del estudiante. Es independiente de la vinculación de tutores anterior: actívalo y elige qué secciones pueden ver los padres.",
+        "loading": "Cargando…",
+        "enabledLabel": "Portal para padres activado",
+        "disabledLabel": "Portal para padres desactivado",
+        "sectionsVisible": "Secciones visibles para los padres",
+        "viewSwitching": "Cambio de vista",
+        "viewAsChildLabel": "El padre puede abrir la vista del estudiante (solo lectura)",
+        "switchToParentLabel": "El estudiante puede cambiar a su portal para padres",
+        "modules": {
+            "overview": "Resumen",
+            "attendance": "Asistencia",
+            "liveSessions": "Clases en vivo",
+            "assessments": "Pruebas",
+            "progress": "Progreso",
+            "payments": "Cuotas",
+            "badges": "Recompensas e insignias",
+            "certificates": "Certificados",
+            "reports": "Boletines de notas"
+        }
+    },
+    "credentialEmail": {
+        "title": "Correo de credenciales del tutor",
+        "description": "Opcionalmente envía por correo las credenciales de acceso cada vez que se crea una nueva cuenta de tutor, ya sea mediante asignación masiva, la acción \"Añadir tutor\" de la vista lateral del estudiante o un completado retroactivo.",
+        "sendToggleLabel": "Enviar correo de credenciales al crear una cuenta de tutor",
+        "sendToLabel": "Enviar a",
+        "studentButton": "Estudiante",
+        "guardianButton": "Tutor",
+        "studentHint": "Se envía al correo del propio estudiante. Recomendado para el completado retroactivo, ya que el correo de un tutor creado retroactivamente es una dirección ficticia que no puede recibir mensajes.",
+        "guardianHint": "Se envía al correo del propio tutor: útil en los flujos de vincular/añadir tutor donde se indicó un correo real; no se puede entregar a tutores creados retroactivamente (con dirección ficticia)."
+    },
+    "save": {
+        "saving": "Guardando…",
+        "save": "Guardar"
+    },
+    "backfillEnrolled": {
+        "title": "Completar retroactivamente estudiantes existentes",
+        "description": "Crea una cuenta de tutor para cada estudiante inscrito en este instituto que aún no tenga uno vinculado. Los estudiantes que ya tienen un tutor se omiten y no se modifican.",
+        "dialogHeading": "¿Ejecutar el completado retroactivo de tutores?",
+        "emptyState": "Todos los estudiantes ya tienen un tutor vinculado. No hay nada que completar.",
+        "awaiting": "en espera de un tutor"
+    },
+    "backfillLeads": {
+        "title": "Completar retroactivamente tutores de leads",
+        "description": "Crea una cuenta de tutor para cada lead de este instituto cuyo lado de estudiante ya tiene una cuenta real pero ningún tutor vinculado; alcanza a leads que aún no se han inscrito. Los leads que ya tienen un tutor se omiten y no se modifican.",
+        "dialogHeading": "¿Ejecutar el completado retroactivo de tutores de leads?",
+        "emptyState": "Todos los leads ya tienen un tutor vinculado. No hay nada que completar.",
+        "awaiting": "en espera de un tutor (leads)"
+    },
+    "backfill": {
+        "checkingFor": "Comprobando {{awaitingLabel}}…",
+        "studentsAwaiting_one": "{{count}} estudiante {{awaitingLabel}}",
+        "studentsAwaiting_many": "{{count}} estudiantes {{awaitingLabel}}",
+        "studentsAwaiting_other": "{{count}} estudiantes {{awaitingLabel}}",
+        "moreNotShown": "+{{count}} más no mostrados",
+        "progressLine": "{{done}} de {{total}} procesados ({{created}} creados, {{skipped}} omitidos): se ejecuta por lotes, puede tardar en un instituto grande.",
+        "runButton": "Ejecutar completado",
+        "runningButton": "Ejecutando completado…",
+        "completeToast": "{{title}} completado: {{created}} creados, {{skipped}} omitidos de {{total}} elegibles.",
+        "failedToast": "{{title}} falló"
+    },
+    "backfillDialog": {
+        "cancel": "Cancelar",
+        "confirm": "Confirmar",
+        "bodyPrefix": "Esto creará una cuenta de tutor para",
+        "studentCount_one": "{{count}} estudiante",
+        "studentCount_many": "{{count}} estudiantes",
+        "studentCount_other": "{{count}} estudiantes",
+        "bodySuffix_one": "de este instituto que aún no tiene uno vinculado. Los estudiantes que ya tienen un tutor se omiten y no se modifican.",
+        "bodySuffix_many": "de este instituto que aún no tienen uno vinculado. Los estudiantes que ya tienen un tutor se omiten y no se modifican.",
+        "bodySuffix_other": "de este instituto que aún no tienen uno vinculado. Los estudiantes que ya tienen un tutor se omiten y no se modifican."
+    },
+    "export": {
+        "title": "Exportar credenciales de tutores",
+        "description": "Descarga un CSV con los datos de acceso de cada tutor vinculado (una fila por tutor, con sus estudiantes vinculados). Útil para distribuir en bloque los accesos al portal para padres, especialmente para tutores creados retroactivamente, cuya dirección ficticia no puede recibir el correo de credenciales.",
+        "warning": "Este archivo contiene contraseñas en texto plano. Manéjalo y compártelo con cuidado.",
+        "button": "Exportar CSV de credenciales",
+        "exporting": "Exportando…",
+        "successToast": "Credenciales de tutores exportadas",
+        "errorToast": "No se pudieron exportar las credenciales de tutores"
+    },
+    "credentialTemplate": {
+        "label": "Plantilla del correo de credenciales",
+        "generateTitle": "Genera una plantilla de ejemplo del correo de credenciales del tutor con los marcadores ya completados",
+        "generateButton": "Generar ejemplo",
+        "generating": "Generando…",
+        "loading": "Cargando selección de plantilla…",
+        "placeholder": "Ninguna plantilla seleccionada: los correos de credenciales se omiten hasta elegir una",
+        "updateSuccessToast": "Plantilla del correo de credenciales del tutor actualizada",
+        "updateErrorToast": "No se pudo actualizar la plantilla del correo de credenciales del tutor",
+        "createSuccessToast": "Plantilla de ejemplo de credenciales del tutor creada",
+        "createErrorToast": "No se pudo generar la plantilla de ejemplo. Inténtalo de nuevo."
+    }
+}

@@ -323,6 +323,7 @@ public class LLMActivityAnalyticsService {
                 double defaultNegative = quizSlide != null && quizSlide.getNegativeMarking() != null
                                 ? quizSlide.getNegativeMarking()
                                 : 0.0;
+                boolean partialMarking = quizSlide != null && Boolean.TRUE.equals(quizSlide.getPartialMarking());
 
                 List<Map<String, Object>> questions = new ArrayList<>();
                 double totalScore = 0.0;
@@ -333,7 +334,7 @@ public class LLMActivityAnalyticsService {
 
                 for (int i = 0; i < responses.size(); i++) {
                         Map<String, Object> questionData = buildQuizQuestionData(responses.get(i), i + 1,
-                                        defaultMarks, defaultNegative);
+                                        defaultMarks, defaultNegative, partialMarking);
                         if (questionData.isEmpty()) {
                                 continue;
                         }
@@ -381,9 +382,10 @@ public class LLMActivityAnalyticsService {
          * @param defaultMarks    quiz-level marks per question, used when the question
          *                        carries no override
          * @param defaultNegative quiz-level negative marking, likewise
+         * @param partialMarking  quiz-level partial marking for multiple-correct questions
          */
         private Map<String, Object> buildQuizQuestionData(QuizSideActivityLogDTO quizItem, int order,
-                        double defaultMarks, double defaultNegative) {
+                        double defaultMarks, double defaultNegative, boolean partialMarking) {
                 Map<String, Object> questionData = new LinkedHashMap<>();
 
                 try {
@@ -424,13 +426,11 @@ public class LLMActivityAnalyticsService {
                         }
 
                         List<String> optionIdsInOrder = new ArrayList<>(optionTextById.keySet());
-                        putIfPresent(questionData, "correct_answer", joinAsText(
-                                        autoEvaluationScorer.correctAnswerIds(question.getAutoEvaluationJson(),
-                                                        () -> optionIdsInOrder),
-                                        optionTextById));
-                        putIfPresent(questionData, "student_answer", joinAsText(
-                                        autoEvaluationScorer.selectedAnswerIds(quizItem.getResponseJson()),
-                                        optionTextById));
+                        Set<String> correctIds = autoEvaluationScorer.correctAnswerIds(
+                                        question.getAutoEvaluationJson(), () -> optionIdsInOrder);
+                        Set<String> selectedIds = autoEvaluationScorer.selectedAnswerIds(quizItem.getResponseJson());
+                        putIfPresent(questionData, "correct_answer", joinAsText(correctIds, optionTextById));
+                        putIfPresent(questionData, "student_answer", joinAsText(selectedIds, optionTextById));
 
                         String status = normaliseStatus(quizItem.getResponseStatus());
                         questionData.put("status", status);
@@ -445,7 +445,12 @@ public class LLMActivityAnalyticsService {
                         if (STATUS_CORRECT.equals(status)) {
                                 questionData.put("marks_obtained", round(marks));
                         } else if (STATUS_INCORRECT.equals(status)) {
-                                questionData.put("marks_obtained", round(-negative));
+                                double partial = partialMarking
+                                                && AutoEvaluationScorer.isMultiSelect(question.getQuestionType())
+                                                && autoEvaluationScorer.isMarkedPartial(quizItem.getResponseJson())
+                                                ? AutoEvaluationScorer.partialCreditFraction(correctIds, selectedIds)
+                                                : 0.0;
+                                questionData.put("marks_obtained", round(partial > 0 ? marks * partial : -negative));
                         } else {
                                 questionData.put("marks_obtained", 0.0);
                         }
@@ -802,6 +807,30 @@ public class LLMActivityAnalyticsService {
                 return count;
         }
 
+        /** raw_json key naming the pipeline that wrote an assessment analysis row. */
+        static final String ANALYSIS_TRIGGER_KEY = "analysis_trigger";
+        /** assessment_service sends this after an AI copy check (or a teacher's edit of it). */
+        static final String COPY_CHECK_TRIGGER = "copy_check";
+        /**
+         * assessment_service sends this for an attempt the clock ended (the learner never pressed
+         * submit) and for a re-send of such an attempt's data when its report is asked for. Its
+         * analysis waits for a report to be asked for: nothing is spent on an abandoned attempt.
+         */
+        static final String TIME_EXPIRED_TRIGGER = "time_expired";
+        /**
+         * Waits for a report to be asked for: the hourly scheduler only takes 'raw' and
+         * 'failed', and process-on-demand analyses any row that is not yet processed.
+         */
+        static final String STATUS_ON_DEMAND = "on_demand";
+        /** Envelope key assessment_service sends (false) when the test's "AI report" switch is off. */
+        static final String AI_REPORT_ENABLED_KEY = "ai_report_enabled";
+        /**
+         * The test's AI report switch is off: nothing is made on its own, and a learner opening
+         * the report does not make it either. Only an admin (the internal process-on-demand,
+         * bulk check or bulk generation) makes it.
+         */
+        public static final String STATUS_AI_REPORT_OFF = "ai_report_off";
+
         /**
          * Save raw activity log specifically for assessment (no original activity log
          * reference)
@@ -812,7 +841,15 @@ public class LLMActivityAnalyticsService {
                         Map<String, Object> rawJson,
                         Map<String, Object> assessmentData) {
                 try {
-                        String jsonString = objectMapper.writeValueAsString(rawJson);
+                        // The switch is an instruction for this save, not data for the model:
+                        // read it here and keep it out of the stored raw_json.
+                        boolean aiReportOff = Boolean.FALSE.equals(rawJson.get(AI_REPORT_ENABLED_KEY));
+                        Map<String, Object> storedJson = rawJson;
+                        if (rawJson.containsKey(AI_REPORT_ENABLED_KEY)) {
+                                storedJson = new java.util.LinkedHashMap<>(rawJson);
+                                storedJson.remove(AI_REPORT_ENABLED_KEY);
+                        }
+                        String jsonString = objectMapper.writeValueAsString(storedJson);
 
                         // Extract data from enriched structure
                         String userId = extractUserId(assessmentData);
@@ -829,10 +866,43 @@ public class LLMActivityAnalyticsService {
                         // Set timestamps from assessment data
                         setTimestampsFromEnrichedData(llmActivityLog, assessmentData);
 
-                        llmActivityLog.setStatus("raw");
+                        // A copy check's marks: analysed on demand (when a report is asked for),
+                        // except for a learner who submitted the test themselves and whose
+                        // submit-time analysis was not made yet - that one is still made
+                        // automatically, now from the checked marks. A learner already analysed
+                        // (and charged) is never analysed again on its own. Every other row is
+                        // saved exactly as before.
+                        boolean copyCheck = COPY_CHECK_TRIGGER.equals(assessmentData.get(ANALYSIS_TRIGGER_KEY))
+                                        && userId != null && assessmentId != null;
+                        String status = "raw";
+                        if (copyCheck) {
+                                boolean submitted = activityLogRepository
+                                                .countSubmissionAssessmentLogs(userId, assessmentId) > 0;
+                                boolean analysed = activityLogRepository
+                                                .countProcessedAssessmentLogs(userId, assessmentId) > 0;
+                                status = submitted && !analysed ? "raw" : STATUS_ON_DEMAND;
+                        }
+                        // An attempt the clock ended has no submit-time analysis to wait for.
+                        if (TIME_EXPIRED_TRIGGER.equals(assessmentData.get(ANALYSIS_TRIGGER_KEY))) {
+                                status = STATUS_ON_DEMAND;
+                        }
+                        // AI report switched off for this test: whichever way the row arrived, it
+                        // waits for an admin instead of being queued for the scheduler.
+                        if (aiReportOff) {
+                                status = STATUS_AI_REPORT_OFF;
+                        }
+                        llmActivityLog.setStatus(status);
                         llmActivityLog.setRawJson(jsonString);
 
                         activityLogRepository.save(llmActivityLog);
+
+                        if (copyCheck) {
+                                // The older analyses were made from marks the copy check replaced.
+                                int retired = activityLogRepository.supersedeOlderAssessmentLogs(
+                                                userId, assessmentId, llmActivityLog.getId());
+                                log.info("[LLM] Copy-check analysis row {} saved as {}; {} older row(s) superseded",
+                                                llmActivityLog.getId(), status, retired);
+                        }
 
                         log.info("[LLM] Saved assessment activity log: id={}, assessmentId={}, attemptId={}, jsonLength={}",
                                         llmActivityLog.getId(), assessmentId, attemptId, jsonString.length());

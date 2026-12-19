@@ -1,0 +1,208 @@
+{
+    "heading": "Compañeros de estudio",
+    "subheading": "Compañeros de estudio con IA que enseñan este material a sus estudiantes tema por tema, ofrecen preguntas de práctica y resuelven dudas, estrictamente a partir del libro y con citas de página.",
+    "createButton": "Crear compañero",
+    "loadError": "No pudimos cargar los compañeros.",
+    "empty": {
+        "title": "Aún no hay ningún compañero",
+        "body": "Cree un compañero de estudio visual sobre esta base de conocimiento. Elija los temas que cubre y quién lo recibe; enseña solo lo que dice el material. Los créditos de IA de su instituto lo cubren."
+    },
+    "status": {
+        "active": "Activo",
+        "paused": "En pausa"
+    },
+    "assign": {
+        "wholeInstitute": "Todo el instituto",
+        "batchCount_one": "{{count}} lote",
+        "batchCount_many": "{{count}} lotes",
+        "batchCount_other": "{{count}} lotes",
+        "studentCount_one": "{{count}} estudiante",
+        "studentCount_many": "{{count}} estudiantes",
+        "studentCount_other": "{{count}} estudiantes",
+        "nobody": "Aún no está asignado a nadie"
+    },
+    "row": {
+        "lessonsReady": "Lecciones listas {{ready}} / {{total}}",
+        "preparing": "Preparando…",
+        "edit": "Editar",
+        "lessons": "Lecciones",
+        "prepare": "Preparar lecciones",
+        "progress": "Progreso de los estudiantes",
+        "archive": "Archivar"
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "close": "Cerrar",
+        "tryAgain": "Reintentar",
+        "saving": "Guardando…",
+        "saveChanges": "Guardar cambios",
+        "create": "Crear compañero"
+    },
+    "toast": {
+        "created": "{{name}} está listo para sus estudiantes",
+        "updated": "{{name}} guardado",
+        "saveFailed": "No se pudo guardar el compañero. Inténtelo de nuevo.",
+        "archived": "{{name}} archivado",
+        "archiveFailed": "No se pudo archivar el compañero. Inténtelo de nuevo."
+    },
+    "archive": {
+        "heading": "¿Archivar {{name}}?",
+        "body": "Los estudiantes dejarán de verlo en su panel y ya no podrán abrirlo. Su progreso se conserva.",
+        "confirm": "Archivar"
+    },
+    "form": {
+        "defaultName": "Compañero de {{kb}}",
+        "createHeading": "Crear un compañero de estudio",
+        "editHeading": "Editar compañero",
+        "errors": {
+            "name": "Asigne un nombre al compañero.",
+            "modes": "Active al menos una opción: Aprender, Practicar o Resolver dudas.",
+            "audience": "Elija al menos un lote o estudiante.",
+            "cap": "Ingrese un número entero de 0 a 500.",
+            "dates": "La fecha de finalización debe ser posterior a la de inicio."
+        },
+        "basics": {
+            "title": "Datos básicos",
+            "name": "Nombre",
+            "description": "Descripción breve",
+            "descriptionPlaceholder": "Aprende Biología de 10.º conmigo, un capítulo a la vez",
+            "avatar": "Avatar",
+            "color": "Color de acento",
+            "persona": "Personalidad y tono",
+            "personaPlaceholder": "Amable y paciente, usa ejemplos de críquet, celebra los pequeños logros…",
+            "personaHint": "Esto solo define el tono. Las respuestas siempre se limitan al libro.",
+            "language": "Idioma",
+            "languages": {
+                "en": "Inglés",
+                "hi": "Hindi",
+                "kn": "Canarés"
+            }
+        },
+        "scope": {
+            "title": "Qué cubre",
+            "hint": "Elija capítulos o subtemas, o deje todo sin marcar para cubrir toda la base de conocimiento.",
+            "noTopics": "Esta base de conocimiento aún no tiene mapa de temas, por lo que el compañero cubrirá todo.",
+            "whole": "Cubre toda la base de conocimiento.",
+            "some": "Cubre solo los temas marcados."
+        },
+        "modes": {
+            "title": "Qué pueden hacer los estudiantes",
+            "learn": {
+                "label": "Aprender",
+                "hint": "Lecciones visuales basadas en el libro: figuras, tablas, ejemplos resueltos y comprobaciones rápidas."
+            },
+            "practice": {
+                "label": "Practicar",
+                "hint": "Preguntas de opción múltiple por tema con explicaciones instantáneas."
+            },
+            "ask": {
+                "label": "Resolver dudas",
+                "hint": "Respuestas del libro con citas de página. Las preguntas fuera de tema se rechazan con cortesía."
+            }
+        },
+        "who": {
+            "title": "Quién lo ve",
+            "institute": "Todo el instituto",
+            "specific": "Lotes y estudiantes específicos",
+            "batches": "Lotes",
+            "chooseBatches": "Elegir lotes",
+            "noBatches": "No se eligió ningún lote.",
+            "students": "Estudiantes",
+            "studentSearch": "Buscar estudiantes por nombre, correo o nombre de usuario",
+            "noStudents": "Ningún estudiante coincide con esa búsqueda.",
+            "remove": "Quitar a {{name}}",
+            "unnamedBatch": "Lote",
+            "unnamedStudent": "Estudiante"
+        },
+        "display": {
+            "title": "Visualización y límites",
+            "dashboard": "Mostrar en el panel de inicio de los estudiantes",
+            "dashboardHint": "Aparece en la fila \"Sus compañeros de estudio\".",
+            "voice": "Leer en voz alta",
+            "voiceHint": "Los estudiantes pueden escuchar las lecciones y respuestas.",
+            "active": "Activo",
+            "activeHint": "Los compañeros en pausa se ocultan a los estudiantes hasta que los reactive.",
+            "cap": "Preguntas diarias por estudiante",
+            "capHint": "0 = sin límite",
+            "startsAt": "Disponible desde",
+            "endsAt": "Disponible hasta",
+            "windowHint": "Opcional. Deje ambas fechas vacías para que esté disponible siempre."
+        }
+    },
+    "prepare": {
+        "heading": "Preparar lecciones",
+        "why": "Cada lección se prepara una sola vez y se comparte con todos los estudiantes. Si no la prepara con antelación, el primer estudiante que abra un tema esperará aproximadamente 1-2 minutos mientras se prepara.",
+        "estimateFailed": "No se pudo calcular el costo. Inténtelo de nuevo.",
+        "nothingToDo": "Todas las lecciones están listas o ya se están preparando.",
+        "question_one": "¿Preparar {{count}} lección ahora?",
+        "question_many": "¿Preparar {{count}} lecciones ahora?",
+        "question_other": "¿Preparar {{count}} lecciones ahora?",
+        "questionNext": "¿Preparar ahora las siguientes {{count}} de {{total}} lecciones?",
+        "cost": "Unos {{credits}} créditos ({{per}} cada una).",
+        "balance": "Saldo: {{balance}}.",
+        "noCredits": "No hay créditos de IA suficientes. Recargue para preparar estas lecciones.",
+        "runAgain": "Las lecciones se preparan en lotes de hasta 40. Ejecute esto de nuevo para el resto.",
+        "confirm_one": "Preparar {{count}} lección",
+        "confirm_many": "Preparar {{count}} lecciones",
+        "confirm_other": "Preparar {{count}} lecciones",
+        "started_one": "Preparando {{count}} lección; estará lista en unos minutos",
+        "started_many": "Preparando {{count}} lecciones; estarán listas en unos minutos",
+        "started_other": "Preparando {{count}} lecciones; estarán listas en unos minutos",
+        "startFailed": "No se pudo iniciar la preparación de las lecciones. Inténtelo de nuevo."
+    },
+    "insights": {
+        "heading": "Progreso de los estudiantes · {{name}}",
+        "loadError": "No pudimos cargar el progreso de los estudiantes.",
+        "kpi": {
+            "started": "Estudiantes que comenzaron",
+            "questions": "Preguntas realizadas",
+            "completed": "Temas completados"
+        },
+        "emptyTitle": "Ningún estudiante ha comenzado todavía",
+        "emptyBody": "El progreso aparecerá aquí en cuanto un estudiante abra un tema o haga una pregunta.",
+        "topicsHeading": "Por tema",
+        "learnersHeading": "Por estudiante",
+        "cols": {
+            "topic": "Tema",
+            "started": "Iniciados",
+            "completed": "Completados",
+            "mastery": "Dominio prom.",
+            "student": "Estudiante",
+            "topicsDone": "Temas completados",
+            "lastActive": "Última actividad"
+        },
+        "doneOf": "{{done}} / {{total}}",
+        "untitledTopic": "Tema",
+        "unnamedStudent": "Estudiante"
+    },
+    "lessons": {
+        "heading": "Lecciones · {{name}}",
+        "summary": "{{ready}} de {{total}} lecciones listas. Previsualice cualquier tema para ver exactamente lo que verán los estudiantes.",
+        "learnOff": "Aprender está desactivado para este compañero, por lo que no se pueden previsualizar las lecciones.",
+        "noTopics": "No hay temas en el alcance de este compañero.",
+        "untitled": "Tema sin título",
+        "preview": "Vista previa",
+        "status": {
+            "ready": "Lista",
+            "preparing": "Preparando",
+            "failed": "Con error",
+            "notPrepared": "Sin preparar"
+        }
+    },
+    "preview": {
+        "heading": "Vista previa · {{title}}",
+        "intro": "Esto es exactamente lo que ven los estudiantes, tarjeta por tarjeta. La respuesta correcta de cada comprobación rápida aparece resaltada.",
+        "willPrepare": "Esta lección aún no está preparada. Al previsualizarla se preparará ahora, lo que usa créditos de IA (unos 5) y tarda uno o dos minutos. Después, los estudiantes la recibirán al instante.",
+        "prepareAndPreview": "Preparar y previsualizar",
+        "loadFailed": "No se pudo cargar la lección. Inténtelo de nuevo.",
+        "missing": "Esta lección aún no se ha preparado.",
+        "failed": "No pudimos preparar esta lección.",
+        "retry": "Intentar preparar de nuevo",
+        "generating": "Preparando la lección…",
+        "generatingProgress": "Preparando la lección… {{ready}} de {{total}} tarjetas listas",
+        "cardTitle": "{{n}}. {{title}}",
+        "cardPending": "Esta tarjeta aún se está preparando…",
+        "narration": "Lectura en voz alta: “{{text}}”",
+        "explanation": "Por qué:"
+    }
+}

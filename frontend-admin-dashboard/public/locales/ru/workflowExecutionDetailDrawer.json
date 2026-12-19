@@ -1,0 +1,12 @@
+{
+    "title": "Сведения о запуске",
+    "started": "Начато",
+    "completed": "Завершено",
+    "duration": "Длительность",
+    "idempotencyKey": "Ключ идемпотентности",
+    "viewOnDiagram": "Показать на схеме",
+    "nodeExecutionLogs": "Журналы выполнения узлов",
+    "nodeExecutionLogsCount": "Журналы выполнения узлов ({{count}})",
+    "loadingLogs": "Загрузка журналов...",
+    "noNodeLogsFound": "Журналы узлов не найдены"
+}

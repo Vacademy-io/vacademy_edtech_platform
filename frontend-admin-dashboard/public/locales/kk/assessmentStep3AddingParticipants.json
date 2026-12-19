@@ -1,0 +1,82 @@
+{
+    "toasts": {
+        "updateSuccess": "3-қадам деректері сәтті жаңартылды!",
+        "createSuccess": "3-қадам деректері сәтті сақталды!",
+        "saveFailed": "Қатысушыларды сақтау мүмкін болмады."
+    },
+    "header": {
+        "title": "Қатысушыларды қосу",
+        "description": "Бұл бағалауға кімнің қатыса алатынын анықтаңыз. Оқушыларды топтардан, жеке немесе ашық тіркеу арқылы қосыңыз.",
+        "updateButton": "Жаңарту",
+        "nextButton": "Келесі"
+    },
+    "accessSettings": {
+        "cardTitle": "Қатысушылардың қолжетімділік параметрлері",
+        "cardDescription": "Оқушылардың бұл бағалауға қалай қол жеткізетінін таңдаңыз.",
+        "closedTest": {
+            "label": "Жабық тест",
+            "descriptionSurvey": "Сауалнаманы институт топтарына тағайындау немесе жеке {{term}} таңдау арқылы нақты қатысушылармен шектеңіз.",
+            "descriptionAssessment": "Бағалауды институт топтарына тағайындау немесе жеке {{term}} таңдау арқылы нақты қатысушылармен шектеңіз."
+        },
+        "openTest": {
+            "label": "Ашық тест",
+            "descriptionSurvey": "Кез келген адамға ортақ сілтеме арқылы осы сауалнамаға тіркелуге рұқсат беріңіз. Институт {{term}} алдын ала тіркеуге де болады.",
+            "descriptionAssessment": "Кез келген адамға ортақ сілтеме арқылы осы бағалауға тіркелуге рұқсат беріңіз. Институт {{term}} алдын ала тіркеуге де болады."
+        }
+    },
+    "registration": {
+        "titleSurvey": "Сауалнамаға тіркеу",
+        "titleAssessment": "Бағалауға тіркеу",
+        "aboutTitleSurvey": "Сауалнамаға тіркеу туралы",
+        "aboutTitleAssessment": "Бағалауға тіркеу туралы",
+        "instructionsPlaceholder": "Тіркеу нұсқаулары",
+        "startDateLabel": "Басталу күні мен уақыты",
+        "endDateLabel": "Аяқталу күні мен уақыты",
+        "formFieldsTitle": "Тіркеу формасының өрістері",
+        "formFieldsSubtitle": "Өрістерді сүйреп ретке келтіріңіз және бапшаңыз",
+        "addFieldHint": "Өріс қосу үшін төмендегі түймелерді пайдаланыңыз",
+        "addGender": "Жынысты қосу",
+        "addState": "Аймақты қосу",
+        "addCity": "Қаланы қосу",
+        "addSchoolCollege": "Мектеп/колледжді қосу",
+        "addCustomField": "Өз өрісін қосу",
+        "previewButton": "Тіркеу формасын алдын ала қарау",
+        "previewDialogTitle": "Тіркеу формасын алдын ала қарау",
+        "registerNowButton": "Қазір тіркелу"
+    },
+    "shareAccess": {
+        "cardTitle": "Қолжетімділікпен бөлісу",
+        "cardDescription": "Қатысушылармен қосылу сілтемесін немесе QR кодты бөлісіңіз.",
+        "joinLinkLabel": "Қосылу сілтемесі",
+        "joinLinkPlaceholder": "Қосылу сілтемесі",
+        "copyJoinLinkAriaLabel": "Қосылу сілтемесін көшіру",
+        "qrCodeLabel": "QR код",
+        "downloadQrAriaLabel": "QR кодты жүктеу"
+    },
+    "notifications": {
+        "cardTitle": "Электрондық пошта хабарландырулары",
+        "cardDescription": "Қандай оқиғалар автоматты электрондық пошта хабарландыруларын іске қосатынын таңдаңыз.",
+        "notifyBeforeLabel": "Алдын ала хабарлау",
+        "items": {
+            "whenCreatedSurvey": "Сауалнама жасалғанда",
+            "whenCreatedAssessment": "Бағалау жасалғанда",
+            "beforeLiveSurvey": "Сауалнама тікелей басталмас бұрын",
+            "beforeLiveAssessment": "Бағалау тікелей басталмас бұрын",
+            "whenLiveSurvey": "Сауалнама тікелей басталғанда",
+            "whenLiveAssessment": "Бағалау тікелей басталғанда",
+            "reportGeneratedSurvey": "Сауалнама есептері жасалғанда",
+            "reportGeneratedAssessment": "Бағалау есептері жасалғанда"
+        },
+        "participants": {
+            "sectionTitle": "Қатысушыларға хабарлау"
+        },
+        "parents": {
+            "sectionTitleSurvey": "Қатысушыларға хабарлау",
+            "sectionTitleAssessment": "Ата-аналарға хабарлау",
+            "whenStudentAppearsSurvey": "Оқушы сауалнамаға қатысқанда",
+            "whenStudentAppearsAssessment": "Оқушы бағалауға қатысқанда",
+            "whenStudentFinishesSurvey": "Оқушы сауалнаманы аяқтағанда",
+            "whenStudentFinishesAssessment": "Оқушы бағалауды аяқтағанда"
+        }
+    }
+}

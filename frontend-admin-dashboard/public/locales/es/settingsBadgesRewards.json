@@ -1,0 +1,129 @@
+{
+    "loading": "Cargando...",
+    "header": {
+        "title": "Insignias y recompensas",
+        "description": "Define las insignias de logro que los estudiantes pueden desbloquear en el panel gamificado. Elige el nombre de cada insignia, su aspecto y la condición que la desbloquea.",
+        "resetDefaults": "Restablecer valores predeterminados",
+        "saveChanges": "Guardar cambios",
+        "saving": "Guardando..."
+    },
+    "enableCard": {
+        "label": "Activar insignias y clasificación",
+        "description": "Interruptor general. Cuando está desactivado, las insignias y la clasificación del curso se ocultan en todas partes: en la aplicación del estudiante y en la pestaña de clasificación de los Informes de aprendizaje del administrador."
+    },
+    "unsavedBanner": {
+        "text": "Tienes cambios sin guardar. No olvides guardar."
+    },
+    "disabledBanner": {
+        "before": "Las insignias y la clasificación están actualmente",
+        "disabled": "desactivadas",
+        "after": "para este instituto. Activa el interruptor para configurar insignias, puntos y la clasificación."
+    },
+    "scoring": {
+        "title": "Puntos y puntuación",
+        "description": "Cuántos puntos vale cada acción. Determinan los puntos y el nivel del estudiante y la posición en la clasificación del curso. Establece un factor en 0 para ignorarlo.",
+        "pointsUnit": "puntos"
+    },
+    "leaderboardNames": {
+        "title": "Mostrar nombres completos en las clasificaciones",
+        "description": "De forma predeterminada, las clasificaciones muestran a los estudiantes con iniciales anonimizadas (p. ej., \"A.G.\"). Actívalo para mostrar los nombres completos tanto en el enlace público para compartir como en la clasificación dentro de la aplicación que ven los estudiantes. La fila de cada estudiante siempre dice \"Tú\"."
+    },
+    "libraryArt": {
+        "title": "Mostrar ilustraciones prediseñadas en lugar de iconos sencillos",
+        "description": "Da a cada insignia un aspecto pulido por niveles, acorde con lo que la desbloquea. Aún puedes ajustar cualquier insignia desde la biblioteca.",
+        "button": "Usar ilustraciones de la biblioteca"
+    },
+    "emptyState": {
+        "text": "No hay insignias configuradas. Añade una para empezar."
+    },
+    "addBadge": "Añadir insignia",
+    "addManualBadge": "Añadir insignia otorgada por el personal",
+    "badgeCard": {
+        "untitled": "Insignia sin título",
+        "disabledChip": "Desactivada",
+        "hiddenChip": "Oculta hasta obtenerla",
+        "defaultDescription": "Añade una breve descripción abajo",
+        "on": "Sí",
+        "off": "No",
+        "deleteAriaLabel": "Eliminar insignia",
+        "nameLabel": "Nombre de la insignia",
+        "namePlaceholder": "p. ej., Primeros pasos",
+        "iconLabel": "Icono",
+        "iconPlaceholder": "Imagen personalizada",
+        "uploadTitle": "Subir una imagen personalizada",
+        "iconHint": {
+            "library": "Insignia de la biblioteca seleccionada.",
+            "custom": "Imagen personalizada subida.",
+            "default": "Elige un icono, escoge de la biblioteca o sube el tuyo."
+        },
+        "descriptionLabel": "Descripción",
+        "descriptionPlaceholder": "Se muestra al pasar el cursor, p. ej., Mantén una racha de 7 días",
+        "triggerLabel": "Se desbloquea según",
+        "thresholdLabel": "Umbral ({{unit}})",
+        "manualHint": "Sin condición automática: el personal otorga esta insignia desde el perfil de un estudiante o la lista de estudiantes.",
+        "hiddenLabel": "Oculta hasta obtenerla",
+        "hiddenHelp": "Los estudiantes no ven esta insignia hasta que la obtienen. Se aplica en las aplicaciones de estudiante actualizadas."
+    },
+    "toasts": {
+        "badgesSaved": "Insignias guardadas",
+        "saveFailed": "No se pudieron guardar las insignias",
+        "imageUploaded": "Imagen subida",
+        "uploadFailed": "No se pudo subir la imagen",
+        "libraryArtApplied": "Insignias cambiadas a ilustraciones de la biblioteca",
+        "nameRequired": "Cada insignia necesita un nombre",
+        "resetRemovesManual_one": "{{count}} insignia otorgada por el personal se eliminará del catálogo al guardar. Los premios ya concedidos permanecen en los registros de los estudiantes.",
+        "resetRemovesManual_many": "{{count}} insignias otorgadas por el personal se eliminarán del catálogo al guardar. Los premios ya concedidos permanecen en los registros de los estudiantes.",
+        "resetRemovesManual_other": "{{count}} insignias otorgadas por el personal se eliminarán del catálogo al guardar. Los premios ya concedidos permanecen en los registros de los estudiantes.",
+        "mergedFromServer_one": "Se conservó {{count}} insignia creada en otro lugar",
+        "mergedFromServer_many": "Se conservaron {{count}} insignias creadas en otro lugar",
+        "mergedFromServer_other": "Se conservaron {{count}} insignias creadas en otro lugar",
+        "saveGuardFailed": "No se pudieron comprobar las insignias actuales en el servidor: no se guardó nada. Inténtalo de nuevo."
+    },
+    "triggers": {
+        "manual": {
+            "label": "Otorgada manualmente por el personal",
+            "help": "Nunca se desbloquea por sí sola: un docente o administrador la otorga a un estudiante (p. ej., Mano amiga, Mayor mejora). Cada estudiante puede tener una insignia una sola vez; para un reconocimiento recurrente, crea variantes con fecha o por niveles.",
+            "unit": ""
+        },
+        "course_count": {
+            "label": "Cursos inscritos",
+            "help": "Se desbloquea cuando el estudiante está inscrito en al menos esta cantidad de cursos.",
+            "unit": "cursos"
+        },
+        "slide_count": {
+            "label": "Diapositivas disponibles",
+            "help": "Se desbloquea cuando esta cantidad de diapositivas está disponible para el estudiante.",
+            "unit": "diapositivas"
+        },
+        "streak": {
+            "label": "Racha diaria",
+            "help": "Se desbloquea con esta cantidad de días activos consecutivos.",
+            "unit": "días"
+        },
+        "xp_total": {
+            "label": "XP total obtenido",
+            "help": "Se desbloquea cuando el XP total alcanza este valor.",
+            "unit": "XP"
+        },
+        "course_completion": {
+            "label": "% de finalización del curso",
+            "help": "Se desbloquea cuando cualquier curso alcanza este porcentaje de finalización.",
+            "unit": "%"
+        },
+        "assessment_score": {
+            "label": "% de calificación de evaluación",
+            "help": "Se desbloquea cuando la mejor calificación publicada de una evaluación alcanza este porcentaje.",
+            "unit": "%"
+        },
+        "live_session_count": {
+            "label": "Clases en vivo asistidas",
+            "help": "Se desbloquea cuando el estudiante asiste a esta cantidad de clases en vivo (en total).",
+            "unit": "clases"
+        },
+        "live_session_streak": {
+            "label": "Racha de clases en vivo (seguidas)",
+            "help": "Se desbloquea cuando el estudiante asiste a esta cantidad de clases en vivo seguidas, sin faltar a ninguna.",
+            "unit": "clases"
+        }
+    }
+}

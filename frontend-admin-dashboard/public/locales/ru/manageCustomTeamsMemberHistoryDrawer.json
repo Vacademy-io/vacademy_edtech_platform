@@ -1,0 +1,51 @@
+{
+    "defaultMemberName": "Участник",
+    "enrolledCourses_one": "Курс, на который записан ({{count}})",
+    "enrolledCourses_few": "Курсы, на которые записан ({{count}})",
+    "enrolledCourses_many": "Курсы, на которые записан ({{count}})",
+    "enrolledCourses_other": "Курсы, на которые записан ({{count}})",
+    "readOnlyLedger": {
+        "title": "Книга учёта только для чтения",
+        "body": "Только администратор головного института может изменять взносы, применять скидки CPO или записывать офлайн-платежи в книге учёта администратора ({{org}})."
+    },
+    "noMemberSelected": "Участник не выбран.",
+    "channels": {
+        "inApp": "в приложении",
+        "email": "эл. почта"
+    },
+    "toast": {
+        "linkCopied": "Ссылка на оплату скопирована",
+        "copyFailed": "Не удалось скопировать в буфер обмена",
+        "reminderSentTo": "Напоминание отправлено: {{email}}",
+        "reminderFired": "Напоминание отправлено",
+        "reminderFailed": "Не удалось отправить напоминание",
+        "toRecipient": "получателю {{email}}",
+        "invoiceReminderSentVia": "Напоминание отправлено{{where}}: {{channels}}",
+        "invoiceReminderNoChannels": "Напоминание{{where}} — ни один канал не доставил (проверьте настройки счетов)",
+        "invoiceReminderFailed": "Не удалось отправить напоминание о счёте"
+    },
+    "invoices": {
+        "heading": "Счета",
+        "loading": "Загрузка счетов...",
+        "headingWithCount_one": "Счёт ({{count}})",
+        "headingWithCount_few": "Счета ({{count}})",
+        "headingWithCount_many": "Счета ({{count}})",
+        "headingWithCount_other": "Счета ({{count}})",
+        "createInvoice": "Создать счёт",
+        "noInvoicesYet": "Счетов пока нет. Создайте счёт кнопкой выше.",
+        "sendInstallmentReminderTitle": "Отправить напоминание о сроке взноса",
+        "resendPaymentReminderTitle": "Повторно отправить напоминание об оплате (эл. почта + уведомление в приложении)",
+        "sending": "Отправка…",
+        "remind": "Напомнить",
+        "copyPaymentLinkTitle": "Копировать ссылку на оплату для учащегося",
+        "copied": "Скопировано",
+        "copyLink": "Копировать ссылку",
+        "markPaidTitle": "Записать офлайн / ручной платёж по этому счёту",
+        "markPaid": "Отметить оплаченным",
+        "viewPdfTitle": "Открыть PDF в новой вкладке",
+        "view": "Просмотр",
+        "downloadPdfTitle": "Скачать PDF счёта",
+        "save": "Сохранить",
+        "noPdf": "Нет PDF"
+    }
+}

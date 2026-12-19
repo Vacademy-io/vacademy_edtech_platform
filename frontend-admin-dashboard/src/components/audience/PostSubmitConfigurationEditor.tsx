@@ -13,6 +13,7 @@
  *   • Audience list → Create/Edit campaign  (react-hook-form, via Controller)
  *   • Settings → Lead Settings → Forms      (plain useState, institute default)
  */
+import { sanitizeRichHtml } from '@/lib/sanitize-html';
 import { useState, type ReactNode } from 'react';
 import { CaretDown, Eye, Plus, TrashSimple } from '@phosphor-icons/react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -32,6 +33,11 @@ import {
     MAX_POST_SUBMIT_BUTTONS,
     type PostSubmitButton,
 } from '@/services/audience-post-submit-settings';
+import {
+    getTerminology,
+    getTerminologyPlural,
+} from '@/components/common/layout-container/sidebar/utils';
+import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 
 interface PostSubmitConfigurationEditorProps {
     value: AudiencePostSubmitConfiguration;
@@ -226,7 +232,12 @@ export const PostSubmitConfigurationEditor = ({
                 {value.buttons.length === 0 ? (
                     <HelpText>
                         Optional. Send respondents somewhere next — a WhatsApp group, a brochure,
-                        your course catalogue.
+                        your{' '}
+                        {getTerminology(
+                            ContentTerms.Course,
+                            SystemTerms.Course
+                        ).toLocaleLowerCase()}{' '}
+                        catalogue.
                     </HelpText>
                 ) : (
                     value.buttons.map((button, index) => {
@@ -242,7 +253,7 @@ export const PostSubmitConfigurationEditor = ({
                                     <Input
                                         value={button.text}
                                         disabled={disabled}
-                                        placeholder="Explore Courses"
+                                        placeholder={`Explore ${getTerminologyPlural(ContentTerms.Course, SystemTerms.Course)}`}
                                         onChange={(e) =>
                                             patchButton(button.id, { text: e.target.value })
                                         }
@@ -406,7 +417,7 @@ export const PostSubmitConfigurationEditor = ({
                             className="text-sm text-neutral-600 [&_a]:text-primary-500 [&_a]:underline [&_li]:list-inside [&_ol]:list-decimal [&_ul]:list-disc"
                             // Admin-authored copy, previewed for its own author. The
                             // learner renderer sanitizes before any visitor sees it.
-                            dangerouslySetInnerHTML={{ __html: previewContent }}
+                            dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(previewContent) }}
                         />
                     ) : (
                         previewMessage && (

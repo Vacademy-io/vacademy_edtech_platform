@@ -20,8 +20,16 @@ public interface StudentAnalysisProcessRepository extends JpaRepository<StudentA
         /**
          * Find all completed reports for a user with pagination
          */
+        Page<StudentAnalysisProcess> findByUserIdAndInstituteIdAndStatusOrderByCreatedAtDesc(String userId,
+                        String instituteId, String status, Pageable pageable);
+
         Page<StudentAnalysisProcess> findByUserIdAndStatusOrderByCreatedAtDesc(String userId, String status,
                         Pageable pageable);
+
+        /** Reports of several learners for exactly these dates, newest first (batch report copies for parents). */
+        java.util.List<StudentAnalysisProcess> findByInstituteIdAndUserIdInAndStatusAndReportVersionAndStartDateIsoAndEndDateIsoOrderByCreatedAtDesc(
+                        String instituteId, java.util.Collection<String> userIds, String status, String reportVersion,
+                        LocalDate startDateIso, LocalDate endDateIso);
 
         /**
          * Find the most recent prior COMPLETED v2 report for the same user + packageSession

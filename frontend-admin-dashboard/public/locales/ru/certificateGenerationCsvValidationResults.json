@@ -1,0 +1,23 @@
+{
+    "validationPassed": "Проверка CSV пройдена",
+    "validationFailed": "Проверка CSV не пройдена",
+    "errorsCount_one": "{{count}} ошибка",
+    "errorsCount_few": "{{count}} ошибки",
+    "errorsCount_many": "{{count}} ошибок",
+    "errorsCount_other": "{{count}} ошибки",
+    "warningsCount_one": "{{count}} предупреждение",
+    "warningsCount_few": "{{count}} предупреждения",
+    "warningsCount_many": "{{count}} предупреждений",
+    "warningsCount_other": "{{count}} предупреждения",
+    "allChecksPassed": "Все проверки успешно пройдены",
+    "hideDetails": "Скрыть подробности",
+    "showDetails": "Показать подробности",
+    "errorsHeading": "Ошибки ({{count}})",
+    "warningsHeading": "Предупреждения ({{count}})",
+    "requirementsHeading": "Требования к CSV:",
+    "requirementFirstColumns": "Первые 3 столбца должны быть: user_id, enrollment_number, student_name",
+    "requirementAllSelectedIncluded": "Все выбранные студенты должны быть включены в CSV",
+    "requirementNoExtraStudents": "Нет дополнительных студентов, кроме выбранных",
+    "requirementUniqueHeaders": "Заголовки после 3-го столбца должны быть уникальными",
+    "requirementFileSize": "Размер файла не должен превышать 1 МБ"
+}

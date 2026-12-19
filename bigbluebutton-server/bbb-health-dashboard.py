@@ -10,6 +10,12 @@ Endpoints:
   GET  /api/metrics?token=xxx         → JSON system metrics + service status
   POST /api/action/delete-old-recordings?token=xxx  → Delete recordings >2 days
   POST /api/action/restart-bbb?token=xxx            → bbb-conf --restart + --setip
+  POST /api/action/delete-uploaded?token=xxx        → delete every recording already uploaded to S3
+  GET  /api/cleanup | /api/events | /api/status-link?i=<instituteId>   (admin)
+  GET  /status?i=<instituteId>&k=<key>  + /status/api   → institute's read-only page
+       (public at https://<domain>/live-status; key = HMAC of the institute id)
+Auto cleanup: when free disk < AUTO_CLEANUP_FREE_GB (default 30), uploaded
+recordings are deleted oldest-first until threshold + 20 GB is free.
 """
 
 import os
@@ -21,6 +27,8 @@ import json
 import time
 import shutil
 import subprocess
+import threading
+import collections
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
@@ -803,6 +811,117 @@ def delete_recordings_bulk(record_ids):
             'deleted': deleted, 'failed': failed}
 
 
+# ── Uploaded-recording cleanup (one click + automatic on low disk) ────────
+# Only recordings with an upload marker (the S3 copy exists) are ever deleted, and
+# each goes through delete_recording_from_bbb, which also skips the one uploading now.
+AUTO_CLEANUP_FREE_GB = float(os.environ.get('AUTO_CLEANUP_FREE_GB', '30'))   # 0 = off
+AUTO_CLEANUP_TARGET_EXTRA_GB = 20      # once triggered, free up to threshold + 20 GB
+AUTO_CLEANUP_CHECK_SEC = 600
+
+_cleanup_lock = threading.Lock()
+_cleanup = {'running': False, 'trigger': None, 'started': 0, 'finished': 0,
+            'total': 0, 'deleted': 0, 'failed': 0, 'freed_gb': 0.0, 'last_error': ''}
+
+
+def _free_gb():
+    try:
+        return shutil.disk_usage('/var/bigbluebutton').free / 1024 ** 3
+    except Exception:
+        return shutil.disk_usage('/').free / 1024 ** 3
+
+
+def uploaded_on_disk_ids():
+    """Uploaded recordings still taking space here, oldest first."""
+    ids = []
+    try:
+        names = os.listdir(UPLOADED_DIR)
+    except OSError:
+        return ids
+    for rid in names:
+        if not RECORD_ID_RE.match(rid):
+            continue
+        if any(os.path.isdir(os.path.join(d, rid)) for d in (PUBLISHED_DIR, UNPUBLISHED_DIR, RAW_DIR)):
+            ids.append(rid)
+    ids.sort(key=lambda r: int(r.rsplit('-', 1)[1]))
+    return ids
+
+
+def _cleanup_run(trigger, stop_at_free_gb=None):
+    try:
+        ids = uploaded_on_disk_ids()
+        before = _free_gb()
+        with _cleanup_lock:
+            _cleanup.update({'total': len(ids)})
+        for rid in ids:
+            if stop_at_free_gb is not None and _free_gb() >= stop_at_free_gb:
+                break
+            ok, out = delete_recording_from_bbb(rid)
+            with _cleanup_lock:
+                if ok:
+                    _cleanup['deleted'] += 1
+                else:
+                    _cleanup['failed'] += 1
+                    _cleanup['last_error'] = f'{rid}: {(out or "").strip()[:200]}'
+                _cleanup['freed_gb'] = round(max(0.0, _free_gb() - before), 2)
+        with _cleanup_lock:
+            summary = dict(_cleanup)
+        log(f"CLEANUP ({trigger}): deleted={summary['deleted']} failed={summary['failed']} freed={summary['freed_gb']}GB")
+        add_event('ok' if not summary['failed'] else 'warn',
+                  f"Recording cleanup ({trigger}): removed {summary['deleted']} uploaded recordings, "
+                  f"freed {summary['freed_gb']} GB" + (f", {summary['failed']} skipped" if summary['failed'] else '') + '.',
+                  institute_id='__admin__')
+    except Exception as e:
+        with _cleanup_lock:
+            _cleanup['last_error'] = str(e)
+        log(f"CLEANUP error: {e}")
+    finally:
+        with _cleanup_lock:
+            _cleanup.update({'running': False, 'finished': int(time.time())})
+
+
+def start_cleanup(trigger, stop_at_free_gb=None):
+    """Start a background cleanup; returns (started, message)."""
+    with _cleanup_lock:
+        if _cleanup['running']:
+            return False, 'A cleanup is already running.'
+        _cleanup.update({'running': True, 'trigger': trigger, 'started': int(time.time()), 'finished': 0,
+                         'total': 0, 'deleted': 0, 'failed': 0, 'freed_gb': 0.0, 'last_error': ''})
+    log(f"ACTION: cleanup started ({trigger})")
+    threading.Thread(target=_cleanup_run, args=(trigger, stop_at_free_gb), daemon=True, name='cleanup').start()
+    return True, 'Started.'
+
+
+def cleanup_status():
+    with _cleanup_lock:
+        st = dict(_cleanup)
+    st.update({'uploaded_on_disk': len(uploaded_on_disk_ids()), 'free_gb': round(_free_gb(), 1),
+               'auto_threshold_gb': AUTO_CLEANUP_FREE_GB, 'auto_target_gb': AUTO_CLEANUP_FREE_GB + AUTO_CLEANUP_TARGET_EXTRA_GB})
+    return st
+
+
+def _auto_cleanup_loop():
+    warned = False
+    while True:
+        try:
+            if AUTO_CLEANUP_FREE_GB > 0:
+                free = _free_gb()
+                if free < AUTO_CLEANUP_FREE_GB:
+                    if uploaded_on_disk_ids():
+                        started, _ = start_cleanup(f'auto: {free:.0f} GB free',
+                                                   stop_at_free_gb=AUTO_CLEANUP_FREE_GB + AUTO_CLEANUP_TARGET_EXTRA_GB)
+                        warned = False
+                    elif not warned:
+                        warned = True
+                        add_event('error', f'Disk low ({free:.0f} GB free) and no uploaded recordings left to remove — '
+                                           f'check the upload queue.', institute_id='__admin__')
+                        log(f"CLEANUP: disk low {free:.1f}GB, nothing uploaded to delete")
+                else:
+                    warned = False
+        except Exception as e:
+            log(f"CLEANUP auto loop error: {e}")
+        time.sleep(AUTO_CLEANUP_CHECK_SEC)
+
+
 def get_rap_worker_active_jobs():
     """Inspect redis for rap-worker(s) currently mid-job. Returns a list:
        [{ 'recordingId': '...', 'stage': 'sanity'|'archive'|'process'|'publish'|'post_publish',
@@ -1028,6 +1147,9 @@ def get_bbb_meetings():
             running = m.findtext('running', 'false') == 'true'
             recording = m.findtext('recording', 'false') == 'true'
             start_time = m.findtext('startTime', '0')
+            md = m.find('metadata')
+            inst_name = (md.findtext('bbb-origin-server-name', '') if md is not None else '') or ''
+            inst_id = (md.findtext('vacademy-institute-id', '') if md is not None else '') or ''
 
             total_participants += participants
             total_listeners += listeners
@@ -1043,6 +1165,11 @@ def get_bbb_meetings():
                 'running': running,
                 'recording': recording,
                 'start_time': start_time,
+                'institute_name': inst_name,
+                'institute_id': inst_id,
+                'internal_id': m.findtext('internalMeetingID', ''),
+                'voice_bridge': m.findtext('voiceBridge', ''),
+                'is_breakout': m.findtext('isBreakout', 'false') == 'true',
             })
 
         return {
@@ -1059,6 +1186,279 @@ def get_bbb_meetings():
     except Exception as e:
         return {'meeting_count': 0, 'participant_count': 0, 'listener_count': 0,
                 'voice_count': 0, 'video_count': 0, 'meetings': [], 'error': str(e)}
+
+
+# ── Institute status pages + live events ─────────────────────────────────
+# One background loop does all the server work (getMeetings, service checks, the
+# SFU log) for every viewer; status pages only read the cached result, so 100 open
+# tabs cost the same as one. Institutes see ONLY their own classes and events.
+
+STATE_DIR = '/var/lib/vacademy-health'
+INSTITUTES_FILE = os.path.join(STATE_DIR, 'institutes.json')
+REVOKED_FILE = '/etc/bigbluebutton/vacademy-status-revoked.txt'
+SNAPSHOT_EVERY_SEC = 15
+DROP_WINDOW_SEC = 300
+CORE_SERVICES = {
+    'bbb-web': 'Class joining', 'bbb-apps-akka': 'Class engine',
+    'bbb-fsesl-akka': 'Audio control', 'nginx': 'Web server',
+    'redis-server': 'Message bus', 'freeswitch': 'Audio',
+    'bbb-webrtc-sfu': 'Video and screen share', 'bbb-graphql-server': 'Class data',
+}
+INSTITUTE_ID_RE = re.compile(r'^[A-Za-z0-9-]{8,64}$')
+
+_lock = threading.Lock()
+_events = collections.deque(maxlen=3000)
+_event_seq = 0
+_snapshot = {'meetings': [], 'updated': 0, 'services_ok': True, 'down': [], 'busy': False}
+_institutes = {}          # id -> name (remembered, survives restarts)
+_conn_meeting = collections.OrderedDict()   # SFU connectionId -> internalMeetingId
+_drops = collections.Counter()              # internalMeetingId -> drops in current window
+
+
+def _load_institutes():
+    global _institutes
+    try:
+        with open(INSTITUTES_FILE) as f:
+            d = json.load(f)
+            if isinstance(d, dict):
+                _institutes = {k: str(v)[:120] for k, v in d.items() if INSTITUTE_ID_RE.match(k)}
+    except Exception:
+        _institutes = {}
+
+
+def _save_institutes():
+    try:
+        os.makedirs(STATE_DIR, exist_ok=True)
+        tmp = INSTITUTES_FILE + '.tmp'
+        with open(tmp, 'w') as f:
+            json.dump(_institutes, f)
+        os.replace(tmp, INSTITUTES_FILE)
+    except Exception as e:
+        log(f"status: could not save institutes: {e}")
+
+
+def add_event(level, text, institute_id=None, institute_name=None):
+    """level: info | warn | error | ok. institute_id None = server-wide (shown to everyone)."""
+    global _event_seq
+    with _lock:
+        _event_seq += 1
+        _events.append({'id': _event_seq, 'ts': int(time.time()), 'level': level, 'text': text,
+                        'institute_id': institute_id, 'institute_name': institute_name})
+
+
+def status_key(institute_id):
+    return hmac.new(HEALTH_TOKEN.encode(), f'status:{institute_id}'.encode(), hashlib.sha256).hexdigest()[:32]
+
+
+def _revoked():
+    try:
+        with open(REVOKED_FILE) as f:
+            return {l.strip() for l in f if l.strip() and not l.startswith('#')}
+    except Exception:
+        return set()
+
+
+def status_key_ok(institute_id, key):
+    if not institute_id or not key or not INSTITUTE_ID_RE.match(institute_id):
+        return False
+    if institute_id in _revoked():
+        return False
+    return hmac.compare_digest(key, status_key(institute_id))
+
+
+def status_link(institute_id):
+    return f'https://{BBB_DOMAIN}/live-status?i={institute_id}&k={status_key(institute_id)}'
+
+
+def _fmt_min(start_ms):
+    try:
+        return max(0, int((time.time() * 1000 - int(start_ms)) / 60000))
+    except Exception:
+        return 0
+
+
+def _snapshot_loop():
+    prev = None            # internal_id -> meeting (None until the first good read)
+    peaks = {}
+    last_drop_flush = time.time()
+    prev_down = set()
+    busy = False
+    while True:
+        try:
+            data = get_bbb_meetings()
+            ok_read = 'error' not in data
+            meetings = data.get('meetings', []) if ok_read else _snapshot['meetings']
+            cur = {m['internal_id']: m for m in meetings if m.get('internal_id')}
+
+            # Remember institute names for share links / page titles.
+            changed = False
+            for m in meetings:
+                iid, nm = m.get('institute_id'), m.get('institute_name')
+                if iid and INSTITUTE_ID_RE.match(iid) and nm and _institutes.get(iid) != nm:
+                    _institutes[iid] = nm[:120]
+                    changed = True
+            if changed:
+                _save_institutes()
+
+            if ok_read and prev is not None:
+                for k, m in cur.items():
+                    peaks[k] = max(peaks.get(k, 0), m['participants'])
+                    if k not in prev and not m.get('is_breakout'):
+                        add_event('info', f"Class started: {m['name']}", m['institute_id'] or None, m['institute_name'])
+                for k, m in prev.items():
+                    if k not in cur and not m.get('is_breakout'):
+                        add_event('info', f"Class ended: {m['name']} ({_fmt_min(m['start_time'])} min, up to {peaks.get(k, m['participants'])} people)",
+                                  m['institute_id'] or None, m['institute_name'])
+                        peaks.pop(k, None)
+            if ok_read:
+                prev = cur
+
+            # Server-wide health: core services + load.
+            down = set()
+            for svc in get_service_statuses():
+                if svc['name'] in CORE_SERVICES and svc['status'] != 'active':
+                    down.add(svc['name'])
+            for svc in sorted(down - prev_down):
+                add_event('error', f"{CORE_SERVICES[svc]} service is not responding — live classes may be affected. We are on it.")
+            for svc in sorted(prev_down - down):
+                add_event('ok', f"{CORE_SERVICES[svc]} service is back to normal.")
+            prev_down = down
+            try:
+                load1 = os.getloadavg()[0]
+                cores = os.cpu_count() or 1
+                if not busy and load1 > cores * 1.5:
+                    busy = True
+                    add_event('warn', 'The live class server is very busy — some people may see lag.')
+                elif busy and load1 < cores * 0.9:
+                    busy = False
+                    add_event('ok', 'The live class server is back to normal load.')
+            except Exception:
+                pass
+
+            with _lock:
+                _snapshot.update({'meetings': meetings, 'updated': int(time.time()),
+                                  'services_ok': not down, 'down': sorted(CORE_SERVICES[d] for d in down),
+                                  'busy': busy})
+
+            # Connection drops, summed per class every 5 minutes.
+            if time.time() - last_drop_flush >= DROP_WINDOW_SEC:
+                last_drop_flush = time.time()
+                with _lock:
+                    drops = dict(_drops)
+                    _drops.clear()
+                for internal_id, n in drops.items():
+                    m = cur.get(internal_id) or (prev or {}).get(internal_id)
+                    if not m or n <= 0:
+                        continue
+                    many = n >= max(3, int(0.2 * max(1, m['participants'])))
+                    word = 'drop' if n == 1 else 'drops'
+                    if many:
+                        txt = (f"{m['name']}: {n} connection {word} in the last 5 minutes. "
+                               f"When several people drop at once, it is often a shared network (same school or office wifi).")
+                    else:
+                        txt = (f"{m['name']}: {n} connection {word} in the last 5 minutes — "
+                               f"usually that person's own internet; the server is fine.")
+                    add_event('warn' if many else 'info', txt, m['institute_id'] or None, m['institute_name'])
+        except Exception as e:
+            log(f"status: snapshot loop error: {e}")
+        time.sleep(SNAPSHOT_EVERY_SEC)
+
+
+def _sfu_follow_loop():
+    """Follow the SFU log; attribute media/connection failures to a class."""
+    while True:
+        try:
+            proc = subprocess.Popen(['journalctl', '-u', 'bbb-webrtc-sfu', '-f', '-n', '0', '-o', 'cat'],
+                                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+            for line in proc.stdout:
+                if '"connectionId"' not in line and 'ICE state failed' not in line:
+                    continue
+                try:
+                    j = json.loads(line)
+                except Exception:
+                    continue
+                conn = j.get('connectionId')
+                imid = j.get('internalMeetingId')
+                if conn and imid:
+                    _conn_meeting[conn] = imid
+                    _conn_meeting.move_to_end(conn)
+                    while len(_conn_meeting) > 20000:
+                        _conn_meeting.popitem(last=False)
+                msg = j.get('msg') or ''
+                target = None
+                if 'heartbeat failure' in msg and conn:
+                    target = _conn_meeting.get(conn)
+                elif 'ICE state failed' in msg:
+                    room = (j.get('routerId') or '').split('roomId:')[-1]
+                    if room:
+                        with _lock:
+                            for m in _snapshot['meetings']:
+                                if m.get('voice_bridge') and m['voice_bridge'].lstrip('0') == room.lstrip('0'):
+                                    target = m['internal_id']
+                                    break
+                if target:
+                    with _lock:
+                        _drops[target] += 1
+        except Exception as e:
+            log(f"status: sfu follow error: {e}")
+        time.sleep(5)
+
+
+def start_status_engine():
+    _load_institutes()
+    threading.Thread(target=_auto_cleanup_loop, daemon=True, name='auto-cleanup').start()
+    threading.Thread(target=_snapshot_loop, daemon=True, name='status-snapshot').start()
+    threading.Thread(target=_sfu_follow_loop, daemon=True, name='status-sfu').start()
+
+
+def institute_status(institute_id, since_id=0):
+    with _lock:
+        snap = dict(_snapshot)
+        mine = [m for m in snap['meetings'] if m.get('institute_id') == institute_id]
+        events = [e for e in _events
+                  if e['id'] > since_id and (e['institute_id'] is None or e['institute_id'] == institute_id)]
+        last_id = _event_seq
+    name = _institutes.get(institute_id) or (mine[0]['institute_name'] if mine else '')
+    if not snap['services_ok']:
+        state, text = 'down', 'Problem detected: ' + ', '.join(snap['down']) + '. We are on it.'
+    elif snap['busy']:
+        state, text = 'busy', 'Running, but very busy right now — some people may see lag.'
+    else:
+        state, text = 'ok', 'All systems normal.'
+    classes = [{
+        'name': m['name'], 'start_time': m['start_time'], 'minutes': _fmt_min(m['start_time']),
+        'people': m['participants'], 'mic': m['voice'], 'cameras': m['video'],
+        'recording': m['recording'], 'breakout': m.get('is_breakout', False),
+    } for m in mine]
+    classes.sort(key=lambda c: (c['breakout'], c['name'].lower()))
+    return {
+        'institute_name': name, 'state': state, 'state_text': text,
+        'classes': classes, 'people': sum(c['people'] for c in classes if not c['breakout']),
+        'events': [{'id': e['id'], 'ts': e['ts'], 'level': e['level'], 'text': e['text']} for e in events[-100:]],
+        'last_event_id': last_id, 'updated': snap['updated'],
+    }
+
+
+def admin_events(since_id=0):
+    with _lock:
+        return {'events': [e for e in _events if e['id'] > since_id][-300:], 'last_event_id': _event_seq,
+                'institutes': [{'id': k, 'name': v} for k, v in sorted(_institutes.items(), key=lambda kv: kv[1].lower())]}
+
+
+_rate = {}
+
+
+def rate_ok(ip, min_gap=4.0):
+    now = time.time()
+    with _lock:
+        last = _rate.get(ip, 0)
+        if now - last < min_gap:
+            return False
+        _rate[ip] = now
+        if len(_rate) > 5000:
+            for k in [k for k, v in _rate.items() if now - v > 600]:
+                _rate.pop(k, None)
+    return True
 
 
 def run_delete_old_recordings():
@@ -1189,16 +1589,35 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
   .live-banner .pulse { width: 8px; height: 8px; background: var(--orange); border-radius: 50%; animation: pulse 1.2s ease-in-out infinite; }
   @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.6); } }
   .row-active { background: rgba(249,115,22,0.08); }
-  .pagination { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; font-size: 0.85rem; color: var(--muted); }
+  .pagination { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; font-size: 0.85rem; color: var(--muted); }
   .pagination button { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 6px 12px; border-radius: 4px; cursor: pointer; margin: 0 4px; }
   .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
   .pagination button:not(:disabled):hover { border-color: var(--accent); }
+  .pager-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 2px; }
+  .pagination button.page-num { min-width: 32px; padding: 6px 8px; margin: 0; text-align: center; }
+  /* The current page stays solid rather than greyed out, even though it is
+     disabled — otherwise the one page you are on is the hardest one to read. */
+  .pagination button.page-num.current { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; opacity: 1; cursor: default; }
+  .pagination .page-gap { color: var(--muted); padding: 0 4px; }
   .recid { font-family: monospace; font-size: 0.7rem; color: var(--muted); }
   .chk-col { width: 30px; text-align: center; }
   .chk-col input { cursor: pointer; }
   .bulk-bar { display: none; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 12px; background: rgba(239,68,68,0.08); border: 1px solid var(--red); border-radius: 8px; font-size: 0.85rem; flex-wrap: wrap; }
   .bulk-bar.visible { display: flex; }
   .bulk-bar #bulkCount { font-weight: 600; }
+  .inst-filter { display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
+  .inst-filter select { flex:1; min-width:160px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:6px 8px; font-size:0.85rem; }
+  .inst-line { display:block; font-size:0.72rem; color:var(--muted); margin-top:2px; }
+  .inst-line code { font-size:0.7rem; color:var(--muted); cursor:pointer; }
+  .btn-cleanup { background: var(--green); color:#04120a; }
+  .cleanup-meta { font-size:0.75rem; color:var(--muted); margin-top:6px; }
+  .ev-sub { font-size:0.75rem; color:var(--muted); font-weight:400; margin-left:6px; }
+  .ev-list { list-style:none; max-height:340px; overflow-y:auto; font-size:0.82rem; }
+  .ev-list li { padding:7px 0; border-bottom:1px solid var(--border); display:flex; gap:10px; }
+  .ev-time { color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .ev-inst { color:var(--accent); }
+  .ev-warn { color: var(--yellow); } .ev-error { color: var(--red); } .ev-ok { color: var(--green); }
+  .ev-empty { color: var(--muted); }
   @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } body { padding: 10px; } table.recordings { font-size: 0.75rem; } table.recordings th, table.recordings td { padding: 6px 4px; } }
 </style>
 </head>
@@ -1234,6 +1653,11 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
   <!-- Live Meetings -->
   <div class="card">
     <h2>Live Meetings</h2>
+    <div class="inst-filter">
+      <select id="instFilter" onchange="onInstFilter()"><option value="">All institutes</option></select>
+      <button class="refresh-btn" id="shareBtn" onclick="shareLink()" title="Read-only page for this institute's admins" disabled>Share status page</button>
+    </div>
+    <div class="action-output" id="shareOut"></div>
     <div id="meetingsContent"><span class="spinner"></span> Loading...</div>
   </div>
 
@@ -1248,8 +1672,15 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     <h2>Quick Actions</h2>
     <div class="actions">
       <div>
+        <button class="action-btn btn-cleanup" id="btnCleanup" onclick="runCleanup()">
+          Delete All Uploaded Recordings
+        </button>
+        <div class="cleanup-meta" id="cleanupMeta">Only recordings already uploaded to S3.</div>
+        <div class="action-output" id="outCleanup"></div>
+      </div>
+      <div>
         <button class="action-btn btn-delete" id="btnDelete" onclick="runAction('delete-old-recordings', 'btnDelete', 'outDelete')">
-          Delete Recordings Older Than 2 Days
+          Delete ALL Recordings Older Than 2 Days (even not uploaded)
         </button>
         <div class="action-output" id="outDelete"></div>
       </div>
@@ -1261,6 +1692,10 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       </div>
     </div>
   </div>
+</div>
+<div class="card">
+  <h2>Live Events <span class="ev-sub" id="evSub">all institutes</span></h2>
+  <ul class="ev-list" id="eventsList"><li class="ev-empty">No events yet — class starts and ends, connection drops, service problems and cleanups appear here.</li></ul>
 </div>
 </div>
 <!-- /tab-overview -->
@@ -1280,8 +1715,9 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     <div id="recordingsTableWrap"></div>
     <div class="pagination" id="recordingsPagination" style="display:none">
       <span id="paginationInfo"></span>
-      <span>
+      <span class="pager-controls">
         <button id="prevPage" onclick="loadRecordings(currentPage - 1)">‹ Prev</button>
+        <span id="pageNumbers"></span>
         <button id="nextPage" onclick="loadRecordings(currentPage + 1)">Next ›</button>
       </span>
     </div>
@@ -1356,26 +1792,9 @@ async function loadMetrics() {
     html += '</ul>';
     document.getElementById('servicesContent').innerHTML = html;
 
-    // Live Meetings
-    const mtg = d.meetings;
-    let mtgHtml = `
-      <div class="recording-stats">
-        <div class="stat-box"><div class="stat-num">${mtg.meeting_count}</div><div class="stat-label">Meetings</div></div>
-        <div class="stat-box"><div class="stat-num">${mtg.participant_count}</div><div class="stat-label">Participants</div></div>
-        <div class="stat-box"><div class="stat-num">${mtg.video_count}</div><div class="stat-label">Video</div></div>
-        <div class="stat-box"><div class="stat-num">${mtg.voice_count}</div><div class="stat-label">Audio</div></div>
-      </div>`;
-    if (mtg.meetings && mtg.meetings.length > 0) {
-      mtgHtml += '<ul class="svc-list" style="margin-top:10px">';
-      for (const m of mtg.meetings) {
-        const recDot = m.recording ? ' 🔴' : '';
-        const elapsed = m.start_time > 0 ? Math.round((Date.now() - parseInt(m.start_time)) / 60000) + ' min' : '';
-        mtgHtml += `<li class="svc-item"><span class="dot dot-active"></span><span class="svc-name">${escapeHtml(m.name)}${recDot}</span><span class="svc-status">${m.participants} users · ${elapsed}</span></li>`;
-      }
-      mtgHtml += '</ul>';
-    }
-    if (mtg.error) { mtgHtml += `<div style="color:var(--red);font-size:0.8rem;margin-top:8px">${escapeHtml(mtg.error)}</div>`; }
-    document.getElementById('meetingsContent').innerHTML = mtgHtml;
+    // Live Meetings (institute filter applied)
+    lastMeetings = d.meetings;
+    renderMeetings();
 
     // Recordings
     const rec = d.recordings;
@@ -1401,9 +1820,156 @@ async function loadMetrics() {
   }
 }
 
+// ── Institutes, live events, cleanup ─────────────────────
+let lastMeetings = null;
+let knownInstitutes = [];   // [{id,name}] from the server's remembered list
+let allEvents = [];
+let lastEventId = 0;
+
+function instKey(m) { return m.institute_id || (m.institute_name ? 'name:' + m.institute_name : ''); }
+
+function refreshInstituteOptions() {
+  const sel = document.getElementById('instFilter');
+  const cur = sel.value;
+  const map = new Map();
+  for (const i of knownInstitutes) map.set(i.id, i.name || i.id);
+  for (const m of (lastMeetings && lastMeetings.meetings) || []) {
+    const k = instKey(m);
+    if (k && !map.has(k)) map.set(k, m.institute_name || m.institute_id);
+  }
+  const live = new Map();
+  for (const m of (lastMeetings && lastMeetings.meetings) || []) { const k = instKey(m); live.set(k, (live.get(k) || 0) + 1); }
+  const opts = [...map.entries()].sort((a, b) => (live.get(b[0]) || 0) - (live.get(a[0]) || 0) || String(a[1]).localeCompare(String(b[1])));
+  sel.innerHTML = '<option value="">All institutes</option>' + opts.map(([k, n]) =>
+    `<option value="${escapeHtml(k)}">${escapeHtml(n)}${live.get(k) ? ' (' + live.get(k) + ' live)' : ''}${k.startsWith('name:') ? ' — no ID yet' : ''}</option>`).join('');
+  sel.value = map.has(cur) ? cur : '';
+  document.getElementById('shareBtn').disabled = !sel.value || sel.value.startsWith('name:');
+}
+
+function onInstFilter() {
+  try { localStorage.setItem('bbbInstFilter', document.getElementById('instFilter').value); } catch (e) {}
+  document.getElementById('shareOut').classList.remove('visible');
+  refreshInstituteOptions(); renderMeetings(); renderEvents();
+}
+
+function renderMeetings() {
+  const mtg = lastMeetings; if (!mtg) return;
+  refreshInstituteOptions();
+  const f = document.getElementById('instFilter').value;
+  const list = (mtg.meetings || []).filter(m => !f || instKey(m) === f);
+  const sum = k => list.reduce((a, m) => a + (m[k] || 0), 0);
+  let h = `
+    <div class="recording-stats">
+      <div class="stat-box"><div class="stat-num">${list.length}</div><div class="stat-label">Meetings</div></div>
+      <div class="stat-box"><div class="stat-num">${sum('participants')}</div><div class="stat-label">Participants</div></div>
+      <div class="stat-box"><div class="stat-num">${sum('video')}</div><div class="stat-label">Video</div></div>
+      <div class="stat-box"><div class="stat-num">${sum('voice')}</div><div class="stat-label">Audio</div></div>
+    </div>`;
+  if (list.length) {
+    h += '<ul class="svc-list" style="margin-top:10px">';
+    for (const m of list) {
+      const recDot = m.recording ? ' 🔴' : '';
+      const elapsed = m.start_time > 0 ? Math.round((Date.now() - parseInt(m.start_time)) / 60000) + ' min' : '';
+      const inst = m.institute_name ? escapeHtml(m.institute_name) : 'Unknown institute';
+      const id = m.institute_id ? ` · <code title="Click to copy" onclick="copyText('${escapeHtml(escapeJs(m.institute_id))}', this)">${escapeHtml(m.institute_id)}</code>` : ' · <span title="Started before institute IDs were tagged">no ID</span>';
+      h += `<li class="svc-item"><span class="dot dot-active"></span><span class="svc-name">${escapeHtml(m.name)}${recDot}${m.is_breakout ? ' <span style="color:var(--muted)">(breakout)</span>' : ''}<span class="inst-line">${inst}${id}</span></span><span class="svc-status">${m.participants} users · ${elapsed}</span></li>`;
+    }
+    h += '</ul>';
+  }
+  if (mtg.error) h += `<div style="color:var(--red);font-size:0.8rem;margin-top:8px">${escapeHtml(mtg.error)}</div>`;
+  document.getElementById('meetingsContent').innerHTML = h;
+}
+
+function copyText(text, el) {
+  const done = () => { if (el) { const o = el.textContent; el.textContent = 'copied'; setTimeout(() => el.textContent = o, 1200); } };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done).catch(() => window.prompt('Copy:', text));
+  else window.prompt('Copy:', text);
+}
+
+async function shareLink() {
+  const iid = document.getElementById('instFilter').value;
+  if (!iid || iid.startsWith('name:')) return;
+  const out = document.getElementById('shareOut');
+  try {
+    const r = await fetch(apiUrl('/api/status-link') + '&i=' + encodeURIComponent(iid));
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || r.status);
+    out.textContent = (d.revoked ? 'REVOKED — this link will not open.\n' : '') + d.url +
+      '\n\nRead-only: shows only this institute\'s classes and events. Send it to their admins.';
+    out.classList.add('visible');
+    copyText(d.url);
+  } catch (e) { out.textContent = 'ERROR: ' + e.message; out.classList.add('visible'); }
+}
+
+function evTime(ts) { return new Date(ts * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+
+function renderEvents() {
+  const f = document.getElementById('instFilter').value;
+  const sel = document.getElementById('instFilter');
+  document.getElementById('evSub').textContent = f ? (sel.options[sel.selectedIndex] || {}).text || '' : 'all institutes';
+  const list = allEvents.filter(e => !f || !e.institute_id || e.institute_id === f ||
+      (f.startsWith('name:') && e.institute_name === f.slice(5))).slice(-150).reverse();
+  const ul = document.getElementById('eventsList');
+  if (!list.length) { ul.innerHTML = '<li class="ev-empty">No events yet.</li>'; return; }
+  ul.innerHTML = list.map(e => {
+    const who = e.institute_id === '__admin__' ? 'Admin' : (e.institute_name || (e.institute_id ? e.institute_id : 'Server'));
+    return `<li><span class="ev-time">${evTime(e.ts)}</span><span class="ev-${escapeHtml(e.level)}"><span class="ev-inst">${escapeHtml(who)}</span> · ${escapeHtml(e.text)}</span></li>`;
+  }).join('');
+}
+
+async function loadEvents() {
+  try {
+    const r = await fetch(apiUrl('/api/events') + '&since=' + lastEventId);
+    if (!r.ok) return;
+    const d = await r.json();
+    if (d.last_event_id < lastEventId) allEvents = [];   // service restarted
+    allEvents = allEvents.concat(d.events || []).slice(-1000);
+    lastEventId = d.last_event_id;
+    knownInstitutes = d.institutes || [];
+    refreshInstituteOptions(); renderEvents();
+  } catch (e) {}
+}
+
+async function loadCleanup() {
+  try {
+    const r = await fetch(apiUrl('/api/cleanup'));
+    if (!r.ok) return;
+    const c = await r.json();
+    const btn = document.getElementById('btnCleanup');
+    const meta = document.getElementById('cleanupMeta');
+    const auto = c.auto_threshold_gb > 0
+      ? `Auto: runs when free space < ${c.auto_threshold_gb} GB (frees up to ${c.auto_target_gb} GB).`
+      : 'Auto cleanup is off.';
+    if (c.running) {
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span> Deleting ${c.deleted + c.failed} / ${c.total}…`;
+      meta.textContent = `Freed ${c.freed_gb} GB so far · ${c.trigger}`;
+    } else {
+      btn.disabled = c.uploaded_on_disk === 0;
+      btn.textContent = c.uploaded_on_disk ? `Delete All Uploaded Recordings (${c.uploaded_on_disk})` : 'No uploaded recordings to delete';
+      const last = c.finished ? ` Last run ${new Date(c.finished * 1000).toLocaleString()}: ${c.deleted} deleted, ${c.freed_gb} GB freed${c.failed ? ', ' + c.failed + ' skipped' : ''}.` : '';
+      meta.textContent = `Only recordings already uploaded to S3. ${c.free_gb} GB free. ${auto}${last}`;
+    }
+    return c;
+  } catch (e) {}
+}
+
+async function runCleanup() {
+  const c = await loadCleanup();
+  const n = c ? c.uploaded_on_disk : '?';
+  if (!confirm(`Delete ${n} recordings from this server? Only ones already uploaded to S3 — the S3 copy stays. Continue?`)) return;
+  const out = document.getElementById('outCleanup');
+  const r = await fetch(apiUrl('/api/action/delete-uploaded'), { method: 'POST' });
+  const d = await r.json();
+  out.textContent = d.success ? 'Started — progress shows on the button.' : (d.output || 'Could not start');
+  out.classList.add('visible');
+  const poll = setInterval(async () => { const s = await loadCleanup(); if (s && !s.running) { clearInterval(poll); loadMetrics(); } }, 3000);
+  loadCleanup();
+}
+
 async function runAction(action, btnId, outId) {
   const labels = {
-    'delete-old-recordings': 'This will DELETE all recordings older than 2 days. Continue?',
+    'delete-old-recordings': 'This DELETES every recording older than 2 days, INCLUDING ones not yet uploaded to S3 — those are lost for good. Prefer "Delete All Uploaded Recordings". Continue?',
     'restart-bbb': 'This will RESTART all BBB services and re-set the IP. This may take 1-2 minutes. Continue?',
   };
   if (!confirm(labels[action] || 'Are you sure?')) return;
@@ -1477,6 +2043,32 @@ function fmtBytes(bytes) {
   if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
   if (bytes < 1024 * 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + ' MB';
   return (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+}
+
+// Pages to show: always the first and the last, plus a window of `span`
+// either side of the current one. Whatever is left out collapses into an
+// ellipsis, so the control is the same width at 3 pages and at 300.
+function pageList(page, totalPages, span) {
+  const out = [1];
+  const lo = Math.max(2, page - span);
+  const hi = Math.min(totalPages - 1, page + span);
+  if (lo > 2) out.push('gap');
+  for (let p = lo; p <= hi; p++) out.push(p);
+  if (hi < totalPages - 1) out.push('gap');
+  if (totalPages > 1) out.push(totalPages);
+  return out;
+}
+
+function renderPageNumbers(page, totalPages) {
+  const box = document.getElementById('pageNumbers');
+  if (totalPages <= 1) { box.innerHTML = ''; return; }
+  box.innerHTML = pageList(page, totalPages, 2).map(p => {
+    if (p === 'gap') return '<span class="page-gap">\u2026</span>';
+    const cur = p === page;
+    return '<button class="page-num' + (cur ? ' current' : '') + '"'
+         + (cur ? ' disabled' : '')
+         + ' title="Page ' + p + '" onclick="loadRecordings(' + p + ')">' + p + '</button>';
+  }).join('');
 }
 
 async function loadRecordings(page) {
@@ -1648,6 +2240,7 @@ async function loadRecordings(page) {
       `Page ${d.page} of ${d.total_pages}`;
     document.getElementById('prevPage').disabled = d.page <= 1;
     document.getElementById('nextPage').disabled = d.page >= d.total_pages;
+    renderPageNumbers(d.page, d.total_pages);
   } catch (e) {
     wrap.innerHTML = '<div style="color:var(--red);padding:20px">Failed to load: ' + e.message + '</div>';
   }
@@ -1819,12 +2412,149 @@ function escapeJs(s) {
 }
 
 // Initial load + auto-refresh every 30s (Overview tab only)
-loadMetrics();
+try { const sv = localStorage.getItem('bbbInstFilter'); if (sv) { const o = document.createElement('option'); o.value = sv; o.textContent = sv; document.getElementById('instFilter').appendChild(o); document.getElementById('instFilter').value = sv; } } catch (e) {}
+loadMetrics(); loadEvents(); loadCleanup();
 setInterval(() => {
+  if (document.hidden) return;
   if (document.getElementById('tab-overview').classList.contains('active')) {
-    loadMetrics();
+    loadMetrics(); loadEvents(); loadCleanup();
   }
 }, 30000);
+</script>
+</body>
+</html>
+"""
+
+
+STATUS_HTML = r"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Live classes status</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#16202c; --muted:#5b6675; --border:#e3e7ec;
+          --ok:#13843f; --ok-bg:#e7f6ed; --warn:#9a6700; --warn-bg:#fff6dc; --bad:#b42318; --bad-bg:#fdecea; --accent:#1d5fd1; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f141a; --card:#171e26; --text:#e6ebf0; --muted:#97a3b0; --border:#26303b;
+            --ok:#4ade80; --ok-bg:#0f2a1a; --warn:#facc15; --warn-bg:#2b2410; --bad:#f87171; --bad-bg:#2e1414; --accent:#7aa7ff; }
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding:24px 16px 48px; }
+  main { max-width:880px; margin:0 auto; }
+  header h1 { font-size:1.35rem; font-weight:650; }
+  header p { color:var(--muted); font-size:0.88rem; margin-top:2px; }
+  .banner { margin:18px 0; padding:14px 16px; border-radius:12px; display:flex; gap:12px; align-items:center; font-weight:600; }
+  .banner .dot { width:12px; height:12px; border-radius:50%; flex:none; background:currentColor; }
+  .s-ok { background:var(--ok-bg); color:var(--ok); } .s-busy { background:var(--warn-bg); color:var(--warn); } .s-down { background:var(--bad-bg); color:var(--bad); }
+  .stats { display:grid; grid-template-columns:repeat(2, 1fr); gap:12px; margin-bottom:18px; }
+  .stat { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
+  .stat b { font-size:1.7rem; font-weight:650; display:block; font-variant-numeric:tabular-nums; }
+  .stat span { color:var(--muted); font-size:0.85rem; }
+  section { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:18px; }
+  section h2 { font-size:1rem; font-weight:650; margin-bottom:10px; }
+  table { width:100%; border-collapse:collapse; font-size:0.9rem; }
+  th { text-align:left; color:var(--muted); font-weight:500; font-size:0.8rem; padding:6px 8px; border-bottom:1px solid var(--border); }
+  td { padding:9px 8px; border-bottom:1px solid var(--border); font-variant-numeric:tabular-nums; }
+  td.num, th.num { text-align:right; }
+  .rec { color:var(--bad); font-size:0.78rem; font-weight:600; margin-left:6px; white-space:nowrap; }
+  .sub { color:var(--muted); font-size:0.8rem; }
+  .empty { color:var(--muted); padding:8px 0; }
+  ul.events { list-style:none; max-height:420px; overflow-y:auto; }
+  ul.events li { display:flex; gap:12px; padding:8px 0; border-bottom:1px solid var(--border); font-size:0.9rem; }
+  .t { color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .l-warn { color:var(--warn); } .l-error { color:var(--bad); } .l-ok { color:var(--ok); }
+  footer { color:var(--muted); font-size:0.8rem; text-align:center; }
+  @media (max-width:600px) { .hide-sm { display:none; } td, th { padding:8px 4px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="title">Live classes</h1>
+    <p>Live class server status for your institute</p>
+  </header>
+  <div class="banner s-ok" id="banner"><span class="dot"></span><span id="bannerText">Checking…</span></div>
+  <div class="stats">
+    <div class="stat"><b id="nClasses">–</b><span>classes running now</span></div>
+    <div class="stat"><b id="nPeople">–</b><span>people in classes</span></div>
+  </div>
+  <section>
+    <h2>Classes running now</h2>
+    <div id="classes"><p class="empty">Loading…</p></div>
+  </section>
+  <section>
+    <h2>Live updates</h2>
+    <ul class="events" id="events"><li class="empty">Loading…</li></ul>
+  </section>
+  <footer id="foot">Updates every 20 seconds.</footer>
+</main>
+<script>
+const Q = new URLSearchParams(location.search);
+const API = location.pathname.replace(/\/$/, '') + '/api?i=' + encodeURIComponent(Q.get('i') || '') + '&k=' + encodeURIComponent(Q.get('k') || '');
+const POLL_MS = 20000;
+let since = 0, events = [], timer = null, lastOk = 0;
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function hhmm(ms) { return new Date(ms).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }); }
+
+function render(d) {
+  if (d.institute_name) { document.getElementById('title').textContent = d.institute_name + ' · Live classes'; document.title = d.institute_name + ' · Live classes status'; }
+  const b = document.getElementById('banner');
+  b.className = 'banner s-' + (d.state || 'ok');
+  document.getElementById('bannerText').textContent = d.state_text;
+  const main = d.classes.filter(c => !c.breakout);
+  document.getElementById('nClasses').textContent = main.length;
+  document.getElementById('nPeople').textContent = d.people;
+  const box = document.getElementById('classes');
+  box.textContent = '';
+  if (!d.classes.length) { box.appendChild(el('p', 'empty', 'No classes are running right now.')); }
+  else {
+    const t = el('table'); const hr = el('tr');
+    [['Class',''],['Started','hide-sm'],['Duration',''],['People','num'],['Mic on','num hide-sm'],['Cameras','num hide-sm']].forEach(([h,c]) => hr.appendChild(el('th', c, h)));
+    t.appendChild(hr);
+    for (const c of d.classes) {
+      const tr = el('tr'); const name = el('td', '', c.name + (c.breakout ? ' (breakout room)' : ''));
+      if (c.recording) name.appendChild(el('span', 'rec', '● REC'));
+      tr.appendChild(name);
+      tr.appendChild(el('td', 'hide-sm', c.start_time > 0 ? hhmm(parseInt(c.start_time)) : '–'));
+      tr.appendChild(el('td', '', c.minutes + ' min'));
+      tr.appendChild(el('td', 'num', c.people));
+      tr.appendChild(el('td', 'num hide-sm', c.mic));
+      tr.appendChild(el('td', 'num hide-sm', c.cameras));
+      t.appendChild(tr);
+    }
+    box.appendChild(t);
+  }
+  if (d.last_event_id < since) { events = []; }        // server restarted
+  if (d.events && d.events.length) events = events.concat(d.events).slice(-300);
+  since = d.last_event_id;
+  const ul = document.getElementById('events'); ul.textContent = '';
+  if (!events.length) ul.appendChild(el('li', 'empty', 'Nothing to report. Class starts and ends, connection problems and any server issue will show here.'));
+  for (const e of events.slice().reverse()) {
+    const li = el('li'); li.appendChild(el('span', 't', hhmm(e.ts * 1000))); li.appendChild(el('span', 'l-' + e.level, e.text)); ul.appendChild(li);
+  }
+}
+
+async function tick() {
+  if (document.hidden) return;
+  try {
+    const r = await fetch(API + '&since=' + since, { cache: 'no-cache' });
+    if (r.status === 403) { document.getElementById('bannerText').textContent = 'This link is no longer valid. Please ask for a new one.'; stop(); return; }
+    if (r.status === 429) return;
+    if (!r.ok) throw new Error(r.status);
+    render(await r.json());
+    lastOk = Date.now();
+    document.getElementById('foot').textContent = 'Last checked ' + hhmm(lastOk) + ' · updates every 20 seconds · paused while this tab is hidden';
+  } catch (e) {
+    if (Date.now() - lastOk > 90000) { const b = document.getElementById('banner'); b.className = 'banner s-busy'; document.getElementById('bannerText').textContent = 'Cannot reach the status service right now — check your internet. Retrying…'; }
+  }
+}
+function start() { if (!timer) { tick(); timer = setInterval(tick, POLL_MS); } }
+function stop() { clearInterval(timer); timer = null; }
+document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
+start();
 </script>
 </body>
 </html>
@@ -1865,7 +2595,54 @@ class DashboardHandler(BaseHTTPRequestHandler):
         except Exception:
             return {}
 
+    def _client_ip(self):
+        return self.headers.get('X-Real-IP') or self.client_address[0]
+
+    def _status_routes(self, path):
+        """Public read-only institute pages (key per institute, no admin token)."""
+        params = parse_qs(urlparse(self.path).query)
+        iid = (params.get('i', [''])[0] or '').strip()
+        key = (params.get('k', [''])[0] or '').strip()
+        if path == '/status':
+            if not status_key_ok(iid, key):
+                return self._respond(403, '<h1>This link is not valid.</h1>', 'text/html; charset=utf-8')
+            return self._respond(200, STATUS_HTML, 'text/html; charset=utf-8')
+        # /status/api
+        if not status_key_ok(iid, key):
+            return self._respond(403, {'error': 'invalid link'})
+        if not rate_ok(f'{self._client_ip()}|{iid}', min_gap=2.0):
+            self.send_response(429)
+            self.send_header('Retry-After', '10')
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
+        try:
+            since = max(0, int(params.get('since', ['0'])[0]))
+        except ValueError:
+            since = 0
+        data = institute_status(iid, since)
+        tag_src = json.dumps({k: v for k, v in data.items() if k != 'updated'}, sort_keys=True)
+        etag = '"' + hashlib.sha1(tag_src.encode()).hexdigest()[:20] + '"'
+        if self.headers.get('If-None-Match') == etag:
+            self.send_response(304)
+            self.send_header('ETag', etag)
+            self.send_header('Cache-Control', 'no-cache')
+            self.end_headers()
+            return
+        payload = json.dumps(data, separators=(',', ':')).encode()
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('ETag', etag)
+        self.send_header('Cache-Control', 'no-cache')
+        self.send_header('Content-Length', str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
     def do_GET(self):
+        path = self._path()
+        if path in ('/status', '/status/api'):
+            return self._status_routes(path)
+
         if not self._auth_ok():
             return self._respond(403, {"error": "forbidden — append ?token=<TOKEN> to the URL"})
 
@@ -1903,6 +2680,23 @@ class DashboardHandler(BaseHTTPRequestHandler):
             page_size = max(1, min(page_size, 100))
             return self._respond(200, list_recordings(page=page, page_size=page_size))
 
+        if path == '/api/events':
+            try:
+                since = max(0, int(parse_qs(urlparse(self.path).query).get('since', ['0'])[0]))
+            except ValueError:
+                since = 0
+            return self._respond(200, admin_events(since))
+
+        if path == '/api/status-link':
+            iid = (parse_qs(urlparse(self.path).query).get('i', [''])[0] or '').strip()
+            if not INSTITUTE_ID_RE.match(iid):
+                return self._respond(400, {'error': 'invalid institute id'})
+            return self._respond(200, {'institute_id': iid, 'name': _institutes.get(iid, ''),
+                                       'url': status_link(iid), 'revoked': iid in _revoked()})
+
+        if path == '/api/cleanup':
+            return self._respond(200, cleanup_status())
+
         # GET /api/recordings/<recordId>/size  → lazy size lookup
         if path.startswith('/api/recordings/') and path.endswith('/size'):
             recid = path[len('/api/recordings/'):-len('/size')]
@@ -1926,6 +2720,10 @@ class DashboardHandler(BaseHTTPRequestHandler):
             ok, output = run_delete_old_recordings()
             log(f"ACTION: delete-old-recordings result={'ok' if ok else 'fail'}")
             return self._respond(200, {"success": ok, "output": output})
+
+        if path == '/api/action/delete-uploaded':
+            started, msg = start_cleanup('manual')
+            return self._respond(200 if started else 409, {'success': started, 'output': msg})
 
         if path == '/api/action/restart-bbb':
             log(f"ACTION: restart-bbb triggered (domain={BBB_DOMAIN})")
@@ -1974,6 +2772,7 @@ def main():
         log("ERROR: HEALTH_DASHBOARD_TOKEN not set in environment")
         raise SystemExit("HEALTH_DASHBOARD_TOKEN not set")
     log(f"Starting health dashboard on 127.0.0.1:{PORT} (domain={BBB_DOMAIN})")
+    start_status_engine()
     # ThreadingHTTPServer so a slow request (du, getMeetings, systemctl)
     # doesn't block all others — important now that the Recordings tab can
     # trigger per-row size walks while the Overview is also polling.

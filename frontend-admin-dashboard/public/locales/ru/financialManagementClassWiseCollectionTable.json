@@ -1,0 +1,10 @@
+{
+    "heading": "Показатели по классам",
+    "columns": {
+        "className": "Класс",
+        "projected": "Прогноз",
+        "expected": "Ожидается",
+        "collected": "Собрано",
+        "collectionRate": "Доля сбора"
+    }
+}

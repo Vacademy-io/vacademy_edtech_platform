@@ -3,6 +3,7 @@ import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { useInfiniteQuery } from '@tanstack/react-query';
 
 interface AttendanceFilterRequest {
+    institute_id: string;
     name: string;
     start_date: string;
     end_date: string;
@@ -27,6 +28,8 @@ export interface SessionType {
     attendanceDetails: string | null;
     attendanceTimestamp: string | null;
     durationMinutes: number | null;
+    /** BBB counters as JSON text (chats, talks, talkTime, raisehand, ...); null until synced. */
+    engagementData?: string | null;
 }
 
 export interface ContentType {
@@ -81,6 +84,9 @@ export const useGetAttendance = ({
     filterRequest,
 }: AttendanceRequestParamType) => {
     return useInfiniteQuery<AttendanceResponseType | null>({
+        // The API rejects a missing institute_id (it is what scopes the report to one
+        // institute), so don't fire until the token has resolved one.
+        enabled: !!filterRequest.institute_id,
         queryKey: ['attendanceList', pageNo, pageSize, filterRequest],
         queryFn: async ({ pageParam }) => {
             const response = await authenticatedAxiosInstance.post(

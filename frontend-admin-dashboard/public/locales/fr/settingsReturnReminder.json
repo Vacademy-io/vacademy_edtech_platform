@@ -1,0 +1,26 @@
+{
+    "title": "Rappel de retour",
+    "hint": "Quelques jours avant le retour d'un apprenant après une pause, prévenez-le et informez l'équipe. La date de retour est le lendemain de la fin d'une pause ou d'une suspension, ou la date de prochaine action d'un statut de pause ou de reprise.",
+    "toggle": "Envoyer les rappels de retour",
+    "daysBefore": "Jours avant la date de retour",
+    "daysBeforeHint": "De 1 à 30. Chaque apprenant reçoit un seul rappel par date de retour.",
+    "notifyLearner": "Prévenir l'apprenant",
+    "notifyLearnerHint": "Déclenche le workflow Learner Return Reminder : votre workflow choisit le canal et le texte. Sans workflow actif, l'apprenant ne reçoit rien.",
+    "notifyStaff": "Alerter les administrateurs (une notification listant les retours)",
+    "preview": "Aperçu",
+    "previewLoading": "Vérification…",
+    "previewHint": "Voir qui recevrait un rappel aujourd'hui. Rien n'est envoyé.",
+    "previewFailed": "Impossible de charger l'aperçu.",
+    "previewSummary": "{{count}} apprenant(s) reviennent entre le {{from}} et le {{to}} ; {{send}} pas encore prévenus.",
+    "noWorkflow": "Aucun workflow Learner Return Reminder actif : seule l'alerte aux administrateurs partirait.",
+    "unknownLearner": "Apprenant",
+    "allCourses": "Tous les cours",
+    "source": {
+        "PAUSE": "Fin de pause",
+        "HOLD": "Fin de suspension",
+        "STATUS": "{{status}} (date de prochaine action)"
+    },
+    "returnsOn": "Retour le {{date}}",
+    "alreadySent": "déjà prévenu",
+    "more": "et {{count}} de plus"
+}

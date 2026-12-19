@@ -1,0 +1,16 @@
+{
+    "aggTypes": {
+        "COUNT": "Саны",
+        "SUM": "Қосынды",
+        "AVG": "Орташа",
+        "MIN": "Минимум",
+        "MAX": "Максимум"
+    },
+    "operationLabel": "{{index}}-амал",
+    "typeLabel": "Түрі",
+    "saveAsLabel": "Қалайша сақтау",
+    "saveAsPlaceholder": "мысалы, totalCount",
+    "fieldToLabel": "{{operation}} амалына арналған өріс",
+    "fieldPlaceholder": "мысалы, score, amount",
+    "addOperation": "Амал қосу"
+}

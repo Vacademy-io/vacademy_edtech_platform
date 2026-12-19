@@ -67,8 +67,8 @@ export const useSSO = () => {
         }
     }, []);
 
-    const redirectToLearnerPlatform = (redirectPath?: string) => {
-        const ssoUrl = generateSSOUrl(SSO_CONFIG.LEARNER_DOMAIN, redirectPath);
+    const redirectToLearnerPlatform = async (redirectPath?: string) => {
+        const ssoUrl = await generateSSOUrl(SSO_CONFIG.LEARNER_DOMAIN, redirectPath);
         if (ssoUrl) {
             window.location.href = ssoUrl;
         } else {
@@ -76,8 +76,8 @@ export const useSSO = () => {
         }
     };
 
-    const redirectToAdminDashboard = (redirectPath?: string) => {
-        const ssoUrl = generateSSOUrl(SSO_CONFIG.ADMIN_DOMAIN, redirectPath);
+    const redirectToAdminDashboard = async (redirectPath?: string) => {
+        const ssoUrl = await generateSSOUrl(SSO_CONFIG.ADMIN_DOMAIN, redirectPath);
         if (ssoUrl) {
             window.location.href = ssoUrl;
         } else {

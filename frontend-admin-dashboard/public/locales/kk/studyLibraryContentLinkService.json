@@ -1,0 +1,9 @@
+{
+    "addedToChapters_one": "{{count}} тарауға қосылды",
+    "addedToChapters_other": "{{count}} тарауға қосылды",
+    "sharedChapterDeduped_one": "{{count}} ортақ тарау (қайталанусыз)",
+    "sharedChapterDeduped_other": "{{count}} ортақ тарау (қайталанусыз)",
+    "alreadyLinked_one": "{{count}} бұрыннан байланыстырылған",
+    "alreadyLinked_other": "{{count}} бұрыннан байланыстырылған",
+    "noChangesMade": "Өзгеріс енгізілмеді"
+}

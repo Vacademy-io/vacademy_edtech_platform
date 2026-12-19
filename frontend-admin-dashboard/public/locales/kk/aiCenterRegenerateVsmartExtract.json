@@ -1,0 +1,15 @@
+{
+    "dialog": {
+        "heading": "Vsmart Extract"
+    },
+    "fields": {
+        "prompt": {
+            "label": "Сұранысыңызды енгізіңіз",
+            "placeholder": "Сұранысыңызды осы жерге енгізіңіз..."
+        }
+    },
+    "actions": {
+        "cancel": "Бас тарту",
+        "regenerate": "Қайта жасау"
+    }
+}

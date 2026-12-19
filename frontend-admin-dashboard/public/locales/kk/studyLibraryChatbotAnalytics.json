@@ -1,0 +1,19 @@
+{
+    "sessionMode": {
+        "textChat": "Мәтіндік чат",
+        "mockInterview": "Сынама сұхбат",
+        "voiceDoubt": "Дауыстық сұрақ",
+        "oralTest": "Ауызша тест"
+    },
+    "contextType": {
+        "studyMaterial": "Оқу материалы",
+        "coursePage": "Курс беті",
+        "general": "Жалпы"
+    },
+    "dayRange": {
+        "last7": "Соңғы 7 күн",
+        "last30": "Соңғы 30 күн",
+        "last90": "Соңғы 90 күн",
+        "last365": "Соңғы 365 күн"
+    }
+}

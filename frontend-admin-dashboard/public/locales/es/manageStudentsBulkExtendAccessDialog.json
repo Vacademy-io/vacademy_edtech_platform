@@ -1,0 +1,66 @@
+{
+    "dialogTitle": "Ampliar acceso al curso",
+    "unlimitedLabel": "Ilimitado",
+    "modes": {
+        "extend": {
+            "label": "Ampliar por días",
+            "hint": "A cada estudiante se le amplía desde su propio vencimiento actual, de modo que nadie pierde el tiempo que ya tenía. Los que ya vencieron se cuentan desde hoy."
+        },
+        "setDate": {
+            "label": "Establecer la misma fecha de vencimiento para todos",
+            "hint": "Todos los estudiantes seleccionados terminan en esta fecha exacta, sin importar su situación actual."
+        },
+        "unlimited": {
+            "label": "Dar acceso ilimitado",
+            "hint": "Elimina por completo el vencimiento de todos los estudiantes seleccionados."
+        }
+    },
+    "config": {
+        "changePrompt_one": "Cambiar el acceso al curso de <strong>{{count}}</strong> estudiante seleccionado.",
+        "changePrompt_many": "Cambiar el acceso al curso de <strong>{{count}}</strong> estudiantes seleccionados.",
+        "changePrompt_other": "Cambiar el acceso al curso de <strong>{{count}}</strong> estudiantes seleccionados.",
+        "whatToChange": "Qué cambiar",
+        "daysToAdd": "Días por agregar",
+        "negativeHint": "Use un número negativo para reducir el acceso.",
+        "newExpiryDate": "Nueva fecha de vencimiento",
+        "applyToEveryCourse": "Aplicar a <strong>todos los cursos</strong> en los que están inscritos estos estudiantes",
+        "batchesHint_one": "Desactivado por defecto: solo se modifica el {{count}} lote que aparece en esta lista.",
+        "batchesHint_many": "Desactivado por defecto: solo se modifican los {{count}} lotes que aparecen en esta lista.",
+        "batchesHint_other": "Desactivado por defecto: solo se modifican los {{count}} lotes que aparecen en esta lista.",
+        "reasonLabel": "Motivo (opcional)",
+        "reasonPlaceholder": "p. ej., Ampliación para todos tras el cambio de horario",
+        "reasonHint": "Se guarda en cada fila del historial de acceso que genera este cambio."
+    },
+    "resultList": {
+        "daysDelta_one": "({{sign}}{{count}} día)",
+        "daysDelta_many": "({{sign}}{{count}} días)",
+        "daysDelta_other": "({{sign}}{{count}} días)"
+    },
+    "preview": {
+        "summaryLine_one": "Se modificará {{count}} inscripción, {{skipped}} omitidas, {{failed}} con error.",
+        "summaryLine_many": "Se modificarán {{count}} inscripciones, {{skipped}} omitidas, {{failed}} con error.",
+        "summaryLine_other": "Se modificarán {{count}} inscripciones, {{skipped}} omitidas, {{failed}} con error.",
+        "notSaved": "Aún no se ha guardado nada."
+    },
+    "results": {
+        "summaryLine_one": "{{count}} inscripción actualizada, {{skipped}} omitidas, {{failed}} con error.",
+        "summaryLine_many": "{{count}} inscripciones actualizadas, {{skipped}} omitidas, {{failed}} con error.",
+        "summaryLine_other": "{{count}} inscripciones actualizadas, {{skipped}} omitidas, {{failed}} con error."
+    },
+    "footer": {
+        "checking": "Comprobando…",
+        "previewChanges": "Vista previa de cambios",
+        "back": "Atrás",
+        "applying": "Aplicando…",
+        "applyChanges": "Aplicar cambios",
+        "done": "Listo"
+    },
+    "toasts": {
+        "previewFailed": "Error en la vista previa",
+        "accessChangeFailed": "Error al cambiar el acceso",
+        "accessUpdated_one": "Acceso actualizado para {{count}} inscripción",
+        "accessUpdated_many": "Acceso actualizado para {{count}} inscripciones",
+        "accessUpdated_other": "Acceso actualizado para {{count}} inscripciones",
+        "noChanges": "No se modificó ninguna inscripción."
+    }
+}

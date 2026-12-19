@@ -6,6 +6,7 @@ import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import vacademy.io.auth_service.feature.auth.service.LoginCutoffService;
 import vacademy.io.auth_service.feature.admin_core_service.service.InstitutePolicyService;
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.repository.UserRepository;
@@ -59,6 +60,9 @@ public class UserCredentialUpdateService {
     @Autowired
     private CacheManager cacheManager;
 
+    @Autowired
+    private LoginCutoffService loginCutoffService;
+
     /**
      * Applies a username and/or password change and propagates the rename.
      *
@@ -98,10 +102,12 @@ public class UserCredentialUpdateService {
 
         User saved = userRepository.save(user);
 
+        if (passwordChanged) {
+            loginCutoffService.passwordChanged(userId);
+        }
         if (usernameChanged) {
-            // Only a rename invalidates the cache. A password change does not:
-            // UserDetailsCacheService nulls the password before caching, so the
-            // cached value never carries one.
+            // The old username's cached identity; a password change drops the current one
+            // itself, with the logins it ends.
             evictAuthUserDetails(userId, oldUsername);
             institutePolicyService.notifyUsernameChanged(userId, oldUsername, requestedUsername);
         }

@@ -9,6 +9,12 @@ ENV PYTHONPATH=/app
 ARG APP_ENV=stage
 ENV APP_ENV=${APP_ENV}
 
+# Fixed non-root user (uid/gid 10001) the service runs as. Created up front so
+# the build steps below can hand it the few directories it writes at runtime.
+RUN groupadd -g 10001 app \
+    && useradd -u 10001 -g app -m -d /home/app -s /usr/sbin/nologin app \
+    && chown 10001:10001 /app
+
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
@@ -19,7 +25,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 # and falls back to a one-shot background fetch.
 ENV NLTK_DATA=/usr/local/share/nltk_data
 RUN python -m nltk.downloader -d /usr/local/share/nltk_data \
-        averaged_perceptron_tagger cmudict || true
+        averaged_perceptron_tagger cmudict || true; \
+    mkdir -p /usr/local/share/nltk_data && chown -R 10001:10001 /usr/local/share/nltk_data
 # Install system dependencies for Playwright (Chromium) manually
 # Install system dependencies for Playwright (Chromium) manually
 # Using libgtk-3-0 to pull in most GUI dependencies including atk/atspi
@@ -47,12 +54,31 @@ RUN apt-get update && apt-get install -y \
     libgtk-3-0 \
     && rm -rf /var/lib/apt/lists/*
 
-RUN playwright install chromium
+# Browsers go to a fixed shared path (not root's HOME) so the non-root user finds them.
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
+RUN playwright install chromium && chmod -R a+rX /opt/ms-playwright
 
-COPY . /app/ai_service
+# Bake the local embedding model (fastembed / ONNX) into the image so a pod
+# never downloads from Hugging Face at request time. ~440 MB.
+ENV FASTEMBED_CACHE_PATH=/opt/fastembed
+RUN python -c "from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-base-en-v1.5', cache_dir='/opt/fastembed')" \
+    && chown -R 10001:10001 /opt/fastembed
+
+# The service may write next to its code (cwd-relative render scratch files),
+# so the user owns the app tree, as root effectively did before.
+COPY --chown=10001:10001 . /app/ai_service
 
 EXPOSE 8077
 
-CMD ["uvicorn", "ai_service.main:app", "--host", "0.0.0.0", "--port", "8077", "--timeout-keep-alive", "1200"]
+# HOME is set only now, after the root build steps, so nothing root-owned lands
+# in it. Per-user caches (Hugging Face / faster-whisper models, matplotlib,
+# fontconfig, rembg, tldextract) then go somewhere the user owns.
+ENV HOME=/home/app
+USER 10001:10001
+
+# --timeout-graceful-shutdown: on SIGTERM wait at most 60 s for open requests
+# (long SSE streams would otherwise hold the pod until SIGKILL), then run the
+# lifespan shutdown, which drains any AI-video leg the preStop hook missed.
+CMD ["uvicorn", "ai_service.main:app", "--host", "0.0.0.0", "--port", "8077", "--timeout-keep-alive", "1200", "--timeout-graceful-shutdown", "60"]
 
 

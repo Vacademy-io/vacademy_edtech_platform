@@ -1,0 +1,15 @@
+{
+    "sections": {
+        "creationAccessTitle": "Доступ к созданию домашних заданий",
+        "liveNotificationsTitle": "Уведомления о текущих домашних заданиях",
+        "submissionReportsTitle": "Доступ к работам и отчётам по домашним заданиям",
+        "evaluationTitle": "Доступ к проверке"
+    },
+    "roles": {
+        "admin": "Администратор",
+        "contentCreator": "Автор контента",
+        "assessmentCreator": "Автор тестов",
+        "evaluator": "Проверяющий",
+        "teacher": "Преподаватель"
+    }
+}

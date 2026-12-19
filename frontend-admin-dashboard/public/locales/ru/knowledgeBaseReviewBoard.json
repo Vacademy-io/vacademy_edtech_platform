@@ -1,0 +1,44 @@
+{
+    "nudges": {
+        "harder": {
+            "label": "Усложнить"
+        },
+        "easier": {
+            "label": "Упростить"
+        },
+        "moreApplication": {
+            "label": "Больше на применение"
+        }
+    },
+    "emptyState": {
+        "title": "Из выбранного материала не удалось написать вопросы.",
+        "description": "Попробуйте расширить выбор глав или проверьте, что эти главы обработаны корректно."
+    },
+    "marks_one": "{{count}} балл",
+    "marks_few": "{{count}} балла",
+    "marks_many": "{{count}} баллов",
+    "marks_other": "{{count}} балла",
+    "status": {
+        "needsFixing": "Требует исправления",
+        "check": "Проверить"
+    },
+    "markingScheme": "Схема оценивания",
+    "pageLabel": "страница {{page}}",
+    "noPageRecorded": "страница не указана",
+    "diagramsFromBook_one": "{{count}} схема из книги",
+    "diagramsFromBook_few": "{{count}} схемы из книги",
+    "diagramsFromBook_many": "{{count}} схем из книги",
+    "diagramsFromBook_other": "{{count}} схемы из книги",
+    "actions": {
+        "rewrite": "Переписать",
+        "rewriting": "Переписывание…",
+        "edit": "Изменить",
+        "delete": "Удалить",
+        "moveUp": "Вверх",
+        "moveDown": "Вниз"
+    },
+    "errors": {
+        "sectionRemoved": "Раздел этого вопроса больше не входит в план."
+    },
+    "diagramMissing": "Нужна схема, которую не удалось нарисовать: {{description}}. Добавьте её вручную или перепишите вопрос."
+}

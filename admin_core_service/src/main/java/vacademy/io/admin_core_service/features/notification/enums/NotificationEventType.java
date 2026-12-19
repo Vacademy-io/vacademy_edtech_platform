@@ -21,6 +21,7 @@ public enum NotificationEventType {
     LIVE_CLASS_ON_LIVE("LIVE_CLASS_ON_LIVE"),
     LIVE_CLASS_DELETE("LIVE_CLASS_DELETE"),
     LIVE_CLASS_ON_EDIT("LIVE_CLASS_ON_EDIT"),
+    LIVE_CLASS_ON_REGISTRATION("LIVE_CLASS_ON_REGISTRATION"),
     GUARDIAN_ACCOUNT_CREATED("GUARDIAN_ACCOUNT_CREATED"),
 
     /**
@@ -29,6 +30,25 @@ public enum NotificationEventType {
      * while the seeded DEFAULT config keeps every other institute rendering unchanged.
      */
     PAYMENT_CONFIRMATION("PAYMENT_CONFIRMATION"),
+    /**
+     * An assessment's results were released: the learner gets their report PDF by email (and by
+     * WhatsApp when a template with a document header is bound). Bound per assessment, per
+     * institute, or the seeded DEFAULT email, in that order (assessment_service resolves it).
+     */
+    ASSESSMENT_RESULT_RELEASED("ASSESSMENT_RESULT_RELEASED"),
+    /**
+     * The same release, told to the learner's parents (father, mother, guardian from the learner's
+     * profile). Bound per institute or per assessment; nothing goes to parents unless a template is
+     * bound (no DEFAULT).
+     */
+    ASSESSMENT_RESULT_RELEASED_PARENT("ASSESSMENT_RESULT_RELEASED_PARENT"),
+    /**
+     * Sent to a channel partner's admin when the partner's subscription becomes active:
+     * login details, the admin-portal link and (when the institute issues one) the
+     * Certificate of Affiliation as an attachment. Opt-in per institute via
+     * SUB_ORG_ONBOARDING_SETTING.sendWelcomeEmail.
+     */
+    SUB_ORG_PARTNER_WELCOME("SUB_ORG_PARTNER_WELCOME"),
 
     /**
      * Transactional emails that predate this enum and were dispatched with no event key at all.

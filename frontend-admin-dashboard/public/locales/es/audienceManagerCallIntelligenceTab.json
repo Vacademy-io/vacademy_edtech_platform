@@ -1,0 +1,53 @@
+{
+    "kpi": {
+        "callsAnalyzed": {
+            "label": "Llamadas analizadas"
+        },
+        "avgCallerRating": {
+            "label": "Calificación media del agente",
+            "sub": "qué tan bien avanzaron los agentes hacia su objetivo"
+        },
+        "avgOutcomeRating": {
+            "label": "Calificación media del resultado",
+            "sub": "cómo resultaron las llamadas para el lead"
+        },
+        "positiveSentiment": {
+            "label": "Sentimiento positivo",
+            "sub_one": "{{positive}} de {{count}} lead",
+            "sub_many": "{{positive}} de {{count}} de leads",
+            "sub_other": "{{positive}} de {{count}} leads"
+        }
+    },
+    "breakdown": {
+        "callOutcomesTitle": "Resultados de las llamadas",
+        "leadSentimentTitle": "Sentimiento del lead"
+    },
+    "section": {
+        "teamCallQualityTitle": "Equipo — calidad de las llamadas"
+    },
+    "table": {
+        "counsellor": "Asesor",
+        "calls": "Llamadas",
+        "avgCaller": "Media del agente",
+        "avgOutcome": "Media del resultado"
+    },
+    "emptyHint": {
+        "noAnalyzedCalls": "No hay llamadas analizadas en este rango. Active CRM Intelligence y analice llamadas para completar este informe.",
+        "noPerCounsellorData": "No hay datos por asesor en este rango."
+    },
+    "status": {
+        "connectedPositive": "Positivo",
+        "connectedNeutral": "Neutral",
+        "connectedNegative": "Negativo",
+        "callbackRequested": "Devolución de llamada solicitada",
+        "notInterested": "No interesado",
+        "informationOnly": "Solo información",
+        "noClearOutcome": "Sin resultado claro",
+        "wrongNumber": "Número equivocado"
+    },
+    "sentiment": {
+        "positive": "Positivo",
+        "neutral": "Neutral",
+        "negative": "Negativo"
+    }
+}

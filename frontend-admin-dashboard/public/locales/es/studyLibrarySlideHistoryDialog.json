@@ -1,0 +1,46 @@
+{
+    "dialogHeading": "Historial de versiones",
+    "description": "Cada versión es una instantánea del contenido de esta diapositiva tomada justo antes de ser sobrescrito. Restaurar copia una instantánea en el borrador actual; el contenido publicado no cambia hasta que vuelvas a publicar.",
+    "retry": "Reintentar",
+    "trigger": {
+        "title": "Ver y restaurar versiones anteriores",
+        "label": "Historial"
+    },
+    "history": {
+        "loadError": "No se pudo cargar el historial de versiones.",
+        "empty": "Aún no hay versiones anteriores. Se registra una versión cada vez que cambia el contenido de esta diapositiva."
+    },
+    "entry": {
+        "draftSize": "Borrador: {{size}}",
+        "publishedSize": "Publicado: {{size}}"
+    },
+    "size": {
+        "empty": "vacío",
+        "chars_one": "{{count}} carácter",
+        "chars_many": "{{count}} caracteres",
+        "chars_other": "{{count}} caracteres",
+        "kChars": "{{value}}k caracteres"
+    },
+    "preview": {
+        "selectPrompt": "Selecciona una versión para previsualizarla",
+        "loadError": "No se pudo cargar esta versión.",
+        "iframeTitle": "Vista previa de la versión",
+        "noContent": {
+            "draft": "Esta instantánea no tiene contenido en borrador",
+            "published": "Esta instantánea no tiene contenido publicado"
+        }
+    },
+    "source": {
+        "draft": "Borrador",
+        "published": "Publicado"
+    },
+    "restore": {
+        "restoring": "Restaurando…",
+        "confirm": "¿Confirmar la restauración en el borrador?",
+        "action": "Restaurar esta versión"
+    },
+    "toast": {
+        "restoreSuccess": "Versión restaurada como borrador actual. Revísala y luego publícala.",
+        "restoreFailed": "No se pudo restaurar esta versión"
+    }
+}

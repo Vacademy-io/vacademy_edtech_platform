@@ -1,0 +1,8 @@
+{
+    "emptyState": {
+        "noQuestions": "Agregue una pregunta para mostrar sus detalles"
+    },
+    "survey": {
+        "notSupported": "Las preguntas de programación no son compatibles con las encuestas."
+    }
+}

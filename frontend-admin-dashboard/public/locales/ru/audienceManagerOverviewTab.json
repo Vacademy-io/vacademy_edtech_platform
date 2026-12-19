@@ -1,0 +1,47 @@
+{
+    "kpi": {
+        "totalLeads": {
+            "label": "Всего лидов",
+            "sub": "{{active}} активных · {{lost}} потеряно"
+        },
+        "conversionRate": {
+            "label": "Коэффициент конверсии",
+            "sub": "{{converted}} из {{total}} конвертировано"
+        },
+        "avgResponseTime": {
+            "label": "Среднее время ответа",
+            "sub_one": "Ответили {{count}} лид",
+            "sub_few": "Ответили {{count}} лида",
+            "sub_many": "Ответили {{count}} лидов",
+            "sub_other": "Ответили {{count}} лида",
+            "median": "Медиана {{value}}"
+        },
+        "tatMet": {
+            "label": "TAT соблюдён",
+            "subCount": "{{count}} в пределах TAT",
+            "subDisabled": "TAT отключён в настройках"
+        }
+    },
+    "status": {
+        "title": "Распределение по статусам",
+        "donutAriaLabel": "Кольцевая диаграмма распределения по статусам",
+        "totalUnit": "лидов",
+        "noStatus": "Без статуса"
+    },
+    "trend": {
+        "title": "Динамика по дням",
+        "submittedLegend": "Отправлено",
+        "convertedLegend": "Конвертировано (из этих лидов)",
+        "noData": "Нет данных",
+        "ariaLabel": "Отправленные и конвертированные лиды по дням"
+    },
+    "breakdown": {
+        "bySource": "По источнику",
+        "byTier": "По уровню"
+    },
+    "tier": {
+        "hot": "Горячий",
+        "warm": "Тёплый",
+        "cold": "Холодный"
+    }
+}

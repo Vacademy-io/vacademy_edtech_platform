@@ -1,0 +1,29 @@
+{
+    "editHeading": "Editar cargo",
+    "addHeading": "Agregar cargo",
+    "cancel": "Cancelar",
+    "saveChanges": "Guardar cambios",
+    "saving": "Guardando…",
+    "fields": {
+        "nameLabel": "Nombre",
+        "namePlaceholder": "p. ej. Docente sénior",
+        "codeLabel": "Código",
+        "codePlaceholder": "p. ej. SR-TCH",
+        "levelLabel": "Nivel",
+        "levelPlaceholder": "p. ej. 3",
+        "levelHelp": "Un valor más alto indica mayor jerarquía.",
+        "gradeLabel": "Categoría",
+        "gradePlaceholder": "p. ej. L3",
+        "descriptionLabel": "Descripción",
+        "descriptionPlaceholder": "Qué abarca este cargo"
+    },
+    "toasts": {
+        "updated": "Cargo actualizado",
+        "added": "Cargo agregado"
+    },
+    "errors": {
+        "nameRequired": "Asigne un nombre al cargo",
+        "levelWholeNumber": "Use un número entero",
+        "saveFailed": "No se pudo guardar este cargo"
+    }
+}

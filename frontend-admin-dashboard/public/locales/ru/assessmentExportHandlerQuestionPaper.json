@@ -1,0 +1,18 @@
+{
+    "export": {
+        "exporting": "Экспорт...",
+        "button": "Экспорт {{format}}"
+    },
+    "setLabel": " (Вариант {{letter}})",
+    "fileName": {
+        "base": "Работа",
+        "withSet": "Работа {{letter}}",
+        "answerKeySuffix": "(Ключ ответов)"
+    },
+    "progress": {
+        "title": "Создание PDF",
+        "subtitle": "Это может занять некоторое время",
+        "cancelAriaLabel": "Отменить создание PDF",
+        "percentComplete": "Выполнено: {{progress}}%"
+    }
+}

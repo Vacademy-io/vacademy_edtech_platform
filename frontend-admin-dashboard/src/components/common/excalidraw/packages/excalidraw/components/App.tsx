@@ -371,6 +371,8 @@ import {
 import { textWysiwyg } from "../element/textWysiwyg";
 import { isOverScrollBars } from "../scene/scrollbars";
 import { syncInvalidIndices, syncMovedIndices } from "../fractionalIndex";
+// Vacademy addition (class board): see element/hostedEmbed.ts
+import { isHostedEmbed } from "../element/hostedEmbed";
 import { getVisibleSceneBounds } from "../element/bounds";
 import { isMaybeMermaidDefinition } from "../mermaid";
 import {
@@ -574,6 +576,8 @@ class App extends React.Component<AppProps, AppState> {
   unmounted: boolean = false;
   actionManager: ActionManager;
   device: Device = deviceContextInitialValue;
+  /** Vacademy: editor below the phone breakpoint on a tablet/desktop screen. */
+  private isNarrowEditor = false;
 
   private excalidrawContainerRef = React.createRef<HTMLDivElement>();
 
@@ -730,6 +734,21 @@ class App extends React.Component<AppProps, AppState> {
         getSceneElementsIncludingDeleted: this.getSceneElementsIncludingDeleted,
         history: {
           clear: this.resetHistory,
+        },
+        // Vacademy addition (additive): run the registered undo/redo actions,
+        // exactly as the footer buttons / Ctrl+Z do. Resolved lazily because
+        // the actions are registered after this object is built.
+        undo: () => {
+          const action = this.actionManager.actions.undo;
+          if (action) {
+            this.actionManager.executeAction(action, "api");
+          }
+        },
+        redo: () => {
+          const action = this.actionManager.actions.redo;
+          if (action) {
+            this.actionManager.executeAction(action, "api");
+          }
         },
         scrollToContent: this.scrollToContent,
         getSceneElements: this.getSceneElements,
@@ -950,6 +969,11 @@ class App extends React.Component<AppProps, AppState> {
     sceneX: number,
     sceneY: number,
   ) {
+    // Vacademy addition (class board): a hosted embed has no centre-click
+    // activation and no hover hint; it is driven from the board's own strip.
+    if (isHostedEmbed(el)) {
+      return false;
+    }
     return (
       el &&
       !event.altKey &&
@@ -1552,6 +1576,7 @@ class App extends React.Component<AppProps, AppState> {
             this.state.viewModeEnabled ||
             this.state.openDialog?.name === "elementLinkSelector",
           "excalidraw--mobile": this.device.editor.isMobile,
+          "excalidraw--narrow": this.isNarrowEditor,
         })}
         style={{
           ["--ui-pointerEvents" as any]: shouldBlockPointerEvents
@@ -1626,7 +1651,10 @@ class App extends React.Component<AppProps, AppState> {
                         {selectedElements.length === 1 &&
                           this.state.openDialog?.name !==
                             "elementLinkSelector" &&
-                          this.state.showHyperlinkPopup && (
+                          this.state.showHyperlinkPopup &&
+                          // Vacademy addition (class board): no link popup
+                          // for a hosted embed.
+                          !isHostedEmbed(firstSelectedElement) && (
                             <Hyperlink
                               key={firstSelectedElement.id}
                               element={firstSelectedElement}
@@ -2414,10 +2442,26 @@ class App extends React.Component<AppProps, AppState> {
         ? this.props.UIOptions.dockedSidebarBreakpoint
         : MQ_RIGHT_SIDEBAR_MIN_WIDTH;
 
+    // Vacademy: use the phone layout only when the screen itself is
+    // phone-sized. On an iPad the slide editor sits next to two sidebars, so
+    // the editor alone is under the phone breakpoint, and the phone layout
+    // hides the properties panel (stroke, background, opacity) behind a
+    // bottom-bar button that is often off-screen. A narrow editor on a bigger
+    // screen keeps the desktop layout in a wrapped form
+    // (`excalidraw--narrow` in styles.scss).
+    const { clientWidth: viewportWidth, clientHeight: viewportHeight } =
+      document.body;
+    const editorIsNarrow = this.isMobileBreakpoint(editorWidth, editorHeight);
+    const isMobile =
+      editorIsNarrow && this.isMobileBreakpoint(viewportWidth, viewportHeight);
+    const isNarrowEditorChanged =
+      this.isNarrowEditor !== (editorIsNarrow && !isMobile);
+    this.isNarrowEditor = editorIsNarrow && !isMobile;
+
     const prevEditorState = this.device.editor;
 
     const nextEditorState = updateObject(prevEditorState, {
-      isMobile: this.isMobileBreakpoint(editorWidth, editorHeight),
+      isMobile,
       canFitSidebar: editorWidth > sidebarBreakpoint,
     });
 
@@ -2425,7 +2469,7 @@ class App extends React.Component<AppProps, AppState> {
       this.device = { ...this.device, editor: nextEditorState };
       return true;
     }
-    return false;
+    return isNarrowEditorChanged;
   };
 
   private clearImageShapeCache(filesMap?: BinaryFiles) {
@@ -2555,9 +2599,9 @@ class App extends React.Component<AppProps, AppState> {
       .forEach((element) => ShapeCache.delete(element));
     this.refreshViewportBreakpoints();
     this.updateDOMRect();
-    if (!supportsResizeObserver) {
-      this.refreshEditorBreakpoints();
-    }
+    // Vacademy: always refresh, the editor's phone layout now also depends
+    // on the viewport size (see refreshEditorBreakpoints).
+    this.refreshEditorBreakpoints();
     this.setState({});
   });
 
@@ -5489,6 +5533,11 @@ class App extends React.Component<AppProps, AppState> {
     if (!event[KEYS.CTRL_OR_CMD] && !this.state.viewModeEnabled) {
       const hitElement = this.getElementAtPosition(sceneX, sceneY);
 
+      // Vacademy addition (class board): double click never activates a
+      // hosted embed (and does not start a text box on top of it either).
+      if (isHostedEmbed(hitElement)) {
+        return;
+      }
       if (isIframeLikeElement(hitElement)) {
         this.setState({
           activeEmbeddable: { element: hitElement, state: "active" },
@@ -5547,6 +5596,9 @@ class App extends React.Component<AppProps, AppState> {
       }
       if (
         element.link &&
+        // Vacademy addition (class board): a hosted embed's link is only its
+        // content reference, never something to follow.
+        !isHostedEmbed(element) &&
         index >= hitElementIndex &&
         isPointHittingLink(
           element,
@@ -6154,6 +6206,11 @@ class App extends React.Component<AppProps, AppState> {
       for (const element of elements) {
         if (element.locked) {
           return;
+        }
+        // Vacademy addition (class board): erasing ink that lies over a
+        // hosted embed must never delete the embed itself.
+        if (isHostedEmbed(element)) {
+          continue;
         }
 
         if (event.altKey) {
@@ -9386,9 +9443,13 @@ class App extends React.Component<AppProps, AppState> {
             scenePointer.x,
             scenePointer.y,
           );
-          hitElements.forEach((hitElement) =>
-            this.elementsPendingErasure.add(hitElement.id),
-          );
+          hitElements.forEach((hitElement) => {
+            // Vacademy addition (class board): see handleEraser.
+            if (isHostedEmbed(hitElement)) {
+              return;
+            }
+            this.elementsPendingErasure.add(hitElement.id);
+          });
         }
         this.eraseElements();
         return;
@@ -10799,7 +10860,11 @@ class App extends React.Component<AppProps, AppState> {
         this.scene,
         shouldRotateWithDiscreteAngle(event),
         shouldResizeFromCenter(event),
-        selectedElements.some((element) => isImageElement(element))
+        // Vacademy addition (class board): a hosted embed keeps its aspect
+        // ratio when resized, like an image (Shift frees it).
+        selectedElements.some(
+          (element) => isImageElement(element) || isHostedEmbed(element),
+        )
           ? !shouldMaintainAspectRatio(event)
           : shouldMaintainAspectRatio(event),
         resizeX,

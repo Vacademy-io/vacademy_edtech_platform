@@ -1,0 +1,14 @@
+{
+    "overdueSummary": {
+        "title": "Мерзімі өткен төлемдер: {{amount}}",
+        "subtitle": "Институт бойынша мерзімі өткен және төленбеген"
+    },
+    "pendingApproval": {
+        "title": "{{name}} үшін түзетуді бекіту",
+        "subtitle": "{{type}} · {{amount}}",
+        "defaultType": "Түзету"
+    },
+    "unreadAlert": {
+        "defaultTitle": "Хабарландыру"
+    }
+}

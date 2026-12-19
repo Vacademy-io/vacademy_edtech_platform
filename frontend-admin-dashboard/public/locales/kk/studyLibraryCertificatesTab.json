@@ -1,0 +1,13 @@
+{
+    "selectBatchToSeeCertificateInfo": "Осы курстың сертификат ақпаратын көру үшін топты таңдаңыз.",
+    "certificates": "Сертификаттар",
+    "issueAndManageCertificates": "Осы курсты аяқтау сертификаттарын беріңіз және басқарыңыз.",
+    "certificatesTurnedOff": "Бұл курс үшін сертификаттар өшірулі",
+    "courseOverridesInstituteDefault": "Бұл курс институттың әдепкі мәнін алмастырады. Қосылмайынша білім алушылар сертификат алмайды.",
+    "instituteDefaultIsOff": "Институттың әдепкі мәні өшірулі. Жоғарыдағы параметрлер белгішесі арқылы тек осы курс үшін сертификаттарды қоса аласыз.",
+    "design": "Дизайн:",
+    "uploadedForThisCourse": "осы курс үшін жүктелген",
+    "instituteDefault": "институттың әдепкісі",
+    "chosenForThisCourse": "— осы курс үшін таңдалған.",
+    "inheritedFromInstitute": "— институттан мұраға алынған."
+}

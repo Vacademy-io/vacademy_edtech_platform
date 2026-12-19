@@ -52,6 +52,7 @@ public class LiveSessionJoinAuthorizer {
     private final LiveSessionParticipantRepository participantRepository;
     private final InstituteAccessValidator instituteAccessValidator;
     private final vacademy.io.admin_core_service.features.live_session.service.LiveSessionPaymentService paymentService;
+    private final vacademy.io.admin_core_service.features.class_start.service.ClassStartService classStartService;
 
     /**
      * @param scheduleId          the schedule the caller wants to join
@@ -80,8 +81,7 @@ public class LiveSessionJoinAuthorizer {
             throw new VacademyException(HttpStatus.FORBIDDEN, "This session belongs to a different institute");
         }
 
-        boolean isCreator = Objects.equals(user.getUserId(), session.getCreatedByUserId());
-        if (isCreator || isStaffOfInstitute(user, instituteId)) {
+        if (isHost(user, session)) {
             return new JoinAuthorization(JoinRole.HOST, instituteId);
         }
 
@@ -91,6 +91,9 @@ public class LiveSessionJoinAuthorizer {
             log.warn("live.join.denied scheduleId={} userId={} reason=not_enrolled", scheduleId, user.getUserId());
             throw new VacademyException(HttpStatus.FORBIDDEN, "You are not enrolled in this session");
         }
+
+        // Before the first class day staff set for this learner.
+        classStartService.assertStarted(scheduleId, user.getUserId());
 
         // Paid session gate: enrolment (or the session being public) is no longer
         // enough when the admin configured a fee — the caller must hold a PAID
@@ -104,6 +107,12 @@ public class LiveSessionJoinAuthorizer {
         return new JoinAuthorization(JoinRole.PARTICIPANT, instituteId);
     }
 
+    /** True when the caller created the session or is staff of its institute. */
+    public boolean isHost(CustomUserDetails user, LiveSession session) {
+        return Objects.equals(user.getUserId(), session.getCreatedByUserId())
+                || isStaffOfInstitute(user, session.getInstituteId());
+    }
+
     /**
      * HOST-by-authority: the caller holds an admin/teacher authority AND that
      * authority is for THIS session's institute. Authorities are minted per the
@@ -112,7 +121,7 @@ public class LiveSessionJoinAuthorizer {
      * admin of institute A could host institute B's meeting. The creator path
      * (handled separately) is institute-agnostic and unforgeable.
      */
-    private boolean isStaffOfInstitute(CustomUserDetails user, String instituteId) {
+    public boolean isStaffOfInstitute(CustomUserDetails user, String instituteId) {
         if (!hasHostAuthority(user)) {
             return false;
         }

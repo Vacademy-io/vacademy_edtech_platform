@@ -1,0 +1,130 @@
+{
+    "common": {
+        "notAvailable": "Н/Д",
+        "remove": "Удалить",
+        "generateButton": "Создать",
+        "confirmPaymentButton": "Подтвердить оплату",
+        "recordingEllipsis": "Запись…",
+        "optionalLabel": "(необязательно)"
+    },
+    "defaults": {
+        "feeName": "Взнос за заявление / регистрацию",
+        "recipientName": "Родитель"
+    },
+    "paymentMethodLabel": {
+        "online": "Онлайн-оплата",
+        "upi": "Оплата через UPI"
+    },
+    "paymentModeLabels": {
+        "upi": "UPI",
+        "cash": "Наличные",
+        "card": "Карта",
+        "cheque": "Чек",
+        "online": "Онлайн",
+        "sendLink": "Ссылка на оплату",
+        "manual": "Вручную"
+    },
+    "upiDeepLink": {
+        "paymentNote": "Оплата: {{feeName}}"
+    },
+    "toast": {
+        "linkRequiresApplication": "Сначала отправьте заявление, чтобы создать ссылку на оплату.",
+        "paymentOptionNotConfigured": "Способ оплаты не настроен.",
+        "linkCopied": "Ссылка {{method}} скопирована в буфер обмена!",
+        "upiNotConfigured": "UPI ID не настроен для этого этапа оплаты.",
+        "upiLinkCopied": "Ссылка UPI скопирована! Отправьте её родителю, чтобы открыть в любом приложении UPI.",
+        "linkEmailSent": "Ссылка на оплату успешно отправлена на эл. почту",
+        "linkEmailFailed": "Не удалось отправить письмо. Повторите попытку.",
+        "proofUploaded": "Подтверждение загружено",
+        "proofUploadFailed": "Не удалось загрузить подтверждение",
+        "applicationNotSubmitted": "Заявление ещё не отправлено. Сначала отправьте форму.",
+        "enterTransactionId": "Введите или создайте ID транзакции",
+        "paymentRecorded": "Оплата успешно записана!",
+        "paymentRecordFailed": "Не удалось записать оплату. Повторите попытку."
+    },
+    "paid": {
+        "title": "Оплата получена",
+        "summaryLine": "{{amount}} • Способ: {{mode}} • Дата: {{date}}",
+        "todayFallback": "Сегодня",
+        "refLabel": "Реф.: {{transactionId}}",
+        "undoButton": "↩ Отменить — отметить как неоплаченное"
+    },
+    "receipt": {
+        "receiptNoLabel": "№ квитанции",
+        "dateLabel": "Дата",
+        "studentLabel": "Ученик",
+        "feeDescriptionLabel": "Описание платежа",
+        "paymentModeLabel": "Способ оплаты",
+        "transactionIdLabel": "ID транзакции",
+        "amountPaidLabel": "Оплаченная сумма",
+        "downloadButton": "Скачать квитанцию"
+    },
+    "header": {
+        "title": "Завершите оплату",
+        "subtitle": "Единовременный взнос за подачу заявления"
+    },
+    "invoice": {
+        "title": "Оплата взноса",
+        "gstLabel": "GST / налоги",
+        "processingChargeLabel": "Комиссия за обработку",
+        "waivedLabel": "Не взимается",
+        "totalDueLabel": "Итого к оплате"
+    },
+    "tabs": {
+        "payNow": "Оплатить сейчас",
+        "generateLink": "Создать ссылку"
+    },
+    "methods": {
+        "sectionTitle": "Оплатить сейчас",
+        "upi": {
+            "label": "UPI / QR-код",
+            "desc": "Отсканируйте и оплатите мгновенно"
+        },
+        "cash": {
+            "label": "Наличные получены",
+            "desc": "Записать оплату наличными"
+        }
+    },
+    "cashPanel": {
+        "title": "Оплата наличными",
+        "amountToReceiveLabel": "Сумма к получению",
+        "proofLabel": "Подтверждение оплаты",
+        "proofHintCheque": "изображение чека",
+        "proofHintReceipt": "квитанция / скриншот",
+        "uploadProofButton": "📎 Загрузить квитанцию / скриншот",
+        "txnLabelCheque": "Номер чека / DD",
+        "txnLabelReceipt": "ID транзакции / квитанции",
+        "placeholderCheque": "Номер чека / DD",
+        "placeholderCash": "Создайте автоматически или введите ID квитанции",
+        "placeholderDefault": "Введите ID транзакции"
+    },
+    "upiPanel": {
+        "title": "Оплата через UPI",
+        "clickToEnlargeTitle": "Нажмите, чтобы увеличить",
+        "openHoverLabel": "Открыть",
+        "openLargeQrTitle": "Открыть крупный QR",
+        "qrCodeLabel": "QR-код",
+        "notConfiguredLabel": "Не настроено",
+        "proofLabel": "Изображение оплаты",
+        "uploadImageButton": "Загрузить изображение",
+        "transactionIdLabel": "ID транзакции",
+        "transactionIdPlaceholder": "напр. 312345678901"
+    },
+    "linkTab": {
+        "title": "Создать ссылку для оплаты",
+        "subtitle": "Отправьте родителям ссылку, чтобы они завершили оплату на своём устройстве",
+        "onlineLinkButton": "Онлайн-ссылка",
+        "upiAppLinkButton": "Ссылка для приложения UPI",
+        "configureUpiTitle": "Настройте UPI ID в параметрах этапа",
+        "scanQrLabel": "Отсканируйте QR, чтобы открыть ссылку на оплату",
+        "sendViaEmailButton": "Отправить ссылку по эл. почте",
+        "emailPlaceholder": "parent@example.com",
+        "sendingEllipsis": "Отправка...",
+        "sendButton": "Отправить"
+    },
+    "qrDialog": {
+        "scanToPayLabel": "Отсканируйте для оплаты — {{amount}}",
+        "upiIdLabel": "UPI ID: {{upiId}}",
+        "closeHint": "Нажмите вне окна или Escape, чтобы закрыть"
+    }
+}

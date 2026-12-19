@@ -1,0 +1,10 @@
+{
+    "labels": {
+        "aiGenerated": "Generado por IA",
+        "manual": "Manual",
+        "template": "Plantilla",
+        "notAdded": "No añadido",
+        "aiCheck": "Añadido (corrección con IA)"
+    },
+    "previewTooltip": "Vista previa de los criterios"
+}

@@ -1,0 +1,35 @@
+{
+    "status": {
+        "QUEUED": "En file d'attente",
+        "SENDING": "Envoi en cours",
+        "PAUSED": "En pause",
+        "COMPLETED": "Envoyé",
+        "PARTIAL": "Envoyé, quelques échecs",
+        "STOPPED": "Arrêté",
+        "FAILED": "Échec"
+    },
+    "recipients_one": "{{formatted}} destinataire",
+    "recipients_other": "{{formatted}} destinataires",
+    "counts": "{{sent}} sur {{total}} envoyés",
+    "failed_one": "{{formatted}} échec",
+    "failed_other": "{{formatted}} échecs",
+    "queuing": "Préparation de votre e-mail…",
+    "startsNow": "Démarrage imminent",
+    "startsIn": "Votre envoi précédent passe d'abord. Démarre dans environ {{time}}",
+    "timeLeft": "Environ {{time}} restant",
+    "paused": "La limite d'envoi du jour est atteinte. L'envoi reprendra tout seul dans environ {{time}}",
+    "stopped": "L'envoi a été arrêté.",
+    "speed": "Envoi d'environ {{rate}} e-mails par minute",
+    "speedShared_one": "Envoi d'environ {{rate}} e-mails par minute — {{count}} autre établissement envoie aussi",
+    "speedShared_other": "Envoi d'environ {{rate}} e-mails par minute — {{count}} autres établissements envoient aussi",
+    "closeSafely": "Vous pouvez fermer cette page ; l'envoi continue.",
+    "dismiss": "Fermer",
+    "time": {
+        "underAMinute": "moins d'une minute",
+        "minutes_one": "{{count}} minute",
+        "minutes_other": "{{count}} minutes",
+        "hours_one": "{{count}} heure",
+        "hours_other": "{{count}} heures",
+        "hoursMinutes": "{{hours}} h {{minutes}} min"
+    }
+}

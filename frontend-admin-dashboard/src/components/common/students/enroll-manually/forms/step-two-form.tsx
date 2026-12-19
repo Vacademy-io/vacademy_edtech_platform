@@ -19,7 +19,11 @@ import {
     CustomField,
 } from '@/services/custom-field-settings';
 import { getCachedInstituteBranding } from '@/services/domain-routing';
+import { isOptionFieldType } from '@/routes/audience-manager/list/-utils/parseFieldOptions';
 import PhoneInputField from '@/components/design-system/phone-input-field';
+import { useNameSplitSetting } from '@/hooks/use-name-split-setting';
+import { composeName, splitFullName } from '@/lib/name-split';
+import { FirstLastNameInputs } from '@/components/common/name-split/FirstLastNameInputs';
 
 interface SystemFieldConfig {
     key: keyof StepTwoData;
@@ -42,6 +46,13 @@ export const StepTwoForm = ({
 
     // Get system fields and custom fields from cache
     const customFieldSettings = getCustomFieldSettingsFromCache();
+
+    // Split names: First Name / Last Name replace the Full Name input. Their answers are
+    // saved as custom field values and full_name is sent as "First Last".
+    const { setting: nameSplit } = useNameSplitSetting();
+    const firstNameFieldId = nameSplit.enabled ? nameSplit.first_name_field_id ?? undefined : undefined;
+    const lastNameFieldId = nameSplit.enabled ? nameSplit.last_name_field_id ?? undefined : undefined;
+    const splitNameOn = !!firstNameFieldId && !!lastNameFieldId;
 
     // Map system field keys to form data keys (API uses UPPERCASE keys)
     // Note: Some fields like USERNAME, PACKAGE_SESSION_ID, INSTITUTE_ENROLLMENT_ID, etc.
@@ -309,9 +320,12 @@ export const StepTwoForm = ({
         if (!customFieldSettings?.customFields) return [];
 
         return customFieldSettings.customFields.filter(
-            (field: CustomField) => field.visibility?.learnerEnrollment === true
+            (field: CustomField) =>
+                field.visibility?.learnerEnrollment === true &&
+                // Split names: entered through the First / Last inputs instead.
+                !(splitNameOn && (field.id === firstNameFieldId || field.id === lastNameFieldId))
         );
-    }, [customFieldSettings]);
+    }, [customFieldSettings, splitNameOn, firstNameFieldId, lastNameFieldId]);
 
     // Prepare default form values
     const prepareDefaultValues = (): StepTwoData => {
@@ -358,7 +372,31 @@ export const StepTwoForm = ({
         mode: 'onChange',
     });
 
+    // Split names: prefill First / Last from an existing full name (re-enrolment).
+    useEffect(() => {
+        if (!splitNameOn || !firstNameFieldId || !lastNameFieldId) return;
+        const current = form.getValues('custom_fields') || {};
+        if (current[firstNameFieldId] !== undefined || current[lastNameFieldId] !== undefined) return;
+        const parts = splitFullName(form.getValues('full_name'));
+        form.setValue('custom_fields', {
+            ...current,
+            [firstNameFieldId]: parts.first,
+            [lastNameFieldId]: parts.last,
+        });
+    }, [splitNameOn, firstNameFieldId, lastNameFieldId]);
+
     const onSubmit = (values: StepTwoData) => {
+        if (splitNameOn && firstNameFieldId && lastNameFieldId) {
+            const first = (values.custom_fields?.[firstNameFieldId] || '').trim();
+            const last = (values.custom_fields?.[lastNameFieldId] || '').trim();
+            if (!first || !last) {
+                form.setError('full_name', {
+                    message: !first ? 'First Name is required' : 'Last Name is required',
+                });
+                return;
+            }
+            values = { ...values, full_name: composeName(first, last) };
+        }
         setStepTwoData(values);
         nextStep();
     };
@@ -508,6 +546,60 @@ export const StepTwoForm = ({
                                     );
                                 }
 
+                                // Split names: First Name + Last Name instead of Full Name
+                                if (
+                                    fieldKey === 'full_name' &&
+                                    splitNameOn &&
+                                    firstNameFieldId &&
+                                    lastNameFieldId
+                                ) {
+                                    return (
+                                        <FormField
+                                            key={fieldKey}
+                                            control={form.control}
+                                            name="custom_fields"
+                                            render={({ field }) => {
+                                                const values = field.value || {};
+                                                const nameError = form.formState.errors.full_name
+                                                    ?.message as string | undefined;
+                                                return (
+                                                    <FormItem>
+                                                        <FormControl>
+                                                            <FirstLastNameInputs
+                                                                first={values[firstNameFieldId] || ''}
+                                                                last={values[lastNameFieldId] || ''}
+                                                                firstError={
+                                                                    !values[firstNameFieldId]
+                                                                        ? nameError
+                                                                        : undefined
+                                                                }
+                                                                lastError={
+                                                                    values[firstNameFieldId] &&
+                                                                    !values[lastNameFieldId]
+                                                                        ? nameError
+                                                                        : undefined
+                                                                }
+                                                                onChange={(first, last) => {
+                                                                    field.onChange({
+                                                                        ...values,
+                                                                        [firstNameFieldId]: first,
+                                                                        [lastNameFieldId]: last,
+                                                                    });
+                                                                    form.setValue(
+                                                                        'full_name',
+                                                                        composeName(first, last),
+                                                                        { shouldValidate: true }
+                                                                    );
+                                                                }}
+                                                            />
+                                                        </FormControl>
+                                                    </FormItem>
+                                                );
+                                            }}
+                                        />
+                                    );
+                                }
+
                                 // Standard input fields
                                 return (
                                     <FormField
@@ -548,7 +640,15 @@ export const StepTwoForm = ({
                                         </h3>
                                     </div>
                                     {customFieldsConfig.map((customField: CustomField) => {
-                                        if (customField.type === 'dropdown') {
+                                        // field_type arrives as dropdown / DROPDOWN / select / radio,
+                                        // so match any single-choice type that has options.
+                                        const fieldType = (customField.type ?? '').toLowerCase().trim();
+                                        if (
+                                            isOptionFieldType(fieldType) &&
+                                            fieldType !== 'multi_select' &&
+                                            fieldType !== 'multiselect' &&
+                                            (customField.options?.length ?? 0) > 0
+                                        ) {
                                             // Convert options to dropdown format
                                             const dropdownOptions =
                                                 customField.options?.map((option) => ({

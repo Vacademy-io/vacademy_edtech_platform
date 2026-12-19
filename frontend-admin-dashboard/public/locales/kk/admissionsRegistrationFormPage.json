@@ -1,0 +1,71 @@
+{
+    "pageTitle": "Жаңа өтініш",
+    "sectionHasErrors": "Қателер бар",
+    "stepProgress": "{{current}}-қадам, барлығы {{total}}",
+    "sections": {
+        "student": {
+            "label": "Оқушы мәліметтері",
+            "shortLabel": "Оқушы"
+        },
+        "academic": {
+            "label": "Оқу ақпараты",
+            "shortLabel": "Оқу"
+        },
+        "parent": {
+            "label": "Ата-ана және қамқоршы",
+            "shortLabel": "Ата-ана"
+        },
+        "address": {
+            "label": "Мекенжай",
+            "shortLabel": "Мекенжай"
+        },
+        "payment": {
+            "label": "Төлем",
+            "shortLabel": "Төлем"
+        }
+    },
+    "buttons": {
+        "downloadPdf": "PDF жүктеу",
+        "generatingPdf": "Жасалуда...",
+        "print": "Басып шығару",
+        "previous": "Алдыңғы",
+        "next": "Келесі",
+        "submitApplication": "Өтінішті жіберу",
+        "backToList": "Тізімге оралу"
+    },
+    "toasts": {
+        "pdfTemplateNotReady": "PDF үлгісі дайын емес. Қайталап көріңіз.",
+        "generatingPdf": "PDF жасалуда...",
+        "pdfDownloaded": "PDF жүктелді!",
+        "pdfGenerationFailed": "PDF жасау мүмкін болмады. Қайталап көріңіз.",
+        "popupBlocked": "Қалқымалы терезе бұғатталды. Басып шығару үшін қалқымалы терезелерге рұқсат беріңіз.",
+        "submitFailed": "Өтінішті жіберу мүмкін болмады. Қайталап көріңіз."
+    },
+    "validation": {
+        "studentNameRequired": "Оқушының аты-жөні міндетті",
+        "dobRequired": "Туған күні міндетті",
+        "genderRequired": "Жынысы міндетті",
+        "nationalityRequired": "Ұлты міндетті",
+        "categoryRequired": "Санат міндетті",
+        "classRequired": "Оқу ақпараты бөлімінен сыныпты таңдаңыз",
+        "boardRequired": "Білім беру кеңесін таңдау міндетті",
+        "parentRequired": "Аты-жөні және телефоны бар кемінде бір ата-ана (әке немесе ана) міндетті",
+        "fatherEmailInvalid": "Әкенің электрондық пошта мекенжайы жарамсыз",
+        "motherEmailInvalid": "Ананың электрондық пошта мекенжайы жарамсыз",
+        "addressFieldsRequired": "Мекенжайдың барлық міндетті өрістерін толтырыңыз (Көше, Аудан, Қала, Облыс)",
+        "countryRequired": "Ел міндетті",
+        "pincodeInvalid": "6 таңбалы жарамды индексті енгізіңіз",
+        "sessionMissing": "Сессия ID жоқ. Тіркеу тізімінен сессияны таңдаңыз"
+    },
+    "confirmSubmit": "Осы өтінішті жібергіңіз келетініне сенімдісіз бе? Жалғастырмас бұрын барлық деректерді тексеріңіз.",
+    "print": {
+        "documentTitle": "Өтініш формасы - {{name}}"
+    },
+    "payment": {
+        "defaultFeeName": "Өтініш / Тіркеу жарнасы"
+    },
+    "header": {
+        "backToList": "Өтініштерге оралу",
+        "stepBadge": "{{current}}-қадам, барлығы {{total}}"
+    }
+}

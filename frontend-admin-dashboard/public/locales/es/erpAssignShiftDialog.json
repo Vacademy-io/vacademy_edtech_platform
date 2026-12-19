@@ -1,0 +1,25 @@
+{
+    "heading": "Asignar un turno",
+    "cancel": "Cancelar",
+    "assignShift": "Asignar turno",
+    "assigning": "Asignando…",
+    "assignedToast_one": "{{count}} empleado asignado",
+    "assignedToast_many": "{{count}} empleados asignados",
+    "assignedToast_other": "{{count}} empleados asignados",
+    "assignErrorFallback": "No se pudo asignar el turno.",
+    "infoNote": "Al asignar se cierra cualquier turno en el que estos empleados ya estén, a partir de la fecha de vigencia; un empleado solo está en un turno a la vez. Los días anteriores a esa fecha se siguen evaluando con su turno anterior.",
+    "shiftLabel": "Turno",
+    "selectShiftPlaceholder": "Seleccione un turno",
+    "employeesLabel": "Empleados",
+    "loadingEmployees": "Cargando empleados…",
+    "employeesUnavailable": "Empleados no disponibles",
+    "selectEmployeesPlaceholder": "Seleccione empleados",
+    "employeesLoadError": "No se pudieron cargar los empleados. Cierre esto e intente de nuevo.",
+    "showingFirstOfTotal": "Mostrando los primeros {{count}} de {{total}} empleados activos.",
+    "effectiveFromLabel": "Vigente desde",
+    "validation": {
+        "shiftRequired": "Elija el turno que desea asignar.",
+        "employeeRequired": "Elija al menos un empleado.",
+        "dateRequired": "Elija la fecha desde la cual inicia la asignación."
+    }
+}

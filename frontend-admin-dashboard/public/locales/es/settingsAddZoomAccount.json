@@ -1,0 +1,75 @@
+{
+    "dialog": {
+        "titleCreate": "Añadir cuenta de Zoom",
+        "titleEdit": "Editar cuenta de Zoom",
+        "description": "Pega las credenciales de tu app OAuth Server-to-Server de Zoom Marketplace. Una app de Meeting SDK por cuenta es opcional (ver abajo). Las apps deben pertenecer a la misma cuenta de Zoom.",
+        "editWarning": "Deja en blanco los campos secretos para conservar los valores existentes."
+    },
+    "sections": {
+        "s2sCredentials": {
+            "title": "Credenciales OAuth S2S"
+        },
+        "sdkCredentials": {
+            "title": "Credenciales de Meeting SDK (opcional)",
+            "description": "Deja en blanco para usar una app de Meeting SDK compartida proporcionada por la plataforma. Para que los estudiantes se unan de forma anónima, la app de Meeting SDK debe pertenecer a esta misma cuenta de Zoom: añade aquí tu propia app SDK, salvo que tu plataforma tenga una compartida configurada."
+        },
+        "webhook": {
+            "title": "Webhook (opcional; necesario más adelante para asistencia/grabaciones)"
+        }
+    },
+    "fields": {
+        "label": {
+            "label": "Etiqueta",
+            "placeholder": "p. ej. Cuenta principal de la academia"
+        },
+        "zoomAccountId": {
+            "label": "ID de cuenta de Zoom"
+        },
+        "s2sClientId": {
+            "label": "ID de cliente S2S"
+        },
+        "s2sClientSecret": {
+            "label": "Secreto de cliente S2S"
+        },
+        "sdkClientKey": {
+            "label": "Clave de cliente SDK"
+        },
+        "sdkClientSecret": {
+            "label": "Secreto de cliente SDK"
+        },
+        "webhookToken": {
+            "label": "Token de verificación del webhook",
+            "placeholder": "Copiar de Zoom Marketplace → tu app S2S → Feature → Event Subscriptions"
+        },
+        "common": {
+            "leaveBlankToKeepExisting": "Deja en blanco para conservar el existente"
+        }
+    },
+    "setDefault": {
+        "title": "Establecer como cuenta predeterminada",
+        "description": "La cuenta predeterminada aparece preseleccionada cuando los administradores crean una nueva reunión de Zoom."
+    },
+    "footer": {
+        "testConnection": "Probar conexión",
+        "cancel": "Cancelar",
+        "addAccount": "Añadir cuenta",
+        "saveChanges": "Guardar cambios"
+    },
+    "common": {
+        "show": "Mostrar",
+        "hide": "Ocultar"
+    },
+    "validation": {
+        "required": "Obligatorio"
+    },
+    "toasts": {
+        "accountAdded": "Cuenta de Zoom añadida",
+        "accountUpdated": "Cuenta de Zoom actualizada",
+        "saveFailed": "No se pudo guardar la cuenta de Zoom",
+        "connected": "Conectado como {{email}}",
+        "connectedWithPlan": "Conectado como {{email}} ({{planType}})",
+        "unknownAccount": "desconocido",
+        "connectionFailed": "Falló la conexión",
+        "connectionTestFailed": "Falló la prueba de conexión"
+    }
+}

@@ -1,0 +1,42 @@
+{
+    "questionType": {
+        "mcqs": "Бір жауапты таңдау",
+        "mcqm": "Көп жауапты таңдау",
+        "trueFalse": "Рас/Жалған",
+        "numeric": "Сандық",
+        "oneWord": "Бір сөз",
+        "longAnswer": "Ұзақ жауап"
+    },
+    "response": {
+        "noResponse": "Жауап жоқ",
+        "unknownAnswerFormat": "Жауап пішімі белгісіз",
+        "noCorrectAnswerAvailable": "Дұрыс жауап жоқ",
+        "noCorrectOptionsAvailable": "Дұрыс нұсқалар жоқ",
+        "unknownCorrectAnswerFormat": "Дұрыс жауап пішімі белгісіз"
+    },
+    "states": {
+        "loading": "Кеңейтілген сауалнама деректері жүктелуде...",
+        "errorPrefix": "Қате:",
+        "noRespondentsFound": "Респонденттер табылмады.",
+        "noResponsesAvailable": "Бұл респондент үшін жауаптар жоқ."
+    },
+    "header": {
+        "batch": "Топ:",
+        "correctCount": "{{correct}}/{{total}} дұрыс",
+        "accuracy": "{{value}}% дәлдік"
+    },
+    "navigation": {
+        "previous": "Алдыңғы",
+        "of": "/ {{total}}",
+        "next": "Келесі"
+    },
+    "question": {
+        "numberedTitle": "С{{order}}. {{content}}",
+        "userAnswer": "Пайдаланушы жауабы:",
+        "markedForReview": "Тексеруге белгіленген",
+        "correctAnswer": "Дұрыс жауап:",
+        "allOptions": "Барлық нұсқалар:",
+        "timeTakenSeconds": "{{count}} с",
+        "questionNumber": "№{{order}} сұрақ"
+    }
+}

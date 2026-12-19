@@ -1,0 +1,35 @@
+{
+    "columns": {
+        "learnerName": "{{term}}: имя",
+        "enrollmentNumber": "Номер зачисления",
+        "username": "Имя пользователя",
+        "email": "Эл. почта",
+        "mobileNumber": "Номер мобильного",
+        "gender": "Пол",
+        "dateOfBirth": "Дата рождения",
+        "status": "Статус",
+        "sessionExpiryDate": "{{term}}: дата окончания",
+        "address": "Адрес",
+        "city": "Город",
+        "state": "Штат",
+        "country": "Страна",
+        "pinCode": "Почтовый индекс",
+        "collegeSchool": "Колледж / школа",
+        "fatherName": "Имя отца / опекуна (мужчины)",
+        "fatherMobile": "Мобильный отца / опекуна (мужчины)",
+        "fatherEmail": "Эл. почта отца / опекуна (мужчины)",
+        "motherName": "Имя матери / опекуна (женщины)",
+        "motherMobile": "Мобильный матери / опекуна (женщины)",
+        "motherEmail": "Эл. почта матери / опекуна (женщины)",
+        "attendancePercent": "Посещаемость, %",
+        "referralsCount": "Количество рефералов",
+        "createdAt": "Дата создания"
+    },
+    "groups": {
+        "identity": "Личные данные",
+        "contactAddress": "Контакты и адрес",
+        "guardian": "Опекун",
+        "other": "Прочее",
+        "customFields": "Пользовательские поля"
+    }
+}

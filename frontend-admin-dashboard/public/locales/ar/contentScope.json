@@ -1,0 +1,19 @@
+{
+    "tag": {
+        "shared": "مشترك",
+        "onlyThisBatch": "هذه الدفعة فقط",
+        "onlyBatches_zero": "{{count}} دفعة فقط",
+        "onlyBatches_one": "دفعة واحدة فقط",
+        "onlyBatches_two": "دفعتان فقط",
+        "onlyBatches_few": "{{count}} دفعات فقط",
+        "onlyBatches_many": "{{count}} دفعة فقط",
+        "onlyBatches_other": "{{count}} دفعة فقط"
+    },
+    "sharedHint": "{{term}} مشترك. أضف {{term}} خاصًا بك لوضع موادك هنا.",
+    "addTo": {
+        "label": "من يرى هذا: {{term}}",
+        "thisBatch": "هذه الدفعة",
+        "allMyBatches": "كل دفعاتي ({{count}})",
+        "notYourBatch": "يمكنك إضافة {{term}} في دفعاتك فقط. افتح إحدى دفعاتك وحاول مرة أخرى."
+    }
+}

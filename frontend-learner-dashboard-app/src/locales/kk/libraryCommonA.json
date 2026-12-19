@@ -1,0 +1,351 @@
+{
+    "common": {
+        "tryAgain": "Қайталап көру",
+        "download": "Жүктеп алу",
+        "downloadImages": "Суреттерді жүктеп алу",
+        "imageN": "{{n}}-сурет",
+        "downloadAll": "Барлығын жүктеп алу"
+    },
+    "verification": {
+        "focusPrompt": "Белсенді оқып жатқаныңызға көз жеткізу үшін <2>{{seconds}}</2> секунд ішінде <1>{{number}}</1> санын басыңыз."
+    },
+    "documentViewer": {
+        "quiz": {
+            "badge": "ВИКТОРИНА",
+            "checkAnswer": "Жауапты тексеру",
+            "explanationLabel": "Түсіндірме:",
+            "optionFallback": "{{letter}} нұсқасы"
+        },
+        "flashcard": {
+            "front": "Алдыңғы жағы",
+            "clickToFlip": "Аудару үшін басыңыз",
+            "back": "Артқы жағы",
+            "clickToFlipBack": "Қайта аудару үшін басыңыз"
+        },
+        "fillBlanks": {
+            "badge": "БОС ОРЫНДАРДЫ ТОЛТЫРЫҢЫЗ",
+            "blankPlaceholder": "{{number}}-бос орын",
+            "checkAnswers": "Жауаптарды тексеру",
+            "reset": "Қалпына келтіру",
+            "scoreLabel": "Дұрысы: {{count}}/{{total}}"
+        },
+        "toc": {
+            "title": "Мазмұны",
+            "hint": "Бөлімге өту үшін оны түртіңіз.",
+            "empty": "Бұл құжатта әзірге тақырыптар жоқ."
+        },
+        "pdfViewer": {
+            "openInNewTab": "PDF файлын жаңа қойындыда ашу"
+        }
+    },
+    "quizReview": {
+        "title": "Викторинаны шолу",
+        "attemptBadge": "{{attemptNumber}}-әрекет",
+        "attemptBadgeWithMax": "Әрекет {{attemptNumber}} / {{maxAttempts}}",
+        "reattempt": "Қайта тапсыру",
+        "noAttemptsRemaining": "Әрекеттер қалмады",
+        "attemptScoreLabel": "Әрекет нәтижесі",
+        "yourScoreLabel": "Сіздің нәтижеңіз",
+        "marksSuffix": "/ {{totalMarks}} балл",
+        "correctLabel": "Дұрыс: {{count}}",
+        "wrongLabel": "Қате: {{count}}",
+        "partialLabel": "Ішінара: {{count}}",
+        "partiallyCorrect": "Ішінара дұрыс · баллдың {{percent}}%",
+        "checkingLabel": "Тексерілуде: {{count}}",
+        "skippedLabel": "Өткізіп жіберілген: {{count}}",
+        "attemptPassed": "Әрекет сәтті өтті",
+        "youPassed": "Сіз өттіңіз!",
+        "requiredScoreLine": "Қажетті: {{percentage}}% — Нәтиже: {{score}}%",
+        "attemptFailed": "Әрекет сәтсіз болды",
+        "youFailed": "Сіз өте алмадыңыз",
+        "reattemptQuiz": "Викторинаны қайта тапсыру",
+        "hidePastAttempts": "▾ Өткен әрекеттерді жасыру ({{count}})",
+        "viewPastAttempts": "▸ Өткен әрекеттерді көру ({{count}})",
+        "attemptNumberLabel": "Әрекет #{{number}}",
+        "notesCount_one": "{{count}} жазба",
+        "notesCount_other": "{{count}} жазба",
+        "viewingPastAttempt": "Өткен әрекетті қарап жатырсыз.",
+        "noRecordedResponses": "Бұл әрекетте жазылған жауаптар жоқ — барлық сұрақ өткізіп жіберілген деп көрсетілген.",
+        "backToLatest": "Соңғысына оралу",
+        "questionNumber": "{{number}}-сұрақ",
+        "questionMarks": "Балл: {{earned}} / {{max}}",
+        "passageLabel": "Мәтін үзіндісі:",
+        "showLess": "Азырақ көрсету",
+        "showMore": "Көбірек көрсету",
+        "yourAnswerLabel": "Сіздің жауабыңыз",
+        "correctAnswerLabel": "Дұрыс жауап",
+        "explanationLabel": "Түсіндірме",
+        "noAnswerSelected": "Жауап таңдалмаған",
+        "feedback": {
+            "label": "{{teacher}} пікірі",
+            "viewAttachment": "Тіркемені көру"
+        }
+    },
+    "quizTimeWarning": {
+        "title": "30 секунд қалды!",
+        "message": "Асығыңыз! Уақыт біткенде викторина автоматты түрде жіберіледі.",
+        "gotIt": "Түсіндім ({{countdown}})"
+    },
+    "assignmentSlide": {
+        "attachmentFallbackName": "Тіркеме",
+        "genericFileType": "ФАЙЛ",
+        "loadingAttachment": "Тіркеме жүктелуде…",
+        "attachmentUnavailable": "Тіркеме қолжетімсіз",
+        "couldNotLoadFile": "Файлды жүктеу мүмкін болмады",
+        "typeDocument": "{{type}} құжаты",
+        "preview": "Алдын ала қарау",
+        "open": "Ашу",
+        "couldNotLoadFileUrlToast": "Файл URL мекенжайын жүктеу мүмкін болмады",
+        "failedToDownloadFileToast": "Файлды жүктеп алу сәтсіз аяқталды",
+        "questionType": {
+            "mcqs": "Бірнеше нұсқадан таңдау (бір жауап)",
+            "mcqm": "Бірнеше нұсқадан таңдау (бірнеше жауап)",
+            "oneWord": "Бір сөзбен жауап",
+            "longAnswer": "Толық жауап",
+            "numeric": "Сандық жауап",
+            "trueFalse": "Дұрыс/Бұрыс"
+        },
+        "toast": {
+            "submitSuccess": "Тапсырма сәтті жіберілді!",
+            "submitFailed": "Тапсырманы жіберу сәтсіз аяқталды",
+            "needsInternet": "Бұл тапсырманы жіберу үшін интернет қажет. Қайта қосылып, әрекетті қайталаңыз."
+        },
+        "placeholder": {
+            "oneWord": "Бір сөзбен жауабыңызды теріңіз",
+            "longAnswer": "Жауабыңызды теріңіз...",
+            "decimal": "Ондық мәнді енгізіңіз",
+            "integer": "Бүтін мәнді енгізіңіз"
+        },
+        "clear": "Тазалау",
+        "startLabel": "Басталуы:",
+        "dueLabel": "Мерзімі:",
+        "attemptsAllowedLabel": "Рұқсат етілген әрекеттер:",
+        "attemptsLabel": "Әрекеттер: {{value}}",
+        "unlimited": "Шектеусіз",
+        "typeLabel": "Түрі: {{type}}",
+        "reviewedBy": "Тексерген: {{teacher}}",
+        "gradedHeading": "Тапсырмаңыз бағаланды",
+        "yourScoreLabel": "Сіздің нәтижеңіз",
+        "totalMarksSuffix": "/ {{total}}",
+        "passed": "Өтті",
+        "notPassed": "Өтпеді",
+        "teacherFeedbackLabel": "{{teacher}} пікірі",
+        "checkedAnswerCopyLabel": "Тексерілген жауап көшірмесі",
+        "markedCopyFallback": "{{teacher}} тексерген көшірме",
+        "filesHeading": "Тапсырма файлдары",
+        "tapPdfHint": "Қолданба ішінде алдын ала қарау үшін PDF файлын түртіңіз",
+        "documentFallback": "{{number}}-құжат",
+        "attachmentFallbackNumbered": "{{number}}-тіркеме",
+        "questionsHeading": "Сұрақтар",
+        "answerAllHint": "Төмендегі барлық сұраққа жауап беріңіз",
+        "submittedFilesHeading": "Жіберілген файлдар",
+        "lateBadge": "Кешіккен",
+        "previousSubmissionHint": "Алдыңғы жіберуіңіздегі файлдар",
+        "submissionFileFallback": "Жіберілген {{number}}-файл",
+        "maxAttemptsReached": "Әрекеттердің ең көп санына жеттіңіз ({{count}}/{{max}})",
+        "opensOn": "Бұл тапсырма {{date}} күні ашылады",
+        "opensInCountdown": "Ашылуына {{countdown}} қалды",
+        "closesInCountdown": "Жабылуына {{countdown}} қалды",
+        "closedAgoLateAccepted": "{{ago}} бұрын жабылды — кешіккен жұмыстар қабылданады",
+        "openBadge": "Ашық",
+        "uploadFilesHeading": "Файлдарды жүктеу",
+        "uploadHint": "Осы тапсырмаға қажетті файлдарды жүктеңіз",
+        "attemptOfMax": "(Әрекет {{current}} / {{max}})",
+        "lateWindowNotice": "Жіберу мерзімі {{date}} күні аяқталды. Жұмысыңыз кешіккен деп белгіленеді.",
+        "uploadAtLeastOneFile": "Жіберу алдында кемінде бір файл жүктеңіз",
+        "submitting": "Жіберілуде...",
+        "submitLate": "Кешігіп жіберу",
+        "submitAssignment": "Тапсырманы жіберу",
+        "documentPreviewTitle": "Құжатты алдын ала қарау",
+        "openInNewTab": "Жаңа қойындыда ашу"
+    },
+    "audioPlayer": {
+        "loading": "Аудио жүктелуде...",
+        "sourceUnavailable": "Аудио көзі қолжетімсіз",
+        "titleFallback": "Аудиотрек",
+        "descriptionFallback": "Осы аудиосабақты тыңдаңыз",
+        "transcriptLabel": "Транскрипт",
+        "failedToLoad": "Аудионы жүктеу сәтсіз аяқталды.",
+        "coverAlt": "Аудио мұқабасы",
+        "speedPlaceholder": "Жылдамдық"
+    },
+    "codeEditor": {
+        "pausedHeading": "Код редакторы кідіртілді",
+        "pausedMessage": "Сіз қойындыларды {{count}} рет ауыстырдыңыз. Код жазуды жалғастыру үшін төменде басыңыз.",
+        "resumeCoding": "Код жазуды жалғастыру",
+        "headerTitle": "Код редакторы",
+        "editMode": "Өңдеу режимі",
+        "viewMode": "Қарау режимі",
+        "running": "Орындалуда...",
+        "run": "Іске қосу",
+        "settings": "Параметрлер",
+        "switchToDark": "Қараңғы тақырыпқа ауысу",
+        "switchToLight": "Жарық тақырыпқа ауысу",
+        "copyCode": "Кодты көшіру",
+        "downloadCode": "Кодты жүктеп алу",
+        "console": "Консоль",
+        "showOutput": "Нәтижені көрсету"
+    },
+    "codeExecution": {
+        "noCodeToExecute": "Орындайтын код жоқ. Алдымен код жазыңыз.",
+        "loadingPythonEnv": "Python ортасы жүктелуде...",
+        "loadingPythonEnvFirstRun": "Python ортасы жүктелуде (алғашқы іске қосуда бірнеше секунд кетуі мүмкін)...",
+        "clickRunToSeeOutput": "Нәтижені осы жерден көру үшін \"Run Code\" түймесін басыңыз...",
+        "executedNoOutput": "Код сәтті орындалды (нәтиже жоқ)",
+        "pyodideTimeoutError": "Pyodide жүктеу уақыты 30 секундтан кейін аяқталды. Бетті жаңартып, қайталап көріңіз.",
+        "pyodideTimeoutHint": "Pyodide жүктеу уақыты аяқталды. Бұл баяу интернетке немесе CDN ақауларына байланысты болуы мүмкін. Бетті жаңартып, қайталап көріңіз.",
+        "pyodideDownloadFailed": "Pyodide жүктеп алу сәтсіз аяқталды. Интернет байланысын тексеріп, қайталап көріңіз.",
+        "pyodideErrorPrefix": "Pyodide қатесі: {{message}}",
+        "loadingErrorPrefix": "Жүктеу қатесі: {{message}}",
+        "unknownPyodideError": "Pyodide жүктеу кезінде белгісіз қате орын алды.",
+        "pyodideLoadingErrorFull": "Pyodide жүктеу қатесі:\n{{errorMessage}}\n\nМынаны орындап көріңіз:\n1. Бетті жаңартыңыз\n2. Интернет байланысын тексеріңіз\n3. Біраздан соң қайталап көріңіз",
+        "languageNotSupported": "'{{language}}' тіліне әзірге қолдау көрсетілмейді. Тек Python кодын орындауға болады.",
+        "timeLimitExceeded": "Уақыт шегінен асып кетті",
+        "runtimeError": "Орындау қатесі",
+        "compilationError": "Компиляция қатесі",
+        "memoryLimitExceeded": "Жад шегінен асып кетті",
+        "judge0ErrorHint": "Judge0 қатесі: {{message}}\n(ce.judge0.com сұраулар санын шектейді; 429 қатесі шықса, біраз күтіп, қайталаңыз.)",
+        "executionServiceError": "Орындау қызметінің қатесі",
+        "unexpectedError": "Күтпеген қате",
+        "unknownStatus": "Белгісіз",
+        "compileErrorPrefix": "Компиляция қатесі:\n{{output}}",
+        "noOutputWithStatus": "(нәтиже жоқ) — {{status}}"
+    },
+    "codingQuestion": {
+        "outputDiff": {
+            "acceptsMultiple": "Бұл тест {{count}} дұрыс нәтижені қабылдайды; негізгісімен айырмашылық көрсетілуде.",
+            "yourOutput": "Сіздің нәтижеңіз",
+            "expected": "Күтілген",
+            "empty": "(бос)",
+            "expectedMoreChars": "{{position}} позициясында тағы {{count}} таңба күтілді",
+            "extraChars": "{{position}} позициясында {{count}} артық таңба",
+            "firstMismatch": "Алғашқы сәйкессіздік {{index}}-таңбада: алынғаны {{got}}, күтілгені {{expected}}"
+        },
+        "sessionTimer": {
+            "tooltip": "Сессия таймері — уақыт біткенде автоматты түрде жіберіледі"
+        },
+        "questionMode": {
+            "submit": "Жіберу",
+            "sessionEndedBanner": "Сессия аяқталды — соңғы жіберуіңіз тіркелді. Редактор енді тек оқуға арналған.",
+            "loadingPythonRuntime": "Python орындау ортасы жүктелуде…",
+            "sessionEndedTooltip": "Сессия аяқталды",
+            "runTooltip": "Үлгі тесттерде іске қосу (Ctrl/Cmd+Enter)",
+            "submitTooltip": "Жасырын тесттерді қоса, барлық тестке жіберу (Ctrl/Cmd+Shift+Enter)",
+            "noProblemStatement": "Есептің шарты әлі берілмеген.",
+            "statsPrefix": "Ең жоғары ұпай:",
+            "statsLine_one": "· {{count}} тест ({{visible}} көрінетін, {{hidden}} жасырын) · CPU {{cpu}}с · Жад {{mem}}MB",
+            "statsLine_other": "· {{count}} тест ({{visible}} көрінетін, {{hidden}} жасырын) · CPU {{cpu}}с · Жад {{mem}}MB",
+            "testCasesTab": "Тест жағдайлары",
+            "outputTab": "Нәтиже",
+            "submissionsTab": "Менің жіберулерім",
+            "sampleLabel": "{{number}}-үлгі",
+            "hiddenLabel": "{{number}}-жасырын",
+            "sampleTag": "(үлгі)",
+            "hiddenTag": "(жасырын)",
+            "genericError": "Қате",
+            "matchedAcceptedOutput": "Қабылданатын {{index}}-нәтижемен сәйкес келді (барлығы {{count}})",
+            "noSampleTests_one": "Автор үлгі тесттерді көрсетпеген. Жіберу кезінде {{count}} жасырын тест орындалады.",
+            "noSampleTests_other": "Автор үлгі тесттерді көрсетпеген. Жіберу кезінде {{count}} жасырын тест орындалады.",
+            "hitRunHint_one": "{{count}} үлгі тестпен тексеру үшін «Іске қосу» түймесін басыңыз.",
+            "hitRunHint_other": "{{count}} үлгі тестпен тексеру үшін «Іске қосу» түймесін басыңыз.",
+            "inputLabel": "Кіріс деректері",
+            "expectedOutputLabel": "Күтілетін нәтиже",
+            "moreAcceptedOutputs_one": "+тағы {{count}} қабылданатын нәтиже",
+            "moreAcceptedOutputs_other": "+тағы {{count}} қабылданатын нәтиже",
+            "hitRunToSeeOutput": "Нәтижені осы жерден көру үшін «Іске қосу» түймесін басыңыз.",
+            "runErrorPrefix": "Іске қосу қатесі: {{message}}",
+            "submitFailedPrefix": "Жіберу сәтсіз аяқталды: {{message}}",
+            "passLabel": "ӨТТІ",
+            "failLabel": "ӨТПЕДІ",
+            "noStdout": "(stdout бос)",
+            "serviceError": "Қызмет қатесі"
+        },
+        "submissionHistory": {
+            "verdict": {
+                "accepted": "Қабылданды",
+                "partial": "Ішінара",
+                "rejected": "Қабылданбады",
+                "error": "Қате",
+                "timedOut": "Уақыт бітті"
+            },
+            "emptyPrefix": "Әзірге жіберулер жоқ. Тіркеу үшін",
+            "emptySuffix": "түймесін басыңыз.",
+            "loadingDetails": "Мәліметтер жүктелуде…",
+            "totalTimeLabel": "Жалпы уақыт:",
+            "peakMemoryLabel": "Жадтың ең жоғары шығыны:",
+            "submittedLabel": "Жіберілді:",
+            "testLabel": "{{number}}-тест",
+            "viewCode": "Жіберілген кодты көру",
+            "scoreLine": "{{score}} / {{maxPoints}} ұпай",
+            "testsFraction": "{{passed}}/{{total}} тест"
+        }
+    },
+    "courseTree": {
+        "allCompletedAria": "Барлық {{total}} {{unit}} аяқталды",
+        "totalUnitTooltip": "{{total}} {{unit}}",
+        "doneOfTotalTooltip": "{{total}} {{unit}} ішінен {{done}} аяқталды",
+        "toast": {
+            "loadModulesFailed": "Бұл пәннің модульдерін жүктеу мүмкін болмады.",
+            "loadSlidesFailed": "Бұл тараудың слайдтарын жүктеу мүмкін болмады."
+        },
+        "noUnit": "{{unit}} жоқ",
+        "loading": "Жүктелуде…",
+        "lockedTooltip": "Құлыпталған",
+        "treeAriaLabel": "{{course}} мазмұны"
+    },
+    "videoPlayer": {
+        "pause": "Кідірту",
+        "play": "Ойнату",
+        "rewindSeconds": "{{seconds}} секунд артқа айналдыру",
+        "forwardSeconds": "{{seconds}} секунд алға айналдыру",
+        "unmute": "Дыбысты қосу",
+        "mute": "Дыбысты өшіру",
+        "exitFullScreen": "Толық экраннан шығу",
+        "fullScreen": "Толық экран",
+        "moreOptions": "Қосымша параметрлер",
+        "playbackSpeed": "Ойнату жылдамдығы",
+        "normalSpeed": "Қалыпты",
+        "verification": {
+            "focusCheckTitle": "Зейінді тексеру",
+            "selectToMaintainStreak": "Оқу сериясын сақтау үшін <1>{{number}}</1> санын таңдаңыз.",
+            "closingIn": "{{countdown}} с кейін жабылады"
+        },
+        "error": {
+            "loadingVideo": "Бейнені жүктеу қатесі",
+            "aborted": "Бейнені ойнату тоқтатылды",
+            "network": "Бейнені жүктеу кезінде желі қатесі",
+            "formatNotSupported": "Бейне пішіміне қолдау көрсетілмейді",
+            "sourceNotSupported": "Бейне көзіне қолдау көрсетілмейді",
+            "noUrlProvided": "Бейне URL мекенжайы берілмеген",
+            "failedFromFileId": "Файл ID арқылы бейне URL мекенжайын алу сәтсіз аяқталды"
+        },
+        "questionMarker": {
+            "titleAnswered": "{{number}}-сұрақ (жауап берілді): {{text}}",
+            "titleSkippable": "{{number}}-сұрақ (өткізіп жіберуге болады): {{text}}",
+            "titleRequired": "{{number}}-сұрақ (міндетті): {{text}}"
+        },
+        "unsupportedBrowser": "Браузеріңіз бейне тегіне немесе бейне пішіміне қолдау көрсетпейді."
+    },
+    "deckPlayer": {
+        "noSlides": "Бұл презентацияда слайдтар жоқ.",
+        "loadFailed": "Презентацияны жүктеу мүмкін болмады.",
+        "previous": "Алдыңғы",
+        "next": "Келесі",
+        "playFullScreen": "Толық экранда ойнату",
+        "slideAlt": "{{number}}-слайд",
+        "classNotes": {
+            "toggle": "Сабақ жазбалары",
+            "show": "Сабақ жазбаларын көрсету",
+            "hide": "Сабақ жазбаларын жасыру",
+            "covered": "Сабақта {{total}} слайдтың {{slide}}-слайдына дейін өтілді",
+            "coveredWithDate": "Сабақта {{total}} слайдтың {{slide}}-слайдына дейін өтілді · {{date}}",
+            "coveredPage": "Сабақта {{total}} беттің {{page}}-бетіне дейін өтілді",
+            "coveredPageWithDate": "Сабақта {{total}} беттің {{page}}-бетіне дейін өтілді · {{date}}"
+        }
+    },
+    "docViewer": {
+        "pausedHeading": "Оқу кідіртілді",
+        "pausedMessage": "Сіз қойындыларды {{count}} рет ауыстырдыңыз. Оқуды жалғастыру үшін төменде басыңыз.",
+        "resumeReading": "Оқуды жалғастыру"
+    }
+}

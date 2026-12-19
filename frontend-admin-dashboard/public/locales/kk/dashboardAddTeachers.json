@@ -1,0 +1,32 @@
+{
+    "trigger": {
+        "inviteUsers": "Пайдаланушыларды шақыру"
+    },
+    "dialog": {
+        "title": "Команда мүшесін қосу"
+    },
+    "tabs": {
+        "existingMembers": "Бар мүшелер",
+        "inviteNew": "Жаңасын шақыру"
+    },
+    "existing": {
+        "searchPlaceholder": "Команда мүшелерін іздеу...",
+        "noMatchingMembers": "Сәйкес мүшелер табылмады",
+        "noMembersAvailable": "Команда мүшелері жоқ",
+        "assignButton": "{{name}} тағайындау"
+    },
+    "invite": {
+        "form": {
+            "namePlaceholder": "Толық аты-жөні (Аты және тегі)",
+            "nameLabel": "Толық аты-жөні",
+            "emailPlaceholder": "Электрондық поштаны енгізіңіз",
+            "emailLabel": "Электрондық пошта"
+        },
+        "inviteButton": "Пайдаланушыны шақыру"
+    },
+    "validation": {
+        "nameRequired": "Толық аты-жөні міндетті",
+        "emailRequired": "Электрондық пошта міндетті",
+        "emailInvalid": "Электрондық пошта пішімі жарамсыз"
+    }
+}

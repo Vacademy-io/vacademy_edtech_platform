@@ -1,6 +1,8 @@
 // components/SessionWaitingRoom.tsx
 /* eslint-disable */
 // @ts-nocheck
+import { getTokenFromCookie } from '@/lib/auth/sessionUtility';
+import { TokenKey } from '@/constants/auth/tokens';
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import QRCodeStyling from 'qr-code-styling';
 import { Button } from '@/components/ui/button';
@@ -100,7 +102,9 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
         setSseStatus('connecting');
         setParticipants([]);
         console.log(`[WaitingRoom] SSE init. Session ID: ${sessionId}`);
-        const sseUrl = `${ADMIN_SSE_URL_BASE_WAITING}${sessionId}`;
+        // EventSource cannot send headers: the presenter proves who they are with ?token=.
+        const accessToken = getTokenFromCookie(TokenKey.accessToken);
+        const sseUrl = `${ADMIN_SSE_URL_BASE_WAITING}${sessionId}${accessToken ? `?token=${encodeURIComponent(accessToken)}` : ''}`;
         const newEventSource = new EventSource(sseUrl, { withCredentials: true });
         eventSourceRef.current = newEventSource;
 

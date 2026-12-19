@@ -1,0 +1,169 @@
+{
+    "toasts": {
+        "reorderFailed": "Слайд жасалды, бірақ ретін өзгерту сәтсіз аяқталды",
+        "createDocFailed": "Жаңа құжат жасау сәтсіз аяқталды",
+        "assignmentCreated": "Тапсырма сәтті жасалды!",
+        "assignmentCreateFailedRetry": "Тапсырма жасау сәтсіз аяқталды. Қайталап көріңіз.",
+        "presentationCreateFailed": "Жаңа презентация жасау сәтсіз аяқталды",
+        "jupyterCreateFailed": "Jupyter дәптерін жасау сәтсіз аяқталды",
+        "scratchCreateFailed": "Scratch жобасын жасау сәтсіз аяқталды",
+        "discussionCreateFailed": "Талқылау жасау сәтсіз аяқталды",
+        "activityCreateFailed": "Слайд жасау сәтсіз аяқталды",
+        "codeCreateFailed": "Код редакторын жасау сәтсіз аяқталды",
+        "slideAutoPublished": "Слайд жасалып, тексеру үшін автоматты жарияланды",
+        "quizCreated": "Тест сәтті жасалды!",
+        "quizCreateFailedRetry": "Тест жасау сәтсіз аяқталды. Қайталап көріңіз."
+    },
+    "menu": {
+        "quickAdd": {
+            "label": "Жылдам қосу (жаппай)",
+            "description": "Бірнеше слайдты жаппай жүктеп қосу"
+        },
+        "pdf": {
+            "label": "PDF құжаты",
+            "description": "PDF файлдарын жүктеу"
+        },
+        "ppt": {
+            "label": "PPT презентациясы",
+            "description": "PPT/PPTX файлдарын жүктеу (PDF-ке түрлендіріледі)"
+        },
+        "doc": {
+            "label": "Құжат",
+            "description": "Word құжаттары және басқалар"
+        },
+        "uploadDoc": {
+            "label": "Құрылғыдан жүктеу",
+            "description": "Бар құжатты жүктеу"
+        },
+        "createDocLexical": {
+            "label": "Жаңа құжат жасау",
+            "description": "Бос құжаттан бастау"
+        },
+        "createHtmlDoc": {
+            "label": "ЖИ құжаты",
+            "description": "ЖИ жасаған мазмұнды интерактивті бет"
+        },
+        "createDocLegacy": {
+            "label": "Құжат жасау (ескі редактор)",
+            "description": "Ескірген — ескі құжат редакторы"
+        },
+        "video": {
+            "label": "Бейне",
+            "description": "Бейне контенті"
+        },
+        "uploadVideo": {
+            "label": "Бейне файлын жүктеу",
+            "description": "Құрылғыдан жүктеу"
+        },
+        "youtubeVideo": {
+            "label": "YouTube бейнесі",
+            "description": "YouTube сілтемесін қосу"
+        },
+        "vimeoVideo": {
+            "label": "Vimeo бейнесі",
+            "description": "Vimeo сілтемесін қосу"
+        },
+        "generateAiVideo": {
+            "label": "ЖИ арқылы жасау",
+            "description": "Тақырыптан немесе осы тараудан бейне жасау"
+        },
+        "aiVideo": {
+            "label": "ЖИ бейнесі",
+            "description": "Тақырыбыңыз бойынша ЖИ жасаған оқытушы стиліндегі бейне"
+        },
+        "question": {
+            "label": "Сұрақ",
+            "description": "Интерактивті сұрақтар"
+        },
+        "assignment": {
+            "label": "Тапсырма",
+            "description": "Білім алушыларға тапсырмалар"
+        },
+        "presentation": {
+            "label": "Презентация",
+            "description": "Интерактивті презентациялар"
+        },
+        "jupyterNotebook": {
+            "label": "Jupyter Notebook",
+            "description": "Интерактивті код дәптерлері"
+        },
+        "scratchProject": {
+            "label": "Scratch жобасы",
+            "description": "Визуалды бағдарламалау блоктары"
+        },
+        "discussion": {
+            "label": "Талқылау",
+            "description": "Сұрақ қойыңыз; білім алушылар жауап беріп, бір-бірін қолдайды"
+        },
+        "flashcards": {
+            "label": "Флэш-карталар",
+            "description": "Оқуға арналған жинақ: аударыңыз, содан кейін «Түсіндім» немесе «Әлі үйреніп жүрмін»"
+        },
+        "poll": {
+            "label": "Сауалнама",
+            "description": "Бір сұрақ, бірнеше нұсқа; білім алушылар сыныптың жауаптарын көреді"
+        },
+        "game": {
+            "label": "Ойын",
+            "description": "Интерактивті HTML ойыны; үздік ұпай сақталады"
+        },
+        "aiSession": {
+            "label": "ЖИ сессиясы",
+            "description": "ЖИ репетиторы әр білім алушыны оқытады, тест алады, сұхбат жүргізеді немесе рөлдік ойын ойнайды"
+        },
+        "spreadsheet": {
+            "label": "Электрондық кесте (Excel)",
+            "description": ".xlsx жүктеңіз; білім алушылар тек оқуға арналған кестені көреді"
+        },
+        "quiz": {
+            "label": "Тест",
+            "description": "Уақыты шектелген тест слайды"
+        },
+        "documentQuiz": {
+            "label": "Құжат + Тест",
+            "description": "Тест сұрақтарының жанында PDF немесе PowerPoint"
+        },
+        "audio": {
+            "label": "Аудио",
+            "description": "Ойнатылатын аудио слайд"
+        },
+        "codeEditor": {
+            "label": "Код редакторы",
+            "description": "Интерактивті код ортасы"
+        },
+        "scorm": {
+            "label": "SCORM пакеті",
+            "description": "SCORM 1.2/2004 модульдерін импорттау"
+        },
+        "assessment": {
+            "label": "Бағалау",
+            "description": "Бағалауды байланыстыру немесе жасау"
+        },
+        "linkAssessment": {
+            "label": "Бар бағалауды байланыстыру",
+            "description": "Бұрын жасаған бағалауды таңдаңыз"
+        },
+        "createAssessment": {
+            "label": "Жаңа бағалау жасау",
+            "description": "Осы слайдта қолмен бағалау жасау"
+        }
+    },
+    "addSlideButtonTitle": "Бір слайд қосу — түрін таңдаңыз (құжат, PDF, бейне, тест, код…)",
+    "addSlide": "Слайд қосу",
+    "quickAddButtonTitle": "Жылдам қосу — бірнеше слайдты бірден жүктеп жариялау",
+    "quickAdd": "Жылдам қосу",
+    "dialogs": {
+        "uploadPdf": "PDF құжатын жүктеу",
+        "uploadDoc": "Құжат жүктеу",
+        "addYoutubeVideo": "YouTube бейнесін қосу",
+        "uploadVideoFile": "Бейне файлын жүктеу",
+        "createQuestion": "Сұрақ жасау",
+        "addAudioSlide": "Аудио слайд қосу",
+        "uploadPpt": "PPT презентациясын жүктеу",
+        "importScorm": "SCORM пакетін импорттау",
+        "linkAssessment": "Бағалауды байланыстыру",
+        "addVimeoVideo": "Vimeo бейнесін қосу",
+        "uploadSpreadsheet": "Электрондық кесте қосу (Excel)",
+        "addDocumentQuiz": "Құжат + Тест қосу"
+    }
+}

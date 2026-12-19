@@ -1,0 +1,18 @@
+{
+    "failedDialog": {
+        "heading": "Error al cargar las preguntas",
+        "clickPrefix": "Haga clic",
+        "hereLink": "aquí",
+        "retrySuffix": "para reintentar"
+    },
+    "retryButton": {
+        "label": "Reintentar"
+    },
+    "openChatButton": {
+        "label": "Abrir chat",
+        "loading": "Cargando…"
+    },
+    "toast": {
+        "noDataExists": "¡No hay datos!"
+    }
+}

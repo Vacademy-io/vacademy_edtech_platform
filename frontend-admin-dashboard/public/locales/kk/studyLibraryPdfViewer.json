@@ -1,0 +1,7 @@
+{
+    "failedToNavigateInitial": "Бастапқы бетке өту мүмкін болмады",
+    "navigatedToPage": "{{page}}-бетке өтілді",
+    "failedToNavigate": "Бетке өту мүмкін болмады",
+    "noPdfUploaded": "Бұл слайдқа әлі PDF жүктелмеген.",
+    "loadingEllipsis": "Жүктелуде…"
+}

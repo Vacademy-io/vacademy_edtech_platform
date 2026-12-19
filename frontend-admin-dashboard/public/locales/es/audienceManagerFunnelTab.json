@@ -1,0 +1,41 @@
+{
+    "kpi": {
+        "medianDaysToConvert": {
+            "label": "Mediana de días para convertir",
+            "sub": "Desde la primera actividad hasta Convertido, para los leads ganados en este período"
+        },
+        "conversionRate": {
+            "label": "Tasa de conversión",
+            "sub": "Ganados en el período ÷ enviados en el período"
+        }
+    },
+    "section": {
+        "title": "Embudo por etapas"
+    },
+    "emptyHint": "No hay actividad de etapas en este período.",
+    "csv": {
+        "headers": {
+            "stage": "Etapa",
+            "entered": "Ingresaron",
+            "inStageNow": "En la etapa ahora",
+            "medianDaysInStage": "Mediana de días en la etapa",
+            "advanced": "Avanzaron",
+            "advancedPct": "Avanzaron %",
+            "regressed": "Retrocedieron"
+        }
+    },
+    "table": {
+        "headers": {
+            "stage": "Etapa",
+            "entered": "Ingresaron",
+            "inStageNow": "En la etapa ahora",
+            "medianDays": "Mediana de días",
+            "advancedPct": "Avanzaron %",
+            "regressed": "Retrocedieron"
+        }
+    },
+    "stageBar": {
+        "nowSuffix": "· {{value}} ahora"
+    },
+    "footnote": "Mediana de días = tiempo en la etapa para las permanencias iniciadas en este período. Avanzaron / Retrocedieron = pasos a una etapa posterior / anterior según el orden de sus estados."
+}

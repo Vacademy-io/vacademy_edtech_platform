@@ -1,0 +1,83 @@
+{
+    "linkForm": {
+        "cancel": "Cancelar",
+        "linking": "Vinculando…",
+        "linkButton": "Vincular {{person}}"
+    },
+    "backTrail": {
+        "label": "Volver — viendo a {{name}}"
+    },
+    "roles": {
+        "guardian": "Tutor legal",
+        "student": "Estudiante"
+    },
+    "fallback": {
+        "thisLearner": "este estudiante",
+        "thisGuardian": "este tutor legal"
+    },
+    "toast": {
+        "copiedToClipboard": "¡{{field}} copiado al portapapeles!",
+        "copyFailed": "No se pudo copiar {{field}}",
+        "guardianLinked": "Tutor legal vinculado",
+        "studentLinked": "Estudiante vinculado",
+        "guardianCredentialsSentTo": "Credenciales del tutor legal enviadas a {{email}}",
+        "guardianCredentialsSent": "Credenciales del tutor legal enviadas",
+        "guardianCredentialsNotSent": "No se pudieron enviar las credenciales del tutor legal",
+        "guardianCredentialsSendFailed": "Error al enviar las credenciales del tutor legal",
+        "linkGuardianFailedDefault": "No se pudo vincular al tutor legal."
+    },
+    "toastFields": {
+        "studentUsername": "Usuario del estudiante",
+        "studentPassword": "Contraseña del estudiante",
+        "username": "Usuario",
+        "email": "Correo electrónico",
+        "password": "Contraseña"
+    },
+    "fields": {
+        "username": "Usuario",
+        "password": "Contraseña",
+        "name": "Nombre",
+        "email": "Correo electrónico",
+        "mobile": "Móvil"
+    },
+    "status": {
+        "loading": "Cargando…",
+        "notFound": "No encontrado",
+        "passwordNotFound": "Contraseña no encontrada"
+    },
+    "ownLogin": {
+        "passwordHidden": "La visibilidad de contraseñas está desactivada en esta institución: actívala en Configuración → Visualización de roles para ver aquí el acceso de este estudiante.",
+        "heading": "Acceso de este estudiante"
+    },
+    "errors": {
+        "loadGuardianInfo": "No se pudo cargar la información del tutor legal"
+    },
+    "guardianHero": {
+        "eyebrow": "Perfil de tutor legal",
+        "title": "Este es un perfil de tutor legal",
+        "linkedToChildren_one": "Vinculado a {{count}} hijo",
+        "linkedToChildren_many": "Vinculado a {{count}} hijos",
+        "linkedToChildren_other": "Vinculado a {{count}} hijos"
+    },
+    "linkedChildren": {
+        "heading": "Hijos vinculados",
+        "addChild": "Añadir hijo",
+        "viewLearnerTooltip": "Ver la información de tutor legal de este estudiante"
+    },
+    "noGuardian": {
+        "title": "Aún no hay tutor legal vinculado",
+        "hint": "Vincula un tutor legal existente o añade uno nuevo desde aquí."
+    },
+    "linkGuardianSection": {
+        "heading": "Vincular un tutor legal",
+        "addGuardian": "Añadir tutor legal"
+    },
+    "guardianSection": {
+        "heading": "Tutor legal",
+        "shareCredentialsTooltip": "Envía estas credenciales por correo para que el tutor legal pueda iniciar sesión en el portal de padres",
+        "shareCredentials": "Compartir credenciales",
+        "sending": "Enviando…",
+        "viewProfileTooltip": "Ver el perfil propio de este tutor legal",
+        "viewProfileLink": "Ver perfil del tutor legal →"
+    }
+}

@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 import httpx
 
@@ -49,18 +49,20 @@ async def get_call_context(corr: str, agent: Optional[str]) -> Dict[str, Any]:
         return resp.json()
 
 
-async def post_handoff(corr: str, number: str) -> Optional[str]:
-    """Register a mid-call human handoff to ``number`` (picked from the context's
-    handoff targets). admin_core persists it (V354 ai_handoff_target); after we
-    close the stream, Plivo's <Redirect> to /plivo/ai-next serves the <Dial>.
-    Returns the confirmed number, or None on failure (the bot should then
-    apologise and wrap up instead)."""
+async def post_handoff(corr: str, numbers: List[str]) -> Optional[str]:
+    """Register a mid-call human handoff to the context's handoff targets, in order.
+    admin_core persists them (V354 ai_handoff_target); after we close the stream,
+    Plivo's <Redirect> to /plivo/ai-next dials the first, and /plivo/ai-handoff-next
+    tries the next one on busy / no answer. ``number`` (the first) is still sent for
+    an admin_core that predates fallbacks. Returns the confirmed first number, or
+    None on failure (the bot should then apologise and wrap up instead)."""
     s = get_settings()
     url = f"{s.admin_core_base}/admin-core-service/internal/voice-bot/handoff"
     try:
         async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
             resp = await client.post(
-                url, json={"corr": corr, "number": number}, headers=_internal_headers()
+                url, json={"corr": corr, "number": numbers[0], "numbers": list(numbers)},
+                headers=_internal_headers(),
             )
             resp.raise_for_status()
             body = resp.json()
@@ -192,3 +194,53 @@ async def post_tts_cache_command_result(command_id: str, ok: bool, result: str,
     except Exception as e:
         logger.warning("tts-cache command result failed: %s", e)
         return False
+
+
+# ── WhatsApp calls (app/whatsapp_call.py) ────────────────────────────────────
+
+def _whatsapp_url(corr: str, leaf: str) -> str:
+    return (f"{get_settings().admin_core_base}/admin-core-service/internal/whatsapp-call"
+            f"/{corr}/{leaf}")
+
+
+async def whatsapp_call_state(corr: str) -> Dict[str, Any]:
+    """{"accepted": bool, "ended": bool}. Empty when admin_core cannot be reached:
+    a blip must neither start nor end a call."""
+    try:
+        async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
+            resp = await client.get(_whatsapp_url(corr, "state"), headers=_internal_headers())
+            resp.raise_for_status()
+            return resp.json() or {}
+    except Exception as e:
+        logger.warning("whatsapp call state failed corr=%s: %s", corr, e)
+        return {}
+
+
+async def whatsapp_hangup(corr: str, reason: str) -> None:
+    """Ask admin_core to end the call with Meta. A no-op there when it is over."""
+    for attempt in (1, 2):
+        try:
+            async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
+                resp = await client.post(_whatsapp_url(corr, "hangup"), json={"reason": reason},
+                                         headers=_internal_headers())
+                resp.raise_for_status()
+                return
+        except Exception as e:
+            logger.warning("whatsapp hangup failed (attempt %s) corr=%s: %s", attempt, corr, e)
+            await asyncio.sleep(1.0)
+
+
+async def whatsapp_recording(corr: str, mp3: bytes) -> bool:
+    for attempt in (1, 2):
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=5.0)) as client:
+                resp = await client.post(
+                    _whatsapp_url(corr, "recording"), content=mp3,
+                    headers={**_internal_headers(), "Content-Type": "application/octet-stream"})
+                resp.raise_for_status()
+                return True
+        except Exception as e:
+            logger.warning("whatsapp recording upload failed (attempt %s) corr=%s: %s",
+                           attempt, corr, e)
+            await asyncio.sleep(2.0)
+    return False

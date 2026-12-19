@@ -19,9 +19,14 @@ import vacademy.io.auth_service.feature.institute.InstituteInfoDTO;
 import vacademy.io.auth_service.feature.institute.InstituteInternalService;
 import vacademy.io.auth_service.feature.notification.service.NotificationEmailBody;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
+import vacademy.io.auth_service.feature.second_step.service.SignInContext;
+import vacademy.io.auth_service.feature.second_step.service.SignInRoute;
+import vacademy.io.auth_service.feature.second_step.service.SignInStepDecision;
+import vacademy.io.auth_service.feature.second_step.service.SignInStepGate;
 import vacademy.io.auth_service.feature.user.util.RandomCredentialGenerator;
 import vacademy.io.common.auth.entity.*;
 import vacademy.io.common.auth.enums.UserRoleStatus;
+import vacademy.io.common.auth.service.UserRoleService;
 import vacademy.io.common.auth.repository.UserPermissionRepository;
 import vacademy.io.common.auth.repository.UserRepository;
 import vacademy.io.common.auth.repository.UserRoleRepository;
@@ -62,28 +67,58 @@ public class AdminOAuth2Manager {
     @Autowired
     private InstituteInternalService instituteInternalService;
 
+    /** Optional so unit tests built with @InjectMocks behave as switched off. */
+    @Autowired(required = false)
+    private SignInStepGate signInStepGate;
+
     public JwtResponseDto loginUserByEmail(String email) {
+        return loginUserByEmail(email, null);
+    }
+
+    /**
+     * @param provider the OAuth provider ("google", "github"). Google proves the e-mail, so it is a
+     *                 one-time proof; GitHub does not, so a staff member is asked for the second step.
+     */
+    public JwtResponseDto loginUserByEmail(String email, String provider) {
         Optional<User> userOptional = userRepository.findMostRecentUserByEmailAndRoleStatusAndRoleNames(email,
                 List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.INVITED.name()),
                 AuthConstants.VALID_ROLES_FOR_ADMIN_PORTAL);
         if (userOptional.isEmpty()) {
             throw new UsernameNotFoundException("invalid user request..!!");
         }
-
-        refreshTokenService.deleteAllRefreshToken(userOptional.get());
-
         User user = userOptional.get();
+        String level = SignInStepGate.oneTime(signInStepGate);
+        if ("github".equalsIgnoreCase(provider)) {
+            SignInStepDecision step = SignInStepGate.decide(signInStepGate, user, SignInRoute.OAUTH_GITHUB,
+                    SignInContext.builder().clientName("oauth2-client").userType("admin").build());
+            if (!step.proceeds()) {
+                return step.challenge();
+            }
+            level = step.level();
+        }
+        return finishLogin(user, level);
+    }
+
+    /** Issues the session of an OAuth sign-in. @param level how the second step was met; null = not recorded */
+    public JwtResponseDto finishLogin(User user, String level) {
+        refreshTokenService.beforeNewLogin(user);
 
         List<UserRole> userRoles = userRoleRepository.findByUser(user);
 
-        if (!userRoles.isEmpty()) {
-            userRoleRepository.updateUserRoleStatusByInstituteIdAndUserId(UserRoleStatus.ACTIVE.name(),
-                    userRoles.get(0).getInstituteId(), List.of(user.getId()));
-        }
+        // Accept a pending invite on first Google sign-in — only INVITED rows, and only in an
+        // institute where the user still has access. The old blanket update re-activated every
+        // role in whichever institute came first, which let a disabled member re-enable
+        // themselves just by signing in with Google.
+        userRoles.stream()
+                .filter(UserRoleService::grantsAccess)
+                .findFirst()
+                .ifPresent(role -> userRoleRepository.activateInvitedRolesByInstituteIdAndUserId(
+                        role.getInstituteId(), List.of(user.getId())));
         List<String> userPermissions = userPermissionRepository.findByUserId(user.getId()).stream()
                 .map(UserPermission::getPermissionId).toList();
-        RefreshToken refreshToken = refreshTokenService.createRefreshToken(user.getUsername(), "oauth2-client");
-        return JwtResponseDto.builder().accessToken(jwtService.generateToken(user, userRoles, userPermissions))
+        RefreshToken refreshToken = SignInStepGate.createRefreshToken(refreshTokenService, user.getUsername(),
+                "oauth2-client", level);
+        return JwtResponseDto.builder().accessToken(jwtService.generateToken(user, userRoles, userPermissions, refreshToken.getLoginKey()))
                 .refreshToken(refreshToken.getToken()).build();
     }
 
@@ -133,7 +168,7 @@ public class AdminOAuth2Manager {
 
         List<String> userPermissions = userPermissionRepository.findByUserId(user.getId()).stream()
                 .map(UserPermission::getPermissionId).toList();
-        String accessToken = jwtService.generateToken(user, userRoles, userPermissions);
+        String accessToken = jwtService.generateToken(user, userRoles, userPermissions, refreshToken.getLoginKey());
 
         return JwtResponseDto.builder()
                 .accessToken(accessToken)
@@ -147,7 +182,7 @@ public class AdminOAuth2Manager {
         String instituteId = InstituteChoice.forUser(originInstituteResolver, user);
         InstituteInfoDTO instituteInfoDTO = null;
         String instituteName = "Vacademy"; // Default fallback
-        String theme = "#E67E22";
+        String theme = "#333333"; // neutral when the institute has no theme code
         String learnerLoginUrl = "https://dash.vacademy.io";
         if (StringUtils.hasText(instituteId)) {
             instituteInfoDTO = instituteInternalService.getInstituteByInstituteId(instituteId);

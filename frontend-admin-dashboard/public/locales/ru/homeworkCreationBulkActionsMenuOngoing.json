@@ -1,0 +1,12 @@
+{
+    "menu": {
+        "increaseAssessmentTime": "Увеличить время теста",
+        "closeSubmission": "Закрыть приём работ"
+    },
+    "actionInfo": {
+        "selectedStudents_one": "{{count}} студент",
+        "selectedStudents_few": "{{count}} студента",
+        "selectedStudents_many": "{{count}} студентов",
+        "selectedStudents_other": "{{count}} студента"
+    }
+}

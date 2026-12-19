@@ -1,0 +1,25 @@
+{
+    "errors": {
+        "fileSizeExceeded": "Файл өлшемі 1MB шегінен асады",
+        "invalidFileType": "CSV файлын жүктеңіз",
+        "missingRows": "CSV файлында кемінде тақырып жолы және бір деректер жолы болуы керек",
+        "emptyFile": "CSV файлы бос немесе бұзылған",
+        "parseFailed": "CSV файлын талдау мүмкін болмады. Файл форматын тексеріңіз."
+    },
+    "heading": "Динамикалық деректерді жүктеу",
+    "clearUpload": "Жүктеуді тазалау",
+    "processing": "CSV өңделуде...",
+    "uploadPrompt": "Динамикалық деректер CSV файлын жүктеу",
+    "dropHint": "Сүйреп апарыңыз немесе таңдау үшін басыңыз • Ең көбі 1MB • Тек CSV форматы",
+    "selectFile": "CSV файлын таңдау",
+    "issuesFound": "CSV жүктеуде мәселелер табылды",
+    "uploadSuccessful": "CSV сәтті жүктелді",
+    "rowsProcessed_one": "{{count}} жол өңделді",
+    "rowsProcessed_other": "{{count}} жол өңделді",
+    "columnsCount_one": "{{count}} баған",
+    "columnsCount_other": "{{count}} баған",
+    "dynamicFieldsCount_one": "{{count}} динамикалық өріс",
+    "dynamicFieldsCount_other": "{{count}} динамикалық өріс",
+    "detectedColumns": "Анықталған бағандар",
+    "required": "(міндетті)"
+}

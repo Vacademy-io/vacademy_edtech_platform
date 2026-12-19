@@ -1,0 +1,57 @@
+{
+    "dialog": {
+        "title": "Массовый импорт ответов на запросы",
+        "description": "Загрузите CSV, при необходимости выберите класс, просмотрите данные и подтвердите импорт"
+    },
+    "steps": {
+        "stepLabel": "Шаг {{step}}"
+    },
+    "upload": {
+        "templateHint": "Скачайте шаблон CSV и загрузите заполненные ответы учащихся",
+        "downloadTemplateButton": "Скачать шаблон",
+        "dropzoneHint": "Нажмите, чтобы загрузить файл `.csv`",
+        "validSummary": "Корректных строк: {{valid}} | Пропущенных строк: {{skipped}}",
+        "onlyCsvSupported": "Поддерживаются только файлы .csv",
+        "missingColumns_one": "Отсутствует обязательный столбец: {{columns}}",
+        "missingColumns_few": "Отсутствуют обязательные столбцы: {{columns}}",
+        "missingColumns_many": "Отсутствуют обязательные столбцы: {{columns}}",
+        "missingColumns_other": "Отсутствуют обязательные столбцы: {{columns}}",
+        "parseFailed": "Не удалось разобрать CSV"
+    },
+    "classStep": {
+        "selectClassHint": "Выберите класс (необязательно). Если не выбран, класс не будет отправлен.",
+        "noClassOption": "Класс не выбран"
+    },
+    "preview": {
+        "previewingRows_one": "Просмотр {{count}} корректной строки",
+        "previewingRows_few": "Просмотр {{count}} корректных строк",
+        "previewingRows_many": "Просмотр {{count}} корректных строк",
+        "previewingRows_other": "Просмотр {{count}} корректных строки"
+    },
+    "columns": {
+        "studentName": "Имя ученика",
+        "gender": "Пол",
+        "dateOfBirth": "Дата рождения",
+        "parentName": "Имя родителя",
+        "parentEmail": "Эл. почта родителя",
+        "parentMobile": "Телефон родителя",
+        "relationWithChild": "Отношение к ребёнку",
+        "relation": "Родство",
+        "status": "Статус",
+        "source": "Источник"
+    },
+    "actions": {
+        "back": "Назад",
+        "cancel": "Отмена",
+        "next": "Далее",
+        "importing": "Импорт...",
+        "confirmImport": "Подтвердить импорт"
+    },
+    "toasts": {
+        "importResult_one": "Импортирован {{success}} ответ на запрос (с ошибкой: {{failed}})",
+        "importResult_few": "Импортировано {{success}} ответа на запрос (с ошибкой: {{failed}})",
+        "importResult_many": "Импортировано {{success}} ответов на запрос (с ошибкой: {{failed}})",
+        "importResult_other": "Импортировано {{success}} ответа на запрос (с ошибкой: {{failed}})",
+        "importFailed": "Не удалось импортировать запросы"
+    }
+}

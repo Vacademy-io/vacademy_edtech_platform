@@ -1,0 +1,370 @@
+{
+    "myMentors": {
+        "page": {
+            "title": "Mis mentores",
+            "subtitle": "Reserve sesiones y envíe mensajes a sus mentores asignados.",
+            "findMentor": "Buscar un mentor"
+        },
+        "tabs": {
+            "mine": "Mis mentores",
+            "sessions": "Mis sesiones",
+            "find": "Buscar un mentor",
+            "requests": "Mis solicitudes"
+        },
+        "rateBanner": {
+            "question": "¿Cómo fue su sesión con {{mentor}}?",
+            "helper": "Una calificación rápida ayuda a su institución a mantener útil la mentoría.",
+            "cta": "Calificar sesión"
+        },
+        "common": {
+            "yourMentor": "su mentor",
+            "yourSession": "su sesión",
+            "mentor": "Mentor",
+            "thisMentor": "este mentor",
+            "anyAvailableMentor": "Cualquier mentor disponible",
+            "cancel": "Cancelar",
+            "retry": "Reintentar",
+            "tryAgain": "Intentar de nuevo"
+        },
+        "find": {
+            "searchPlaceholder": "Buscar por nombre o tema",
+            "askAnyTitle": "Deje que su {{admin}} elija un mentor por usted",
+            "askAnyCta": "¿No está seguro? Solicitar cualquier mentor",
+            "loadError": "No se pudieron cargar los mentores.",
+            "empty": {
+                "searchTitle": "Ningún mentor coincide con su búsqueda",
+                "noneTitle": "Aún no hay mentores publicados",
+                "searchDescription": "Pruebe con otro tema o pida a su {{admin}} que le asigne cualquier mentor.",
+                "noneDescription": "Su institución aún no ha publicado mentores para explorar.",
+                "clearSearch": "Borrar búsqueda"
+            }
+        },
+        "mine": {
+            "loadError": "No se pudieron cargar sus mentores.",
+            "empty": {
+                "title": "Aún no hay mentores",
+                "descriptionCanFind": "Explore los mentores que ofrece su institución y solicite el que mejor se adapte.",
+                "descriptionNoFind": "Cuando se le asigne un mentor, aparecerá aquí."
+            }
+        },
+        "requests": {
+            "loadError": "No se pudieron cargar sus solicitudes.",
+            "empty": {
+                "title": "Aún no hay solicitudes",
+                "description": "Solicite un mentor y podrá seguir la solicitud aquí."
+            },
+            "requestedOn": "Solicitada el {{date}}",
+            "withdraw": "Retirar",
+            "toast": {
+                "withdrawn": "Solicitud retirada",
+                "withdrawFailed": "No se pudo retirar la solicitud."
+            },
+            "status": {
+                "pending": "Pendiente de aprobación",
+                "approved": "Aprobada",
+                "declined": "No aprobada",
+                "cancelled": "Retirada"
+            }
+        },
+        "requestDialog": {
+            "toast": {
+                "sent": "Solicitud enviada: su {{admin}} la confirmará en breve",
+                "sendFailed": "No se pudo enviar su solicitud. Intente de nuevo."
+            },
+            "headingNamed": "Solicitar a {{mentor}}",
+            "headingAny": "Solicitar un mentor",
+            "sending": "Enviando…",
+            "sendRequest": "Enviar solicitud",
+            "anyMentorHelp": "Su {{admin}} le asignará un mentor que se ajuste a lo que necesita.",
+            "messageLabel": "¿En qué necesita ayuda?",
+            "messagePlaceholder": "p. ej., Estoy atascado con el movimiento rotacional y necesito un plan de estudio antes de mi próxima prueba",
+            "messageHelper": "Opcional, pero ayuda a su {{admin}} a asignarle bien."
+        },
+        "rateDialog": {
+            "heading": "Calificar su sesión",
+            "notNow": "Ahora no",
+            "pickStarFirst": "Elija primero una calificación de estrellas",
+            "saving": "Guardando…",
+            "submit": "Enviar comentarios",
+            "question": "¿Cómo fue {{session}} con {{mentor}}?",
+            "starRatingAriaLabel": "Calificación por estrellas",
+            "starAriaLabel_one": "{{count}} estrella",
+            "starAriaLabel_many": "{{count}} de estrellas",
+            "starAriaLabel_other": "{{count}} estrellas",
+            "tapToRate": "Toque una estrella para calificar",
+            "commentLabel": "¿Algo que quiera añadir?",
+            "commentPlaceholder": "¿Qué funcionó y qué ayudaría la próxima vez?",
+            "commentHelper": "Opcional. Se comparte con su institución, no con otros estudiantes.",
+            "toast": {
+                "thanks": "Gracias: sus comentarios ayudan a su mentor",
+                "saveFailed": "No se pudieron guardar sus comentarios. Intente de nuevo."
+            },
+            "rating": {
+                "1": "Nada útil",
+                "2": "Podría mejorar",
+                "3": "Aceptable",
+                "4": "Útil",
+                "5": "Excelente"
+            }
+        },
+        "manageDialog": {
+            "toast": {
+                "cancelled": "Sesión cancelada",
+                "moved": "Sesión reprogramada",
+                "cancelFailed": "No se pudo cancelar la sesión.",
+                "moveFailed": "No se pudo reprogramar la sesión."
+            },
+            "headingCancel": "Cancelar esta sesión",
+            "headingMove": "Reprogramar esta sesión",
+            "keepAsIs": "Dejar como está",
+            "pickTimeFirst": "Elija primero un nuevo horario",
+            "saving": "Guardando…",
+            "cancelSession": "Cancelar sesión",
+            "moveSession": "Reprogramar sesión",
+            "cancelDescription": "Se avisará a su mentor de que la sesión se cancela, y se eliminarán la entrada del calendario y los recordatorios. Puede reservar otro horario cuando quiera.",
+            "reasonPlaceholder": "p. ej., Coincide con una clase",
+            "reasonLabel": "Motivo (se comparte con su mentor)",
+            "noAvailability": "No podemos mostrar los horarios disponibles de este mentor en este momento; es posible que no tenga una página de reservas configurada. Puede cancelar esta sesión o enviarle un mensaje para acordar un nuevo horario.",
+            "loadingTimes": "Cargando horarios disponibles…",
+            "loadAvailabilityFailed": "No se pudo cargar la disponibilidad de su mentor."
+        },
+        "mentorCard": {
+            "chatOpenFailed": "No se pudo abrir el chat. Intente de nuevo.",
+            "bookSession": "Reservar sesión",
+            "message": "Mensaje",
+            "bookingNotSetUp": "Reservas aún no configuradas"
+        },
+        "directoryCard": {
+            "fullyBookedNow": "Sin cupos por ahora",
+            "fullyBooked": "Sin cupos",
+            "placesLeft_one": "Queda {{count}} cupo",
+            "placesLeft_many": "Quedan {{count}} de cupos",
+            "placesLeft_other": "Quedan {{count}} cupos",
+            "alreadyYourMentor": "Ya es su mentor",
+            "requestPending": "Solicitud enviada: pendiente de aprobación",
+            "requestAsMentor": "Solicitar como mentor"
+        },
+        "sessionsTab": {
+            "loadError": "No se pudieron cargar sus sesiones.",
+            "empty": {
+                "title": "Aún no hay sesiones",
+                "description": "Reserve una sesión 1:1 con uno de sus mentores y aparecerá aquí, con opciones para reprogramarla o cancelarla."
+            },
+            "upcoming": "Próximas",
+            "past": "Pasadas",
+            "nothingBooked": "No hay nada reservado por ahora.",
+            "durationMinutes": "{{count}} min",
+            "join": "Unirse",
+            "reschedule": "Reprogramar",
+            "cancel": "Cancelar",
+            "youRated": "Usted calificó esto con {{rating}}/5",
+            "status": {
+                "upcoming": "Próxima",
+                "awaitingReview": "Pendiente de su mentor",
+                "completed": "Completada",
+                "noShow": "Marcada como ausente",
+                "cancelled": "Cancelada",
+                "rescheduled": "Reprogramada"
+            }
+        }
+    },
+    "leaderboard": {
+        "badgesDialog": {
+            "titleNamed": "Insignias de {{name}}",
+            "titleGeneric": "Insignias",
+            "none": "Aún no se han obtenido insignias."
+        },
+        "viewBadges": "Ver insignias",
+        "pointsSuffix": "{{points}} pts",
+        "pts": "pts",
+        "title": "Clasificación",
+        "error": {
+            "title": "No se pudo cargar la clasificación",
+            "description": "Revise el enlace o intente de nuevo en un momento."
+        },
+        "empty": {
+            "title": "Aún no hay posiciones",
+            "description": "Los estudiantes suben en la clasificación al estudiar, asistir a clases en vivo y obtener insignias."
+        },
+        "footerSummary": "estudiantes · clasificados por actividad de aprendizaje",
+        "namesAnonymized": "Los nombres se anonimizan por privacidad",
+        "poweredBy": "Con tecnología de {{instituteName}}",
+        "allCourses": "Todos: {{courses}}"
+    },
+    "media": {
+        "notFound": "Contenido multimedia no encontrado",
+        "loadFailed": "No se pudo cargar el contenido multimedia solicitado.",
+        "video": "Video",
+        "invalidYoutubeUrl": "URL de YouTube no válida",
+        "pdfDocument": "Documento PDF",
+        "image": "Imagen",
+        "videoNotSupported": "Su navegador no admite la etiqueta de video.",
+        "unknownFile": "Archivo desconocido",
+        "previewUnsupported": "Este tipo de archivo no admite vista previa",
+        "openFile": "Abrir archivo"
+    },
+    "verify": {
+        "scan": {
+            "title": "Verificar un certificado",
+            "description": "Escanee el código del certificado con cualquier aplicación de escaneo y pegue el resultado, o escriba el código de verificación impreso junto a él.",
+            "inputLabel": "Código escaneado o enlace de verificación",
+            "inputPlaceholder": "p. ej., EDU2026001*A1B2C3D4E5",
+            "checking": "Verificando…",
+            "verify": "Verificar",
+            "numberNotEnough": "El número del certificado por sí solo no basta para verificarlo: debe ser el código escaneado o el código de verificación impreso con él. Esto evita que alguien adivine los certificados de una institución.",
+            "noRecordMatch": "No tenemos ningún registro que coincida con lo que ingresó."
+        },
+        "verifiedVia": {
+            "codeEntered": "código que ingresó",
+            "qrCode": "código QR"
+        },
+        "certificateVerificationTitle": "Verificación de certificado",
+        "enterCodeInstead": "Ingresar en su lugar el código del certificado",
+        "cards": {
+            "checkingAriaLabel": "Verificando certificado",
+            "checking": "Verificando este certificado…",
+            "invalidTitle": "No se pudo verificar este certificado",
+            "noRecordPrefix": "No tenemos registro del certificado",
+            "noRecordSuffix": "con este enlace de verificación.",
+            "linksMustBeFull": "Los enlaces deben escanearse o copiarse completos: un enlace parcial no se verificará. Si lo escribió a mano, escanee en su lugar el código del certificado.",
+            "errorTitle": "No se pudo acceder al servicio de verificación",
+            "errorDescription": "Esto no significa que el certificado no sea válido. Revise su conexión e intente de nuevo."
+        },
+        "certificate": {
+            "theAwardingInstitute": "la institución que lo otorga",
+            "verifiedBy": "Verificado por",
+            "genuine": "Este certificado es auténtico",
+            "confirmsIssued": "{{instituteName}} confirma que emitió el certificado que aparece abajo.",
+            "checkedUsing": "Verificado mediante el {{verifiedVia}}.",
+            "issuedTo": "Emitido a",
+            "certificateNumber": "Número de certificado",
+            "issuedOn": "Fecha de emisión",
+            "completion": "Finalización",
+            "namePartial": "El nombre del destinatario se muestra parcialmente para proteger su privacidad. Coincide con el nombre impreso en el certificado."
+        }
+    },
+    "unsubscribe": {
+        "errors": {
+            "generic": "No pudimos actualizar sus preferencias por ahora. Intente de nuevo."
+        },
+        "generalUpdates": "Novedades generales",
+        "yourAccount": "su cuenta",
+        "channel": {
+            "email": "Correo electrónico",
+            "whatsapp": "WhatsApp",
+            "notification": "notificaciones"
+        },
+        "messages": {
+            "resubscribed": "Se ha vuelto a suscribir a las novedades de {{channel}}.",
+            "unsubscribed": "Se ha dado de baja de las novedades de {{channel}}."
+        },
+        "header": {
+            "title": "Actualizar sus notificaciones",
+            "descriptionPrefix": "Estamos actualizando su preferencia de mensajes para"
+        },
+        "support": {
+            "title": "¿Necesita algo más?",
+            "description": "Comuníquese con nuestro equipo de soporte y le ayudaremos a ajustar cualquiera de sus preferencias de comunicación.",
+            "emailPrefix": "Escriba a",
+            "emailSuffix": "e incluya el asunto del mensaje que recibió.",
+            "retrying": "Reintentando…",
+            "tryAgain": "Intentar de nuevo"
+        },
+        "returnToVacademy": "Volver a Vacademy",
+        "invalidLink": {
+            "title": "Enlace no disponible",
+            "description": "A este enlace de baja le falta información necesaria o puede haber caducado. Comuníquese con nuestro equipo de soporte y actualizaremos sus preferencias manualmente."
+        },
+        "summary": {
+            "retrying": "Reintentando…",
+            "tryAgain": "Intentar de nuevo",
+            "pleaseWait": "Espere un momento…",
+            "resubscribe": "Volver a suscribirse",
+            "unsubscribe": "Darse de baja"
+        },
+        "status": {
+            "updating": "Actualizando su preferencia",
+            "hangTight": "Espere mientras actualizamos las notificaciones de {{recipient}}.",
+            "updated": "Preferencia actualizada",
+            "couldNotUpdate": "No pudimos actualizar esto"
+        }
+    },
+    "referral": {
+        "navHeading": "Mis referidos",
+        "copiedToClipboard": "{{type}} copiado al portapapeles",
+        "loading": "Cargando...",
+        "loadError": "Error al cargar los cupones",
+        "noDataTitle": "No hay datos de referidos disponibles",
+        "noDataDescription": "No se encontraron datos de cupones ni referidos. Comuníquese con su administrador para recibir ayuda.",
+        "hero": {
+            "titlePrefix": "Invite a sus amigos,",
+            "titleHighlight": "obtenga recompensas",
+            "description": "Comparta el regalo del aprendizaje con sus amigos y ganen recompensas ambos.",
+            "shareNote": "Comparta su código de referido con sus amigos, y tanto usted como ellos obtendrán recompensas exclusivas.",
+            "yourCodeTitle": "Su código de referido",
+            "codeHelper": "Sus amigos pueden ingresar este código para unirse con su referido",
+            "imageAlt": "Ilustración de meditación con una persona en posición de loto rodeada de plantas"
+        },
+        "inviteCode": "Código de invitación",
+        "inviteLinks": {
+            "title": "Sus enlaces de referido",
+            "inviteLinkColumn": "Enlace de invitación",
+            "shareColumn": "Compartir",
+            "noInvites": "No hay invitaciones disponibles",
+            "unknownCourse": "{{course}} desconocido",
+            "linkCopied": "Enlace de invitación copiado al portapapeles",
+            "shareTitle": "¡Únase a mí en este camino de aprendizaje!",
+            "shareText": "Encontré este increíble {{course}} y pensé que podría interesarle. Use mi enlace de referido para comenzar:",
+            "copyLink": "Copiar enlace",
+            "shareLink": "Compartir enlace"
+        },
+        "table": {
+            "title": "Sus referidos",
+            "memberName": "Nombre del miembro",
+            "memberEmail": "Correo del miembro",
+            "rewardStatus": "Estado de la recompensa",
+            "viewDetails": "Ver detalles",
+            "viewDetailsTitle": "Ver detalles del referido",
+            "yourBenefits": "Sus beneficios",
+            "noBenefitLogs": "No hay registros de beneficios disponibles",
+            "noneFound": "Aún no se encontraron referidos.",
+            "noneFoundHelper": "¡Empiece a invitar a sus amigos para ver aquí sus referidos!"
+        },
+        "status": {
+            "pending": "Pendiente"
+        },
+        "benefit": {
+            "earnedPoints": "Obtuvo {{points}} puntos",
+            "receivedDays": "Recibió {{days}} días de membresía gratis",
+            "percentageDiscountText": "Obtenga un descuento en su próxima compra",
+            "flatDiscountText": "Obtenga un descuento fijo en su próxima compra",
+            "contentText": "Se le entregará contenido exclusivo",
+            "unknown": "Beneficio desconocido",
+            "percentageDiscount": "Descuento porcentual",
+            "flatDiscount": "Descuento fijo",
+            "freeMembershipDays": "Días de membresía gratis",
+            "contentBenefit": "Beneficio de contenido",
+            "rewardPoints": "Puntos de recompensa"
+        }
+    },
+    "myReports": {
+        "detail": {
+            "loadError": "No se pudo cargar este informe. Intente de nuevo.",
+            "couldNotLoad": "No se pudo cargar el informe",
+            "reportNotFound": "Informe no encontrado.",
+            "backToReports": "Volver a informes",
+            "inProgress": "Informe en curso",
+            "generationFailed": "Falló la generación del informe. Comuníquese con su institución.",
+            "stillGenerating": "Su informe aún se está generando. Vuelva a revisar en breve.",
+            "downloadPdf": "Descargar PDF",
+            "contentUnavailable": "Contenido del informe no disponible",
+            "contentUnavailableDescription": "No se pudo cargar el contenido del informe. Intente de nuevo más tarde.",
+            "backToMyReports": "Volver a Mis informes"
+        },
+        "activity": {
+            "insightsUnavailable": "Análisis no disponibles",
+            "insightsUnavailableDescription": "No se pudo abrir este informe. Es posible que aún se esté preparando.",
+            "typeInsights": "Análisis de {{type}}"
+        }
+    }
+}

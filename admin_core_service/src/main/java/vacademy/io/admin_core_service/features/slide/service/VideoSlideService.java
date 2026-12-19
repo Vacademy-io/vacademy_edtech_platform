@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.slide.service;
 
+import vacademy.io.admin_core_service.features.content_scope.service.ContentScopeGuard;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,11 +50,15 @@ public class VideoSlideService {
     private LearnerTrackingAsyncService learnerTrackingAsyncService;
 
 
+    @Autowired
+    private ContentScopeGuard contentScopeGuard;
+
     @Transactional
     public String addOrUpdateVideoSlide(SlideDTO slideDTO, String chapterId,
                                         String packageSessionId,
                                         String moduleId,String subjectId,
                                         CustomUserDetails userDetails) {
+        contentScopeGuard.requireSlideEdit(userDetails, chapterId, slideDTO);
         String slideId = slideDTO.getId();
         if (slideDTO.isNewSlide()) {
             return addVideoSlide(slideDTO, chapterId);

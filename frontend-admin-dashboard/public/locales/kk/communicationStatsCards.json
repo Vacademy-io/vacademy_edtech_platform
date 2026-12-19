@@ -1,0 +1,42 @@
+{
+    "couldNotLoad": "Хабарландыру статистикасын жүктеу мүмкін болмады.",
+    "emailStats": {
+        "sent": "Жіберілген хаттар",
+        "delivered": "Жеткізілген",
+        "opened": "Ашылған",
+        "clicked": "Басылған",
+        "bounced": "Қайтарылған",
+        "inbound": "Кіріс жауаптар",
+        "complaints": "Шағымдар"
+    },
+    "waStats": {
+        "out": "WhatsApp шығыс",
+        "in": "WhatsApp кіріс"
+    },
+    "sections": {
+        "email": "Эл. пошта",
+        "whatsapp": "WhatsApp"
+    },
+    "emailSubtitle": {
+        "notConfigured": "Бұл институт үшін жіберуші эл. пошта бапталмаған.",
+        "fullyConfigured": "Жіберуші + кіріс жәшігі бапталған.",
+        "senderOnly": "Жіберуші бапталған. Кіріс жауаптар әлі қосылмаған."
+    },
+    "waSubtitle": {
+        "connected": "WhatsApp бизнес-арнасы қосылған.",
+        "notConfigured": "Бұл институтқа WhatsApp арнасы тіркелмеген."
+    },
+    "activeBatches": "Белсенді топтар",
+    "batchesCompleted_one": "Аяқталған топтар ({{count}} к)",
+    "batchesCompleted_other": "Аяқталған топтар ({{count}} к)",
+    "viewStat": "{{label}} көру",
+    "rates": {
+        "ofSent": "жіберілгеннің {{rate}}",
+        "open": "ашу үлесі {{rate}}",
+        "click": "басу үлесі {{rate}}",
+        "bounce": "қайтару үлесі {{rate}}",
+        "complaints": "Спам деп белгіленген"
+    },
+    "windowLabel_one": "Соңғы 24 сағат",
+    "windowLabel_other": "Соңғы {{count}} күн"
+}

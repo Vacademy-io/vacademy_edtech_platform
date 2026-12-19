@@ -1,0 +1,23 @@
+{
+    "trigger": {
+        "extracting": "Алынуда…",
+        "extractCopiedQuestions": "Көшірілген сұрақтарды алу"
+    },
+    "header": {
+        "instituteLogoAlt": "Институт логотипі"
+    },
+    "generateMore": {
+        "triggerLabel": "Көбірек жасау",
+        "dialogTitle": "Көбірек сұрақ жасау",
+        "inputPlaceholder": "Сұрақ жасау үшін тақырыптарды енгізіңіз",
+        "submitLabel": "Сұрақтар жасау"
+    },
+    "closeButton": "Жабу",
+    "pageActions": {
+        "duplicate": "Көшірме жасау",
+        "delete": "Жою"
+    },
+    "emptyState": {
+        "noQuestions": "Сұрақтар жоқ."
+    }
+}

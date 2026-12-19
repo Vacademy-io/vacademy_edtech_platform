@@ -1,0 +1,25 @@
+{
+    "title": "Progreso del temario",
+    "description": "Permite a los profesores marcar hasta dónde ha llegado cada estudiante en el temario de la etapa, bloque semanal a bloque semanal.",
+    "loadFailed": "No se pudo cargar este ajuste.",
+    "retry": "Reintentar",
+    "toggleLabel": "Seguir el progreso del temario",
+    "teachers": {
+        "title": "Qué hacen los profesores",
+        "point1": "Abren Progreso del temario, eligen su lote y ven a cada estudiante frente a cada bloque semanal.",
+        "point2": "Marcan una semana como no iniciada, en curso, completada u omitida, y señalan qué puntos están hechos.",
+        "point3": "Añaden una nota breve o marcan una semana completa para varios estudiantes a la vez."
+    },
+    "learners": {
+        "title": "Qué ven los estudiantes",
+        "point1": "Su propio progreso en cada bloque semanal de su etapa, con los puntos completados.",
+        "point2": "La nota del profesor para la semana. Los estudiantes nunca ven el progreso de otros estudiantes."
+    },
+    "syllabusNote": "Los bloques semanales y sus puntos provienen del temario de cada etapa. Un lote aparece aquí cuando su etapa tiene un temario.",
+    "offNote": "Al desactivarlo se oculta la página y la vista del estudiante. El progreso ya marcado se conserva.",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "saved": "Ajuste de progreso del temario guardado.",
+    "saveFailed": "No se pudo guardar el ajuste.",
+    "openPage": "Abrir Progreso del temario"
+}

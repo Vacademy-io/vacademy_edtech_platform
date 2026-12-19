@@ -1,0 +1,106 @@
+{
+    "trigger": "Мәліметтерді өңдеу",
+    "dialogHeading": "{{term}} профилін өңдеу",
+    "discardConfirm": "Сақталмаған өзгерістерден бас тарту керек пе?",
+    "unsavedChanges": "Сақталмаған өзгерістер",
+    "allChangesSaved": "Барлық өзгерістер сақталды",
+    "cancel": "Бас тарту",
+    "saving": "Сақталуда...",
+    "saveChanges": "Өзгерістерді сақтау",
+    "noStudentFound": "Білім алушы табылмады",
+    "validation": {
+        "required": "Бұл өрісті толтыру міндетті",
+        "invalidEmail": "Электрондық пошта мекенжайы жарамсыз",
+        "invalidEmailShort": "Электрондық пошта жарамсыз"
+    },
+    "sections": {
+        "photo": {
+            "title": "Профиль суреті",
+            "helper": "Шаршы сурет, кемінде 200×200. Ең көбі 5 МБ."
+        },
+        "identity": {
+            "title": "Жеке мәліметтер",
+            "helper": "Аты-жөні мен негізгі ақпараты."
+        },
+        "contact": {
+            "title": "Байланыс",
+            "helper": "Хабарласудың негізгі арналары."
+        },
+        "address": {
+            "title": "Мекенжай",
+            "helper": "Тұратын жері."
+        },
+        "institute": {
+            "title": "Институт",
+            "helper": "Негізгі оқу орны."
+        },
+        "family": {
+            "title": "Отбасы",
+            "helper": "Қамқоршылар және төтенше жағдайдағы байланыстар."
+        },
+        "custom": {
+            "title": "Қосымша ақпарат",
+            "helper": "Институтыңыз үшін бапталған арнаулы өрістер."
+        }
+    },
+    "subgroups": {
+        "father": "Әкесі / ер қамқоршы",
+        "mother": "Анасы / әйел қамқоршы"
+    },
+    "photo": {
+        "alt": "Профиль",
+        "upload": "Жүктеп салу",
+        "replace": "Ауыстыру",
+        "remove": "Алып тастау"
+    },
+    "fields": {
+        "fullName": {
+            "label": "Толық аты-жөні",
+            "placeholder": "мысалы, Himang Sharma"
+        },
+        "gender": {
+            "label": "Жынысы",
+            "placeholder": "Жынысын таңдаңыз"
+        },
+        "email": {
+            "label": "Электрондық пошта",
+            "placeholder": "name@example.com"
+        },
+        "mobile": {
+            "label": "Ұялы телефон нөмірі",
+            "placeholder": "123 456 7890"
+        },
+        "addressLine": {
+            "label": "Мекенжай жолы",
+            "placeholder": "Үй / көше / аудан"
+        },
+        "city": {
+            "label": "Қала",
+            "placeholder": "Қала"
+        },
+        "state": {
+            "label": "Облыс",
+            "placeholder": "Облыс"
+        },
+        "pincode": {
+            "label": "Пошта индексі",
+            "placeholder": "мысалы, 425562"
+        },
+        "instituteName": {
+            "label": "Институт атауы",
+            "placeholder": "Мектеп / колледж / институт"
+        },
+        "fatherName": {
+            "label": "Аты-жөні",
+            "placeholder": "Әкесінің / ер қамқоршының аты-жөні"
+        },
+        "motherName": {
+            "label": "Аты-жөні",
+            "placeholder": "Анасының / әйел қамқоршының аты-жөні"
+        }
+    },
+    "customField": {
+        "selectPlaceholder": "{{name}} таңдаңыз",
+        "enterPlaceholder": "{{name}} енгізіңіз"
+    }
+}

@@ -1,0 +1,9 @@
+{
+    "emptyState": {
+        "message": "No hay usuarios de la institución."
+    },
+    "status": {
+        "active": "Activo",
+        "disabled": "Deshabilitado"
+    }
+}

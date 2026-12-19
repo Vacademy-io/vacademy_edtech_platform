@@ -1,7 +1,11 @@
+import { fetchNameSplitSetting } from '@/hooks/use-name-split-setting';
+import { isBuiltInRegistrationField } from '@/components/common/custom-fields/builtin-registration-fields';
+import { normalizeNameKey } from '@/lib/name-split';
 import { getCustomFieldSettingsFromCache } from '@/services/custom-field-settings';
 import { fetchInstituteDefaultFields } from '@/services/custom-field-mappings';
 import { getInstituteId } from '@/constants/helper';
 import { isOptionFieldType, parseFieldOptionsForForm } from './parseFieldOptions';
+import { parseSettingsConfig, withUniqueFieldIds } from './campaignFormFields';
 
 /**
  * Interface for campaign form custom field
@@ -15,6 +19,10 @@ export interface CampaignFormCustomField {
     order: number;
     options?: Array<{ id: string; value: string; disabled?: boolean }>;
     _id?: string;
+    /** The master row's real field_key (`key` above is derived from the label). */
+    fieldKey?: string;
+    /** Only set for a dependent dropdown, so saving keeps its parent link. */
+    config?: Record<string, unknown>;
     status?: 'ACTIVE' | 'DELETED';
 }
 
@@ -114,7 +122,11 @@ export const getCampaignCustomFieldsAsync = async (): Promise<CampaignFormCustom
         const instId = getInstituteId();
         if (!instId) return getDefaultCampaignFields();
 
-        const defaults = await fetchInstituteDefaultFields(instId);
+        // Read alongside the fields so the builder can lock Last Name when names are separate.
+        const [defaults] = await Promise.all([
+            fetchInstituteDefaultFields(instId),
+            fetchNameSplitSetting(),
+        ]);
         if (!defaults || defaults.length === 0) return getDefaultCampaignFields();
 
         // Alias groups: when one variant is seen, mark all aliases as seen
@@ -146,16 +158,32 @@ export const getCampaignCustomFieldsAsync = async (): Promise<CampaignFormCustom
             const key = generateKeyFromName(cf.fieldName);
             if (seenKeys.has(key)) return;
             markSeen(key);
+            // The institute's default name field keeps its full_name key whatever its label
+            // ("First Name" once split names are on), so it still stands for Full Name and
+            // the seed below must not add a second one.
+            if (normalizeNameKey(cf.fieldKey) === 'fullname') markSeen('full_name');
 
             const fieldType = mapFieldType(cf.fieldType || 'text');
             const transformed: CampaignFormCustomField = {
                 id: String(index),
                 type: fieldType,
                 name: cf.fieldName,
-                isRequired: cf.isMandatory || false,
+                // Default ON for the registrant's own name / email / phone, whatever the
+                // institute called them — the same rule every other form builder uses. The
+                // admin can switch any of them off, and that choice is stored per form.
+                isRequired:
+                    isBuiltInRegistrationField({
+                        key,
+                        label: cf.fieldName,
+                        type: fieldType,
+                        config: cf.config,
+                    }) ||
+                    cf.isMandatory ||
+                    false,
                 key,
                 order: entry.individual_order ?? cf.formOrder ?? index,
                 _id: cf.id,
+                fieldKey: cf.fieldKey,
                 status: 'ACTIVE',
             };
 
@@ -163,6 +191,10 @@ export const getCampaignCustomFieldsAsync = async (): Promise<CampaignFormCustom
             // multi-select fields with no options at all.
             if (isOptionFieldType(fieldType) && cf.config) {
                 transformed.options = parseFieldOptionsForForm(cf.config, index);
+                // A dependent dropdown's parent link lives in its config; without it
+                // the save would write the bare option array and drop the link.
+                const settings = parseSettingsConfig(cf.config);
+                if (typeof settings?.parentFieldKey === 'string') transformed.config = settings;
             }
 
             result.push(transformed);
@@ -184,7 +216,8 @@ export const getCampaignCustomFieldsAsync = async (): Promise<CampaignFormCustom
             }
         });
 
-        return result.sort((a, b) => a.order - b.order);
+        // `id: String(index)` above and the seeds' fixed '0'/'1'/'2' can collide.
+        return withUniqueFieldIds(result.sort((a, b) => a.order - b.order));
     } catch (err) {
         console.error('[getCampaignCustomFieldsAsync] API call failed, using fallback defaults:', err);
         return getDefaultCampaignFields();

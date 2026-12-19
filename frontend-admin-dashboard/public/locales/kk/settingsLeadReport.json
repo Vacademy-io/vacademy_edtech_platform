@@ -1,0 +1,55 @@
+{
+    "title": "Есептер",
+    "description": "«Есептер орталығы» белсенділікті қалай топтап, санайды. Өзгерістер барлық есеп қойындыларына қолданылады (Дереккөздер, Қоңыраулар, Воронка, Кейінгі байланыстар, Кеңесшілер).",
+    "loading": "Есеп баптаулары жүктелуде…",
+    "timezone": {
+        "label": "Есептің уақыт белдеуі",
+        "hint": "Есептердегі барлық күндік және сағаттық топтау осы уақыт белдеуін қолданады.",
+        "placeholder": "Уақыт белдеуін таңдаңыз"
+    },
+    "connectedStatuses": {
+        "label": "Байланыс орнаған қоңырау мәртебелері",
+        "hint": "Байланыс орнату деңгейі мен дереккөз есептерінде байланыс орнаған қоңырау болып саналатын нәтижелер. Әдепкі: Аяқталған.",
+        "placeholder": "Қоңырау мәртебелерін таңдаңыз"
+    },
+    "interestedStatuses": {
+        "label": "«Қызығушылық танытқан» мәртебелері",
+        "hint": "Дереккөз және воронка есептерінде «қызығушылық танытқан» болып саналатын лид мәртебелері. Әдепкі: Қызығушылық танытты.",
+        "placeholder": "Лид мәртебелерін таңдаңыз",
+        "placeholderLoading": "Мәртебелер жүктелуде…"
+    },
+    "courseGroupOrder": {
+        "label": "Курс топтарының реті (Қабылдау есебі)",
+        "hint": "Курс тегтерін басымдық ретімен таңдаңыз. Бірден бірнеше топтағы курстарға қосылған білім алушы бірінші тұрған топта бір рет есептеледі.",
+        "placeholder": "Курс тегтерін ретімен таңдаңыз",
+        "current": "Реті: {{order}}"
+    },
+    "admissionField": {
+        "label": "Қабылдау өрісі",
+        "hint": "Қабылдау есебі қабылдауларды бөлетін қосымша өріс (мысалы, Филиал).",
+        "none": "Жоқ"
+    },
+    "attribution": {
+        "label": "Credit admissions to the latest enquiry",
+        "hint": "On: an admission shows under the source and campaign of the last enquiry before it. Off: under the student's first enquiry."
+    },
+    "stickySources": {
+        "label": "Sources that keep the credit",
+        "hint": "If the student came through one of these sources (for example Reference), a later enquiry does not replace it, unless the lead was discarded and the student came back another way.",
+        "placeholder": "Select sources"
+    },
+    "returningStudents": {
+        "label": "Keep counting payments of returning students",
+        "hint": "When an enrolled student enquires about another course their lead opens again. On: the payments they already made stay in the Revenue report."
+    },
+    "save": {
+        "button": "Есеп баптауларын сақтау",
+        "saving": "Сақталуда…"
+    },
+    "toasts": {
+        "saved": "Есеп баптаулары сақталды",
+        "saveFailed": "Есеп баптауларын сақтау сәтсіз аяқталды",
+        "connectedRequired": "Кемінде бір байланыс орнаған қоңырау мәртебесін таңдаңыз",
+        "interestedRequired": "Кемінде бір «қызығушылық танытқан» мәртебесін таңдаңыз"
+    }
+}

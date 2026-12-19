@@ -52,6 +52,6 @@ public class AssessmentSlideController {
     public ResponseEntity<Integer> deleteLinkedSlides(
             @RequestParam String assessmentId,
             @RequestAttribute("user") CustomUserDetails userDetails) {
-        return ResponseEntity.ok(assessmentSlideService.deleteSlidesForAssessment(assessmentId));
+        return ResponseEntity.ok(assessmentSlideService.deleteSlidesForAssessment(assessmentId, userDetails));
     }
 }

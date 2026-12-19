@@ -1,0 +1,31 @@
+{
+    "emptyState": {
+        "learnerUnavailable": "Білім алушы мәліметтері қолжетімсіз",
+        "noCourseContent": "Әзірге курс мазмұны жоқ",
+        "noCourseContentHint": "Бұл топ үшін пәндер жасалмаған."
+    },
+    "errorState": {
+        "title": "Оқу үлгерімін жүктеу мүмкін болмады",
+        "hint": "Білім алушының үлгерімін алу кезінде қате орын алды."
+    },
+    "batchPicker": {
+        "label": "Үлгерімді көру:"
+    },
+    "hero": {
+        "courseFallback": "Курс",
+        "percentComplete": "{{percent}}% аяқталды",
+        "behindOn_one": "{{count}} {{term}} бойынша артта қалу",
+        "behindOn_other": "{{count}} {{term}} бойынша артта қалу"
+    },
+    "actions": {
+        "learningTimeline": "Оқу хронологиясы",
+        "learningProgress": "Оқу үлгерімі"
+    },
+    "courseContent": {
+        "heading": "Курс мазмұны",
+        "selectSubject": "{{term}} таңдаңыз",
+        "noModules": "Бұл {{subjectTerm}} үшін {{moduleTerm}} жоқ.",
+        "noChapters": "Бұл {{moduleTerm}} ішінде тараулар жоқ.",
+        "moduleLabel": "{{moduleTerm}}: {{moduleName}}"
+    }
+}

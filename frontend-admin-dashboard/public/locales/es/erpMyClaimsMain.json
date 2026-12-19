@@ -1,0 +1,32 @@
+{
+    "intro": "Gastos que ha reclamado y cualquier monto que esté reembolsando mediante su salario.",
+    "tabs": {
+        "reimbursements": "Reembolsos",
+        "loans": "Préstamos y anticipos"
+    },
+    "reimbursementsIntro": "Dinero que gastó en asuntos laborales y que el instituto le reintegra. Las solicitudes aprobadas se pagan con el salario de un mes futuro.",
+    "newClaim": "Nueva solicitud",
+    "reimbursementsLoadError": "No se pudieron cargar sus solicitudes.",
+    "emptyClaimsTitle": "No ha solicitado ningún reembolso",
+    "emptyClaimsDescription": "Solicite el reembolso de un gasto laboral y aparecerá aquí con su estado, desde Pendiente hasta pagado.",
+    "makeClaim": "Hacer una solicitud",
+    "defaultExpenseType": "Gasto",
+    "spentOn": "Gastado el {{date}}",
+    "noExpenseDate": "No se registró la fecha del gasto",
+    "turnedDown": "Rechazada: {{reason}}",
+    "loansInfo": "Los préstamos y anticipos de salario los configura su equipo de RR. HH.; aquí no hay nada que solicitar. La cuota mensual (EMI) se descuenta automáticamente de su salario hasta que el saldo llegue a cero.",
+    "loansLoadError": "No se pudieron cargar sus préstamos.",
+    "emptyLoansTitle": "No tiene préstamos ni anticipos",
+    "emptyLoansDescription": "No se le descuenta nada del salario por reembolsos. Si su equipo de RR. HH. configura un préstamo, aparecerá aquí.",
+    "defaultLoanType": "Préstamo",
+    "stats": {
+        "borrowed": "Solicitado",
+        "monthlyEmi": "Cuota mensual (EMI)",
+        "stillToRepay": "Pendiente de pago",
+        "over": "En"
+    },
+    "tenureMonths_one": "{{count}} mes",
+    "tenureMonths_many": "{{count}} de meses",
+    "tenureMonths_other": "{{count}} meses",
+    "fromDate": "desde {{month}}/{{year}}"
+}

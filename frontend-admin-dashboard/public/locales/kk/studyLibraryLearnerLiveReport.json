@@ -1,0 +1,70 @@
+{
+    "table": {
+        "date": "Күні",
+        "class": "Сабақ",
+        "status": "Күйі",
+        "present": "Қатысты",
+        "absent": "Қатыспады",
+        "duration": "Ұзақтығы",
+        "talkTime": "Сөйлеу уақыты",
+        "chats": "Чаттар",
+        "polls": "Сауалнамалар",
+        "raiseHand": "Қол көтеру"
+    },
+    "export": {
+        "generatedOn": "{{date}} жасалды",
+        "exportSuccess": "Білім алушы есебі экспортталды",
+        "exportFailed": "PDF экспорттау сәтсіз аяқталды",
+        "csvExportSuccess": "CSV экспортталды",
+        "csvExportFailed": "CSV экспорттау сәтсіз аяқталды"
+    },
+    "errors": {
+        "loadFailed": "Есепті жүктеу кезінде қате пайда болды. Қайталап көріңіз.",
+        "batchLoadFailed": "{{name}} үшін есепті жүктеу мүмкін болмады."
+    },
+    "emptyState": {
+        "title": "Тікелей сабақтар табылмады",
+        "description": "Таңдалған кезеңде бұл білім алушыға тікелей сабақтар жоспарланбаған."
+    },
+    "actions": {
+        "attendanceTracker": "Қатысуды бақылау",
+        "exporting": "Экспортталуда…",
+        "exportPdf": "PDF экспорттау",
+        "exportCsv": "CSV экспорттау"
+    },
+    "metrics": {
+        "attendance": "Қатысу",
+        "batchPercentage": "Топ {{value}}%",
+        "classesAttended": "Қатысқан сабақтар",
+        "avgDurationPerClass": "Орташа ұзақтық / сабақ",
+        "batchDuration": "Топ {{value}}",
+        "engagement": "Белсенділік",
+        "batchEngagement": "Топ {{value}} · 100-ден",
+        "engagementInfo": "Сабақтағы қатысуға негізделген белсенділік бағасы (0–100) — сөйлеу уақыты, чаттар, сауалнамалар және қол көтерулер, әр сабақ бойынша өлшенеді. 100 = осы топтағы ең белсенді білім алушы. Тек провайдермен синхрондалатын (Zoom/BBB) сабақтарға қолжетімді."
+    },
+    "sections": {
+        "classHistoryTitle": "Сабақтар тарихы",
+        "classHistorySubtitle": "Кезеңдегі әр сабақтың қатысуы мен белсенділігі"
+    },
+    "batchCount": "{{term}} · {{count}} таңдалды",
+    "csv": {
+        "fileStem": "learner-live-class-report",
+        "summaryTitle": "Түйіндеме",
+        "learner": "Білім алушы",
+        "email": "Эл. пошта",
+        "startDate": "Басталу күні",
+        "endDate": "Аяқталу күні",
+        "attendancePct": "Қатысу (%)",
+        "batchAttendancePct": "{{batch}} қатысуы (%)",
+        "attended": "Қатысқан сабақтар",
+        "totalClasses": "Барлық сабақтар",
+        "avgDurationMin": "Орташа ұзақтық (мин)",
+        "batchAvgDurationMin": "{{batch}} орташа ұзақтығы (мин)",
+        "engagementScore": "Белсенділік бағасы (0-100)",
+        "batchEngagementScore": "{{batch}} белсенділік бағасы (0-100)",
+        "classesTitle": "Сабақтар тарихы",
+        "durationMin": "Ұзақтығы (мин)",
+        "talkTimeMin": "Сөйлеу уақыты (мин)",
+        "emojis": "Эмодзилер"
+    }
+}

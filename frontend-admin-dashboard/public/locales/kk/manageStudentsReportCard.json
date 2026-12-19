@@ -1,0 +1,146 @@
+{
+    "student": {
+        "fallbackName": "оқушы"
+    },
+    "masthead": {
+        "instituteFallback": "Институт",
+        "progressReportFallback": "Үлгерім есебі"
+    },
+    "verdict": {
+        "studentFallback": "Оқушы",
+        "rollLabel": "Тізімдік № {{roll}}",
+        "enrolmentLabel": "Тіркеу № {{no}}",
+        "generatedLabel": "Жасалған күні: {{date}}"
+    },
+    "common": {
+        "stats": {
+            "present": "Қатысты",
+            "absent": "Қатыспады",
+            "late": "Кешікті",
+            "attended": "Қатысқан",
+            "missed": "Өткізіп алған",
+            "attendance": "Қатысу",
+            "totalSessions": "Барлық сессия",
+            "totalClasses": "Барлық сабақ",
+            "assigned": "Берілген",
+            "submitted": "Тапсырылған",
+            "onTime": "Уақытында",
+            "pending": "Күтілуде",
+            "avgScore": "Орт. балл",
+            "resolved": "Шешілген"
+        },
+        "headings": {
+            "attendance": "Қатысу",
+            "strengths": "Күшті жақтары",
+            "areasToImprove": "Жақсартуды қажет ететін тұстар",
+            "liveClasses": "Тікелей сабақтар",
+            "assignments": "Тапсырмалар",
+            "achievements": "Жетістіктер",
+            "courseProgress": "Курс үлгерімі",
+            "studyHabits": "Оқу дағдылары"
+        }
+    },
+    "attendance": {
+        "vsLastPeriod": "өткен кезеңмен салыстырғанда"
+    },
+    "thinking": {
+        "heading": "{{name}} қалай ойлайды",
+        "fromAnalysis_one": "соңғы {{count}} әрекетті ЖИ талдауы негізінде",
+        "fromAnalysis_other": "соңғы {{count}} әрекетті ЖИ талдауы негізінде",
+        "profileTitle": "Ойлау дағдыларының профилі",
+        "profileCaption": "Танымдық деңгейлер бойынша дәлдік (Блум таксономиясы)",
+        "confidenceTitle": "Білу мен болжау",
+        "confidenceCaption": "Жауап берілген сұрақтар бойынша сенімділік дәлдігі",
+        "confidentlyRight": "Сенімді әрі дұрыс",
+        "rightButUnsure": "Дұрыс, бірақ сенімсіз",
+        "confidentlyWrong": "Сенімді, бірақ қате",
+        "confidenceLabel": "сенімділік",
+        "radarAriaLabel": "Ойлау дағдыларының радарлық диаграммасы",
+        "donutAriaLabel": "Сенімділік дәлдігінің сақиналы диаграммасы"
+    },
+    "bloomLevels": {
+        "remember": "Есте сақтау",
+        "understand": "Түсіну",
+        "apply": "Қолдану",
+        "analyze": "Талдау",
+        "evaluate": "Бағалау",
+        "create": "Жасау"
+    },
+    "topicMastery": {
+        "title": "Тақырыптарды меңгеру",
+        "caption": "әр тақырып бойынша дәлдік, осы кезеңдегі барлық әрекет"
+    },
+    "subjects": {
+        "title": "Пәндер бойынша балдар",
+        "caption": "бағалаулар, тапсырмалар, викториналар және сұрақтар бойынша",
+        "vsClassCaption": "Пән нәтижесі сынып орташасымен салыстырғанда",
+        "vsClassSuffix": "сынып {{value}}%"
+    },
+    "assessments": {
+        "title": "Бағалаулар",
+        "caption": "осы кезеңде {{count}}",
+        "rank": "Орны: {{rank}}"
+    },
+    "trend": {
+        "title": "Балдың уақыт бойынша өзгерісі",
+        "classAverage": "Сынып орташасы",
+        "ariaLabel": "Әр бағалаудағы балл сынып орташасымен салыстырғанда"
+    },
+    "gradeMix": {
+        "title": "Алынған бағалар",
+        "summary_one": "{{total}} тесттің {{good}} тестінде B немесе одан жоғары баға",
+        "summary_other": "{{total}} тесттің {{good}} тестінде B немесе одан жоғары баға",
+        "testCount_one": "{{count}} тест",
+        "testCount_other": "{{count}} тест",
+        "range": {
+            "ap": "90% және одан жоғары",
+            "a": "80–89%",
+            "bp": "70–79%",
+            "b": "60–69%",
+            "c": "50–59%",
+            "d": "50%-дан төмен"
+        }
+    },
+    "misconceptions": {
+        "title": "Әрі қарай немен жұмыс істеу керек",
+        "caption": "нақты қате түсініктер + оларды түзету жолдары"
+    },
+    "habits": {
+        "caption": "Осы кезеңдегі күнделікті оқу минуттары",
+        "longestStreak": "Ең ұзақ серия",
+        "streakDay_one": "күн",
+        "streakDay_other": "күн",
+        "consistency": "Тұрақтылық",
+        "activeDaysOf": "Белсенді күндер / {{total}}"
+    },
+    "achievements": {
+        "caption": "Алынған белгішелер мен сертификаттар"
+    },
+    "courseProgress": {
+        "percentComplete": "жалпы {{percentage}}% аяқталды"
+    },
+    "doubts": {
+        "title": "Сұрақтар мен белсенділік",
+        "questionsAsked": "Қойылған сұрақтар",
+        "avgResolutionTime": "Орт. шешу уақыты",
+        "hoursSuffix": "сағ"
+    },
+    "aiInsights": {
+        "whatWeNoticed": "Біз байқағандар",
+        "recommendedNextSteps": "Ұсынылатын келесі қадамдар",
+        "priorityMedium": "Орташа",
+        "summary": "ЖИ қорытындысы"
+    },
+    "narrative": {
+        "detailedAnalysis": "Егжей-тегжейлі талдау",
+        "learningFrequency": "Оқу жиілігі",
+        "progress": "Үлгерім",
+        "effortVsOutput": "Күш-жігер мен нәтиже",
+        "topicsImproving": "Жақсарып келе жатқан тақырыптар",
+        "topicsNeedingAttention": "Назар аударуды қажет ететін тақырыптар",
+        "actionChecklist": "Әрекеттер тізімі"
+    },
+    "sparkline": {
+        "minutesTooltip": "{{minutes}} мин"
+    }
+}

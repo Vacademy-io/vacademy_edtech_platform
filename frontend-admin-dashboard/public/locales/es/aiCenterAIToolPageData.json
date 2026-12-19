@@ -1,0 +1,409 @@
+{
+    "tools": {
+        "assessment": {
+            "heading": "Vsmart Upload",
+            "instructionsHeading": "Siga estos sencillos pasos para generar un examen a partir de sus archivos PDF, Word o PPT:",
+            "instructions": [
+                {
+                    "stepHeading": "Suba su archivo",
+                    "steps": [
+                        "Haga clic en Subir archivo",
+                        "Formatos admitidos: .pdf, .doc, .docx, .ppt, .pptx"
+                    ]
+                },
+                {
+                    "stepHeading": "Elija cómo desea generar las preguntas",
+                    "steps": [
+                        "Opción 1: Generar a partir del archivo completo. La herramienta analizará todo el documento y creará preguntas con todo el contenido",
+                        "Opción 2: Copiar texto específico. Pegue manualmente la sección del contenido a partir de la cual desea generar preguntas."
+                    ]
+                },
+                {
+                    "stepHeading": "Personalice el resultado",
+                    "stepSubHeading": "Después de seleccionar la fuente del contenido, especifique los siguientes detalles:",
+                    "steps": ["Genere un conjunto de preguntas agregando temas"]
+                },
+                {
+                    "stepHeading": "Haga clic en Generar",
+                    "steps": [
+                        "Relájese mientras la IA procesa su solicitud. Puede tardar unos segundos",
+                        "Puede seguir trabajando o salir de la página: el sistema continuará en segundo plano."
+                    ]
+                },
+                {
+                    "stepHeading": "Consulte el estado en Mis tareas de IA",
+                    "steps": [
+                        "Vaya a la pestaña Mis tareas de IA para seguir el progreso de sus exámenes generados.",
+                        "Cuando estén listos, verá que el estado cambia a Completado."
+                    ]
+                },
+                {
+                    "stepHeading": "Exporte y use",
+                    "steps": [
+                        "Una vez generado, haga clic en Exportar para descargar su examen en formato PDF o DOC.",
+                        "Ya puede imprimirlo, compartirlo o cargarlo en su sistema de evaluación."
+                    ]
+                }
+            ]
+        },
+        "audio": {
+            "heading": "Vsmart Audio",
+            "instructionsHeading": "Cómo usar Vsmart Audio",
+            "instructions": [
+                {
+                    "stepHeading": "Suba su archivo de audio",
+                    "steps": ["Haga clic en Subir archivo", "Formatos admitidos: WAV, FLAC, MP3, AAC, M4A"]
+                },
+                {
+                    "stepHeading": "Defina sus preferencias",
+                    "stepSubHeading": "Complete los detalles para dar forma a su examen:",
+                    "steps": [
+                        "Número de preguntas (p. ej., 5, 10, 20...)",
+                        "Nivel (p. ej., principiante, intermedio, avanzado)",
+                        "Tema o área de enfoque (opcional)",
+                        "Tipo de pregunta (opción múltiple, respuesta corta, desarrollo, mixto)",
+                        "Idioma de las preguntas (elija entre los idiomas admitidos)"
+                    ]
+                },
+                {
+                    "stepHeading": "Haga clic en Generar",
+                    "steps": [
+                        "Una vez subido el archivo y completados los detalles, pulse el botón Generar. La IA procesará el audio y comenzará a redactar preguntas.",
+                        "Puede tardar algo, según la duración del audio. Puede explorar o volver más tarde."
+                    ]
+                },
+                {
+                    "stepHeading": "Consulte el estado en Mis tareas de IA",
+                    "steps": [
+                        "Vaya a la pestaña Mis tareas de IA para seguir el progreso de sus exámenes generados.",
+                        "Cuando estén listos, verá que el estado cambia a Completado."
+                    ]
+                },
+                {
+                    "stepHeading": "Exporte y use",
+                    "steps": [
+                        "Una vez generado, haga clic en Exportar para descargar su examen en formato PDF o DOC.",
+                        "Ya puede imprimirlo, compartirlo o cargarlo en su sistema de evaluación."
+                    ]
+                }
+            ]
+        },
+        "text": {
+            "heading": "Vsmart Topics",
+            "instructionsHeading": "Cómo usar Vsmart Topics",
+            "instructions": [
+                {
+                    "stepHeading": "Haga clic en Generar preguntas",
+                    "steps": [
+                        "Comience haciendo clic en el botón Generar preguntas para abrir el panel de indicaciones"
+                    ]
+                },
+                {
+                    "stepHeading": "Escriba su indicación",
+                    "steps": [
+                        "Describa sobre qué desea las preguntas: sea tan específico o general como prefiera.",
+                        "Ejemplo: \"Genere un conjunto de preguntas que cubra todos los principios de la fotosíntesis, incluyendo el proceso, los factores que la afectan y su importancia en el ecosistema. Enfóquese en la comprensión conceptual y la aplicación\""
+                    ]
+                },
+                {
+                    "stepHeading": "Agregue preferencias de generación",
+                    "stepSubHeading": "Ajuste su examen completando los siguientes detalles:",
+                    "steps": [
+                        "Número de preguntas (p. ej., 5, 10, 20...)",
+                        "Nivel (p. ej., fácil, medio, difícil, intermedio...)",
+                        "Nombre del tema o capítulo (opcional)",
+                        "Tipo de pregunta (opción múltiple, respuesta corta, desarrollo, mixto)",
+                        "Idioma de las preguntas (elija entre los idiomas admitidos)"
+                    ]
+                },
+                {
+                    "stepHeading": "Haga clic en Generar",
+                    "steps": [
+                        "Cuando esté listo, haga clic en el botón Generar. La IA comenzará a trabajar en su examen personalizado.",
+                        "Puede quedarse en la página o seguir explorando: la generación ocurre en segundo plano."
+                    ]
+                },
+                {
+                    "stepHeading": "Consulte el estado en Mis tareas de IA",
+                    "steps": [
+                        "Vaya a la pestaña Mis tareas de IA para seguir el progreso de sus exámenes generados.",
+                        "Cuando estén listos, verá que el estado cambia a Completado."
+                    ]
+                },
+                {
+                    "stepHeading": "Exporte y use",
+                    "steps": [
+                        "Una vez generado, haga clic en Exportar para descargar su examen en formato PDF o DOC.",
+                        "Ya puede imprimirlo, compartirlo o cargarlo en su sistema de evaluación."
+                    ]
+                }
+            ]
+        },
+        "chat": {
+            "heading": "Vsmart Chat",
+            "instructionsHeading": "Cómo usar Vsmart Upload",
+            "instructionsSubHeading": "Esta herramienta le permite subir archivos educativos, como PDF, DOC o PPT, y genera preguntas automáticamente a partir del contenido. Luego, con una interfaz de chat integrada, puede personalizar esas preguntas con indicaciones sencillas.",
+            "instructions": [
+                {
+                    "stepHeading": "Suba su archivo",
+                    "steps": ["Haga clic en subir archivo", "Formatos admitidos: pdf, doc, docx, ppt, pptx"]
+                },
+                {
+                    "stepHeading": "Deje que la IA genere las preguntas",
+                    "steps": [
+                        "Una vez subido, la IA analiza el contenido y genera automáticamente un borrador de examen basado en el material"
+                    ]
+                },
+                {
+                    "stepHeading": "Modifique mediante el chat",
+                    "steps": [
+                        "Cuando las preguntas estén listas, puede conversar con la IA para refinarlas:",
+                        "Pida cosas como:",
+                        "\"Agregar más preguntas de opción múltiple\"",
+                        "\"Agregar más preguntas de pensamiento de orden superior\"",
+                        "\"Simplificar la pregunta 3\"",
+                        "\"Incluir más preguntas de la segunda mitad del documento\""
+                    ],
+                    "stepFooter": "Es tan fácil como enviar un mensaje de texto: no se requieren conocimientos técnicos."
+                },
+                {
+                    "stepHeading": "Consulte el estado en Mis tareas de IA",
+                    "steps": [
+                        "Puede ir a la pestaña Mis tareas de IA para ver todos los exámenes generados.",
+                        "Allí podrá revisarlos, regenerarlos o exportarlos en cualquier momento."
+                    ]
+                }
+            ]
+        },
+        "question": {
+            "heading": "Vsmart Extract",
+            "instructionsHeading": "Cómo usar Vsmart Extract",
+            "instructionsSubHeading": "Esta herramienta lee el contenido que usted sube y extrae automáticamente las preguntas relevantes: ideal para reutilizar material de apuntes, libros de texto o presentaciones.",
+            "instructions": [
+                {
+                    "stepHeading": "Suba su archivo",
+                    "steps": ["Haga clic en subir archivo", "Formatos admitidos: pdf, doc, docx, ppt, pptx"]
+                },
+                {
+                    "stepHeading": "Deje que la IA haga el trabajo",
+                    "steps": [
+                        "Una vez subido, la herramienta comienza a procesar su archivo para identificar y extraer posibles preguntas."
+                    ]
+                },
+                {
+                    "stepHeading": "Consulte el estado en Mis tareas de IA",
+                    "steps": [
+                        "Vaya a la pestaña Mis tareas de IA para seguir el progreso de sus exámenes generados.",
+                        "Cuando estén listos, verá que el estado cambia a Completado."
+                    ]
+                },
+                {
+                    "stepHeading": "Refine con indicaciones (opcional)",
+                    "steps": [
+                        "Use la opción Regenerar para generar preguntas adicionales.",
+                        "Modifique las preguntas existentes con una indicación personalizada para cambiar el tipo, la complejidad o el formato."
+                    ]
+                },
+                {
+                    "stepHeading": "Exporte y use",
+                    "steps": [
+                        "Cuando esté conforme, haga clic en Exportar para descargar su examen en formato PDF o DOC.",
+                        "Ya puede imprimirlo, compartirlo o cargarlo en su sistema de evaluación."
+                    ]
+                }
+            ]
+        },
+        "image": {
+            "heading": "Vsmart Image",
+            "instructionsHeading": "Cómo usar Vsmart Image",
+            "instructionsSubHeading": "Esta herramienta le permite subir una imagen de contenido (apuntes manuscritos, páginas impresas, fotos de libros de texto) y extrae automáticamente las preguntas relevantes.",
+            "instructions": [
+                {
+                    "stepHeading": "Suba su imagen",
+                    "steps": ["Haga clic en Subir", "Formatos admitidos: jpg, jpeg, png"]
+                },
+                {
+                    "stepHeading": "Deje que la IA la procese",
+                    "steps": [
+                        "Una vez subida, la herramienta analiza la imagen, lee el texto y comienza a generar preguntas relevantes a partir del contenido extraído"
+                    ]
+                },
+                {
+                    "stepHeading": "Consulte el estado en Mis tareas de IA",
+                    "steps": [
+                        "Vaya a la pestaña Mis tareas de IA para seguir el progreso de sus exámenes generados",
+                        "Cuando estén listos, verá que el estado cambia a Completado"
+                    ]
+                },
+                {
+                    "stepHeading": "Refine con indicaciones (opcional)",
+                    "steps": [
+                        "Use la opción Regenerar para generar preguntas adicionales",
+                        "Modifique las preguntas existentes con una indicación personalizada para cambiar el tipo, la complejidad o el formato"
+                    ]
+                },
+                {
+                    "stepHeading": "Exporte y use",
+                    "steps": [
+                        "Cuando esté conforme, haga clic en Exportar para descargar su examen en formato PDF o DOC",
+                        "Ya puede imprimirlo, compartirlo o cargarlo en su sistema de evaluación"
+                    ]
+                }
+            ]
+        },
+        "sortSplitPdf": {
+            "heading": "Vsmart Organizer",
+            "instructionsHeading": "Cómo usar Vsmart Organizer",
+            "instructionsSubHeading": "Suba un archivo PDF, PPT o DOC para generar y agrupar preguntas por tema automáticamente: ideal para pruebas por capítulo o evaluaciones alineadas con el programa.",
+            "instructions": [
+                {
+                    "stepHeading": "Suba su archivo",
+                    "steps": ["Haga clic en Subir archivo", "Formatos admitidos: pdf, doc, docx, ppt, pptx"]
+                },
+                {
+                    "stepHeading": "Deje que la IA lo organice",
+                    "steps": [
+                        "La herramienta analiza el contenido, crea preguntas relevantes y las ordena automáticamente bajo encabezados de temas específicos"
+                    ]
+                },
+                {
+                    "stepHeading": "Haga clic en Regenerar (opcional)",
+                    "steps": [
+                        "¿Desea un conjunto de preguntas o una estructura diferente? Use el botón Regenerar y agregue una indicación personalizada para ajustar el orden, la complejidad o el estilo de las preguntas."
+                    ]
+                },
+                {
+                    "stepHeading": "Consulte el estado en Mis tareas de IA",
+                    "steps": [
+                        "Vaya a la pestaña Mis tareas de IA para seguir el progreso de sus exámenes generados.",
+                        "Cuando estén listos, verá que el estado cambia a Completado."
+                    ]
+                },
+                {
+                    "stepHeading": "Exporte y use",
+                    "steps": [
+                        "Una vez generado, haga clic en Exportar para descargar su examen en formato PDF o DOC.",
+                        "Ya puede imprimirlo, compartirlo o cargarlo en su sistema de evaluación."
+                    ]
+                }
+            ]
+        },
+        "sortTopicsPdf": {
+            "heading": "Vsmart Sorter",
+            "instructionsHeading": "Cómo usar Vsmart Sorter",
+            "instructionsSubHeading": "Organice su examen con precisión: ordene por temas y defina el orden exacto con indicaciones sencillas.",
+            "instructions": [
+                {
+                    "stepHeading": "Suba su archivo",
+                    "steps": ["Haga clic en Subir archivo", "Formatos admitidos: pdf, doc, docx, ppt, pptx"]
+                },
+                {
+                    "stepHeading": "La IA genera y ordena las preguntas",
+                    "steps": [
+                        "Una vez subido, la herramienta lee el contenido, genera preguntas y las agrupa bajo los temas o capítulos pertinentes"
+                    ]
+                },
+                {
+                    "stepHeading": "Reordene con indicaciones",
+                    "steps": [
+                        "¿Desea que ciertas preguntas aparezcan primero? Solo escriba su instrucción.",
+                        "Ejemplo: \"Quiero que las preguntas 5 y 6 de 'Nutrición vegetal' sean las dos primeras preguntas del examen\""
+                    ]
+                },
+                {
+                    "stepHeading": "Consulte el estado en Mis tareas de IA",
+                    "steps": [
+                        "Vaya a la pestaña Mis tareas de IA para seguir el progreso de sus exámenes generados.",
+                        "Cuando estén listos, verá que el estado cambia a Completado."
+                    ]
+                },
+                {
+                    "stepHeading": "Exporte y use",
+                    "steps": [
+                        "Una vez generado, haga clic en Exportar para descargar su examen en formato PDF o DOC.",
+                        "Ya puede imprimirlo, compartirlo o cargarlo en su sistema de evaluación."
+                    ]
+                }
+            ]
+        },
+        "planLecture": {
+            "heading": "Vsmart Lecturer",
+            "instructionsHeading": "Cómo usar Vsmart Sorter",
+            "instructionsSubHeading": "Esta herramienta le ayuda a generar un plan de clase completo adaptado a su estilo de enseñanza, temas, idioma y tiempo disponible, con preguntas intermedias y tareas de cierre opcionales.",
+            "instructions": [
+                {
+                    "stepHeading": "Haga clic en Planificar clase",
+                    "steps": [
+                        "Título y temas de la clase",
+                        "Nivel académico (p. ej., 8.º grado)",
+                        "Método de enseñanza preferido (p. ej., narración, más ejemplos)",
+                        "Idioma (inglés o hindi)",
+                        "Duración total de la clase",
+                        "¿Incluir preguntas intermedias? (Sí/No)",
+                        "¿Agregar una tarea al final? (Sí/No)"
+                    ]
+                },
+                {
+                    "stepHeading": "Haga clic en Generar",
+                    "steps": [
+                        "Una vez definidas sus preferencias, pulse el botón Generar. La IA tardará unos momentos en elaborar un plan de clase inteligente, estructurado e interactivo según sus datos."
+                    ]
+                },
+                {
+                    "stepHeading": "Exporte su plan",
+                    "steps": [
+                        "Estructura por tiempos",
+                        "Desglose por temas",
+                        "Puntos de participación integrados (si se seleccionan)",
+                        "Sección de tarea (si se selecciona)",
+                        "Generación de contenido según el método de enseñanza"
+                    ]
+                }
+            ]
+        },
+        "evaluateLecture": {
+            "heading": "Vsmart Feedback",
+            "instructionsHeading": "Cómo usar Vsmart Feedback",
+            "instructionsSubHeading": "Esta herramienta le permite subir un archivo de audio de su clase y genera automáticamente un informe de evaluación detallado, con fortalezas, áreas de mejora y una puntuación de desempeño en varios criterios.",
+            "instructions": [
+                {
+                    "stepHeading": "Suba su archivo",
+                    "steps": ["Haga clic en Subir archivo", "Formatos admitidos: WAV, FLAC, MP3, AAC, M4A"]
+                },
+                {
+                    "stepHeading": "Deje que la IA lo evalúe",
+                    "steps": [
+                        "Una vez subido, la herramienta escucha la clase y la analiza en ocho áreas clave, desde la claridad y la participación hasta la calidad del contenido y el profesionalismo.",
+                        "Cada sección recibe una puntuación, con comentarios y sugerencias."
+                    ]
+                },
+                {
+                    "stepHeading": "Ejemplo de áreas de puntuación",
+                    "steps": [
+                        "Exposición y presentación (20 pts)",
+                        "Calidad del contenido (20 pts)",
+                        "Participación de los estudiantes (15 pts)",
+                        "Evaluación y retroalimentación (10 pts)",
+                        "Inclusión y lenguaje (10 pts)",
+                        "Gestión del aula (10 pts)",
+                        "Recursos didácticos (10 pts)",
+                        "Profesionalismo (5 pts)"
+                    ]
+                },
+                {
+                    "stepHeading": "Vuelva más tarde a Mis herramientas de IA",
+                    "steps": [
+                        "La evaluación puede tardar unos minutos según la duración del archivo. Puede esperar o volver más tarde para consultar el estado en su pestaña Mis creaciones.",
+                        "Cuando esté lista, aparecerá su informe completo, con aspectos destacados, puntuaciones y sugerencias generadas por IA."
+                    ]
+                },
+                {
+                    "stepHeading": "Exporte su informe",
+                    "steps": [
+                        "Descargue el informe de evaluación final en formato PDF para compartirlo con colegas, guardarlo como referencia o usarlo para su crecimiento personal."
+                    ]
+                }
+            ]
+        }
+    }
+}

@@ -66,12 +66,13 @@ public class SubOrgTeamController {
         return ResponseEntity.ok(subOrgTeamService.listUserSubOrgLinks(user, instituteId));
     }
 
-    /** Grants (PS IDs + invites) the caller can extend from the Add Member form. */
+    /** Grants (PS IDs + invites) the caller can extend from the Add Member form. With subOrgId, only that sub-org's own courses. */
     @GetMapping("/accessible-grants")
     public ResponseEntity<Map<String, Object>> listAccessibleGrants(
             @RequestParam("instituteId") String instituteId,
+            @RequestParam(value = "subOrgId", required = false) String subOrgId,
             @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
-        return ResponseEntity.ok(subOrgTeamService.listAccessibleGrants(user, instituteId));
+        return ResponseEntity.ok(subOrgTeamService.listAccessibleGrants(user, instituteId, subOrgId));
     }
 
     @PostMapping("/add")

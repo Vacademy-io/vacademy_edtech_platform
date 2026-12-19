@@ -2,6 +2,8 @@
 // @ts-nocheck
 'use client';
 
+import { getTokenFromCookie } from '@/lib/auth/sessionUtility';
+import { TokenKey } from '@/constants/auth/tokens';
 import React, { useState, useEffect, useRef } from 'react';
 import { SlideRenderer } from './SlideRenderer'; // Assuming SlideRenderer is in the same directory
 import { LiveSessionActionBar } from './components/LiveSessionActionBar';
@@ -138,8 +140,10 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
         setSseStatus('connecting');
         setParticipantsList([]);
         console.log(`[ActualPresentationDisplay] SSE init. Session ID: ${sessionId}`);
-        const sseUrl = `${ADMIN_SSE_URL_BASE}${sessionId}`;
-        console.log(`[ActualPresentationDisplay] SSE connecting to: ${sseUrl}`);
+        // EventSource cannot send headers: the presenter proves who they are with ?token=.
+        const accessToken = getTokenFromCookie(TokenKey.accessToken);
+        const sseUrl = `${ADMIN_SSE_URL_BASE}${sessionId}${accessToken ? `?token=${encodeURIComponent(accessToken)}` : ''}`;
+        console.log(`[ActualPresentationDisplay] SSE connecting to session: ${sessionId}`);
         const newEventSource = new EventSource(sseUrl, { withCredentials: true });
         eventSourceRef.current = newEventSource;
 
@@ -425,7 +429,7 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
     }
 
     return (
-        <div ref={presentationContainerRef} className="flex h-screen w-screen flex-col bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 outline-none relative overflow-hidden">
+        <div data-assistant-fab="avoid" ref={presentationContainerRef} className="flex h-screen w-screen flex-col bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 outline-none relative overflow-hidden">
             {/* Ambient background effects */}
             <div className="absolute inset-0 bg-gradient-to-r from-blue-900/10 via-transparent to-purple-900/10 pointer-events-none" />
             <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500/5 rounded-full blur-3xl animate-pulse" />

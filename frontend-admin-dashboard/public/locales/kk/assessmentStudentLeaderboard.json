@@ -1,0 +1,14 @@
+{
+    "header": {
+        "title": "Көшбасшылар тізімі"
+    },
+    "toasts": {
+        "pdfExportSuccess": "Көшбасшылар тізімінің деректері PDF форматында сәтті экспортталды",
+        "csvExportSuccess": "Көшбасшылар тізімінің деректері CSV форматында сәтті экспортталды"
+    },
+    "studentCard": {
+        "duration": "{{minutes}} мин {{seconds}} сек",
+        "percentile": "Процентиль",
+        "marks": "Балл"
+    }
+}

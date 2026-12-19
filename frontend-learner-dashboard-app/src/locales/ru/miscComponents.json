@@ -1,0 +1,116 @@
+{
+    "otaUpdate": {
+        "version": "Версия {{version}}",
+        "autoUpdating": {
+            "title": "Обновление приложения…",
+            "pleaseWait": "Пожалуйста, подождите"
+        },
+        "forceUpdate": {
+            "title": "Требуется обновление",
+            "downloading": "Загрузка обновления...",
+            "updateNow": "Обновить сейчас"
+        },
+        "banner": {
+            "updateAvailable": "Доступно обновление {{version}}",
+            "releaseNotesSuffix": " — {{notes}}",
+            "downloading": "Загрузка...",
+            "update": "Обновить",
+            "dismiss": "Закрыть"
+        }
+    },
+    "tutorialsHelpButton": {
+        "ariaLabel": "Справка и обучение",
+        "viewedAriaLabel": "Просмотрено",
+        "title": "Обучение",
+        "description": "Короткие пошаговые обзоры приложения. Выберите любой, чтобы начать.",
+        "pdfGuide": {
+            "preparing": "Готовим руководство...",
+            "label": "Полное руководство (PDF)",
+            "description": "Скачайте пошаговое руководство по всем перечисленным разделам."
+        },
+        "toast": {
+            "downloadFailed": "Не удалось скачать руководство. Повторите попытку."
+        }
+    },
+    "notificationInitializer": {
+        "newNotification": "Новое уведомление"
+    },
+    "modernDesignShowcase": {
+        "header": {
+            "title": "Современная дизайн-система",
+            "subtitle": "Познакомьтесь с нашей комплексной дизайн-системой: современные компоненты, красивые анимации и удобное взаимодействие."
+        },
+        "notification": {
+            "initiated": "{{action}}: запущено...",
+            "completed": "{{action}}: успешно завершено!"
+        },
+        "actions": {
+            "play": "Воспроизвести",
+            "download": "Скачать",
+            "formSubmit": "Отправка формы"
+        },
+        "buttons": {
+            "buttonComponents": "Компоненты кнопок",
+            "primaryActions": "Основные действия",
+            "startLearning": "Начать обучение",
+            "downloadResources": "Скачать материалы",
+            "quickAction": "Быстрое действие",
+            "secondaryActions": "Дополнительные действия",
+            "settings": "Настройки",
+            "share": "Поделиться",
+            "like": "Нравится"
+        },
+        "cards": {
+            "progressTracker": "Отслеживание прогресса",
+            "courseCompletionRate": "Процент завершения: {{course}}",
+            "notificationsTitle": "Уведомления",
+            "notificationsDescription": "Будьте в курсе вашего прогресса в обучении",
+            "enableNotifications": "Включить уведомления",
+            "quickStats": "Краткая статистика",
+            "coursesLabel": "{{courses}}",
+            "completedLabel": "Завершено"
+        },
+        "forms": {
+            "formComponents": "Компоненты форм",
+            "standardInputs": "Стандартные поля",
+            "fullNameLabel": "Полное имя",
+            "fullNamePlaceholder": "Введите ваше полное имя",
+            "emailLabel": "Адрес эл. почты",
+            "emailPlaceholder": "Введите вашу эл. почту",
+            "emailHelper": "Мы никогда не передаём вашу почту третьим лицам",
+            "passwordLabel": "Пароль",
+            "passwordPlaceholder": "Введите ваш пароль",
+            "passwordError": "Пароль должен содержать не менее 8 символов",
+            "enhancedInputs": "Расширенные поля",
+            "searchLabel": "Поиск",
+            "searchPlaceholder": "Поиск: {{courses}}...",
+            "usernameLabel": "Имя пользователя",
+            "usernamePlaceholder": "Выберите имя пользователя",
+            "usernameHelper": "Это имя пользователя свободно!",
+            "loadingExampleLabel": "Пример загрузки",
+            "loadingExamplePlaceholder": "Проверка доступности...",
+            "submitForm": "Отправить форму",
+            "reset": "Сбросить"
+        },
+        "animations": {
+            "title": "Примеры анимации",
+            "hoverLift": {
+                "title": "Подъём при наведении",
+                "description": "Лёгкий подъём при наведении"
+            },
+            "scaleEffect": {
+                "title": "Эффект масштаба",
+                "description": "Лёгкое увеличение при наведении"
+            },
+            "clickEffect": {
+                "title": "Эффект нажатия",
+                "description": "Отклик в активном состоянии"
+            }
+        },
+        "footer": {
+            "description": "Эта дизайн-система — надёжная основа для создания современных, доступных и быстрых пользовательских интерфейсов.",
+            "viewDocumentation": "Открыть документацию",
+            "githubRepository": "Репозиторий GitHub"
+        }
+    }
+}

@@ -1,0 +1,40 @@
+{
+    "cardTitle": "Configuración de pagos",
+    "addPaymentPlan": "Agregar plan de pago",
+    "defaultCurrency": "Moneda predeterminada",
+    "selectCurrencyPlaceholder": "Selecciona la moneda",
+    "defaultCurrencyHint": "Se usa en facturas, historial de pagos y renovaciones manuales cuando un plan de pago no tiene moneda propia. Se guarda en cuanto la eliges.",
+    "defaultCurrencySaved": "Moneda predeterminada establecida en {{currency}}",
+    "defaultCurrencySaveError": "No se pudo guardar la moneda predeterminada",
+    "sections": {
+        "freeOptions": "Opciones gratuitas",
+        "paidOptions": "Opciones de pago"
+    },
+    "planCount_one": "{{count}} plan",
+    "planCount_many": "{{count}} planes",
+    "planCount_other": "{{count}} planes",
+    "planPreviewTitle": "Vista previa del plan - {{name}}",
+    "intervalPlanFallback": "Plan de {{value}} {{unit}}",
+    "discounts": {
+        "percentageOff": "{{amount}}% de descuento",
+        "fixedOff": "{{symbol}}{{amount}} de descuento",
+        "nameWithInterval": "{{discountLabel}} - {{intervalTitle}}"
+    },
+    "toasts": {
+        "noPaymentOptions": "No se encontraron opciones de pago. ¡Crea tu primer plan de pago!",
+        "loadFailed": "No se pudieron cargar las opciones de pago",
+        "defaultUpdated": "Plan de pago predeterminado actualizado correctamente",
+        "feePlanCreated": "Plan de tarifas creado correctamente",
+        "planUpdated": "Plan de pago actualizado correctamente",
+        "planCreated": "Plan de pago creado correctamente"
+    },
+    "errors": {
+        "generic": "Error en {{operation}}"
+    },
+    "operations": {
+        "setDefaultPlan": "establecer plan predeterminado",
+        "editPlan": "editar plan",
+        "savePaymentPlan": "guardar plan de pago",
+        "previewPlan": "previsualizar plan"
+    }
+}

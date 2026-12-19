@@ -1,0 +1,61 @@
+{
+    "emptyState": {
+        "title": "Аналитика шаблонов",
+        "message": "Нет данных по шаблонам"
+    },
+    "header": {
+        "title": "Аналитика шаблонов по дням",
+        "subtitle": "Сообщения и вовлечённость по дням и шаблонам"
+    },
+    "viewToggle": {
+        "chart": "Диаграмма",
+        "table": "Таблица"
+    },
+    "summary": {
+        "totalDays": "Всего дней",
+        "messagesSent": "Отправлено сообщений",
+        "responses": "Ответы",
+        "usersReached": "Охвачено пользователей",
+        "responseRate": "Уровень отклика"
+    },
+    "tabs": {
+        "messagesByDay": "Сообщения по дням",
+        "usersByDay": "Пользователи по дням",
+        "combinedView": "Сводный вид"
+    },
+    "tooltip": {
+        "outgoing": "Исходящие: {{value}}",
+        "incoming": "Входящие: {{value}}",
+        "uniqueUsersOut": "Уникальные пользователи (исходящие): {{value}}",
+        "uniqueUsersIn": "Уникальные пользователи (входящие): {{value}}"
+    },
+    "series": {
+        "outgoingMessages": "Исходящие сообщения",
+        "incomingMessages": "Входящие сообщения",
+        "uniqueUsersOutgoing": "Уникальные пользователи (исходящие)",
+        "uniqueUsersIncoming": "Уникальные пользователи (входящие)",
+        "messagesSent": "Отправлено сообщений",
+        "responses": "Ответы",
+        "responseRatePercent": "Уровень отклика (%)"
+    },
+    "table": {
+        "day": "День",
+        "outgoingUsers": "Исходящие пользователи",
+        "outgoingMessages": "Исходящие сообщения",
+        "incomingUsers": "Входящие пользователи",
+        "incomingMessages": "Входящие сообщения",
+        "responseRate": "Уровень отклика",
+        "templates": "Шаблоны"
+    },
+    "dayLabel": "День {{number}}",
+    "outgoingTemplates": "Исходящие шаблоны",
+    "incomingTemplatesResponses": "Входящие шаблоны (ответы)",
+    "usersCount_one": "{{count}} пользователь",
+    "usersCount_few": "{{count}} пользователя",
+    "usersCount_many": "{{count}} пользователей",
+    "usersCount_other": "{{count}} пользователя",
+    "messagesCount_one": "{{count}} сообщение",
+    "messagesCount_few": "{{count}} сообщения",
+    "messagesCount_many": "{{count}} сообщений",
+    "messagesCount_other": "{{count}} сообщения"
+}

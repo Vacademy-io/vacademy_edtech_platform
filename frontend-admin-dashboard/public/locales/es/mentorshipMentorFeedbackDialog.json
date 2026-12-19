@@ -1,0 +1,11 @@
+{
+    "heading": "Comentarios de las sesiones — {{mentorName}}",
+    "mentorFallback": "mentor",
+    "outOfFive": "{{count}} de 5",
+    "ratedSessions_one": "de {{count}} sesión valorada",
+    "ratedSessions_many": "de {{count}} sesiones valoradas",
+    "ratedSessions_other": "de {{count}} sesiones valoradas",
+    "noSessionsRated": "Aún no hay sesiones valoradas. Se pide a los estudiantes que valoren una sesión una vez realizada.",
+    "couldNotLoadFeedback": "No se pudieron cargar los comentarios.",
+    "noFeedbackYet": "Aún no hay nada que mostrar: las valoraciones aparecerán aquí cuando los estudiantes las envíen."
+}

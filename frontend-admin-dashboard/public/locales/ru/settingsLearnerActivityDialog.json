@@ -1,0 +1,44 @@
+{
+    "header": {
+        "credits_one": "{{value}} кредит",
+        "credits_few": "{{value}} кредита",
+        "credits_many": "{{value}} кредитов",
+        "credits_other": "{{value}} кредита",
+        "requests_one": "{{count}} запрос",
+        "requests_few": "{{count}} запроса",
+        "requests_many": "{{count}} запросов",
+        "requests_other": "{{count}} запроса"
+    },
+    "toolLabel": {
+        "usedTool": "Использован инструмент: {{name}}",
+        "usedToolGeneric": "ИИ использовал инструмент",
+        "toolResult": "Результат: {{name}}",
+        "toolResultGeneric": "Результат инструмента"
+    },
+    "transcript": {
+        "selectConversation": "Выберите диалог, чтобы прочитать полную расшифровку.",
+        "loading": "Загрузка расшифровки…",
+        "loadError": "Не удалось загрузить эту расшифровку.",
+        "empty": "В этом диалоге нет сообщений."
+    },
+    "conversations": {
+        "loading": "Загрузка диалогов…",
+        "emptyTitle": "Диалогов с ИИ пока нет",
+        "emptyDescription": "{{name}}: в выбранном периоде нет переписки с ИИ-репетитором для учащихся. Попробуйте расширить диапазон дат.",
+        "thisMember": "Этот участник",
+        "noMessagePreview": "Нет сообщений учащегося"
+    },
+    "activity": {
+        "columns": {
+            "when": "Когда",
+            "tool": "Инструмент",
+            "model": "Модель",
+            "credits": "Кредиты"
+        },
+        "description": "Все списания кредитов по всем ИИ-инструментам за выбранный период."
+    },
+    "tabs": {
+        "conversations": "Диалоги",
+        "creditActivity": "Расход кредитов"
+    }
+}

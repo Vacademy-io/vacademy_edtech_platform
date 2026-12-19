@@ -17,6 +17,9 @@ import { useCleanerPlayTheme } from "@/hooks/use-cleaner-play-theme";
 import iconLiveSessions from "@/assets/cleaner-play/icon-live-sessions.webp";
 import { getTerminologyPlural } from "@/components/common/layout-container/sidebar/utils";
 import { ContentTerms, SystemTerms } from "@/types/naming-settings";
+import { useFunTheme } from "@/hooks/use-fun-theme";
+import { ClassIcon, ClassNow, ClassPlaceLine } from "@/components/common/live-class/ClassPlaceLine";
+import { isInPersonOnly } from "@/lib/live-class/class-place";
 
 interface UpcomingLiveClassesWidgetProps {
   liveSessions: SessionDetails[];
@@ -93,6 +96,10 @@ export function UpcomingLiveClassesWidget({
   const { t } = useTranslation("dashboard");
   const navigate = useNavigate();
   const isCleanerPlay = useCleanerPlayTheme();
+  // Fun: the next class is a Today card (and a live one sits above the hero), so
+  // this list would only repeat it.
+  const isFun = useFunTheme();
+  if (isFun) return null;
 
   if (isLoading) {
     return (
@@ -235,7 +242,7 @@ export function UpcomingLiveClassesWidget({
                   "[.ui-play_&]:bg-white [.ui-play_&]:text-play-navy-soft-ink [.ui-play_&]:rounded-xl"
                 )}
               >
-                <VideoCamera size={16} />
+                <ClassIcon session={session} size={16} />
               </div>
               <div className="min-w-0">
                 <h4
@@ -260,6 +267,7 @@ export function UpcomingLiveClassesWidget({
                 </p>
               </div>
             </div>
+            <ClassPlaceLine session={session} iconSize={12} className="text-xs text-muted-foreground" />
             <div className="flex items-center gap-2 shrink-0">
               <Badge
                 variant="default"
@@ -274,21 +282,23 @@ export function UpcomingLiveClassesWidget({
                   aria-hidden="true"
                   className="hidden [.ui-play_&]:inline-block h-1.5 w-1.5 rounded-full bg-white animate-pulse me-1"
                 />
-                {t("liveClasses.liveNowBadge")}
+                {isInPersonOnly(session) ? <ClassNow /> : t("liveClasses.liveNowBadge")}
               </Badge>
-              <Button
-                size="sm"
-                onClick={() => onJoinSession(session)}
-                className={cn(
-                  "[.ui-play_&]:bg-play-navy [.ui-play_&]:text-white",
-                  "[.ui-play_&]:hover:bg-play-navy [.ui-play_&]:font-black",
-                  "[.ui-play_&]:rounded-xl [.ui-play_&]:shadow-play-2d-navy",
-                  "[.ui-play_&]:active:translate-y-0.5 [.ui-play_&]:active:shadow-none",
-                  "[.ui-play_&]:focus-visible:ring-2 [.ui-play_&]:focus-visible:ring-play-ink/30"
-                )}
-              >
-                {t("liveClasses.join")}
-              </Button>
+              {!isInPersonOnly(session) && (
+                <Button
+                  size="sm"
+                  onClick={() => onJoinSession(session)}
+                  className={cn(
+                    "[.ui-play_&]:bg-play-navy [.ui-play_&]:text-white",
+                    "[.ui-play_&]:hover:bg-play-navy [.ui-play_&]:font-black",
+                    "[.ui-play_&]:rounded-xl [.ui-play_&]:shadow-play-2d-navy",
+                    "[.ui-play_&]:active:translate-y-0.5 [.ui-play_&]:active:shadow-none",
+                    "[.ui-play_&]:focus-visible:ring-2 [.ui-play_&]:focus-visible:ring-play-ink/30"
+                  )}
+                >
+                  {t("liveClasses.join")}
+                </Button>
+              )}
             </div>
           </div>
         ))}
@@ -358,6 +368,7 @@ export function UpcomingLiveClassesWidget({
                   </div>
                 </div>
               </div>
+              <ClassPlaceLine session={session} iconSize={12} className="text-xs text-muted-foreground" />
               <Badge
                 variant="secondary"
                 className={cn(

@@ -1,0 +1,22 @@
+{
+    "title": "Registrar pago fuera de línea",
+    "description": "Ingrese cualquier monto: se distribuye (primero lo más antiguo) entre las cuotas pendientes. El excedente se registra como pago en exceso en el registro de pagos; los pagos parciales pasan a la siguiente cuota.",
+    "fields": {
+        "amount": "Monto (₹)",
+        "amountPlaceholder": "p. ej., 5000",
+        "paymentDate": "Fecha de pago",
+        "reference": "Referencia",
+        "referencePlaceholder": "n.º de cheque, referencia UPI, n.º de recibo",
+        "generateInvoice": "Generar PDF de factura"
+    },
+    "cancel": "Cancelar",
+    "saving": "Guardando…",
+    "saveAndAllocate": "Guardar y asignar (FIFO)",
+    "toasts": {
+        "recorded": "Pago fuera de línea registrado",
+        "failed": "No se pudo registrar el pago"
+    },
+    "errors": {
+        "enterPositiveAmount": "Ingrese un monto positivo"
+    }
+}

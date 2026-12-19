@@ -14,12 +14,12 @@ import vacademy.io.notification_service.dto.WhatsAppOTPRequest;
 import vacademy.io.notification_service.dto.WhatsAppOTPResponse;
 import vacademy.io.notification_service.features.email_otp.entity.EmailOtp;
 import vacademy.io.notification_service.features.email_otp.repository.OtpRepository;
+import vacademy.io.notification_service.features.email_otp.service.OTPService;
 import vacademy.io.notification_service.institute.InstituteInternalService;
 import vacademy.io.notification_service.institute.InstituteInfoDTO;
 import vacademy.io.notification_service.constants.NotificationConstants;
 
 import java.util.Optional;
-import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 @Slf4j
@@ -85,7 +85,7 @@ public class WhatsAppOTPService {
 
             // Use Factory to resolve provider AND credentials together
             // This eliminates instanceof checks and credential guessing
-            WhatsAppProviderContext context = whatsAppProviderFactory.resolve(root);
+            WhatsAppProviderContext context = whatsAppProviderFactory.resolve(root, request.getProvider());
 
             log.info("Using WhatsApp provider: {} for institute: {}",
                     context.getProviderType(), request.getInstituteId());
@@ -153,6 +153,11 @@ public class WhatsAppOTPService {
      * Verify WhatsApp OTP
      */
     public Boolean verifyWhatsAppOtp(String phoneNumber, String otp) {
+        return verifyWhatsAppOtp(phoneNumber, otp, false);
+    }
+
+    /** @param forLogin see {@link OTPService#checkCode} */
+    public Boolean verifyWhatsAppOtp(String phoneNumber, String otp, boolean forLogin) {
         try {
             log.info("Verifying WhatsApp OTP for phone: {}", maskPhoneNumber(phoneNumber));
 
@@ -181,10 +186,8 @@ public class WhatsAppOTPService {
             }
 
             // Validate OTP
-            if (emailOtp.getOtp().equals(otp)) {
+            if (OTPService.checkCode(otpRepository, emailOtp, otp, forLogin)) {
                 log.info("OTP verified successfully for phone: {}", maskPhoneNumber(phoneNumber));
-                emailOtp.setIsVerified("true");
-                otpRepository.save(emailOtp);
                 return true;
             }
 
@@ -199,16 +202,18 @@ public class WhatsAppOTPService {
         }
     }
 
+    /** As {@link OTPService#useEmailOtpForLogin}, for a WhatsApp code. */
+    public boolean useWhatsAppOtpForLogin(String phoneNumber, String otp) {
+        return OTPService.useForLogin(otpRepository, otpRepository
+                .findTopByPhoneNumberAndTypeAndOtpOrderByCreatedAtDesc(phoneNumber,
+                        NotificationConstants.OTP_TYPE_WHATSAPP, otp));
+    }
+
     /**
      * Generate random OTP
      */
     private String generateOTP(int length) {
-        ThreadLocalRandom random = ThreadLocalRandom.current();
-        StringBuilder otp = new StringBuilder();
-        for (int i = 0; i < length; i++) {
-            otp.append(random.nextInt(10));
-        }
-        return otp.toString();
+        return OTPService.generateOTP(length);
     }
 
     /**

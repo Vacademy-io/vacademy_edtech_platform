@@ -1,0 +1,48 @@
+{
+    "title": "Жаңа мүше қосу",
+    "description": "Жаңа пайдаланушы жасап, оны белгілі қолжетімділікпен команда/рөлге тағайындаңыз.",
+    "sections": {
+        "userDetails": "Пайдаланушы мәліметтері",
+        "userAccessMapping": "Пайдаланушы қолжетімділігі",
+        "userAccessMappingHint": "Қолжетімділік беру үшін бір немесе бірнеше пакет сессиясын таңдаңыз."
+    },
+    "form": {
+        "fullNameLabel": "Толық аты-жөні *",
+        "fullNamePlaceholder": "Асқар Нұрлан",
+        "emailLabel": "Эл. пошта *",
+        "emailPlaceholder": "john@example.com",
+        "phoneLabel": "Телефон",
+        "phonePlaceholder": "123 456 7890",
+        "roleLabel": "Рөл *",
+        "selectRolePlaceholder": "Рөлді таңдау",
+        "customRoleOption": "+ Жеке рөл",
+        "customRoleNamePlaceholder": "Жеке рөл атауын енгізіңіз",
+        "hasFacultyAssignedLabel": "Оқытушы тағайындау рұқсаты бар ма?",
+        "packageSessionsLabel": "Пакет сессиялары",
+        "packageSessionsSearchPlaceholder": "Пакет сессияларын іздеу...",
+        "loadingSessions": "Сессиялар жүктелуде...",
+        "noSessionsFound": "Пакет сессиялары табылмады.",
+        "sessionsPageInfo": "{{totalPages}} беттің {{page}}-беті (барлығы {{count}})",
+        "sessionsSelected_one": "{{count}} сессия таңдалды",
+        "sessionsSelected_other": "{{count}} сессия таңдалды",
+        "linkageTypeLabel": "Байланыс түрі",
+        "selectLinkageTypePlaceholder": "Байланыс түрін таңдау",
+        "linkageDirect": "Тікелей",
+        "linkageInherited": "Мұраланған",
+        "linkagePartnership": "Серіктестік"
+    },
+    "validation": {
+        "fullNameRequired": "Толық аты-жөні міндетті",
+        "invalidEmail": "Эл. пошта мекенжайы жарамсыз",
+        "roleRequired": "Рөл міндетті"
+    },
+    "actions": {
+        "cancel": "Бас тарту",
+        "addMember": "Мүше қосу"
+    },
+    "toast": {
+        "addSuccess": "Мүше сәтті қосылды",
+        "addFailed": "Мүшені қосу сәтсіз аяқталды",
+        "customRoleNameRequired": "Жеке рөл атауын енгізіңіз"
+    }
+}

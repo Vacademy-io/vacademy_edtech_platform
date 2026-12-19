@@ -31,8 +31,13 @@ export function unshout(text: string): string {
   return hasShoutedWord ? text.toLowerCase() : text;
 }
 
-/** Display-ready label for a tree row: un-shouted, then title-cased. */
+/** Display-ready label for a tree row. A title the author already wrote in
+ *  mixed case is shown exactly as written ("Chapter at a Glance", "ICD-10 and
+ *  DSM-IV-TR"): title-casing it capitalised every small word and dropped the
+ *  hyphens. Only all-lowercase or shouted titles are un-shouted and title-cased. */
 export function humanizeTitle(text: string): string {
+  if (!text) return "";
+  if (/[a-z]/.test(text) && /[A-Z]/.test(text)) return text;
   return toTitleCase(unshout(text));
 }
 
@@ -41,7 +46,7 @@ export function getSlideTitle(slide: Slide): string {
     (slide.source_type === "DOCUMENT" && slide.document_slide?.title) ||
     (slide.source_type === "VIDEO" && slide.video_slide?.title) ||
     slide.title ||
-    "Untitled"
+    i18n.t("libraryCommonB:slideDisplayUtils.untitled")
   );
 }
 
@@ -118,6 +123,11 @@ function sharedPrefixLen(a: string, b: string): number {
 // "Lecture 2") rather than a copy-pasted heading — leave those alone.
 const MIN_SHARED_PREFIX = 10;
 
+/** One shared word is a word, not a pasted heading: "Assessment (Subjective)" next to
+ *  "Assessment Solutions" must keep "Assessment". */
+const isHeadingPrefix = (prefix: string): boolean =>
+  prefix.length >= MIN_SHARED_PREFIX && (prefix.match(/[\p{L}\p{N}]+/gu) ?? []).length > 1;
+
 /** Display titles for a chapter's slides, de-duplicated two ways:
  *  1. ancestor names stripped (module/chapter name pasted into every title);
  *  2. any long prefix a slide shares with a SIBLING stripped — catches slides
@@ -143,7 +153,7 @@ export function computeDisplayTitles(
       best = Math.max(best, sharedPrefixLen(entry.title, other.title));
     }
     let display = entry.title;
-    if (best >= MIN_SHARED_PREFIX) {
+    if (isHeadingPrefix(entry.title.slice(0, best))) {
       const rest = entry.title
         .slice(best)
         .replace(/^[\s|:·>–—-]+/, "")
@@ -162,7 +172,12 @@ export function computeDisplayTitles(
   //    documents in one chapter stay tellable apart.
   const unnamed = entries
     .filter((e) => !result.get(e.id))
-    .map((e) => ({ ...e, typeLabel: getSlideTypeDisplay(e.slide) || "Item" }));
+    .map((e) => ({
+      ...e,
+      typeLabel:
+        getSlideTypeDisplay(e.slide) ||
+        i18n.t("libraryCommonB:slideDisplayUtils.item"),
+    }));
   const perType = new Map<string, number>();
   for (const e of unnamed) {
     perType.set(e.typeLabel, (perType.get(e.typeLabel) ?? 0) + 1);

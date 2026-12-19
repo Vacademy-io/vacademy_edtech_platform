@@ -1,0 +1,27 @@
+{
+    "sections": {
+        "overview": "Обзор",
+        "courses": "Курсы",
+        "learningProgress": "Прогресс",
+        "testRecord": "Тесты",
+        "paymentHistory": "История платежей",
+        "enrollDeroll": "Зачисление / отчисление",
+        "membership": "Участие",
+        "lead": "Профиль лида",
+        "enquiry": "Запрос",
+        "application": "Заявка",
+        "notifications": "Коммуникации",
+        "portalAccess": "Доступ к порталу",
+        "userTagging": "Теги пользователя",
+        "badges": "Значки",
+        "files": "Файлы",
+        "parent": "Опекун",
+        "onboarding": "Адаптация",
+        "subOrg": "Подорганизация",
+        "reports": "Отчёты",
+        "fullHistory": "Полная история",
+        "workflows": "Сценарии",
+        "liveSession": "Живые занятия",
+        "academicActivity": "Учебная активность"
+    }
+}

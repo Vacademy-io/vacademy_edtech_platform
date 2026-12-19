@@ -1,0 +1,4 @@
+{
+    "noProfileNote": "Sin vínculo con un registro de empleado: <0>cree uno en Staff Coverage</0>",
+    "unratedNote": "Sin tarifa definida: agregue <0>teaching_rate_per_session</0> o <1>teaching_rate_per_hour</1> a los campos personalizados de este empleado"
+}

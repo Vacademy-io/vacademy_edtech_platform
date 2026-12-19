@@ -1,0 +1,27 @@
+{
+    "heading": "Жаңа процесс",
+    "fields": {
+        "name": {
+            "label": "Атауы",
+            "placeholder": "мысалы, 10-сыныпқа қабылдау"
+        },
+        "description": {
+            "label": "Сипаттама",
+            "placeholder": "Не үшін екені (міндетті емес)"
+        }
+    },
+    "actions": {
+        "cancel": "Бас тарту",
+        "createFlow": "Құру",
+        "creating": "Жасалуда…"
+    },
+    "validation": {
+        "nameRequired": "Атауын енгізіңіз",
+        "nameMaxLength": "150 таңбадан аспауы керек",
+        "descriptionMaxLength": "1000 таңбадан аспауы керек"
+    },
+    "toasts": {
+        "created": "Процесс құрылды",
+        "createError": "Құру мүмкін болмады. Қайталап көріңіз."
+    }
+}

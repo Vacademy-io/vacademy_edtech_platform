@@ -1,0 +1,13 @@
+{
+    "searchPlaceholder": "Поиск по имени или телефону...",
+    "feeType": "Тип платы",
+    "noCentre": "Без {{term}}",
+    "clearAll": "Очистить всё",
+    "status": {
+        "label": "Статус",
+        "paid": "Оплачено",
+        "partial": "Частично",
+        "pending": "Ожидает оплаты",
+        "overdue": "Просрочено"
+    }
+}

@@ -62,29 +62,13 @@ public class LearnerAuthController {
         return authManager.loginViaOtpForTenDays(authRequestDTO);
     }
 
-    // ============================================================================
-    // TRUSTED LOGIN - EMERGENCY ENDPOINT (TEMPORARY)
-    // ============================================================================
-    // ⚠️ WARNING: This endpoint bypasses OTP verification.
-    // It should ONLY be enabled when SES email service is down.
-    //
-    // Security measures implemented:
-    // - Feature flag: security.trusted-login.enabled (default: false)
-    // - All requests are logged with IP address for audit
-    // - Only works for STUDENT role users
-    //
-    // TODO: Remove this endpoint once email service is restored.
-    // Rollback plan:
-    // 1. Set security.trusted-login.enabled=false in config
-    // 2. Redeploy auth-service
-    // 3. Remove this endpoint in next release
-    // ============================================================================
+    // Sign-in from a personal link
 
     /**
-     * Emergency login by username without OTP verification.
-     * 
-     * ⚠️ TEMPORARY: This is for emergency use when email service is down.
-     * 
+     * Signs a learner in from a link that carries their personal login code. Without a code the
+     * request is decided by the security.trusted-login.* settings. Learner accounts only; every
+     * attempt is logged.
+     *
      * @param request     The trusted login request containing username (required)
      *                    and
      *                    institute_id (optional - if null, looks up by username
@@ -103,6 +87,8 @@ public class LearnerAuthController {
         return authManager.loginByUsernameTrusted(
                 request.getUsername(),
                 request.getInstituteId(),
+                request.getCode(),
+                request.getRoute(),
                 clientIP);
     }
 

@@ -1,0 +1,80 @@
+{
+    "header": {
+        "title": "Editar {{term}}: {{name}}",
+        "description": "Actualiza los roles de autenticación, los roles de equipo permitidos, los permisos de administrador, la opción de pago del administrador, el límite de plazas y la vigencia. Aquí no se admite cambiar el CPO ni quitar cursos vinculados."
+    },
+    "toasts": {
+        "addressUpdated": "dirección actualizada",
+        "nameUpdated": "nombre actualizado",
+        "noChanges": "No hay cambios que guardar",
+        "saved": "Guardado: {{bits}}",
+        "linkedCourses_one": "{{count}} curso vinculado",
+        "linkedCourses_many": "{{count}} cursos vinculados",
+        "linkedCourses_other": "{{count}} cursos vinculados",
+        "updatedFields": "{{fields}} actualizado",
+        "updateFailed": "No se pudo actualizar {{term}}"
+    },
+    "name": {
+        "label": "Nombre",
+        "placeholder": "Introduce un nombre"
+    },
+    "location": {
+        "heading": "Dirección",
+        "city": "Ciudad",
+        "state": "Estado",
+        "pincode": "Código postal",
+        "unavailable": "No se pudo cargar la dirección guardada, por lo que no se puede editar ahora."
+    },
+    "validation": {
+        "nameRequired": "El nombre no puede estar vacío",
+        "seatCapPositive": "El límite de plazas debe ser un número positivo",
+        "validityPositive": "La vigencia debe ser un número positivo"
+    },
+    "linkedCourses": {
+        "heading_one": "Curso vinculado ({{count}})",
+        "heading_many": "Cursos vinculados ({{count}})",
+        "heading_other": "Cursos vinculados ({{count}})",
+        "noneLinkedYet": "Aún no hay cursos vinculados.",
+        "cannotRemoveLinked": "Las sesiones de paquete ya vinculadas no se pueden quitar aquí (dejarían huérfanos a los estudiantes inscritos).",
+        "addCourses": "Añadir cursos",
+        "selectAll": "Seleccionar todo",
+        "clearSelection": "Borrar selección",
+        "searchPlaceholder": "Buscar cursos por nombre",
+        "noMatch": "Ningún curso coincide con «{{query}}».",
+        "willBeLinkedOnSave_one": "{{count}} curso se vinculará al guardar.",
+        "willBeLinkedOnSave_many": "{{count}} cursos se vincularán al guardar.",
+        "willBeLinkedOnSave_other": "{{count}} cursos se vincularán al guardar.",
+        "noneAvailable": "No hay otros cursos disponibles para vincular."
+    },
+    "roles": {
+        "authRolesHeading": "Roles de autenticación (asignados al aceptar la invitación)",
+        "noRolesFound": "No se encontraron roles",
+        "allowedTeamRolesHeading": "Roles de equipo permitidos (lista de selección del administrador de {{term}})",
+        "emptyMeansNoRestriction": "Vacío = sin restricción."
+    },
+    "permissions": {
+        "heading": "Permisos de administrador",
+        "description": "Se aplican a las filas FSPSSM del administrador de {{term}}. Si está vacío, se usa TOTAL. Solo se aplica a los administradores inscritos después de este guardado."
+    },
+    "paymentOption": {
+        "heading": "Opción de pago del administrador",
+        "cpoNotSupported": "Este {{term}} está respaldado por una estructura de tarifas CPO. Aquí no se admite cambiar la opción de pago del administrador.",
+        "description": "La opción de pago del instituto mediante la cual paga el administrador de {{term}}. Cambiarla afecta solo a las futuras inscripciones de administradores; un administrador que ya pagó conserva su plan.",
+        "loading": "Cargando opciones de pago...",
+        "noActiveOption": "No se encontró ninguna opción activa",
+        "selectPlaceholder": "Selecciona una opción de pago"
+    },
+    "seatCap": {
+        "label": "Límite de plazas",
+        "placeholder": "p. ej., 25"
+    },
+    "validity": {
+        "label": "Vigencia (días)",
+        "placeholder": "p. ej., 365"
+    },
+    "footer": {
+        "cancel": "Cancelar",
+        "save": "Guardar",
+        "saving": "Guardando…"
+    }
+}

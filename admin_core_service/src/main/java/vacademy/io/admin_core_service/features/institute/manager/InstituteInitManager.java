@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import jakarta.servlet.http.HttpServletRequest;
+import vacademy.io.admin_core_service.features.institute.util.PublicSettingRedactor;
 import vacademy.io.admin_core_service.features.institute.dto.PaginatedPackageSessionResponse;
 import vacademy.io.admin_core_service.features.institute.dto.BatchesSummaryResponse;
 import vacademy.io.admin_core_service.features.institute.dto.BatchLookupResponse;
@@ -85,6 +86,9 @@ public class InstituteInitManager {
         @Autowired
         private JwtService jwtService;
 
+        @Autowired
+        private vacademy.io.admin_core_service.features.teacher_scope.service.TeacherScopeService teacherScopeService;
+
 
         @Transactional
         public InstituteInfoDTO getInstituteDetails(String instituteId, boolean includeBatches) {
@@ -156,7 +160,11 @@ public class InstituteInitManager {
                 dto.setInstituteLogoFileId(institute.getLogoFileId());
                 dto.setCoverImageFileId(institute.getCoverImageFileId());
                 dto.setCoverTextJson(institute.getCoverTextJson());
-                dto.setSetting(institute.getSetting());
+                // The public (no login) details carry no credentials: the blob holds the
+                // SMTP password, WhatsApp apiKey and LMS tokens alongside display settings.
+                dto.setSetting(includePrivateFields
+                                ? institute.getSetting()
+                                : PublicSettingRedactor.redact(institute.getSetting()));
 
                 // School-specific fields
                 dto.setBoard(institute.getBoard());
@@ -176,10 +184,15 @@ public class InstituteInitManager {
                 String instId = institute.getId();
                 List<String> activeStatuses = List.of(PackageSessionStatusEnum.ACTIVE.name());
 
-                // Trace tags lookup
-                dto.setTags(PerformanceTracer.traceDbQuery(
-                                "packageRepository.findAllDistinctTagsByInstituteId",
-                                () -> packageRepository.findAllDistinctTagsByInstituteId(instId)));
+                // Trace tags lookup. Admin callers see the tags of unpublished courses too;
+                // the public catalogue keeps seeing only published ones.
+                dto.setTags(includePrivateFields
+                                ? PerformanceTracer.traceDbQuery(
+                                                "packageRepository.findAllDistinctAdminTagsByInstituteId",
+                                                () -> packageRepository.findAllDistinctAdminTagsByInstituteId(instId))
+                                : PerformanceTracer.traceDbQuery(
+                                                "packageRepository.findAllDistinctTagsByInstituteId",
+                                                () -> packageRepository.findAllDistinctTagsByInstituteId(instId)));
 
                 // Trace sessions lookup
                 dto.setSessions(PerformanceTracer.traceDbQuery(
@@ -227,6 +240,11 @@ public class InstituteInitManager {
                                 }
                         }
 
+                        // "Teachers see only their assigned batches": a TEACHER (not ADMIN) gets only
+                        // their assigned batches, none when they have none. Setting off: no change.
+                        packageSessions = teacherScopeService.scopeFor(user, instId)
+                                        .keepBatches(packageSessions, PackageSession::getId);
+
                         // Batch query to get all read times at once (eliminates N+1 query problem)
                         List<String> sessionIds = packageSessions.stream().map(PackageSession::getId).toList();
 
@@ -273,7 +291,8 @@ public class InstituteInitManager {
                 String instId = institute.getId();
                 List<String> activeStatuses = List.of(PackageSessionStatusEnum.ACTIVE.name());
 
-                idto.setTags(packageRepository.findAllDistinctTagsByInstituteId(instId));
+                // Only the authenticated admin setup endpoints build this DTO.
+                idto.setTags(packageRepository.findAllDistinctAdminTagsByInstituteId(instId));
                 idto.setLevels(packageRepository.findDistinctLevelsByInstituteIdAndStatusIn(instId, activeStatuses)
                                 .stream().map(LevelDTO::new).toList());
                 idto.setPackageGroups(packageGroupMappingRepository.findAllByInstituteId(instId)
@@ -377,11 +396,33 @@ public class InstituteInitManager {
                         String sortBy,
                         String sortDirection,
                         List<String> statuses) {
+                return getPaginatedPackageSessions(instituteId, page, size, sessionId, levelId, packageId, search,
+                                packageSessionIds, sortBy, sortDirection, statuses, null);
+        }
+
+        /** As above; a teacher limited by TEACHER_SCOPE_SETTING gets only their assigned batches. */
+        @Transactional(readOnly = true)
+        public PaginatedPackageSessionResponse getPaginatedPackageSessions(
+                        String instituteId,
+                        int page,
+                        int size,
+                        String sessionId,
+                        String levelId,
+                        String packageId,
+                        String search,
+                        List<String> requestedPackageSessionIds,
+                        String sortBy,
+                        String sortDirection,
+                        List<String> statuses,
+                        CustomUserDetails user) {
 
                 // Validate institute exists
                 if (!instituteRepository.existsById(instituteId)) {
                         throw new VacademyException("Invalid Institute Id");
                 }
+
+                final List<String> packageSessionIds = teacherScopeService.scopeFor(user, instituteId)
+                                .narrowBatchFilter(requestedPackageSessionIds);
 
                 // Default to ACTIVE status if not provided
                 final List<String> finalStatuses;
@@ -456,10 +497,20 @@ public class InstituteInitManager {
          */
         @Transactional(readOnly = true)
         public BatchLookupResponse getBatchesByIds(String instituteId, List<String> ids) {
+                return getBatchesByIds(instituteId, ids, null);
+        }
+
+        /** As above; a teacher limited by TEACHER_SCOPE_SETTING gets only their assigned batches. */
+        @Transactional(readOnly = true)
+        public BatchLookupResponse getBatchesByIds(String instituteId, List<String> requestedIds,
+                        CustomUserDetails user) {
                 // Validate institute exists
                 if (!instituteRepository.existsById(instituteId)) {
                         throw new VacademyException("Invalid Institute Id");
                 }
+
+                final List<String> ids = requestedIds == null ? null
+                                : teacherScopeService.scopeFor(user, instituteId).keepBatches(requestedIds, id -> id);
 
                 if (ids == null || ids.isEmpty()) {
                         return BatchLookupResponse.builder().content(List.of()).build();
@@ -501,6 +552,13 @@ public class InstituteInitManager {
          */
         @Transactional(readOnly = true)
         public BatchesSummaryResponse getBatchesSummary(String instituteId, List<String> statuses) {
+                return getBatchesSummary(instituteId, statuses, null);
+        }
+
+        /** As above; a teacher limited by TEACHER_SCOPE_SETTING gets only their assigned batches. */
+        @Transactional(readOnly = true)
+        public BatchesSummaryResponse getBatchesSummary(String instituteId, List<String> statuses,
+                        CustomUserDetails user) {
                 // Validate institute exists
                 if (!instituteRepository.existsById(instituteId)) {
                         throw new VacademyException("Invalid Institute Id");
@@ -515,10 +573,12 @@ public class InstituteInitManager {
                 }
 
                 // Fetch all package sessions for the institute
-                List<PackageSession> packageSessions = PerformanceTracer.traceDbQuery(
-                                "packageSessionRepository.findPackageSessionsByInstituteId",
-                                () -> packageSessionRepository.findPackageSessionsByInstituteId(instituteId,
-                                                finalStatuses));
+                List<PackageSession> packageSessions = teacherScopeService.scopeFor(user, instituteId).keepBatches(
+                                PerformanceTracer.traceDbQuery(
+                                                "packageSessionRepository.findPackageSessionsByInstituteId",
+                                                () -> packageSessionRepository.findPackageSessionsByInstituteId(
+                                                                instituteId, finalStatuses)),
+                                PackageSession::getId);
 
                 // Extract unique packages
                 Set<String> seenPackageIds = new HashSet<>();

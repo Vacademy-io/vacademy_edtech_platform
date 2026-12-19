@@ -38,6 +38,7 @@ import java.util.List;
 public class ParentPortalDetailController {
 
     private final ParentPortalDetailService detailService;
+    private final vacademy.io.admin_core_service.features.invoice.service.InvoiceLinkSigner linkSigner;
 
     @GetMapping("/attendance")
     public ResponseEntity<StudentAttendanceReportDTO> attendance(
@@ -54,7 +55,23 @@ public class ParentPortalDetailController {
     public ResponseEntity<List<InvoiceDTO>> invoices(
             @PathVariable String childUserId,
             @RequestAttribute("user") CustomUserDetails user) {
-        return ResponseEntity.ok(detailService.invoices(user, childUserId));
+        // Parent-facing: drop the admin's internal discount notes.
+        return ResponseEntity.ok(detailService.invoices(user, childUserId).stream()
+                .map(InvoiceDTO::withoutInternalDiscountNotes)
+                .peek(invoice -> {
+                    // A payable one: the app puts this on the payment page's address.
+                    if (invoice.getPaymentLink() != null) {
+                        invoice.setId(linkSigner.forApp(invoice.getId()));
+                    }
+                })
+                .toList());
+    }
+
+    @GetMapping("/class-feedback")
+    public ResponseEntity<List<vacademy.io.admin_core_service.features.live_class_feedback.dto.LiveClassFeedbackDTO.VisibleFeedback>> classFeedback(
+            @PathVariable String childUserId,
+            @RequestAttribute("user") CustomUserDetails user) {
+        return ResponseEntity.ok(detailService.classFeedback(user, childUserId));
     }
 
     @GetMapping("/badges")

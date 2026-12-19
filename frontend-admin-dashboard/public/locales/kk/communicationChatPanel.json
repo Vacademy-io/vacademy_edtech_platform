@@ -1,0 +1,81 @@
+{
+    "emptyState": {
+        "title": "Әңгімені таңдаңыз",
+        "subtitle": "Хабарламаларды көру үшін сол жақтан контактіні таңдаңыз"
+    },
+    "backToConversations": "Әңгімелерге оралу",
+    "idLabel": "ID: {{id}}",
+    "escalation": {
+        "title": "Жауабыңызды күтуде",
+        "reason": {
+            "maxTurns": "Әңгіме автоматты жауап шегіне жетті.",
+            "aiError": "Көмекші жауап жасай алмады.",
+            "manual": "Әкімші тапсырды.",
+            "default": "Көмекшіде жауап беруге ақпарат болмады, сондықтан командадан нақтылайтынын айтты.",
+            "existingLead": "Бар лид чатбот арқылы қайта жазды. Жаңа лид жасалмады — байланыс оның бар лидіне жазылды.",
+            "crmSaveFailed": "Чатбот бұл лидті CRM-ге сақтай алмады. Жауаптары төменде — оларды CRM-ге қолмен қосыңыз."
+        },
+        "askedQuote": "Сұрағы: “{{message}}”",
+        "messageQuote": "Хабарламасы: “{{message}}”",
+        "answersQuote": "Жауаптары:\n{{message}}"
+    },
+    "loadError": {
+        "retrying": "Қайталануда…",
+        "tryAgain": "Қайталап көру"
+    },
+    "loadOlder": {
+        "loading": "Жүктелуде...",
+        "cta": "Ескі хабарламаларды жүктеу"
+    },
+    "noMessages": "Бұл әңгімеде әлі хабарлама жоқ",
+    "bot": "Бот",
+    "team": "Команда",
+    "viaTemplate": "“{{name}}” үлгісі арқылы",
+    "notDelivered": "Жеткізілмеді",
+    "accountLevelFailure": "Бұл тек осы чатқа емес, осы нөмірден жіберілетін барлық WhatsApp хабарламасына әсер етеді.",
+    "errorCode": "WhatsApp қате коды {{code}}",
+    "viewDocument": "Құжатты көру",
+    "attachmentAlt": "тіркеме",
+    "origin": {
+        "workflow": "“{{name}}” жұмыс процесі жіберді",
+        "workflowUnnamed": "Жұмыс процесі жіберді",
+        "chatbotFlow": "“{{name}}” чатбот ағыны жіберді",
+        "chatbotFlowUnnamed": "Чатбот ағыны жіберді",
+        "adminResend": "{{name}} қайта жіберді",
+        "adminResendUnnamed": "Әкімші қайта жіберді"
+    },
+    "templateCategory": {
+        "MARKETING": "Маркетинг",
+        "UTILITY": "Қызметтік",
+        "AUTHENTICATION": "Аутентификация"
+    },
+    "noFailureReason": "WhatsApp бұл хабарлама бойынша себеп көрсетпеді.",
+    "inbound": {
+        "kind": {
+            "image": "Фото",
+            "video": "Бейне",
+            "audio": "Аудио",
+            "voice": "Дауыстық хабарлама",
+            "sticker": "Стикер",
+            "document": "Құжат",
+            "location": "Орналасқан жер",
+            "contacts": "Контакт карточкасы",
+            "reaction": "Реакция",
+            "unsupported": "WhatsApp бизнес қолданбаларымен бөліспейтін хабарлама түрі",
+            "form_response": "Форма жауабы",
+            "other": "Тіркеме"
+        },
+        "mediaError": {
+            "expired": "WhatsApp-та бұл файл енді жоқ — медиа шамамен 30 күн сақталады.",
+            "tooLarge": "Бұл файл мұнда алдын ала қарау үшін тым үлкен.",
+            "notConfigured": "Бұл институт үшін WhatsApp бапталмаған, сондықтан файлды алу мүмкін емес.",
+            "failed": "Бұл файлды WhatsApp-тан жүктеу мүмкін болмады."
+        },
+        "loading": "{{kind}} жүктелуде…",
+        "openInMaps": "Google Maps-та ашу",
+        "unnamedContact": "Атаусыз контакт",
+        "reactedTo": "“{{preview}}” хабарламасына {{emoji}} реакциясы",
+        "reactedToMessage": "Хабарламаға {{emoji}} реакциясы",
+        "reactionRemoved": "Реакция алып тасталды"
+    }
+}

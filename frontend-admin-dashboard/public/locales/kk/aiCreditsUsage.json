@@ -1,0 +1,108 @@
+{
+    "history": {
+        "empty": "AI пайдалану әлі жоқ",
+        "emptyFiltered": "Бұл сүзгілерге сәйкес пайдалану жоқ",
+        "error": "Пайдалану тарихын жүктеу мүмкін болмады. Кейінірек қайталап көріңіз.",
+        "prev": "Алдыңғы",
+        "next": "Келесі",
+        "pageOf": "{{page}} / {{pages}}",
+        "balanceAfter": "Қалдық: {{balance}}",
+        "otherUsage": "AI пайдалану",
+        "showDetails": "Мәліметтерді көрсету",
+        "hideDetails": "Мәліметтерді жасыру"
+    },
+    "filters": {
+        "allUsers": "Барлық пайдаланушылар",
+        "allRoles": "Барлық рөлдер",
+        "allFeatures": "Барлық функциялар",
+        "user": "Пайдаланушы",
+        "role": "Рөл",
+        "feature": "Функция",
+        "clear": "Тазалау",
+        "export": "CSV экспорттау",
+        "exporting": "Экспортталуда…",
+        "exportFailed": "Пайдалануды экспорттау мүмкін болмады",
+        "exportFailedHint": "Біраздан кейін қайталап көріңіз."
+    },
+    "amount": {
+        "included": "Кіреді",
+        "free": "Тегін",
+        "ownKey": "Өз кілті",
+        "notCharged": "Алынбады (баланс аз)",
+        "refunded": "{{credits}} қайтарылды",
+        "includedInPlan": "Жоспарға кіреді",
+        "fromAllowance": "Жоспар лимитінен",
+        "splitAllowance": "Жоспар лимитінен {{credits}}"
+    },
+    "details": {
+        "promptTokens": "Кіріс токендер",
+        "completionTokens": "Шығыс токендер",
+        "cachedTokens": "Кэштелген токендер",
+        "images": "Суреттер",
+        "seconds": "Секунд",
+        "minutes": "Минут",
+        "characters": "Таңба",
+        "listCredits": "Тізімдік баға",
+        "charged": "Алынды",
+        "refundedCredits": "Қайтарылды",
+        "batch": "Пакет",
+        "model": "Модель",
+        "onBehalfOf": "Кім үшін",
+        "byUser": "Кім жасады",
+        "realCost": "Жеткізуші құны (тек қызметкерлерге)",
+        "status": "Күйі",
+        "fromAllowance": "Жоспар лимитінен"
+    },
+    "ledger": {
+        "usage": "Пайдалану",
+        "grant": "Берілген",
+        "adminGrant": "Әкімші берген",
+        "adminDeduction": "Әкімші түзетуі",
+        "refund": "Қайтару",
+        "purchase": "Сатып алу",
+        "transaction": "Транзакция"
+    },
+    "roleClass": {
+        "ADMIN": "Әкімші",
+        "TEACHER": "Мұғалім",
+        "STAFF": "Қызметкер",
+        "PARENT": "Ата-ана",
+        "LEARNER": "Білім алушы",
+        "SYSTEM": "Жүйе",
+        "API_KEY": "API кілті",
+        "PUBLIC": "Жалпыға ортақ",
+        "UNKNOWN": "Белгісіз"
+    },
+    "surface": {
+        "ADMIN_APP": "Әкімші қолданбасы",
+        "LEARNER_APP": "Білім алушы қолданбасы",
+        "PUBLIC": "Жалпыға ортақ бет",
+        "PARTNER_API": "Серіктес API",
+        "WHATSAPP": "WhatsApp",
+        "PHONE": "Телефон",
+        "SCHEDULED": "Жоспарлы",
+        "INTERNAL": "Ішкі",
+        "UNKNOWN": "Белгісіз"
+    },
+    "analytics": {
+        "byFeature": "Функция бойынша",
+        "byRole": "Рөл бойынша",
+        "topUsers": "Үздік пайдаланушылар",
+        "dailyTrend": "Күнделікті динамика",
+        "charged": "Алынды",
+        "list": "Тізімдік баға",
+        "credits": "{{credits}} кредит",
+        "events": "Пайдалану: {{count}}",
+        "total": "{{credits}} кредит · пайдалану: {{events}}",
+        "empty": "Бұл кезеңде AI пайдалану жоқ",
+        "error": "Аналитиканы жүктеу мүмкін болмады. Кейінірек қайталап көріңіз.",
+        "dayTooltip": "{{date}}: {{credits}}"
+    },
+    "plan": {
+        "grace": "Жеңілдік кезеңі",
+        "periodEnds": "Кезең аяқталады: {{date}}",
+        "allowance": "Жоспар лимиті",
+        "allowanceLeft": "{{total}} ішінен {{remaining}} қалды",
+        "includedCount": "Кіретін функциялар: {{count}}"
+    }
+}

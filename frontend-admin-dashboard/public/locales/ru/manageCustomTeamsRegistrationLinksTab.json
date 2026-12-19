@@ -1,0 +1,101 @@
+{
+    "filters": {
+        "searchPlaceholder": "Поиск по названию ссылки",
+        "allStatuses": "Все статусы",
+        "allTypes": "Все типы",
+        "active": "Активные",
+        "inactive": "Неактивные",
+        "paid": "Платные",
+        "free": "Бесплатные"
+    },
+    "actions": {
+        "createLink": "Создать ссылку для регистрации",
+        "edit": "Изменить",
+        "view": "Просмотр"
+    },
+    "table": {
+        "name": "Название",
+        "link": "Ссылка",
+        "status": "Статус",
+        "registrations": "Регистрации",
+        "created": "Создана",
+        "actions": "Действия",
+        "attemptsSuffix_one": "{{count}} попытка",
+        "attemptsSuffix_few": "{{count}} попытки",
+        "attemptsSuffix_many": "{{count}} попыток",
+        "attemptsSuffix_other": "{{count}} попыток"
+    },
+    "empty": {
+        "noMatchFilters": "Нет ссылок для регистрации, соответствующих фильтрам.",
+        "noLinksYet": "Ссылок для регистрации пока нет.",
+        "createOneHint": "Создайте ссылку, чтобы организации могли регистрироваться самостоятельно: {{term}}."
+    },
+    "badge": {
+        "kyc": "KYC"
+    },
+    "link": {
+        "copyTitle": "Копировать ссылку для регистрации",
+        "toggleStatusAria": "Переключить статус: {{name}}"
+    },
+    "toast": {
+        "linkActivated": "Ссылка для регистрации активирована",
+        "linkDeactivated": "Ссылка для регистрации деактивирована",
+        "updateStatusFailed": "Не удалось обновить статус",
+        "loadDetailFailed": "Не удалось загрузить сведения о ссылке для регистрации",
+        "linkCopied": "Ссылка для регистрации скопирована",
+        "noRegistrationsToExport": "Нет регистраций для экспорта.",
+        "exportedCount_one": "Экспортирована {{count}} регистрация.",
+        "exportedCount_few": "Экспортировано {{count}} регистрации.",
+        "exportedCount_many": "Экспортировано {{count}} регистраций.",
+        "exportedCount_other": "Экспортировано {{count}} регистраций.",
+        "exportFailed": "Не удалось экспортировать регистрации."
+    },
+    "dialog": {
+        "heading": "Регистрации — {{name}}",
+        "headingDefault": "Регистрации",
+        "searchPlaceholder": "Поиск по организации, администратору или эл. почте",
+        "cityLabel": "Город",
+        "stateLabel": "Штат",
+        "pincodeLabel": "Индекс",
+        "searchCityPlaceholder": "Поиск города…",
+        "searchStatePlaceholder": "Поиск штата…",
+        "searchPincodePlaceholder": "Поиск индекса…",
+        "searchFieldPlaceholder": "Поиск: {{field}}…",
+        "registrationCount_one": "{{count}} регистрация",
+        "registrationCount_few": "{{count}} регистрации",
+        "registrationCount_many": "{{count}} регистраций",
+        "registrationCount_other": "{{count}} регистраций",
+        "filteredSuffix": " · отфильтровано",
+        "clear": "Сбросить",
+        "exportCsv": "Экспорт в CSV",
+        "noMatchFilters": "Нет регистраций, соответствующих этим фильтрам.",
+        "noRegistrationsYet": "По этой ссылке пока нет регистраций.",
+        "table": {
+            "organization": "Организация",
+            "admin": "Администратор",
+            "email": "Эл. почта",
+            "phone": "Телефон",
+            "city": "Город",
+            "state": "Штат",
+            "pincode": "Индекс",
+            "seats": "Места",
+            "status": "Статус",
+            "kyc": "KYC",
+            "date": "Дата"
+        }
+    },
+    "csv": {
+        "organization": "Организация",
+        "admin": "Администратор",
+        "email": "Эл. почта",
+        "phone": "Телефон",
+        "city": "Город",
+        "state": "Штат",
+        "pincode": "Индекс",
+        "seatsUsed": "Занято мест",
+        "seatsTotal": "Всего мест",
+        "status": "Статус",
+        "kyc": "KYC",
+        "registeredOn": "Дата регистрации"
+    }
+}

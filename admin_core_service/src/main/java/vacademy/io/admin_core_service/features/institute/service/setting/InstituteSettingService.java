@@ -34,14 +34,18 @@ import vacademy.io.admin_core_service.features.institute.dto.settings.naming.Nam
 import vacademy.io.admin_core_service.features.institute.enums.CertificateTypeEnum;
 import vacademy.io.admin_core_service.features.institute.enums.SettingKeyEnums;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
+import vacademy.io.admin_core_service.features.institute.setting_history.InstituteSettingWriter;
 import vacademy.io.admin_core_service.features.certificate.dto.ResolvedCertificateConfig;
 import vacademy.io.admin_core_service.features.institute.dto.settings.certificate.CertificateNumberingDto;
 import vacademy.io.admin_core_service.features.certificate.entity.IssuedCertificate;
 import vacademy.io.admin_core_service.features.certificate.repository.IssuedCertificateRepository;
+import vacademy.io.admin_core_service.features.certificate.dto.CertificateEligibilityDto;
 import vacademy.io.admin_core_service.features.certificate.service.CertificateCodeService;
+import vacademy.io.admin_core_service.features.certificate.service.CertificateCriteriaEvaluator;
 import vacademy.io.admin_core_service.features.certificate.service.CertificateCustomFieldService;
 import vacademy.io.admin_core_service.features.certificate.service.CertificateTextFitService;
 import vacademy.io.admin_core_service.features.certificate.service.CertificateNumberService;
+import vacademy.io.admin_core_service.features.certificate.service.CertificateResourceGuard;
 import vacademy.io.admin_core_service.features.certificate.service.CertificateSettingsResolver;
 import vacademy.io.admin_core_service.features.certificate.service.CertificateVerificationService;
 import vacademy.io.admin_core_service.features.institute_learner.entity.StudentSessionInstituteGroupMapping;
@@ -81,6 +85,15 @@ public class InstituteSettingService {
     private final CertificateCustomFieldService certificateCustomFieldService;
     private final CertificateTextFitService certificateTextFitService;
     private final LearnerOperationRepository learnerOperationRepository;
+    private final InstituteSettingWriter instituteSettingWriter;
+
+    /**
+     * Field-injected so the constructor above keeps its arity - tests build this
+     * class directly. Only consulted for courses with a test-score rule; when it is
+     * missing such a course issues nothing rather than falling back to progress.
+     */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private CertificateCriteriaEvaluator certificateCriteriaEvaluator;
 
     // The default completion threshold now lives in
     // CertificateSettingsResolver.DEFAULT_THRESHOLD_PERCENT, alongside the rest
@@ -96,7 +109,8 @@ public class InstituteSettingService {
             CertificateVerificationService certificateVerificationService,
             CertificateCustomFieldService certificateCustomFieldService,
             CertificateTextFitService certificateTextFitService,
-            LearnerOperationRepository learnerOperationRepository) {
+            LearnerOperationRepository learnerOperationRepository,
+            InstituteSettingWriter instituteSettingWriter) {
         this.instituteRepository = instituteRepository;
         this.objectMapper = objectMapper;
         this.mediaService = mediaService;
@@ -111,28 +125,26 @@ public class InstituteSettingService {
         this.certificateCustomFieldService = certificateCustomFieldService;
         this.certificateTextFitService = certificateTextFitService;
         this.learnerOperationRepository = learnerOperationRepository;
+        this.instituteSettingWriter = instituteSettingWriter;
     }
 
     public void createNewNamingSetting(Institute institute, NameSettingRequest request) {
         String settingJsonString = settingStrategyFactory.buildNewSettingAndGetSettingJsonString(institute, request,
                 SettingKeyEnums.NAMING_SETTING.name());
-        institute.setSetting(settingJsonString);
-        instituteRepository.save(institute);
+        instituteSettingWriter.save(institute, settingJsonString);
     }
 
     public void createNewCertificateSetting(Institute institute, CertificateSettingStrategy request) {
         String settingJsonString = settingStrategyFactory.buildNewSettingAndGetSettingJsonString(institute, request,
                 SettingKeyEnums.CERTIFICATE_SETTING.name());
-        institute.setSetting(settingJsonString);
-        instituteRepository.save(institute);
+        instituteSettingWriter.save(institute, settingJsonString);
     }
 
     @Transactional
     public void updateCertificateSetting(Institute institute, CertificateSettingRequest request) {
         String settingJsonString = settingStrategyFactory.rebuildOldSettingAndGetSettingJsonString(institute, request,
                 SettingKeyEnums.CERTIFICATE_SETTING.name());
-        institute.setSetting(settingJsonString);
-        instituteRepository.save(institute);
+        instituteSettingWriter.save(institute, settingJsonString);
 
         // Issued certificates are immutable: editing the template must NOT change
         // a certificate a learner has already been issued. We therefore do NOT
@@ -168,8 +180,7 @@ public class InstituteSettingService {
 
         String settingJsonString = settingStrategyFactory.buildNewSettingAndGetSettingJsonString(institute, request,
                 SettingKeyEnums.CERTIFICATE_SETTING.name());
-        institute.setSetting(settingJsonString);
-        instituteRepository.save(institute);
+        instituteSettingWriter.save(institute, settingJsonString);
     }
 
     public void createDefaultSettingsForInstitute(Institute institute) {
@@ -253,6 +264,8 @@ public class InstituteSettingService {
         // Floor for the sequence, for institutes continuing a series from another accounting
         // system. 0 = no floor; it can only push the next number forward, never backwards.
         numbering.put("startFrom", 0);
+        // A number freed by a permanent delete stays retired; off re-issues it.
+        numbering.put("neverReuseDeletedNumbers", true);
         defaultData.put("numbering", numbering);
         GenericSettingRequest request = GenericSettingRequest.builder()
                 .settingName("Invoice Setting")
@@ -309,8 +322,7 @@ public class InstituteSettingService {
 
             String settingJsonString = settingStrategyFactory.buildNewSettingAndGetSettingJsonString(institute, request,
                     SettingKeyEnums.CUSTOM_FIELD_SETTING.name());
-            institute.setSetting(settingJsonString);
-            instituteRepository.save(institute);
+            instituteSettingWriter.save(institute, settingJsonString);
         } catch (Exception e) {
             throw new VacademyException("Failed to create default setting: " + e.getMessage());
         }
@@ -349,45 +361,39 @@ public class InstituteSettingService {
     public void updateCustomFieldSetting(Institute institute, CustomFieldSettingRequest request) {
         String settingJsonString = settingStrategyFactory.rebuildOldSettingAndGetSettingJsonString(institute, request,
                 SettingKeyEnums.CUSTOM_FIELD_SETTING.name());
-        institute.setSetting(settingJsonString);
-        instituteRepository.save(institute);
+        instituteSettingWriter.save(institute, settingJsonString);
     }
 
     public void updateNamingSetting(Institute institute, NameSettingRequest request) {
         String settingJsonString = settingStrategyFactory.rebuildOldSettingAndGetSettingJsonString(institute, request,
                 SettingKeyEnums.NAMING_SETTING.name());
-        institute.setSetting(settingJsonString);
-        instituteRepository.save(institute);
+        instituteSettingWriter.save(institute, settingJsonString);
     }
 
     public void createDefaultNamingSetting(Institute institute, NameSettingRequest request) {
         String settingJsonString = settingStrategyFactory.buildNewSettingAndGetSettingJsonString(institute, request,
                 SettingKeyEnums.NAMING_SETTING.name());
-        institute.setSetting(settingJsonString);
-        instituteRepository.save(institute);
+        instituteSettingWriter.save(institute, settingJsonString);
     }
 
     // Generic methods for any setting type
     public void createNewGenericSetting(Institute institute, String settingKey, Object settingData) {
         String settingJsonString = settingStrategyFactory.buildNewSettingAndGetSettingJsonString(institute, settingData,
                 settingKey);
-        institute.setSetting(settingJsonString);
-        instituteRepository.save(institute);
+        instituteSettingWriter.save(institute, settingJsonString);
     }
 
     public void updateGenericSetting(Institute institute, String settingKey, Object settingData) {
         String settingJsonString = settingStrategyFactory.rebuildOldSettingAndGetSettingJsonString(institute,
                 settingData, settingKey);
-        institute.setSetting(settingJsonString);
-        instituteRepository.save(institute);
+        instituteSettingWriter.save(institute, settingJsonString);
     }
 
     // Upsert method - creates if doesn't exist, updates if exists
     public void saveGenericSetting(Institute institute, String settingKey, Object settingData) {
         String settingJsonString = settingStrategyFactory.buildNewSettingAndGetSettingJsonString(institute, settingData,
                 settingKey);
-        institute.setSetting(settingJsonString);
-        instituteRepository.save(institute);
+        instituteSettingWriter.save(institute, settingJsonString);
     }
 
     // GET methods for retrieving settings
@@ -434,6 +440,20 @@ public class InstituteSettingService {
             String packageSessionId, String instituteId,
             Optional<StudentSessionInstituteGroupMapping> instituteStudentMapping,
             CertificationGenerationRequest request) {
+        return ifEligibleForCourseCertificationForUserAndPackageSession(learnerId, packageSessionId, instituteId,
+                instituteStudentMapping, request, false);
+    }
+
+    /**
+     * @param bypassCriteria admin "Issue anyway": skip the course's earning rule
+     *                       (progress and/or test marks). Certificates still have to
+     *                       be switched on. Only the admin Certificates tab passes
+     *                       true; the learner endpoint cannot reach it.
+     */
+    public Optional<FileDetailsDTO> ifEligibleForCourseCertificationForUserAndPackageSession(String learnerId,
+            String packageSessionId, String instituteId,
+            Optional<StudentSessionInstituteGroupMapping> instituteStudentMapping,
+            CertificationGenerationRequest request, boolean bypassCriteria) {
         if (instituteStudentMapping.isEmpty())
             return Optional.empty();
         if (instituteStudentMapping.get().getInstitute() == null)
@@ -461,7 +481,7 @@ public class InstituteSettingService {
         // client-computed percentage, but it is only a fallback now: trusting it
         // meant anyone who could call the endpoint could claim 100.
         Integer completionPercentage = resolveCompletionPercentage(mapping, request);
-        if (completionPercentage == null || completionPercentage < config.getThresholdPercent()) {
+        if (!bypassCriteria && !meetsEarningRule(mapping, config, completionPercentage)) {
             return Optional.empty();
         }
 
@@ -665,15 +685,28 @@ public class InstituteSettingService {
      * <p>Best-effort: on any failure we allocate a fresh number rather than
      * blocking the certificate.
      */
-    private Optional<IssuedCertificate> resolveExistingCertificate(StudentSessionInstituteGroupMapping mapping) {
+    private Optional<IssuedCertificate> resolveExistingCertificate(StudentSessionInstituteGroupMapping mapping,
+                                                                   String certificateType) {
         try {
             String packageSessionId = mapping.getPackageSession() != null ? mapping.getPackageSession().getId() : null;
             if (!StringUtils.hasText(packageSessionId)) {
                 return Optional.empty();
             }
-            return issuedCertificateRepository
-                    .findFirstByUserIdAndPackageSessionIdOrderByIssuedAtDesc(mapping.getUserId(), packageSessionId)
-                    .filter(c -> StringUtils.hasText(c.getCertificateId()));
+            // Course-completion rows predate the type column, so they are matched with the
+            // untyped finder (null or COURSE_COMPLETION both mean "the course certificate").
+            // Every other type is matched strictly by type.
+            Optional<IssuedCertificate> existing =
+                    CertificateTypeEnum.COURSE_COMPLETION.name().equals(certificateType)
+                            ? issuedCertificateRepository
+                                    .findFirstByUserIdAndPackageSessionIdOrderByIssuedAtDesc(
+                                            mapping.getUserId(), packageSessionId)
+                                    .filter(c -> c.getCertificateType() == null
+                                            || CertificateTypeEnum.COURSE_COMPLETION.name()
+                                                    .equals(c.getCertificateType()))
+                            : issuedCertificateRepository
+                                    .findFirstByUserIdAndPackageSessionIdAndCertificateTypeOrderByIssuedAtDesc(
+                                            mapping.getUserId(), packageSessionId, certificateType);
+            return existing.filter(c -> StringUtils.hasText(c.getCertificateId()));
         } catch (Exception e) {
             log.warn("Could not look up the existing certificate for user {}; allocating a new number",
                     mapping != null ? mapping.getUserId() : "?", e);
@@ -687,6 +720,85 @@ public class InstituteSettingService {
                 .map(ps -> ps.getPackageEntity())
                 .map(PackageEntity::getId)
                 .orElse(null);
+    }
+
+    /** Tokens that print the learner's test marks on a certificate. */
+    private static final java.util.regex.Pattern SCORE_TOKEN = java.util.regex.Pattern.compile(
+            "\\{\\{\\s*(SCORE_PERCENTAGE|SCORE_MARKS|MARKS_OBTAINED|TOTAL_MARKS)\\s*\\}\\}",
+            java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /**
+     * Values for the score tokens: {@code {{SCORE_PERCENTAGE}}} ("83.3%"),
+     * {@code {{SCORE_MARKS}}} ("25/30"), {@code {{MARKS_OBTAINED}}} ("25") and
+     * {@code {{TOTAL_MARKS}}} ("30"), summed over the tests the course's certificate rule
+     * counts (see {@link CertificateCriteriaEvaluator#scoreTotals}).
+     *
+     * <p>Empty when the template prints none of them. When it does but there is no mark to
+     * print - an "Issue anyway" with no test taken, or marks that could not be fetched - every
+     * token resolves to blank rather than to raw {@code {{TOKEN}}} text or a wrong number.
+     */
+    private Map<String, String> resolveScoreTokens(String template, StudentSessionInstituteGroupMapping mapping,
+                                                   ResolvedCertificateConfig config) {
+        if (template == null || !SCORE_TOKEN.matcher(template).find()) {
+            return Map.of();
+        }
+        Map<String, String> tokens = new HashMap<>();
+        tokens.put("{{SCORE_PERCENTAGE}}", "");
+        tokens.put("{{SCORE_MARKS}}", "");
+        tokens.put("{{MARKS_OBTAINED}}", "");
+        tokens.put("{{TOTAL_MARKS}}", "");
+        if (certificateCriteriaEvaluator == null || mapping.getPackageSession() == null) {
+            return tokens;
+        }
+        try {
+            CertificateCriteriaEvaluator.ScoreTotals totals = certificateCriteriaEvaluator.scoreTotals(
+                    mapping.getPackageSession().getId(), mapping.getUserId(),
+                    config != null ? config.getCriteria() : null);
+            if (totals != null) {
+                String obtained = formatScoreNumber(totals.obtained());
+                String total = formatScoreNumber(totals.total());
+                tokens.put("{{SCORE_PERCENTAGE}}", formatScoreNumber(totals.percent()) + "%");
+                tokens.put("{{SCORE_MARKS}}", obtained + "/" + total);
+                tokens.put("{{MARKS_OBTAINED}}", obtained);
+                tokens.put("{{TOTAL_MARKS}}", total);
+            }
+        } catch (Exception e) {
+            log.warn("Certificate score tokens could not be resolved for user {}; printing them blank",
+                    mapping.getUserId(), e);
+        }
+        return tokens;
+    }
+
+    /** 80 not 80.0, 7.5 stays 7.5; at most two decimals. */
+    static String formatScoreNumber(double value) {
+        return java.math.BigDecimal.valueOf(Math.round(value * 100) / 100.0).stripTrailingZeros().toPlainString();
+    }
+
+    /**
+     * The course's earning rule. A course with no score rule keeps the exact check it
+     * always had - progress at or above the threshold - and never touches the
+     * evaluator. A score rule fails closed: no evaluator, no batch, or an error while
+     * scoring all mean no certificate.
+     */
+    private boolean meetsEarningRule(StudentSessionInstituteGroupMapping mapping,
+                                     ResolvedCertificateConfig config, Integer completionPercentage) {
+        if (!CertificateCriteriaEvaluator.requiresScore(config.getCriteria())) {
+            return completionPercentage != null && completionPercentage >= config.getThresholdPercent();
+        }
+        if (certificateCriteriaEvaluator == null || mapping.getPackageSession() == null) {
+            log.warn("Certificate score rule could not be evaluated for user {}; not issuing", mapping.getUserId());
+            return false;
+        }
+        try {
+            CertificateEligibilityDto eligibility = certificateCriteriaEvaluator.evaluateOne(
+                    mapping.getPackageSession().getId(), mapping.getUserId(), config,
+                    completionPercentage != null ? completionPercentage.doubleValue() : null);
+            return eligibility != null && eligibility.isEligible();
+        } catch (Exception e) {
+            log.warn("Certificate score rule failed for user {} in {}; not issuing",
+                    mapping.getUserId(), mapping.getPackageSession().getId(), e);
+            return false;
+        }
     }
 
     /**
@@ -802,6 +914,32 @@ public class InstituteSettingService {
     private String resolveBadgeCodeType(String settingJson) {
         String type = readCertificateSettingText(settingJson, "badgeCodeType");
         return StringUtils.hasText(type) ? type : "QR";
+    }
+
+    /**
+     * Tokens whose values are image sources or CSS, placed inside attributes by
+     * the template. Everything else substituted into a certificate is text.
+     */
+    static final Set<String> NON_TEXT_CERTIFICATE_TOKENS = Set.of(
+            "{{INSTITUTE_LOGO}}", "{{CERTIFICATE_QR}}", "{{CERTIFICATE_BARCODE}}",
+            "{{INSTITUTE_THEME_COLOR}}");
+
+    /**
+     * Escapes a text value for an HTML template: {@code < > " '} always, and
+     * {@code &} unless it already starts a character reference. Leaving existing
+     * references alone matches what {@link #sanitizeToXhtml} has always done to
+     * the page, so names stored as "AT&amp;T" print exactly as before.
+     */
+    public static String escapeHtmlText(String value) {
+        if (value == null || value.isEmpty()) {
+            return "";
+        }
+        return value
+                .replaceAll("&(?!(?:amp|lt|gt|quot|apos|#\\d+|#x[0-9a-fA-F]+);)", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&#39;");
     }
 
     /**
@@ -956,6 +1094,47 @@ public class InstituteSettingService {
             StudentSessionInstituteGroupMapping studentSessionInstituteGroupMapping,
             Map<String, String> placeHoldersValueMapping, CertificationGenerationRequest request,
             String settingJson, ResolvedCertificateConfig config, Integer completionPercentage) {
+        return createCertificateUrlFromTemplateAndLearnerData(template, studentSessionInstituteGroupMapping,
+                placeHoldersValueMapping, request, settingJson, config, completionPercentage,
+                CertificateTypeEnum.COURSE_COMPLETION.name(), null);
+    }
+
+    /**
+     * Render + issue a certificate of any type for a learner/batch mapping, for callers that have
+     * ALREADY decided the learner is entitled to it. The course-completion path gates on progress
+     * before calling this; the partner-affiliation path gates on the plan being active.
+     *
+     * @param certificateType        which CERTIFICATE_SETTING entry the page size comes from, which
+     *                               existing certificate a re-render reuses, and what the audit row
+     *                               records
+     * @param extraNamedPlaceholders tokens the caller resolves itself (e.g. {@code {{ORG_NAME}}});
+     *                               merged after the built-ins, so a caller cannot accidentally
+     *                               shadow {@code {{CERTIFICATE_ID}}} — that one is always the
+     *                               allocated number
+     */
+    public Optional<FileDetailsDTO> issueCertificateForMapping(
+            String template,
+            StudentSessionInstituteGroupMapping mapping,
+            CertificationGenerationRequest request,
+            ResolvedCertificateConfig config,
+            String certificateType,
+            Map<String, String> extraNamedPlaceholders) {
+        String settingJson = mapping.getInstitute() != null ? mapping.getInstitute().getSetting() : null;
+        Map<String, String> placeHoldersValueMapping = config != null && config.getPlaceHolders() != null
+                ? config.getPlaceHolders()
+                : (StringUtils.hasText(settingJson) ? extractPlaceholders(settingJson) : new HashMap<>());
+        return createCertificateUrlFromTemplateAndLearnerData(template, mapping, placeHoldersValueMapping,
+                request, settingJson, config, null, certificateType, extraNamedPlaceholders);
+    }
+
+    private Optional<FileDetailsDTO> createCertificateUrlFromTemplateAndLearnerData(
+            String template,
+            StudentSessionInstituteGroupMapping studentSessionInstituteGroupMapping,
+            Map<String, String> placeHoldersValueMapping, CertificationGenerationRequest request,
+            String settingJson, ResolvedCertificateConfig config, Integer completionPercentage,
+            String certificateType, Map<String, String> extraNamedPlaceholders) {
+        final String type = StringUtils.hasText(certificateType)
+                ? certificateType : CertificateTypeEnum.COURSE_COMPLETION.name();
 
         // Your mapping (placeholder key -> actual value)
         Map<String, String> placeHolderMapping = new HashMap<>();
@@ -1002,7 +1181,7 @@ public class InstituteSettingService {
         // different ids. Reusing the number also means the audit `save` below
         // updates that row (the number is the PK) instead of inserting a duplicate.
         Optional<IssuedCertificate> alreadyIssued =
-                resolveExistingCertificate(studentSessionInstituteGroupMapping);
+                resolveExistingCertificate(studentSessionInstituteGroupMapping, type);
         String certificateId = alreadyIssued
                 .map(IssuedCertificate::getCertificateId)
                 .orElseGet(() -> certificateNumberService.generate(
@@ -1030,15 +1209,16 @@ public class InstituteSettingService {
                 .filter(StringUtils::hasText)
                 .orElseGet(certificateVerificationService::newShortCode);
 
-        placeHolderMapping.put("1",
-                studentSessionInstituteGroupMapping.getPackageSession().getSession().getSessionName());
-        placeHolderMapping.put("2", studentSessionInstituteGroupMapping.getPackageSession().getLevel().getLevelName());
-        placeHolderMapping.put("3", learnerName);
+        placeHolderMapping.put("1", escapeHtmlText(
+                studentSessionInstituteGroupMapping.getPackageSession().getSession().getSessionName()));
+        placeHolderMapping.put("2", escapeHtmlText(
+                studentSessionInstituteGroupMapping.getPackageSession().getLevel().getLevelName()));
+        placeHolderMapping.put("3", escapeHtmlText(learnerName));
         placeHolderMapping.put("4", DateUtil.convertDateToString(request.getCompletionDate()));
         placeHolderMapping.put("5", instituteImageUrl);
         placeHolderMapping.put("6", placeHoldersValueMapping.get("6"));
         placeHolderMapping.put("7", placeHoldersValueMapping.get("7"));
-        placeHolderMapping.put("8", studentSessionInstituteGroupMapping.getInstitute().getInstituteName());
+        placeHolderMapping.put("8", escapeHtmlText(studentSessionInstituteGroupMapping.getInstitute().getInstituteName()));
         placeHolderMapping.put("9", DateUtil.convertDateToString(new Date()));
 
         // Your default placeholders
@@ -1121,6 +1301,25 @@ public class InstituteSettingService {
         // through the same tolerant two-pass replacement as everything else.
         namedPlaceholders.putAll(
                 certificateCustomFieldService.resolveTokens(settingJson, studentId));
+        // Names the partner-affiliation design uses for values the pipeline already has: the
+        // allocated number doubles as the registration number, and the issue date is the
+        // completion/issue date. Aliases rather than new state, so they can never disagree
+        // with {{CERTIFICATE_ID}} / {{ISSUE_DATE}} printed elsewhere on the same page.
+        namedPlaceholders.put("{{REGISTRATION_NUMBER}}", certificateId);
+        namedPlaceholders.put("{{DATE_OF_ISSUE}}", completionDateStr);
+        // The learner's test marks, e.g. "Scored {{SCORE_PERCENTAGE}}". Only looked up when the
+        // template prints one, so certificates without a score cost no extra queries.
+        namedPlaceholders.putAll(resolveScoreTokens(template, studentSessionInstituteGroupMapping, config));
+        // Caller-resolved tokens (organisation name/address, validity…). Added last, and never
+        // over the number: whatever the caller passes, {{CERTIFICATE_ID}} stays the allocated one.
+        if (extraNamedPlaceholders != null) {
+            extraNamedPlaceholders.forEach((token, value) -> {
+                if (value == null || "{{CERTIFICATE_ID}}".equals(token) || "{{REGISTRATION_NUMBER}}".equals(token)) {
+                    return;
+                }
+                namedPlaceholders.put(token, value);
+            });
+        }
         // Institute theme color, used for borders / accents in the certificate.
         // Falls back to the historical default border color so older templates
         // that hardcoded {{INSTITUTE_THEME_COLOR}} still render sanely.
@@ -1138,6 +1337,18 @@ public class InstituteSettingService {
             }
         }
         namedPlaceholders.put("{{INSTITUTE_THEME_COLOR}}", themeColor);
+
+        // Every value above is plain text (names, course titles, custom-field
+        // answers, dates) except the image sources and the theme colour, which
+        // the template uses inside attributes. Escape the text ones so a name
+        // like "A <b> & C" prints as written instead of being read as markup.
+        // Admin-defined {{CF_...}} fields are escaped where they are resolved
+        // (CertificateCustomFieldService): learner answers are, the
+        // institute's own static wording is not.
+        namedPlaceholders.replaceAll((token, value) ->
+                value == null || NON_TEXT_CERTIFICATE_TOKENS.contains(token)
+                        || token.startsWith("{{" + CertificateCustomFieldService.TOKEN_PREFIX)
+                        ? value : escapeHtmlText(value));
 
         // Two-pass tolerant substitution. Pass 1 is a regex that allows
         // whitespace padding and case variations inside the braces (handles
@@ -1190,12 +1401,11 @@ public class InstituteSettingService {
         // template has an unusual variant the loops miss, this guarantees the
         // learner never sees a raw {{TOKEN}} on the issued PDF. Each line is
         // a plain `String.replace` so there's no way for it to silently no-op.
-        String safeCertId = certificateId == null ? "" : certificateId;
-        String safeStudent = learnerName == null ? "" : learnerName;
-        String safeCourse = courseName == null ? "" : courseName;
+        String safeCertId = escapeHtmlText(certificateId);
+        String safeStudent = escapeHtmlText(learnerName);
+        String safeCourse = escapeHtmlText(courseName);
         String safeInstitute = studentSessionInstituteGroupMapping.getInstitute() != null
-                && studentSessionInstituteGroupMapping.getInstitute().getInstituteName() != null
-                ? studentSessionInstituteGroupMapping.getInstitute().getInstituteName() : "";
+                ? escapeHtmlText(studentSessionInstituteGroupMapping.getInstitute().getInstituteName()) : "";
         filledTemplate = filledTemplate.replace("{{CERTIFICATE_ID}}", safeCertId);
         filledTemplate = filledTemplate.replace("{{STUDENT_NAME}}", safeStudent);
         filledTemplate = filledTemplate.replace("{{COURSE_NAME}}", safeCourse);
@@ -1209,7 +1419,7 @@ public class InstituteSettingService {
                 studentSessionInstituteGroupMapping.getInstitute() != null
                         ? studentSessionInstituteGroupMapping.getInstitute().getWebsiteUrl()
                         : null);
-        filledTemplate = filledTemplate.replace("{{INSTITUTE_WEBSITE}}", safeWebsite);
+        filledTemplate = filledTemplate.replace("{{INSTITUTE_WEBSITE}}", escapeHtmlText(safeWebsite));
 
         // Codes are img-src tokens, so an unsubstituted one would leave a broken
         // image on the PDF rather than visible text. Blank them unconditionally.
@@ -1275,9 +1485,11 @@ public class InstituteSettingService {
 
         // Render the PDF using the institute-configured page size if present.
         final String renderedHtml = filledTemplate;
-        float[] pageSizeMm = getPageSizeMm(settingJson, CertificateTypeEnum.COURSE_COMPLETION.name());
-        Optional<FileDetailsDTO> uploaded = uploadToAws(convertHtmlToPdf(renderedHtml, "course_certification", pageSizeMm),
-                studentSessionInstituteGroupMapping.getUserId() + "course_certification");
+        float[] pageSizeMm = getPageSizeMm(settingJson, type);
+        String fileStem = CertificateTypeEnum.COURSE_COMPLETION.name().equals(type)
+                ? "course_certification" : type.toLowerCase(Locale.ROOT) + "_certificate";
+        Optional<FileDetailsDTO> uploaded = uploadToAws(convertHtmlToPdf(renderedHtml, fileStem, pageSizeMm),
+                studentSessionInstituteGroupMapping.getUserId() + fileStem);
 
         // Persist the audit row with the rendered HTML snapshot. Failures here
         // are logged but do not block delivery — the learner still gets the PDF.
@@ -1307,6 +1519,7 @@ public class InstituteSettingService {
                         .shortCode(shortCode)
                         .fileId(file.getId())
                         .templateHtmlSnapshot(renderedHtml)
+                        .certificateType(type)
                         .build();
                 issuedCertificateRepository.save(audit);
             } catch (Exception e) {
@@ -1392,6 +1605,10 @@ public class InstituteSettingService {
             // Set base URI for relative image paths (if needed)
             String baseUri = "file:///";
             builder.withHtmlContent(sanitizeToXhtml(processedHtml), baseUri);
+            // Images, stylesheets and fonts the template links to are loaded
+            // only from public http(s) hosts; anything else is skipped.
+            builder.useUriResolver(CertificateResourceGuard.uriResolver());
+            builder.useHttpStreamImplementation(CertificateResourceGuard.httpStreamFactory());
 
             // Apply institute-configured page size if provided; otherwise fall
             // back to the historical A4 landscape default.
@@ -1442,6 +1659,12 @@ public class InstituteSettingService {
                 if (src != null && !src.isEmpty()) {
                     // Handle different image source types
                     if (src.startsWith("http://") || src.startsWith("https://")) {
+                        if (!CertificateResourceGuard.isAllowed(src)) {
+                            // Not a public image host: drop the source so the
+                            // renderer does not try it either.
+                            img.removeAttr("src");
+                            continue;
+                        }
                         // For HTTP/HTTPS URLs, try to convert to base64
                         try {
                             String base64Image = convertUrlToBase64(src);
@@ -1512,38 +1735,15 @@ public class InstituteSettingService {
     }
 
     private String convertUrlToBase64(String imageUrl) {
-        try {
-            java.net.URL url = new java.net.URL(imageUrl);
-            java.net.HttpURLConnection connection = (java.net.HttpURLConnection) url.openConnection();
-            connection.setRequestMethod("GET");
-            connection.setConnectTimeout(5000); // 5 seconds timeout
-            connection.setReadTimeout(10000); // 10 seconds timeout
-            connection.setRequestProperty("User-Agent", "Mozilla/5.0 (PDF Generator)");
-
-            if (connection.getResponseCode() == 200) {
-                try (java.io.InputStream inputStream = connection.getInputStream();
-                        java.io.ByteArrayOutputStream outputStream = new java.io.ByteArrayOutputStream()) {
-
-                    byte[] buffer = new byte[4096];
-                    int bytesRead;
-                    while ((bytesRead = inputStream.read(buffer)) != -1) {
-                        outputStream.write(buffer, 0, bytesRead);
-                    }
-
-                    byte[] imageBytes = outputStream.toByteArray();
-                    String contentType = connection.getContentType();
-                    if (contentType == null) {
-                        contentType = "image/png"; // Default fallback
-                    }
-
-                    String base64 = java.util.Base64.getEncoder().encodeToString(imageBytes);
-                    return "data:" + contentType + ";base64," + base64;
-                }
-            }
-        } catch (Exception e) {
-            System.err.println("Failed to convert URL to base64: " + imageUrl + " - " + e.getMessage());
+        CertificateResourceGuard.Fetched fetched = CertificateResourceGuard.fetch(imageUrl);
+        if (fetched == null) {
+            return null;
         }
-        return null;
+        String contentType = fetched.contentType();
+        if (contentType == null) {
+            contentType = "image/png"; // Default fallback
+        }
+        return "data:" + contentType + ";base64," + java.util.Base64.getEncoder().encodeToString(fetched.bytes());
     }
 
     private Optional<FileDetailsDTO> uploadToAws(MultipartFile file, String title) {
@@ -1645,10 +1845,7 @@ public class InstituteSettingService {
         String updatedJson = objectMapper.writeValueAsString(instituteSettingDto);
 
         // Update entity
-        institute.setSetting(updatedJson);
-
-        // Persist changes
-        instituteRepository.save(institute);
+        instituteSettingWriter.save(institute, updatedJson);
 
         // Issued certificates are immutable: do NOT clear learners' cached
         // certificate file ids when the template changes. Already-issued

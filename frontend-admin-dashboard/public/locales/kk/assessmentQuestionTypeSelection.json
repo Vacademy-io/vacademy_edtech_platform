@@ -1,0 +1,27 @@
+{
+    "sections": {
+        "quickAccess": "Жылдам қолжетімділік",
+        "programming": "Бағдарламалау",
+        "optionBased": "Нұсқаға негізделген",
+        "mathBased": "Математикаға негізделген",
+        "writingSkills": "Жазу дағдылары",
+        "readingSkills": "Оқу дағдылары",
+        "cbe": "Компьютерлік емтихан (CBE)"
+    },
+    "questionTypes": {
+        "mcqSingle": "Көп таңдаулы сұрақтар (бір дұрыс жауап)",
+        "mcqMultiple": "Көп таңдаулы сұрақтар (бірнеше дұрыс жауап)",
+        "numerical": "Сандық",
+        "trueFalse": "Рас Жалған",
+        "coding": "Кодтау сұрағы",
+        "longAnswer": "Толық жауап",
+        "singleWord": "Бір сөз",
+        "comprehensionMcqSingle": "Түсінуге арналған көп таңдаулы сұрақтар (бір дұрыс жауап)",
+        "comprehensionMcqMultiple": "Түсінуге арналған көп таңдаулы сұрақтар (бірнеше дұрыс жауап)",
+        "comprehensionNumeric": "Түсінуге арналған сандық",
+        "cbeResponse": "Кесте және жазбаша жауап"
+    },
+    "dialog": {
+        "title": "Сұрақ қағазын қолмен жасау"
+    }
+}

@@ -1,0 +1,27 @@
+{
+    "noSessionsFound": "No se encontraron sesiones",
+    "noCourseDialog": {
+        "type": "Agregar sesiones",
+        "content": "Debe crear un curso antes"
+    },
+    "export": "Exportar",
+    "fetchError": "No se pudo cargar la lista. Actualice la página.",
+    "csv": {
+        "status": "Estado",
+        "startDate": "Fecha de inicio",
+        "levelStatus": "Estado del grupo"
+    },
+    "view": {
+        "cards": "Tarjetas",
+        "matrix": "{{course}} × {{session}}"
+    },
+    "searchPlaceholder": "Buscar {{session}}, {{course}} o {{level}}",
+    "noMatches": "Ninguna de las {{sessions}} coincide con estos filtros.",
+    "clearFilters": "Borrar filtros",
+    "deleteNote": "Eliminar {{session}} elimina todos sus {{batches}}. Para pausar solo un nivel, edite {{session}} y desmárquelo: así se oculta y se conservan sus datos.",
+    "matrix": {
+        "active": "Activo",
+        "hidden": "Oculto",
+        "foot": "Oculto = el nivel se desmarcó en esa sesión; sus estudiantes y contenido se conservan y puede volver a mostrarse desde Editar."
+    }
+}

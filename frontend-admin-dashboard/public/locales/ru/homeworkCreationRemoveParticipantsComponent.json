@@ -1,0 +1,5 @@
+{
+    "heading": "Удалить участников",
+    "confirmText": "Вы уверены, что хотите удалить участников для <highlight>{{name}}</highlight>?",
+    "doneButton": "Готово"
+}

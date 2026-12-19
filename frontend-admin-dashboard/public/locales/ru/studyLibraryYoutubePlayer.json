@@ -1,0 +1,22 @@
+{
+    "timestampLabel": "Отметка времени: {{time}}",
+    "correctBadge": "Верно",
+    "questionsList": {
+        "timeStampLine": "{{index}}. Отметка времени — {{time}}"
+    },
+    "deleteDialog": {
+        "title": "Удалить вопрос",
+        "confirmMessage": "Вы уверены, что хотите удалить этот вопрос?",
+        "description": "Вопрос на этой отметке времени будет удалён навсегда, отменить это нельзя.",
+        "cancel": "Отмена",
+        "delete": "Удалить"
+    },
+    "toasts": {
+        "questionDeleted": "Вопрос удалён",
+        "videoJumpedTo": "Видео перемотано на {{time}}"
+    },
+    "errors": {
+        "deleteQuestionFailed": "Не удалось удалить вопрос",
+        "seekFailed": "Не удалось перемотать видео"
+    }
+}

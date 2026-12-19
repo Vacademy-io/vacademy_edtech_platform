@@ -1,0 +1,14 @@
+{
+    "errors": {
+        "canvasContextFailed": "No se pudo obtener el contexto 2D del lienzo",
+        "imageLoadFailed": "No se pudo cargar la imagen",
+        "certificateGenerationFailed": "No se pudo generar el certificado de {{name}}: {{message}}",
+        "previewGenerationFailed": "No se pudo generar la vista previa: {{message}}",
+        "unknownError": "Error desconocido"
+    },
+    "defaults": {
+        "instituteName": "University of Technology",
+        "sampleValue": "{{field}} de ejemplo",
+        "sampleText": "Texto de ejemplo"
+    }
+}

@@ -1,0 +1,23 @@
+{
+    "heading": {
+        "title": "Күтілетін әрекеттер",
+        "description": "Қазір сізді күтіп тұрған тармақтар"
+    },
+    "error": "Күтілетін әрекеттер жүктелмеді.",
+    "partialError": "Кейбір тармақтар жүктелмеді.",
+    "empty": {
+        "title": "Бәрі таза",
+        "description": "Қазір назар аударуды қажет ететін ештеңе жоқ."
+    },
+    "actionType": {
+        "overduePayment": "Мерзімі өткен төлем",
+        "pendingApproval": "Күтілетін бекіту",
+        "unreadAlert": "Оқылмаған хабарландыру"
+    },
+    "age": {
+        "now": "қазір",
+        "lessThanHour": "<1сағ",
+        "hoursFormat": "{{hours}}сағ",
+        "daysFormat": "{{days}}к"
+    }
+}

@@ -1,0 +1,81 @@
+{
+    "dialog": {
+        "title": "Configurar flujo de trabajo",
+        "description": "Configure un mensaje automático para <bold>“{{audienceName}}”</bold>. Para flujos más complejos (retrasos, condiciones, varios pasos), use el generador de flujos completo."
+    },
+    "kind": {
+        "label": "Tipo de flujo de trabajo",
+        "confirmation": {
+            "title": "Confirmación",
+            "description": "Se envía de inmediato cuando un lead envía el formulario."
+        },
+        "followup": {
+            "title": "Seguimiento",
+            "description": "Se envía N días después de que un lead envía el formulario."
+        }
+    },
+    "fields": {
+        "followupDays": {
+            "label": "¿Cuántos días después del envío se enviará el seguimiento?",
+            "helper": "El flujo se ejecuta a diario a las 9:00 AM IST y envía mensajes a los leads cuya fecha de envío fue exactamente hace esa cantidad de días. Para enviar en varios días (p. ej., día 3 Y día 7), cree flujos separados para cada uno."
+        },
+        "name": {
+            "label": "Nombre del flujo de trabajo",
+            "placeholder": "p. ej., Confirmación de bienvenida para nuevos leads"
+        },
+        "description": {
+            "label": "Descripción",
+            "optional": "(opcional)",
+            "placeholder": "¿Qué hace este flujo de trabajo?"
+        },
+        "channel": {
+            "label": "Enviar por",
+            "email": "Solo correo electrónico",
+            "whatsapp": "Solo WhatsApp",
+            "both": "Correo electrónico + WhatsApp",
+            "helper": "Llegue a los leads por correo electrónico, WhatsApp o ambos."
+        },
+        "template": {
+            "label": "Plantilla de correo",
+            "loading": "Cargando plantillas...",
+            "placeholder": "-- Seleccionar una plantilla --",
+            "noneFound": "No se encontraron plantillas de correo. Cree una primero en la sección Comunicaciones.",
+            "untitledFallback": "Sin título"
+        },
+        "whatsappTemplate": {
+            "label": "Plantilla de WhatsApp",
+            "placeholder": "-- Seleccionar una plantilla de WhatsApp --",
+            "noneFound": "No se encontraron plantillas de WhatsApp aprobadas. Se sincronizan desde Meta: abra Comunicación → Plantillas de WhatsApp y sincronice, o haga aprobar primero la plantilla en Meta.",
+            "helper": "Sus variables se completan automáticamente con los campos de cada lead."
+        }
+    },
+    "nameSuggestion": {
+        "confirmation": "{{audienceName}} — confirmación",
+        "followup_one": "{{audienceName}} — seguimiento después de {{count}} día",
+        "followup_many": "{{audienceName}} — seguimiento después de {{count}} días",
+        "followup_other": "{{audienceName}} — seguimiento después de {{count}} días"
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "submit": "Crear flujo de trabajo",
+        "submitting": "Creando..."
+    },
+    "toast": {
+        "success": "Flujo de trabajo creado",
+        "errorFallback": "No se pudo crear el flujo de trabajo"
+    },
+    "dto": {
+        "confirmation": {
+            "descriptionFallback": "Enviar un mensaje de confirmación cuando un lead envíe \"{{audienceName}}\"",
+            "triggerNodeName": "Disparador: formulario de audiencia enviado"
+        },
+        "followup": {
+            "descriptionFallback_one": "Enviar un mensaje de seguimiento a los leads que enviaron \"{{audienceName}}\" exactamente hace {{count}} día",
+            "descriptionFallback_many": "Enviar un mensaje de seguimiento a los leads que enviaron \"{{audienceName}}\" exactamente hace {{count}} días",
+            "descriptionFallback_other": "Enviar un mensaje de seguimiento a los leads que enviaron \"{{audienceName}}\" exactamente hace {{count}} días",
+            "queryNodeName": "Obtener leads recientes"
+        },
+        "sendNodeName": "Enviar: {{templateName}}",
+        "sendWhatsappNodeName": "WhatsApp: {{templateName}}"
+    }
+}

@@ -1,0 +1,17 @@
+{
+    "selectionLabel": "{{session}} таңдауы",
+    "selectExisting": "Бар {{session}} таңдау",
+    "createNew": "Жаңа {{session}} жасау",
+    "selectPlaceholder": "{{session}} таңдаңыз",
+    "startDate": "Басталу күні: {{date}}",
+    "validation": {
+        "selectSession": "Сессияны таңдаңыз"
+    },
+    "searchPlaceholder": "{{session}} іздеу…",
+    "emptyForCourse": "Бұл курста әлі {{session}} жоқ — төменнен біріншісін қосыңыз.",
+    "title": "{{session}} таңдау",
+    "subtitle": "Осы топ өтетін {{session}} таңдаңыз немесе жаңасын бастаңыз.",
+    "selectExistingHint": "Бұл курс бұрыннан өтетін {{session}} пайдаланыңыз",
+    "createNewHint": "Өз басталу күні бар жаңа {{session}} бастаңыз",
+    "optionalHint": "Міндетті емес. Өткізіп жіберсеңіз, әдепкі {{session}} қолданылады."
+}

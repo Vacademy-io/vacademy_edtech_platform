@@ -1,0 +1,127 @@
+{
+    "dialog": {
+        "headingPreview": "Vista previa de la evaluación",
+        "headingCreate": "Crear evaluación a partir de la grabación",
+        "close": "Cerrar",
+        "cancel": "Cancelar"
+    },
+    "toast": {
+        "generatedQuestions_one": "Se generó {{count}} pregunta",
+        "generatedQuestions_many": "Se generaron {{count}} preguntas",
+        "generatedQuestions_other": "Se generaron {{count}} preguntas",
+        "generationFailed": "Error en la generación",
+        "createFailed": "No se pudo crear la evaluación",
+        "dateTimeRequired": "La fecha y hora de inicio y de fin son obligatorias",
+        "endAfterStart": "La fecha y hora de fin debe ser posterior a la de inicio",
+        "questionCountRange": "El número de preguntas debe estar entre 1 y 50",
+        "pickQuestionType": "Elige al menos un tipo de pregunta",
+        "publishSuccess": "Evaluación publicada",
+        "publishFailed": "No se pudo publicar la evaluación"
+    },
+    "loading": {
+        "generating_one": "Generando {{count}} pregunta con IA",
+        "generating_many": "Generando {{count}} preguntas con IA",
+        "generating_other": "Generando {{count}} preguntas con IA",
+        "withIllustrations": " + ilustraciones",
+        "hintWithImages": "Suele tardar de 30 a 90 segundos: el LLM elige algunas preguntas en las que un diagrama ayuda e ilustramos solo esas. No cierres esta ventana.",
+        "hintPlain": "Suele tardar de 15 a 45 segundos. No cierres esta ventana."
+    },
+    "failure": {
+        "title": "Error en la generación",
+        "unknownError": "Error desconocido",
+        "tryAgain": "Intentar de nuevo"
+    },
+    "generate": "Generar evaluación",
+    "picker": {
+        "pickTypes": "Elige los tipos de pregunta",
+        "selectedCount_one": "{{count}} seleccionado",
+        "selectedCount_many": "{{count}} seleccionados",
+        "selectedCount_other": "{{count}} seleccionados",
+        "note": "Nota: por ahora el LLM solo genera preguntas de opción múltiple de forma fiable. Los demás tipos se guardan con tu evaluación, pero podrían seguir saliendo como opción múltiple hasta que se admitan en el prompt.",
+        "howMany": "¿Cuántas preguntas?",
+        "rangeHint": "Entre 1 y 50. También puedes cambiarlo en el siguiente paso.",
+        "includeImages": "Generar ilustraciones para las preguntas y opciones"
+    },
+    "form": {
+        "titleGroup": "Título",
+        "titleLabel": "Título de la evaluación",
+        "titlePlaceholderLoading": "Sugiriendo a partir de la transcripción…",
+        "titlePlaceholderEmpty": "Déjalo vacío para generarlo automáticamente a partir de la clase",
+        "scheduleGroup": "Programación",
+        "startLabel": "Fecha y hora de inicio",
+        "endLabel": "Fecha y hora de fin",
+        "timezoneHint": "Horas mostradas en tu zona horaria local:",
+        "markingGroup": "Calificación",
+        "marksLabel": "Puntos por pregunta",
+        "durationLabel": "Duración total de la prueba",
+        "negativeMarkingLabel": "Activar puntuación negativa",
+        "deductLabel": "Restar",
+        "perWrongAnswer": "por respuesta incorrecta",
+        "attemptsGroup": "Intentos y vista previa",
+        "reattemptLabel": "Reintentos permitidos",
+        "reattemptHint": "Reintentos después del primer envío. 0 = un solo intento.",
+        "previewTimeLabel": "Tiempo de vista previa (minutos)",
+        "previewTimeHint": "Tiempo de la pantalla de instrucciones/portada antes de que empiece el cronómetro.",
+        "contentGroup": "Contenido y acceso",
+        "numQuestionsLabel": "Número de preguntas",
+        "fixedAtGeneration": "fijo al generar",
+        "visibilityLabel": "Visibilidad",
+        "visibilityPrivate": "Privada",
+        "visibilityPrivateHint": "solo para lotes",
+        "visibilityPublic": "Pública",
+        "visibilityPublicHint": "acceso abierto"
+    },
+    "context": {
+        "hideBatchList": "Ocultar lista de lotes",
+        "viewBatches": "Ver lotes asociados",
+        "assignedToBatches_one": "Asignada a {{count}} lote",
+        "assignedToBatches_many": "Asignada a {{count}} lotes",
+        "assignedToBatches_other": "Asignada a {{count}} lotes",
+        "noBatches": "No hay lotes asociados: la evaluación no se asignará automáticamente",
+        "languageHint": "Las preguntas se generarán en {{language}}."
+    },
+    "duration": {
+        "hoursAria": "Horas",
+        "hoursUnit": "h",
+        "minutesAria": "Minutos",
+        "minutesUnit": "min"
+    },
+    "preview": {
+        "untitled": "Sin título",
+        "titleAria": "Título de la evaluación",
+        "questionsCount_one": "{{count}} pregunta",
+        "questionsCount_many": "{{count}} preguntas",
+        "questionsCount_other": "{{count}} preguntas",
+        "batchesCount_one": "{{count}} lote",
+        "batchesCount_many": "{{count}} lotes",
+        "batchesCount_other": "{{count}} lotes",
+        "assignedBatchesHeader": "Lotes asignados ({{count}})",
+        "publishedBanner_one": "Publicada en la pestaña Evaluaciones del instituto: registrada en {{count}} lote.",
+        "publishedBanner_many": "Publicada en la pestaña Evaluaciones del instituto: registrada en {{count}} lotes.",
+        "publishedBanner_other": "Publicada en la pestaña Evaluaciones del instituto: registrada en {{count}} lotes.",
+        "reviewHintPrefix": "Revisa las preguntas de arriba. Abre",
+        "reviewHintSuffix": "para definir el título, la programación y la calificación; puedes publicar desde ese cuadro de diálogo.",
+        "addToCourse": "Añadir al curso",
+        "createAssessment": "Crear evaluación",
+        "addToCourseAsSlide": "Añadir al curso como diapositiva",
+        "defaultTitle": "Evaluación"
+    },
+    "config": {
+        "heading": "Crear evaluación",
+        "description": "Define el título, la programación, la calificación y la visibilidad: se envían como ajustes en la publicación, así que lo que ves aquí es exactamente lo que recibirán los estudiantes.",
+        "cancel": "Cancelar",
+        "publishing": "Publicando…",
+        "publish": "Publicar evaluación"
+    },
+    "questions": {
+        "empty": "Aún no hay preguntas para previsualizar.",
+        "multipleChoice": "Opción múltiple",
+        "questionLabel": "Pregunta {{number}}",
+        "difficultyMedium": "Media",
+        "answer": "Respuesta",
+        "why": "Por qué:"
+    },
+    "timezone": {
+        "fallback": "tu zona horaria local"
+    }
+}

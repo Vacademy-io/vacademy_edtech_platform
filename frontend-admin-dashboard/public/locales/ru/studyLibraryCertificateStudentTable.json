@@ -1,0 +1,39 @@
+{
+    "status": {
+        "generated": "Создан",
+        "awaiting": "Ожидает",
+        "pending": "Не выдан"
+    },
+    "columns": {
+        "learner": "Ученик",
+        "completion": "Прохождение",
+        "status": "Статус",
+        "generatedOn": "Дата создания",
+        "certificateNumber": "Номер сертификата",
+        "actions": "Действия"
+    },
+    "actions": {
+        "generate": "Создать"
+    },
+    "toast": {
+        "regenerated": "Сертификат создан заново",
+        "generated": "Сертификат создан",
+        "regeneratedDescription": "Номер сертификата не изменился; PDF заменён.",
+        "generatedDescription": "Сертификат отправлен ученику по эл. почте.",
+        "generateError": "Не удалось создать сертификат",
+        "generateErrorDescription": "Убедитесь, что сертификаты для курса включены и ученик прошёл порог прохождения.",
+        "emailSent": "Письмо с сертификатом отправлено",
+        "emailError": "Не удалось отправить письмо с сертификатом",
+        "openedInNewTab": "Сертификат открыт в новой вкладке",
+        "openedInNewTabDescription": "Браузер заблокировал прямое скачивание — сохраните файл оттуда."
+    },
+    "searchPlaceholder": "Поиск по имени, эл. почте или номеру сертификата",
+    "learnerCount_one": "{{count}} ученик",
+    "learnerCount_few": "{{count}} ученика",
+    "learnerCount_many": "{{count}} учеников",
+    "learnerCount_other": "{{count}} ученика",
+    "emptyState": {
+        "noMatch": "Нет учеников по вашему запросу.",
+        "noLearners": "В эту группу ещё не зачислены ученики."
+    }
+}

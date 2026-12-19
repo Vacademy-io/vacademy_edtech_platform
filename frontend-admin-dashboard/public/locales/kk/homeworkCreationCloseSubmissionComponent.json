@@ -1,0 +1,7 @@
+{
+    "dialog": {
+        "heading": "Тапсыруды жабу",
+        "confirmMessage": "<highlight>{{name}}</highlight> үшін тапсыруды жабуға сенімдісіз бе?"
+    },
+    "doneButton": "Дайын"
+}

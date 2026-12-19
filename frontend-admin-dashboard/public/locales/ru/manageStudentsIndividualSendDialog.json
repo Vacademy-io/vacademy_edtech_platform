@@ -1,0 +1,154 @@
+{
+    "dialogTitle": "Отправить: {{channelLabel}}",
+    "dialogDescription": {
+        "withStudent": "Отправить {{contentType}} получателю {{name}}.",
+        "noStudent": "Учащийся не выбран."
+    },
+    "channelLabel": {
+        "EMAIL": "Эл. почта",
+        "WHATSAPP": "WhatsApp"
+    },
+    "contentType": {
+        "EMAIL": "письмо по шаблону",
+        "WHATSAPP": "шаблонное сообщение WhatsApp"
+    },
+    "steps": {
+        "selectTemplate": "Выбор шаблона",
+        "composeContent": "Составление текста",
+        "mapVariables": "Сопоставление переменных",
+        "reviewSend": "Проверка и отправка"
+    },
+    "systemFields": {
+        "fullName": "Полное имя",
+        "firstName": "Имя",
+        "lastName": "Фамилия",
+        "email": "Эл. почта",
+        "mobileNumber": "Номер мобильного",
+        "city": "Город",
+        "region": "Регион",
+        "gender": "Пол",
+        "enrollmentId": "ID зачисления",
+        "fathersName": "Имя отца",
+        "mothersName": "Имя матери",
+        "username": "Имя пользователя",
+        "password": "Пароль"
+    },
+    "toasts": {
+        "loadEmailTemplatesFailed": "Не удалось загрузить шаблоны писем",
+        "loadWaTemplatesFailed": "Не удалось загрузить шаблоны WhatsApp",
+        "loadTemplateContentFailed": "Не удалось загрузить содержимое шаблона",
+        "noEmailAddress": "У этого учащегося нет адреса эл. почты.",
+        "noMobileNumber": "У этого учащегося нет номера мобильного.",
+        "emailSent": "Письмо отправлено",
+        "selectWaTemplateFirst": "Сначала выберите шаблон WhatsApp",
+        "whatsappSent": "Сообщение WhatsApp отправлено",
+        "sendFailed": "Не удалось отправить",
+        "whatsappQueued": "WhatsApp принял сообщение — доставка подтверждается отдельно",
+        "whatsappRejected": "WhatsApp отклонил это сообщение — оно не отправлено",
+        "whatsappRejectedWithReason": "WhatsApp отклонил это сообщение: {{reason}}",
+        "emailRejected": "Письмо не принято к доставке",
+        "emailRejectedWithReason": "Письмо не принято: {{reason}}"
+    },
+    "emailTemplateStep": {
+        "templateLabel": "Шаблон",
+        "loadingTemplates": "Загрузка шаблонов...",
+        "selectPlaceholder": "Выберите шаблон",
+        "emptyText": "Нет шаблонов, соответствующих запросу.",
+        "customOption": "Свой текст — написать с нуля",
+        "loadingContent": "Загрузка содержимого шаблона..."
+    },
+    "emailComposeStep": {
+        "emailTypeLabel": "Тип письма",
+        "emailTypeUtility": "Служебное письмо",
+        "emailTypePromotional": "Рекламное письмо",
+        "emailTypeTransactional": "Транзакционное письмо",
+        "subjectLabel": "Тема",
+        "subjectPlaceholder": "Введите тему письма...",
+        "bodyLabel": "Текст",
+        "previewTab": "Предпросмотр",
+        "editTab": "Редактировать HTML",
+        "emptyBodyPreview": "Выберите шаблон или переключитесь на «Редактировать HTML», чтобы написать текст.",
+        "bodyPlaceholder": "Введите HTML письма... используйте {{varSyntax}} для подстановок",
+        "bodyHelpPrefix": "Подстановки вида",
+        "bodyHelpSuffix": "при отправке заменяются данными учащегося. Сопоставьте их на следующем шаге."
+    },
+    "waTemplateStep": {
+        "templateLabel": "Шаблон",
+        "loadingTemplates": "Загрузка шаблонов...",
+        "selectPlaceholder": "Выберите одобренный шаблон",
+        "emptyText": "Нет одобренных шаблонов, соответствующих запросу.",
+        "languageCodeLabel": "Код языка",
+        "templatePreviewLabel": "Предпросмотр шаблона",
+        "previewHint": "Выделенные фрагменты — это подстановки: на следующем шаге они заполняются данными этого учащегося.",
+        "headerBadge": "Заголовок: {{kind}}"
+    },
+    "mediaKind": {
+        "image": "изображение",
+        "video": "видео",
+        "document": "документ"
+    },
+    "headerMediaField": {
+        "label": "URL заголовка ({{kind}})",
+        "helpText": "У этого шаблона есть заголовок типа «{{kind}}», который WhatsApp требует при каждой отправке — без него сообщение не отправится. Заранее подставлен файл, одобренный вместе с шаблоном.",
+        "previewAlt": "Предпросмотр заголовка"
+    },
+    "variableMappingStep": {
+        "noVariables": "Нет переменных для сопоставления. Можно продолжить.",
+        "mapHint": "Сопоставьте каждую подстановку с полем учащегося или введите значение вручную.",
+        "columnVariable": "Переменная",
+        "columnSource": "Источник",
+        "columnResolvedValue": "Итоговое значение",
+        "sourcePlaceholder": "Выберите источник...",
+        "literalOption": "Значение вручную...",
+        "literalPlaceholder": "Введите значение",
+        "unresolved": "(не определено)",
+        "livePreviewLabel": "Предпросмотр сообщения",
+        "sourceSearchPlaceholder": "Поиск полей...",
+        "sourceNoMatch": "Нет полей, соответствующих запросу.",
+        "serverFilled": "Заполняется автоматически из членства учащегося при отправке письма: {{keys}}"
+    },
+    "reviewStep": {
+        "messageSent": "Сообщение отправлено",
+        "sendCompleted": "Отправка завершена",
+        "statusLabel": "Статус",
+        "acceptedLabel": "Принято",
+        "failedLabel": "Ошибки",
+        "close": "Закрыть",
+        "noSubject": "(без темы)",
+        "channelHeading": "Канал",
+        "subjectLabel": "Тема",
+        "templateLabel": "Шаблон",
+        "recipientLabel": "Получатель",
+        "variablesLabel": "Переменные",
+        "empty": "(пусто)",
+        "sending": "Отправка...",
+        "sendTo": "Отправить: {{name}}",
+        "delivered": "Доставлено",
+        "notDelivered": "Не доставлено",
+        "confirmingDelivery": "Подтверждение доставки…",
+        "deliveryLabel": "Доставка",
+        "sendFailed": "Сообщение не отправлено",
+        "noReason": "Провайдер не сообщил причину.",
+        "deliveryStatus": {
+            "SENT": "Отправлено",
+            "DELIVERED": "Доставлено",
+            "READ": "Прочитано",
+            "FAILED": "Ошибка"
+        },
+        "messagePreviewLabel": "Сообщение, которое будет отправлено"
+    },
+    "footer": {
+        "back": "Назад",
+        "next": "Далее"
+    },
+    "templatePicker": {
+        "showFullMessage": "Показать всё сообщение",
+        "showLess": "Свернуть"
+    },
+    "waPreview": {
+        "image": "Изображение",
+        "video": "Видео",
+        "document": "Документ",
+        "emptyBody": "У этого шаблона нет текста сообщения."
+    }
+}

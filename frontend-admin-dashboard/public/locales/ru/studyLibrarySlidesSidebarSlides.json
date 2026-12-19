@@ -1,0 +1,21 @@
+{
+    "slideType": {
+        "aiContent": "ИИ-контент",
+        "scorm": "SCORM",
+        "slide": "Слайд"
+    },
+    "slideTitle": {
+        "assessmentFallback": "Тест {{ordinal}}",
+        "untitled": "Без названия"
+    },
+    "statusBadge": {
+        "draft": "Ч",
+        "unsync": "Н",
+        "deleted": "УДАЛ"
+    },
+    "unsavedChangesTitle": "Несохранённые изменения",
+    "empty": {
+        "heading": "{{term}}: пока пусто",
+        "description": "Чтобы начать, добавьте первый элемент: {{term}}"
+    }
+}

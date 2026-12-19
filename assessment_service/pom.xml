@@ -5,7 +5,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.2.4</version>
+        <version>3.2.12</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>vacademy.io</groupId>
@@ -95,7 +95,7 @@
         <dependency>
             <groupId>org.docx4j</groupId>
             <artifactId>docx4j-JAXB-ReferenceImpl</artifactId>
-            <version>11.5.1</version>
+            <version>11.5.14</version>
         </dependency>
         <dependency>
             <groupId>commons-io</groupId>
@@ -145,7 +145,7 @@
         <dependency>
             <groupId>org.docx4j</groupId>
             <artifactId>docx4j-core</artifactId>
-            <version>11.5.1</version>
+            <version>11.5.14</version>
         </dependency>
 
         <dependency>
@@ -168,11 +168,6 @@
 
         <dependency>
             <groupId>org.apache.xmlgraphics</groupId>
-            <artifactId>batik-dom</artifactId>
-            <version>1.18</version>
-        </dependency>
-        <dependency>
-            <groupId>org.apache.xmlgraphics</groupId>
             <artifactId>batik-svg-dom</artifactId>
             <version>1.18</version>
         </dependency>
@@ -181,7 +176,7 @@
         <dependency>
             <groupId>org.jsoup</groupId>
             <artifactId>jsoup</artifactId>
-            <version>1.18.1</version> <!-- Use the latest version -->
+            <version>1.23.2</version> <!-- Use the latest version -->
         </dependency>
 
         <dependency>

@@ -1,0 +1,36 @@
+{
+    "addToBatches_one": "Añadir a lotes ({{count}} seleccionado)",
+    "addToBatches_many": "Añadir a lotes ({{count}} seleccionados)",
+    "addToBatches_other": "Añadir a lotes ({{count}} seleccionados)",
+    "applyToAllBatches": "Aplicar a todos los lotes",
+    "position": {
+        "label": "Posición",
+        "endOfChapter": "Final del capítulo",
+        "beginningOfChapter": "Inicio del capítulo"
+    },
+    "status": {
+        "label": "Estado",
+        "published": "Publicado",
+        "draft": "Borrador"
+    },
+    "notifyLearners": {
+        "label": "Notificar a los estudiantes",
+        "on": "Activado",
+        "off": "Desactivado"
+    },
+    "actions": {
+        "adding": "Añadiendo…",
+        "add": "Añadir"
+    },
+    "fields": {
+        "subject": "Materia",
+        "module": "Módulo",
+        "chapter": "Capítulo"
+    },
+    "fixedOrSelect": {
+        "loading": "Cargando {{label}}…",
+        "select": "Seleccionar {{label}}",
+        "search": "Buscar {{label}}…",
+        "noMatches": "Sin coincidencias"
+    }
+}

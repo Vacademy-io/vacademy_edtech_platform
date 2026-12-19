@@ -1,0 +1,49 @@
+{
+    "formatGuide": {
+        "title": "Formato esperado del documento",
+        "description": "Cada pregunta se lee a partir de estos marcadores, uno por línea. La respuesta, la explicación y las etiquetas son opcionales: puede etiquetar cada pregunta con una materia o tema.",
+        "questionLabel": "Question:",
+        "optionsLabel": "Options:",
+        "answerLabel": "Answer:",
+        "answerHint": "— la letra de la opción correcta (Ans: (A) también funciona)",
+        "explanationLabel": "Explanation:",
+        "tagsLabel": "Tags:",
+        "tagsHint": "— opcional, separadas por comas",
+        "variationsPart1": "También se aceptan variaciones menores, por ejemplo",
+        "variationsPart2": "opciones y una línea",
+        "variationsPart3": "en singular. Las líneas que no coincidan se marcan después de la carga para que pueda corregirlas u omitirlas."
+    },
+    "docxHelp": {
+        "part1": "Si tiene problemas al cargar un archivo docx, convierta el archivo a html",
+        "linkText": "aquí",
+        "part2": "e intente cargarlo de nuevo.",
+        "step1": "Paso 1: Vaya a este sitio web",
+        "step2": "Paso 2: Active la opción de incrustar imágenes",
+        "step3": "Paso 3: Descargue el archivo html después de la conversión",
+        "imageAlt": "logotipo"
+    },
+    "upload": {
+        "processing": "Procesando…",
+        "processingHint": "El servidor está analizando su documento. Los archivos grandes pueden tardar hasta un minuto."
+    },
+    "fields": {
+        "titleLabel": "Título",
+        "titlePlaceholder": "Ingresar título"
+    },
+    "buttons": {
+        "loading": "Cargando...",
+        "preview": "Vista previa",
+        "addQuestions": "Agregar preguntas",
+        "done": "Listo"
+    },
+    "toasts": {
+        "questionPaperAdded": "Cuestionario agregado correctamente",
+        "incompleteQuestions": "¡Algunas preguntas están incompletas o requieren atención!",
+        "addedAndSkipped_one": "Se agregó {{count}} pregunta; se omitieron {{skipped}} con problemas.",
+        "addedAndSkipped_many": "Se agregaron {{count}} preguntas; se omitieron {{skipped}} con problemas.",
+        "addedAndSkipped_other": "Se agregaron {{count}} preguntas; se omitieron {{skipped}} con problemas.",
+        "loadedAll_one": "Se cargó {{count}} pregunta. {{flagged}} requieren edición antes de poder guardar.",
+        "loadedAll_many": "Se cargaron las {{count}} preguntas. {{flagged}} requieren edición antes de poder guardar.",
+        "loadedAll_other": "Se cargaron las {{count}} preguntas. {{flagged}} requieren edición antes de poder guardar."
+    }
+}

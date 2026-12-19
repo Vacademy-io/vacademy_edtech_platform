@@ -1,0 +1,13 @@
+{
+    "emptyState": "Сұрақ мәліметтерін көрсету үшін сұрақ қосыңыз",
+    "popover": {
+        "title": "Сұрақ параметрлері",
+        "questionTypeLabel": "Сұрақ түрі"
+    },
+    "comprehensionText": "Түсіну мәтіні",
+    "questionLabel": "{{number}}-сұрақ",
+    "answerLabel": "Жауап:",
+    "removeOptionTitle": "Нұсқаны жою",
+    "addOptionButton": "Нұсқа қосу",
+    "explanationLabel": "Түсіндірме:"
+}

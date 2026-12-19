@@ -1,0 +1,27 @@
+{
+    "toasts": {
+        "updateSuccess": "¡El cuestionario de esta evaluación se actualizó correctamente!",
+        "incompleteQuestions": "¡Algunas de sus preguntas están incompletas o requieren atención!"
+    },
+    "header": {
+        "joinLinkLabel": "Enlace de acceso:"
+    },
+    "announcementDialog": {
+        "title": "Anuncio de evaluación en vivo",
+        "empty": "No hay ningún anuncio",
+        "timestampPlaceholder": "Hoy, 11:28 AM"
+    },
+    "actions": {
+        "save": "Guardar",
+        "exit": "Salir",
+        "addQuestion": "Agregar pregunta"
+    },
+    "questionTypes": {
+        "mcqSingleCorrect": "Opción múltiple (una correcta)",
+        "mcqMultipleCorrect": "Opción múltiple (varias correctas)",
+        "cbeResponse": "Hoja de cálculo y respuesta escrita"
+    },
+    "emptyStates": {
+        "noQuestions": "No hay preguntas."
+    }
+}

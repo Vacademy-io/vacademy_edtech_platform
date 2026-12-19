@@ -35,8 +35,27 @@ public class OnboardingInstanceDTO {
     private String startedBy;
     private Date startedAt;
     private Date completedAt;
+    /** Staff only: why the run was ended early. */
+    private String stopReason;
 
     private List<OnboardingStepInstanceDTO> stepInstances;
+
+    /** The four below are filled by OnboardingRunDetails, for lists of runs. */
+    private String flowName;
+    /** Steps of the flow this run has not reached yet. Empty once the run is over. */
+    private List<UpcomingStep> upcomingSteps;
+    /** Null when the run is not an application. */
+    private Application application;
+    /** Learner side only: the subject already has a place in a batch here. */
+    private Boolean alreadyEnrolled;
+
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record UpcomingStep(String stepName, String stepType) {
+    }
+
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record Application(long number, String intakeName, List<String> courses) {
+    }
 
     public static OnboardingInstanceDTO fromEntity(OnboardingInstance instance) {
         return OnboardingInstanceDTO.builder()

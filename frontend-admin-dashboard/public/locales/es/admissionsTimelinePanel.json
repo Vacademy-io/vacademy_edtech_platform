@@ -1,0 +1,40 @@
+{
+    "header": {
+        "title": "Actividad y notas"
+    },
+    "loading": "Cargando actividad…",
+    "error": "Error al cargar la cronología de actividad.",
+    "empty": {
+        "title": "Aún no hay actividad",
+        "description": "Las notas, los cambios de estado y otros eventos aparecerán aquí"
+    },
+    "pagination": {
+        "pageInfo": "Página {{current}} de {{total}}",
+        "previous": "Anterior",
+        "next": "Siguiente"
+    },
+    "event": {
+        "actorPrefix": "por",
+        "viewMore": "Ver más",
+        "viewLess": "Ver menos"
+    },
+    "addNote": {
+        "collapsedPlaceholder": "Agregar una nota o registrar actividad…",
+        "notePlaceholder": "Escriba su nota aquí…",
+        "submitHint": "Ctrl+Enter para enviar",
+        "cancel": "Cancelar",
+        "submit": "Agregar nota",
+        "submitting": "Guardando…",
+        "actionTypes": {
+            "note": "Nota",
+            "callLog": "Registro de llamada",
+            "followUp": "Seguimiento",
+            "meeting": "Reunión"
+        },
+        "toast": {
+            "success": "Nota agregada correctamente",
+            "error": "Error al agregar la nota. Inténtelo de nuevo.",
+            "emptyWarning": "Ingrese una nota o agregue una grabación"
+        }
+    }
+}

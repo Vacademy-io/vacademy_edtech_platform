@@ -1,0 +1,32 @@
+{
+    "dialog": {
+        "defaultReportTitle": "Бағалау есебі"
+    },
+    "header": {
+        "defaultTitle": "Дәріс бағасы",
+        "export": "Экспорттау"
+    },
+    "info": {
+        "lectureTitle": "Дәріс атауы:",
+        "duration": "Ұзақтығы:",
+        "evaluationDate": "Бағалау күні:",
+        "notAvailable": "Жоқ"
+    },
+    "score": {
+        "totalScore": "Жалпы балл",
+        "criterionScore": "(Балл: {{score}})"
+    },
+    "performance": {
+        "needsImprovement": "Жақсартуды қажет етеді",
+        "average": "Орташа",
+        "good": "Жақсы",
+        "excellent": "Өте жақсы"
+    },
+    "criteria": {
+        "heading": "Бағалау өлшемдері",
+        "scopeOfImprovement": "Жақсарту бағыттары:"
+    },
+    "summary": {
+        "heading": "Қорытынды"
+    }
+}

@@ -1,0 +1,64 @@
+{
+    "labels": {
+        "videoScript": "Guion del video",
+        "mermaidDiagramCode": "Código del diagrama de Mermaid",
+        "codeSnippet": "Fragmento de código",
+        "diagramPreview": "Vista previa del diagrama",
+        "mermaidCode": "Código de Mermaid",
+        "video": "Video",
+        "code": "Código",
+        "output": "Salida",
+        "aiVideo": "Video de IA",
+        "aiGeneratedVideo": "Video generado por IA",
+        "quizContent": "Contenido del cuestionario",
+        "content": "Contenido",
+        "assignment": "Tarea",
+        "aiPrompt": "Prompt de IA"
+    },
+    "actions": {
+        "regenerate": "Regenerar",
+        "regenerateVideoScript": "Regenerar guion del video",
+        "regenerateDiagram": "Regenerar diagrama",
+        "regenerateCode": "Regenerar código",
+        "regenerateContent": "Regenerar contenido",
+        "regenerateQuiz": "Regenerar cuestionario",
+        "regenerateAssignment": "Regenerar tarea",
+        "regenerateSection": "Regenerar {{label}}",
+        "runCode": "Ejecutar código",
+        "running": "Ejecutando...",
+        "showOutput": "Mostrar salida",
+        "save": "Guardar",
+        "cancel": "Cancelar",
+        "edit": "Editar",
+        "delete": "Eliminar",
+        "watchOnYoutube": "▶ Ver en YouTube",
+        "hideAiPrompt": "Ocultar prompt de IA",
+        "viewAiPrompt": "Ver prompt de IA",
+        "hideContent": "Ocultar contenido",
+        "viewContent": "Ver contenido"
+    },
+    "status": {
+        "generatingDocument": "Generando documento...",
+        "generatingQuiz": "Generando cuestionario...",
+        "generatingVideo": "Generando video...",
+        "generatingContent": "Generando contenido...",
+        "generatingVideoProgress": "Generando video... {{progress}} %",
+        "noContentAvailable": "Aún no hay contenido disponible",
+        "noVideoAvailable": "No hay ningún video disponible",
+        "videoNotAvailableYet": "El video aún no está disponible",
+        "loadingPythonEnv": "Cargando el entorno de Python (puede tardar unos segundos la primera vez)...",
+        "noOutputYet": "Aún no hay salida. Haz clic en \"Ejecutar código\" para ejecutarlo.",
+        "failedToLoadScript": "No se pudo cargar el guion",
+        "mermaidSectionEmpty": "⚠️ La sección de Mermaid no tiene contenido",
+        "youtubeVideoAvailable": "Video de YouTube disponible",
+        "noVideoUrlFound": "No se encontró ninguna URL de video",
+        "checkContentForYoutubeLinks": "Revisa el contenido en busca de enlaces de YouTube"
+    },
+    "alt": {
+        "videoThumbnail": "Miniatura del video"
+    },
+    "quizNote": {
+        "label": "Nota:",
+        "body": "Da formato a las preguntas como \"Pregunta 1\", \"Pregunta 2\", etc., con listas ordenadas para las opciones. Escribe la respuesta correcta debajo de la lista de opciones como \"Respuesta correcta: [texto de la opción]\"."
+    }
+}

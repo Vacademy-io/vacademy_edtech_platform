@@ -1,0 +1,45 @@
+{
+    "common": {
+        "questionCount_one": "{{count}} pregunta",
+        "questionCount_many": "{{count}} preguntas",
+        "questionCount_other": "{{count}} preguntas",
+        "tagCount_one": "{{count}} etiqueta",
+        "tagCount_many": "{{count}} etiquetas",
+        "tagCount_other": "{{count}} etiquetas"
+    },
+    "header": {
+        "logoAlt": "Logotipo",
+        "untitled": "Sin título",
+        "exit": "Salir",
+        "save": "Guardar"
+    },
+    "sidebar": {
+        "questionsLabel": "Preguntas",
+        "questionIncompleteAriaLabel": "La pregunta está incompleta",
+        "questionIncompleteTooltip": "La pregunta está incompleta"
+    },
+    "actions": {
+        "addQuestion": "Agregar pregunta"
+    },
+    "dialogs": {
+        "addQuestion": {
+            "title": "Agregar pregunta"
+        }
+    },
+    "emptyState": {
+        "title": "Aún no hay preguntas",
+        "description": "Agregue su primera pregunta para empezar a armar este cuestionario."
+    },
+    "tags": {
+        "title": "Etiquetas de materia / tema",
+        "description": "Se usan para agrupar preguntas en informes y en la búsqueda de preguntas.",
+        "applyToAll": "Aplicar a todas las preguntas"
+    },
+    "toasts": {
+        "addTagFirst": "Primero agregue al menos una etiqueta a esta pregunta",
+        "tagsApplied": "Se aplicó {{tags}} a {{questions}}",
+        "updateSuccess": "Cuestionario actualizado correctamente",
+        "incompleteQuestions": "¡Algunas preguntas están incompletas o requieren atención!",
+        "numericAnswerMissing": "La pregunta {{number}} necesita una respuesta correcta antes de guardar"
+    }
+}

@@ -1,0 +1,61 @@
+{
+    "questionTypes": {
+        "mcqs": "Бір таңдау",
+        "mcqm": "Бірнеше таңдау",
+        "trueFalse": "Дұрыс / Бұрыс",
+        "oneWord": "Бір сөз",
+        "longAnswer": "Толық жауап",
+        "numeric": "Сандық",
+        "cmcqs": "Мәтінді түсіну (бір таңдау)",
+        "cmcqm": "Мәтінді түсіну (бірнеше таңдау)"
+    },
+    "toasts": {
+        "linkCopied": "Сілтеме алмасу буферіне көшірілді",
+        "copyFailed": "Сілтемені көшіру сәтсіз аяқталды"
+    },
+    "shareAssignment": {
+        "heading": "Тапсырмамен бөлісу",
+        "copyLinkTitle": "Сілтемені көшіру"
+    },
+    "taskDescription": {
+        "heading": "Тапсырма сипаттамасы"
+    },
+    "liveDateRange": {
+        "heading": "Белсенді кезең",
+        "description": "Уақыт сіздің жергілікті уақыт белдеуіңіз бойынша есептеледі. Басталу уақытына дейін жіберуге тыйым салынады; аяқталу уақытынан кейін жіберілгендер қабылданады, бірақ кешіккен деп белгіленеді.",
+        "startDateLabel": "Басталу күні мен уақыты",
+        "endDateLabel": "Аяқталу күні мен уақыты"
+    },
+    "reattemptCount": {
+        "label": "Қайта тапсыру саны"
+    },
+    "allowedFileTypes": {
+        "heading": "Жіберуге рұқсат етілген файл түрлері",
+        "description": "Білім алушылар қандай файл түрлерін жүктей алатынын таңдаңыз немесе кез келген файлды (соның ішінде .sb3 PictoBlox/Scratch жобалары сияқты пішімдерді) қабылдау үшін «Барлық файлдар» таңдаңыз."
+    },
+    "marks": {
+        "heading": "Балл",
+        "totalMarksLabel": "Жалпы балл",
+        "totalMarksPlaceholder": "мысалы, 100",
+        "passingMarksLabel": "Өту балы (міндетті емес)",
+        "passingMarksPlaceholder": "мысалы, 40"
+    },
+    "uploadQuestionPaper": {
+        "heading": "Сұрақ парағын жүктеп салу",
+        "uploadFromDevice": "Құрылғыдан жүктеп салу",
+        "uploadFromDeviceDialogTitle": "Сұрақ парағын құрылғыдан жүктеп салу",
+        "createManually": "Қолмен жасау",
+        "createManuallyDialogTitle": "Сұрақ парағын қолмен жасау",
+        "chooseSavedPaper": "Сақталған парақты таңдау",
+        "chooseSavedPaperDialogTitle": "Тізімнен сақталған сұрақ парағын таңдау"
+    },
+    "questionsList": {
+        "heading_one": "Сұрақтар ({{count}})",
+        "heading_other": "Сұрақтар ({{count}})"
+    },
+    "responses": {
+        "heading": "Жауаптар",
+        "totalParticipants_one": "Барлық қатысушы: {{count}}",
+        "totalParticipants_other": "Барлық қатысушы: {{count}}"
+    }
+}

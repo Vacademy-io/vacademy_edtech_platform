@@ -1,0 +1,16 @@
+{
+    "heading": "Generar un examen con IA",
+    "description": "Elija el material a partir del cual se elaborará el examen. Después elegirá el temario, la combinación de preguntas y puntajes, y los detalles de la prueba.",
+    "curriculum": {
+        "heading": "Desde la biblioteca curricular",
+        "hint": "Junta → grado → asignatura. Libros de texto NCERT, capítulo por capítulo."
+    },
+    "own": {
+        "heading": "Desde su propia base de conocimiento",
+        "sources_one": "{{count}} documento",
+        "sources_many": "{{count}} documentos",
+        "sources_other": "{{count}} documentos",
+        "use": "Usar esta"
+    },
+    "empty": "Aún no hay material. Agregue primero una base de conocimiento o abra la Biblioteca."
+}

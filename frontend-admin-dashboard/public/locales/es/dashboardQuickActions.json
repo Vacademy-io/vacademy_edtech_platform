@@ -1,0 +1,14 @@
+{
+    "actions": {
+        "addStudent": "Agregar estudiante",
+        "newBatch": "Nuevo grupo",
+        "announcement": "Anuncio",
+        "payments": "Pagos",
+        "reports": "Informes",
+        "todaysClasses": "Clases de hoy",
+        "myCourses": "Mis cursos",
+        "newCourse": "Nuevo curso",
+        "assessments": "Evaluaciones",
+        "evaluations": "Calificaciones"
+    }
+}

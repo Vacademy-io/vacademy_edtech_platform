@@ -1,0 +1,14 @@
+{
+    "settings": {
+        "title": "Сұрақ параметрлері",
+        "questionType": "Сұрақ түрі"
+    },
+    "comprehensionText": "Түсіну мәтіні",
+    "question": {
+        "label": "Сұрақ"
+    },
+    "answer": "Жауап",
+    "defaults": {
+        "explanation": "Түсіндірме:"
+    }
+}

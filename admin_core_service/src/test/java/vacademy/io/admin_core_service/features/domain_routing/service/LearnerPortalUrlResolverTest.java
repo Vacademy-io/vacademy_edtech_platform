@@ -104,10 +104,10 @@ class LearnerPortalUrlResolverTest {
         @Test
         @DisplayName("Polluted routing rows are never even read when the column is set")
         void routingNotConsultedWhenColumnPresent() {
-            // Shiksha Nation has a 'sn.localhost' LEARNER row; Enark has 16 'admin-*' LEARNER rows.
+            // Example Academy has a 'sn.localhost' LEARNER row; Enark has 16 'admin-*' LEARNER rows.
             // The column must short-circuit before either can be picked.
             givenRoutingRow("sn", "localhost");
-            assertEquals("https://learner.shikshanation.com", resolve("learner.shikshanation.com"));
+            assertEquals("https://learner.exampleacademy.com", resolve("learner.exampleacademy.com"));
             verify(routingRepository, never()).findByInstituteIdAndRole(any(), any());
         }
     }

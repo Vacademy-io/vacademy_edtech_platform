@@ -1,3 +1,5 @@
+import type { PublicPageConfig } from "../-templates/session-template-tokens";
+
 export interface CustomField {
   id: string;
   fieldKey: string;
@@ -31,6 +33,8 @@ export interface SessionCustomFieldsResponse {
   requirePhoneVerification?: boolean | null;
   // WhatsApp template for the phone OTP; null = institute default template.
   whatsappOtpTemplateName?: string | null;
+  // The institute's chosen page design (Live Session settings); absent = the standard page.
+  publicPage?: PublicPageConfig | null;
 }
 
 // Response of register-and-pay / payment-info (snake_case from backend)
@@ -43,6 +47,8 @@ export interface LiveSessionPaymentInfo {
   price: number | null;
   currency: string | null;
   institute_id: string | null;
+  /** Masked email/phone — only on a lookup by registration id (personal join link). */
+  masked_identity?: string | null;
 }
 
 export interface ApiError {

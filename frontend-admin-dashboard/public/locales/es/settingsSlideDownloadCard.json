@@ -1,0 +1,24 @@
+{
+    "header": {
+        "title": "Permisos de descarga",
+        "description": "Elige qué tipos de diapositiva puede descargar {{roleLabel}}. Desactivar un tipo de diapositiva oculta su control de descarga en la app: un elemento disuasorio de mejor esfuerzo que no puede bloquear todos los guardados desde el navegador (p. ej., clic derecho o visores de terceros)."
+    },
+    "slideTypes": {
+        "documentPdfDownload": "PDF — Descargar",
+        "documentPdfPrint": "PDF — Imprimir",
+        "documentCode": "Código",
+        "assignment": "Tarea",
+        "video": "Vídeo",
+        "documentDoc": "Documento (Docs) — Descargar",
+        "audio": "Audio — Descargar",
+        "image": "Imágenes (en Docs) — Descargar"
+    },
+    "footer": {
+        "saving": "Guardando…",
+        "save": "Guardar"
+    },
+    "toasts": {
+        "saveSuccess": "Permisos de descarga de diapositivas guardados",
+        "saveError": "No se pudieron guardar los permisos de descarga de diapositivas"
+    }
+}

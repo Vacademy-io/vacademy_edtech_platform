@@ -1,0 +1,12 @@
+{
+    "noQuestionsAvailable": "Викторина сұрақтары жоқ.",
+    "questionNotFound": "Сұрақ табылмады.",
+    "questionsCount_one": "{{count}} сұрақ",
+    "questionsCount_other": "{{count}} сұрақ",
+    "questionOf": "{{current}}-сұрақ, барлығы {{total}}",
+    "options": "Нұсқалар:",
+    "explanation": "Түсіндірме",
+    "tags": "Тегтер:",
+    "previous": "Алдыңғы",
+    "next": "Келесі"
+}

@@ -1,0 +1,26 @@
+{
+    "editHeading": "Редактировать отдел",
+    "addHeading": "Добавить отдел",
+    "cancel": "Отмена",
+    "saveChanges": "Сохранить изменения",
+    "saving": "Сохранение…",
+    "noParent": "Без родителя (верхний уровень)",
+    "fields": {
+        "nameLabel": "Название",
+        "namePlaceholder": "напр., Учебная часть",
+        "codeLabel": "Код",
+        "codePlaceholder": "напр., ACAD",
+        "codeHelp": "Краткий код для отчётов и выгрузок расчёта зарплаты.",
+        "parentLabel": "Родительский отдел",
+        "descriptionLabel": "Описание",
+        "descriptionPlaceholder": "За что отвечает этот отдел"
+    },
+    "toasts": {
+        "updated": "Отдел обновлён",
+        "added": "Отдел добавлен"
+    },
+    "errors": {
+        "nameRequired": "Укажите название отдела",
+        "saveFailed": "Не удалось сохранить отдел"
+    }
+}

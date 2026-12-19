@@ -26,10 +26,39 @@ public class MessageRepliesController {
     private final MessageReplyService messageReplyService;
 
     /**
+     * {@code security.message-replies.mode}: replies are a signed-in learner's own messages.
+     * {@code log} (default) writes {@code MESSAGE_REPLIES_WOULD_REFUSE route=... reason=anonymous|other_user}
+     * and serves the request; {@code enforce} answers 401/403. A reply's user id in the body or
+     * query must be the signed-in user.
+     */
+    @org.springframework.beans.factory.annotation.Value("${security.message-replies.mode:log}")
+    String messageRepliesMode = "log";
+
+    void checkCaller(String route, String claimedUserId) {
+        org.springframework.security.core.Authentication auth =
+                org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        String caller = auth != null && auth.getPrincipal() instanceof vacademy.io.common.auth.model.CustomUserDetails d
+                ? d.getUserId() : null;
+        String reason = caller == null ? "anonymous"
+                : (claimedUserId != null && !claimedUserId.equals(caller) ? "other_user" : null);
+        if (reason == null) {
+            return;
+        }
+        log.warn("MESSAGE_REPLIES_WOULD_REFUSE route={} reason={}", route, reason);
+        if (messageRepliesMode != null && "enforce".equalsIgnoreCase(messageRepliesMode.trim())) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    caller == null ? org.springframework.http.HttpStatus.UNAUTHORIZED
+                            : org.springframework.http.HttpStatus.FORBIDDEN,
+                    caller == null ? "UNAUTHENTICATED" : "NOT_YOUR_REPLY");
+        }
+    }
+
+    /**
      * Create a reply to an announcement (for community/DM modes)
      */
     @PostMapping
     public ResponseEntity<UserMessagesResponse.MessageReplyResponse> createReply(@Valid @RequestBody MessageReplyRequest request) {
+        checkCaller("create", request.getUserId());
         try {
             UserMessagesResponse.MessageReplyResponse response = messageReplyService.createReply(request);
             return ResponseEntity.ok(response);
@@ -47,7 +76,7 @@ public class MessageRepliesController {
             @PathVariable String announcementId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        
+        checkCaller("announcement", null);
         try {
             Pageable pageable = PageRequest.of(page, size);
             Page<UserMessagesResponse.MessageReplyResponse> replies = messageReplyService
@@ -64,6 +93,7 @@ public class MessageRepliesController {
      */
     @GetMapping("/{parentReplyId}/children")
     public ResponseEntity<List<UserMessagesResponse.MessageReplyResponse>> getChildReplies(@PathVariable String parentReplyId) {
+        checkCaller("children", null);
         try {
             List<UserMessagesResponse.MessageReplyResponse> childReplies = messageReplyService.getChildReplies(parentReplyId);
             return ResponseEntity.ok(childReplies);
@@ -80,7 +110,7 @@ public class MessageRepliesController {
     public ResponseEntity<UserMessagesResponse.MessageReplyResponse> updateReply(
             @PathVariable String replyId,
             @Valid @RequestBody MessageReplyRequest request) {
-        
+        checkCaller("update", request.getUserId());
         try {
             UserMessagesResponse.MessageReplyResponse response = messageReplyService.updateReply(replyId, request);
             return ResponseEntity.ok(response);
@@ -97,7 +127,7 @@ public class MessageRepliesController {
     public ResponseEntity<Map<String, String>> deleteReply(
             @PathVariable String replyId,
             @RequestParam String userId) {
-        
+        checkCaller("delete", userId);
         try {
             messageReplyService.deleteReply(replyId, userId);
             return ResponseEntity.ok(Map.of("message", "Reply deleted successfully"));
@@ -116,7 +146,7 @@ public class MessageRepliesController {
             @PathVariable String userId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        
+        checkCaller("user", userId);
         try {
             Pageable pageable = PageRequest.of(page, size);
             Page<UserMessagesResponse.MessageReplyResponse> replies = messageReplyService
@@ -133,6 +163,7 @@ public class MessageRepliesController {
      */
     @GetMapping("/announcement/{announcementId}/stats")
     public ResponseEntity<Map<String, Object>> getReplyStats(@PathVariable String announcementId) {
+        checkCaller("stats", null);
         try {
             Map<String, Object> stats = messageReplyService.getReplyStats(announcementId);
             return ResponseEntity.ok(stats);

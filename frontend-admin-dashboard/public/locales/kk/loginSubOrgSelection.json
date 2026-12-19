@@ -1,0 +1,15 @@
+{
+    "noSubOrgsFound": "Ішкі ұйымдар табылмады",
+    "pleaseSelectASubOrg": "Ішкі ұйымды таңдаңыз",
+    "loadingSubOrgs": "Ішкі ұйымдар жүктелуде...",
+    "logoAlt": "Логотип",
+    "selectSubOrg": "Ішкі ұйымды таңдау",
+    "pleaseChooseSubOrgToAccess": "Кіргіңіз келетін ішкі ұйымды таңдаңыз",
+    "availableSubOrgs": "Қолжетімді ішкі ұйымдар",
+    "subOrgFallbackName": "Ішкі ұйым {{subOrgId}}",
+    "chooseASubOrg": "Ішкі ұйымды таңдаңыз",
+    "idLabel": "ID: {{idPrefix}}...",
+    "continueToPortal": "Порталға өту",
+    "selectASubOrg": "Ішкі ұйымды таңдаңыз",
+    "backToLogin": "Кіру бетіне оралу"
+}

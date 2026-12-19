@@ -7,6 +7,8 @@ import { Eye, Plus, FileText, MessageCircle, Search as MagnifyingGlass } from 'l
 import { MessageTemplate } from '@/types/message-template-types';
 import { templateCacheService } from '@/services/template-cache-service';
 import { toast } from 'sonner';
+import { SavedEmailTemplatePreview } from '@/components/messaging/EmailTemplatePreview';
+import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
 import { TemplateEditor } from './shared/TemplateEditor';
 import { TemplateSearchableSelect, toTemplateOptions } from './TemplateSearchableSelect';
 
@@ -159,6 +161,7 @@ export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
         return (
             <div className={`space-y-2 ${className}`}>
                 <Label className="text-sm font-medium">{getTemplateTypeLabel()} Template</Label>
+                {templateType === 'WHATSAPP' && <WhatsAppSenderLine />}
 
                 <div className="flex items-center gap-2">
                     <TemplateSearchableSelect
@@ -199,6 +202,15 @@ export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
                         </Button>
                     )}
                 </div>
+
+                {templateType === 'EMAIL' && selectedTemplate && (
+                    <SavedEmailTemplatePreview id={selectedTemplate.id} collapsed />
+                )}
+                {templateType === 'WHATSAPP' && selectedTemplate?.content && (
+                    <p className="whitespace-pre-wrap rounded-md bg-neutral-50 px-3 py-2 text-caption text-neutral-700">
+                        {selectedTemplate.content}
+                    </p>
+                )}
 
                 {/* Template Editor Dialog */}
                 {showEditor && (

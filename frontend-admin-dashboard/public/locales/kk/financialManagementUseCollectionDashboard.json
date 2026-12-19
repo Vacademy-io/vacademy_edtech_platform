@@ -1,0 +1,36 @@
+{
+    "vendorLabels": {
+        "onlinePortal": "Онлайн портал",
+        "cash": "Қолма-қол",
+        "bankTransfer": "Банк аударымы",
+        "other": "Басқа",
+        "offlineUnspecified": "Офлайн (тәсілі тіркелмеген)"
+    },
+    "summaryCards": {
+        "projectedRevenue": "Болжамды түсім",
+        "tillNowExpected": "Қазірге дейін күтілген",
+        "tillNowCollected": "Қазірге дейін жиналған",
+        "totalOverdue": "Жалпы мерзімі өткен",
+        "totalDue": "Жалпы төлеуге"
+    },
+    "pipeline": {
+        "codes": {
+            "projectedRevenue": "PR",
+            "tillNowExpected": "TNE",
+            "tillNowCollected": "TNC",
+            "totalOverdue": "TO",
+            "totalDue": "TD"
+        },
+        "tooltips": {
+            "projectedRevenue": "Болжамды түсім",
+            "tillNowExpected": "Қазірге дейін күтілген",
+            "tillNowCollected": "Қазірге дейін жиналған",
+            "totalOverdue": "Жалпы мерзімі өткен",
+            "totalDue": "Жалпы төлеуге"
+        }
+    },
+    "gauge": {
+        "collected": "Жиналған",
+        "remaining": "Қалған"
+    }
+}

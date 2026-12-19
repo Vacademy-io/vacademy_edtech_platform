@@ -98,6 +98,30 @@
         "x64",
         "arm64"
       ]
+    },
+    "overrides": {
+      "@babel/plugin-transform-modules-systemjs@7.29.0": "7.29.4",
+      "axios@1.13.6": "1.20.0",
+      "brace-expansion@1.1.12": "1.1.16",
+      "brace-expansion@2.0.2": "2.1.2",
+      "brace-expansion@5.0.4": "5.0.7",
+      "cross-spawn@7.0.6": "7.1.1",
+      "dompurify@3.1.6": "3.5.0",
+      "fast-uri@3.1.0": "3.1.7",
+      "flatted@3.3.4": "3.4.2",
+      "form-data@4.0.5": "4.0.6",
+      "immutable@4.3.8": "4.3.9",
+      "js-yaml@4.1.1": "4.3.2",
+      "lodash-es@4.17.23": "4.18.1",
+      "lodash@4.17.23": "4.18.1",
+      "nanoid@3.3.11": "3.3.18",
+      "nanoid@3.3.3": "3.3.18",
+      "picomatch@2.3.1": "2.3.2",
+      "picomatch@4.0.3": "4.0.4",
+      "postcss@8.5.8": "8.5.18",
+      "source-map-js@1.2.1": "1.2.2",
+      "tar@7.5.10": "7.5.24",
+      "websocket-driver@0.7.4": "0.7.5"
     }
   }
 }

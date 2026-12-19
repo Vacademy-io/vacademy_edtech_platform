@@ -1,0 +1,85 @@
+{
+    "batchDialog": {
+        "moreLink_one": "+ещё {{count}}",
+        "moreLink_few": "+ещё {{count}}",
+        "moreLink_many": "+ещё {{count}}",
+        "moreLink_other": "+ещё {{count}}",
+        "title": "Группы теста"
+    },
+    "info": {
+        "createdOn": "Создано: {{date}}",
+        "subject": "{{label}}: {{name}}",
+        "startDateTime": "Дата и время начала: {{date}}",
+        "endDateTime": "Дата и время окончания: {{date}}",
+        "duration": {
+            "label": "Длительность: ",
+            "hours_one": "{{count}} ч",
+            "hours_few": "{{count}} ч",
+            "hours_many": "{{count}} ч",
+            "hours_other": "{{count}} ч",
+            "minutes_one": "{{count}} мин",
+            "minutes_few": "{{count}} мин",
+            "minutes_many": "{{count}} мин",
+            "minutes_other": "{{count}} мин"
+        },
+        "totalParticipants_one": "Всего участников: {{count}}",
+        "totalParticipants_few": "Всего участников: {{count}}",
+        "totalParticipants_many": "Всего участников: {{count}}",
+        "totalParticipants_other": "Всего участников: {{count}}"
+    },
+    "joinLink": {
+        "label": "Ссылка для входа:",
+        "privateWarning": "Эта ссылка работает только пока тест публичный. Сделайте его публичным на шаге 3, прежде чем делиться ссылкой."
+    },
+    "types": {
+        "examination": "Экзамен",
+        "mock": "Пробный тест",
+        "practice": "Практика",
+        "survey": "Опрос",
+        "offline": "Очный экзамен",
+        "assignment": "Задание"
+    },
+    "status": {
+        "live": "Идёт",
+        "upcoming": "Предстоит",
+        "closed": "Закрыт",
+        "draft": "Черновик"
+    },
+    "meta": {
+        "starts": "Начало",
+        "ends": "Окончание",
+        "duration": "Длительность",
+        "participants": "Участники",
+        "evaluation": "Оценивание",
+        "evaluationAuto": "Автоматическое",
+        "evaluationManual": "Ручное",
+        "createdOn": "Создано {{date}}"
+    },
+    "batches": {
+        "less": "Свернуть"
+    },
+    "actions": {
+        "viewDetails": "Подробнее"
+    },
+    "privateLink": {
+        "title": "Ссылка для входа работает только для открытого теста",
+        "body": "Этот тест приватный (закрытый). Назначенные ученики проходят его в своём приложении, поэтому ссылка им не нужна. Ссылка для входа и QR-код начнут работать только когда тест станет открытым: отредактируйте тест, перейдите к шагу 3 «Добавление участников» и выберите «Открытый тест».",
+        "ariaLabel": "Почему ссылка для входа не работает"
+    },
+    "share": {
+        "copyLink": "Копировать ссылку для входа",
+        "qrCode": "Показать QR-код",
+        "copied": "Ссылка для входа скопирована",
+        "copiedPrivate": "Ссылка скопирована, но заработает только после переключения теста на «Открытый тест» (шаг 3, «Добавление участников»)."
+    },
+    "qrDialog": {
+        "title": "Ссылка для входа и QR-код",
+        "description": "Ученики сканируют код или открывают ссылку, чтобы зарегистрироваться и пройти тест.",
+        "copy": "Копировать",
+        "download": "Скачать QR-код"
+    },
+    "source": {
+        "api": "Источник: API",
+        "apiTooltip": "Создано через AI Evaluation API"
+    }
+}

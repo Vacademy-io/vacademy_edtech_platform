@@ -1,0 +1,40 @@
+{
+    "label": {
+        "checking": "Verificando",
+        "slow": "Lenta",
+        "network": "Red",
+        "good": "Buena"
+    },
+    "headline": {
+        "measuring": "Midiendo la velocidad",
+        "serverSlow": "Nuestros servidores están lentos",
+        "networkSlow": "Su conexión está lenta",
+        "healthy": "Funcionando con normalidad"
+    },
+    "note": {
+        "notEnoughSamples": "Aún no hay suficientes muestras para determinar algo útil.",
+        "serverSlow": "Esto es de nuestro lado: no necesita hacer nada.",
+        "networkSlow": "Nuestros servidores responden con normalidad, por lo que parece un problema de red.",
+        "externalWait": "Algunas acciones dependen de un servicio externo, como realizar una llamada o iniciar una clase en vivo. Esa espera es normal."
+    },
+    "metric": {
+        "server": "Servidor",
+        "connection": "Su conexión",
+        "provider": "Esperando al proveedor"
+    },
+    "slowestCall": "Llamada más lenta",
+    "slowestAt": "a las {{time}}",
+    "summary": {
+        "requests": "{{count}} solicitudes",
+        "pings": "{{count}} pings",
+        "errors": "{{count}} errores",
+        "untimed": "{{count}} sin medir"
+    },
+    "copied": "Copiado al portapapeles",
+    "copyHint": "Haga clic en el icono para copiar el diagnóstico",
+    "aria": {
+        "status": "{{headline}}. Servidor {{server}}, su conexión {{network}}.",
+        "provider": "Esperando al proveedor {{value}}.",
+        "copy": "Haga clic para copiar el diagnóstico."
+    }
+}

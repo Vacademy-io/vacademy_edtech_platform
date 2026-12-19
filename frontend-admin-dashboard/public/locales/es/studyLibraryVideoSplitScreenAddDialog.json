@@ -1,0 +1,14 @@
+{
+    "jupyterNotebook": "Jupyter Notebook",
+    "jupyterDescription": "Cuadernos de programación interactivos con vídeo",
+    "scratchProject": "Proyecto de Scratch",
+    "scratchDescription": "Bloques de programación visual con vídeo",
+    "codeEditor": "Editor de código",
+    "codeDescription": "Entorno de código interactivo con vídeo",
+    "videoSlideNotFound": "No se encontró la diapositiva de vídeo",
+    "convertSuccess": "¡Vídeo convertido correctamente a {{type}} en pantalla dividida!",
+    "convertError": "Error al convertir a {{type}} en pantalla dividida",
+    "convertToSplitScreen": "Convertir a pantalla dividida",
+    "dialogSubtitle": "Añade un entorno interactivo con vídeo",
+    "creatingSlide": "Creando diapositiva de pantalla dividida..."
+}

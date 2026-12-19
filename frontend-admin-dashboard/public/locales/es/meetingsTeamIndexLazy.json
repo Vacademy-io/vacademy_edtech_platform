@@ -1,0 +1,48 @@
+{
+    "navHeading": "Reuniones del equipo",
+    "heading": "Reuniones del equipo",
+    "subtitle": "Reuniones dirigidas por ti y tu equipo",
+    "unknownHost": "Anfitrión desconocido",
+    "noTeamTitle": "Aún no gestionas un equipo",
+    "noTeamDescription": "Reuniones del equipo muestra las agendas de todas las personas que dependen de ti. Cuando haya miembros del equipo a tu cargo, sus reuniones aparecerán aquí.",
+    "emptyTitle": "No hay reuniones del equipo esta semana",
+    "emptyDescription": "Las reuniones dirigidas por ti o tu equipo aparecerán aquí.",
+    "hostFilterAriaLabel": "Filtrar reuniones por anfitrión",
+    "allHosts": "Todos los anfitriones ({{count}})",
+    "filterByHost": "Filtrar por anfitrión",
+    "searchHostPlaceholder": "Buscar anfitrión…",
+    "noHostFound": "No se encontró ningún anfitrión.",
+    "durationMinutes": "{{minutes}} min",
+    "durationHours": "{{hours}} h",
+    "durationHoursMinutes": "{{hours}} h {{minutes}} min",
+    "showingStatus": "Mostrando: {{status}}",
+    "clearFilter": "Quitar filtro",
+    "filteredEmptyTitle": "No hay reuniones {{status}} esta semana",
+    "filteredEmptyDescription": "Elige otra tarjeta de estado arriba o muestra todas las reuniones.",
+    "showAllMeetings": "Mostrar todas las reuniones",
+    "teamBadge": "Tu equipo: {{count}} personas",
+    "kpi": {
+        "thisWeek": "Esta semana",
+        "hosts": "{{count}} anfitriones",
+        "onCalls": "En llamadas",
+        "onCallsDetail": "Tiempo reservado, sin contar las canceladas",
+        "pending": "Pendientes de aprobación",
+        "pendingDetail": "Esperando la aprobación del anfitrión"
+    },
+    "byHost": {
+        "title": "Reuniones por anfitrión",
+        "subtitle": "Esta semana",
+        "footer": "Haz clic en un anfitrión para filtrar. Las opciones de anfitrión provienen de las reuniones de esta semana y se restablecen al cambiar de semana.",
+        "empty": "No hay reuniones esta semana.",
+        "rowTitle": "Mostrar solo a {{name}}"
+    },
+    "attention": {
+        "title": "Requiere atención",
+        "pendingTitle": "Pendientes de aprobación: {{count}}",
+        "pendingText": "Los anfitriones aprueban desde su propia agenda",
+        "noShowTitle": "Inasistencias: {{count}}",
+        "noShowText": "Haz seguimiento o reprograma",
+        "allClear": "Nada requiere atención esta semana.",
+        "show": "Mostrar"
+    }
+}

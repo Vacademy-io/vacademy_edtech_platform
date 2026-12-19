@@ -1,0 +1,8 @@
+{
+    "untitledTerm": "{{term}} sin título",
+    "pageDescription": "Pagos, estudiantes y equipo de tu {{term}}. El libro de cuentas es de solo lectura: el administrador del instituto principal gestiona las cuotas y los descuentos.",
+    "switchTerm": "Cambiar {{term}}",
+    "selectTermPlaceholder": "Selecciona {{term}}",
+    "noAccessTitle": "Sin acceso a {{term}}.",
+    "noAccessBody": "Pide al administrador de tu instituto que te conceda acceso de administrador de {{term}}."
+}

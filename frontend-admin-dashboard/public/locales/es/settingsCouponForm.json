@@ -1,0 +1,99 @@
+{
+    "schema": {
+        "codeMinLength": "El código debe tener al menos 3 caracteres",
+        "codeMaxLength": "El código debe tener como máximo 32 caracteres",
+        "codeFormat": "Usa letras mayúsculas, dígitos, _ o -",
+        "discountValueRequired": "El valor del descuento es obligatorio",
+        "discountValuePositive": "El valor del descuento debe ser mayor que 0",
+        "usageLimitInvalid": "Introduce un número o déjalo en blanco",
+        "percentageMax": "El porcentaje no puede superar 100",
+        "endDateAfterStart": "La fecha de fin debe ser posterior a la fecha de inicio",
+        "scopeSessionsEmpty": "Elige al menos uno de los {{sessions}}",
+        "scopeInvitesEmpty": "Pega al menos un ID de {{invite}}"
+    },
+    "priceLine": {
+        "percentOff": "{{value}}% de descuento",
+        "percentOffWithMax": "{{value}}% de descuento, máx. {{max}}",
+        "flatOff": "{{amount}} de descuento",
+        "withExpiry": "{{discount}} · válido hasta {{date}}"
+    },
+    "dialog": {
+        "editHeading": "Editar cupón {{code}}",
+        "newHeading": "Nuevo cupón"
+    },
+    "footer": {
+        "cancel": "Cancelar",
+        "saving": "Guardando…",
+        "saveChanges": "Guardar cambios",
+        "createCoupon": "Crear cupón"
+    },
+    "toasts": {
+        "updated": "Cupón actualizado",
+        "created": "Cupón \"{{code}}\" creado",
+        "saveFailed": "No se pudo guardar el cupón"
+    },
+    "basics": {
+        "title": "Datos básicos",
+        "code": {
+            "label": "Código del cupón",
+            "placeholder": "SAVE20"
+        },
+        "discountType": {
+            "label": "Tipo de descuento",
+            "percentage": "Porcentaje (%)",
+            "flat": "Importe fijo"
+        },
+        "value": {
+            "labelPercentage": "Valor (%)",
+            "labelFlat": "Valor (₹)",
+            "placeholderPercentage": "20",
+            "placeholderFlat": "500"
+        },
+        "maxCap": {
+            "label": "Tope máximo (₹)",
+            "placeholder": "Sin tope",
+            "noCapHint": "(en blanco = sin tope)"
+        }
+    },
+    "validity": {
+        "title": "Vigencia",
+        "startDate": {
+            "label": "Fecha de inicio",
+            "optional": "(opcional)"
+        },
+        "endDate": {
+            "label": "Fecha de fin",
+            "noExpiryHint": "(en blanco = no caduca nunca)"
+        },
+        "usageLimit": {
+            "label": "Límite de uso",
+            "unlimitedHint": "(en blanco = ilimitado)",
+            "placeholder": "Ilimitado"
+        }
+    },
+    "emailRestriction": {
+        "restrictLabel": "Restringir a correos específicos",
+        "restrictHint": "Solo los correos de {{term}} de la lista pueden aplicar este cupón",
+        "allowedEmailsLabel": "Correos permitidos",
+        "allowedEmailsPlaceholder": "alice@example.com, bob@example.com",
+        "emailsCaptured_one": "{{count}} correo capturado",
+        "emailsCaptured_many": "{{count}} correos capturados",
+        "emailsCaptured_other": "{{count}} correos capturados"
+    },
+    "scope": {
+        "title": "Dónde se aplica",
+        "locked": "(bloqueado: el cupón ya se ha canjeado)"
+    },
+    "livePreview": {
+        "heading": "Vista previa de {{term}}",
+        "codePlaceholder": "TUCODIGO",
+        "status": "Estado",
+        "usage": "Uso",
+        "scope": "Alcance",
+        "instituteWide": "Todo el instituto",
+        "scopeCount": "{{count}} {{unit}}",
+        "emailRestricted": "Restringido por correo",
+        "allowedCount": "{{count}} permitidos"
+    },
+    "frozenNotice": "Este cupón ya se ha canjeado. El descuento y el alcance están bloqueados; todavía puedes ampliar la fecha de fin, aumentar el límite de uso o cambiar el estado."
+}

@@ -1,0 +1,45 @@
+{
+    "trigger": {
+        "createBatch": "{{term}} жасау"
+    },
+    "toast": {
+        "studyMaterialCopiedSuccess": "Оқу материалы сәтті көшірілді",
+        "studyMaterialCopyFailed": "Оқу материалын көшіру сәтсіз аяқталды",
+        "batchCreatedSuccess": "Топ сәтті жасалды",
+        "batchCreateFailed": "Топты жасау сәтсіз аяқталды"
+    },
+    "button": {
+        "back": "Артқа",
+        "nextStep": "Келесі қадам",
+        "cancel": "Бас тарту",
+        "close": "Жабу",
+        "creating": "Жасалуда…"
+    },
+    "step": {
+        "selectTerm": "{{term}} таңдау",
+        "review": "Тексеру және жасау"
+    },
+    "dialog": {
+        "heading": "{{batchTerm}} жасау - {{step}}-қадам: {{title}}",
+        "title": "{{batchTerm}} жасау",
+        "subtitle": "Білім алушыларыңыз үшін жаңа {{batchTerm}} бірнеше қарапайым қадаммен баптаңыз."
+    },
+    "review": {
+        "title": "Тексеру және жасау",
+        "subtitle": "Төмендегі мәліметтерді тексеріп, топты жасаңыз.",
+        "new": "Жаңа",
+        "startsOn": "Басталуы {{date}}",
+        "duration_one": "{{count}} күн",
+        "duration_other": "{{count}} күн",
+        "copyFrom": "Оқу материалын көшіру көзі",
+        "inviteNote": "Топпен бірге шақыру сілтемесі жасалады, сондықтан тіркеуді бірден бастауға болады.",
+        "batchName": "{{batchTerm}} атауы",
+        "batchNameHint": "Міндетті емес. Бос қалдырсаңыз, деңгей мен курс атауы көрсетіледі.",
+        "defaultValue": "Әдепкі"
+    },
+    "validation": {
+        "createCourseFirst": "Алдымен курсты жасаңыз — сақталғаннан кейін ол осында таңдалады.",
+        "sessionDetails": "Жаңа сессия үшін атау мен басталу күнін енгізіңіз.",
+        "levelName": "Жаңа деңгей үшін атау енгізіңіз."
+    }
+}

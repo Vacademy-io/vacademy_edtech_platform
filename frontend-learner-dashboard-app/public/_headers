@@ -14,27 +14,29 @@
 
 /audience-response
   X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
 
 /audience-response/*
   X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
 
 /live-class-guest/embed
   X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
 
 /live-class-guest/embed/*
   X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
 
 /learner-invitation-response
   X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
 
 /learner-invitation-response/*
   X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
+
+# Site Assistant iframe, injected by /site-assistant.js on institutes' own
+# websites. Must stay frameable: never add X-Frame-Options / frame-ancestors.
+/site-assistant-embed
+  X-Content-Type-Options: nosniff
+
+/site-assistant-embed/*
+  X-Content-Type-Options: nosniff
 
 # ============================================
 # ALL OTHER ROUTES - Basic security headers only
@@ -43,10 +45,36 @@
 # to avoid conflicts with embeddable routes.
 # If you need iframe protection on specific routes, add them individually above.
 
+# Content-Security-Policy-Report-Only: REPORT-ONLY, it blocks nothing. Built from
+# what the app loads (CDNs, payment SDKs, analytics, players); violations show in
+# the browser console. Institutes' own content (images, media, embeds, fonts)
+# may come from any https host, so those directives stay broad; script-src is
+# the list to tighten before switching to an enforced Content-Security-Policy.
+# frame-ancestors * : the portal and its embed routes stay embeddable on
+# institutes' own sites. Keep it in step with the admin app's policy.
+#
+# Referrer-Policy is set only here. A value on another rule is joined with this
+# one and browsers use the last value, so a rule above this one cannot change it.
+# strict-origin sends the origin alone, on same-origin requests too. Third-party
+# players need that origin: YouTube answers Error 153 when there is no Referer.
+# Do not use no-referrer on login paths: a policy lasts for the life of the
+# document, and login moves into the app without a reload.
+#
+# Strict-Transport-Security: browsers remember for 180 days to open this host over
+# https only. No includeSubDomains and no preload: these are institutes' own domains,
+# and their other subdomains are not ours to decide about.
+#
+# Permissions-Policy turns off only what nothing here uses. A feature left out keeps
+# the browser default, so camera, microphone, screen share, fullscreen, payment and
+# the players' motion sensors work as before. Do not add those here: live classes,
+# proctoring, checkout and the video players need them.
 /*
+  Strict-Transport-Security: max-age=15552000
+  Permissions-Policy: bluetooth=(), browsing-topics=(), hid=(), magnetometer=(), midi=(), serial=(), usb=()
   X-Content-Type-Options: nosniff
   X-XSS-Protection: 1; mode=block
-  Referrer-Policy: no-referrer-when-downgrade
+  Referrer-Policy: strict-origin
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://esm.sh https://code.iconify.design https://www.googletagmanager.com https://www.google-analytics.com https://connect.facebook.net https://challenges.cloudflare.com https://accounts.google.com https://apis.google.com https://www.gstatic.com https://www.youtube.com https://player.vimeo.com https://source.zoom.us https://js.stripe.com https://checkout.razorpay.com https://sdk.cashfree.com https://secure.ewaypayments.com; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https: wss: blob: data:; frame-src 'self' https: blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https:; frame-ancestors *
 
 # ============================================
 # STATIC ASSET CACHING
@@ -72,6 +100,13 @@
 /*.css
   Cache-Control: public, max-age=31536000
 
+# The Site Assistant loader keeps ONE unhashed URL that institutes paste into
+# their own sites, so the year-long /*.js cache above must not apply to it:
+# a fix would otherwise take a year to reach their visitors.
+/site-assistant.js
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
+
 /*.png
   Cache-Control: public, max-age=31536000, immutable
 
@@ -84,8 +119,13 @@
 /*.gif
   Cache-Control: public, max-age=31536000, immutable
 
-/*.ico
-  Cache-Control: public, max-age=31536000, immutable
+# NOTE: deliberately NO blanket rule for .ico.
+#
+# /favicon.ico is answered per-institute by functions/_middleware.ts, which sets
+# its own short cache-control. The old `/*.ico immutable` rule matched the
+# REQUEST path (see the warning at the top of this file), so it pinned whichever
+# mark a visitor first received for a year — on white-label domains that was the
+# Vacademy "V", and no deploy could dislodge it.
 
 /*.svg
   Cache-Control: public, max-age=31536000, immutable
@@ -117,3 +157,8 @@
 
 /manifest.webmanifest
   Cache-Control: no-cache, no-store, must-revalidate
+
+# WebAssembly core of the premium teacher avatar (@spatius/avatarkit)
+/assets/*.wasm
+  Content-Type: application/wasm
+  Cache-Control: public, max-age=31536000, immutable

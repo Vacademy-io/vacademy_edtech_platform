@@ -1,0 +1,32 @@
+{
+    "trigger": {
+        "inviteUsers": "Invitar usuarios"
+    },
+    "dialog": {
+        "title": "Agregar miembro del equipo"
+    },
+    "tabs": {
+        "existingMembers": "Miembros existentes",
+        "inviteNew": "Invitar nuevo"
+    },
+    "existing": {
+        "searchPlaceholder": "Buscar miembros del equipo...",
+        "noMatchingMembers": "No se encontraron miembros coincidentes",
+        "noMembersAvailable": "No hay miembros del equipo disponibles",
+        "assignButton": "Asignar a {{name}}"
+    },
+    "invite": {
+        "form": {
+            "namePlaceholder": "Nombre completo (nombre y apellido)",
+            "nameLabel": "Nombre completo",
+            "emailPlaceholder": "Ingrese el correo electrónico",
+            "emailLabel": "Correo electrónico"
+        },
+        "inviteButton": "Invitar usuario"
+    },
+    "validation": {
+        "nameRequired": "El nombre completo es obligatorio",
+        "emailRequired": "El correo electrónico es obligatorio",
+        "emailInvalid": "Formato de correo electrónico no válido"
+    }
+}

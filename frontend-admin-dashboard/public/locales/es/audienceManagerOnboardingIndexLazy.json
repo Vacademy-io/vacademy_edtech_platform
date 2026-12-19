@@ -1,0 +1,20 @@
+{
+    "tablistAriaLabel": "Secciones de admisiones",
+    "tabs": {
+        "flows": "Pasos",
+        "dashboard": "Panel",
+        "todo": "Pendientes",
+        "applications": "Solicitudes",
+        "intakes": "Convocatorias",
+        "departments": "Departamentos",
+        "electives": "Optativas"
+    },
+    "off": {
+        "title": "Admisiones está desactivado",
+        "text": "Actívelo para recibir solicitudes, reunir documentos y pagos, y llevar exámenes, entrevistas y ofertas paso a paso.",
+        "button": "Activar admisiones",
+        "askAdmin": "Pida a un administrador de su institución que lo active.",
+        "done": "Admisiones activado",
+        "failed": "No se pudo activar. Inténtelo de nuevo."
+    }
+}

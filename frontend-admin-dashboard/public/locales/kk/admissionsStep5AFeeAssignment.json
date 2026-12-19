@@ -1,0 +1,84 @@
+{
+    "dash": "-",
+    "selectPrompt": "Мәліметтерді көру үшін төлем жоспарын таңдаңыз.",
+    "emptyState": {
+        "selectPackage": "Төлем жоспарларын көру үшін 1-қадамда пакет сессиясын таңдаңыз."
+    },
+    "success": {
+        "title": "Тіркеу аяқталды",
+        "messageNamed": "{{name}} таңдалған төлем жоспарымен тіркелді.",
+        "messageGeneric": "Оқушы таңдалған төлем жоспарымен тіркелді.",
+        "planLabel": "Жоспар: {{name}}",
+        "totalAssignedLabel": "Тағайындалған жалпы сома: {{amount}}",
+        "paymentModeLabel": "Төлем тәсілі: Офлайн",
+        "goToAdmissions": "Қабылдауға өту"
+    },
+    "header": {
+        "title": "Төлем жоспарын тағайындау",
+        "subtitle": "Таңдалған пакет сессиясына байланысты CPO-дан алынды.",
+        "refresh": "Жаңарту"
+    },
+    "status": {
+        "loadingFeePlans": "Төлем жоспарлары жүктелуде...",
+        "loadError": "CPO опцияларын жүктеу мүмкін болмады. Қайталап көріңіз.",
+        "noFeePlans": "Осы пакет сессиясы үшін төлем жоспарлары табылмады."
+    },
+    "cpoCard": {
+        "defaultPaymentOption": "Әдепкі төлем опциясы:",
+        "available": "Қолжетімді",
+        "notSet": "Орнатылмаған"
+    },
+    "detailHeader": {
+        "linked": "Ағымдағы пакет сессиясына байланысты",
+        "notLinked": "Сессия сілтемесі табылмады"
+    },
+    "feeTable": {
+        "feeType": "Төлем түрі",
+        "amount": "Сома",
+        "installments": "Бөліп төлеу"
+    },
+    "installmentsTable": {
+        "title": "Бөліп төлеу",
+        "fee": "Төлем",
+        "number": "#",
+        "amount": "Сома",
+        "due": "Мерзімі",
+        "start": "Басы",
+        "end": "Соңы",
+        "noneConfigured": "Бөліп төлеу бапталмаған."
+    },
+    "paymentForm": {
+        "recordTitle": "Төлемді тіркеу (міндетті емес)",
+        "recordSubtitle": "Тіркеу алдында офлайн төлем мәліметтерін жазып алыңыз.",
+        "hide": "Жасыру",
+        "payNow": "Қазір төлеу",
+        "amountLabel": "Алынған сома (міндетті емес)",
+        "transactionIdLabel": "Транзакция ID",
+        "generate": "Жасау",
+        "receiptLabel": "Түбіртек (міндетті емес)",
+        "receiptUploaded": "Түбіртек жүктелді",
+        "uploadReceipt": "Түбіртек жүктеу",
+        "uploading": "Жүктелуде..."
+    },
+    "footer": {
+        "totalLabel": "Барлығы: {{amount}}",
+        "enroll": "Осы төлем жоспарымен тіркеу",
+        "enrolling": "Тіркелуде..."
+    },
+    "installmentLabel": {
+        "oneTime": "Бір реттік төлем",
+        "count_one": "{{count}} бөліп төлеу",
+        "count_other": "{{count}} бөліп төлеу",
+        "startsSuffix": " • басталуы {{date}}"
+    },
+    "toast": {
+        "packageSessionRequired": "Тіркеу үшін пакет сессиясы қажет.",
+        "selectFeePlan": "Жалғастыру үшін төлем жоспарын таңдаңыз.",
+        "childUserIdMissing": "Қабылдау жауабында бала пайдаланушы ID жоқ.",
+        "paymentOptionRequired": "Төлем опциясы қажет. Әдепкісін орнатыңыз немесе CPO жаңартыңыз.",
+        "enrollSuccess": "Оқушы тіркелді және төлем жоспары тағайындалды.",
+        "enrollFailed": "Оқушыны тіркеу мүмкін болмады. Қайталап көріңіз.",
+        "receiptUploaded": "Түбіртек жүктелді",
+        "receiptUploadFailed": "Түбіртекті жүктеу мүмкін болмады"
+    }
+}

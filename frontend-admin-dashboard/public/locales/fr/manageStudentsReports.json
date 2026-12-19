@@ -1,0 +1,129 @@
+{
+    "actionBar": {
+        "title": "Rapports {{label}}",
+        "checkStatus": "Vérifier le statut",
+        "checking": "Vérification..."
+    },
+    "status": {
+        "processing": "En cours",
+        "completed": "Terminé",
+        "failed": "Échoué"
+    },
+    "error": {
+        "title": "Impossible de charger les rapports",
+        "hint": "Une erreur s'est produite lors du chargement des rapports. Veuillez réessayer."
+    },
+    "empty": {
+        "title": "Aucun rapport pour le moment",
+        "hint": "Générez un nouveau rapport pour analyser la performance de l'élève."
+    },
+    "card": {
+        "createdOn": "Créé le {{date}}",
+        "view": "Afficher",
+        "loading": "Chargement…",
+        "defaultTitle": "Rapport d'analyse"
+    },
+    "pagination": {
+        "pageOf": "{{page}} / {{total}}"
+    },
+    "toast": {
+        "reportDataNotAvailable": "Les données du rapport ne sont pas encore disponibles",
+        "loadDetailsFailed": "Échec du chargement des détails du rapport",
+        "reportsCompleted_one": "{{count}} rapport terminé avec succès",
+        "reportsCompleted_other": "{{count}} rapports terminés avec succès",
+        "reportsCompleted_many": "{{count}} rapports terminés avec succès",
+        "reportsFailed_one": "{{count}} rapport a échoué",
+        "reportsFailed_other": "{{count}} rapports ont échoué",
+        "reportsFailed_many": "{{count}} rapports ont échoué",
+        "reportsPending_one": "{{count}} rapport est toujours en cours de traitement",
+        "reportsPending_other": "{{count}} rapports sont toujours en cours de traitement",
+        "reportsPending_many": "{{count}} rapports sont toujours en cours de traitement",
+        "checkStatusFailed": "Échec de la vérification du statut des rapports"
+    },
+    "learned": {
+        "heading": "Appris des discussions IA",
+        "subtitle": "Ce que le tuteur IA a remarqué en discutant avec cet apprenant. Supprimez ce qui semble faux.",
+        "seenTimes_one": "Vu {{count}} fois",
+        "seenTimes_other": "Vu {{count}} fois",
+        "stated": "Dit par l'apprenant",
+        "dismiss": "Supprimer cette note",
+        "dismissed": "Note supprimée",
+        "dismissFailed": "Impossible de supprimer la note",
+        "kind": {
+            "GOAL": "Objectif",
+            "PREFERENCE": "Préfère",
+            "STRENGTH": "Point fort",
+            "WEAKNESS": "Point faible",
+            "MISCONCEPTION": "Idée fausse",
+            "INTEREST": "Intérêt"
+        },
+        "showAll": "Tout afficher ({{count}})",
+        "showLess": "Afficher moins"
+    },
+    "habits": {
+        "heading": "Habitudes d'apprentissage (pilote)",
+        "subtitle": "Habitudes et émotions d'apprentissage repérées par le tuteur IA dans les discussions de cet apprenant. Un niveau n'apparaît qu'après {{moments}} moments dans {{chats}} discussions différentes.",
+        "group": {
+            "THINKING": "Façon d'apprendre",
+            "EMOTION": "Émotions d'apprentissage"
+        },
+        "level": {
+            "STRONG": "Fort",
+            "DEVELOPING": "En progrès",
+            "EMERGING": "Émergent",
+            "NOT_ENOUGH": "Pas encore assez"
+        },
+        "basedOn_one": "{{count}} moment dans {{chats}} discussion",
+        "basedOn_other": "{{count}} moments dans {{chats}} discussions",
+        "noMoments": "Pas encore observé",
+        "for": "Montre cette habitude",
+        "against": "Montre le contraire",
+        "latestOnly": "Les {{shown}} derniers moments sur {{count}}",
+        "dismiss": "Retirer ce moment",
+        "dismissed": "Moment retiré",
+        "dismissFailed": "Impossible de retirer le moment",
+        "footnote": "Tiré de ce que l'apprenant a fait dans les discussions, jamais de ce qu'il dit de lui-même. À utiliser pour ouvrir le dialogue, pas comme une note.",
+        "dimension": {
+            "CURIOSITY": {
+                "name": "Curiosité",
+                "about": "Demande pourquoi et et-si, va au-delà de la question."
+            },
+            "CREATIVITY": {
+                "name": "Créativité",
+                "about": "Apporte ses propres exemples, trouve une autre méthode, relie les idées."
+            },
+            "CRITICAL_THINKING": {
+                "name": "Esprit critique",
+                "about": "Questionne les réponses, demande des raisons, repère les erreurs."
+            },
+            "PERSISTENCE": {
+                "name": "Persévérance",
+                "about": "Réessaie après une erreur au lieu d'abandonner."
+            },
+            "INDEPENDENCE": {
+                "name": "Autonomie",
+                "about": "Essaie d'abord et demande des indices plutôt que la réponse."
+            },
+            "SELF_AWARENESS": {
+                "name": "Conscience de soi",
+                "about": "Sait dire précisément ce qu'il ne comprend pas."
+            },
+            "COMMUNICATION": {
+                "name": "Communication",
+                "about": "Explique clairement son raisonnement avec ses mots."
+            },
+            "CONFIDENCE": {
+                "name": "Confiance juste",
+                "about": "Son assurance correspond à ses résultats réels."
+            },
+            "RESILIENCE": {
+                "name": "Résilience",
+                "about": "Reste calme et continue après une erreur."
+            },
+            "HELP_SEEKING": {
+                "name": "Demande d'aide",
+                "about": "Demande de l'aide quand il bloque au lieu de rester bloqué."
+            }
+        }
+    }
+}

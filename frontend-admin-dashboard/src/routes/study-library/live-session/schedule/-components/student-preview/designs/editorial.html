@@ -1,0 +1,31 @@
+<!-- Template 3 — Editorial: calm, serif, magazine-style; best for talks, counselling, workshops -->
+<style>
+.t3{--p:var(--vx-primary,#4f46e5);background:#fbf8f3;color:#1c1917;min-height:100vh;padding:40px 20px 80px;font-family:Georgia,"Times New Roman",serif}
+.t3 *{box-sizing:border-box}
+.t3-wrap{max-width:760px;margin:0 auto}
+.t3-top{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1c1917;padding-bottom:14px;font-family:system-ui,sans-serif;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+.t3-top img{height:34px}
+.t3-kicker{margin:44px 0 10px;font-family:system-ui,sans-serif;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--p);font-weight:700}
+.t3 h1{font-size:clamp(34px,6vw,60px);line-height:1.05;margin:0 0 28px;font-weight:700;letter-spacing:-.02em}
+.t3-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-top:1px solid #d6d3d1;border-bottom:1px solid #d6d3d1;margin-bottom:32px;font-family:system-ui,sans-serif}
+.t3-facts div{padding:16px 0}
+.t3-facts div+div{padding-left:20px;border-left:1px solid #d6d3d1}
+.t3-facts small{display:block;color:#78716c;font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+.t3-facts b{font-size:16px}
+.t3-cover{width:100%;display:block;margin-bottom:32px;border-radius:4px}
+.t3-desc{font-size:19px;line-height:1.75;color:#44403c}
+.t3-desc>*:first-child::first-letter{font-size:3.4em;float:left;line-height:.85;padding:6px 10px 0 0;color:var(--p);font-weight:700}
+.t3-reg{margin-top:48px;background:#fff;border:1px solid #1c1917;padding:30px;box-shadow:8px 8px 0 var(--p);font-family:system-ui,sans-serif}
+.t3-reg h2{font-family:Georgia,serif;margin:0 0 6px;font-size:26px}
+.t3-reg p{margin:0 0 18px;color:#78716c;font-size:14px}
+@media(max-width:600px){.t3-facts{grid-template-columns:1fr}.t3-facts div+div{padding-left:0;border-left:0;border-top:1px solid #d6d3d1}}
+</style>
+<div class="t3"><div class="t3-wrap">
+  <div class="t3-top"><span>{{institute.name}}</span>{{#institute.logo}}<img src="{{institute.logo}}" alt="">{{/institute.logo}}</div>
+  <div class="t3-kicker">{{session.subject}} · {{label.live_badge}}</div>
+  <h1>{{session.title}}</h1>
+  <div class="t3-facts"><div><small>{{label.date}}</small><b>{{session.date}}</b></div><div><small>{{label.time}}</small><b>{{session.time}} {{session.timezone}}</b></div><div><small>{{label.entry}}</small><b>{{session.entry}}</b></div>{{#session.location}}<div><small>{{label.place}}</small><b>{{session.location}}</b></div>{{/session.location}}</div>
+  {{#session.cover}}<img class="t3-cover" src="{{session.cover}}" alt="">{{/session.cover}}
+  <div class="t3-desc">{{session.description_html}}</div>
+  <div class="t3-reg"><h2>{{label.register_heading}}</h2><p>{{label.starts_in}}</p><div data-vacademy="countdown"></div><div style="height:18px"></div><div data-vacademy="registration-form"></div></div>
+</div></div>

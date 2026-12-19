@@ -1,0 +1,12 @@
+{
+    "toolbar": {
+        "bold": "Negrita",
+        "italic": "Cursiva",
+        "underline": "Subrayado",
+        "bulletList": "Lista con viñetas",
+        "numberedList": "Lista numerada",
+        "insertLink": "Insertar enlace",
+        "insertImage": "Insertar imagen",
+        "linkPrompt": "URL del enlace:"
+    }
+}

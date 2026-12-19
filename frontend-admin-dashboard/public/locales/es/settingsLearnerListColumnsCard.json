@@ -1,0 +1,50 @@
+{
+    "header": {
+        "title": "Columnas de la lista de {{learnerLabel}}",
+        "description": "Desactive las columnas que este rol no debe ver en la lista de {{learnerLabelLower}}. Las columnas controladas por filtros (Lote, Invitación, Plan, Importe) no aparecen aquí: solo se muestran cuando su filtro está activo. Ocultar una columna aquí también oculta su chip de filtro."
+    },
+    "headerSection": {
+        "title": "Encabezado",
+        "countBadges": "Insignias de conteo (Total / Activos / Inactivos)",
+        "activeOnlyByDefault": "Mostrar solo {{learnerLabelLower}} activos de forma predeterminada"
+    },
+    "systemColumns": {
+        "title": "Columnas del sistema",
+        "fullName": "Nombre completo",
+        "username": "Nombre de usuario",
+        "enrollmentNumber": "Número de matrícula",
+        "collegeSchool": "Universidad/Escuela",
+        "gender": "Género",
+        "mobileNumber": "Número de móvil",
+        "emailId": "Correo electrónico",
+        "fathersName": "Nombre del padre/tutor masculino",
+        "mothersName": "Nombre de la madre/tutora femenina",
+        "fathersMobileNumber": "Móvil del padre/tutor masculino",
+        "fathersEmail": "Correo del padre/tutor masculino",
+        "mothersMobileNumber": "Móvil de la madre/tutora femenina",
+        "mothersEmail": "Correo de la madre/tutora femenina",
+        "city": "Ciudad",
+        "state": "Estado",
+        "attendance": "Asistencia",
+        "country": "País",
+        "sessionExpiry": "Vencimiento de sesión",
+        "status": "Estado",
+        "referralsCount": "Número de referidos",
+        "counsellor": "Asesor",
+        "billingContactName": "Nombre del contacto de facturación",
+        "billingContactEmail": "Correo del contacto de facturación",
+        "billingContactRole": "Cargo del contacto de facturación"
+    },
+    "membershipColumns": {
+        "title": "Columnas de membresía",
+        "description": "Estas columnas están ocultas por defecto y solo son visibles cuando el instituto tiene lotes asociados a organizaciones. Active las que este rol deba ver.",
+        "membershipRole": "Rol de membresía",
+        "membershipType": "Tipo de membresía"
+    },
+    "customFieldColumns": {
+        "title": "Columnas de campos personalizados",
+        "description": "Las columnas de campos personalizados están ocultas por defecto. Active las que este rol deba ver en la lista de estudiantes.",
+        "loading": "Cargando campos personalizados…",
+        "empty": "Aún no hay campos personalizados configurados para este instituto. Agréguelos en la configuración de Campos personalizados y vuelva aquí para habilitarlos por rol."
+    }
+}

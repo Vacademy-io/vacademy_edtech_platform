@@ -1,0 +1,166 @@
+{
+    "toast": {
+        "enrollmentSuccessRedirecting": "Зачисление выполнено! Переход на панель...",
+        "loginSuccessRedirecting": "Вход выполнен! Переход на панель...",
+        "autoRenewalConsentRequired": "Чтобы продолжить, примите условия автопродления."
+    },
+    "errors": {
+        "failedToLoadInstallmentSchedule": "Не удалось загрузить график платежей. Попробуйте ещё раз.",
+        "selectAtLeastOneInstallment": "Выберите хотя бы один платёж для оплаты.",
+        "paymentAmountMustBePositive": "Сумма платежа должна быть больше нуля.",
+        "noCpoPaymentOptionFound": "Вариант оплаты CPO не найден.",
+        "enrollmentSucceededNoUserPlanId": "Зачисление выполнено, но userPlanId не получен. Попробуйте ещё раз.",
+        "noPendingInstallmentsGenerated": "Ожидающие платежи не созданы. Обратитесь в поддержку.",
+        "failedToCreateRazorpayOrder": "Не удалось создать заказ Razorpay",
+        "failedToInitiatePayment": "Не удалось начать оплату",
+        "stripeNotReady": "Оплата через Stripe ещё не готова. Подождите и попробуйте снова.",
+        "paymentProcessingFailed": "Ошибка при обработке платежа",
+        "paymentFailed": "Платёж не прошёл",
+        "completePaymentForm": "Заполните платёжную форму",
+        "cpoVendorNotSupported": "Платёжный шлюз не поддерживается для зачисления CPO. Обратитесь в поддержку.",
+        "enrollmentFailed": "Не удалось выполнить зачисление",
+        "phonepeCheckoutFailed": "Не удалось запустить оплату PhonePe. Попробуйте ещё раз или обратитесь в поддержку.",
+        "failedToInitiatePhonepePayment": "Не удалось начать оплату PhonePe",
+        "enrollmentCreatedNoUserPlanId": "Зачисление создано, но идентификатор плана пользователя не получен. Обратитесь в поддержку.",
+        "emailRequiredForPayment": "Для оплаты необходим адрес электронной почты.",
+        "loginRequiredForPayment": "Войдите, чтобы завершить оплату.",
+        "failedToInitializePaymentContactSupport": "Не удалось запустить оплату. Попробуйте ещё раз или обратитесь в поддержку.",
+        "failedToLoadCashfree": "Не удалось загрузить платёжный шлюз Cashfree.",
+        "paymentInitializationFailed": "Не удалось запустить оплату.",
+        "failedToInitiateCashfreePayment": "Не удалось начать оплату Cashfree",
+        "razorpayComponentNotReady": "Компонент Razorpay не готов",
+        "failedToCompleteEnrollment": "Не удалось завершить зачисление",
+        "userPlanIdNotReceived": "Идентификатор плана пользователя не получен.",
+        "paymentSessionMissingLoginRequired": "Платёжная сессия отсутствует в ответе. Войдите, чтобы завершить оплату.",
+        "emailRequired": "Необходим адрес электронной почты.",
+        "failedToInitializePayment": "Не удалось запустить оплату.",
+        "failedToInitializePaymentFallback": "Не удалось запустить оплату"
+    },
+    "autopay": {
+        "trialBanner": "Активируйте бесплатный пробный период на {{trialDays}} дн. за ₹{{authAmount}}. Отменить можно в любой момент в течение {{trialDays}} дн.",
+        "setupHeading": "Как настроить автопродление?",
+        "upiLabel": "UPI Autopay",
+        "upiHint": "GPay, PhonePe, Paytm",
+        "cardLabel": "Карта",
+        "cardHint": "Дебетовая / кредитная карта",
+        "consentTrial": {
+            "agreePrefix": "Я согласен(на):",
+            "authorizedToday": "будет авторизовано сегодня",
+            "refundedSuffix": "(возвращается)",
+            "toStartMy": "для начала моего",
+            "trialDaysLabel": "бесплатного пробного периода на {{days}} дн.",
+            "fromDay": ". Начиная с дня",
+            "listSeparator": ",",
+            "willBeChargedCycle": "будет списываться в каждом платёжном периоде с моего сохранённого способа оплаты, если я не отменю до этого."
+        },
+        "consentAutoRenew": {
+            "agreePrefix": "Я согласен(на) на автопродление:",
+            "willBeChargedPeriod": "будет списываться с моего сохранённого способа оплаты в каждом платёжном периоде. Отменить можно в любой момент в профиле."
+        }
+    },
+    "stepBadge": {
+        "ofThree": "Шаг {{step}} из 3",
+        "ofTwo": "Шаг {{step}} из 2"
+    },
+    "wizardPills": {
+        "details": "Данные",
+        "plan": "План",
+        "confirm": "Подтверждение",
+        "pay": "Оплата"
+    },
+    "bundledCourses": {
+        "whatsIncluded": "Что входит",
+        "detailsLoading": "Загрузка данных: {{course}}...",
+        "fallbackLabel": "{{course}} {{index}}"
+    },
+    "badges": {
+        "installmentPlan": "Рассрочка",
+        "free": "Бесплатно"
+    },
+    "footer": {
+        "privacyPolicy": "Политика конфиденциальности",
+        "termsAndConditions": "Условия использования"
+    },
+    "defaultCourseEnrollmentName": "Зачисление: {{course}}",
+    "defaultCourseEnrollmentDescription": "Оплата зачисления: {{course}}",
+    "defaultThisCourse": "этот {{course}}",
+    "planDuration": {
+        "days_one": "{{count}} день",
+        "days_few": "{{count}} дня",
+        "days_many": "{{count}} дней",
+        "days_other": "{{count}} дня",
+        "months_one": "{{count}} месяц",
+        "months_few": "{{count}} месяца",
+        "months_many": "{{count}} месяцев",
+        "months_other": "{{count}} месяца"
+    },
+    "planDescriptions": {
+        "payInInstallments": "Оплата в рассрочку",
+        "donationPlan": "Доступ к плану пожертвований.",
+        "freePlan": "Доступ к бесплатному плану.",
+        "oneTimePlan": "Доступ к плану с единовременной оплатой.",
+        "subscriptionPlan": "Доступ к плану по подписке."
+    },
+    "subscriptionPlan": {
+        "discount": {
+            "percentageOff": "скидка {{amount}}%",
+            "fixedOff": "скидка {{currency}}{{amount}}"
+        },
+        "unit": {
+            "month": "месяц",
+            "days": "дней"
+        }
+    },
+    "successStep": {
+        "title": "Заявка на зачисление отправлена!",
+        "defaultMessage": {
+            "intro": "Спасибо за интерес к «{{courseName}}». Ваша заявка на зачисление успешно отправлена. Данные для входа отправлены на ваш адрес электронной почты",
+            "outro": ". Войдите, используя указанные email и пароль"
+        },
+        "approvalRequired": {
+            "title": "Требуется одобрение",
+            "body": "Ваша заявка на зачисление рассматривается нашей командой. После одобрения вы получите уведомление по электронной почте."
+        },
+        "redirectingToDashboard": "Переход на панель...",
+        "continue": "Продолжить",
+        "loginNow": "Войти"
+    },
+    "cardValidator": {
+        "tooShort": "Номер карты слишком короткий",
+        "typeNotRecognized": "Тип карты не распознан",
+        "invalidLength": "Недопустимая длина номера для {{cardType}}",
+        "invalidNumber": "Неверный номер карты",
+        "invalidMonth": "Неверный месяц",
+        "expired": "Срок действия карты истёк",
+        "cvvRequired": "Введите CVV",
+        "cvvLength": "CVV должен содержать {{expectedLength}} цифр",
+        "brands": {
+            "visa": "Visa",
+            "mastercard": "Mastercard",
+            "amex": "American Express",
+            "discover": "Discover",
+            "diners": "Diners Club",
+            "jcb": "JCB",
+            "unknown": "Неизвестно"
+        }
+    },
+    "fieldValidation": {
+        "required": "Обязательное поле",
+        "invalidEmail": "Введите корректный адрес электронной почты",
+        "invalidPhone": "Введите корректный номер телефона",
+        "invalidUrl": "Введите корректный URL",
+        "invalidNumber": "Введите корректное число",
+        "invalidDate": "Введите корректную дату"
+    },
+    "ewayEncryption": {
+        "libraryUnavailable": "Библиотека шифрования недоступна. Обновите страницу и попробуйте снова.",
+        "encryptFailed": "Не удалось зашифровать платёжные данные. Попробуйте ещё раз.",
+        "unexpectedError": "Произошла непредвиденная ошибка. Попробуйте ещё раз."
+    },
+    "useStripePayment": {
+        "notInitialized": "Stripe не инициализирован. Обновите страницу.",
+        "cardElementNotFound": "Поле карты не найдено. Обновите страницу.",
+        "processingFailed": "Ошибка при обработке платежа",
+        "unexpectedError": "Произошла непредвиденная ошибка"
+    }
+}

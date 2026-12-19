@@ -1,0 +1,17 @@
+{
+    "validation": {
+        "fileNameRequired": "El nombre del archivo es obligatorio",
+        "videoFileRequired": "El archivo de vídeo es obligatorio"
+    },
+    "toast": {
+        "reorderFailed": "La diapositiva se creó, pero falló la reordenación",
+        "durationReadFailed": "No se pudo leer la duración del vídeo. Prueba con otro archivo o vuelve a codificarlo.",
+        "uploadSuccess": "¡Vídeo subido correctamente!",
+        "uploadFailed": "No se pudo subir el vídeo"
+    },
+    "importYourFile": "Importa tu archivo",
+    "dragOrClickToUpload": "Arrastra o haz clic para subir",
+    "selected": "Seleccionado: {{name}}",
+    "uploading": "Subiendo...",
+    "uploadVideo": "Subir vídeo"
+}
