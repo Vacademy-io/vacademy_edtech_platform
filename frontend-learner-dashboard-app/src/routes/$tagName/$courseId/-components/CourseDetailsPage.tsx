@@ -128,6 +128,7 @@ import { HostedSiteAssistant } from "@/components/site-assistant/HostedSiteAssis
 import { headerOffsetClass } from "../../-components/header/header-chrome";
 import { categoryBarOffsetAt } from "../../-components/commerce/lazy";
 import { useCatalogueSkinIsolation } from "../../-utils/catalogue-skin-isolation";
+import { useWebsitePinchZoom } from "../../-utils/website-pinch-zoom";
 import {
   PlayCircle,
   BookOpen,
@@ -3225,6 +3226,7 @@ export const CourseDetailsPage: React.FC<CourseDetailsPageProps> = (props) => {
   const { instituteId, tagName } = props;
   // The site has its own theme: no learner app skin on it (see the hook).
   useCatalogueSkinIsolation(!props.embedded);
+  useWebsitePinchZoom(!props.embedded);
   const [catalogueData, setCatalogueData] =
     useState<CourseCatalogueData | null>(null);
 
