@@ -156,6 +156,27 @@ def repair_alternative_split(question: dict[str, Any], rubric: dict[str, Any], m
     return _alternative_rubric(alternatives, [], max_marks)
 
 
+_PAPER_CRITERION = re.compile(r"\s*(point \d+|correct answer)\s*", re.I)
+
+
+def drop_points_instructions(rubric: dict[str, Any]) -> dict[str, Any]:
+    """A rubric read from a paper says "half marks for a partially correct point".
+    The criteria editors have no field for that line and keep it when a teacher
+    replaces the points with criteria of their own ("Content", "Expression"), where it
+    made half marks the least any relevant answer got. Once a criterion is the
+    teacher's, it is swapped for one that leaves the marks to their guidelines.
+    Instructions anyone wrote themselves are never touched. Applied when the rubric is
+    read, so tests already saved are covered."""
+    from ..paper_digitise import CRITERIA_INSTRUCTIONS, POINTS_INSTRUCTIONS
+
+    items = [c for c in (rubric or {}).get("rubric") or [] if isinstance(c, dict)]
+    if str((rubric or {}).get("evaluation_instructions") or "").strip() != POINTS_INSTRUCTIONS:
+        return rubric
+    if not items or all(_PAPER_CRITERION.fullmatch(str(c.get("criteria_name") or "")) for c in items):
+        return rubric
+    return dict(rubric, evaluation_instructions=CRITERIA_INSTRUCTIONS)
+
+
 class RubricGenerationFailed(Exception):
     """The criteria LLM call failed or returned no usable rubric."""
 
@@ -225,14 +246,16 @@ class RubricResolver:
         # 1. Per-question override (pre-loaded).
         override = self.snapshot.per_question_overrides.get(question_id)
         if override is not None:
-            return _normalize_marks(repair_alternative_split(question, override, max_marks), max_marks)
+            return _normalize_marks(
+                drop_points_instructions(repair_alternative_split(question, override, max_marks)), max_marks)
 
         # 2. Assessment-level fixed rubric (pre-loaded). After the orchestrator's
         # up-front generate-and-persist step, generated rubrics live here too, so
         # every student's job resolves the same criteria instead of re-inventing.
         fixed = self.snapshot.fixed_rubric.get(question_id) if self.snapshot.fixed_rubric else None
         if fixed is not None:
-            return _normalize_marks(repair_alternative_split(question, fixed, max_marks), max_marks)
+            return _normalize_marks(
+                drop_points_instructions(repair_alternative_split(question, fixed, max_marks)), max_marks)
 
         # 3. CBE: the marking scheme is the rubric. Never sent to the
         # criteria generator (whose output would be persisted for every copy).

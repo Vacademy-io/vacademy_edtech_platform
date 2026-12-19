@@ -3,11 +3,15 @@
   * a criterion on the student's language is marked on their language;
   * a paper's "Content - 3 | Expression - 2 | Accuracy - 1" is its criteria, not one
     more point the answer must make;
+  * criteria a teacher wrote do not keep "half marks for a partially correct point";
 """
+import asyncio
+
 import pytest
 
 from app.services import paper_digitise as pd
 from app.services.copy_check import prompt_builder as pb
+from app.services.copy_check.rubric import RubricResolver, RubricSnapshot
 
 SPELLING_FREE = "Spelling/OCR errors do NOT reduce marks."
 LAYOUT = {"pages": [{"page_id": "p1", "lines": [{"line_id": "p1_r1", "text": "he have went home", "box": [0, 0, 9, 9]}]}]}
@@ -88,3 +92,28 @@ def test_a_split_on_a_question_with_a_choice_serves_either_alternative():
     assert [c["max_marks"] for c in rubric["rubric"]] == [3.0, 2.0, 1.0]
     assert "Alternative 1: a1 a2 | Alternative 2: b1" in rubric["rubric"][0]["evaluation_guidelines"]
     assert "never a deduction" in rubric["evaluation_instructions"]
+
+
+# ── instructions left over from the paper ───────────────────────────────────
+
+def _resolved(rubric):
+    async def no_llm(*_a):
+        raise AssertionError("a stored rubric needs no model")
+    resolver = RubricResolver(RubricSnapshot(fixed_rubric={"q1": rubric}), no_llm)
+    return asyncio.run(resolver.resolve(_question()))
+
+
+def test_a_teachers_criteria_lose_the_half_marks_line_when_read():
+    stored = _rubric(("Content", 3, "Depth of content"), ("Efficiency", 3, "Organization of ideas"),
+                     instructions=pd.POINTS_INSTRUCTIONS)
+    assert _resolved(stored)["evaluation_instructions"] == pd.CRITERIA_INSTRUCTIONS
+    assert stored["evaluation_instructions"] == pd.POINTS_INSTRUCTIONS   # the saved rubric is not rewritten
+
+
+@pytest.mark.parametrize("names,instructions", [
+    (("Point 1", "Point 2"), pd.POINTS_INSTRUCTIONS),
+    (("Content", "Expression"), "Be strict on format."),
+])
+def test_paper_points_and_own_instructions_are_left_alone(names, instructions):
+    stored = _rubric(*[(n, 3, "x") for n in names], instructions=instructions)
+    assert _resolved(stored)["evaluation_instructions"] == instructions
