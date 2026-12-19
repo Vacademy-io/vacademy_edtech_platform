@@ -267,13 +267,19 @@ export class ElectronCapacitorApp {
         devTools: true,
         webSecurity: false, // Allow cross-origin iframes (for YouTube)
         allowRunningInsecureContent: false,
+        // While macOS reports the window as hidden, Chromium stops running animation frames and
+        // the sign-in fields stay at opacity 0 (an empty page). Keep rendering on that build.
+        backgroundThrottling: !(process.mas && currentFlavor === 'cbspd'),
         // Use preload to inject the electron varriant overrides for capacitor plugins.
         // preload: join(app.getAppPath(), "node_modules", "@capacitor-community", "electron", "dist", "runtime", "electron-rt.js"),
         preload: preloadPath,
       },
     });
     this.mainWindowState.manage(this.MainWindow);
-    this.MainWindow.setContentProtection(true);
+    // Hides the window from screenshots, recordings and remote screens. Off for the
+    // e-CBSPD Mac App Store build: App Review reported "does not load its content", and
+    // a protected window is simply missing from any capture a reviewer takes.
+    this.MainWindow.setContentProtection(!(process.mas && currentFlavor === 'cbspd'));
 
     if (this.CapacitorFileConfig.backgroundColor) {
       this.MainWindow.setBackgroundColor(this.CapacitorFileConfig.electron.backgroundColor);
