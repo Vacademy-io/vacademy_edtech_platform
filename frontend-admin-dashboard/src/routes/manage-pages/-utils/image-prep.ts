@@ -51,6 +51,8 @@ export const hasTransparency = (canvas: HTMLCanvasElement): boolean => {
     return false;
 };
 
+const JPEG_QUALITY = 0.9;
+
 const toBlob = (canvas: HTMLCanvasElement, type: string, quality?: number) =>
     new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
 
@@ -59,14 +61,28 @@ const baseName = (name: string) => name.replace(/\.[^.]+$/, '') || 'image';
 /**
  * Encodes a canvas for the site: PNG for a PNG source or any transparency
  * (logos, screenshots, text stay sharp), else JPEG at high quality — the
- * formats every browser can both write and read.
+ * formats every browser can both write and read. With `photo`, an opaque PNG
+ * source is saved as JPEG when that is the smaller file.
  */
-export const encodeCanvas = async (canvas: HTMLCanvasElement, name: string, sourceType: string): Promise<File> => {
-    const png = sourceType === 'image/png' || hasTransparency(canvas);
-    const type = png ? 'image/png' : 'image/jpeg';
-    const blob = await toBlob(canvas, type, png ? undefined : 0.9);
+export const encodeCanvas = async (
+    canvas: HTMLCanvasElement,
+    name: string,
+    sourceType: string,
+    photo = false
+): Promise<File> => {
+    const transparent = hasTransparency(canvas);
+    const png = sourceType === 'image/png' || transparent;
+    let type = png ? 'image/png' : 'image/jpeg';
+    let blob = await toBlob(canvas, type, png ? undefined : JPEG_QUALITY);
+    if (blob && png && photo && !transparent) {
+        const jpeg = await toBlob(canvas, 'image/jpeg', JPEG_QUALITY);
+        if (jpeg && jpeg.size < blob.size) {
+            blob = jpeg;
+            type = 'image/jpeg';
+        }
+    }
     if (!blob) throw new Error('Could not encode the image');
-    return new File([blob], `${baseName(name)}.${png ? 'png' : 'jpg'}`, { type });
+    return new File([blob], `${baseName(name)}.${type === 'image/png' ? 'png' : 'jpg'}`, { type });
 };
 
 /** Draws a source onto a new canvas at `size` (smooth downscale). */
@@ -93,7 +109,8 @@ export const prepareOriginal = async (file: File, image: Size, slot: ImageSlot):
     if (plan.keepOriginal) return file;
     try {
         const img = await loadImage(file);
-        const out = await encodeCanvas(drawScaled(img, { width: plan.width, height: plan.height }), file.name, file.type);
+        const scaled = drawScaled(img, { width: plan.width, height: plan.height });
+        const out = await encodeCanvas(scaled, file.name, file.type, slot.photo);
         return out.size < file.size ? out : file;
     } catch {
         return file;
@@ -104,5 +121,5 @@ export const prepareOriginal = async (file: File, image: Size, slot: ImageSlot):
 export const prepareCropped = async (canvas: HTMLCanvasElement, source: File, slot: ImageSlot): Promise<File> => {
     const size = fitWithin({ width: canvas.width, height: canvas.height }, slot.maxEdge);
     const scaled = size.width === canvas.width && size.height === canvas.height ? canvas : drawScaled(canvas, size);
-    return encodeCanvas(scaled, source.name, source.type);
+    return encodeCanvas(scaled, source.name, source.type, slot.photo);
 };
