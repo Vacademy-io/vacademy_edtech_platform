@@ -40,7 +40,7 @@ import java.util.function.Supplier;
 public class GroupDashboardService {
 
     static final Set<String> GROUPS = Set.of("contacts", "automations", "engagement");
-    static final Set<Integer> RANGES = Set.of(7, 30, 90);
+    static final Set<Integer> RANGES = Set.of(1, 7, 15, 30, 90);
     static final Duration CACHE_TTL = Duration.ofMinutes(3);
     private static final String STATEMENT_TIMEOUT = "SET LOCAL statement_timeout = '8s'";
 
