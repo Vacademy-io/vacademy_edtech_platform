@@ -287,11 +287,19 @@ export const AddCourseForm = ({
             .join(',');
     }
 
-    function retainNewActiveLevels(sessions: SessionDetails[]) {
+    /**
+     * The batches that existed before this edit. An existing level newly added to a session is
+     * new_level=false but still a NEW batch (new_package_session=true): it must not be kept here,
+     * or it is never seeded and its outline shows no add buttons.
+     */
+    function retainExistingActiveLevels(sessions: SessionDetails[]) {
         return sessions.map((session) => ({
             ...session,
             levels: (session.levels ?? []).filter(
-                (level) => level.new_level === false && level.package_session_status === 'ACTIVE'
+                (level) =>
+                    level.new_level === false &&
+                    !level.new_package_session &&
+                    level.package_session_status === 'ACTIVE'
             ),
         }));
     }
@@ -421,7 +429,7 @@ export const AddCourseForm = ({
                 : getPackageSessionId
         );
 
-        const previousSessions = retainNewActiveLevels(formattedDataUpdate.sessions);
+        const previousSessions = retainExistingActiveLevels(formattedDataUpdate.sessions);
 
         if (isEdit) {
             updateCourseMutation.mutate(
