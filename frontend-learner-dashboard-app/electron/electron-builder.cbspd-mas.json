@@ -46,8 +46,7 @@
   "npmRebuild": false,
   "mas": {
     "extendInfo": {
-      "NSCameraUsageDescription": "Used to show your video in live classes when you turn your camera on.",
-      "NSMicrophoneUsageDescription": "Used to speak in live classes and to ask the AI assistant questions by voice.",
+      "NSMicrophoneUsageDescription": "Used to ask the AI study assistant questions by voice.",
       "ITSAppUsesNonExemptEncryption": false
     },
     "category": "public.app-category.education",
@@ -73,13 +72,12 @@
     "version": "1.0.0",
     "electronFlavorAppId": "com.cbspd.app"
   },
-  "buildVersion": "1",
+  "buildVersion": "3",
   "mac": {
     "entitlements": "entitlements.mac.plist",
     "entitlementsInherit": "entitlements.mac.plist",
     "extendInfo": {
-      "NSCameraUsageDescription": "Used to show your video in live classes when you turn your camera on.",
-      "NSMicrophoneUsageDescription": "Used to speak in live classes and to ask the AI assistant questions by voice."
+      "NSMicrophoneUsageDescription": "Used to ask the AI study assistant questions by voice."
     },
     "category": "public.app-category.education",
     "icon": "assets/cbspd.icns",
