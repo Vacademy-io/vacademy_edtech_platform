@@ -899,6 +899,9 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
     // Check if meeting is running
     // -----------------------------------------------------------------------
 
+    /** What BBB says about a meeting. UNKNOWN = it refused the request or did not answer. */
+    public enum MeetingState { RUNNING, NOT_RUNNING, UNKNOWN }
+
     /**
      * Calls BBB's isMeetingRunning API to check if the meeting is still active.
      * Returns false if the meeting was force-ended or never started.
@@ -909,8 +912,14 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
 
     /**
      * Check if meeting is running. Uses the schedule's assigned server if available.
+     * False also when BBB could not be asked; use {@link #getMeetingState} to tell them apart.
      */
     public boolean isMeetingRunning(String meetingId, String instituteId, String bbbServerId) {
+        return getMeetingState(meetingId, instituteId, bbbServerId) == MeetingState.RUNNING;
+    }
+
+    /** Asks the schedule's assigned server (or the platform default) whether the meeting is running. */
+    public MeetingState getMeetingState(String meetingId, String instituteId, String bbbServerId) {
         try {
             String apiUrl;
             String secret;
@@ -950,13 +959,13 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
                 // here means our request was refused (e.g. checksumError = wrong secret).
                 log.error("[BBB] isMeetingRunning refused for meetingId={} serverId={}: {}",
                         meetingId, bbbServerId, getXmlText(doc, "messageKey"));
-                return false;
+                return MeetingState.UNKNOWN;
             }
-            String running = getXmlText(doc, "running");
-            return "true".equalsIgnoreCase(running);
+            return "true".equalsIgnoreCase(getXmlText(doc, "running"))
+                    ? MeetingState.RUNNING : MeetingState.NOT_RUNNING;
         } catch (Exception e) {
             log.warn("[BBB] isMeetingRunning check failed for meetingId={}: {}", meetingId, e.getMessage());
-            return false;
+            return MeetingState.UNKNOWN;
         }
     }
 

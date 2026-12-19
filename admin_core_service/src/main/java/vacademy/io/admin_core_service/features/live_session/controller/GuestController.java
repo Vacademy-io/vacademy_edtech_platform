@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.features.live_session.dto.GetSessionDetailsBySessionIdResponseDTO;
@@ -173,8 +174,16 @@ public class GuestController {
         // class was created on, as the signed-in join does: the platform-level config holds its own
         // copy of the BBB secret, and a stale copy makes every running class look ended.
         String bbbServerId = schedule.getBbbServerId();
-        boolean isRunning = bbbMeetingManager.isMeetingRunning(providerMeetingId, null, bbbServerId);
-        if (!isRunning) {
+        BbbMeetingManager.MeetingState state =
+                bbbMeetingManager.getMeetingState(providerMeetingId, null, bbbServerId);
+        if (state == BbbMeetingManager.MeetingState.UNKNOWN) {
+            // The class may well be running. The learner app shows "Failed to join, please try
+            // again" for any error that does not say "not started" or "ended".
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of(
+                    "error", "We could not connect you to the class. Please try again.",
+                    "meetingId", providerMeetingId));
+        }
+        if (state != BbbMeetingManager.MeetingState.RUNNING) {
             return ResponseEntity.badRequest().body(Map.of(
                     "error", "Meeting has not started yet or has ended",
                     "meetingId", providerMeetingId));
