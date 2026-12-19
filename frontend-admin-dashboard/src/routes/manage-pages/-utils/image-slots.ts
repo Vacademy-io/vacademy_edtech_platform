@@ -15,6 +15,7 @@
 
 export type ImageSlotId =
     | 'card'
+    | 'blogCover'
     | 'gallery'
     | 'square'
     | 'portrait'
@@ -41,11 +42,19 @@ export interface ImageSlot {
     maxEdge: number;
     /** Logos: shown on the site's light and dark surfaces, transparency kept. */
     logo?: boolean;
+    /**
+     * Pictures, not logos or screenshots: a PNG with no transparency is saved as
+     * JPEG when that is smaller (a 3 MB cover becomes about 300 KB).
+     */
+    photo?: boolean;
 }
 
 export const IMAGE_SLOTS: Record<ImageSlotId, ImageSlot> = {
     // Course, folder, blog and feature cards; a video poster.
     card: { id: 'card', aspect: 16 / 9, aspectLabel: '16:9', recommended: { width: 1280, height: 720 }, minWidth: 640, maxEdge: 1920 },
+    // A blog post's cover. JPEG rather than WebP: it is also the post's link preview,
+    // and some chat apps do not draw WebP there.
+    blogCover: { id: 'blogCover', aspect: 16 / 9, aspectLabel: '16:9', recommended: { width: 1280, height: 720 }, minWidth: 640, maxEdge: 1600, photo: true },
     // Gallery photos and document covers (4:3 tiles).
     gallery: { id: 'gallery', aspect: 4 / 3, aspectLabel: '4:3', recommended: { width: 1200, height: 900 }, minWidth: 600, maxEdge: 1600 },
     square: { id: 'square', aspect: 1, aspectLabel: '1:1', recommended: { width: 800, height: 800 }, minWidth: 300, maxEdge: 1200 },
