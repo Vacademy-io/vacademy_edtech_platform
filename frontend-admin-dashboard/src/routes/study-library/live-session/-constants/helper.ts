@@ -364,6 +364,47 @@ function processSession(
     }
 }
 
+/** The fields of a saved class date needed to work out the weekly pattern. */
+interface SavedClassDate {
+    startTime: string;
+    day: string;
+    meetingDate?: string;
+    rescheduled?: boolean;
+}
+
+/**
+ * The saved dates that make up a class's current weekly pattern, for pre-filling the edit form.
+ *
+ * Every day/time left ticked is created weekly up to the end date on save, so a day the class
+ * only met on in the past (one extra class, or a day since dropped) must not come back ticked.
+ * A day/time counts while it still has a date from `today` on. In the last week of a class the
+ * days that just finished count too, so extending the end date keeps all of them.
+ *
+ * @param today yyyy-MM-dd in the class's own timezone
+ */
+export function currentWeeklyDates<T extends SavedClassDate>(dates: T[], today: string): T[] {
+    const regular = dates.filter((d) => !d.rescheduled);
+    const slotOf = (d: T) => `${d.day.toLowerCase()}|${d.startTime}`;
+
+    const lastDateBySlot = new Map<string, string>();
+    let lastDate = '';
+    for (const d of regular) {
+        // Without dates there is nothing to judge by: keep everything.
+        if (!d.meetingDate) return regular;
+        const date = d.meetingDate.slice(0, 10);
+        if (date > (lastDateBySlot.get(slotOf(d)) ?? '')) lastDateBySlot.set(slotOf(d), date);
+        if (date > lastDate) lastDate = date;
+    }
+    if (!lastDate) return regular;
+
+    const lastWeekStart = new Date(`${lastDate}T00:00:00Z`);
+    lastWeekStart.setUTCDate(lastWeekStart.getUTCDate() - 6);
+    const lastWeek = lastWeekStart.toISOString().slice(0, 10);
+    const cutoff = lastWeek < today ? lastWeek : today;
+
+    return regular.filter((d) => (lastDateBySlot.get(slotOf(d)) ?? '') >= cutoff);
+}
+
 export function transformFormToDTOStep1(
     form: SessionFormInput,
     instituteId: string,
