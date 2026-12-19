@@ -28,7 +28,7 @@ import { sessionFormSchema } from '../-schema/schema';
 import { Trash, UploadSimple, X, Plus, Copy, Eye, MusicNote } from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
 // import { MeetLogo, YoutubeLogo, ZoomLogo } from '@/svgs';
-import { transformFormToDTOStep1, timeOptions } from '../../-constants/helper';
+import { currentWeeklyDates, transformFormToDTOStep1, timeOptions } from '../../-constants/helper';
 import { createLiveSessionStep1 } from '../-services/utils';
 import { useNavigate } from '@tanstack/react-router';
 import { useLiveSessionStore } from '../-store/sessionIdstore';
@@ -849,11 +849,14 @@ export default function ScheduleStep1() {
                 }
             }
 
+            // Only the days/times the class still runs on: a ticked day is created weekly on save.
+            const weeklyDates = currentWeeklyDates(
+                schedule.added_schedules,
+                getCurrentTimeInTimezone(savedTimezone).slice(0, 10)
+            );
             computedRecurringSchedule = WEEK_DAYS.map((day) => {
-                const allMatchingSchedules = schedule.added_schedules.filter(
-                    (scheduleItem) =>
-                        !scheduleItem.rescheduled &&
-                        scheduleItem.day.toLowerCase() === day.label.toLowerCase()
+                const allMatchingSchedules = weeklyDates.filter(
+                    (scheduleItem) => scheduleItem.day.toLowerCase() === day.label.toLowerCase()
                 );
 
                 const sessionsByTime = new Map<
