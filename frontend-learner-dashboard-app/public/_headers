@@ -52,6 +52,8 @@
 # the list to tighten before switching to an enforced Content-Security-Policy.
 # frame-ancestors * : the portal and its embed routes stay embeddable on
 # institutes' own sites. Keep it in step with the admin app's policy.
+# Violations are also sent to admin-core (report-uri, and report-to via Reporting-Endpoints),
+# which logs one BROWSER_POLICY_REPORT line each: directive, blocked host, page host + path.
 #
 # Referrer-Policy is set only here. A value on another rule is joined with this
 # one and browsers use the last value, so a rule above this one cannot change it.
@@ -74,7 +76,8 @@
   X-Content-Type-Options: nosniff
   X-XSS-Protection: 1; mode=block
   Referrer-Policy: strict-origin
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://esm.sh https://code.iconify.design https://www.googletagmanager.com https://www.google-analytics.com https://connect.facebook.net https://challenges.cloudflare.com https://accounts.google.com https://apis.google.com https://www.gstatic.com https://www.youtube.com https://player.vimeo.com https://source.zoom.us https://js.stripe.com https://checkout.razorpay.com https://sdk.cashfree.com https://secure.ewaypayments.com; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https: wss: blob: data:; frame-src 'self' https: blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https:; frame-ancestors *
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://esm.sh https://code.iconify.design https://www.googletagmanager.com https://www.google-analytics.com https://connect.facebook.net https://challenges.cloudflare.com https://accounts.google.com https://apis.google.com https://www.gstatic.com https://www.youtube.com https://player.vimeo.com https://source.zoom.us https://js.stripe.com https://checkout.razorpay.com https://sdk.cashfree.com https://secure.ewaypayments.com; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https: wss: blob: data:; frame-src 'self' https: blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https:; frame-ancestors *; report-uri https://backend-stage.vacademy.io/admin-core-service/open/v1/browser-policy-report?app=learner; report-to csp-endpoint
+  Reporting-Endpoints: csp-endpoint="https://backend-stage.vacademy.io/admin-core-service/open/v1/browser-policy-report?app=learner"
 
 # ============================================
 # STATIC ASSET CACHING
