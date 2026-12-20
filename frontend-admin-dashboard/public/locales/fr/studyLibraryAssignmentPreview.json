@@ -18,7 +18,8 @@
         "copyLinkTitle": "Copier le lien"
     },
     "taskDescription": {
-        "heading": "Description de la tâche"
+        "heading": "Description de la tâche",
+        "fileDownloadOff": "Le téléchargement de fichiers est désactivé pour votre rôle"
     },
     "liveDateRange": {
         "heading": "Période de disponibilité",

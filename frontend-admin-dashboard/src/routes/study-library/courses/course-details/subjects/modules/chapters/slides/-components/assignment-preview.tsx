@@ -14,6 +14,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { FormControl, FormField, FormItem } from '@/components/ui/form';
 import { MyInput } from '@/components/design-system/input';
 import { RichTextEditor } from '@/components/editor/RichTextEditor';
+import { AssignmentAttachmentGuard } from './assignment-attachment-guard';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import useDialogStore from '@/routes/assessment/question-papers/-global-states/question-paper-dialogue-close';
@@ -151,11 +152,13 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                         render={({ field }) => (
                             <FormItem>
                                 <FormControl>
-                                    <RichTextEditor
-                                        onChange={field.onChange}
-                                        onBlur={field.onBlur}
-                                        value={field.value}
-                                    />
+                                    <AssignmentAttachmentGuard>
+                                        <RichTextEditor
+                                            onChange={field.onChange}
+                                            onBlur={field.onBlur}
+                                            value={field.value}
+                                        />
+                                    </AssignmentAttachmentGuard>
                                 </FormControl>
                             </FormItem>
                         )}

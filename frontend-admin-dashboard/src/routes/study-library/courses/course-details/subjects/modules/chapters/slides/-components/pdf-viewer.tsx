@@ -21,9 +21,11 @@ import { Route } from '..';
 
 interface PDFViewerProps {
     pdfUrl: string;
+    /** Never offer Download / Print, whatever the role may do with PDF slides. */
+    readOnly?: boolean;
 }
 
-const PDFViewer: React.FC<PDFViewerProps> = ({ pdfUrl }) => {
+const PDFViewer: React.FC<PDFViewerProps> = ({ pdfUrl, readOnly = false }) => {
     const { t } = useTranslation('studyLibraryPdfViewer');
     const searchParams = Route.useSearch();
     const { pdfPageNumber, clearPdfPageNumber } = useMediaNavigationStore();
@@ -38,9 +40,9 @@ const PDFViewer: React.FC<PDFViewerProps> = ({ pdfUrl }) => {
     // bake in the default-allow value and never hide the buttons for a blocked
     // role (e.g. a teacher).
     const { canDownload, canPrintPdf, isResolved } = useSlideDownloadAccess();
-    const allowDownload = canDownload('DOCUMENT_PDF');
+    const allowDownload = !readOnly && canDownload('DOCUMENT_PDF');
     // Print inherits the download permission unless explicitly configured.
-    const allowPrint = canPrintPdf();
+    const allowPrint = !readOnly && canPrintPdf();
 
     // Fit the page to width on entering/exiting fullscreen so it fills the
     // (much wider) fullscreen viewport instead of keeping its load-time scale

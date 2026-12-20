@@ -18,7 +18,8 @@
         "copyLinkTitle": "Copiar enlace"
     },
     "taskDescription": {
-        "heading": "Descripción de la tarea"
+        "heading": "Descripción de la tarea",
+        "fileDownloadOff": "La descarga de archivos está desactivada para tu rol"
     },
     "liveDateRange": {
         "heading": "Rango de fechas activo",

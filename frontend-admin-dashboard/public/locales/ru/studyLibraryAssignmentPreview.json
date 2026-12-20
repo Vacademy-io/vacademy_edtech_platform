@@ -18,7 +18,8 @@
         "copyLinkTitle": "Копировать ссылку"
     },
     "taskDescription": {
-        "heading": "Описание задания"
+        "heading": "Описание задания",
+        "fileDownloadOff": "Скачивание файлов отключено для вашей роли"
     },
     "liveDateRange": {
         "heading": "Период доступности",

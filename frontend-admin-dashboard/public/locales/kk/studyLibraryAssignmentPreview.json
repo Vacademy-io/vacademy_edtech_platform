@@ -18,7 +18,8 @@
         "copyLinkTitle": "Сілтемені көшіру"
     },
     "taskDescription": {
-        "heading": "Тапсырма сипаттамасы"
+        "heading": "Тапсырма сипаттамасы",
+        "fileDownloadOff": "Рөліңіз үшін файлдарды жүктеп алу өшірілген"
     },
     "liveDateRange": {
         "heading": "Белсенді кезең",

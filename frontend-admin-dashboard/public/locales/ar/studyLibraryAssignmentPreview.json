@@ -18,7 +18,8 @@
         "copyLinkTitle": "نسخ الرابط"
     },
     "taskDescription": {
-        "heading": "وصف المهمة"
+        "heading": "وصف المهمة",
+        "fileDownloadOff": "تنزيل الملفات متوقف لدورك"
     },
     "liveDateRange": {
         "heading": "نطاق تاريخ الإتاحة",
