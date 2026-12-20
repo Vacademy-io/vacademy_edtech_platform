@@ -7,11 +7,22 @@ import { BlogLikeButton } from "./BlogLikeButton";
 
 /** One post as a card — the blog list, and "Related posts" under a Magazine article. */
 
+/** Building a formatter costs far more than using it, and a page shows dozens of cards. */
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+const dateFormat = (locale: string): Intl.DateTimeFormat => {
+  let format = dateFormats.get(locale);
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, { year: "numeric", month: "short", day: "numeric" });
+    dateFormats.set(locale, format);
+  }
+  return format;
+};
+
 export const formatDate = (iso: string | null | undefined, locale: string) => {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString(locale, { year: "numeric", month: "short", day: "numeric" });
+  return dateFormat(locale).format(d);
 };
 
 /* ─── Card ─────────────────────────────────────────────────────────────── */
