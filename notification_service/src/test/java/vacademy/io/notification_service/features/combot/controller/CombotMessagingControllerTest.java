@@ -5,6 +5,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.test.util.ReflectionTestUtils;
 import vacademy.io.common.auth.service.ClientAuthenticationService;
 import vacademy.io.notification_service.features.announcements.security.InternalClientGuard;
 import vacademy.io.notification_service.features.combot.service.CombotMessagingService;
@@ -49,5 +50,40 @@ class CombotMessagingControllerTest {
         }
         verify(service).sendTemplateMessage(any());
         verify(service).findInactivePhones(any());
+    }
+
+    private static final String[] FILTERS = {"filter-adjacent-sequence", "filter-inactive-users", "filter-users-by-messages"};
+
+    private MockMvc filtersIn(String mode) {
+        CombotMessagingController controller = new CombotMessagingController(service, new InternalClientGuard(clients));
+        ReflectionTestUtils.setField(controller, "filtersMode", mode);
+        return MockMvcBuilders.standaloneSetup(controller).build();
+    }
+
+    @Test
+    void userFiltersOnlyNoteUnsignedCallersInLogMode() throws Exception {
+        MockMvc logMode = filtersIn("log");
+        for (String route : FILTERS) {
+            logMode.perform(call(route)).andExpect(status().isOk());
+        }
+    }
+
+    @Test
+    void userFiltersNeedOneOfOurServicesWhenEnforced() throws Exception {
+        MockMvc enforced = filtersIn("enforce");
+        for (String route : FILTERS) {
+            enforced.perform(call(route)).andExpect(status().isUnauthorized());
+            enforced.perform(call(route).header("clientName", "admin_core_service").header("Signature", "wrong"))
+                    .andExpect(status().isUnauthorized());
+        }
+        verifyNoInteractions(service);
+        when(clients.validateClient("admin_core_service", "right")).thenReturn(true);
+        for (String route : FILTERS) {
+            enforced.perform(call(route).header("clientName", "admin_core_service").header("Signature", "right"))
+                    .andExpect(status().isOk());
+        }
+        verify(service).filterUsersByStrictSequence(any());
+        verify(service).findInactiveUsers(any());
+        verify(service).findUsersByAllMessages(any());
     }
 }

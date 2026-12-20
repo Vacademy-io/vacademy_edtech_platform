@@ -1,5 +1,7 @@
 package vacademy.io.notification_service.features.combot.controller;
 
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.beans.factory.annotation.Value;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -29,6 +31,26 @@ public class CombotMessagingController {
     private final CombotMessagingService combotMessagingService;
     private final InternalClientGuard internalClientGuard;
 
+    /**
+     * {@code security.combot-filters.mode} (env COMBOT_FILTERS_MODE): the user filters below read
+     * message history across institutes, so they are for signed service calls (workflow INTERNAL
+     * requests). {@code log} (default) writes {@code COMBOT_FILTER_WOULD_REFUSE} for an unsigned
+     * or wrongly signed call and answers as before; {@code enforce} answers 401.
+     */
+    @Value("${security.combot-filters.mode:log}")
+    private String filtersMode = "log";
+
+    void checkFilterCaller(String route, String clientName, String signature) {
+        try {
+            internalClientGuard.requireInternalClient(clientName, signature);
+        } catch (ResponseStatusException refused) {
+            if ("enforce".equalsIgnoreCase(filtersMode == null ? "" : filtersMode.trim())) {
+                throw refused;
+            }
+            log.warn("COMBOT_FILTER_WOULD_REFUSE route={} reason={}", route, refused.getReason());
+        }
+    }
+
     @PostMapping("/send-template")
     public ResponseEntity<WhatsAppTemplateResponse> sendTemplateMessage(
             @RequestHeader(value = "clientName", required = false) String clientName,
@@ -39,19 +61,31 @@ public class CombotMessagingController {
     }
 
     @PostMapping("/filter-adjacent-sequence")
-    public ResponseEntity<List<String>> filterUsersByAdjacentSequence(@RequestBody LogSequenceRequest request) {
+    public ResponseEntity<List<String>> filterUsersByAdjacentSequence(
+            @RequestHeader(value = "clientName", required = false) String clientName,
+            @RequestHeader(value = "Signature", required = false) String signature,
+            @RequestBody LogSequenceRequest request) {
+        checkFilterCaller("filter-adjacent-sequence", clientName, signature);
         List<String> userIds = combotMessagingService.filterUsersByStrictSequence(request);
         return ResponseEntity.ok(userIds);
     }
 
     @PostMapping("/filter-inactive-users")
-    public ResponseEntity<List<String>> filterInactiveUsers(@RequestBody InactiveUsersRequest request) {
+    public ResponseEntity<List<String>> filterInactiveUsers(
+            @RequestHeader(value = "clientName", required = false) String clientName,
+            @RequestHeader(value = "Signature", required = false) String signature,
+            @RequestBody InactiveUsersRequest request) {
+        checkFilterCaller("filter-inactive-users", clientName, signature);
         List<String> userIds = combotMessagingService.findInactiveUsers(request);
         return ResponseEntity.ok(userIds);
     }
 
     @PostMapping("/filter-users-by-messages")
-    public ResponseEntity<List<String>> filterUsersByMessages(@RequestBody UsersByMessagesRequest request) {
+    public ResponseEntity<List<String>> filterUsersByMessages(
+            @RequestHeader(value = "clientName", required = false) String clientName,
+            @RequestHeader(value = "Signature", required = false) String signature,
+            @RequestBody UsersByMessagesRequest request) {
+        checkFilterCaller("filter-users-by-messages", clientName, signature);
         List<String> userIds = combotMessagingService.findUsersByAllMessages(request);
         return ResponseEntity.ok(userIds);
     }
