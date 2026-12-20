@@ -42,6 +42,14 @@ import {
   pickFontFaces,
   renderFirstScreen,
 } from "../src/routes/$tagName/-utils/catalogue-first-screen";
+import {
+  COPY_LIFETIME_SECONDS,
+  copyKey,
+  readCopy,
+  shouldReplace,
+  toCopy,
+  type FirstScreenParts,
+} from "../src/routes/$tagName/-utils/edge-first-screen-copy";
 import { isMissingPage, type Lookup, type SitePage } from "../src/routes/$tagName/-utils/edge-missing-page";
 import { IMAGE_SIZES } from "../src/routes/$tagName/-components/commerce/logic/media";
 import { isCommerceReservedSegment } from "../src/routes/$tagName/-components/commerce/routes";
@@ -1365,6 +1373,12 @@ const HARMLESS_PARAM_RE = /^(utm_[a-z_]+|fbclid|gclid|gbraid|wbraid|msclkid)$/i;
 const PHONE_UA_RE = /Mobi/i;
 /** Past this the visitor gets the plain page: a slow backend must not delay it. */
 const FIRST_SCREEN_DEADLINE_MS = 800;
+/** The part of that a slow read of the ready copy may use. */
+const FIRST_SCREEN_COPY_DEADLINE_MS = 500;
+/** Work that goes on after the visitor has the page stops here. */
+const FIRST_SCREEN_BUILD_TIMEOUT_MS = 10_000;
+/** How often one worker instance compares the ready copy with the published page. */
+const FIRST_SCREEN_REFRESH_MS = 60_000;
 /** Google Fonts answers by user agent; one fixed modern one gives woff2 and one cache entry. */
 const FONT_UA =
   "Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36";
@@ -1390,20 +1404,30 @@ const isFirstScreenRequest = (request: Request, url: URL, env: unknown): boolean
   PHONE_UA_RE.test(request.headers.get("user-agent") || "") &&
   prerenderHosts(env).has(url.hostname.toLowerCase().replace(/^www\./, ""));
 
-async function buildFirstScreen(url: URL, signal: AbortSignal): Promise<{ head: string; body: string } | null> {
+/**
+ * What the first screen is made of. null when this home page cannot have one; throws when that
+ * is not known (the backend or the font service did not answer), so a ready copy is kept.
+ * `fresh` skips the edge's copy of the page, which another location may already have replaced.
+ */
+async function buildFirstScreen(url: URL, signal: AbortSignal, fresh = false): Promise<FirstScreenParts | null> {
   const backendBase = getBackendBase(url.hostname);
   const { domain, subdomain } = parseDomainParts(url.hostname);
   const branding = await fetchBranding(domain, subdomain, backendBase, signal);
-  const tag = nonEmpty(branding?.rootCatalogueTag);
-  if (!branding || !tag) return null; // "/" is not this site's catalogue home
+  if (!branding) throw new Error("no answer from domain routing");
+  const tag = nonEmpty(branding.rootCatalogueTag);
+  if (!tag) return null; // "/" is not this site's catalogue home
 
   const res = await fetch(
     `${backendBase}/admin-core-service/public/course-catalogue/v1/institute/get/by-tag` +
       `?instituteId=${encodeURIComponent(branding.instituteId)}&tagName=${encodeURIComponent(tag)}`,
-    // Short cache: after a publish this copy may lag the app's by this long.
-    { headers: { accept: "application/json" }, signal, cf: { cacheTtl: 60, cacheEverything: true } } as RequestInit
+    {
+      headers: { accept: "application/json" },
+      signal,
+      // Short cache: after a publish this copy may lag the app's by this long.
+      ...(fresh ? {} : { cf: { cacheTtl: 60, cacheEverything: true } }),
+    } as RequestInit
   );
-  if (!res.ok) return null;
+  if (!res.ok) throw new Error(`catalogue answered ${res.status}`);
   const data = (await res.json()) as { catalogue_json?: string };
   if (!data?.catalogue_json) return null;
   const source = firstScreenSource(JSON.parse(data.catalogue_json));
@@ -1437,26 +1461,86 @@ async function buildFirstScreen(url: URL, signal: AbortSignal): Promise<{ head: 
       : null;
   const fonts = embedded ?? (await facesFor(""));
   // Painted in a fallback face, the app's later copy would be the "largest" paint: worse than nothing.
-  if (families.length && !fonts.embedded && !fonts.preload.length) return null;
-  return renderFirstScreen(source, fonts);
+  if (families.length && !fonts.embedded && !fonts.preload.length) throw new Error("no font to paint with");
+  return { source, fonts };
+}
+
+/** The part of Workers KV used here. Bound as FIRST_SCREEN_KV; without it every visit builds its own. */
+interface CopyStore {
+  get(key: string, options: { type: "json"; cacheTtl?: number }): Promise<unknown>;
+  put(key: string, value: string, options: { expirationTtl: number }): Promise<void>;
+  delete(key: string): Promise<void>;
+}
+
+const copyStore = (env: unknown): CopyStore | null => {
+  const kv = (env as { FIRST_SCREEN_KV?: Partial<CopyStore> } | null | undefined)?.FIRST_SCREEN_KV;
+  return typeof kv?.get === "function" && typeof kv.put === "function" ? (kv as CopyStore) : null;
+};
+
+/** The promise's value, or null once the time is up. The work itself goes on. */
+const within = <T>(work: Promise<T>, ms: number): Promise<T | null> => {
+  let timer: ReturnType<typeof setTimeout>;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), Math.max(0, ms));
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+};
+
+/** When this worker instance last compared a host's copy. Cleared with the instance, which is fine. */
+const copyCheckedAt = new Map<string, number>();
+
+/** The first screen's parts if they can be had in time: the ready copy, else built now. */
+async function firstScreenParts(
+  context: Parameters<PagesFunction>[0],
+  url: URL
+): Promise<FirstScreenParts | null> {
+  const startedAt = Date.now();
+  const store = copyStore(context.env);
+  const key = copyKey(url.hostname);
+  const afterwards = (work: Promise<unknown>) => {
+    const quiet = work.catch(() => undefined);
+    (context as { waitUntil?: (work: Promise<unknown>) => void }).waitUntil?.(quiet);
+  };
+  const build = (fresh: boolean) => buildFirstScreen(url, AbortSignal.timeout(FIRST_SCREEN_BUILD_TIMEOUT_MS), fresh);
+
+  const kept = store
+    ? await within(store.get(key, { type: "json", cacheTtl: 60 }).then(readCopy).catch(() => null), FIRST_SCREEN_COPY_DEADLINE_MS)
+    : null;
+  const save = async (parts: FirstScreenParts | null) => {
+    if (!store) return;
+    if (!parts) {
+      if (kept) await store.delete(key);
+    } else if (shouldReplace(kept, parts, Date.now())) {
+      await store.put(key, JSON.stringify(toCopy(parts, Date.now())), { expirationTtl: COPY_LIFETIME_SECONDS });
+    }
+  };
+
+  if (kept) {
+    if (startedAt - (copyCheckedAt.get(key) ?? 0) >= FIRST_SCREEN_REFRESH_MS) {
+      copyCheckedAt.set(key, startedAt);
+      afterwards(build(true).then(save));
+    }
+    return kept;
+  }
+  // Nothing ready. A visitor who cannot wait still leaves a copy for the next one.
+  const building = build(false);
+  afterwards(building.then(save));
+  return within(building.catch(() => null), FIRST_SCREEN_DEADLINE_MS - (Date.now() - startedAt));
 }
 
 async function serveWithFirstScreen(context: Parameters<PagesFunction>[0], url: URL): Promise<Response> {
-  const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), FIRST_SCREEN_DEADLINE_MS);
   // The page must arrive whole: a 304 would leave the browser on the copy it already has.
   const headersIn = new Headers(context.request.headers);
   headersIn.delete("if-none-match");
   headersIn.delete("if-modified-since");
-  const [response, screen] = await Promise.all([
+  const [response, parts] = await Promise.all([
     context.next(new Request(context.request.url, { headers: headersIn })),
-    buildFirstScreen(url, abort.signal).catch(() => null),
+    firstScreenParts(context, url).catch(() => null),
   ]);
-  clearTimeout(timer);
-  if (!screen || response.status !== 200 || !(response.headers.get("content-type") || "").includes("text/html")) {
+  if (!parts || response.status !== 200 || !(response.headers.get("content-type") || "").includes("text/html")) {
     return response;
   }
-  const html = injectFirstScreen(await response.text(), screen);
+  const html = injectFirstScreen(await response.text(), renderFirstScreen(parts.source, parts.fonts));
   const headers = new Headers(response.headers);
   // The body changed; and without validators the browser never revalidates into a stale copy.
   for (const name of ["content-length", "content-encoding", "etag", "last-modified"]) headers.delete(name);
