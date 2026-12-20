@@ -302,16 +302,22 @@ export const TestimonialSectionComponent: React.FC<TestimonialSectionProps> = ({
             )}
 
             {maxIndex > 0 && (
-              <div className="flex justify-center mt-6 gap-2">
+              <div className="flex flex-wrap justify-center mt-4">
                 {Array.from({ length: maxIndex + 1 }, (_, index) => (
+                  // The button is the tap area (24px, the accessible minimum); the dot sits inside it.
                   <button
                     key={index}
+                    type="button"
                     onClick={() => setCurrentIndex(index)}
-                    className={`h-2 rounded-full transition-all ${
-                      index === currentIndex ? "bg-primary-500 w-6" : "bg-gray-300 w-2"
-                    }`}
+                    className="flex size-6 items-center justify-center"
                     aria-label={t("testimonial.goToTestimonial", { number: index + 1 })}
-                  />
+                  >
+                    <span
+                      className={`h-2 rounded-full transition-all ${
+                        index === currentIndex ? "bg-primary-500 w-6" : "bg-gray-300 w-2"
+                      }`}
+                    />
+                  </button>
                 ))}
               </div>
             )}

@@ -25,6 +25,10 @@ export const BlogLikeButton: React.FC<BlogLikeButtonProps> = ({
   const { t } = useTranslation("coursePlayerB");
   const { liked, count, busy, toggle } = useBlogLike(postId, instituteId, likeCount, disabled);
 
+  const action = liked ? t("blog.unlike") : t("blog.like");
+  const text =
+    variant === "compact" ? String(count) : count > 0 ? t("blog.likeCount", { count }) : t("blog.like");
+
   const icon = (
     <Heart
       size={variant === "compact" ? 14 : 16}
@@ -44,8 +48,9 @@ export const BlogLikeButton: React.FC<BlogLikeButtonProps> = ({
         void toggle();
       }}
       aria-pressed={liked}
-      aria-label={liked ? t("blog.unlike") : t("blog.like")}
-      title={liked ? t("blog.unlike") : t("blog.like")}
+      // Carries the visible text too, so voice control finds the button by what it shows.
+      aria-label={text === action ? action : `${action}, ${text}`}
+      title={action}
       aria-busy={busy || undefined}
       className={cn(
         variant === "compact"
@@ -55,11 +60,7 @@ export const BlogLikeButton: React.FC<BlogLikeButtonProps> = ({
       )}
     >
       {icon}
-      {variant === "button" ? (
-        <span>{count > 0 ? t("blog.likeCount", { count }) : t("blog.like")}</span>
-      ) : (
-        <span>{count}</span>
-      )}
+      <span>{text}</span>
     </button>
   );
 };

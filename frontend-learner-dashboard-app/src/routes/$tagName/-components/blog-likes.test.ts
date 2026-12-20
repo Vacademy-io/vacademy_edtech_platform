@@ -113,6 +113,19 @@ describe("BlogLikeButton", () => {
     expect(window.localStorage.getItem("catalogue-blog-liked")).toBe("[]");
   });
 
+  it.each([
+    ["compact", 4, "blog.like, 4"],
+    ["compact", 0, "blog.like, 0"],
+    ["button", 2, "blog.like, blog.likeCount:2"],
+    ["button", 0, "blog.like"],
+  ] as const)("%s with %i likes is named by its action and the text it shows", async (variant, likeCount, name) => {
+    await act(async () => {
+      root.render(React.createElement(BlogLikeButton, { postId: "p4", instituteId: "inst", likeCount, variant }));
+    });
+    expect(button().getAttribute("aria-label")).toBe(name);
+    expect(name).toContain(button().textContent);
+  });
+
   it("never writes a like from the editor preview", async () => {
     await act(async () => {
       root.render(
