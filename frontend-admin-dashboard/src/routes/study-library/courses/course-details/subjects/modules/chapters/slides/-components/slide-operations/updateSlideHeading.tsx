@@ -192,18 +192,9 @@ export const updateHeading = async (
                 newSlide: false,
             });
             await updateAssignmentOrder(convertedData);
-            try {
-                const { setActiveItem, items, setItems } =
-                    require('@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-stores/chapter-sidebar-store').useContentStore.getState();
-                setActiveItem({ ...activeItem, title: heading });
-                if (Array.isArray(items)) {
-                    setItems(
-                        items.map((item) =>
-                            item.id === activeItem.id ? { ...item, title: heading } : item
-                        )
-                    );
-                }
-            } catch (e) {}
+            // Without this the open slide keeps the old title, and the next Save or
+            // Publish sends that old title back to the server.
+            applyTitleLocally(activeItem, heading);
         } else if (activeItem.source_type === 'QUESTION' && updateQuestionOrder) {
             // Question title update
             const convertedData = convertToQuestionBackendSlideFormat({
