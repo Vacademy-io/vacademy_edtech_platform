@@ -746,9 +746,6 @@ importers:
       png-chunks-extract:
         specifier: 1.0.0
         version: 1.0.0
-      pnpm:
-        specifier: ^9.12.3
-        version: 9.15.9
       points-on-curve:
         specifier: 1.0.1
         version: 1.0.1
@@ -12331,11 +12328,6 @@ packages:
   pnp-webpack-plugin@1.7.0:
     resolution: {integrity: sha512-2Rb3vm+EXble/sMXNSu6eoBx8e79gKqhNq9F5ZWW6ERNCTE/Q0wQNne5541tE5vKjfM8hpNCYL+LGc1YTfI0dg==}
     engines: {node: '>=6'}
-
-  pnpm@9.15.9:
-    resolution: {integrity: sha512-aARhQYk8ZvrQHAeSMRKOmvuJ74fiaR1p5NQO7iKJiClf1GghgbrlW1hBjDolO95lpQXsfF+UA+zlzDzTfc8lMQ==}
-    engines: {node: '>=18.12'}
-    hasBin: true
 
   points-on-curve@0.2.0:
     resolution: {integrity: sha512-0mYKnYYe9ZcqMCWhUjItv/oHjvgEsfKvnUTg8sAtnHr3GVy7rGkXCb6d5cSyqrWqL4k81b9CPg3urd+T7aop3A==}
@@ -30598,8 +30590,6 @@ snapshots:
       ts-pnp: 1.2.0(typescript@5.6.3)
     transitivePeerDependencies:
       - typescript
-
-  pnpm@9.15.9: {}
 
   points-on-curve@0.2.0: {}
 
