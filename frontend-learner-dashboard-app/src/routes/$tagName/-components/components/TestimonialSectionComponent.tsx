@@ -113,7 +113,7 @@ const TestimonialCard: React.FC<{ testimonial: Testimonial; hoverEffect?: string
     }`}>
       {/* Rating */}
       {stars > 0 && (
-        <div className="mb-3 flex items-center gap-0.5" aria-label={t("testimonial.ratedOutOf5", { stars })}>
+        <div className="mb-3 flex items-center gap-0.5" role="img" aria-label={t("testimonial.ratedOutOf5", { stars })}>
           {Array.from({ length: 5 }, (_, i) => (
             <Star
               key={i}
