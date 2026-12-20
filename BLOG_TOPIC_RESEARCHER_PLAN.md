@@ -53,6 +53,18 @@ Per institute, `blog_topic_agent.monthly_usd_cap` (default $30) stops runs for t
 | Volume, CPC, competition, 12 months | **Google Ads Keyword Planner** on Vacademy's own Google Ads account, via admin_core | free | per topic, cached 30 days |
 | Keyword ideas | Keyword Planner `generateKeywordIdeas` | free | weekly |
 | Difficulty | Own estimate from the Serper top 10 for the topic's keyword | ~$0.001 per topic | per topic, cached 7 days |
+| Rivals near the institute | Serper `/places` (Google Maps) for "<category> in <city>": name, rating, reviews, website | ~$0.003 | per Find, cached 14 days |
+| Local searches | Autocomplete for "<category> in <city>", "best <category> in <city>", nearby areas; People also ask for the best-of search | free + ~$0.001 | per Find |
+| Searches about rivals | Autocomplete for "<rival> vs", "<rival> fees" (2 rivals per Find, rotated) | free | per Find |
+
+**Institute data in the brief** (read once, rebuilt when it changes): profile (city, address, board,
+affiliation, founded, staff and school strength, description, cover text), the text of its live Manage
+Pages sites (`course_catalogue.catalogue_json`, text-like keys only, ~3,000 chars), lead campaigns with
+enquiries in 6 months (`audience` / `audience_response`, counts only), lead cities (the forms' city
+field, counts only) and call objections (anonymised; they name the rivals leads compare with). The brief
+adds `brand`, `category`, `local_areas`, `selling_points` (facts from the input only) and `rival_names`.
+Rivals = named by leads + Google Maps + sites that keep ranking, merged (one rival found twice keeps the
+Maps rating), the institute itself left out; kept in `cursor_json.rivals`.
 
 Every reply is cached in `blog_topic_search_cache`. Expected spend is about $5–15 a month per institute.
 `monthly_usd_cap` (default $30) stops paid sources and AI for the rest of the month; free sources go on.
@@ -86,11 +98,16 @@ Every reply is cached in `blog_topic_search_cache`. Expected spend is about $5�
 
    | Part | Points |
    |---|---|
-   | Buyer fit and intent (Comparison / Alternatives get extra) | 35 |
-   | Volume (log scale; 10k a month = full) | 20 |
-   | Winnability (100 − difficulty; bonus if we already rank) | 20 |
-   | Momentum (last 3 months vs the 3 before, and vs a year ago) | 15 |
-   | Evidence (number of sources; leads' questions count extra) | 10 |
+   | Buyer fit and intent (Comparison / Alternatives get extra) | 30 |
+   | Lead intent: its city or areas in the keyword, its brand or a rival named, comparison / best-of, buying words, its leads asked | 15 |
+   | Volume (log scale; 10k a month = full) | 15 |
+   | Winnability (100 − difficulty; bonus if we already rank) | 15 |
+   | Momentum (last 3 months vs the 3 before, and vs a year ago) | 10 |
+   | Evidence (number of sources; leads' questions count extra) | 15 |
+
+   "Why this topic" also says where it targets ("people searching in Indore"), which rival ranks for it
+   today and with what rating, and which rivals leads compare the institute with; "Competing with" lists
+   the rivals the topic goes up against.
 
    A part with no data counts as half its points and is listed in `score_notes`.
 6. **Expire**: SUGGESTED topics that are past `expires_at`, or unseen for 60 days, become EXPIRED.

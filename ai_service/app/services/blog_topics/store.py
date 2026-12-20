@@ -16,7 +16,8 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 TICK_LEASE_S = 20 * 60
-CACHE_DAYS = {"autocomplete": 7, "serp": 7, "news": 1, "planner": 30, "ideas": 30, "ai_answer": 7, "page": 3}
+CACHE_DAYS = {"autocomplete": 7, "serp": 7, "news": 1, "planner": 30, "ideas": 30, "ai_answer": 7, "page": 3,
+              "places": 14}
 DAY_COUNTERS = ("signals", "topics_new", "searches", "paid_calls", "llm_calls", "cost_usd")
 AGENT_COLS = ("id, institute_id, status, brief_json, brief_source, brief_hash, brief_built_at, settings_json, "
               "cursor_json, monthly_usd_cap, last_tick_at, last_error, created_by, created_at, updated_at")
@@ -483,10 +484,72 @@ def topic_signals(db: Session, topic_id: str, limit: int = 50) -> List[Dict[str,
 # what the institute is and already wrote (read-only)
 # ----------------------------------------------------------------------
 def institute_profile(db: Session, institute_id: str) -> Dict[str, Any]:
+    """Who the institute is: name, kind, where, what it says about itself (long text is cut)."""
     row = db.execute(text("""
-        SELECT name, type, country, state, city, website_url FROM institutes WHERE id = :i
+        SELECT name, type, country, state, city, website_url, address_line, pin_code, board, affiliation_number,
+               staff_strength, school_strength, founded_date,
+               LEFT(regexp_replace(COALESCE(description, ''), '<[^>]+>', ' ', 'g'), 1200) AS description,
+               LEFT(COALESCE(cover_text_json, ''), 1500) AS cover_text
+          FROM institutes WHERE id = :i
     """), {"i": institute_id}).mappings().first()
     return _row(row) or {}
+
+
+def website_json(db: Session, institute_id: str, limit: int = 3) -> List[str]:
+    """The institute's live Manage Pages sites (catalogue JSON, default site first), cut for size: the
+    text on them (about, results, testimonials) is what the institute already says about itself."""
+    rows = db.execute(text("""
+        SELECT LEFT(c.catalogue_json, 400000)
+          FROM course_catalogue c JOIN catalogue_institute_mapping m ON m.course_catalogue = c.id
+         WHERE m.institute_id = :i AND c.catalogue_json IS NOT NULL
+           AND COALESCE(c.status, '') <> 'DELETED' AND COALESCE(m.status, '') <> 'DELETED'
+         ORDER BY COALESCE(m.is_default, FALSE) DESC, c.updated_at DESC NULLS LAST
+         LIMIT :n
+    """), {"i": institute_id, "n": int(limit)}).fetchall()
+    return [r[0] for r in rows if r[0]]
+
+
+def lead_campaigns(db: Session, institute_id: str, since_days: int = 180, limit: int = 12) -> List[Dict[str, Any]]:
+    """Which lead campaigns (forms) got enquiries lately, most first: what people actually ask about."""
+    return _rows(db.execute(text("""
+        SELECT a.campaign_name AS name, count(ar.id) AS leads
+          FROM audience a JOIN audience_response ar ON ar.audience_id = a.id
+         WHERE a.institute_id = :i
+           AND ar.submitted_at > now() - (CAST(:d AS integer) * interval '1 day')
+         GROUP BY a.campaign_name ORDER BY count(ar.id) DESC LIMIT :n
+    """), {"i": institute_id, "d": int(since_days), "n": int(limit)}).mappings())
+
+
+CITY_FIELD_KEYS = ("city", "current_city", "town", "district", "location", "your_city")
+
+
+def lead_cities(db: Session, institute_id: str, since_days: int = 180, limit: int = 10) -> List[Dict[str, Any]]:
+    """Where the enquiries come from: the lead forms' city answers, counted (no person is read)."""
+    return _rows(db.execute(text("""
+        SELECT initcap(lower(trim(v.value))) AS city, count(*) AS leads
+          FROM audience a
+          JOIN audience_response ar ON ar.audience_id = a.id
+          JOIN custom_field_values v ON v.source_type = 'AUDIENCE_RESPONSE' AND v.source_id = ar.id
+          JOIN custom_fields f ON f.id = v.custom_field_id
+         WHERE a.institute_id = :i
+           AND ar.submitted_at > now() - (CAST(:d AS integer) * interval '1 day')
+           AND (lower(f.field_key) = ANY(CAST(:keys AS VARCHAR[]))
+                OR lower(replace(f.field_name, ' ', '_')) = ANY(CAST(:keys AS VARCHAR[])))
+           AND length(trim(v.value)) BETWEEN 2 AND 40 AND v.value !~ '[0-9@]'
+         GROUP BY initcap(lower(trim(v.value))) ORDER BY count(*) DESC LIMIT :n
+    """), {"i": institute_id, "d": int(since_days), "keys": list(CITY_FIELD_KEYS), "n": int(limit)}).mappings())
+
+
+def call_objections(db: Session, institute_id: str, since_days: int = 90, limit: int = 120) -> List[str]:
+    """Objections leads raised on calls (they name the institutes they compare with)."""
+    rows = db.execute(text("""
+        SELECT o->>'objection'
+          FROM call_intelligence ci,
+               jsonb_array_elements(COALESCE(ci.analysis_json->'call_analysis'->'objections', '[]'::jsonb)) o
+         WHERE ci.institute_id = :i AND ci.call_started_at > now() - (CAST(:d AS integer) * interval '1 day')
+         ORDER BY ci.call_started_at DESC LIMIT :n
+    """), {"i": institute_id, "d": int(since_days), "n": int(limit)}).fetchall()
+    return [r[0] for r in rows if r[0]]
 
 
 def institute_courses(db: Session, institute_id: str, limit: int = 40) -> List[Dict[str, Any]]:

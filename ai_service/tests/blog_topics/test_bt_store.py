@@ -17,7 +17,20 @@ sys.path.insert(0, str(HERE.parent / "lead_agent"))
 
 STUBS = """
 CREATE TABLE institutes (id VARCHAR(255) PRIMARY KEY, name VARCHAR(255), type VARCHAR(64), country VARCHAR(64),
-                         state VARCHAR(64), city VARCHAR(64), website_url VARCHAR(255));
+                         state VARCHAR(64), city VARCHAR(64), website_url VARCHAR(255), address_line TEXT,
+                         pin_code VARCHAR(16), board VARCHAR(64), affiliation_number VARCHAR(64),
+                         staff_strength INT, school_strength INT, founded_date TIMESTAMP, description TEXT,
+                         cover_text_json TEXT);
+CREATE TABLE course_catalogue (id VARCHAR(255) PRIMARY KEY, catalogue_json TEXT, status VARCHAR(255),
+                               tag_name VARCHAR(255), updated_at TIMESTAMP DEFAULT now());
+CREATE TABLE catalogue_institute_mapping (id VARCHAR(255) PRIMARY KEY, course_catalogue VARCHAR(255),
+                                          institute_id VARCHAR(255), status VARCHAR(255), is_default BOOLEAN);
+CREATE TABLE audience (id VARCHAR(50) PRIMARY KEY, institute_id VARCHAR(50), campaign_name VARCHAR(255));
+CREATE TABLE audience_response (id VARCHAR(50) PRIMARY KEY, audience_id VARCHAR(50), source_type VARCHAR(50),
+                                submitted_at TIMESTAMP DEFAULT now());
+CREATE TABLE custom_fields (id VARCHAR(36) PRIMARY KEY, field_key VARCHAR(100), field_name VARCHAR(255));
+CREATE TABLE custom_field_values (id VARCHAR(255) PRIMARY KEY, custom_field_id VARCHAR(255), source_type VARCHAR(255),
+                                  source_id VARCHAR(255), value TEXT);
 CREATE TABLE package (id VARCHAR(255) PRIMARY KEY, package_name VARCHAR(255), status VARCHAR(32),
                       comma_separated_tags TEXT, why_learn TEXT, who_should_learn TEXT, about_the_course TEXT,
                       is_course_published_to_catalaouge BOOLEAN, updated_at TIMESTAMP);
@@ -177,7 +190,20 @@ def test_readers_of_institute_data(factory):
     from app.services.blog_topics import store
 
     with factory() as db:
-        db.execute(text("INSERT INTO institutes (id, name, country) VALUES (:i, 'Inst', 'India')"), {"i": INST})
+        db.execute(text("INSERT INTO institutes (id, name, country, city, board, description) VALUES "
+                        "(:i, 'Inst', 'India', 'Indore', 'CBSE', '<p>Since 2009</p>')"), {"i": INST})
+        db.execute(text("""INSERT INTO course_catalogue (id, catalogue_json, status) VALUES
+            ('cc1', '{"title": "Live site"}', 'ACTIVE'), ('cc2', '{"title": "Deleted"}', 'DELETED')"""))
+        db.execute(text("INSERT INTO catalogue_institute_mapping VALUES ('m1', 'cc1', :i, 'ACTIVE', TRUE), "
+                        "('m2', 'cc2', :i, 'ACTIVE', FALSE)"), {"i": INST})
+        db.execute(text("INSERT INTO audience VALUES ('a1', :i, 'NEET 2027 enquiry'), ('a2', :i, 'Old')"), {"i": INST})
+        db.execute(text("INSERT INTO audience_response (id, audience_id, source_type, submitted_at) VALUES "
+                        "('r1', 'a1', 'WEBSITE', now()), ('r2', 'a1', 'WEBSITE', now()), "
+                        "('r3', 'a2', 'WEBSITE', now() - interval '400 days')"))
+        db.execute(text("INSERT INTO custom_fields VALUES ('f1', 'city', 'City'), ('f2', 'phone', 'Phone')"))
+        db.execute(text("INSERT INTO custom_field_values VALUES "
+                        "('v1', 'f1', 'AUDIENCE_RESPONSE', 'r1', ' indore '), ('v2', 'f1', 'AUDIENCE_RESPONSE', 'r2', 'Indore'), "
+                        "('v3', 'f2', 'AUDIENCE_RESPONSE', 'r1', '9999999999'), ('v4', 'f1', 'AUDIENCE_RESPONSE', 'r3', 'Bhopal')"))
         db.execute(text("INSERT INTO package VALUES ('p1', 'NEET 2027', 'ACTIVE', 'neet,biology', '<b>Rank</b>', "
                         "'droppers', 'about', TRUE, now())"))
         db.execute(text("INSERT INTO package_institute VALUES ('pi1', 'p1', :i)"), {"i": INST})
@@ -196,4 +222,10 @@ def test_readers_of_institute_data(factory):
         assert store.institute_hosts(db, INST) == ["learn.myinst.in"]
         assert sorted(store.call_questions(db, INST)) == ["Too costly", "What are the fees?"]
         assert store.chat_questions(db, INST) == ["Is there a hostel?"]
+        prof = store.institute_profile(db, INST)
+        assert prof["city"] == "Indore" and prof["board"] == "CBSE" and prof["description"] == " Since 2009 "
+        assert store.website_json(db, INST) == ['{"title": "Live site"}']
+        assert store.lead_campaigns(db, INST) == [{"name": "NEET 2027 enquiry", "leads": 2}]
+        assert store.lead_cities(db, INST) == [{"city": "Indore", "leads": 2}]
+        assert store.call_objections(db, INST) == ["Too costly"]
         db.rollback()

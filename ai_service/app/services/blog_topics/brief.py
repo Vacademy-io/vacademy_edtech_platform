@@ -1,8 +1,13 @@
 """The niche brief: what the researcher researches for one institute.
 
-Derived by AI from the institute (name, type, place, website), its active courses and its existing
-catalogue blog posts; an admin may edit it (brief_source EDITED, then it is never rebuilt on its own).
-An AUTO brief is rebuilt when what it was derived from changes (brief_hash) or it is 30 days old.
+Derived by AI from the institute itself, not only its courses: its profile (name, type, place, board,
+founded, what it says about itself), the text of its live website, its active courses, which lead
+campaigns get enquiries and from which cities, the objections leads raise on calls (they name the
+institutes they compare with) and its existing blog posts. So the topics can be local ("... in Indore"),
+about the brand and its rivals, and built on what the institute really offers.
+
+An admin may edit it (brief_source EDITED, then it is never rebuilt on its own). An AUTO brief is rebuilt
+when what it was derived from changes (brief_hash), when it predates BRIEF_VERSION, or after 30 days.
 """
 from __future__ import annotations
 
@@ -20,6 +25,11 @@ from . import llm, store
 from .providers import GEO_IDS
 
 REBUILD_AFTER = timedelta(days=30)
+BRIEF_VERSION = 2  # 2: brand, category, local areas, selling points, rivals named by leads
+WEBSITE_TEXT_CHARS = 3000
+_TEXT_KEYS = re.compile(r"(title|heading|subtitle|text|description|content|body|quote|about|tagline|label|caption|"
+                        r"name|answer|question|summary|subheading|desc)", re.I)
+_SKIP_VALUE = re.compile(r"^(https?:|www\.|#[0-9a-f]{3,8}$|rgba?\(|[0-9a-f-]{36}$|data:|/)", re.I)
 COUNTRY_TO_GL = {"india": "in", "united states": "us", "usa": "us", "united kingdom": "gb", "uk": "gb",
                  "united arab emirates": "ae", "uae": "ae", "australia": "au", "canada": "ca", "singapore": "sg",
                  "nepal": "np", "bangladesh": "bd", "sri lanka": "lk", "saudi arabia": "sa", "qatar": "qa",
@@ -41,14 +51,29 @@ class Brief(BaseModel):
     competitors: List[str] = Field(description="3-8 bare domains of institutes or sites competing for the same "
                                                "readers, e.g. 'allen.ac.in'. Only real, well-known ones")
     avoid: List[str] = Field(default_factory=list, description="Subjects the blog must not cover")
+    brand: str = Field("", description="The institute's name as people would search it")
+    category: str = Field("", description="What it is, in the words people search with, without the place: "
+                                          "e.g. 'NEET coaching', 'CA classes', 'IELTS institute'")
+    local_areas: List[str] = Field(default_factory=list, description="The institute's city first, then up to 5 "
+                                                                     "nearby cities or areas its leads come from")
+    selling_points: List[str] = Field(default_factory=list, description="Up to 8 concrete facts the institute "
+                                                                        "states about itself (results, years, "
+                                                                        "faculty, board, batch size, fees model). "
+                                                                        "Only what the input says; never invent")
+    rival_names: List[str] = Field(default_factory=list, description="Up to 8 institutes or brands leads compare "
+                                                                     "it with (named in call objections) or that "
+                                                                     "clearly compete for the same students")
 
 
 SYSTEM = (
     "You plan content research for the blog of an education institute. From the institute and its courses, "
     "write the niche brief a researcher uses to find what the institute's future learners search for. "
     "Seeds are what learners type, not course names. Prefer the learner's own words; include exam names, "
-    "career questions, comparisons and fees questions where they fit. Do not invent competitors you are "
-    "not sure exist."
+    "career questions, comparisons and fees questions where they fit. Include local searches with the "
+    "category and the institute's city (e.g. 'neet coaching in indore', 'best neet coaching indore fees'). "
+    "Use the website text and the lead data to learn what the institute really offers and who enquires: "
+    "the campaigns with most leads matter most. Selling points must be facts from the input only. Rival "
+    "names come from the call objections first. Do not invent competitors you are not sure exist."
 )
 
 
@@ -80,22 +105,74 @@ def normalize(raw: Dict[str, Any]) -> Dict[str, Any]:
         "seeds": _clean(b.seeds, 40, 80), "buyer_queries": _clean(b.buyer_queries, 12, 200),
         "competitors": [d for d in dict.fromkeys(_domain(c) for c in b.competitors) if "." in d][:10],
         "avoid": _clean(b.avoid, 20, 120),
+        "brand": " ".join(b.brand.split())[:120], "category": " ".join(b.category.split())[:80],
+        "local_areas": _clean(b.local_areas, 6, 60), "selling_points": _clean(b.selling_points, 8, 200),
+        "rival_names": _clean(b.rival_names, 8, 80), "version": BRIEF_VERSION,
     }
+
+
+def website_text(raw_jsons: List[str], limit: int = WEBSITE_TEXT_CHARS) -> str:
+    """Readable text from the live site JSON: strings under text-like keys, tags stripped, deduplicated."""
+    seen: List[str] = []
+    total = 0
+
+    def walk(node: Any, key: str = "") -> None:
+        nonlocal total
+        if total >= limit:
+            return
+        if isinstance(node, dict):
+            for k, v in node.items():
+                walk(v, str(k))
+        elif isinstance(node, list):
+            for v in node:
+                walk(v, key)
+        elif isinstance(node, str) and _TEXT_KEYS.search(key or ""):
+            t = " ".join(re.sub(r"<[^>]+>", " ", node).split())
+            if 12 <= len(t) <= 600 and not _SKIP_VALUE.match(t) and t not in seen:
+                seen.append(t)
+                total += len(t) + 1
+
+    for raw in raw_jsons or []:
+        try:
+            walk(json.loads(raw))
+        except (ValueError, TypeError):
+            continue
+    return "\n".join(seen)[:limit]
+
+
+def _safe(fn, *a, **kw):
+    """A reader whose table may be missing or empty on this database never stops the brief."""
+    try:
+        with btdb.session() as db:
+            return fn(db, *a, **kw)
+    except Exception:  # noqa: BLE001
+        return []
 
 
 def _inputs(institute_id: str) -> Dict[str, Any]:
     with btdb.session() as db:
-        return {
+        out = {
             "institute": store.institute_profile(db, institute_id),
             "courses": store.institute_courses(db, institute_id),
             "posts": [p["title"] for p in store.institute_posts(db, institute_id, limit=60)],
             "hosts": store.institute_hosts(db, institute_id),
         }
+    out["website"] = website_text(_safe(store.website_json, institute_id))
+    out["campaigns"] = _safe(store.lead_campaigns, institute_id)
+    out["lead_cities"] = _safe(store.lead_cities, institute_id)
+    out["objections"] = [redact_text(o) for o in _safe(store.call_objections, institute_id)][:60]
+    return out
+
+
+def redact_text(s: str) -> str:
+    from .collectors import redact
+    return redact(str(s))
 
 
 def inputs_hash(inputs: Dict[str, Any]) -> str:
     basis = {"i": inputs.get("institute"), "c": sorted((c.get("name") or "") + "|" + (c.get("tags") or "")
-                                                      for c in inputs.get("courses") or [])}
+                                                      for c in inputs.get("courses") or []),
+             "w": hashlib.sha256((inputs.get("website") or "").encode()).hexdigest()}
     return hashlib.sha256(json.dumps(basis, sort_keys=True, default=str).encode()).hexdigest()
 
 
@@ -105,6 +182,8 @@ def needs_rebuild(agent: Dict[str, Any], current_hash: str) -> bool:
     if agent.get("brief_source") == "EDITED":
         return False
     if agent.get("brief_hash") != current_hash:
+        return True
+    if int((agent.get("brief_json") or {}).get("version") or 1) < BRIEF_VERSION:
         return True
     built = agent.get("brief_built_at")
     if isinstance(built, str):
@@ -133,8 +212,27 @@ async def build(inputs: Dict[str, Any], *, ctx: Optional[llm.CallContext] = None
     inst = inputs.get("institute") or {}
     courses = inputs.get("courses") or []
     lines = [f"Institute: {inst.get('name') or '?'} (type: {inst.get('type') or '?'}); "
-             f"place: {', '.join(str(inst[k]) for k in ('city', 'state', 'country') if inst.get(k)) or 'unknown'}; "
-             f"website: {inst.get('website_url') or 'none'}", "", "Courses:"]
+             f"place: {', '.join(str(inst[k]) for k in ('address_line', 'city', 'state', 'country') if inst.get(k)) or 'unknown'}; "
+             f"website: {inst.get('website_url') or 'none'}"]
+    facts = [f"{k.replace('_', ' ')}: {inst[k]}" for k in ("board", "affiliation_number", "founded_date",
+                                                           "staff_strength", "school_strength") if inst.get(k)]
+    if facts:
+        lines.append("Facts: " + "; ".join(str(f) for f in facts))
+    for k in ("description", "cover_text"):
+        v = " ".join(str(inst.get(k) or "").split())
+        if v:
+            lines.append(f"{k.replace('_', ' ').capitalize()}: {v[:1200]}")
+    if inputs.get("website"):
+        lines += ["", "Text on its live website:", inputs["website"]]
+    if inputs.get("campaigns"):
+        lines += ["", "Lead campaigns with enquiries in the last 6 months (name: leads):"]
+        lines += [f"- {c.get('name')}: {c.get('leads')}" for c in inputs["campaigns"]]
+    if inputs.get("lead_cities"):
+        lines += ["", "Where leads come from (city: leads): "
+                  + ", ".join(f"{c.get('city')}: {c.get('leads')}" for c in inputs["lead_cities"])]
+    if inputs.get("objections"):
+        lines += ["", "Objections leads raised on calls (anonymised):"] + [f"- {o}" for o in inputs["objections"][:40]]
+    lines += ["", "Courses:"]
     for c in courses[:40]:
         bits = [f"- {c.get('name')}"]
         if c.get("tags"):

@@ -97,9 +97,20 @@ export interface FoundTopic {
     form: BlogTopicForm;
 }
 
+/** A rival the topic goes up against: named in it, or ranking for its keyword today. */
+export interface FindRival {
+    name: string;
+    rating: number | null;
+    reviews: number | null;
+    /** leads = named by your leads on calls, maps = near you on Google Maps, search = ranks for your searches */
+    source: 'leads' | 'maps' | 'search' | null;
+    rank: number | null;
+}
+
 export interface FindWhy {
     score: number;
     reasons: string[];
+    competing_with?: FindRival[];
     versus: Array<{ id: string; title: string; score: number; lost_on: string }>;
     notes: string[];
 }

@@ -142,6 +142,130 @@ async def news(brief: Dict[str, Any], cursor: Dict[str, Any], counter: Counter, 
 
 
 # ----------------------------------------------------------------------
+# local searches and rivals: who competes around the institute, and what people ask about them
+# ----------------------------------------------------------------------
+LOCAL_PATTERNS = ("{cat} in {city}", "best {cat} in {city}")
+RIVAL_PATTERNS = ("vs", "fees")
+MAX_RIVALS = 12
+
+
+def _norm_name(s: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", str(s or "").lower()).strip()
+
+
+def _is_self(name: str, website: Optional[str], brief: Dict[str, Any]) -> bool:
+    brand = _norm_name(brief.get("brand"))
+    n = _norm_name(name)
+    if brand and n and (brand in n or n in brand):
+        return True
+    return bool(website) and _is_own(website, brief)
+
+
+def merge_rivals(existing: List[Dict[str, Any]], places: List[Dict[str, Any]], brief: Dict[str, Any],
+                 serp_domains: Dict[str, int]) -> List[Dict[str, Any]]:
+    """One list of rivals: named by leads (the brief), found on Google Maps near the institute, and the
+    sites that keep ranking for its searches. Deduplicated by name or website, the institute left out."""
+    out: List[Dict[str, Any]] = []
+
+    def same(a: str, b: str) -> bool:  # "allen" is "allen career institute indore"; short names must match whole
+        if a == b:
+            return True
+        short, long_ = sorted((a, b), key=len)
+        return len(short) >= 4 and f" {short} " in f" {long_} "
+
+    def add(item: Dict[str, Any]) -> None:
+        dom = (urlparse(item.get("website") or "").hostname or "").lower().removeprefix("www.") or None
+        k_name = _norm_name(item.get("name"))
+        if not k_name or _is_self(item.get("name") or "", item.get("website"), brief):
+            return
+        for o in out:  # one rival found twice: fill in what the later source knows (Maps rating for a lead's name)
+            if same(_norm_name(o["name"]), k_name) or (dom and o.get("domain") == dom):
+                for f, v in (("rating", item.get("rating")), ("reviews", item.get("reviews")), ("domain", dom),
+                             ("address", item.get("address"))):
+                    if not o.get(f) and v:
+                        o[f] = v
+                return
+        out.append({"name": str(item["name"])[:120], "domain": dom, "rating": item.get("rating"),
+                    "reviews": item.get("reviews"), "address": item.get("address"), "source": item["source"]})
+
+    for n in brief.get("rival_names") or []:
+        add({"name": n, "source": "leads"})
+    for p in places or []:
+        add({**p, "source": "maps"})
+    for o in existing or []:
+        add({**o, "website": f"https://{o['domain']}" if o.get("domain") else None})
+    big = ("reddit.com", "quora.com", "youtube.com", "wikipedia.org", "facebook.com", "instagram.com",
+           "linkedin.com", "justdial.com", "shiksha.com", "collegedunia.com", "careers360.com", "google.com")
+    for d, n in sorted((serp_domains or {}).items(), key=lambda kv: -kv[1]):
+        if n >= 2 and not any(d == b or d.endswith("." + b) for b in big):
+            add({"name": d, "website": f"https://{d}", "source": "search"})
+    return out[:MAX_RIVALS]
+
+
+async def local_and_rivals(brief: Dict[str, Any], cursor: Dict[str, Any], counter: Counter, *,
+                           rivals_n: int = 2) -> Result:
+    """Google Maps for "<category> in <city>" (the rivals around the institute, with ratings), Google's
+    suggestions for local searches, People also ask for the best-of search, and what people search about
+    each rival (rotated). Leaves the merged rival list in cursor["rivals"]."""
+    gl, hl = _ctx(brief)
+    cat, areas = (brief.get("category") or "").strip(), [a for a in brief.get("local_areas") or [] if a]
+    out: List[Dict[str, Any]] = []
+    note = None
+    places: List[Dict[str, Any]] = []
+    sugg = providers.suggest()
+    if cat and areas:
+        city = areas[0]
+        try:
+            places = await providers.serper().places(f"{cat} in {city}", gl=gl, hl=hl, counter=counter)
+        except ProviderUnavailable as exc:
+            note = str(exc)
+        except ProviderFailed:
+            pass
+        near = [p for p in places if not _is_self(p["name"], p.get("website"), brief)]
+        if near:
+            names = ", ".join(f"{p['name']}" + (f" ({p['rating']}★, {p['reviews']} reviews)" if p.get("rating") else "")
+                              for p in near[:6])
+            out.append({"source": "maps", "text": f"Top {cat} in {city} on Google Maps: {names}"[:500],
+                        "seed": f"{cat} in {city}", "meta": {"city": city, "places": near[:8]}})
+        queries = [pat.format(cat=cat, city=city) for pat in LOCAL_PATTERNS]
+        queries += [f"{cat} in {a}" for a in areas[1:3]]
+        for q in queries:
+            try:
+                items = await sugg.suggest(q, gl=gl, hl=hl, counter=counter)
+            except ProviderUnavailable as exc:
+                note = note or str(exc)
+                break
+            except ProviderFailed:
+                continue
+            out += [{"source": "local", "text": s, "seed": q} for s in items]
+        if note is None:
+            try:
+                res = await providers.serper().serp(f"best {cat} in {city}", gl=gl, hl=hl, counter=counter)
+                out += [{"source": "local", "text": p["question"], "seed": f"best {cat} in {city}", "url": p.get("url")}
+                        for p in res.get("paa") or []]
+                domains: Dict[str, int] = dict(cursor.get("serp_domains") or {})
+                for o in res.get("organic") or []:
+                    d = (urlparse(o.get("url") or "").hostname or "").lower().removeprefix("www.")
+                    if d and not _is_own(o["url"], brief):
+                        domains[d] = domains.get(d, 0) + 1
+                cursor["serp_domains"] = dict(sorted(domains.items(), key=lambda kv: -kv[1])[:60])
+            except (ProviderUnavailable, ProviderFailed):
+                pass
+    rivals = merge_rivals(cursor.get("rivals") or [], places, brief, cursor.get("serp_domains") or {})
+    cursor["rivals"] = rivals
+    named = [r["name"] for r in rivals if r["source"] in ("leads", "maps")]
+    for name in rotate(named, cursor, "rival", rivals_n):
+        for pat in RIVAL_PATTERNS:
+            q = f"{name} {pat}"
+            try:
+                items = await sugg.suggest(q, gl=gl, hl=hl, counter=counter)
+            except (ProviderUnavailable, ProviderFailed):
+                continue
+            out += [{"source": "rival", "text": s, "seed": q, "meta": {"rival": name}} for s in items]
+    return out, note
+
+
+# ----------------------------------------------------------------------
 # competitors: sitemaps and feeds
 # ----------------------------------------------------------------------
 def _local(tag: str) -> str:
