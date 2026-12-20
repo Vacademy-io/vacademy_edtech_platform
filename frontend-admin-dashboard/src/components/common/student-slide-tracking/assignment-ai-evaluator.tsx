@@ -5,7 +5,6 @@ import { Eye, Sparkle, Spinner, WarningCircle } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { useToolCostPreview } from '@/components/common/ai-credits/useToolCostPreview';
 import { perPageCredits } from '@/services/ai-credits/get-ai-credits';
-import { getPublicUrl } from '@/services/upload_file';
 import {
     AssignmentAiEvaluation,
     fetchAssignmentAiEvaluation,
@@ -29,10 +28,13 @@ export const AssignmentAiEvaluator = ({
     trackedId,
     hasFiles,
     onApply,
+    onViewCopy,
 }: {
     trackedId: string;
     hasFiles: boolean;
     onApply: (evaluation: AssignmentAiEvaluation) => void;
+    /** Opens the AI-marked copy the way this role may see it. */
+    onViewCopy: (fileId: string) => void;
 }) => {
     const queryClient = useQueryClient();
     // The pages are counted when the copy is read, so the button shows the rate,
@@ -90,11 +92,6 @@ export const AssignmentAiEvaluator = ({
         },
     });
 
-    const handleViewCheckedCopy = async (fileId: string) => {
-        const url = await getPublicUrl(fileId);
-        if (url) window.open(url, '_blank');
-    };
-
     const isRunning = evaluation?.status === 'QUEUED' || evaluation?.status === 'PROCESSING';
     const isDone = evaluation?.status === 'COMPLETED' || evaluation?.status === 'FAILED';
 
@@ -130,9 +127,7 @@ export const AssignmentAiEvaluator = ({
                                     type="button"
                                     buttonType="text"
                                     scale="small"
-                                    onClick={() =>
-                                        handleViewCheckedCopy(evaluation.evaluated_file_id!)
-                                    }
+                                    onClick={() => onViewCopy(evaluation.evaluated_file_id!)}
                                 >
                                     <Eye size={12} /> Checked copy
                                 </MyButton>

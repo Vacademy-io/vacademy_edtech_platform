@@ -17,6 +17,7 @@ import { useActivityStatsStore } from '@/routes/study-library/courses/course-det
 import { useContentStore } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-stores/chapter-sidebar-store';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { AssignmentCheckSubmittedDialog } from './assignment-check-submitted-dialog';
+import { useSlideDownloadAccess } from '@/hooks/useSlideDownloadAccess';
 
 export const ActivityStatsSidebar = ({
     open: controlledOpen,
@@ -37,6 +38,8 @@ export const ActivityStatsSidebar = ({
         else setInternalOpen(o);
     };
     const [isDownloading, setIsDownloading] = useState(false);
+    const { canDownload, isResolved } = useSlideDownloadAccess();
+    const canDownloadPdf = isResolved && canDownload('ASSIGNMENT_PDF');
     const [aiCheckOpen, setAiCheckOpen] = useState(false);
     const [searchInput, setSearchInput] = useState('');
     // What the API is actually filtered by. Kept separate from searchInput so typing is debounced.
@@ -46,7 +49,7 @@ export const ActivityStatsSidebar = ({
         if (!slideId) return;
         setIsDownloading(true);
         try {
-            await downloadAllAssignmentSubmissions(slideId, packageSessionId);
+            await downloadAllAssignmentSubmissions(slideId, packageSessionId, canDownloadPdf);
         } catch (err) {
             console.error('Failed to download all submissions:', err);
         } finally {

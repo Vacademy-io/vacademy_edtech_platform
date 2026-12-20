@@ -16,7 +16,9 @@ const MAX_PAGES = 1000;
 
 export const downloadAllAssignmentSubmissions = async (
     slideId: string,
-    packageSessionId?: string
+    packageSessionId?: string,
+    /** Off for roles that may not download assignment PDFs: the link columns stay empty. */
+    includeFileLinks = true
 ) => {
     if (!slideId) return;
 
@@ -70,10 +72,13 @@ export const downloadAllAssignmentSubmissions = async (
                         .split(',')
                         .map((s) => s.trim())
                         .filter(Boolean);
-                    const fileUrls = await Promise.all(fileIds.map((fid) => getPublicUrl(fid)));
-                    const checkedUrl = submission.checked_file_id
-                        ? await getPublicUrl(submission.checked_file_id)
-                        : '';
+                    const fileUrls = includeFileLinks
+                        ? await Promise.all(fileIds.map((fid) => getPublicUrl(fid)))
+                        : [];
+                    const checkedUrl =
+                        includeFileLinks && submission.checked_file_id
+                            ? await getPublicUrl(submission.checked_file_id)
+                            : '';
                     const isGraded =
                         (submission.marks != null && submission.marks > 0) ||
                         !!submission.feedback ||
