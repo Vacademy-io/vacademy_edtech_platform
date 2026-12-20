@@ -21,6 +21,7 @@ import {
 import { SectionDecorations, hasDecorations } from "../-utils/catalogue-decorations";
 import { blockTypeLabel } from "../-utils/preview-bridge";
 import { CatalogueLink } from "./CatalogueLink";
+import { SectionsInSteps } from "./SectionsInSteps";
 import { CommerceSectionSlot, categoryBarOffsetFor, isCommerceSectionType } from "./commerce/lazy";
 import PhoneInput from "react-phone-input-2";
 // Same stylesheet every other phone field in the app imports. Mixing this with
@@ -127,6 +128,8 @@ interface JsonRendererProps {
   catalogueData?: CourseCatalogueData; // Full catalogue data for route matching
   /** The site's pages, for htmlBlock card search; defaults to catalogueData.pages. */
   sitePages?: CourseCatalogueData["pages"];
+  /** Draw the sections below the first few in separate steps (see SectionsInSteps). */
+  drawInSteps?: boolean;
   isPreviewMode?: boolean; // When true, shows component selection UI for admin editor
   /** The editor's own marks — hidden-block strips and per-block frames inside
    *  columns and tabs. Defaults to isPreviewMode; the headless AI preview
@@ -151,6 +154,7 @@ export const JsonRenderer: React.FC<JsonRendererProps> = ({
   courseData,
   catalogueData,
   sitePages,
+  drawInSteps = false,
   isPreviewMode = false,
   previewChrome = isPreviewMode,
   previewInteractive = false,
@@ -869,12 +873,14 @@ export const JsonRenderer: React.FC<JsonRendererProps> = ({
     return <React.Fragment key={component.id}>{rendered}</React.Fragment>;
   };
 
+  const sections = page.components.map((component) => withVisibleWhen(component, renderTopLevel(component)));
+
   return (
     <div
       className={`page w-full ${hasHeader ? headerOffsetClass(pageHeaderProps, undefined, categoryBarOffsetFor(globalSettings, page.route)) : ''}`}
       data-page-id={page.id}
     >
-      {page.components.map((component) => withVisibleWhen(component, renderTopLevel(component)))}
+      {drawInSteps ? <SectionsInSteps sections={sections} /> : sections}
     </div>
   );
 };

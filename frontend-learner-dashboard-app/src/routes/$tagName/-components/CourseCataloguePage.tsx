@@ -928,6 +928,7 @@ export const CourseCataloguePage: React.FC<CourseCataloguePageProps> = ({
                 <JsonRenderer
                   page={withArticleOnly(page)}
                   sitePages={catalogueData.pages}
+                  drawInSteps={!isPreviewMode}
                   globalSettings={catalogueData.globalSettings}
                   instituteId={instituteId}
                   tagName={tagName}
