@@ -110,7 +110,7 @@ describe("real addresses stay 200", () => {
     "/", "/home", "/about", "/ABOUT", "/about/", "/our-story", "/p-about", "/blog", "/blog/first-post", "/about/anything",
     "/careers/some-job", "/main", "/main/about", "/books", "/books/shop/x", "/123",
     "/0b7cf0f0-1111-4222-8333-444455556666", "/any/0b7cf0f0-1111-4222-8333-444455556666",
-    "/no-such-page?preview=true", "/p/some-product", "/cart", "/file.txt", "/.well-known/x",
+    "/no-such-page?preview=true", "/p/some-product", "/cart", "/file.txt",
   ])("%s", async (path) => {
     for (const ua of [CHROME, GOOGLEBOT]) expect((await open(path, { ua })).status).toBe(200);
   });
@@ -123,6 +123,7 @@ describe("real addresses stay 200", () => {
     const segments = [...names("../../../routes/"), ...names("../../../../public/"), ...names("../../../../functions/")];
     expect(segments.length).toBeGreaterThan(50);
     for (const segment of segments) {
+      if (segment === ".well-known") continue; // files only: see catalogue-edge-llms.test.ts
       const res = await open(`/${segment}/x`);
       expect([segment, res.status, res.calls.length]).toEqual([segment, 200, 0]);
     }

@@ -647,8 +647,8 @@ async function serveRobots(
 /**
  * /llms.txt on a host whose root is an institute site: the text saved under the
  * main site's globalSettings.seo.llmsTxt, as plain text. null whenever there is
- * none (a platform host, no main site, an empty box), and the request then
- * continues exactly as it did before.
+ * none (a platform host, no main site, an empty box), and the address then
+ * answers 404.
  */
 async function serveLlmsTxt(url: URL): Promise<Response | null> {
   const hostname = url.hostname;
@@ -1650,6 +1650,21 @@ async function asNotFound(response: Response): Promise<Response> {
   return new Response(html, { status: 404, headers });
 }
 
+/**
+ * For addresses only programs ask for, and only as files. Pages answers a missing file with
+ * the app's HTML and status 200, which the program then reads as a broken file.
+ */
+function fileOrNotFound(response: Response): Response {
+  if (!(response.headers.get("content-type") || "").includes("text/html")) return response;
+  return new Response("Not found\n", {
+    status: 404,
+    headers: {
+      "content-type": "text/plain; charset=utf-8",
+      "cache-control": "public, max-age=600, must-revalidate",
+    },
+  });
+}
+
 export const onRequest: PagesFunction = async (context) => {
   // An uncaught fault or a CPU-limit kill in this worker serves the static asset instead of
   // an error page. (Absent in tests and in older runtimes, hence the guard.)
@@ -1684,10 +1699,13 @@ export const onRequest: PagesFunction = async (context) => {
   if (sitemapMatch) {
     return serveSitemap(context, url, sitemapMatch[1]);
   }
-  // The institute's llms.txt, for AI tools; hosts without one keep the old response.
+  // The institute's llms.txt, for AI tools.
   if (url.pathname === "/llms.txt" && request.method === "GET") {
     const llms = await serveLlmsTxt(url);
     if (llms) return llms;
+  }
+  if (url.pathname === "/llms.txt" || url.pathname.startsWith("/.well-known/")) {
+    return fileOrNotFound(await context.next());
   }
 
   // A shop's product and collection pages (head tags for every visitor) and
