@@ -55,9 +55,18 @@ import AiInsightsPanel from './ai-insights-panel';
 import { AssignmentAiEvaluator } from './assignment-ai-evaluator';
 import type { AssignmentAiEvaluation } from '@/services/study-library/slide-operations/assignment-ai-evaluation';
 import { getInstituteId } from '@/constants/helper';
+import { useSlideDownloadAccess } from '@/hooks/useSlideDownloadAccess';
 import { CbeSlideAttempts, type CbeSlideAttemptRow } from '@/components/common/cbe-review/cbe-slide-attempts';
 import { htmlToPlainText, parseCbeConfig } from '@/components/cbe/types';
 import { parseCbeSlideResponse } from '@/routes/assessment/question-papers/-utils/cbe-question';
+
+// The slide PDF viewer, used where a role may read a copy but not download it.
+const ReadOnlyPdfViewer = React.lazy(
+    () =>
+        import(
+            '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-components/pdf-viewer'
+        )
+);
 
 interface AssignmentFileInfo {
     fileId: string;
@@ -156,6 +165,9 @@ const SubmissionCard = ({
     // The form holds an AI suggestion the teacher has not saved yet.
     const [aiFilled, setAiFilled] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    // Content Protection > "Assignment PDF": off means copies can be read here, not saved.
+    const { canDownload, isResolved } = useSlideDownloadAccess();
+    const canDownloadPdf = isResolved && canDownload('ASSIGNMENT_PDF');
     // marks=0 is set by default at student submission time, so the teacher has
     // only actually graded if any of: positive marks, feedback, or checked copy.
     const isGraded =
@@ -193,10 +205,15 @@ const SubmissionCard = ({
         setAiFilled(true);
     }, []);
 
-    const handleViewCheckedFile = async () => {
-        if (!checkedFileId) return;
-        const url = await getPublicUrl(checkedFileId);
-        if (url) window.open(url, '_blank');
+    const openCopy = async (fileId: string) => {
+        const url = await getPublicUrl(fileId);
+        if (!url) return;
+        if (!canDownloadPdf && url.toLowerCase().includes('.pdf')) setPdfPreviewUrl(url);
+        else window.open(url, '_blank');
+    };
+
+    const handleViewCheckedFile = () => {
+        if (checkedFileId) void openCopy(checkedFileId);
     };
 
     const handleSave = async () => {
@@ -313,7 +330,7 @@ const SubmissionCard = ({
                                                         <Eye size={13} className="inline" /> View
                                                     </button>
                                                 )}
-                                                {file.url && (
+                                                {file.url && (!file.isPdf || canDownloadPdf) && (
                                                     <a
                                                         href={file.url}
                                                         target="_blank"
@@ -363,6 +380,7 @@ const SubmissionCard = ({
                                 trackedId={row.trackedId}
                                 hasFiles={row.files.length > 0}
                                 onApply={handleApplyAiEvaluation}
+                                onViewCopy={openCopy}
                             />
                         )}
 
@@ -503,7 +521,14 @@ const SubmissionCard = ({
                         <h2 className="font-semibold text-primary-500">PDF Preview</h2>
                     </div>
                     <div className="flex-1 overflow-hidden">
-                        {pdfPreviewUrl && <SimplePDFViewer pdfUrl={pdfPreviewUrl} />}
+                        {pdfPreviewUrl &&
+                            (canDownloadPdf ? (
+                                <SimplePDFViewer pdfUrl={pdfPreviewUrl} />
+                            ) : (
+                                <React.Suspense fallback={null}>
+                                    <ReadOnlyPdfViewer pdfUrl={pdfPreviewUrl} readOnly />
+                                </React.Suspense>
+                            ))}
                     </div>
                 </DialogContent>
             </Dialog>
@@ -1485,6 +1510,8 @@ export const ActivityLogDialog = ({
     }, [tableData.content, activeItem?.source_type]);
 
     const [isDownloadingAll, setIsDownloadingAll] = useState(false);
+    const { canDownload, isResolved } = useSlideDownloadAccess();
+    const canDownloadPdf = isResolved && canDownload('ASSIGNMENT_PDF');
 
     const handleDownloadAllSubmissions = useCallback(async () => {
         const slideId = selectedUser && slideData ? slideData.slide_id : activeItem?.id || routeSlideId || '';
@@ -1492,13 +1519,13 @@ export const ActivityLogDialog = ({
 
         setIsDownloadingAll(true);
         try {
-            await downloadAllAssignmentSubmissions(slideId);
+            await downloadAllAssignmentSubmissions(slideId, undefined, canDownloadPdf);
         } catch (err) {
             console.error('Failed to download all submissions:', err);
         } finally {
             setIsDownloadingAll(false);
         }
-    }, [selectedUser, slideData, activeItem, routeSlideId]);
+    }, [selectedUser, slideData, activeItem, routeSlideId, canDownloadPdf]);
 
     return (
         <>

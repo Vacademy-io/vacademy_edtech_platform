@@ -18,8 +18,7 @@
         "copyLinkTitle": "Copy link"
     },
     "taskDescription": {
-        "heading": "Task Description",
-        "fileDownloadOff": "File downloads are turned off for your role"
+        "heading": "Task Description"
     },
     "liveDateRange": {
         "heading": "Live Date Range",

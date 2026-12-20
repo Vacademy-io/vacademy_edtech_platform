@@ -1,20 +1,17 @@
 import { lazy, Suspense, useState, type ReactNode, type SyntheticEvent } from 'react';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useSlideDownloadAccess } from '@/hooks/useSlideDownloadAccess';
-import { attachmentActionFor } from './assignment-attachment-access';
+import { isPdfAttachment } from './assignment-attachment-access';
 
 const PDFViewer = lazy(() => import('./pdf-viewer'));
 
 /**
- * Wraps the assignment's task description. For a role whose downloads are off,
- * the homework file no longer opens in a browser tab (where it can be saved):
- * a PDF opens in the app without Download / Print, any other file is blocked.
+ * Wraps the assignment's task description. For a role whose "Assignment PDF"
+ * downloads are off, the homework PDF opens in the app without Download / Print
+ * instead of in a browser tab, where it can be saved. Other links are untouched.
  * Like the rest of Content Protection this is a deterrent, not a lock.
  */
 export function AssignmentAttachmentGuard({ children }: { children: ReactNode }) {
-    const { t } = useTranslation('studyLibraryAssignmentPreview');
     const { canDownload, isResolved } = useSlideDownloadAccess();
     const [preview, setPreview] = useState<{ url: string; name: string } | null>(null);
 
@@ -24,22 +21,13 @@ export function AssignmentAttachmentGuard({ children }: { children: ReactNode })
         const anchor = target.closest?.('a[href]') as HTMLAnchorElement | null;
         if (!anchor) return;
         const name = anchor.getAttribute('name') || anchor.textContent?.trim() || '';
-        const action = attachmentActionFor(
-            {
-                href: anchor.href,
-                name,
-                isAttachment: anchor.getAttribute('data-attachment') === 'true',
-                mimeType: anchor.getAttribute('type') || undefined,
-            },
-            // Until the setting has loaded, hold file links back rather than leak one.
-            (typeKey) => isResolved && canDownload(typeKey)
-        );
-        if (action === 'allow') return;
+        const mimeType = anchor.getAttribute('type') || undefined;
+        if (!isPdfAttachment({ href: anchor.href, name, mimeType })) return;
+        // Until the setting has loaded, hold the link back rather than leak the file.
+        if (isResolved && canDownload('ASSIGNMENT_PDF')) return;
         event.preventDefault();
         event.stopPropagation();
-        if (event.type !== 'click' || !isResolved) return;
-        if (action === 'preview') setPreview({ url: anchor.href, name });
-        else toast.info(t('taskDescription.fileDownloadOff'));
+        if (event.type === 'click' && isResolved) setPreview({ url: anchor.href, name });
     };
 
     return (

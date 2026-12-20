@@ -34,6 +34,7 @@ const SLIDE_TYPE_LABEL_KEYS: Record<string, string> = {
     DOCUMENT_PDF_PRINT: 'slideTypes.documentPdfPrint',
     DOCUMENT_CODE: 'slideTypes.documentCode',
     ASSIGNMENT: 'slideTypes.assignment',
+    ASSIGNMENT_PDF: 'slideTypes.assignmentPdf',
     VIDEO: 'slideTypes.video',
     DOCUMENT_DOC: 'slideTypes.documentDoc',
     AUDIO: 'slideTypes.audio',
@@ -51,6 +52,7 @@ export default function SlideDownloadCard({ roleKey, roleLabel }: SlideDownloadC
     const queryClient = useQueryClient();
     const [flags, setFlags] = useState<Record<string, boolean>>({});
     const [dirty, setDirty] = useState(false);
+    const options = SLIDE_TYPE_OPTIONS.filter((opt) => !opt.hiddenFor?.includes(roleKey));
 
     const { data, isLoading } = useQuery({
         queryKey: ['slide-download-permission'],
@@ -78,7 +80,7 @@ export default function SlideDownloadCard({ roleKey, roleLabel }: SlideDownloadC
                 ? { version: data.version ?? 1, slideTypes: { ...data.slideTypes } }
                 : { version: 1, slideTypes: {} };
             const slideTypes = { ...base.slideTypes };
-            for (const opt of SLIDE_TYPE_OPTIONS) {
+            for (const opt of options) {
                 const existingRoles = slideTypes[opt.key]?.roles ?? {};
                 slideTypes[opt.key] = {
                     roles: { ...existingRoles, [roleKey]: !!flags[opt.key] },
@@ -110,7 +112,7 @@ export default function SlideDownloadCard({ roleKey, roleLabel }: SlideDownloadC
                 <CardDescription>{t('header.description', { roleLabel })}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                {SLIDE_TYPE_OPTIONS.map((opt) => {
+                {options.map((opt) => {
                     const id = `slide-dl-${roleKey}-${opt.key}`;
                     const labelKey = SLIDE_TYPE_LABEL_KEYS[opt.key];
                     const label = labelKey ? t(labelKey) : opt.label;

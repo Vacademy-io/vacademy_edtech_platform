@@ -1,55 +1,67 @@
 import { describe, expect, it } from 'vitest';
 import {
+    LEARNER_ROLE_KEY,
+    SLIDE_TYPE_OPTIONS,
     canRoleDownloadInAdmin,
+    defaultDownloadFor,
     type SlideDownloadPermissionData,
 } from '@/constants/slide-download-permission';
-import { attachmentActionFor } from '../assignment-attachment-access';
+import { isPdfAttachment } from '../assignment-attachment-access';
 
-const PDF = { href: 'https://cdn.example/f/abc', name: 'Homework 4.pdf', isAttachment: true };
-const DOCX = { href: 'https://cdn.example/f/abc.docx', name: 'Notes', isAttachment: true };
-const SITE = { href: 'https://example.com/lesson', name: 'Read this', isAttachment: false };
+const teacherCells = (cells: Record<string, boolean>): SlideDownloadPermissionData => ({
+    version: 1,
+    slideTypes: Object.fromEntries(
+        Object.entries(cells).map(([k, v]) => [k, { roles: { TEACHER: v } }])
+    ),
+});
 
-const roleWith = (cells: Record<string, boolean>, roles = ['TEACHER']) => {
-    const data: SlideDownloadPermissionData = {
-        version: 1,
-        slideTypes: Object.fromEntries(
-            Object.entries(cells).map(([k, v]) => [k, { roles: { TEACHER: v } }])
-        ),
-    };
-    return (typeKey: string) => canRoleDownloadInAdmin(data, typeKey, roles);
-};
-
-describe('attachmentActionFor', () => {
-    it('opens every link when nothing is configured', () => {
-        const open = roleWith({});
-        for (const link of [PDF, DOCX, SITE]) expect(attachmentActionFor(link, open)).toBe('allow');
+describe('Assignment PDF switch', () => {
+    it('shows as on, and is on, until an admin switches it off', () => {
+        expect(defaultDownloadFor('TEACHER', 'ASSIGNMENT_PDF')).toBe(true);
+        expect(defaultDownloadFor('ADMIN', 'ASSIGNMENT_PDF')).toBe(true);
+        expect(canRoleDownloadInAdmin(null, 'ASSIGNMENT_PDF', ['TEACHER'])).toBe(true);
     });
 
-    it('shows a PDF in the app when PDF downloads are off, even if Assignment is on', () => {
-        const teacher = roleWith({ DOCUMENT_PDF: false, ASSIGNMENT: true });
-        expect(attachmentActionFor(PDF, teacher)).toBe('preview');
-        expect(attachmentActionFor(DOCX, teacher)).toBe('allow');
+    it('stays on for a teacher whose PDF slides and Assignment rows are off', () => {
+        const saved = teacherCells({ DOCUMENT_PDF: false, ASSIGNMENT: false });
+        expect(canRoleDownloadInAdmin(saved, 'ASSIGNMENT_PDF', ['TEACHER'])).toBe(true);
     });
 
-    it('holds back every file when Assignment downloads are off', () => {
-        const teacher = roleWith({ ASSIGNMENT: false });
-        expect(attachmentActionFor(PDF, teacher)).toBe('preview');
-        expect(attachmentActionFor(DOCX, teacher)).toBe('block');
+    it('blocks the teacher, not an admin who also teaches, once switched off', () => {
+        const saved = teacherCells({ ASSIGNMENT_PDF: false });
+        expect(canRoleDownloadInAdmin(saved, 'ASSIGNMENT_PDF', ['TEACHER'])).toBe(false);
+        expect(canRoleDownloadInAdmin(saved, 'ASSIGNMENT_PDF', ['TEACHER', 'ADMIN'])).toBe(true);
     });
 
-    it('recognises an older attachment saved as a plain link', () => {
-        const teacher = roleWith({ DOCUMENT_PDF: false });
-        const legacy = {
-            href: 'https://s3.example/x/hw.pdf?sig=1',
-            name: 'hw',
-            isAttachment: false,
-        };
-        expect(attachmentActionFor(legacy, teacher)).toBe('preview');
+    it('is not offered for learners, where it would do nothing', () => {
+        const row = SLIDE_TYPE_OPTIONS.find((o) => o.key === 'ASSIGNMENT_PDF');
+        expect(row?.hiddenFor).toContain(LEARNER_ROLE_KEY);
+    });
+});
+
+describe('isPdfAttachment', () => {
+    it('recognises new attachments and older ones saved as a plain link', () => {
+        expect(isPdfAttachment({ href: 'https://cdn.example/f/abc', name: 'Homework 4.pdf' })).toBe(
+            true
+        );
+        expect(isPdfAttachment({ href: 'https://s3.example/x/hw.pdf?sig=1', name: 'hw' })).toBe(
+            true
+        );
+        expect(
+            isPdfAttachment({
+                href: 'https://cdn.example/f/1',
+                name: 'hw',
+                mimeType: 'application/pdf',
+            })
+        ).toBe(true);
     });
 
-    it('never touches ordinary links or an admin who also teaches', () => {
-        const off = { DOCUMENT_PDF: false, ASSIGNMENT: false };
-        expect(attachmentActionFor(SITE, roleWith(off))).toBe('allow');
-        expect(attachmentActionFor(PDF, roleWith(off, ['TEACHER', 'ADMIN']))).toBe('allow');
+    it('leaves other links alone', () => {
+        expect(isPdfAttachment({ href: 'https://example.com/lesson', name: 'Read this' })).toBe(
+            false
+        );
+        expect(isPdfAttachment({ href: 'https://cdn.example/f/notes.docx', name: 'Notes' })).toBe(
+            false
+        );
     });
 });

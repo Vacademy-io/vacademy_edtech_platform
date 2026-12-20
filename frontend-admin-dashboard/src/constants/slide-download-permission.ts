@@ -63,6 +63,8 @@ export interface SlideTypeOption {
     key: string;
     /** Human label shown as the grid row header. */
     label: string;
+    /** Canonical role keys this row is not offered to (it would do nothing for them). */
+    hiddenFor?: string[];
 }
 
 /**
@@ -78,6 +80,14 @@ export const SLIDE_TYPE_OPTIONS: SlideTypeOption[] = [
     { key: 'DOCUMENT_PDF_PRINT', label: 'PDF — Print' },
     { key: 'DOCUMENT_CODE', label: 'Code' },
     { key: 'ASSIGNMENT', label: 'Assignment' },
+    // Admin app only: the homework PDF and the students' submitted / checked PDFs.
+    // On unless switched off, whatever the PDF row says, because the people who
+    // mark the work need them. Learners' assignment files follow ASSIGNMENT.
+    {
+        key: 'ASSIGNMENT_PDF',
+        label: 'Assignment PDF (homework and student copies)',
+        hiddenFor: [LEARNER_ROLE_KEY],
+    },
     { key: 'VIDEO', label: 'Video' },
     { key: 'DOCUMENT_DOC', label: 'Document (Docs)' },
     { key: 'AUDIO', label: 'Audio' },
@@ -109,6 +119,7 @@ export const ADMIN_DEFAULT_DOWNLOAD: Record<string, boolean> = {
     AUDIO: false,
     IMAGE: false,
     ASSIGNMENT: true,
+    ASSIGNMENT_PDF: true,
     QUESTION: true,
 };
 
@@ -124,6 +135,7 @@ export const LEARNER_DEFAULT_DOWNLOAD: Record<string, boolean> = {
     AUDIO: false,
     IMAGE: false,
     ASSIGNMENT: true,
+    ASSIGNMENT_PDF: true,
     QUESTION: true,
 };
 
