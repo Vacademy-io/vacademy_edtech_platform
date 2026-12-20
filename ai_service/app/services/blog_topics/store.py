@@ -540,6 +540,107 @@ def lead_cities(db: Session, institute_id: str, since_days: int = 180, limit: in
     """), {"i": institute_id, "d": int(since_days), "keys": list(CITY_FIELD_KEYS), "n": int(limit)}).mappings())
 
 
+# ----------------------------------------------------------------------
+# the business: what each course earns and converts (aggregates only, no person is read)
+# ----------------------------------------------------------------------
+def course_economics(db: Session, institute_id: str, since_days: int = 365, limit: int = 40) -> List[Dict[str, Any]]:
+    """Per active course, over `since_days`: list price (payment plans on its enrolment invites), paid
+    payments and revenue (payment_log -> user_plan -> invite -> course), new enrolments, enquiries for it
+    (audience_response.destination_package_session_id) and how many of those enquirers then enrolled."""
+    return _rows(db.execute(text("""
+        WITH pk AS (
+            SELECT p.id, p.package_name FROM package p JOIN package_institute pi ON pi.package_id = p.id
+             WHERE pi.institute_id = :i AND p.status = 'ACTIVE'
+        ), price AS (
+            SELECT ps.package_id, MIN(pp.actual_price) AS min_price, MAX(pp.actual_price) AS max_price,
+                   MAX(pp.currency) AS currency
+              FROM package_session_learner_invitation_to_payment_option l
+              JOIN enroll_invite ei ON ei.id = l.enroll_invite_id AND ei.institute_id = :i
+              JOIN package_session ps ON ps.id = l.package_session_id
+              JOIN payment_plan pp ON pp.payment_option_id = l.payment_option_id
+             WHERE COALESCE(l.status, '') <> 'DELETED' AND COALESCE(pp.status, '') <> 'DELETED'
+               AND pp.actual_price > 0
+             GROUP BY ps.package_id
+        ), paid AS (
+            SELECT DISTINCT pl.id, ps.package_id, pl.payment_amount, pl.currency
+              FROM payment_log pl
+              JOIN user_plan up ON up.id = pl.user_plan_id
+              JOIN enroll_invite ei ON ei.id = up.enroll_invite_id AND ei.institute_id = :i
+              JOIN package_session_learner_invitation_to_payment_option l ON l.enroll_invite_id = ei.id
+              JOIN package_session ps ON ps.id = l.package_session_id
+             WHERE (pl.payment_status = 'PAID' OR pl.status = 'SUCCESS') AND pl.payment_amount > 0
+               AND pl.created_at > now() - (CAST(:d AS integer) * interval '1 day')
+        ), rev AS (
+            SELECT package_id, COUNT(*) AS payments, SUM(payment_amount) AS revenue, MAX(currency) AS currency
+              FROM paid GROUP BY package_id
+        ), enr AS (
+            SELECT ps.package_id, COUNT(DISTINCT s.user_id) AS enrolments
+              FROM student_session_institute_group_mapping s JOIN package_session ps ON ps.id = s.package_session_id
+             WHERE s.institute_id = :i AND s.created_at > now() - (CAST(:d AS integer) * interval '1 day')
+             GROUP BY ps.package_id
+        ), leads AS (
+            SELECT ps.package_id, COUNT(*) AS leads,
+                   COUNT(*) FILTER (WHERE ar.user_id IS NOT NULL AND EXISTS (
+                       SELECT 1 FROM student_session_institute_group_mapping s2
+                        WHERE s2.user_id = ar.user_id AND s2.institute_id = :i
+                          AND s2.created_at >= ar.submitted_at)) AS converted
+              FROM audience_response ar
+              JOIN audience a ON a.id = ar.audience_id AND a.institute_id = :i
+              JOIN package_session ps ON ps.id = ar.destination_package_session_id
+             WHERE ar.submitted_at > now() - (CAST(:d AS integer) * interval '1 day')
+             GROUP BY ps.package_id
+        )
+        SELECT pk.id, pk.package_name AS name, price.min_price, price.max_price,
+               COALESCE(price.currency, rev.currency) AS currency,
+               COALESCE(enr.enrolments, 0) AS enrolments, COALESCE(rev.payments, 0) AS payments,
+               COALESCE(rev.revenue, 0) AS revenue, COALESCE(leads.leads, 0) AS leads,
+               COALESCE(leads.converted, 0) AS converted
+          FROM pk
+          LEFT JOIN price ON price.package_id = pk.id LEFT JOIN rev ON rev.package_id = pk.id
+          LEFT JOIN enr ON enr.package_id = pk.id LEFT JOIN leads ON leads.package_id = pk.id
+         ORDER BY COALESCE(rev.revenue, 0) DESC, COALESCE(enr.enrolments, 0) DESC, COALESCE(leads.leads, 0) DESC
+         LIMIT :n
+    """), {"i": institute_id, "d": int(since_days), "n": int(limit)}).mappings())
+
+
+def lead_funnel(db: Session, institute_id: str, since_days: int = 365) -> Dict[str, Any]:
+    """All enquiries over `since_days`, how many enquirers then enrolled, by month and by source."""
+    total = db.execute(text("""
+        SELECT COUNT(*) AS leads,
+               COUNT(*) FILTER (WHERE ar.user_id IS NOT NULL AND EXISTS (
+                   SELECT 1 FROM student_session_institute_group_mapping s
+                    WHERE s.user_id = ar.user_id AND s.institute_id = :i AND s.created_at >= ar.submitted_at)) AS converted
+          FROM audience_response ar JOIN audience a ON a.id = ar.audience_id AND a.institute_id = :i
+         WHERE ar.submitted_at > now() - (CAST(:d AS integer) * interval '1 day')
+    """), {"i": institute_id, "d": int(since_days)}).mappings().first()
+    months = db.execute(text("""
+        SELECT to_char(date_trunc('month', ar.submitted_at), 'YYYY-MM') AS month, COUNT(*) AS leads
+          FROM audience_response ar JOIN audience a ON a.id = ar.audience_id AND a.institute_id = :i
+         WHERE ar.submitted_at > now() - (CAST(:d AS integer) * interval '1 day')
+         GROUP BY 1 ORDER BY 1
+    """), {"i": institute_id, "d": int(since_days)}).fetchall()
+    sources = db.execute(text("""
+        SELECT ar.source_type AS source, COUNT(*) AS leads
+          FROM audience_response ar JOIN audience a ON a.id = ar.audience_id AND a.institute_id = :i
+         WHERE ar.submitted_at > now() - (CAST(:d AS integer) * interval '1 day')
+         GROUP BY 1 ORDER BY 2 DESC LIMIT 8
+    """), {"i": institute_id, "d": int(since_days)}).fetchall()
+    t = _row(total) or {}
+    return {"leads": int(t.get("leads") or 0), "converted": int(t.get("converted") or 0),
+            "by_month": [{"month": m, "leads": int(n)} for m, n in months],
+            "by_source": [{"source": src or "UNKNOWN", "leads": int(n)} for src, n in sources]}
+
+
+def set_strategy(db: Session, agent_id: str, strategy: dict) -> None:
+    """The growth plan rides inside brief_json without touching brief_source (an admin's edit stays EDITED)."""
+    db.execute(text("""
+        UPDATE blog_topic_agent
+           SET brief_json = jsonb_set(COALESCE(brief_json, '{}'::jsonb), '{strategy}', CAST(:s AS jsonb)),
+               updated_at = now()
+         WHERE id = :a
+    """), {"s": _j(strategy), "a": agent_id})
+
+
 def call_objections(db: Session, institute_id: str, since_days: int = 90, limit: int = 120) -> List[str]:
     """Objections leads raised on calls (they name the institutes they compare with)."""
     rows = db.execute(text("""

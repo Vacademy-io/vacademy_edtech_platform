@@ -23,7 +23,7 @@ const topic = {
     evidence: { sources: { call: 4 } },
     form: { title: 'Allen vs Aakash for NEET droppers', target_keyword: 'allen vs aakash' },
 };
-const STEPS = ['brief', 'collect', 'group', 'measure', 'rank'];
+const STEPS = ['brief', 'plan', 'collect', 'group', 'measure', 'rank'];
 const running = (step: string) => ({
     id: 'job-1',
     status: 'running',
@@ -54,6 +54,20 @@ const done = {
                 lost_on: 'fewer people search for it',
             },
         ],
+        value: {
+            course: 'NEET Dropper 2027',
+            currency: 'INR',
+            student_value: 45000,
+            value_from: 'paid',
+            rate: 0.111,
+            rate_from: 'course',
+            stage: 'BUYING',
+            per_lead: 5000,
+            monthly: 90000,
+            leads: 18,
+            students: 2,
+        },
+        plan: 'Push the dropper course nationwide.',
         competing_with: [
             { name: 'Allen Career Institute', rating: 4.5, reviews: 900, source: 'maps', rank: 2 },
             { name: 'Motion', rating: null, reviews: null, source: 'leads', rank: null },
@@ -112,6 +126,10 @@ describe('FindTopicsDialog', () => {
         expect(screen.getByText('NEET fees 2027')).toBeTruthy();
         expect(screen.getByText(/fewer people search for it/)).toBeTruthy();
         expect(screen.getByText('Competing with')).toBeTruthy();
+        expect(screen.getByText(/About ₹90,000 a month/)).toBeTruthy();
+        expect(screen.getByText(/about 2 of them becoming students/)).toBeTruthy();
+        expect(screen.getByText(/1 in 9 enquiries for NEET Dropper 2027/)).toBeTruthy();
+        expect(screen.getByText('Push the dropper course nationwide.')).toBeTruthy();
         expect(screen.getByText(/4.5★ \(900 reviews\)/)).toBeTruthy();
         expect(screen.getByText(/ranks #2 for this today/)).toBeTruthy();
         expect(screen.getByText(/your leads mention them/)).toBeTruthy();

@@ -5,10 +5,12 @@ Enrichment (per tick, the ENRICH_PER_TICK open topics with the oldest metrics):
   * Serper top 10 for the primary keyword -> our own difficulty estimate, and where the institute ranks
 
 Score 0-100 (score_json keeps the parts):
-  buyer fit 30 | lead intent 15 | volume 15 | winnability 15 | momentum 10 | evidence 15
+  fit 20 | buyer 15 | value 25 | volume 10 | winnability 15 | momentum 5 | evidence 10
 Comparison and alternatives topics get extra intent (the spec: their readers are closest to buying).
-Lead intent is about THIS institute: its place or areas in the keyword, its brand or a rival named,
-comparison / best-of types, buying words, and questions its own leads asked.
+Buyer: the searcher's stage (buying / considering / learning) and whether the topic sells one of the
+growth plan's priority courses (strategy.py). Value: expected money from the topic, from the institute's
+own numbers (value_estimate): searches x the click share it can win x the enquiry rate for that stage x
+the course's enquiry-to-student rate x what one student pays.
 A part with no data (no Keyword Planner yet) counts as neutral, half its weight, and says so.
 """
 from __future__ import annotations
@@ -26,9 +28,10 @@ from .providers import Counter, ProviderFailed, ProviderUnavailable
 logger = logging.getLogger(__name__)
 
 ENRICH_PER_TICK = 20
-WEIGHTS = {"fit": 30, "lead": 15, "volume": 15, "winnability": 15, "momentum": 10, "evidence": 15}
-BUY_WORDS = ("fees", "fee", "price", "cost", "admission", "near me", " vs ", "versus", "review", "best ",
-             "top ", "alternative", "batch", "scholarship", "demo", "join", "which is better")
+WEIGHTS = {"fit": 20, "buyer": 15, "value": 25, "volume": 10, "winnability": 15, "momentum": 5, "evidence": 10}
+STAGE_BUYER = {"BUYING": 1.0, "CONSIDERING": 0.6, "LEARNING": 0.15}
+# visitor -> enquiry, by the searcher's stage (typical education-site rates; an estimate, said so)
+ENQUIRY_RATE = {"BUYING": 0.05, "CONSIDERING": 0.02, "LEARNING": 0.005}
 WEAK_DOMAINS = ("reddit.com", "quora.com", "youtube.com", "medium.com", "blogspot.com", "wordpress.com",
                 "facebook.com", "linkedin.com", "pinterest.com", "scribd.com", "slideshare.net", "brainly.in",
                 "brainly.com", "instagram.com", "x.com", "twitter.com")
@@ -111,33 +114,73 @@ def _named(text: str, names: List[str]) -> List[str]:
     return [n for n in names if n and len(store.norm_keyword(n)) >= 3 and f" {store.norm_keyword(n)} " in t]
 
 
-def lead_intent(topic: Dict[str, Any], brief: Optional[Dict[str, Any]] = None,
-                rivals: Optional[List[Dict[str, Any]]] = None) -> float:
-    """0-1: how directly the topic can bring THIS institute enquiries."""
-    brief = brief or {}
-    text = f"{topic.get('primary_keyword') or ''} {topic.get('title') or ''}"
-    low = f" {text.lower()} "
-    ev = (topic.get("evidence_json") or {}).get("sources") or {}
-    v = 0.0
-    if _named(text, brief.get("local_areas") or []):
-        v += 0.35
-    if _named(text, [brief.get("brand") or ""] + [r.get("name") or "" for r in rivals or []]
-              + list(brief.get("rival_names") or [])):
-        v += 0.3
-    if topic.get("format") in ("COMPARISON", "ALTERNATIVES", "BEST_LIST"):
-        v += 0.25
-    if any(w in low for w in BUY_WORDS):
+def _plan(topic: Dict[str, Any]) -> Dict[str, Any]:
+    return topic.get("plan_json") or {}
+
+
+def buyer(topic: Dict[str, Any], brief: Optional[Dict[str, Any]] = None) -> Optional[float]:
+    """0-1: how close the searcher is to paying, from the topic's stage, plus the growth plan's priority
+    courses. None for a topic grouped before stages existed."""
+    stage = _plan(topic).get("stage")
+    if stage not in STAGE_BUYER:
+        return None
+    v = STAGE_BUYER[stage]
+    priority = {p.get("course_id") for p in ((brief or {}).get("strategy") or {}).get("priority_courses") or []}
+    if _plan(topic).get("course_id") and _plan(topic)["course_id"] in priority:
         v += 0.2
-    if any(s in ev for s in INTERNAL_SOURCES):
-        v += 0.2
-    if any(s in ev for s in ("local", "maps", "rival")):
-        v += 0.1
     return min(1.0, v)
 
 
+def click_share(m: Dict[str, Any]) -> float:
+    """Share of a keyword's searches a good post can win, from where the institute ranks or who ranks today."""
+    if m.get("own_rank"):
+        return 0.25 if int(m["own_rank"]) <= 3 else 0.12 if int(m["own_rank"]) <= 10 else 0.06
+    d = m.get("difficulty")
+    if d is None:
+        return 0.05
+    return 0.15 if float(d) < 35 else 0.06 if float(d) < 65 else 0.02
+
+
+def value_estimate(topic: Dict[str, Any], econ: Optional[Dict[str, Dict[str, Any]]]) -> Optional[Dict[str, Any]]:
+    """What the topic could be worth, from the institute's own numbers. None when its course has no price or
+    payments, or no enquiry-to-student rate (then nothing is guessed)."""
+    course = (econ or {}).get(_plan(topic).get("course_id") or "")
+    if not course or not course.get("value") or course.get("rate") is None:
+        return None
+    stage = _plan(topic).get("stage") or "LEARNING"
+    enquiry = ENQUIRY_RATE.get(stage, ENQUIRY_RATE["LEARNING"])
+    per_lead = float(course["rate"]) * float(course["value"])
+    out = {"course_id": _plan(topic)["course_id"], "course": course.get("name"), "currency": course.get("currency"),
+           "student_value": round(float(course["value"])), "value_from": course.get("value_from"),
+           "rate": round(float(course["rate"]), 4), "rate_from": course.get("rate_from"), "stage": stage,
+           "per_lead": round(per_lead), "per_visit": per_lead * enquiry, "monthly": None, "leads": None,
+           "students": None}
+    volume = (topic.get("metrics_json") or {}).get("volume")
+    if volume:
+        visits = float(volume) * click_share(topic.get("metrics_json") or {})
+        leads = visits * enquiry
+        out.update(leads=round(leads, 1), students=round(leads * float(course["rate"]), 2),
+                   monthly=round(leads * per_lead))
+    return out
+
+
+def value_part(est: Optional[Dict[str, Any]], econ: Optional[Dict[str, Dict[str, Any]]]) -> Optional[float]:
+    """0-1 against the institute's own best: two students a month of its most valuable course is full marks;
+    without search volume, the value of one visitor against the best possible visitor."""
+    if not est:
+        return None
+    best_value = max((float(c["value"]) for c in (econ or {}).values() if c.get("value")), default=0)
+    if est.get("monthly") is not None and best_value:
+        return min(1.0, math.sqrt(est["monthly"] / (2 * best_value)))
+    best_visit = max((ENQUIRY_RATE["BUYING"] * float(c["rate"]) * float(c["value"])
+                      for c in (econ or {}).values() if c.get("value") and c.get("rate") is not None), default=0)
+    return min(1.0, math.sqrt(est["per_visit"] / best_visit)) if best_visit else None
+
+
 def score(topic: Dict[str, Any], brief: Optional[Dict[str, Any]] = None,
-          rivals: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
-    """{score, parts:{name: {value 0-1 | None, points}}, notes}."""
+          rivals: Optional[List[Dict[str, Any]]] = None,
+          econ: Optional[Dict[str, Dict[str, Any]]] = None) -> Dict[str, Any]:
+    """{score, parts:{name: {value 0-1 | None, points}}, notes, value: value_estimate | None}."""
     m = topic.get("metrics_json") or {}
     ev = (topic.get("evidence_json") or {}).get("sources") or {}
     intent_bonus = {"TRANSACTIONAL": 0.25, "COMMERCIAL": 0.25, "INFORMATIONAL": 0.1}.get(topic.get("intent"), 0.0)
@@ -156,16 +199,16 @@ def score(topic: Dict[str, Any], brief: Optional[Dict[str, Any]] = None,
     parts: Dict[str, Dict[str, Any]] = {}
     total = 0.0
     notes: List[str] = []
-    lead = lead_intent(topic, brief, rivals)
-    for name, value in (("fit", fit), ("lead", lead), ("volume", vol), ("winnability", win), ("momentum", mom),
-                        ("evidence", evidence)):
+    est = value_estimate(topic, econ)
+    for name, value in (("fit", fit), ("buyer", buyer(topic, brief)), ("value", value_part(est, econ)),
+                        ("volume", vol), ("winnability", win), ("momentum", mom), ("evidence", evidence)):
         used = 0.5 if value is None else float(value)
         if value is None:
             notes.append(f"{name}: no data yet")
         pts = used * WEIGHTS[name]
         parts[name] = {"value": None if value is None else round(float(value), 3), "points": round(pts, 1)}
         total += pts
-    return {"score": round(total, 2), "parts": parts, "notes": notes}
+    return {"score": round(total, 2), "parts": parts, "notes": notes, "value": est}
 
 
 async def enrich(agent: Dict[str, Any], brief: Dict[str, Any], counter: Counter) -> Dict[str, Any]:
@@ -225,7 +268,8 @@ async def enrich_topics(topics: List[Dict[str, Any]], brief: Dict[str, Any], cou
 
 
 def rescore_all(agent_id: str, brief: Optional[Dict[str, Any]] = None,
-                rivals: Optional[List[Dict[str, Any]]] = None) -> int:
+                rivals: Optional[List[Dict[str, Any]]] = None,
+                econ: Optional[Dict[str, Dict[str, Any]]] = None) -> int:
     with btdb.session() as db:
         if brief is None:
             agent = store.get_agent_by_id(db, agent_id) or {}
@@ -233,8 +277,8 @@ def rescore_all(agent_id: str, brief: Optional[Dict[str, Any]] = None,
             rivals = rivals if rivals is not None else (agent.get("cursor_json") or {}).get("rivals")
         topics = store.open_topics(db, agent_id)
         for t in topics:
-            s = score(t, brief, rivals)
-            store.set_score(db, t["id"], s["score"], {"parts": s["parts"], "notes": s["notes"]})
+            s = score(t, brief, rivals, econ)
+            store.set_score(db, t["id"], s["score"], {"parts": s["parts"], "notes": s["notes"], "value": s["value"]})
     return len(topics)
 
 
@@ -259,7 +303,8 @@ SOURCE_PHRASES = {
 }
 LOSES_ON = {
     "fit": "a weaker link to your courses",
-    "lead": "less likely to bring you enquiries",
+    "buyer": "its searchers are further from buying",
+    "value": "it is worth less to you",
     "volume": "fewer people search for it",
     "winnability": "it is harder to rank for",
     "momentum": "searches for it are not rising as fast",
@@ -305,8 +350,14 @@ def reasons(t: Dict[str, Any], brief: Optional[Dict[str, Any]] = None,
     out: List[str] = []
     brief = brief or {}
     text = f"{t.get('primary_keyword') or ''} {t.get('title') or ''}"
+    out += value_reasons((t.get("score_json") or {}).get("value"))
+    priority = {p.get("course_id"): p.get("why") for p in (brief.get("strategy") or {}).get("priority_courses") or []}
+    cid = (t.get("plan_json") or {}).get("course_id")
+    if cid in priority:
+        out.append(f"It sells a course your plan puts first: {priority[cid]}")
     areas = _named(text, brief.get("local_areas") or [])
-    if areas:
+    scope = (brief.get("strategy") or {}).get("market_scope")
+    if areas and scope != "NATIONAL":
         out.append(f"It targets people searching in {areas[0]}, where you are")
     for c in competing_with(t, rivals):
         if c.get("rank"):
@@ -337,6 +388,29 @@ def reasons(t: Dict[str, Any], brief: Optional[Dict[str, Any]] = None,
     return list(dict.fromkeys(out))[:7]
 
 
+def _money(v: Any, cur: Optional[str]) -> str:
+    sym = {"INR": "₹", "USD": "$", "GBP": "£", "EUR": "€", "AUD": "A$"}.get((cur or "INR").upper())
+    return f"{sym}{float(v):,.0f}" if sym else f"{(cur or '').upper()} {float(v):,.0f}"
+
+
+def value_reasons(est: Optional[Dict[str, Any]]) -> List[str]:
+    """The money, in plain words, saying which numbers are the institute's own and which are estimates."""
+    if not est:
+        return []
+    cur = est.get("currency")
+    rate_n = round(1 / est["rate"]) if est.get("rate") else None
+    paid = "pays you" if est.get("value_from") == "paid" else "is priced at"
+    basis = (f"1 in {rate_n} enquiries for {est['course']} becomes a student" if rate_n and est.get("rate_from") == "course"
+             else f"about 1 in {rate_n} of all your enquiries becomes a student" if rate_n else "")
+    out = []
+    if est.get("monthly") is not None:
+        out.append(f"If it reaches the top results it could bring about {est['leads']:g} enquiries a month: about "
+                   f"{_money(est['monthly'], cur)} a month in fees")
+    out.append(f"Each enquiry from it is worth about {_money(est['per_lead'], cur)} to you ({basis}, and one "
+               f"student {paid} {_money(est['student_value'], cur)})")
+    return out
+
+
 def explain(top: Dict[str, Any], others: List[Dict[str, Any]], brief: Optional[Dict[str, Any]] = None,
             rivals: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
     """Why `top` was picked: its reasons, the rivals it goes up against, and for each runner-up the part
@@ -347,8 +421,15 @@ def explain(top: Dict[str, Any], others: List[Dict[str, Any]], brief: Optional[D
         op = _points(o, brief, rivals)
         gaps = {k: tp.get(k, 0) - op.get(k, 0) for k in WEIGHTS}
         part, gap = max(gaps.items(), key=lambda kv: kv[1])
+        lost = LOSES_ON[part] if gap > 0.5 else "a slightly lower score overall"
+        ov = (o.get("score_json") or {}).get("value")
+        if part == "value" and gap > 0.5 and ov:
+            lost += (f" (about {_money(ov['monthly'], ov.get('currency'))} a month)" if ov.get("monthly") is not None
+                     else f" (about {_money(ov['per_lead'], ov.get('currency'))} per enquiry)")
         versus.append({"id": o.get("id"), "title": o.get("title"), "score": float(o.get("score") or 0),
-                       "lost_on": LOSES_ON[part] if gap > 0.5 else "a slightly lower score overall"})
+                       "lost_on": lost})
     return {"score": float(top.get("score") or 0), "reasons": reasons(top, brief, rivals), "versus": versus,
             "competing_with": competing_with(top, rivals),
+            "value": (top.get("score_json") or {}).get("value"),
+            "plan": ((brief or {}).get("strategy") or {}).get("summary"),
             "notes": (top.get("score_json") or {}).get("notes") or []}

@@ -2,6 +2,8 @@
 
 Nothing runs in the background. A run:
   1. brief    the niche brief (built by AI the first time, then reused for 30 days)
+  2. plan     the growth plan from the institute's business numbers (strategy.py): which courses earn
+              and convert, which buyers, which searches bring buyers; the AI part is rebuilt weekly
   2. collect  Google suggestions, People also ask, forums, news, competitors' new posts, the leads'
               questions and Keyword Planner ideas, plus local searches and the rivals around the
               institute (Google Maps) and what people search about them, all at once, on search terms
@@ -24,14 +26,14 @@ from decimal import Decimal
 from typing import Any, Dict, List, Optional, Sequence
 
 from . import brief as brief_mod
-from . import clustering, collectors, llm, scoring, store
+from . import clustering, collectors, llm, scoring, store, strategy
 from . import db as btdb
 from .cost import RunCost
 from .providers import Counter
 
 logger = logging.getLogger(__name__)
 
-STEPS = ("brief", "collect", "group", "measure", "rank")
+STEPS = ("brief", "plan", "collect", "group", "measure", "rank")
 AC_SEEDS, AC_MODIFIERS = 3, ("", "best", "vs", "how to", "fees")
 SERP_SEEDS, FORUM_SEEDS, NEWS_SEEDS = 3, 2, 2
 COMPETITOR_TIMEOUT_S = 25
@@ -118,7 +120,8 @@ def _fresh(t: Dict[str, Any]) -> bool:
 
 
 def candidates(agent_id: str, exclude: Sequence[str], brief: Optional[Dict[str, Any]] = None,
-               rivals: Optional[List[Dict[str, Any]]] = None) -> List[Dict[str, Any]]:
+               rivals: Optional[List[Dict[str, Any]]] = None,
+               econ: Optional[Dict[str, Dict[str, Any]]] = None) -> List[Dict[str, Any]]:
     """Open new-post topics not yet shown in this sitting, best first by their current score."""
     skip = set(exclude or ())
     with btdb.session() as db:
@@ -126,8 +129,8 @@ def candidates(agent_id: str, exclude: Sequence[str], brief: Optional[Dict[str, 
     out = [t for t in rows if t["id"] not in skip]
     for t in out:
         if not (t.get("score_json") or {}).get("parts"):
-            s = scoring.score(t, brief, rivals)
-            t["score"], t["score_json"] = s["score"], {"parts": s["parts"], "notes": s["notes"]}
+            s = scoring.score(t, brief, rivals, econ)
+            t["score"], t["score_json"] = s["score"], {"parts": s["parts"], "notes": s["notes"], "value": s["value"]}
     return sorted(out, key=lambda t: -float(t.get("score") or 0))
 
 
@@ -187,6 +190,10 @@ async def run(agent: Dict[str, Any], job_id: str, user_id: Optional[str], exclud
         brief = await brief_mod.ensure_brief(agent, ctx=ctx)
         cursor = dict(agent.get("cursor_json") or {})
 
+        await step("plan")
+        biz = await strategy.ensure(agent, brief, cursor.get("rivals") or [], ctx=ctx)
+        econ = biz["economics"]
+
         await step("collect")
         found = await _collect(agent, brief, cursor, counter)
 
@@ -194,18 +201,19 @@ async def run(agent: Dict[str, Any], job_id: str, user_id: Optional[str], exclud
 
         await step("group")
         try:
-            await clustering.run(agent, brief, ctx=ctx, max_batches=GROUP_BATCHES, rivals=rivals)
+            await clustering.run(agent, brief, ctx=ctx, max_batches=GROUP_BATCHES, rivals=rivals,
+                                 plan=biz["plan"], courses=econ)
         except (llm.LLMUnavailable, llm.InvalidOutput) as exc:
             logger.warning("blog topics: grouping failed for %s: %s", agent_id, exc)
 
         await step("measure")
-        pool = await asyncio.to_thread(candidates, agent_id, exclude, brief, rivals)
+        pool = await asyncio.to_thread(candidates, agent_id, exclude, brief, rivals, econ)
         stale = [t for t in pool[:MEASURE_TOP] if not _fresh(t)]
         await scoring.enrich_topics(stale, brief, counter)
 
         await step("rank")
-        await asyncio.to_thread(scoring.rescore_all, agent_id, brief, rivals)
-        pool = await asyncio.to_thread(candidates, agent_id, exclude, brief, rivals)
+        await asyncio.to_thread(scoring.rescore_all, agent_id, brief, rivals, econ)
+        pool = await asyncio.to_thread(candidates, agent_id, exclude, brief, rivals, econ)
         if not pool:
             await asyncio.to_thread(_db, store.set_find, agent_id, job_id, {
                 "status": "done", "topic_id": None, "finished_at": _now(), "found": found,

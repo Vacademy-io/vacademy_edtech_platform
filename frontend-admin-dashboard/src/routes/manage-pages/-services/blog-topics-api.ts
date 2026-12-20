@@ -80,7 +80,25 @@ export interface BlogTopicAgentState {
     month_cost_usd?: number;
 }
 
-export type FindStep = 'brief' | 'collect' | 'group' | 'measure' | 'rank';
+export type FindStep = 'brief' | 'plan' | 'collect' | 'group' | 'measure' | 'rank';
+
+/** What a topic could be worth, from the institute's own fees, enrolments and enquiries. */
+export interface FindValue {
+    course: string;
+    currency: string | null;
+    /** What one student pays (`value_from`: paid = real payments, price = list price). */
+    student_value: number;
+    value_from: 'paid' | 'price' | null;
+    /** Enquiry-to-student rate (`rate_from`: course = this course's own, institute = all enquiries). */
+    rate: number;
+    rate_from: 'course' | 'institute' | null;
+    stage: 'BUYING' | 'CONSIDERING' | 'LEARNING';
+    per_lead: number;
+    /** Set only when the keyword's monthly searches are known. */
+    monthly: number | null;
+    leads: number | null;
+    students: number | null;
+}
 
 /** The topic a Find run picked, with the Create blog form's fields. */
 export interface FoundTopic {
@@ -111,6 +129,9 @@ export interface FindWhy {
     score: number;
     reasons: string[];
     competing_with?: FindRival[];
+    value?: FindValue | null;
+    /** The growth plan's summary: where the money is and what the blog should do. */
+    plan?: string | null;
     versus: Array<{ id: string; title: string; score: number; lost_on: string }>;
     notes: string[];
 }
