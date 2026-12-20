@@ -1010,5 +1010,13 @@
         "ariaLabel": "Note à chaque évaluation comparée à la moyenne de la classe"
       }
     }
+  },
+  "contentAccess": {
+    "notEnrolled": {
+      "body": "Votre place dans ce {{course}} n'est pas active, ses leçons sont donc verrouillées. Rejoignez le {{course}} pour les ouvrir.",
+      "heading": "Rejoignez ce {{course}} pour continuer",
+      "seeCourse": "Voir le {{course}}",
+      "seeCourses": "Voir tous les {{course}}"
+    }
   }
 }

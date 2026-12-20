@@ -1023,5 +1023,13 @@
         "ariaLabel": "الدرجة في كل تقييم مقارنة بمتوسط الصف"
       }
     }
+  },
+  "contentAccess": {
+    "notEnrolled": {
+      "body": "مكانك في {{course}} غير نشط، لذلك دروسه مقفلة. انضم إلى {{course}} لفتحها.",
+      "heading": "انضم إلى {{course}} للمتابعة",
+      "seeCourse": "عرض {{course}}",
+      "seeCourses": "عرض كل {{course}}"
+    }
   }
 }

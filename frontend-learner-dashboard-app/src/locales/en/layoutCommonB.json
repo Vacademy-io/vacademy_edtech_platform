@@ -1006,5 +1006,13 @@
         "ariaLabel": "Score in each assessment compared with the class average"
       }
     }
+  },
+  "contentAccess": {
+    "notEnrolled": {
+      "body": "Your place in this {{course}} is not active, so its lessons are locked. Join the {{course}} to open them.",
+      "heading": "Join this {{course}} to continue",
+      "seeCourse": "See the {{course}}",
+      "seeCourses": "See all {{course}}s"
+    }
   }
 }

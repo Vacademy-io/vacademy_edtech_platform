@@ -2,6 +2,9 @@ import { useRouter } from "@tanstack/react-router";
 import { shouldHidePaidPurchaseUI } from "@/utils/ios-iap-compliance";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useContentRefusalStore } from "@/stores/content-access/use-content-refusal-store";
+import { getTerminology } from "@/components/common/layout-container/sidebar/utils";
+import { ContentTerms, SystemTerms } from "@/types/naming-settings";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import {
@@ -87,6 +90,8 @@ export type {
 export const CourseDetailsPage = () => {
   const { i18n: i18nInstance } = useTranslation("courseDetailsA");
   const { t: tSlideCounts } = useTranslation("courseDetailsC");
+  const { t: tLayout } = useTranslation("layoutCommonB");
+  const courseTerm = getTerminology(ContentTerms.Course, SystemTerms.Course);
   const courseDetailsSchema = useMemo(
     () => makeCourseDetailsSchema(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -236,7 +241,7 @@ export const CourseDetailsPage = () => {
 
   // Enrolled in THIS course (any batch). Drives the enrolled-first layout:
   // resume strip up top, shopper/marketing blocks demoted below content.
-  const isEnrolledInCourse = useMemo(
+  const isEnrolledInCourseListed = useMemo(
     () =>
       (enrolledSessions || []).some(
         (enrolledSession) =>
@@ -276,15 +281,27 @@ export const CourseDetailsPage = () => {
   // else gets the open outline the public course page uses. "pending" holds
   // the outline back until the enrolment list has loaded, so it never asks
   // the signed-in routes on a guess.
+  // A batch the server refused lesson content for (the local enrolment list
+  // can count a place that is not live, e.g. a purchase still unpaid) reads
+  // the outline too, with a "join this course" notice.
+  const refusedPackageSessionIds = useContentRefusalStore(
+    (s) => s.refusedPackageSessionIds,
+  );
+  const contentRefused =
+    !!packageSessionIdForCurrentLevel &&
+    refusedPackageSessionIds.includes(packageSessionIdForCurrentLevel);
+  // Refused by the server: not enrolled here, whatever the local list says.
+  const isEnrolledInCourse = isEnrolledInCourseListed && !contentRefused;
   const contentAccess: CourseContentAccess = useMemo(() => {
     if (isEnrollmentLoading) return "pending";
     if (!packageSessionIdForCurrentLevel) return "outline";
+    if (contentRefused) return "outline";
     return (enrolledSessions || []).some(
       (enrolled) => enrolled.id === packageSessionIdForCurrentLevel,
     )
       ? "enrolled"
       : "outline";
-  }, [isEnrollmentLoading, packageSessionIdForCurrentLevel, enrolledSessions]);
+  }, [isEnrollmentLoading, packageSessionIdForCurrentLevel, enrolledSessions, contentRefused]);
 
   // Update course details loading state
   useEffect(() => {
@@ -776,6 +793,17 @@ export const CourseDetailsPage = () => {
                     {isEnrolledInCourse && <CourseCompanions courseId={funCourseId} />}
                     {/* How well the learner knows each chapter + review what is due (renders nothing before any answers) */}
                     {isEnrolledInCourse && <ChapterMasteryPanel courseId={funCourseId} />}
+                    {contentRefused && (
+                      <div
+                        role="status"
+                        className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+                      >
+                        <p className="font-semibold">
+                          {tLayout("contentAccess.notEnrolled.heading", { course: courseTerm })}
+                        </p>
+                        <p>{tLayout("contentAccess.notEnrolled.body", { course: courseTerm })}</p>
+                      </div>
+                    )}
                     <CourseStructureDetails
                       selectedSession={selectedSession}
                       selectedLevel={selectedLevel}

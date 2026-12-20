@@ -14,6 +14,7 @@ import { maybeServeFromCache, maybeStoreInCache } from "@/lib/http/clientCache";
 import { getActiveLocale } from "@/lib/formatters";
 import "./client-renews";
 import { toast } from "sonner";
+import { reportContentRefusal } from "@/stores/content-access/use-content-refusal-store";
 import { getAiUsageLimitFromError } from "@/lib/ai-usage-limit";
 import {
   notifyAiUsageWarning,
@@ -514,6 +515,17 @@ authenticatedAxiosInstance.interceptors.response.use(
         return recoverFromInvalidToken(error);
       }
       // Other 403s are handled by the caller
+    }
+    // Lesson content refused (no live place in the course): the "join this
+    // course" screen explains it; the caller still gets the error.
+    if (error.response && status === 403) {
+      try {
+        reportContentRefusal(
+          error.config ? authenticatedAxiosInstance.getUri(error.config) : undefined,
+        );
+      } catch {
+        /* never let this change the error the caller sees */
+      }
     }
 
     return Promise.reject(error);

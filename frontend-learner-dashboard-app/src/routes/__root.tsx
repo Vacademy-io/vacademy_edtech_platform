@@ -68,6 +68,7 @@ import { AppOverlayHost } from "@/components/announcements/AppOverlayHost";
 import { getUserId } from "@/constants/getUserId";
 import { useOfflineInit } from "@/hooks/offline/useOfflineInit";
 import { RevokedDeviceDialog } from "@/components/common/offline/revoked-device-dialog";
+import { NotEnrolledDialog } from "@/components/common/content-access/not-enrolled-dialog";
 import { useLiveTestStore } from "@/stores/live-test-store";
 import { refreshThemeRoleSettings, resolveUiSkin } from "@/utils/institute-theme-roles";
 import { applyAppSkinClass, uiSkinClasses } from "@/lib/app-skin";
@@ -970,6 +971,7 @@ const RootComponent = () => {
         !(pathname === "/" && rootSiteServed) && <AppOverlayHost />}
       {!hideChatbot && <DeferredChatbot showButton={isChatbotEnabled} />}
       <RevokedDeviceDialog />
+      <NotEnrolledDialog />
     </ChatbotProvider>
   );
 };
