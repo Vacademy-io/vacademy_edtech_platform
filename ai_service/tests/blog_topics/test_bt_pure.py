@@ -130,14 +130,15 @@ def test_momentum_flat_rising_falling_and_unknown():
 def test_score_neutral_without_data_and_rewards_fit():
     base = {"intent": "COMMERCIAL", "buyer_fit": 3, "metrics_json": {}, "evidence_json": {"sources": {"paa": 2}}}
     s = scoring.score(base)
-    assert set(s["parts"]) == {"fit", "lead", "volume", "winnability", "momentum", "evidence"}
-    assert "volume: no data yet" in s["notes"]
-    assert s["parts"]["volume"]["points"] == 7.5  # half of 15
+    assert set(s["parts"]) == {"fit", "buyer", "value", "volume", "winnability", "momentum", "evidence"}
+    assert "volume: no data yet" in s["notes"] and "value: no data yet" in s["notes"]
+    assert s["parts"]["volume"]["points"] == 5.0  # half of 10
+    assert s["value"] is None
     low = scoring.score({**base, "buyer_fit": 0, "intent": "INFORMATIONAL"})
     assert low["score"] < s["score"]
     rich = scoring.score({**base, "metrics_json": {"volume_total": 10000, "difficulty": 10, "momentum": 1.0},
                           "evidence_json": {"sources": {"paa": 3, "call": 2, "forum": 1}}})
-    assert rich["score"] > 80
+    assert rich["score"] > 70
     # comparison and alternatives readers are closest to buying
     info = {**base, "buyer_fit": 2, "intent": "INFORMATIONAL"}
     assert scoring.score({**info, "format": "COMPARISON"})["score"] > scoring.score({**info, "format": "HOW_TO"})["score"]
@@ -251,7 +252,7 @@ def test_cluster_rows_check_signals_existing_keywords_and_refresh_targets():
     assert rows[1]["primary_keyword"] == "neet dropper batch fees" and rows[1]["expires_at"] is not None
     assert rows[1]["evidence"]["sources"] == {"call": 1}
     assert rows[1]["plan"] == {"audience": None, "competitors": ["Allen", "allen", "Aakash"],
-                               "angle": "Batch fees side by side."}
+                               "angle": "Batch fees side by side.", "course_id": None, "stage": "LEARNING"}
     assert rows[0]["plan"]["competitors"] == [] and rows[0]["plan"]["angle"] == ""
 
 
@@ -477,18 +478,6 @@ def test_local_and_rivals_collects_maps_local_and_rival_searches(no_cache, monke
     assert cursor["rivals"][0]["name"] == "Allen" and cursor["rivals"][0]["rating"] == 4.5
 
 
-def test_lead_intent_rewards_local_rival_and_buying_topics():
-    generic = {"primary_keyword": "what is neet", "title": "What is NEET", "format": "HOW_TO",
-               "evidence_json": {"sources": {"paa": 1}}}
-    local = {**generic, "primary_keyword": "best neet coaching in indore fees", "title": "Best NEET coaching in Indore",
-             "format": "BEST_LIST", "evidence_json": {"sources": {"local": 2, "call": 1}}}
-    rival = {**generic, "primary_keyword": "sharma academy vs allen", "title": "Sharma Academy vs Allen",
-             "format": "COMPARISON"}
-    assert scoring.lead_intent(generic, BRIEF) == 0.0
-    assert scoring.lead_intent(local, BRIEF) == 1.0
-    assert scoring.lead_intent(rival, BRIEF) == pytest.approx(0.75)
-
-
 def test_explain_names_the_rivals_and_the_place():
     rivals = [{"name": "Allen Career Institute", "domain": "allen.ac.in", "rating": 4.5, "reviews": 900,
                "source": "maps"}, {"name": "Motion", "domain": None, "source": "leads"}]
@@ -502,3 +491,87 @@ def test_explain_names_the_rivals_and_the_place():
         in why["reasons"]
     assert "Your leads compare you with Motion" in why["reasons"]
     assert [c["name"] for c in why["competing_with"]] == ["Allen Career Institute", "Motion"]
+
+
+# ----------------------------------------------------------------------
+# the growth plan and the money
+# ----------------------------------------------------------------------
+from app.services.blog_topics import strategy  # noqa: E402
+
+SNAP = {
+    "courses": [
+        {"id": "c-drop", "name": "NEET Dropper 2027", "min_price": 40000, "max_price": 50000, "currency": "INR",
+         "payments": 20, "revenue": 900000, "enrolments": 22, "leads": 180, "converted": 20},
+        {"id": "c-crash", "name": "Crash course", "min_price": 8000, "max_price": 8000, "currency": "INR",
+         "payments": 0, "revenue": 0, "enrolments": 3, "leads": 4, "converted": 1},
+        {"id": "c-free", "name": "Free demo", "min_price": None, "currency": None, "payments": 0, "revenue": 0,
+         "enrolments": 50, "leads": 0, "converted": 0}],
+    "funnel": {"leads": 400, "converted": 40, "by_month": [], "by_source": []},
+}
+
+
+def test_economics_prefers_paid_then_price_and_own_rate_then_institute_rate():
+    e = strategy.economics(SNAP)
+    assert e["c-drop"]["value"] == 45000 and e["c-drop"]["value_from"] == "paid"
+    assert e["c-drop"]["rate"] == pytest.approx(20 / 180) and e["c-drop"]["rate_from"] == "course"
+    assert e["c-crash"]["value"] == 8000 and e["c-crash"]["value_from"] == "price"
+    assert e["c-crash"]["rate"] == pytest.approx(0.1) and e["c-crash"]["rate_from"] == "institute"
+    assert e["c-free"]["value"] is None
+    assert strategy.economics({"courses": SNAP["courses"][:1], "funnel": {}})["c-drop"]["rate_from"] == "course"
+
+
+def test_strategy_rebuilds_weekly():
+    now = datetime.now(timezone.utc)
+    assert strategy.needs_rebuild({})
+    assert not strategy.needs_rebuild({"strategy": {"built_at": now.isoformat()}})
+    assert strategy.needs_rebuild({"strategy": {"built_at": (now - timedelta(days=8)).isoformat()}})
+
+
+def _biz_topic(stage, course, **metrics):
+    return {"id": f"{stage}-{course}", "title": "t", "primary_keyword": "k", "intent": "COMMERCIAL", "buyer_fit": 3,
+            "format": "HOW_TO", "plan_json": {"stage": stage, "course_id": course},
+            "evidence_json": {"sources": {"paa": 1}}, "metrics_json": metrics}
+
+
+def test_value_estimate_from_own_numbers_and_none_without_them():
+    econ = strategy.economics(SNAP)
+    est = scoring.value_estimate(_biz_topic("BUYING", "c-drop", volume=2400, difficulty=20), econ)
+    # 2400 searches x 15% (easy to rank) x 5% enquiry rate = 18 enquiries; x 1/9 x 45,000
+    assert est["leads"] == 18.0 and est["students"] == 2.0 and est["monthly"] == 90000
+    assert est["per_lead"] == 5000 and est["course"] == "NEET Dropper 2027"
+    no_volume = scoring.value_estimate(_biz_topic("BUYING", "c-drop"), econ)
+    assert no_volume["monthly"] is None and no_volume["per_lead"] == 5000
+    assert scoring.value_estimate(_biz_topic("BUYING", "c-free"), econ) is None
+    assert scoring.value_estimate(_biz_topic("BUYING", None), econ) is None
+
+
+def test_money_outranks_browsing():
+    econ = strategy.economics(SNAP)
+    brief = {"strategy": {"priority_courses": [{"course_id": "c-drop", "why": "most revenue"}]}}
+    buying = scoring.score(_biz_topic("BUYING", "c-drop", volume=2400, difficulty=20), brief, None, econ)
+    learning = scoring.score(_biz_topic("LEARNING", "c-crash", volume=9000, difficulty=20), brief, None, econ)
+    assert buying["score"] > learning["score"]
+    assert buying["parts"]["buyer"]["value"] == 1.0 and learning["parts"]["buyer"]["value"] == 0.15
+
+
+def test_explain_leads_with_the_money_and_the_plan():
+    econ = strategy.economics(SNAP)
+    brief = {"strategy": {"summary": "Push the dropper course nationwide.", "market_scope": "NATIONAL",
+                          "priority_courses": [{"course_id": "c-drop", "why": "it earns 9 lakh a year"}]},
+             "local_areas": ["Indore"]}
+
+    def scored(t):
+        sc = scoring.score(t, brief, None, econ)
+        return {**t, "score": sc["score"], "score_json": {"parts": sc["parts"], "notes": sc["notes"],
+                                                          "value": sc["value"]}}
+    top = scored({**_biz_topic("BUYING", "c-drop", volume=2400, difficulty=20), "title": "NEET dropper fees in Indore"})
+    other = scored(_biz_topic("LEARNING", "c-crash", volume=2400, difficulty=20))
+    why = scoring.explain(top, [other], brief, None)
+    assert why["reasons"][0] == ("If it reaches the top results it could bring about 18 enquiries a month: "
+                                 "about ₹90,000 a month in fees")
+    assert why["reasons"][1] == ("Each enquiry from it is worth about ₹5,000 to you (1 in 9 enquiries for NEET "
+                                 "Dropper 2027 becomes a student, and one student pays you ₹45,000)")
+    assert "It sells a course your plan puts first: it earns 9 lakh a year" in why["reasons"]
+    assert not any("Indore" in r for r in why["reasons"])  # a national plan does not sell the city
+    assert why["value"]["monthly"] == 90000 and why["plan"] == "Push the dropper course nationwide."
+    assert why["versus"][0]["lost_on"].startswith("it is worth less to you (about ₹")

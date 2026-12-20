@@ -98,12 +98,31 @@ Every reply is cached in `blog_topic_search_cache`. Expected spend is about $5�
 
    | Part | Points |
    |---|---|
-   | Buyer fit and intent (Comparison / Alternatives get extra) | 30 |
-   | Lead intent: its city or areas in the keyword, its brand or a rival named, comparison / best-of, buying words, its leads asked | 15 |
-   | Volume (log scale; 10k a month = full) | 15 |
+   | Fit with the courses and intent (Comparison / Alternatives get extra) | 20 |
+   | Buyer: the searcher's stage (buying 1, considering 0.6, learning 0.15) + a priority course of the plan | 15 |
+   | Value: expected money (below), against two students a month of the institute's most valuable course | 25 |
+   | Volume (log scale; 10k a month = full) | 10 |
    | Winnability (100 − difficulty; bonus if we already rank) | 15 |
-   | Momentum (last 3 months vs the 3 before, and vs a year ago) | 10 |
-   | Evidence (number of sources; leads' questions count extra) | 15 |
+   | Momentum (last 3 months vs the 3 before, and vs a year ago) | 5 |
+   | Evidence (number of sources; leads' questions count extra) | 10 |
+
+   **The growth plan** (`strategy.py`, step "plan" of a Find, AI part rebuilt weekly, kept in
+   `brief_json.strategy`). The AI reads the business numbers (aggregates only):
+   - per course over 12 months: list price (`payment_plan` via the course's enrolment invites), paid
+     payments and revenue (`payment_log` → `user_plan` → invite → course), new enrolments, enquiries
+     for it (`audience_response.destination_package_session_id`) and how many of those enquirers then
+     enrolled;
+   - all enquiries by month and by source, and lead cities.
+   It writes: a summary, the market scope (LOCAL / REGIONAL / NATIONAL / MIXED; a national plan does not
+   sell the city), priority courses with the numbers behind them, buyer segments, buyer searches vs browser
+   searches, and the timing. Grouping ties every topic to the one course a reader would buy and the
+   searcher's stage.
+
+   **Value** (`scoring.value_estimate`): monthly searches × click share it can win (own rank ≤3: 25%,
+   ≤10: 12%; else from difficulty: easy 15%, medium 6%, hard 2%) × enquiry rate for the stage (buying 5%,
+   considering 2%, learning 0.5%) × the course's enquiry-to-student rate (its own from 10 enquiries, else
+   the institute's) × what one student pays (average real payment, else list price). Without search volume
+   it is the value of one enquiry. Without a price or a rate, nothing is guessed: value scores neutral.
 
    "Why this topic" also says where it targets ("people searching in Indore"), which rival ranks for it
    today and with what rating, and which rivals leads compare the institute with; "Competing with" lists

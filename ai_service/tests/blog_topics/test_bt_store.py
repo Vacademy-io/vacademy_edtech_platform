@@ -27,7 +27,22 @@ CREATE TABLE catalogue_institute_mapping (id VARCHAR(255) PRIMARY KEY, course_ca
                                           institute_id VARCHAR(255), status VARCHAR(255), is_default BOOLEAN);
 CREATE TABLE audience (id VARCHAR(50) PRIMARY KEY, institute_id VARCHAR(50), campaign_name VARCHAR(255));
 CREATE TABLE audience_response (id VARCHAR(50) PRIMARY KEY, audience_id VARCHAR(50), source_type VARCHAR(50),
-                                submitted_at TIMESTAMP DEFAULT now());
+                                submitted_at TIMESTAMP DEFAULT now(), user_id VARCHAR(50),
+                                destination_package_session_id VARCHAR(255));
+CREATE TABLE package_session (id VARCHAR(255) PRIMARY KEY, package_id VARCHAR(255), status VARCHAR(255));
+CREATE TABLE enroll_invite (id VARCHAR(255) PRIMARY KEY, institute_id VARCHAR(255), status VARCHAR(255));
+CREATE TABLE package_session_learner_invitation_to_payment_option (
+    id VARCHAR(255) PRIMARY KEY, enroll_invite_id VARCHAR(255), package_session_id VARCHAR(255),
+    payment_option_id VARCHAR(255), status VARCHAR(255));
+CREATE TABLE payment_plan (id VARCHAR(255) PRIMARY KEY, payment_option_id VARCHAR(255), actual_price FLOAT8,
+                           currency VARCHAR(255), status VARCHAR(255));
+CREATE TABLE user_plan (id VARCHAR(255) PRIMARY KEY, user_id VARCHAR(255), enroll_invite_id VARCHAR(255));
+CREATE TABLE payment_log (id VARCHAR(255) PRIMARY KEY, user_plan_id VARCHAR(255), payment_amount FLOAT8,
+                          currency VARCHAR(255), status VARCHAR(255), payment_status VARCHAR(255),
+                          created_at TIMESTAMP DEFAULT now());
+CREATE TABLE student_session_institute_group_mapping (id VARCHAR PRIMARY KEY, user_id VARCHAR(255),
+                                                      package_session_id VARCHAR(255), institute_id VARCHAR(255),
+                                                      created_at TIMESTAMP DEFAULT now());
 CREATE TABLE custom_fields (id VARCHAR(36) PRIMARY KEY, field_key VARCHAR(100), field_name VARCHAR(255));
 CREATE TABLE custom_field_values (id VARCHAR(255) PRIMARY KEY, custom_field_id VARCHAR(255), source_type VARCHAR(255),
                                   source_id VARCHAR(255), value TEXT);
@@ -184,6 +199,49 @@ def test_find_job_one_at_a_time_and_cursor_keeps_it(factory):
         store.set_find(db, a["id"], "j1", {"status": "done", "topic_id": "t1"})
         assert store.claim_find(db, a["id"], {**job, "id": "j3"}) is None
         db.commit()
+
+
+def test_course_economics_and_funnel(factory):
+    from app.services.blog_topics import store
+
+    I = "inst-biz"
+    with factory() as db:
+        db.execute(text("INSERT INTO package VALUES ('pd', 'Dropper', 'ACTIVE', '', '', '', '', TRUE, now()), "
+                        "('pc', 'Crash', 'ACTIVE', '', '', '', '', TRUE, now())"))
+        db.execute(text("INSERT INTO package_institute VALUES ('x1', 'pd', :i), ('x2', 'pc', :i)"), {"i": I})
+        db.execute(text("INSERT INTO package_session VALUES ('sd', 'pd', 'ACTIVE'), ('sc', 'pc', 'ACTIVE')"))
+        db.execute(text("INSERT INTO enroll_invite VALUES ('ei', :i, 'ACTIVE')"), {"i": I})
+        db.execute(text("INSERT INTO package_session_learner_invitation_to_payment_option VALUES "
+                        "('l1', 'ei', 'sd', 'po', 'ACTIVE')"))
+        db.execute(text("INSERT INTO payment_plan VALUES ('pp1', 'po', 40000, 'INR', 'ACTIVE'), "
+                        "('pp2', 'po', 50000, 'INR', 'ACTIVE'), ('pp3', 'po', 0, 'INR', 'ACTIVE')"))
+        db.execute(text("INSERT INTO user_plan VALUES ('up1', 'u1', 'ei'), ('up2', 'u2', 'ei')"))
+        db.execute(text("INSERT INTO payment_log (id, user_plan_id, payment_amount, currency, status, payment_status) "
+                        "VALUES ('pay1', 'up1', 45000, 'INR', 'SUCCESS', 'PAID'), "
+                        "('pay2', 'up2', 45000, 'INR', 'FAILED', 'FAILED')"))
+        db.execute(text("INSERT INTO audience VALUES ('aud', :i, 'Dropper enquiry')"), {"i": I})
+        db.execute(text("INSERT INTO audience_response (id, audience_id, source_type, submitted_at, user_id, "
+                        "destination_package_session_id) VALUES "
+                        "('q1', 'aud', 'WEBSITE', now() - interval '10 days', 'u1', 'sd'), "
+                        "('q2', 'aud', 'GOOGLE_ADS', now() - interval '10 days', NULL, 'sd'), "
+                        "('q3', 'aud', 'WEBSITE', now() - interval '10 days', 'u9', 'sd')"))
+        db.execute(text("INSERT INTO student_session_institute_group_mapping VALUES "
+                        "('s1', 'u1', 'sd', :i, now() - interval '5 days'), "
+                        "('s2', 'u9', 'sd', :i, now() - interval '30 days')"), {"i": I})
+        rows = {r["id"]: r for r in store.course_economics(db, I)}
+        d = rows["pd"]
+        assert (d["min_price"], d["max_price"], d["currency"]) == (40000, 50000, "INR")
+        assert (d["payments"], d["revenue"], d["enrolments"]) == (1, 45000, 2)
+        # u1 enrolled after enquiring; u9 enrolled before (not a conversion); q2 has no user
+        assert (d["leads"], d["converted"]) == (3, 1)
+        assert rows["pc"]["revenue"] == 0 and rows["pc"]["min_price"] is None
+        f = store.lead_funnel(db, I)
+        assert (f["leads"], f["converted"]) == (3, 1)
+        assert f["by_source"][0] == {"source": "WEBSITE", "leads": 2} and len(f["by_month"]) >= 1
+        a = store.create_agent(db, I, "u")
+        store.set_strategy(db, a["id"], {"summary": "s"})
+        assert store.get_agent(db, I)["brief_json"] == {"strategy": {"summary": "s"}}
+        db.rollback()
 
 
 def test_readers_of_institute_data(factory):

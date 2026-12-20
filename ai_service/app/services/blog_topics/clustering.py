@@ -55,6 +55,12 @@ class TopicOut(BaseModel):
                                                                      "up to 8, as people name them")
     angle: str = Field("", description="One or two sentences: what the post adds that the results ranking today "
                                        "miss, and where the institute's courses honestly fit")
+    course_id: Optional[str] = Field(None, description="The id of the ONE course a reader of this post would buy, "
+                                                       "exactly as in COURSES; null when none fits")
+    stage: Literal["BUYING", "CONSIDERING", "LEARNING"] = Field(
+        "LEARNING", description="Where the searcher is: BUYING (fees, admission, which one to join, vs, reviews), "
+                                "CONSIDERING (is it worth it, how to choose, career after), LEARNING (just wants "
+                                "to know or study; rarely buys)")
     kind: Literal["NEW", "REFRESH"]
     target_post_id: Optional[str] = Field(None, description="For REFRESH: the id of the existing post to update")
     trend: bool = Field(False, description="True when interest is driven by recent news and will fade in weeks")
@@ -82,9 +88,12 @@ SYSTEM = (
     "- Never suggest a topic like a REJECTED one (read the reasons), nor anything in the brief's avoid list.\n"
     "- Drop navigational searches for other brands, spam, and anything unrelated to the audience.\n"
     "- Leads' questions are already anonymised; never put a person, phone or place of a person in a topic.\n"
-    "- Write for THIS institute, not a generic one: use its BRAND, CATEGORY, LOCAL AREAS and SELLING POINTS. "
-    "  Local signals (source local / maps, or a city in the text) make local topics with the place in the "
-    "  title and keyword, e.g. 'Best NEET coaching in Indore (2027): fees, results, batches'.\n"
+    "- Follow the PLAN: topics should sell its PRIORITY COURSES to its SEGMENTS through BUYER SEARCHES; "
+    "  avoid BROWSER SEARCHES unless the topic leads straight to a course. Every topic names the course a "
+    "  reader would buy (course_id) and the searcher's stage.\n"
+    "- Write for THIS institute, not a generic one: use its BRAND, CATEGORY and SELLING POINTS. Use the place "
+    "  in a topic only when the PLAN's market scope is LOCAL, REGIONAL or MIXED (e.g. 'Best NEET coaching in "
+    "  Indore: fees, results, batches'); for a NATIONAL scope write for buyers anywhere.\n"
     "- RIVALS are real institutes around it or named by its leads. Signals about a rival (source rival) "
     "  make COMPARISON ('<Brand> vs <Rival>') or ALTERNATIVES ('<Rival> alternatives in <City>') topics; "
     "  name the rivals the post covers in competitors, only from RIVALS. The institute is one fair option, "
@@ -97,8 +106,19 @@ SYSTEM = (
 
 
 def _prompt(brief: Dict[str, Any], signals: List[Dict[str, Any]], topics: List[Dict[str, Any]],
-            posts: List[Dict[str, Any]], rivals: Optional[List[Dict[str, Any]]] = None) -> str:
-    lines = ["BRIEF:", json.dumps({k: brief.get(k) for k in ("brand", "category", "local_areas", "audience", "offer",
+            posts: List[Dict[str, Any]], rivals: Optional[List[Dict[str, Any]]] = None,
+            plan: Optional[Dict[str, Any]] = None, courses: Optional[Dict[str, Dict[str, Any]]] = None) -> str:
+    lines = []
+    if plan:
+        lines += ["PLAN:", json.dumps({k: plan.get(k) for k in ("summary", "market_scope", "segments",
+                                                                 "buyer_searches", "browser_searches", "timing")},
+                                      ensure_ascii=False)]
+        if plan.get("priority_courses"):
+            lines.append("PRIORITY COURSES: " + "; ".join(f"{p['course_id']} ({p.get('why', '')})"
+                                                        for p in plan["priority_courses"]))
+    if courses:
+        lines.append("COURSES (id | name): " + "; ".join(f"{cid} | {c.get('name')}" for cid, c in courses.items()))
+    lines += ["", "BRIEF:", json.dumps({k: brief.get(k) for k in ("brand", "category", "local_areas", "audience", "offer",
                                                               "country", "languages", "selling_points",
                                                               "competitors", "avoid")},
                                   ensure_ascii=False)]
@@ -123,7 +143,7 @@ def _prompt(brief: Dict[str, Any], signals: List[Dict[str, Any]], topics: List[D
 
 
 def to_rows(out: ClusterOut, signals: List[Dict[str, Any]], topics: List[Dict[str, Any]],
-            posts: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+            posts: List[Dict[str, Any]], course_ids: Optional[set] = None) -> List[Dict[str, Any]]:
     """The AI's topics as upsert rows: signal numbers checked, existing keywords honoured, a REFRESH
     pointing at an unknown post becomes NEW."""
     known = {t["keyword_norm"]: t for t in topics}
@@ -154,7 +174,9 @@ def to_rows(out: ClusterOut, signals: List[Dict[str, Any]], topics: List[Dict[st
             "kind": kind, "target_post_id": target,
             "plan": {"audience": (t.audience or "").strip()[:300] or None,
                      "competitors": list(dict.fromkeys(c.strip() for c in t.competitors if c.strip()))[:8],
-                     "angle": t.angle.strip()[:600]},
+                     "angle": t.angle.strip()[:600],
+                     "course_id": t.course_id if t.course_id and t.course_id in (course_ids or set()) else None,
+                     "stage": t.stage},
             "expires_at": (datetime.now(timezone.utc) + timedelta(days=TREND_DAYS)) if t.trend else None,
             "evidence": {"signals": [{"source": s["source"], "text": s["text"], "url": s.get("url")} for s in sig[:10]],
                          "sources": sources},
@@ -164,7 +186,9 @@ def to_rows(out: ClusterOut, signals: List[Dict[str, Any]], topics: List[Dict[st
 
 
 async def run(agent: Dict[str, Any], brief: Dict[str, Any], *, ctx: llm.CallContext,
-              max_batches: int = MAX_BATCHES, rivals: Optional[List[Dict[str, Any]]] = None) -> Dict[str, int]:
+              max_batches: int = MAX_BATCHES, rivals: Optional[List[Dict[str, Any]]] = None,
+              plan: Optional[Dict[str, Any]] = None,
+              courses: Optional[Dict[str, Dict[str, Any]]] = None) -> Dict[str, int]:
     """Clusters up to max_batches batches of new signals. Returns {"batches", "topics_new", "topics_seen"}."""
     stats = {"batches": 0, "topics_new": 0, "topics_seen": 0}
     for _ in range(max_batches):
@@ -175,8 +199,8 @@ async def run(agent: Dict[str, Any], brief: Dict[str, Any], *, ctx: llm.CallCont
         signals, topics, posts = await asyncio.to_thread(load)
         if not signals:
             break
-        out = await llm.ask(SYSTEM, _prompt(brief, signals, topics, posts, rivals), ClusterOut, purpose="cluster", ctx=ctx)
-        rows = to_rows(out, signals, topics, posts)
+        out = await llm.ask(SYSTEM, _prompt(brief, signals, topics, posts, rivals, plan, courses), ClusterOut, purpose="cluster", ctx=ctx)
+        rows = to_rows(out, signals, topics, posts, course_ids=set(courses or {}))
 
         def save():
             new = 0

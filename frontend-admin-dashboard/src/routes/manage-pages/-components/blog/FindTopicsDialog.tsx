@@ -17,6 +17,7 @@ import {
     startFind,
     type FindJob,
     type FindStep,
+    type FindValue,
     type FoundTopic,
 } from '../../-services/blog-topics-api';
 
@@ -31,13 +32,58 @@ import {
  */
 
 const STEP_LABELS: Record<FindStep, string> = {
-    brief: 'Understanding your courses',
+    brief: 'Understanding your institute',
+    plan: 'Working out which courses make you money',
     collect: "Reading Google searches, rivals near you, forums, news and your leads' questions",
     group: 'Grouping what people ask into topics',
     measure: 'Checking search volume and who ranks today',
     rank: 'Picking the best topic for you',
 };
 const POLL_MS = 2000;
+
+const money = (v: number, currency?: string | null) => {
+    const cur = (currency || 'INR').toUpperCase();
+    try {
+        return new Intl.NumberFormat(cur === 'INR' ? 'en-IN' : undefined, {
+            style: 'currency',
+            currency: cur,
+            maximumFractionDigits: 0,
+        }).format(v);
+    } catch {
+        return `${cur} ${Math.round(v).toLocaleString()}`;
+    }
+};
+
+const ValueBox = ({ value }: { value: FindValue }) => (
+    <div className="rounded-xl border border-emerald-100 bg-emerald-50/50 p-4">
+        <p className="text-xs font-medium uppercase tracking-wide text-emerald-700">Worth to you</p>
+        {value.monthly != null ? (
+            <>
+                <p className="mt-1 text-xl font-semibold text-neutral-800">
+                    About {money(value.monthly, value.currency)} a month
+                </p>
+                <p className="mt-0.5 text-sm text-neutral-600">
+                    About {value.leads} enquiries a month for {value.course}, about {value.students}{' '}
+                    of them becoming students
+                </p>
+            </>
+        ) : (
+            <p className="mt-1 text-xl font-semibold text-neutral-800">
+                About {money(value.per_lead, value.currency)} per enquiry
+            </p>
+        )}
+        <p className="mt-1 text-xs text-neutral-500">
+            From your own numbers: one student{' '}
+            {value.value_from === 'paid' ? 'pays' : 'is priced at'}{' '}
+            {money(value.student_value, value.currency)}, and about 1 in{' '}
+            {Math.round(1 / value.rate)}{' '}
+            {value.rate_from === 'course'
+                ? `enquiries for ${value.course}`
+                : 'of all your enquiries'}{' '}
+            becomes a student. Enquiry rates are estimates.
+        </p>
+    </div>
+);
 
 const ease = (d?: number | null) =>
     d == null ? null : d < 35 ? 'Easy' : d < 65 ? 'Medium' : 'Hard';
@@ -102,6 +148,8 @@ const Result = ({ job }: { job: FindJob }) => {
                 </div>
             </div>
 
+            {why?.value && <ValueBox value={why.value} />}
+
             {why && why.reasons.length > 0 && (
                 <div>
                     <p className="text-sm font-medium text-neutral-800">Why this topic</p>
@@ -162,6 +210,13 @@ const Result = ({ job }: { job: FindJob }) => {
                         ))}
                     </ul>
                 </div>
+            )}
+
+            {why?.plan && (
+                <p className="rounded-lg bg-neutral-50 p-3 text-xs text-neutral-600">
+                    <span className="font-medium text-neutral-700">Your growth plan: </span>
+                    {why.plan}
+                </p>
             )}
 
             {job.credits != null && job.credits > 0 && (
