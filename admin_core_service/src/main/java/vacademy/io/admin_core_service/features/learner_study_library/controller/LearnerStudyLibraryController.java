@@ -44,15 +44,15 @@ public class LearnerStudyLibraryController {
     public ResponseEntity<List<LearnerSubjectProjection>> getLearnerStudyLibraryInitDetails(
             @RequestParam String packageSessionId,
             @RequestAttribute("user") CustomUserDetails user) {
-        // The learner app's default batch can be the course's invite placeholder (no content).
-        contentAccessGuard.requireEnrolledOrInvitePlaceholder("GET /v1/learner-study-library/init-details", user, packageSessionId);
+        // Outline only (subject names), the same as the open /open/v1/learner-study-library/init-details,
+        // so the enrolment check is not applied here; slide content is checked on the slide routes.
         return ResponseEntity.ok(learnerStudyLibraryService.getSubjectsByPackageSessionId(packageSessionId, user));
     }
 
     @GetMapping("/modules-with-chapters")
     @ClientCacheable(maxAgeSeconds = 0, scope = CacheScope.NO_STORE, varyHeaders = {"X-User-Id", "X-Package-Session-Id", "Accept-Language"})
     public ResponseEntity<List<LearnerModuleDTOWithDetails>> modulesWithChapters(@RequestParam("subjectId") String subjectId, @RequestParam("packageSessionId") String packageSessionId, @RequestAttribute("user") CustomUserDetails user) {
-        contentAccessGuard.requireEnrolled("GET /v1/learner-study-library/modules-with-chapters", user, packageSessionId);
+        // Outline only, the same as the open /open/v1/learner-study-library/modules-with-chapters.
         return ResponseEntity.ok(learnerStudyLibraryService.getModulesDetailsWithChapters(subjectId, packageSessionId, user));
     }
 

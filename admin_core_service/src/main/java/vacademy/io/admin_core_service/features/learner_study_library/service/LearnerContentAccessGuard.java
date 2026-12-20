@@ -63,6 +63,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * chapter is mapped to, or staff of an institute owning one of them. A chapter mapped nowhere is
  * let through (no owner to check against).
  *
+ * <p>The outline routes (init-details, modules-with-chapters) are not checked: they return the
+ * same outline the open endpoints serve without a login, plus the caller's own progress.
+ *
  * <p>Free preview lessons and the public course outline are served by the open endpoints
  * ({@code /open/v1/free-preview}, {@code /open/v1/learner-study-library}), which this guard does
  * not touch; the routes it guards return the whole course, so they are not opened for previews.
