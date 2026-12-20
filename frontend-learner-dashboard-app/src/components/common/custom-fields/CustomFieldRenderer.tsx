@@ -44,6 +44,11 @@ interface CustomFieldRendererProps {
   required?: boolean;
   disabled?: boolean;
   placeholder?: string;
+  /**
+   * The public form this field belongs to (lead form audience id, live-class
+   * session id). A signed-out file upload asks for a link tied to this form.
+   */
+  formId?: string;
 }
 
 /**
@@ -65,6 +70,7 @@ export const CustomFieldRenderer = ({
   required = false,
   disabled = false,
   placeholder,
+  formId,
 }: CustomFieldRendererProps) => {
   const { t } = useTranslation("layoutCommonB");
   const [isUploading, setIsUploading] = useState(false);
@@ -178,6 +184,7 @@ export const CustomFieldRenderer = ({
           file,
           source: "CUSTOM_FIELD",
           sourceId: "PUBLIC_UPLOAD",
+          formId,
         });
       }
 

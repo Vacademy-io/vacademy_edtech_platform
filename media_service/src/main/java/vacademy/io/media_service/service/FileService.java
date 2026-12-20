@@ -63,6 +63,14 @@ public interface FileService {
 
     PreSignedUrlResponse getPublicPreSignedUrl(String fileName, String fileType, String source, String sourceId);
 
+    /**
+     * As {@link #getPublicPreSignedUrl(String, String, String, String)}, with the object stored under
+     * {@code <source>/<sourceId>/form-<formId>/} when a form id is given. The recorded source id is
+     * unchanged.
+     */
+    PreSignedUrlResponse getPublicPreSignedUrl(String fileName, String fileType, String source, String sourceId,
+            String formId);
+
     String getPublicBucketUrl(String fileId, Integer expiryDays) throws FileDownloadException;
 
     String getPublicUrl(String id);

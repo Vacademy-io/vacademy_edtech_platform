@@ -869,6 +869,7 @@ export default function LiveClassRegistrationPage() {
             ) : (
               <RegistrationForm
                 embedded={!!template}
+                formId={sessionId || undefined}
                 customFields={data?.customFields || []}
                 verifiedEmail={verifiedEmail}
                 verifiedEmails={verifiedEmails}

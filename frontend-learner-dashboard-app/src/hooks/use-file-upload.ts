@@ -64,9 +64,19 @@ export const useFileUpload = () => {
   });
 
   const publicUploadMutation = useMutation({
-    mutationFn: async ({ file, source, sourceId }: { file: File; source?: string; sourceId?: string }) => {
+    mutationFn: async ({
+      file,
+      source,
+      sourceId,
+      formId,
+    }: {
+      file: File;
+      source?: string;
+      sourceId?: string;
+      formId?: string;
+    }) => {
       try {
-        return await UploadFilePublic(file, source, sourceId);
+        return await UploadFilePublic(file, source, sourceId, formId);
       } catch (error) {
         console.error("Public upload error:", error);
         throw error;

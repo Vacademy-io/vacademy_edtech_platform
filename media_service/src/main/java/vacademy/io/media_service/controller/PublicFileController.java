@@ -20,6 +20,7 @@ import vacademy.io.media_service.config.cache.ClientCacheable;
 import vacademy.io.media_service.dto.PreSignedUrlRequest;
 import vacademy.io.media_service.dto.PreSignedUrlResponse;
 import vacademy.io.media_service.exceptions.FileDownloadException;
+import vacademy.io.media_service.security.OpenUploadForm;
 import vacademy.io.media_service.service.EvalApiFileService;
 import vacademy.io.media_service.service.FileService;
 
@@ -39,12 +40,21 @@ public class PublicFileController {
     private ClientAuthenticationService clientAuthenticationService;
 
     @PostMapping("/get-signed-url")
-    public ResponseEntity<PreSignedUrlResponse> uploadFile(@RequestBody PreSignedUrlRequest preSignedUrlRequest) {
+    public ResponseEntity<PreSignedUrlResponse> uploadFile(@RequestBody PreSignedUrlRequest preSignedUrlRequest,
+            HttpServletRequest httpRequest) {
         if (EvalApiFileService.isReservedSource(preSignedUrlRequest.getSource())) {
             throw new VacademyException(HttpStatus.BAD_REQUEST, "This source is reserved");
         }
-        PreSignedUrlResponse url = fileService.getPublicPreSignedUrl(preSignedUrlRequest.getFileName(),
-                preSignedUrlRequest.getFileType(), preSignedUrlRequest.getSource(), preSignedUrlRequest.getSourceId());
+        // Upload links are tied to the form they were issued for (see OpenUploadForm).
+        String formId = OpenUploadForm.formIdToRecord(preSignedUrlRequest.getFormId(),
+                isTrustedCaller(httpRequest));
+        PreSignedUrlResponse url = formId == null
+                ? fileService.getPublicPreSignedUrl(preSignedUrlRequest.getFileName(),
+                        preSignedUrlRequest.getFileType(), preSignedUrlRequest.getSource(),
+                        preSignedUrlRequest.getSourceId())
+                : fileService.getPublicPreSignedUrl(preSignedUrlRequest.getFileName(),
+                        preSignedUrlRequest.getFileType(), preSignedUrlRequest.getSource(),
+                        preSignedUrlRequest.getSourceId(), formId);
         return ResponseEntity.ok(url);
     }
 
@@ -69,6 +79,9 @@ public class PublicFileController {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken)) {
             return true;
+        }
+        if (clientAuthenticationService == null) {
+            return false;
         }
         try {
             return clientAuthenticationService.validateClient(

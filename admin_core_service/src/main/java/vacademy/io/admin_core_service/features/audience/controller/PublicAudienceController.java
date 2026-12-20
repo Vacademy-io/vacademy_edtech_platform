@@ -20,6 +20,7 @@ import vacademy.io.admin_core_service.features.audience.dto.UpdateLeadWithEnquir
 import vacademy.io.admin_core_service.features.audience.service.AudienceService;
 import vacademy.io.admin_core_service.features.audience.service.PublicLeadRateLimiter;
 import vacademy.io.admin_core_service.features.common.service.InstituteCustomFiledService;
+import vacademy.io.admin_core_service.core.security.OpenUploadFormCheck;
 
 /**
  * Public REST Controller for Audience Management
@@ -37,6 +38,16 @@ public class PublicAudienceController {
 
     @Autowired
     private PublicLeadRateLimiter rateLimiter;
+
+    @Autowired(required = false)
+    private OpenUploadFormCheck openUploadFormCheck;
+
+    /** Files in the answers must have been uploaded for this audience's form. */
+    private void checkUploads(String route, String audienceId, java.util.Map<String, String> answers) {
+        if (openUploadFormCheck != null && answers != null) {
+            openUploadFormCheck.check(route, audienceId, answers.values());
+        }
+    }
 
     /**
      * Real client IP behind the ingress/CDN. X-Forwarded-For is a chain; the
@@ -62,6 +73,9 @@ public class PublicAudienceController {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                     .body("Too many submissions — please try again in a few minutes.");
         }
+        if (requestDTO != null) {
+            checkUploads("/open/v1/audience/lead/submit", requestDTO.getAudienceId(), requestDTO.getCustomFieldValues());
+        }
         String responseId = audienceService.submitLead(requestDTO);
         return ResponseEntity.ok(responseId);
     }
@@ -77,6 +91,10 @@ public class PublicAudienceController {
         if (!rateLimiter.tryAcquire(clientIp(request), null)) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                     .body("Too many submissions — please try again in a few minutes.");
+        }
+        if (requestDTO != null) {
+            checkUploads("/open/v1/audience/lead/submit/v2", requestDTO.getAudienceId(),
+                    requestDTO.getCustomFieldValues());
         }
         String responseId = audienceService.submitLeadV2(requestDTO);
         return ResponseEntity.ok(responseId);
@@ -106,6 +124,8 @@ public class PublicAudienceController {
     @PostMapping("/lead/submit-with-enquiry")
     public ResponseEntity<SubmitLeadWithEnquiryResponseDTO> submitLeadWithEnquiry(
             @Valid @RequestBody SubmitLeadWithEnquiryRequestDTO requestDTO) {
+        checkUploads("/open/v1/audience/lead/submit-with-enquiry", requestDTO.getAudienceId(),
+                requestDTO.getCustomFieldValues());
         SubmitLeadWithEnquiryResponseDTO response = audienceService.submitLeadWithEnquiry(requestDTO);
         return ResponseEntity.ok(response);
     }

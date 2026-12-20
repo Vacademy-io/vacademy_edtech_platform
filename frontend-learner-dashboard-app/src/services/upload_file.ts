@@ -302,19 +302,24 @@ export const downloadFileWithName = async (
  * where the learner is not logged in.
  *
  * Flow: POST /media-service/public/get-signed-url → PUT to S3 → return fileId.
+ * Pass the form's id so the upload link is tied to that form.
  * The public signed-URL endpoint auto-acknowledges so no separate ACKNOWLEDGE
  * call is needed.
  */
 export const UploadFilePublic = async (
     file: File,
     source = "CUSTOM_FIELD",
-    sourceId = "PUBLIC_UPLOAD"
+    sourceId = "PUBLIC_UPLOAD",
+    formId?: string
 ): Promise<string | undefined> => {
     const requestBody = {
         file_name: file.name.toLowerCase().replace(/\s+/g, "_"),
         file_type: file.type,
         source,
         source_id: sourceId,
+        // The upload link is issued for this form only (lead form audience id,
+        // live-class session id); the form's submission is checked against it.
+        ...(formId ? { form_id: formId } : {}),
     };
 
     // 1. Get a signed URL from the public endpoint (no auth token needed)

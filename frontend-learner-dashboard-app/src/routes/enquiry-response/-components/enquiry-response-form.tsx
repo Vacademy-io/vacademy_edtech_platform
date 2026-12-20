@@ -756,6 +756,7 @@ const AudienceResponseForm = ({
                                   </label>
                                   <FormControl>
                                     <CustomFieldRenderer
+                                      formId={audienceId}
                                       type={fallbackRenderType}
                                       name={field.field_name}
                                       value={formField.value || ""}
@@ -838,6 +839,7 @@ const AudienceResponseForm = ({
                                 </label>
                                 <FormControl>
                                   <CustomFieldRenderer
+                                    formId={audienceId}
                                     type={renderType}
                                     name={value.name}
                                     value={formField.value || ""}

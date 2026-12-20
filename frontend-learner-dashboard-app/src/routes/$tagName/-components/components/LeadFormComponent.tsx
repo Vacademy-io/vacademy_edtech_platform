@@ -574,6 +574,7 @@ export const LeadFormComponent: React.FC<LeadFormProps> = ({
           ) : withListCode(
           f,
           <CustomFieldRenderer
+            formId={audienceId}
             type={renderType}
             // A checkbox prints `name` as its visible label; every other type
             // uses it as the field's id, so that one stays the stored key.

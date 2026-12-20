@@ -48,6 +48,8 @@ interface RegistrationFormProps {
   onIdentityChange: (identity: GuestIdentity) => Promise<boolean>;
   /** Drawn inside a designed page template: no outer card and no heading, the template supplies both. */
   embedded?: boolean;
+  /** The live session id: signed-out file uploads ask for a link tied to this form. */
+  formId?: string;
 }
 
 /**
@@ -83,6 +85,7 @@ export default function RegistrationForm({
   onError,
   onIdentityChange,
   embedded = false,
+  formId,
 }: RegistrationFormProps) {
   const { t } = useTranslation("registrationA");
   const session = getTerminology(ContentTerms.Session, SystemTerms.Session);
@@ -357,6 +360,7 @@ export default function RegistrationForm({
                       </FormLabel>
                       <FormControl>
                         <CustomFieldRenderer
+                          formId={formId}
                           type={FieldRenderType.EMAIL}
                           name={t("common.email")}
                           value={(field.value as string) || ""}
@@ -433,6 +437,7 @@ export default function RegistrationForm({
                             </FormLabel>
                             <FormControl>
                               <CustomFieldRenderer
+                                formId={formId}
                                 type={renderType}
                                 name={responseField.fieldName}
                                 value={field.value || ""}

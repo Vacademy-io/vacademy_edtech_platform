@@ -53,6 +53,9 @@ public class GetRegistrationData {
                 requestDTO.getSessionId(), requestDTO.getEmail(), requestDTO.getMobileNumber())) {
             throw alreadyRegistered();
         }
+        if (requestDTO != null) {
+            checkUploads(REGISTER_GUEST_ROUTE, requestDTO.getSessionId(), requestDTO.getCustomFields());
+        }
         return ResponseEntity.ok(registrationService.saveGuestUserDetails(requestDTO));
     }
 
@@ -91,6 +94,9 @@ public class GetRegistrationData {
                 requestDTO.getSessionId(), requestDTO.getEmail(), requestDTO.getMobileNumber())) {
             throw alreadyRegistered();
         }
+        if (requestDTO != null) {
+            checkUploads(REGISTER_AND_PAY_ROUTE, requestDTO.getSessionId(), requestDTO.getCustomFields());
+        }
         return ResponseEntity.ok(payable(liveSessionPaymentService.registerAndInitiate(requestDTO, null)));
     }
 
@@ -122,6 +128,21 @@ public class GetRegistrationData {
             info.setInvoiceId(invoiceLinkSigner.forApp(info.getInvoiceId()));
         }
         return info;
+    }
+
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.core.security.OpenUploadFormCheck openUploadFormCheck;
+
+    /** Files in the answers must have been uploaded for this session's registration form. */
+    private void checkUploads(String route, String sessionId,
+                              java.util.List<GuestRegistrationRequestDTO.CustomFieldValueDTO> answers) {
+        if (openUploadFormCheck == null || answers == null) {
+            return;
+        }
+        openUploadFormCheck.check(route, sessionId, answers.stream()
+                .filter(java.util.Objects::nonNull)
+                .map(GuestRegistrationRequestDTO.CustomFieldValueDTO::getValue)
+                .toList());
     }
 
     static final String CHECK_EMAIL_ROUTE = "/live-session/check-email-registration";

@@ -1031,6 +1031,7 @@ const AudienceResponseForm = ({
                           )}
                           <FormControl>
                             <CustomFieldRenderer
+                              formId={audienceId}
                               type={renderType}
                               name={value?.name ?? field.field_name}
                               value={formField.value || ""}

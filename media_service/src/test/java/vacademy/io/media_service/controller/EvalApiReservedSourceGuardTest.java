@@ -54,7 +54,7 @@ class EvalApiReservedSourceGuardTest {
     void presignEndpointsRefuseReservedSources() {
         for (String source : new String[]{"AI_EVAL_API", "AI_EVAL_API_CHECKED_COPY", "eval-api"}) {
             PreSignedUrlRequest req = new PreSignedUrlRequest("a.pdf", "application/pdf", source, "inst");
-            VacademyException anon = assertThrows(VacademyException.class, () -> publicController.uploadFile(req));
+            VacademyException anon = assertThrows(VacademyException.class, () -> publicController.uploadFile(req, request));
             assertEquals(HttpStatus.BAD_REQUEST, anon.getStatus());
             VacademyException user = assertThrows(VacademyException.class, () -> userController.uploadFile(null, req, request));
             assertEquals(HttpStatus.BAD_REQUEST, user.getStatus());
@@ -68,7 +68,7 @@ class EvalApiReservedSourceGuardTest {
         when(fileService.getPublicPreSignedUrl("a.pdf", "application/pdf", "STUDENT", "inst")).thenReturn(ok);
         when(fileService.getPreSignedUrl("a.pdf", "application/pdf", "STUDENT", "inst")).thenReturn(ok);
         PreSignedUrlRequest req = new PreSignedUrlRequest("a.pdf", "application/pdf", "STUDENT", "inst");
-        assertSame(ok, publicController.uploadFile(req).getBody());
+        assertSame(ok, publicController.uploadFile(req, request).getBody());
         assertSame(ok, userController.uploadFile(null, req, request).getBody());
     }
 

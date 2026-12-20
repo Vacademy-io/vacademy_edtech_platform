@@ -766,11 +766,18 @@ public class FileServiceImpl implements FileService {
 
     public PreSignedUrlResponse getPublicPreSignedUrl(String fileName, String fileType, String source,
             String sourceId) {
+        return getPublicPreSignedUrl(fileName, fileType, source, sourceId, null);
+    }
+
+    @Override
+    public PreSignedUrlResponse getPublicPreSignedUrl(String fileName, String fileType, String source,
+            String sourceId, String formId) {
         // Set the expiration time for the pre-signed URL (1 hour from now)
         Date expiration = new Date(System.currentTimeMillis() + 3600000);
 
-        // Generate the S3 key for the file
-        String key = generateFileKey(fileName, source, sourceId);
+        // Generate the S3 key for the file (a form upload sits in that form's folder)
+        String key = generateFileKey(fileName, source,
+                vacademy.io.media_service.security.OpenUploadForm.folder(sourceId, formId));
 
         // Create a request to generate the pre-signed URL
         GeneratePresignedUrlRequest generatePresignedUrlRequest = new GeneratePresignedUrlRequest(bucketName, key)
