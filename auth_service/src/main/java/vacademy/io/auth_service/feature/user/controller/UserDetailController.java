@@ -2,6 +2,7 @@ package vacademy.io.auth_service.feature.user.controller;
 
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
@@ -21,10 +22,13 @@ import vacademy.io.common.auth.service.UserService;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.util.List;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/auth-service/v1/user-details")
 public class UserDetailController {
+
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(UserDetailController.class);
 
     @Autowired
     private UserService userService;
@@ -98,9 +102,31 @@ public class UserDetailController {
         userAccountAccessGuard.requireCanReadUser(userDetails, userId);
         return ResponseEntity.ok(userService.getUserTopLevelDetails(userDetails,userId,instituteId));
     }
+    /**
+     * {@code security.basic-details.mode}: names and photos of users who share no institute with
+     * the caller. {@code log} (default) answers as before and writes
+     * {@code BASIC_DETAILS_WOULD_DROP}; {@code enforce} leaves those users out of the answer.
+     */
+    @Value("${security.basic-details.mode:log}")
+    String basicDetailsMode = "log";
+
     @PostMapping("/get-basic-details")
     public ResponseEntity<List<UserBasicDetailsDto>> getUserBasicDetails(@RequestAttribute("user") CustomUserDetails userDetails,
                                                                          @RequestBody List<String> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return ResponseEntity.ok(List.of());
+        }
+        Set<String> allowed = userAccountAccessGuard.namesCallerMayView(userDetails, userIds);
+        long outside = userIds.stream().filter(id -> id != null && !allowed.contains(id)).distinct().count();
+        if (outside > 0) {
+            boolean enforce = "enforce".equalsIgnoreCase(basicDetailsMode == null ? "" : basicDetailsMode.trim());
+            log.warn("{} route=get-basic-details user={} asked={} outside={}",
+                    enforce ? "BASIC_DETAILS_DROPPED" : "BASIC_DETAILS_WOULD_DROP",
+                    userDetails.getUserId(), userIds.size(), outside);
+            if (enforce) {
+                return ResponseEntity.ok(userDetailService.getUserBasicDetails(userDetails, List.copyOf(allowed)));
+            }
+        }
         return ResponseEntity.ok(userDetailService.getUserBasicDetails(userDetails,userIds));
     }
 

@@ -559,4 +559,32 @@ class UserAccountAccessGuardTest {
         assertThrows(VacademyException.class, () -> guard.requireCanSearchUsers(caller("former"), A));
         assertThrows(VacademyException.class, () -> guard.requireCanReadUser(caller("former"), "other"));
     }
+
+    // ---- user-details/get-basic-details ---------------------------------------------
+
+    @Test
+    void namesAreVisibleOnlyWithinTheCallersInstitutes() {
+        role("learner", A, "STUDENT");
+        role("teacher", A, "TEACHER");
+        role("classmate", A, "STUDENT");
+        role("stranger", B, "STUDENT");
+        Set<String> visible = guard.namesCallerMayView(caller("learner"),
+                List.of("teacher", "classmate", "stranger", "learner", "no-roles"));
+        assertEquals(Set.of("teacher", "classmate", "learner", "no-roles"), visible);
+    }
+
+    @Test
+    void aFormerMemberNoLongerSeesNames() {
+        role("former", A, "STUDENT", "DELETED");
+        role("teacher", A, "TEACHER");
+        assertEquals(Set.of("former"), guard.namesCallerMayView(caller("former"), List.of("teacher", "former")));
+    }
+
+    @Test
+    void aDeletedRoleDoesNotMakeAUserVisible() {
+        role("teacher", A, "TEACHER");
+        role("left", A, "STUDENT", "DELETED");
+        role("left", B, "STUDENT");
+        assertEquals(Set.of(), guard.namesCallerMayView(caller("teacher"), List.of("left")));
+    }
 }

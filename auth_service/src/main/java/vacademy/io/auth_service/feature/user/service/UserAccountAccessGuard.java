@@ -163,6 +163,42 @@ public class UserAccountAccessGuard {
     }
 
     /**
+     * Of {@code targetUserIds}, the ones whose name and photo the caller may see: the caller
+     * themself, and anyone holding a role in an institute where the caller holds an active role
+     * (learners see their teachers and classmates). Users with no institute role at all are
+     * kept, because nothing ties them to another institute. Super-admins see everyone. Two
+     * queries whatever the list size.
+     */
+    public Set<String> namesCallerMayView(CustomUserDetails caller, Collection<String> targetUserIds) {
+        if (targetUserIds == null || targetUserIds.isEmpty() || caller == null || caller.getUserId() == null) {
+            return Set.of();
+        }
+        Set<String> ids = targetUserIds.stream().filter(Objects::nonNull).collect(Collectors.toCollection(LinkedHashSet::new));
+        if (ids.isEmpty() || isSuperAdmin(caller)) {
+            return ids;
+        }
+        Set<String> callerInstitutes = callerMemberships(caller).callerRoleNames.keySet();
+        List<UserRoleRow> all = userInstituteRoleRepository.findInstituteRolesByUserIds(ids);
+        Map<String, Set<String>> belongs = new HashMap<>();
+        if (all != null) {
+            for (UserRoleRow row : all) {
+                if (row.getRoleName() == null || UserRoleStatus.DELETED.name().equals(row.getStatus())) {
+                    continue;
+                }
+                belongs.computeIfAbsent(row.getUserId(), k -> new HashSet<>()).add(row.getInstituteId());
+            }
+        }
+        Set<String> allowed = new LinkedHashSet<>();
+        for (String id : ids) {
+            Set<String> in = belongs.get(id);
+            if (id.equals(caller.getUserId()) || in == null || in.stream().anyMatch(callerInstitutes::contains)) {
+                allowed.add(id);
+            }
+        }
+        return allowed;
+    }
+
+    /**
      * PUT /user-invitation/update (name, email, roles in {@code instituteId}; then mails the
      * user's username and password to the — possibly new — email). Besides super-admin: staff
      * of {@code instituteId} that the target belongs to; ADMIN of it when the target is ADMIN
