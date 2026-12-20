@@ -92,7 +92,7 @@ export function ApplicationDialog({
     const tooMany = !!intake && choice.programmeIds.length > intake.max_choices;
 
     const { mutate: save, isPending } = useMutation({
-        mutationFn: () =>
+        mutationFn: (): Promise<unknown> =>
             application
                 ? changeCourses(application.id, choice.programmeIds)
                 : startApplication({
