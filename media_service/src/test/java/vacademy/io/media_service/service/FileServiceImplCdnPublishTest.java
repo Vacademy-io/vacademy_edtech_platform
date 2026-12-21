@@ -250,4 +250,28 @@ class FileServiceImplCdnPublishTest {
         assertNotNull(details);
         assertEquals("https://cdn/signed", details.getUrl());
     }
+
+    @Test
+    void storedLinksAreSignedOnlyForSignedLinkFolders() throws Exception {
+        CdnUrlService real = new CdnUrlService();
+        ReflectionTestUtils.setField(real, "publicBaseUrl", "https://cdn.example.net");
+        ReflectionTestUtils.setField(real, "privateRoutedPrefixes", List.of("WHATSAPP_INBOX/"));
+        FileServiceImpl svc = new FileServiceImpl(s3, mock(UserToFileRepository.class), real, signer);
+        ReflectionTestUtils.setField(svc, "signedLinkPrefixes", List.of("WHATSAPP_INBOX/"));
+        String key = "WHATSAPP_INBOX/inst/a b%.pdf";
+        when(signer.canSign(key)).thenReturn(true);
+        when(signer.signedUrl(org.mockito.ArgumentMatchers.eq(key), any())).thenReturn("https://cdn/signed");
+
+        String stored = "https://cdn.example.net/WHATSAPP_INBOX/inst/a%20b%25.pdf";
+        String old = "https://cdn.example.net/WHATSAPP_INBOX/inst/a%20b%25.pdf?Expires=1&Signature=x&Key-Pair-Id=k";
+        String other = "https://cdn.example.net/COURSES/x.png";
+        String foreign = "https://evil.example.com/WHATSAPP_INBOX/inst/a%20b%25.pdf";
+        var out = svc.signStoredCdnLinks(java.util.Arrays.asList(stored, old, other, foreign, null), 99);
+
+        assertEquals("https://cdn/signed", out.get(stored));
+        assertEquals("https://cdn/signed", out.get(old));
+        assertEquals(other, out.get(other));
+        assertEquals(foreign, out.get(foreign));
+        assertEquals(4, out.size());
+    }
 }

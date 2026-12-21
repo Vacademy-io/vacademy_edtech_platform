@@ -64,6 +64,14 @@ public class WhatsAppInboxService {
      */
     private WhatsAppMessageOriginResolver originResolver;
 
+    /** Fresh links for attachments we host privately. Optional: null leaves links as stored. */
+    private StoredMediaLinks storedMediaLinks;
+
+    @Autowired(required = false)
+    public void setStoredMediaLinks(StoredMediaLinks storedMediaLinks) {
+        this.storedMediaLinks = storedMediaLinks;
+    }
+
     @Autowired(required = false)
     public void setOriginResolver(WhatsAppMessageOriginResolver originResolver) {
         this.originResolver = originResolver;
@@ -227,7 +235,7 @@ public class WhatsAppInboxService {
         Map<String, NotificationLog> reactionTargets = loadReactionTargets(instituteId, inbound.values());
         Map<String, String> recoveredReasons = recoverFailureReasons(phone, logs);
 
-        return logs.stream().map(nl -> {
+        List<InboxMessageDTO> messages = logs.stream().map(nl -> {
             WhatsAppTemplateRenderer.Rendered rm = templateRenderer.render(nl, instituteId, templateCache);
             // When we can rebuild the real template text, show it; otherwise fall back to the
             // stored body (free-text replies, incoming messages, or template no longer on file).
@@ -280,6 +288,8 @@ public class WhatsAppInboxService {
             if (in != null) applyInbound(dto, nl, in, reactionTargets, instituteId, templateCache);
             return dto.build();
         }).collect(Collectors.toList());
+        if (storedMediaLinks != null) storedMediaLinks.refresh(messages);
+        return messages;
     }
 
     private static boolean isOutgoing(NotificationLog nl) {
@@ -694,9 +704,13 @@ public class WhatsAppInboxService {
 
         mediaPolicy.checkSize(media);
 
+        // A link to a file we host privately is signed just before the send (WhatsApp fetches it
+        // straight away); the log keeps the plain link (toLogPayload) and gets a fresh one on display.
+        String sendUrl = storedMediaLinks != null ? storedMediaLinks.fresh(media.url()) : media.url();
+
         String providerMessageId;
         try {
-            providerMessageId = channel.provider().sendMedia(phone, media.type(), media.url(),
+            providerMessageId = channel.provider().sendMedia(phone, media.type(), sendUrl,
                     media.caption(), media.filename(), instituteId, channel.businessChannelId());
         } catch (Exception e) {
             // Same contract as a failed text reply: the attempt stays in the thread, carrying enough
@@ -730,7 +744,7 @@ public class WhatsAppInboxService {
                 .timestamp(outLog.getNotificationDate())
                 .source("INBOX")
                 .mediaType(media.type())
-                .mediaUrl(media.url())
+                .mediaUrl(sendUrl)
                 .mediaFilename(media.filename())
                 .build();
     }

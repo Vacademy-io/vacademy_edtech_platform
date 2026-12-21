@@ -196,7 +196,7 @@ public class WhatsAppMediaPolicy {
     public Map<String, Object> toLogPayload(Media media) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("mediaType", media.type());
-        payload.put("mediaUrl", media.url());
+        payload.put("mediaUrl", StoredMediaLinks.plain(media.url()));
         if (media.filename() != null) payload.put("filename", media.filename());
         if (media.caption() != null) payload.put("caption", media.caption());
         return payload;

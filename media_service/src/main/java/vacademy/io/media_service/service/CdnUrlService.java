@@ -59,6 +59,41 @@ public class CdnUrlService {
     }
 
     /**
+     * The object key behind a permanent CDN link of ours (query string ignored), or null when the
+     * link is not on the CDN host. Each path segment is percent-decoded once, the reverse of
+     * {@link #encodeS3Key}.
+     */
+    public String keyOfCdnUrl(String url) {
+        if (!isCdnEnabled() || !StringUtils.hasText(url)) {
+            return null;
+        }
+        try {
+            java.net.URI base = java.net.URI.create(publicBaseUrl.trim());
+            java.net.URI link = java.net.URI.create(url.trim());
+            if (link.getHost() == null || base.getHost() == null
+                    || !link.getHost().equalsIgnoreCase(base.getHost())
+                    || !"https".equalsIgnoreCase(link.getScheme())) {
+                return null;
+            }
+            String path = link.getRawPath();
+            if (path == null || path.length() < 2) {
+                return null;
+            }
+            String[] segments = path.substring(1).split("/", -1);
+            StringBuilder key = new StringBuilder();
+            for (int i = 0; i < segments.length; i++) {
+                if (i > 0) {
+                    key.append('/');
+                }
+                key.append(safePercentDecode(segments[i]));
+            }
+            return key.toString();
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /**
      * Permanent URL for an object in the public bucket: CDN when configured,
      * raw S3 otherwise. The key is percent-encoded identically in both cases —
      * CloudFront forwards the encoded path to S3 unchanged, so encoding parity

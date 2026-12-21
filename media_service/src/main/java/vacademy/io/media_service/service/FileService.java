@@ -103,4 +103,7 @@ public interface FileService {
 
     /** True when the object is in the public bucket; false when it is not, or could not be checked. */
     boolean isInPublicBucket(String key);
+
+    /** Fresh signed links for stored CDN links in signed-link folders; other links unchanged. */
+    java.util.Map<String, String> signStoredCdnLinks(java.util.List<String> urls, int hours);
 }

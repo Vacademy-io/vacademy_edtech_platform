@@ -186,4 +186,20 @@ public class InternalFileController {
         }
     }
 
+
+    /**
+     * Fresh signed links for links stored earlier (e.g. a message attachment), for a server that
+     * is about to show or send them. Links outside the signed-link folders come back unchanged.
+     */
+    @PostMapping("/signed-links")
+    public ResponseEntity<Map<String, String>> signStoredLinks(@RequestBody SignStoredLinksRequest request) {
+        List<String> urls = request == null || request.urls() == null ? List.of() : request.urls();
+        if (urls.size() > 500) {
+            return ResponseEntity.badRequest().build();
+        }
+        int hours = request.hours() == null ? 12 : request.hours();
+        return ResponseEntity.ok(fileService.signStoredCdnLinks(urls, hours));
+    }
+
+    public record SignStoredLinksRequest(List<String> urls, Integer hours) {}
 }

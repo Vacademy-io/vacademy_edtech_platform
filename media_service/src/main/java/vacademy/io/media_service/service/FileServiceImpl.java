@@ -651,6 +651,36 @@ public class FileServiceImpl implements FileService {
     @Value("${media.public-url.private-sources:CUSTOM_FIELD}")
     private List<String> signedOnlySources = List.of();
 
+    /**
+     * Fresh signed links for permanent CDN links of ours whose key sits in a signed-link folder.
+     * Every other link comes back unchanged, so callers may pass whatever they stored.
+     */
+    @Override
+    public Map<String, String> signStoredCdnLinks(List<String> urls, int hours) {
+        Date expiresAt = new Date(System.currentTimeMillis() + Math.max(1, Math.min(hours, 24)) * 3_600_000L);
+        Map<String, String> out = new LinkedHashMap<>();
+        if (urls == null) {
+            return out;
+        }
+        for (String url : urls) {
+            if (url == null || out.containsKey(url)) {
+                continue;
+            }
+            out.put(url, signStoredCdnLink(url, expiresAt));
+        }
+        return out;
+    }
+
+    private String signStoredCdnLink(String url, Date expiresAt) {
+        String key = cdnUrlService.keyOfCdnUrl(url);
+        if (!StringUtils.hasText(key)
+                || signedLinkPrefixes.stream().noneMatch(p -> StringUtils.hasText(p) && key.startsWith(p.trim()))) {
+            return url;
+        }
+        String signed = trySignedPrivateCdnUrl(key, expiresAt);
+        return signed != null ? signed : url;
+    }
+
     private boolean isSignedOnly(FileMetadata file) {
         return StringUtils.hasText(file.getKey()) && file.getSource() != null
                 && signedOnlySources.stream().anyMatch(s -> s.trim().equalsIgnoreCase(file.getSource().trim()));
