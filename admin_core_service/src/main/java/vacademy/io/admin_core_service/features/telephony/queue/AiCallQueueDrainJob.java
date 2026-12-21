@@ -108,6 +108,16 @@ public class AiCallQueueDrainJob {
     /** How long an institute with no credits is left alone. */
     private static final Duration NO_CREDITS_BACKOFF = Duration.ofMinutes(15);
 
+    /**
+     * How long an institute is held when the calling provider's own account is out of
+     * balance. Shorter than {@link #NO_CREDITS_BACKOFF}: a provider top-up takes effect at
+     * once, and every minute held is a minute of the calling day lost.
+     */
+    private static final Duration PROVIDER_BALANCE_BACKOFF = Duration.ofMinutes(5);
+
+    public static final String PROVIDER_BALANCE_HOLD_REASON =
+            "The calling provider account is out of balance. Calls resume once it is topped up.";
+
     private final AiCallQueueItemRepository repository;
     private final AiCallLaneRepository laneRepository;
     private final AiCallCapacityService capacityService;
@@ -438,6 +448,9 @@ public class AiCallQueueDrainJob {
                     return DispatchOutcome.INSTITUTE_BLOCKED;
                 }
                 default -> {
+                    if (isProviderOutOfBalance(resp.getProviderMessage())) {
+                        return holdForProviderBalance(item, resp.getProviderMessage());
+                    }
                     // Includes a provider rejection (FAILED with a call-log row).
                     return failOrRetry(item, resp.getProviderMessage() == null
                             ? "The provider refused the call." : resp.getProviderMessage());
@@ -466,10 +479,38 @@ public class AiCallQueueDrainJob {
             if (surfaceConflicts) throw e;
             return outcome;
         } catch (Exception e) {
+            if (isProviderOutOfBalance(e.getMessage())) {
+                return holdForProviderBalance(item, e.getMessage());
+            }
             log.warn("ai-call queue: dial failed for item {} (lead {}): {}",
                     item.getId(), item.getUserId(), e.getMessage());
             return failOrRetry(item, e.getMessage());
         }
+    }
+
+    /**
+     * The provider refused because ITS account has no money ("402 Payment Required …
+     * Insufficient balance"). Nothing is wrong with the lead, and the condition is account
+     * wide, so this must not spend the item's retries. Kashi, 2026-12-21 19:01–19:44 and
+     * 20:02–20:09 IST: 6,172 dials failed this way, each one charged to its lead as a failed
+     * attempt; 885 leads were one more failure away from being dropped from the queue.
+     */
+    static boolean isProviderOutOfBalance(String message) {
+        if (message == null) return false;
+        String m = message.toLowerCase();
+        return m.contains("insufficient balance") || m.contains("insufficient funds")
+                || m.contains("402 payment required");
+    }
+
+    /** Hold the whole lane, hand the attempt back, keep the provider's words for support. */
+    private DispatchOutcome holdForProviderBalance(AiCallQueueItem item, String providerMessage) {
+        log.warn("ai-call queue: provider out of balance, holding institute {} for {}",
+                item.getInstituteId(), PROVIDER_BALANCE_BACKOFF);
+        item.setLastError(truncate(providerMessage));
+        Instant until = Instant.now().plus(PROVIDER_BALANCE_BACKOFF);
+        deferItem(item, until, PROVIDER_BALANCE_HOLD_REASON);
+        repository.deferLane(item.getInstituteId(), until, PROVIDER_BALANCE_HOLD_REASON);
+        return DispatchOutcome.INSTITUTE_BLOCKED;
     }
 
     /**
