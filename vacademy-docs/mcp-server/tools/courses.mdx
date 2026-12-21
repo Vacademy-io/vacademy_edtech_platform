@@ -133,7 +133,8 @@ RULE = {type, params}:
   sequential      {requires_previous: true, threshold: 0-100 (% of the previous item completed)}
   prerequisite    {required_chapters?: [id], required_slides?: [id], threshold: 0-100}
   completion_based {metric: average_of_last_n|average_of_all, count?: int (for last_n), threshold: 0-100}
-All rules of one item must pass. Time rules always apply; progress rules (sequential, prerequisite, completion_based) apply only when the institute enables 'apply configured rules' in course settings.
+  batch_unit_complete {unit_id: syllabus unit id, unit_title?: string}: locked until the learner's batch has finished teaching that syllabus unit (only when syllabus tracking is on for the institute)
+All rules of one item must pass. Time rules and batch_unit_complete always apply; progress rules (sequential, prerequisite, completion_based) apply only when the institute enables 'apply configured rules' in course settings.
 ```
 
 </Accordion>

@@ -108,7 +108,7 @@ _PAGE_ROOTS = frozenset({
     "learner-insights", "live-activity", "lms-dashboard", "manage-bookings", "manage-contacts",
     "manage-custom-teams", "manage-institute", "manage-inventory", "manage-pages", "manage-payments",
     "manage-students", "manage-suborg-teams", "mcp", "meetings", "membership-expiry", "membership-stats",
-    "mentorship", "payment-dashboard", "plan-week", "planning", "sales-dashboard", "settings",
+    "mentorship", "payment-dashboard", "plan-week", "sales-dashboard", "settings",
     "study-library", "syllabus-progress", "telleo", "templates", "training", "user-tags", "video-api-studio",
     "vim", "website-forms-performance", "workflow",
 })

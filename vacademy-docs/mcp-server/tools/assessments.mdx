@@ -92,7 +92,7 @@ Find tests (live, upcoming or past) with registration and attempt counts, see ea
 <Accordion title="What your AI app is told about this tool">
 
 ```text
-Participants of ONE assessment with attempt state, score, and evaluation status. CRITICAL semantics: evaluation_status PENDING = attempted but NOT YET GRADED (never report it as 'didn't attempt'); attempt_state 'pending' = registered but not attempted. release_status shows whether the learner can see their result. Use find_assessment first to get assessment_id and visibility.
+Participants of ONE assessment with attempt state, score, and evaluation status. CRITICAL semantics: evaluation_status PENDING = attempted but NOT YET GRADED (never report it as 'didn't attempt'); attempt_state 'pending' = registered but not attempted. release_status shows whether the learner can see their result. Use find_assessment first to get assessment_id and visibility. For 'which submissions are pending evaluation' with no test named, list recent tests with find_assessment(window='past'), skip ones with 0 attempted, and check at most the 3 most recent with evaluation_status=PENDING; say which tests you checked.
 ```
 
 </Accordion>

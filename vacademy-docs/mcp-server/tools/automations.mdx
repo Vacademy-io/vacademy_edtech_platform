@@ -142,6 +142,9 @@ Let the connected AI app build automations by conversation — compose the workf
 <ParamField path="submit" type="boolean">
   create_whatsapp_template: submit to Meta for approval right away (default true).
 </ParamField>
+<ParamField path="admin_confirmed_risky_steps" type="boolean">
+  create_draft / update_draft: set true ONLY after the admin, in this conversation, was shown every HTTP_REQUEST / UPDATE_RECORD step with its target and said yes. Never set it on your own.
+</ParamField>
 
 </Accordion>
 
