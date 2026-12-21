@@ -21,6 +21,7 @@ import {
     rejectTopic,
     startFind,
     type FindJob,
+    type ContextMode,
     type FindStep,
     type FindValue,
     type FoundTopic,
@@ -217,6 +218,13 @@ const Result = ({ job }: { job: FindJob }) => {
                 </div>
             )}
 
+            {why?.context && (
+                <p className="rounded-lg bg-primary-50/50 p-3 text-xs text-neutral-700">
+                    <span className="font-medium text-neutral-800">From your context: </span>
+                    {why.context}
+                </p>
+            )}
+
             {why?.plan && (
                 <p className="rounded-lg bg-neutral-50 p-3 text-xs text-neutral-600">
                     <span className="font-medium text-neutral-700">Your growth plan: </span>
@@ -236,9 +244,16 @@ interface FindTopicsDialogProps {
     onOpenChange: (open: boolean) => void;
     /** Use this topic, with how to write it (length, cover, images inside). */
     onPick: (topic: FoundTopic, options: WriteOptions) => void;
+    /** A context added next to Find topics: the search is about it. */
+    context?: { id: string; mode: ContextMode } | null;
 }
 
-export const FindTopicsDialog = ({ open, onOpenChange, onPick }: FindTopicsDialogProps) => {
+export const FindTopicsDialog = ({
+    open,
+    onOpenChange,
+    onPick,
+    context,
+}: FindTopicsDialogProps) => {
     const { toast } = useToast();
     const [job, setJob] = useState<FindJob | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -283,7 +298,7 @@ export const FindTopicsDialog = ({ open, onOpenChange, onPick }: FindTopicsDialo
             setReason('');
             setJob(null);
             try {
-                const started = await startFind(exclude);
+                const started = await startFind(exclude, context);
                 if (!alive.current) return;
                 setJob(started);
                 if (started.status === 'running') poll(started.id);
@@ -295,8 +310,23 @@ export const FindTopicsDialog = ({ open, onOpenChange, onPick }: FindTopicsDialo
                 }
             }
         },
-        [poll]
+        [poll, context]
     );
+
+    // A different context is a different search: forget the last topic and what was shown.
+    const contextKey = context ? `${context.id}:${context.mode}` : '';
+    const firstContext = useRef(true);
+    useEffect(() => {
+        if (firstContext.current) {
+            firstContext.current = false;
+            return;
+        }
+        clearTimeout(timer.current);
+        setJob(null);
+        setShown([]);
+        setError(null);
+        setChoosing(false);
+    }, [contextKey]);
 
     // Opening the dialog finds a topic, unless one is already on screen.
     useEffect(() => {
@@ -464,7 +494,10 @@ export const FindTopicsDialog = ({ open, onOpenChange, onPick }: FindTopicsDialo
                                     estimate.balance < estimate.total_credits
                                 }
                                 onClick={() => {
-                                    onPick(job.topic as FoundTopic, options);
+                                    onPick(job.topic as FoundTopic, {
+                                        ...options,
+                                        context_id: context?.id ?? null,
+                                    });
                                     setChoosing(false);
                                     onOpenChange(false);
                                 }}

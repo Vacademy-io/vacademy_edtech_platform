@@ -300,6 +300,7 @@ SOURCE_PHRASES = {
     "local": "people search for it in your area",
     "maps": "your local rivals show up for it on Google Maps",
     "rival": "people search for it about your rivals",
+    "context": "it comes from the context you added",
 }
 LOSES_ON = {
     "fit": "a weaker link to your courses",

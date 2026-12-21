@@ -27,6 +27,7 @@ from ..core.security import get_pinned_principal
 from ..schemas.auth import PinnedPrincipal
 from ..services.blog_topics import brief as brief_mod
 from ..services.blog_topics import db as btdb
+from ..services.blog_topics import context as context_mod
 from ..services.blog_topics import engine, finder, flags, form, store, writer
 
 router = APIRouter(prefix="/blog-topics/v1", tags=["blog-topics"])
@@ -94,6 +95,10 @@ def _public_agent(agent: Dict[str, Any]) -> Dict[str, Any]:
 class FindIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     exclude_ids: List[str] = Field(default_factory=list, max_length=200)
+    # a context read next to Find topics (POST /context): ONLY keeps topics to it; WITH_INSTITUTE connects
+    # it to what the institute sells
+    context_id: Optional[str] = Field(None, max_length=64)
+    mode: Literal["WITH_INSTITUTE", "ONLY"] = "WITH_INSTITUTE"
 
 
 class RejectIn(BaseModel):
@@ -185,7 +190,7 @@ async def find(body: Optional[FindIn] = None, s: Staff = Depends(staff)):
     if have < need:
         raise _err(status.HTTP_402_PAYMENT_REQUIRED, "no_credits",
                    "Not enough AI credits to find a topic. Add credits and try again.")
-    job = await finder.start(agent, s.user_id, body.exclude_ids)
+    job = await finder.start(agent, s.user_id, body.exclude_ids, body.context_id, body.mode)
     return _job_view(agent, job, s.institute_id)
 
 
@@ -199,6 +204,40 @@ async def find_status(job_id: str, s: Staff = Depends(staff)):
     if not agent or not job or job.get("id") != job_id:
         raise _err(404, "not_found", "No such search. Press Find topics again.")
     return _job_view(agent, job, s.institute_id)
+
+
+# ----------------------------------------------------------------------
+# Context next to Find topics: links, files, videos, Knowledge Base items, notes
+# ----------------------------------------------------------------------
+@router.post("/context/estimate")
+async def context_estimate(body: context_mod.ContextIn, s: Staff = Depends(staff)):
+    """What reading this context will cost in AI credits (transcription per minute), and the balance."""
+    est = await asyncio.to_thread(context_mod.estimate, body)
+    est["balance"] = float(await asyncio.to_thread(finder.balance, s.institute_id))
+    return est
+
+
+@router.post("/context", status_code=202)
+async def read_context(body: context_mod.ContextIn, s: Staff = Depends(staff)):
+    """Read the sources and make the context brief; poll GET /context/{job_id}. Its id then goes to
+    POST /find (context_id) and to the writer (context_id in the write options)."""
+    agent = await _ready_agent(s)
+    est = await asyncio.to_thread(context_mod.estimate, body)
+    await _afford_credits(s, agent, est["total_credits"], "read this context")
+    job = await context_mod.start(agent, s.user_id, body)
+    return context_mod.view(job)
+
+
+@router.get("/context/{job_id}")
+async def context_status(job_id: str, s: Staff = Depends(staff)):
+    def load():
+        with btdb.session() as db:
+            agent = store.get_agent(db, s.institute_id)
+            return store.get_job(db, agent["id"], "context") if agent else None
+    job = await asyncio.to_thread(load)
+    if not job or job.get("id") != job_id:
+        raise _err(404, "not_found", "No such context being read. Add it again.")
+    return context_mod.view(job)
 
 
 # ----------------------------------------------------------------------

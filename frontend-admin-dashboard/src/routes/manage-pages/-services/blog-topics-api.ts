@@ -130,6 +130,8 @@ export interface FindWhy {
     reasons: string[];
     competing_with?: FindRival[];
     value?: FindValue | null;
+    /** The summary of the context the topic was found with, when one was added. */
+    context?: string | null;
     /** The growth plan's summary: where the money is and what the blog should do. */
     plan?: string | null;
     versus: Array<{ id: string; title: string; score: number; lost_on: string }>;
@@ -148,11 +150,84 @@ export interface FindJob {
     why?: FindWhy | null;
 }
 
+/** How a context steers Find topics: connected to what the institute sells, or only the context. */
+export type ContextMode = 'WITH_INSTITUTE' | 'ONLY';
+
 /** Start a Find run. 402 `no_credits`, 429 `monthly_cap`. A run already going comes back as is. */
-export const startFind = async (excludeIds: string[]): Promise<FindJob> => {
+export const startFind = async (
+    excludeIds: string[],
+    context?: { id: string; mode: ContextMode } | null
+): Promise<FindJob> => {
     const res = await authenticatedAxiosInstance.post(`${BLOG_TOPICS_BASE}/find`, {
         exclude_ids: excludeIds,
+        ...(context ? { context_id: context.id, mode: context.mode } : {}),
     });
+    return res.data;
+};
+
+export type ContextKind = 'URL' | 'FILE' | 'YOUTUBE' | 'MEDIA' | 'KB' | 'NOTE';
+
+/** One source: a link (URL, FILE, YOUTUBE, MEDIA) or text (KB, NOTE) in `value`. */
+export interface ContextSourceIn {
+    kind: ContextKind;
+    value: string;
+    title?: string | null;
+    /** MEDIA: its length in minutes, when known (for the estimate). */
+    minutes?: number | null;
+}
+
+export interface ContextSourceRead {
+    kind: ContextKind;
+    title: string | null;
+    url: string | null;
+    ok?: boolean;
+    error?: string | null;
+    minutes?: number | null;
+    chars?: number;
+}
+
+export interface ContextBrief {
+    summary: string;
+    subjects: string[];
+    facts: Array<{ fact: string; url: string | null; source: string }>;
+    questions: string[];
+    search_terms: string[];
+}
+
+export interface ContextJob {
+    id: string;
+    status: 'running' | 'done' | 'failed';
+    step: 'read' | 'digest' | null;
+    error: string | null;
+    credits: number | null;
+    sources: ContextSourceRead[] | null;
+    brief: ContextBrief | null;
+}
+
+export interface ContextEstimate {
+    text_credits: number;
+    media_minutes: number;
+    credits_per_media_minute: number;
+    media_credits: number;
+    total_credits: number;
+    balance?: number;
+}
+
+export const estimateContext = async (sources: ContextSourceIn[]): Promise<ContextEstimate> => {
+    const res = await authenticatedAxiosInstance.post(`${BLOG_TOPICS_BASE}/context/estimate`, {
+        sources,
+    });
+    return res.data;
+};
+
+/** Read the sources and make the context brief (poll getContext). 402 `no_credits`. */
+export const startContext = async (sources: ContextSourceIn[]): Promise<ContextJob> => {
+    const res = await authenticatedAxiosInstance.post(`${BLOG_TOPICS_BASE}/context`, { sources });
+    return res.data;
+};
+
+export const getContext = async (jobId: string): Promise<ContextJob> => {
+    const res = await authenticatedAxiosInstance.get(`${BLOG_TOPICS_BASE}/context/${jobId}`);
     return res.data;
 };
 
@@ -176,6 +251,8 @@ export interface WriteOptions {
     /** null = the topic's own length. */
     length: PostLength | null;
     images: ImageOptions;
+    /** A context read next to Find topics: the writer cites its facts. */
+    context_id?: string | null;
 }
 
 export const DEFAULT_WRITE_OPTIONS: WriteOptions = {

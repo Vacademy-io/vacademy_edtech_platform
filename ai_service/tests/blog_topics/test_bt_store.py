@@ -270,6 +270,12 @@ def test_write_and_engine_jobs_runs_and_cursor(factory):
             store.add_engine_run(db, a["id"], {"id": f"x{i}", "day": "2026-12-22"})
         assert len(store.get_agent(db, "inst-eng")["cursor_json"]["engine"]["runs"]) == 60
         assert [x["id"] for x in store.engine_agents(db)] == [a["id"]]
+        for i in range(12):
+            store.keep_context(db, a["id"], {"id": f"c{i}", "brief": {"summary": str(i)}}, keep=10)
+        store.set_cursor(db, a["id"], {"ac_seed": 1})  # never clobbers the kept contexts
+        kept = store.get_agent(db, "inst-eng")["cursor_json"]["contexts"]
+        assert [c["id"] for c in kept][:2] == ["c11", "c10"] and len(kept) == 10
+        assert store.claim_job(db, a["id"], "context", {**job, "id": "ctx1"}) is None
         with pytest.raises(ValueError):
             store.claim_job(db, a["id"], "nope", job)
         db.commit()
