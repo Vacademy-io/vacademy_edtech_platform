@@ -228,4 +228,26 @@ class FileServiceImplCdnPublishTest {
     private static <T> T eq(T value) {
         return org.mockito.ArgumentMatchers.eq(value);
     }
+
+    @Test
+    void anUploadUnderAPrivateRoutedFolderIsNotCopiedAndGetsASignedLink() throws Exception {
+        String key = "ASSIGNMENT/a1/answer.pdf";
+        ReflectionTestUtils.setField(service, "signedLinkPrefixes", List.of("BBB_RECORDING/", "ASSIGNMENT/"));
+        FileMetadata fm = new FileMetadata("answer.pdf", "application/pdf", key, "ASSIGNMENT", "a1");
+        fm.setId("f1");
+        when(repo.findById("f1")).thenReturn(Optional.of(fm));
+        when(cdn.isRoutedToPrivateOrigin(key)).thenReturn(true);
+        when(signer.canSign(key)).thenReturn(true);
+        when(signer.signedUrl(org.mockito.ArgumentMatchers.eq(key), any())).thenReturn("https://cdn/signed");
+        when(s3.doesObjectExist("main", key)).thenReturn(true);
+
+        vacademy.io.media_service.dto.AcknowledgeRequest req = new vacademy.io.media_service.dto.AcknowledgeRequest();
+        req.setFileId("f1");
+        req.setUserId("u1");
+        var details = service.acknowledgeClientUploadAndGetPublicUrl(req);
+
+        verify(s3, never()).copyObject(any(CopyObjectRequest.class));
+        assertNotNull(details);
+        assertEquals("https://cdn/signed", details.getUrl());
+    }
 }

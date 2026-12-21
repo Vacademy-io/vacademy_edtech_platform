@@ -540,7 +540,12 @@ public class FileServiceImpl implements FileService {
         }
         FileMetadata fileMetadata = fileMetadataRepository.findById(acknowledgeRequest.getFileId())
                 .orElseThrow(() -> new DatabaseException("File Not Found"));
-        boolean signedOnly = isSignedOnly(fileMetadata);
+        // Keys the CDN serves from the main bucket are never copied to the public bucket:
+        // the copy would be a second, unsigned way to read them. They get the same link
+        // get-public-url gives (signed for the folders that hand out signed links).
+        boolean signedOnly = isSignedOnly(fileMetadata)
+                || (StringUtils.hasText(fileMetadata.getKey())
+                        && cdnUrlService.isRoutedToPrivateOrigin(fileMetadata.getKey().trim()));
         if (!signedOnly && mayPublish.test(fileMetadata)) {
             copyFileToPublicBucket(fileMetadata.getKey());
         }
