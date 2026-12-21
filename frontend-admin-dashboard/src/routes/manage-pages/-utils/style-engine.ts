@@ -588,6 +588,17 @@ export function buildResponsiveCSS(componentId: string, style?: ComponentStyle):
     return lines.join('\n');
 }
 
+/**
+ * CSS text made safe to place inside a `<style>` element. The page JSON (ids,
+ * animation names, style values) is authored data, and a `</style` inside it
+ * would end the element and turn the rest into markup. `\3c` is the CSS escape
+ * for `<`, so a `<` inside a CSS string still reads as `<`; generated rules
+ * never contain one otherwise.
+ */
+export function styleElementText(css: string): string {
+    return css.replace(/</g, '\\3c ');
+}
+
 function cssPropertiesToString(css: React.CSSProperties): string {
     return Object.entries(css)
         .filter(([, value]) => value !== undefined && value !== null && value !== '')

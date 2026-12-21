@@ -13,6 +13,7 @@ import {
 import {
   buildComponentStyle,
   buildResponsiveCSS,
+  styleElementText,
   getHoverClass,
   hasSectionShell,
   buildSectionShellStyles,
@@ -835,7 +836,7 @@ export const JsonRenderer: React.FC<JsonRendererProps> = ({
           className={`relative ${component.style?.customClass || ''} ${hoverClass} ${isSelected ? 'outline outline-2 outline-blue-500 outline-offset-[-2px]' : previewInteractive ? '' : 'hover:outline hover:outline-1 hover:outline-blue-300 hover:outline-offset-[-1px]'}`}
           style={{ cursor: previewInteractive ? undefined : 'pointer', ...outerStyle, ...(component.style?.ornaments?.length ? { overflow: 'hidden' } : {}) }}
         >
-          {responsiveCSS && <style dangerouslySetInnerHTML={{ __html: responsiveCSS }} />}
+          {responsiveCSS && <style dangerouslySetInnerHTML={{ __html: styleElementText(responsiveCSS) }} />}
           {hasOverlay && (
             <div style={{ position: 'absolute', inset: 0, backgroundColor: component.style!.backgroundOverlay, zIndex: 0, borderRadius: outerStyle.borderRadius }} />
           )}
@@ -2982,8 +2983,8 @@ const ComponentStyleWrapper: React.FC<{
         className={`${component.style?.customClass || ''} ${hoverClass} ${staggerClass}${component.anchorId ? ' catalogue-block-anchor' : ''}`}
         style={{ ...canvasStyle, ...animationStyle, ...decorClip, ...authoredPaddingVars(component.style) }}
       >
-        {responsiveCSS && <style dangerouslySetInnerHTML={{ __html: responsiveCSS }} />}
-        {staggerCSS && <style dangerouslySetInnerHTML={{ __html: staggerCSS }} />}
+        {responsiveCSS && <style dangerouslySetInnerHTML={{ __html: styleElementText(responsiveCSS) }} />}
+        {staggerCSS && <style dangerouslySetInnerHTML={{ __html: styleElementText(staggerCSS) }} />}
         {hasOverlay && (
           <div
             style={{
@@ -3025,8 +3026,8 @@ const ComponentStyleWrapper: React.FC<{
         ),
       }}
     >
-      {responsiveCSS && <style dangerouslySetInnerHTML={{ __html: responsiveCSS }} />}
-      {staggerCSS && <style dangerouslySetInnerHTML={{ __html: staggerCSS }} />}
+      {responsiveCSS && <style dangerouslySetInnerHTML={{ __html: styleElementText(responsiveCSS) }} />}
+      {staggerCSS && <style dangerouslySetInnerHTML={{ __html: styleElementText(staggerCSS) }} />}
       {hasOverlay && (
         <div
           style={{
