@@ -211,13 +211,19 @@
         "columnTrackingId": "رقم التتبع",
         "columnSource": "المصدر",
         "columnTransactionId": "رقم المعاملة",
+        "qrRefund": {
+            "message": "وصلت دفعتك بقيمة {{amount}} بعد إغلاق نافذة الدفع، لذلك تمت إعادتها إليك في {{date}}.",
+            "refundId": "رقم الاسترداد",
+            "buyAgain": "للحصول على الوصول، يُرجى الشراء مرة أخرى وإكمال الدفع دون إغلاق نافذة الدفع."
+        },
         "paymentStatus": {
             "PAID": "مدفوع",
             "FAILED": "فشل",
             "PAYMENT_PENDING": "الدفع قيد الانتظار",
             "NOT_INITIATED": "لم يبدأ",
             "PENDING": "قيد الانتظار",
-            "RETRIED": "أعيدت المحاولة"
+            "RETRIED": "أعيدت المحاولة",
+            "GATEWAY_REFUNDED": "تم الاسترداد"
         },
         "orderStatus": {
             "ORDERED": "تم الطلب",

@@ -199,13 +199,19 @@
         "columnTrackingId": "Трек-номер",
         "columnSource": "Источник",
         "columnTransactionId": "ID транзакции",
+        "qrRefund": {
+            "message": "Ваш платёж {{amount}} поступил после закрытия окна оплаты, поэтому он был возвращён вам {{date}}.",
+            "refundId": "ID возврата",
+            "buyAgain": "Чтобы получить доступ, купите снова и завершите оплату, не закрывая окно оплаты."
+        },
         "paymentStatus": {
             "PAID": "ОПЛАЧЕНО",
             "FAILED": "ОШИБКА",
             "PAYMENT_PENDING": "ОЖИДАЕТ ОПЛАТЫ",
             "NOT_INITIATED": "НЕ НАЧАТО",
             "PENDING": "В ОЖИДАНИИ",
-            "RETRIED": "ПОВТОРНАЯ ПОПЫТКА"
+            "RETRIED": "ПОВТОРНАЯ ПОПЫТКА",
+            "GATEWAY_REFUNDED": "ВОЗВРАЩЕНО"
         },
         "orderStatus": {
             "ORDERED": "ЗАКАЗАН",

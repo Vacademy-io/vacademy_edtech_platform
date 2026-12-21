@@ -31,6 +31,8 @@ interface PaymentLogEntry {
         tracking_id?: string | null;
         tracking_source?: string | null;
         order_status?: string | null;
+        /** Gateway JSON; may carry closed_checkout_qr_payments (see QrRefundNote). */
+        payment_specific_data?: string | null;
     };
     user_plan: {
         id: string;
@@ -93,6 +95,46 @@ const PAYMENT_STATUS_STYLES: Record<string, string> = {
     PENDING: "bg-yellow-50 text-yellow-700",
     // A failed attempt paid on a later retry — the later order is the paid one.
     RETRIED: "bg-gray-100 text-gray-600",
+    // Paid on the QR after the checkout had closed; the gateway refunded it (confirmed).
+    GATEWAY_REFUNDED: "bg-warning-50 text-warning-700",
+};
+
+interface QrRefund {
+    amount: number | null;
+    currency: string | null;
+    utr: string | null;
+    refundId: string | null;
+    refundedAt: string | null;
+}
+
+/**
+ * The confirmed (processed) refund of a payment the learner made on the QR of a checkout that
+ * had already closed, as the server records it under closed_checkout_qr_payments. Null when the
+ * order has none, or the refund is not confirmed yet.
+ */
+const readQrRefund = (entry: PaymentLogEntry): QrRefund | null => {
+    if (entry.current_payment_status !== "GATEWAY_REFUNDED") return null;
+    const raw = entry.payment_log?.payment_specific_data;
+    if (!raw || !raw.includes("closed_checkout_qr_payments")) return null;
+    try {
+        const list = (JSON.parse(raw) as { closed_checkout_qr_payments?: unknown })
+            .closed_checkout_qr_payments;
+        if (!Array.isArray(list)) return null;
+        const hit = list.find(
+            (e) => e && typeof e === "object" && String((e as Record<string, unknown>).refund_status).toLowerCase() === "processed"
+        ) as Record<string, unknown> | undefined;
+        if (!hit) return null;
+        const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
+        return {
+            amount: typeof hit.refund_amount === "number" ? hit.refund_amount : typeof hit.amount === "number" ? hit.amount : null,
+            currency: str(hit.currency),
+            utr: str(hit.utr),
+            refundId: str(hit.refund_id),
+            refundedAt: str(hit.refunded_at),
+        };
+    } catch {
+        return null;
+    }
 };
 
 interface RawCouponSnapshot {
@@ -182,6 +224,34 @@ const PaidWithCouponInline = ({ entry }: { entry: PaymentLogEntry }) => {
     );
 };
 
+/** Tells the learner their money came back and what to do next; only for a confirmed refund. */
+const QrRefundNote = ({ entry }: { entry: PaymentLogEntry }) => {
+    const { t, i18n } = useTranslation("dashboard");
+    const refund = readQrRefund(entry);
+    if (!refund) return null;
+    const locale = i18n.language;
+    const amount =
+        refund.amount !== null
+            ? `${getCurrencySymbol(refund.currency || entry.payment_log?.currency)}${refund.amount.toLocaleString(locale)}`
+            : "";
+    const when = refund.refundedAt
+        ? new Date(refund.refundedAt).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" })
+        : "";
+    return (
+        <div className="mt-1 rounded-md bg-warning-50 px-2 py-1 text-caption text-warning-700">
+            <p>{t("orders.qrRefund.message", { amount, date: when })}</p>
+            {(refund.utr || refund.refundId) && (
+                <p className="font-mono text-muted-foreground">
+                    {[refund.utr ? `UTR ${refund.utr}` : "", refund.refundId ? `${t("orders.qrRefund.refundId")} ${refund.refundId}` : ""]
+                        .filter(Boolean)
+                        .join(" · ")}
+                </p>
+            )}
+            <p>{t("orders.qrRefund.buyAgain")}</p>
+        </div>
+    );
+};
+
 const StatusBadge = ({
     label,
     styles,
@@ -240,6 +310,7 @@ const OrderTableRow = ({
                     <QuantityTag quantity={getQuantity(entry)} />
                 </div>
                 <PaidWithCouponInline entry={entry} />
+                <QrRefundNote entry={entry} />
             </td>
             <td className="py-2 px-3 text-caption text-muted-foreground whitespace-nowrap">
                 {storeName || "—"}
@@ -306,6 +377,7 @@ const OrderCard = ({
                             </p>
                         )}
                         <PaidWithCouponInline entry={entry} />
+                        <QrRefundNote entry={entry} />
                     </div>
                 </div>
                 <span className="text-caption text-muted-foreground whitespace-nowrap">

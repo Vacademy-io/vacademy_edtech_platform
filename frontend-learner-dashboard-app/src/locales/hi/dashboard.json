@@ -187,13 +187,19 @@
         "columnTrackingId": "ट्रैकिंग आईडी",
         "columnSource": "स्रोत",
         "columnTransactionId": "लेनदेन आईडी",
+        "qrRefund": {
+            "message": "आपका {{amount}} का भुगतान पेमेंट विंडो बंद होने के बाद आया, इसलिए {{date}} को आपको रिफ़ंड कर दिया गया।",
+            "refundId": "रिफ़ंड ID",
+            "buyAgain": "एक्सेस पाने के लिए दोबारा खरीदें और पेमेंट विंडो बंद किए बिना भुगतान पूरा करें।"
+        },
         "paymentStatus": {
             "PAID": "भुगतान हो गया",
             "FAILED": "विफल",
             "PAYMENT_PENDING": "भुगतान लंबित",
             "NOT_INITIATED": "शुरू नहीं हुआ",
             "PENDING": "लंबित",
-            "RETRIED": "पुनः प्रयास किया"
+            "RETRIED": "पुनः प्रयास किया",
+            "GATEWAY_REFUNDED": "रिफ़ंड हो गया"
         },
         "orderStatus": {
             "ORDERED": "ऑर्डर किया गया",
