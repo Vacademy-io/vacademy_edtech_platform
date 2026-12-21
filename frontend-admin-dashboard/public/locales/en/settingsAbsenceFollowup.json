@@ -1,0 +1,165 @@
+{
+    "saved": "Absence follow-up settings saved.",
+    "saveFailed": "Could not save the settings.",
+    "loadFailed": "Could not load these settings.",
+    "retry": "Try again",
+    "save": "Save",
+    "saving": "Saving…",
+    "main": {
+        "title": "Absence follow-up",
+        "description": "Notice students who miss live classes without telling you, remind them, and ask your team to call them before their next class.",
+        "toggle": "Follow up on students who miss classes",
+        "countingFrom": "Counting from {{date}}",
+        "countingFromUnset": "Counting starts on the day you switch this on.",
+        "change": "Change",
+        "countingFromHint": "Classes before this day never count, so old absences do not flood your team on the first day."
+    },
+    "how": {
+        "title": "How it works",
+        "ul": "Each student gets a count of classes missed in a row in each batch: UL1 is the first missed class, UL2 the second in a row, and so on (UL = left without telling you). Attending a class ends the count.",
+        "first": "A student who has not attended a single class since joining gets F1, F2… instead. These always need a call.",
+        "informed": "A student on a Reminder hold or Pause that covers the class date told you in advance, so that class does not count. Holds and pauses are set in",
+        "breaksLink": "Breaks and holds",
+        "student": "At the stages you pick, the student gets a \"you missed class\" message right after the miss and a reminder before their next class.",
+        "staff": "At the stages you pick, your team gets an alert before the student's next class. They call, write down what the student said, and mark it done on the Absence follow-ups page (under Live classes).",
+        "risk": "If the student is still missing classes some days after the first miss, your team is told again, or the student is moved to At Risk.",
+        "automation": "Nothing is sent to students until the automation is on (see below)."
+    },
+    "stages": {
+        "title": "What happens at each stage",
+        "description": "Tick what is sent at each number of classes missed in a row.",
+        "max": "Last stage",
+        "maxHint": "{{stage}} also covers every miss after it.",
+        "what": "Sent",
+        "rows": {
+            "student_message_stages": "Message to the student after the miss",
+            "student_reminder_stages": "Reminder to the student before the next class",
+            "staff_alert_stages": "Alert to staff before the next class"
+        },
+        "rowHints": {
+            "student_message_stages": "\"You've not joined the class. May I know the reason?\"",
+            "student_reminder_stages": "\"Kindly join today's class.\"",
+            "staff_alert_stages": "Who to call, with the missed dates and the last call's notes."
+        },
+        "firstClass": "Always alert staff when a student missed their first classes (F1, F2…)"
+    },
+    "timing": {
+        "label": "Minutes before the next class",
+        "hint": "When the reminder and the staff alert go out. 5 to 240 minutes."
+    },
+    "risk": {
+        "title": "Still missing after some days",
+        "description": "When a student keeps missing classes for this many days after the first miss.",
+        "days": "Days after the first missed class",
+        "daysHint": "0 switches this off.",
+        "actions": {
+            "ALERT": "Alert staff",
+            "AUTO": "Move the student to At Risk"
+        },
+        "actionHints": {
+            "ALERT": "Your team gets one more alert to check on the student.",
+            "AUTO": "Sets the student's journey status to At Risk in that batch."
+        },
+        "journeyOff": "Journey status is switched off, so no one can be moved to At Risk. Switch it on, or choose Alert staff.",
+        "journeyLink": "Open Journey status"
+    },
+    "staff": {
+        "title": "Who gets staff alerts",
+        "description": "Everyone picked here gets each alert about a student in their reach.",
+        "batchTeachers": "Teachers of the student's batch",
+        "people": "Also these people",
+        "peoplePlaceholder": "Pick team members",
+        "roles": "Also everyone with these roles",
+        "rolesPlaceholder": "Pick roles",
+        "rolesHint": "For example Admin, or a role you created for your front desk.",
+        "loading": "Loading…",
+        "nobody": "No one is picked, so staff alerts go to no one."
+    },
+    "channels": {
+        "label": "Send staff alerts by",
+        "bell": "In-app notification",
+        "push": "Mobile push",
+        "email": "Email",
+        "none": "No channel is ticked, so staff only see alerts on the Absence follow-ups page.",
+        "whatsappNote": "WhatsApp to staff and every message to students go through Automations (below)."
+    },
+    "wording": {
+        "title": "Message wording",
+        "description": "What each message says. Leave a message as it is to use the default; your changes are saved with the settings below.",
+        "loadFailed": "Could not load the message wording.",
+        "placeholdersTitle": "Words in double brackets are filled in for each student:",
+        "boldHint": "Text between *stars* shows in bold on WhatsApp and in the email.",
+        "groups": {
+            "student": "To the student",
+            "staff": "To staff"
+        },
+        "edited": "Edited",
+        "reset": "Reset to default",
+        "emptyUsesDefault": "Empty: the default wording will be used."
+    },
+    "messages": {
+        "STUDENT_MISSED": "After a missed class",
+        "STUDENT_REMINDER": "Before the next class",
+        "STAFF_ALERT": "Follow-up alert",
+        "STAFF_RISK": "Still missing"
+    },
+    "whatsapp": {
+        "title": "WhatsApp templates",
+        "description": "WhatsApp only sends messages from templates Meta has approved. Register these four once in your WhatsApp Business account.",
+        "stepRegister": "Create each template below in your WhatsApp Business account (Meta reviews and approves them, usually within a day).",
+        "stepExactName": "Use exactly the name shown. The messages pick the template by its name.",
+        "stepCategory": "Choose the category Utility and the language English.",
+        "stepReregister": "The templates follow your saved wording. If you change the wording, register the changed templates again.",
+        "unsaved": "You have changed the wording. Save first; the templates below still show the saved wording.",
+        "name": "Name",
+        "body": "Message",
+        "params": "What each number stands for",
+        "copyName": "Copy name",
+        "copyBody": "Copy message",
+        "copied": "Copied.",
+        "copyFailed": "Could not copy. Select the text and copy it yourself."
+    },
+    "automation": {
+        "note": "Students get messages only through the automation \"Message students who miss class\" (Settings → Automations → Attendance & Engagement). Staff get WhatsApp only through \"WhatsApp staff about absent students\".",
+        "open": "Open Automations",
+        "studentOn": "Messages to students: automation is on",
+        "studentOff": "Messages to students: automation is off, nothing is sent to students",
+        "staffOn": "WhatsApp to staff: automation is on",
+        "staffOff": "WhatsApp to staff: automation is off (in-app, push and email alerts still go)"
+    },
+    "preview": {
+        "title": "Preview",
+        "description": "See what the count would find, counting from a day you pick. Nothing is saved or sent.",
+        "from": "Count from",
+        "run": "Preview",
+        "running": "Counting…",
+        "savedOnly": "The preview uses your saved settings. Save first to preview your changes.",
+        "failed": "Could not run the preview.",
+        "found_one": "{{count}} student would need a follow-up",
+        "found_other": "{{count}} students would need a follow-up",
+        "learners_one": "{{count}} student",
+        "learners_other": "{{count}} students",
+        "none": "No one has missed classes in a row in this time.",
+        "messages_one": "{{count}} message to a student",
+        "messages_other": "{{count}} messages to students",
+        "risk_one": "{{count}} still missing after the set days",
+        "risk_other": "{{count}} still missing after the set days",
+        "closed_one": "{{count}} open follow-up would close (attended again)",
+        "closed_other": "{{count}} open follow-ups would close (attended again)",
+        "nothingSent": "This was only a preview: nothing was saved or sent."
+    },
+    "placeholders": {
+        "name": "Student's name",
+        "mobile": "Student's mobile number",
+        "stage": "Stage, e.g. UL2 or F1",
+        "missed_count": "Classes missed in a row",
+        "missed_date": "Date of the latest missed class",
+        "missed_dates": "Dates of the missed classes",
+        "first_missed_date": "Date of the first missed class",
+        "batch": "Batch",
+        "teacher": "Teacher of the next class",
+        "next_class_time": "Next class time",
+        "last_feedback": "Notes from the last call",
+        "days": "Days since the first missed class"
+    }
+}

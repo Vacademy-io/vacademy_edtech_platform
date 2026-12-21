@@ -1256,6 +1256,8 @@ export const BILLING_PROFILES_BASE = `${BASE_URL}/admin-core-service/v1/billing-
 export const FEE_CONTROL_BASE = `${BASE_URL}/admin-core-service/v1/fee-control`;
 // Fee reminder wording: default and current text of each message, plus the WhatsApp templates to register.
 export const FEE_REMINDER_MESSAGES = `${BASE_URL}/admin-core-service/v1/fee-reminders/messages`;
+// Absence follow-up (learners who miss live classes): list, call feedback, badges, wording, dry run.
+export const ABSENCE_FOLLOWUP_BASE = `${BASE_URL}/admin-core-service/absence-followup/v1`;
 export const GET_INSTITUTE_SETTING_DATA = `${BASE_URL}/admin-core-service/institute/setting/v1/data`;
 
 // LLM-analytics — per-attempt AI insight reports (activity_log.processed_json).

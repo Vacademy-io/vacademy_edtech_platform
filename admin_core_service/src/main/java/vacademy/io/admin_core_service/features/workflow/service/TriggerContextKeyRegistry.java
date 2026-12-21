@@ -98,7 +98,7 @@ public class TriggerContextKeyRegistry {
         Set<String> absence = Set.of("followupId", "userId", "packageSessionId", "kind", "stage", "missedCount",
                 "missedDates", "batchName", "nextClassTime", "learnerName", "learnerEmail", "learnerMobile",
                 "templateKey", "messageSubject", "messageText", "messageHtml", "whatsappTemplate",
-                "wa1", "wa2", "wa3", "wa4", "wa5", "wa6", "wa7", "wa8", "wa9", "wa10");
+                "wa1", "wa2", "wa3", "wa4", "wa5", "wa6", "wa7", "wa8", "wa9", "wa10", "wa11", "wa12");
         AUDITED.put(WorkflowTriggerEvent.LEARNER_ABSENCE.name(), absence);
         Set<String> staffKeys = new java.util.HashSet<>(absence);
         staffKeys.addAll(Set.of("staffUserId", "staffName", "staffMobile", "staffEmail"));

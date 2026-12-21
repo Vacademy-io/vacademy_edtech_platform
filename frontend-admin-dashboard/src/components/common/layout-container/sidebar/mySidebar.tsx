@@ -91,6 +91,7 @@ import { useCommerceAccess } from '@/lib/commerce/use-commerce-access';
 import { filterLearnerHomeSidebar } from '@/lib/learner-home/learner-home-access';
 import { useCapabilities } from '@/services/capabilities';
 import { useSyllabusProgressGate } from '@/services/syllabus-progress';
+import { useAbsenceFollowupGate } from '@/services/absence-followup';
 import { SidebarSearch } from './sidebar-search';
 import { useLiveSessionSettings } from '@/hooks/useLiveSessionSettings';
 import { teachesInPerson } from '@/services/live-session-settings';
@@ -252,6 +253,9 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
     // hidden while the (5-min cached) setting lookup loads or fails.
     const { enabled: isSyllabusProgressEnabled } = useSyllabusProgressGate();
 
+    // Absence follow-ups is off until the institute switches it on in Settings. Fail closed.
+    const { enabled: isAbsenceFollowupEnabled } = useAbsenceFollowupGate();
+
     // The timetable belongs to institutes that teach in rooms; hidden until that setting is read.
     const { settings: liveSessionSettings } = useLiveSessionSettings();
     const hasClassTimetable = teachesInPerson(liveSessionSettings);
@@ -334,6 +338,7 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
             !isMentor ||
             !isLeadLookupEnabled ||
             !isSyllabusProgressEnabled ||
+            !isAbsenceFollowupEnabled ||
             !hasClassTimetable;
         // Drop My HR entirely for non-employees — it is a whole module, not a
         // sub-item, so it is filtered from the item list rather than within one.
@@ -355,6 +360,7 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
                           (isLeadLookupEnabled || s.subItemId !== 'lead-lookup') &&
                           (hasClassTimetable || s.subItemId !== 'class-timetable') &&
                           (isSyllabusProgressEnabled || s.subItemId !== 'syllabus-progress') &&
+                          (isAbsenceFollowupEnabled || s.subItemId !== 'absence-follow-up') &&
                           (canCreateAssessment ||
                               !ASSESSMENT_CREATE_SUB_ITEM_IDS.has(s.subItemId || ''))
                   ),

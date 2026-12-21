@@ -121,6 +121,8 @@ export const SETTINGS_TAB_FEATURES: Readonly<Record<SettingsTabs, readonly strin
     [SettingsTabs.SyllabusTracking]: ['lms.batches', 'lms.courses', 'lms.course_planning'],
     // Membership payment reminder schedule + calendar-month billing (FEE_REMINDER_SETTING).
     [SettingsTabs.PaymentReminders]: FINANCE,
+    // Learners who miss live classes in a row: reminders and staff follow-up (ABSENCE_FOLLOWUP_SETTING).
+    [SettingsTabs.AbsenceFollowup]: [...FINANCE, ...LMS_SIDE],
     [SettingsTabs.Invoice]: FINANCE,
     // Seller details printed on invoices and receipts, per centre or institute-wide.
     [SettingsTabs.BillingIdentities]: FINANCE,

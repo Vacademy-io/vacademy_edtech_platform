@@ -31,6 +31,7 @@ import SyllabusProgressSettings from '../-components/SyllabusProgressSettings';
 import SyllabusTrackingSettings from '../-components/SyllabusTrackingSettings';
 import TeacherScopeSettings from '../-components/TeacherScopeSettings';
 import PaymentReminderSettings from '../-components/PaymentReminderSettings';
+import AbsenceFollowupSettings from '../-components/AbsenceFollowupSettings';
 import OnboardingSettings from '../-components/OnboardingSettings';
 import GtmSettings from '../-components/GtmSettings';
 import UtmSettings from '../-components/UtmSettings';
@@ -450,6 +451,14 @@ export const getAvailableSettingsTabs = (): SettingsTabEntry[] => {
             component: JourneyStatusSettings,
             domain: 'Finances',
             group: 'Billing & Payments',
+        },
+        {
+            tab: SettingsTabs.AbsenceFollowup,
+            value: 'Absence Follow-up',
+            component: AbsenceFollowupSettings,
+            domain: 'Finances',
+            group: 'Billing & Payments',
+            keywords: ['absent', 'absence', 'missed class', 'uninformed leave', 'attendance', 'follow up', 'UL1', 'at risk'],
         },
         {
             tab: SettingsTabs.PaymentGateways,

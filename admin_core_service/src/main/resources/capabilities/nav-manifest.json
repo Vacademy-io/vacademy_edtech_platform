@@ -1983,10 +1983,22 @@
           }
         },
         {
+          "id": "absence-follow-up",
+          "label": "Absence follow-ups",
+          "route": "/study-library/live-session/absence-follow-up",
+          "order": 8,
+          "admin_only": false,
+          "also_in": [],
+          "default_visible": {
+            "ADMIN": true,
+            "TEACHER": true
+          }
+        },
+        {
           "id": "live-session-feedback",
           "label": "Live Session Feedback",
           "route": "/study-library/live-session/feedback",
-          "order": 8,
+          "order": 9,
           "admin_only": false,
           "also_in": [],
           "default_visible": {

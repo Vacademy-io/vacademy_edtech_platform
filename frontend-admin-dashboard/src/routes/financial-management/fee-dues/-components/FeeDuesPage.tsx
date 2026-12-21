@@ -15,6 +15,8 @@ import { MyButton } from '@/components/design-system/button';
 import { MyTable } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
 import { StatusChip } from '@/components/design-system/status-chips';
+import { AbsenceStageBadge } from '@/components/shared/absence-stage-badge';
+import { useAbsenceStages } from '@/services/absence-followup';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -70,6 +72,15 @@ export function FeeDuesPage() {
         } as unknown as StudentTable);
     };
 
+    const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    const visibleRows = useMemo(
+        () => rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE),
+        [rows, page]
+    );
+    // Absence follow-up stage of the learners on screen (one call; nothing while the feature is off).
+    const absence = useAbsenceStages(visibleRows.map((r) => r.user_id));
+    const absenceStages = absence.data?.enabled ? absence.data.stages : undefined;
+
     const columns = useMemo<ColumnDef<FeeDue>[]>(() => {
         const dash = <span className="text-neutral-400">—</span>;
         return [
@@ -79,8 +90,16 @@ export function FeeDuesPage() {
                 size: 220,
                 cell: ({ row: { original: r } }) => (
                     <div className="min-w-0">
-                        <div className="truncate font-medium text-neutral-700">
-                            {r.learner_name || r.email || r.mobile || '—'}
+                        <div className="flex min-w-0 items-center gap-2">
+                            <span className="truncate font-medium text-neutral-700">
+                                {r.learner_name || r.email || r.mobile || '—'}
+                            </span>
+                            {absenceStages?.[r.user_id]?.[0] && (
+                                <AbsenceStageBadge
+                                    stage={absenceStages[r.user_id]![0]!.stage}
+                                    missedCount={absenceStages[r.user_id]![0]!.missed_count}
+                                />
+                            )}
                         </div>
                         <div className="truncate text-caption text-neutral-500">
                             {[r.email, r.mobile].filter(Boolean).join(' · ')}
@@ -170,19 +189,18 @@ export function FeeDuesPage() {
                 },
             },
         ];
-    }, [t, tab, currency]);
+    }, [t, tab, currency, absenceStages]);
 
-    const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
     const tableData = useMemo(
         () => ({
-            content: rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE),
+            content: visibleRows,
             total_pages: totalPages,
             page_no: page,
             page_size: PAGE_SIZE,
             total_elements: rows.length,
             last: page >= totalPages - 1,
         }),
-        [rows, page, totalPages]
+        [rows, visibleRows, page, totalPages]
     );
 
     const exportCsv = () => {
