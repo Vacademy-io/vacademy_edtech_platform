@@ -211,6 +211,16 @@ def engine_agents(db: Session) -> List[Dict[str, Any]]:
     """)).mappings())
 
 
+def set_engine_state(db: Session, agent_id: str, patch: dict) -> None:
+    """Merge `patch` into cursor_json.engine (e.g. which context the engine read, and when)."""
+    db.execute(text("""
+        UPDATE blog_topic_agent
+           SET cursor_json = jsonb_set(cursor_json, '{engine}', COALESCE(cursor_json->'engine', '{}'::jsonb)
+                                                               || CAST(:p AS jsonb))
+         WHERE id = :a
+    """), {"p": _j(patch), "a": agent_id})
+
+
 def add_engine_run(db: Session, agent_id: str, run: dict, keep: int = 60) -> None:
     """Prepend a run to cursor_json.engine.runs (the newest `keep`) and note its day."""
     db.execute(text("""

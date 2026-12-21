@@ -8,6 +8,12 @@ vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/constants/helper', () => ({ getInstituteId: () => 'inst-1' }));
 let isAdmin = true;
 vi.mock('@/lib/auth/roleUtils', () => ({ isAdminForInstitute: () => isAdmin }));
+vi.mock('@/lib/auth/instituteUtils', () => ({ getCurrentInstituteId: () => 'inst-1' }));
+vi.mock('@/utils/userDetails', () => ({ getUserId: () => 'u1' }));
+vi.mock('@/services/upload_file', () => ({ UploadFileInS3: vi.fn(), getPublicUrl: vi.fn() }));
+vi.mock('@/lib/auth/axiosInstance', () => ({
+    default: { get: vi.fn(() => Promise.resolve({ data: [] })), post: vi.fn() },
+}));
 
 const state = {
     settings: {
@@ -27,6 +33,8 @@ const state = {
         mix: { compare: 40, lists: 30, guides: 30 },
         approval: 'REVIEW',
         reviewer_emails: ['a@b.in'],
+        context_sources: [] as Array<{ kind: string; value: string; title?: string }>,
+        context_mode: 'WITH_INSTITUTE',
         monthly_credit_limit: null,
         author_name: null,
     },
@@ -54,6 +62,7 @@ const state = {
             credits: 0,
         },
     ],
+    context: { set: false } as Record<string, unknown>,
     last_run_day: '2026-12-21',
     next_run_at: '2026-12-22T02:00:00+05:30',
     per_post: {
@@ -146,6 +155,62 @@ describe('BlogEnginePanel', () => {
                 schedule: expect.objectContaining({ repeat: 'CUSTOM', every: 3, unit: 'WEEK' }),
             })
         );
+    });
+
+    it('adds context the posts are written around and saves it with its focus', () => {
+        render(<BlogEnginePanel onOpenPost={vi.fn()} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Note' }));
+        fireEvent.change(screen.getByLabelText('Note'), {
+            target: { value: 'Weekend batch for working professionals from January' },
+        });
+        fireEvent.click(screen.getByText('Add note'));
+        expect(screen.getByText(/Save to see what reading these sources costs/)).toBeTruthy();
+        fireEvent.click(screen.getByRole('radio', { name: /Only about this context/ }));
+        fireEvent.click(screen.getByText('Save settings'));
+        expect(saveEngine).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                context_mode: 'ONLY',
+                context_sources: [
+                    expect.objectContaining({
+                        kind: 'NOTE',
+                        value: 'Weekend batch for working professionals from January',
+                    }),
+                ],
+            })
+        );
+    });
+
+    it('shows what it read while the sources are unchanged', () => {
+        const sources = [
+            { kind: 'URL', value: 'https://nta.ac.in/notice', title: 'nta.ac.in/notice' },
+        ];
+        query = {
+            data: {
+                ...state,
+                settings: { ...state.settings, context_sources: sources },
+                context: {
+                    set: true,
+                    read: true,
+                    read_at: '2026-12-20T20:40:00Z',
+                    summary: 'NEET 2027 dates and the new exam pattern.',
+                    sources: [
+                        {
+                            kind: 'URL',
+                            title: 'nta.ac.in/notice',
+                            url: sources[0]!.value,
+                            ok: true,
+                        },
+                    ],
+                    read_credits: 2,
+                },
+            },
+            isLoading: false,
+            isError: false,
+        };
+        render(<BlogEnginePanel onOpenPost={vi.fn()} />);
+        expect(screen.getByText('NEET 2027 dates and the new exam pattern.')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+        expect(screen.queryByText('NEET 2027 dates and the new exam pattern.')).toBeNull();
     });
 
     it('lists runs and opens a draft in the editor', () => {
