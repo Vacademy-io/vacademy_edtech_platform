@@ -121,8 +121,9 @@ public class PaymentLogService {
     public static final String RETRIED_PAYMENT_STATUS = "RETRIED";
 
     /**
-     * Derived listing status for a PAYMENT_PENDING log the gateway itself refunded: the learner
-     * paid on the QR of a checkout that had already closed, and Razorpay sent the money back (see
+     * Derived listing status for a PAYMENT_PENDING log the gateway itself refunded, refund
+     * confirmed (processed): the learner paid on the QR of a checkout that had already closed,
+     * and Razorpay sent the money back (see
      * ClosedCheckoutQrRefundService, which records it under closed_checkout_qr_payments). Counted
      * like an abandoned checkout (no money was kept, nothing is owed). Never persisted.
      */
@@ -2729,11 +2730,11 @@ public class PaymentLogService {
             return PaymentStatusEnum.FAILED.name();
         }
 
-        // Paid on the QR of a closed checkout and refunded by the gateway: no money was kept.
+        // Paid on the QR of a closed checkout and refunded by the gateway, the refund confirmed
+        // (processed): no money was kept. Until it is confirmed the row reads as before.
         if (PaymentStatusEnum.PAYMENT_PENDING.name().equals(paymentLog.getPaymentStatus())
-                && paymentLog.getPaymentSpecificData() != null
-                && paymentLog.getPaymentSpecificData().contains(
-                        vacademy.io.admin_core_service.features.payments.service.ClosedCheckoutQrRefundService.DATA_KEY)) {
+                && vacademy.io.admin_core_service.features.payments.service.ClosedCheckoutQrRefundService
+                        .hasProcessedRefund(paymentLog.getPaymentSpecificData())) {
             return GATEWAY_REFUNDED_PAYMENT_STATUS;
         }
 

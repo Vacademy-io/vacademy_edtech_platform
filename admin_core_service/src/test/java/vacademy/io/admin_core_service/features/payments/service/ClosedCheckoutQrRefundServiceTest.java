@@ -218,6 +218,25 @@ class ClosedCheckoutQrRefundServiceTest {
     }
 
     @Test
+    void onlyAProcessedRefundCountsAsConfirmed() throws Exception {
+        Map<String, Object> processed = ClosedCheckoutQrRefundService.entryOf(
+                JSON.readTree(qrClosed("refund.processed", "processed")).path("payload").path("payment").path("entity"),
+                JSON.readTree(qrClosed("refund.processed", "processed")).path("payload").path("refund").path("entity"));
+        Map<String, Object> created = ClosedCheckoutQrRefundService.entryOf(
+                JSON.readTree(qrClosed("refund.created", "created")).path("payload").path("payment").path("entity"),
+                JSON.readTree(qrClosed("refund.created", "created")).path("payload").path("refund").path("entity"));
+
+        String stored = service.withEntry("{\"originalRequest\":{}}", processed);
+        assertTrue(ClosedCheckoutQrRefundService.hasProcessedRefund(stored));
+        // The listing SQL looks for this exact text, so the stored JSON must carry it unspaced.
+        assertTrue(stored.contains("\"refund_status\":\"processed\""));
+        assertFalse(ClosedCheckoutQrRefundService.hasProcessedRefund(service.withEntry(null, created)));
+        assertFalse(ClosedCheckoutQrRefundService.hasProcessedRefund("{\"originalRequest\":{}}"));
+        assertFalse(ClosedCheckoutQrRefundService.hasProcessedRefund("closed_checkout_qr_payments{"));
+        assertFalse(ClosedCheckoutQrRefundService.hasProcessedRefund(null));
+    }
+
+    @Test
     void otherEventsAreLeftToTheCaller() {
         assertEquals(Outcome.NOT_APPLICABLE, service.handle("{\"event\":\"payment.downtime.started\"}", "x").outcome());
         assertEquals(Outcome.NOT_APPLICABLE, service.handle("not json", "x").outcome());

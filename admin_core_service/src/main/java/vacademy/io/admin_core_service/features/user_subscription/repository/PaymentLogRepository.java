@@ -285,6 +285,7 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
                  WHEN pl.payment_status = 'FAILED' THEN 'FAILED'
                  WHEN pl.payment_status = 'PAYMENT_PENDING'
                       AND strpos(pl.payment_specific_data, 'closed_checkout_qr_payments') > 0
+                      AND strpos(pl.payment_specific_data, '"refund_status":"processed"') > 0
                       THEN 'GATEWAY_REFUNDED'
                  WHEN pl.payment_status = 'PAYMENT_PENDING' AND pl.created_at IS NOT NULL
                       AND pl.created_at + make_interval(hours => CAST(:abandonedAfterHours AS int)) < NOW()
@@ -391,6 +392,7 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
                  WHEN pl.payment_status = 'FAILED' THEN 'FAILED'
                  WHEN pl.payment_status = 'PAYMENT_PENDING'
                       AND strpos(pl.payment_specific_data, 'closed_checkout_qr_payments') > 0
+                      AND strpos(pl.payment_specific_data, '"refund_status":"processed"') > 0
                       THEN 'GATEWAY_REFUNDED'
                  WHEN pl.payment_status = 'PAYMENT_PENDING' AND pl.created_at IS NOT NULL
                       AND pl.created_at + make_interval(hours => CAST(:abandonedAfterHours AS int)) < NOW()

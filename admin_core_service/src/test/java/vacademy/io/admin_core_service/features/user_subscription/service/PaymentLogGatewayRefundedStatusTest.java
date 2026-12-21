@@ -10,7 +10,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * A pending payment the gateway refunded itself (paid on the QR of a closed checkout) reads
- * GATEWAY_REFUNDED at once, ahead of the 24-hour abandoned rule; a paid one stays paid.
+ * GATEWAY_REFUNDED at once once the refund is confirmed (processed), ahead of the 24-hour
+ * abandoned rule; before that it reads as it always did, and a paid one stays paid.
  */
 class PaymentLogGatewayRefundedStatusTest {
 
@@ -31,6 +32,13 @@ class PaymentLogGatewayRefundedStatusTest {
     void aRefundedQrCheckoutReadsGatewayRefundedEvenWithinADay() {
         assertEquals("GATEWAY_REFUNDED", status("PAYMENT_PENDING", QR_DATA, LocalDateTime.now().minusMinutes(5)));
         assertEquals("GATEWAY_REFUNDED", status("PAYMENT_PENDING", QR_DATA, LocalDateTime.now().minusDays(3)));
+    }
+
+    @Test
+    void aRefundNotYetConfirmedReadsAsBefore() {
+        String created = QR_DATA.replace("processed", "created");
+        assertEquals("PAYMENT_PENDING", status("PAYMENT_PENDING", created, LocalDateTime.now().minusMinutes(5)));
+        assertEquals("ABANDONED", status("PAYMENT_PENDING", created, LocalDateTime.now().minusDays(3)));
     }
 
     @Test

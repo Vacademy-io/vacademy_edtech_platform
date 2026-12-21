@@ -60,6 +60,7 @@ public class ClosedCheckoutQrRefundService {
     /** A value no student row holds, so an IN list is never empty (no NUL: Postgres text refuses it). */
     static final String NO_VALUE = "~no-match~";
     private static final List<String> REFUND_STATUS_ORDER = List.of("created", "pending", "processed");
+    private static final ObjectMapper STATIC_JSON = new ObjectMapper();
 
     public enum Outcome {
         /** Not a closed-checkout QR refund: the caller goes on as before. */
@@ -141,6 +142,30 @@ public class ClosedCheckoutQrRefundService {
         log.info("Closed-checkout QR payment {} (refund {}) recorded on payment log {}",
                 text(payment, "id"), text(refund, "id"), row.getId());
         return new Result(Outcome.RECORDED, row.getId());
+    }
+
+    /**
+     * True when the stored payment_specific_data records a closed-checkout QR payment whose refund
+     * the gateway has confirmed (refund_status "processed"). Never throws; false on anything else.
+     */
+    public static boolean hasProcessedRefund(String paymentSpecificData) {
+        if (paymentSpecificData == null || !paymentSpecificData.contains(DATA_KEY)) {
+            return false;
+        }
+        try {
+            JsonNode list = STATIC_JSON.readTree(paymentSpecificData).path(DATA_KEY);
+            if (!list.isArray()) {
+                return false;
+            }
+            for (JsonNode entry : list) {
+                if ("processed".equalsIgnoreCase(entry.path("refund_status").asText(""))) {
+                    return true;
+                }
+            }
+        } catch (Exception e) {
+            return false;
+        }
+        return false;
     }
 
     /** A refund Razorpay made itself because the checkout behind the QR had closed. */
