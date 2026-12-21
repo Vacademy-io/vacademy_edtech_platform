@@ -878,7 +878,7 @@ public class AudienceController {
                     userLeadProfileService.getProfileDTO(userId, instituteId).orElse(null));
         }
 
-        var assignedProfile = userLeadProfileService.assignCounselor(userId, instituteId, counselorId, counselorName);
+        var assignedProfile = userLeadProfileService.reassignCounselor(userId, instituteId, counselorId, counselorName);
         try {
             timelineEventService.logJourneyEvent(
                     "USER_LEAD_PROFILE", assignedProfile.getId(),

@@ -74,6 +74,8 @@ public class LeadDetailDTO {
     private Integer duplicateCount;
     /** When this lead last enquired again; set only on tabs with route enquiryDates=latest. */
     private Timestamp lastEnquiryAtLocal;
+    /** When an admin last moved this lead to a different counsellor (V853); lists sort on it. */
+    private Timestamp lastReassignedAtLocal;
 
     // ── Parent Info ──
     private String parentName;

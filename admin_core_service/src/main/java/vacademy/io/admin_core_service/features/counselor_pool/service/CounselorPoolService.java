@@ -445,7 +445,7 @@ public class CounselorPoolService {
             // LEAD_ASSIGNED_TO_COUNSELOR. Joins the outer @Transactional via
             // REQUIRED propagation, so a failure here rolls back the whole
             // mark-inactive operation (all-or-nothing).
-            var updatedProfile = userLeadProfileService.assignCounselor(userId, instituteId, backupUserId, backupName);
+            var updatedProfile = userLeadProfileService.reassignCounselor(userId, instituteId, backupUserId, backupName);
 
             // Timeline event mirrors the manual reassign controller's payload so
             // the journey timeline reads identically regardless of how the

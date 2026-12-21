@@ -134,6 +134,13 @@ public class LeadFilterDTO {
      * null / false = submitted_at, as before.
      */
     private Boolean latestEnquiryDates;
+    /**
+     * Recent Leads only: a lead an admin moved to a different counsellor (V853 last_reassigned_at)
+     * is placed at that time - on top once, then moves down as new leads arrive - and the date
+     * window also matches it. Opt-in per caller; null / false = submitted_at, as before, so
+     * reports, dashboard counts and other lists keep counting by entry date.
+     */
+    private Boolean reassignedOnTop;
 
     // ── Search ──
     private String searchQuery;             // Searches parent name, email, mobile

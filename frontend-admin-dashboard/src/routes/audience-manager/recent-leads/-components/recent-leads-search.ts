@@ -107,6 +107,10 @@ export const RecentLeadsSearchSchema = z.object({
      *  a closed lead's repeat that took its place). Needs `duplicates` and the Lead Settings
      *  "Show duplicates only in Duplicate Leads". Absent = submitted date, as before. */
     enquiryDates: looseString.optional(),
+    /** '0' = list by entry date only. Set by CRM dashboard drill-downs so the list matches the
+     *  count that links to it. Absent = a lead reassigned to another counsellor is placed at its
+     *  reassign time (on top once, then moves down as new leads arrive). */
+    reassigned: looseString.optional(),
     lock: looseString.optional(),
     calledFrom: looseString.optional(),
     calledTo: looseString.optional(),
