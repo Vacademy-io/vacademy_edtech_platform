@@ -53,6 +53,17 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/super-admin/v1", tags=["Super Admin"])
 
 
+_CREDIT_SORT_COLUMNS = ("current_balance", "total_credits", "used_credits")
+
+
+def _credits_order_by(sort_by: Optional[str], sort_direction: Optional[str]) -> str:
+    """ORDER BY for the credits list from a fixed set of columns and directions;
+    anything else falls back to the defaults (current_balance, ASC)."""
+    column = sort_by if sort_by in _CREDIT_SORT_COLUMNS else "current_balance"
+    direction = "DESC" if (sort_direction or "").strip().upper() == "DESC" else "ASC"
+    return f"{column} {direction}"
+
+
 def _require_super_admin(user: Optional[CustomUserDetails]):
     """Raise 403 unless the user's id is on the platform-staff allowlist
     (SUPER_ADMIN_USER_IDS, see core.security.is_platform_staff).
@@ -86,6 +97,7 @@ def get_all_credits(
         _require_super_admin(current_user)
 
         offset = (page - 1) * page_size
+        order_by = _credits_order_by(sort_by, sort_direction)
 
         where_clause = ""
         params = {"limit": page_size, "offset": offset}
@@ -101,7 +113,7 @@ def get_all_credits(
                    low_balance_threshold, created_at, updated_at
             FROM institute_credits
             {where_clause}
-            ORDER BY {sort_by} {sort_direction}
+            ORDER BY {order_by}
             LIMIT :limit OFFSET :offset
         """)
         rows = db.execute(query, params).fetchall()
