@@ -160,12 +160,12 @@ export function FeeDuesPopup({ blocked = false }: { blocked?: boolean }) {
                         )
                     )}
                 </DialogHeader>
-                <DialogFooter className="gap-2 sm:gap-0">
-                    <MyButton buttonType="secondary" scale="large" className="w-full sm:w-auto" onClick={dismiss}>
+                <DialogFooter className="gap-2 sm:gap-3">
+                    <MyButton buttonType="secondary" scale="large" className="w-full min-w-0 sm:flex-1" onClick={dismiss}>
                         {t("feeDuesPopup.later")}
                     </MyButton>
                     {payLink && (
-                        <MyButton buttonType="primary" scale="large" className="w-full sm:w-auto" onClick={payNow}>
+                        <MyButton buttonType="primary" scale="large" className="w-full min-w-0 sm:flex-1" onClick={payNow}>
                             {t("feeDuesPopup.payNow")}
                         </MyButton>
                     )}

@@ -24,7 +24,7 @@
     "days_one": "{{count}} day",
     "days_other": "{{count}} days",
     "heldUntil": "Held until {{date}}",
-    "heldUntilEnded": "Held until ended",
+    "heldUntilEnded": "On hold, no end date",
     "col": {
         "student": "Student",
         "invoice": "Invoice no.",
@@ -44,7 +44,7 @@
         "dueDate": "Due date",
         "daysOverdue": "Days overdue",
         "heldUntil": "Reminders held until",
-        "heldUntilEnded": "Until ended"
+        "heldUntilEnded": "No end date"
     },
     "export": {
         "button": "Export CSV",
