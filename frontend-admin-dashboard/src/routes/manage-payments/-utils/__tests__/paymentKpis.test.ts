@@ -98,6 +98,14 @@ describe('payment buckets', () => {
         expect(classifyEntry(entry(null, 100))).toBe('pending');
     });
 
+    it('files a checkout the gateway refunded (QR paid after it closed) with the abandoned ones', () => {
+        expect(classifyEntry(entry('GATEWAY_REFUNDED', 25))).toBe('abandoned');
+        const summary = computePaymentSummary([entry('GATEWAY_REFUNDED', 25)]);
+        expect(summary.abandoned.count).toBe(1);
+        expect(summary.paid.count).toBe(0);
+        expect(summary.pending.count).toBe(0);
+    });
+
     it("recognises the server's ABANDONED verdict as its own bucket", () => {
         expect(classifyEntry(entry('ABANDONED', 100))).toBe('abandoned');
         expect(classifyEntry(entry('abandoned', 100))).toBe('abandoned');

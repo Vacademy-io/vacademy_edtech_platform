@@ -283,6 +283,10 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
                               AND nxt.created_at > up.created_at
                             ORDER BY nxt.created_at ASC LIMIT 1) = 'ACTIVE' THEN 'RETRIED'
                  WHEN pl.payment_status = 'FAILED' THEN 'FAILED'
+                 WHEN pl.payment_status = 'PAYMENT_PENDING'
+                      AND strpos(pl.payment_specific_data, 'closed_checkout_qr_payments') > 0
+                      AND strpos(pl.payment_specific_data, '"refund_status":"processed"') > 0
+                      THEN 'GATEWAY_REFUNDED'
                  WHEN pl.payment_status = 'PAYMENT_PENDING' AND pl.created_at IS NOT NULL
                       AND pl.created_at + make_interval(hours => CAST(:abandonedAfterHours AS int)) < NOW()
                       THEN 'ABANDONED'
@@ -386,6 +390,10 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
                               AND nxt.created_at > iup.created_at
                             ORDER BY nxt.created_at ASC LIMIT 1) = 'ACTIVE' THEN 'RETRIED'
                  WHEN pl.payment_status = 'FAILED' THEN 'FAILED'
+                 WHEN pl.payment_status = 'PAYMENT_PENDING'
+                      AND strpos(pl.payment_specific_data, 'closed_checkout_qr_payments') > 0
+                      AND strpos(pl.payment_specific_data, '"refund_status":"processed"') > 0
+                      THEN 'GATEWAY_REFUNDED'
                  WHEN pl.payment_status = 'PAYMENT_PENDING' AND pl.created_at IS NOT NULL
                       AND pl.created_at + make_interval(hours => CAST(:abandonedAfterHours AS int)) < NOW()
                       THEN 'ABANDONED'
@@ -504,11 +512,11 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
        NOT (combined.row_status = 'CANCELLED' AND combined.row_type = 'PAYMENT_LOG') AND (
             (:bucketPaid = true AND combined.row_status = 'PAID')
          OR (:bucketFailed = true AND combined.row_status = 'FAILED')
-         OR (:bucketAbandoned = true AND (combined.row_status = 'ABANDONED'
+         OR (:bucketAbandoned = true AND (combined.row_status IN ('ABANDONED', 'GATEWAY_REFUNDED')
              OR (combined.due_eligible = false
                  AND UPPER(combined.row_status) NOT IN ('PAID', 'FAILED', 'RETRIED', 'CANCELLED'))))
          OR (:bucketPending = true AND combined.due_eligible = true
-             AND combined.row_status NOT IN ('PAID', 'FAILED', 'ABANDONED', 'RETRIED')))))
+             AND combined.row_status NOT IN ('PAID', 'FAILED', 'ABANDONED', 'GATEWAY_REFUNDED', 'RETRIED')))))
       """;
 
   @Query(value = "SELECT combined.id AS rowId, combined.row_type AS rowType FROM ("
@@ -570,7 +578,8 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
    * split a payment the same way, so every tab count equals the rows that tab shows.
    */
   String PAYMENT_GROUP_PARTITION = " combined.group_key, combined.row_status,"
-      + " CASE WHEN combined.row_status IN ('PAID', 'FAILED', 'RETRIED', 'CANCELLED', 'ABANDONED')"
+      + " CASE WHEN combined.row_status IN ('PAID', 'FAILED', 'RETRIED', 'CANCELLED', 'ABANDONED',"
+      + " 'GATEWAY_REFUNDED')"
       + " THEN true ELSE combined.due_eligible END ";
 
   /**
