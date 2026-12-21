@@ -95,7 +95,14 @@ const SPARK: Record<Tint, string> = {
 
 /** Leads list links take calendar days for a custom range. */
 export const recentLeadsLink = (w: CrmWindow, extra: Record<string, string> = {}) => {
-    const q = new URLSearchParams({ range: 'CUSTOM', from: w.fromDay, to: w.toDay, ...extra });
+    // reassigned=0: these counts go by entry date, so the list they open must too.
+    const q = new URLSearchParams({
+        range: 'CUSTOM',
+        from: w.fromDay,
+        to: w.toDay,
+        reassigned: '0',
+        ...extra,
+    });
     return `/audience-manager/recent-leads?${q.toString()}`;
 };
 

@@ -400,6 +400,10 @@ const RecentLeadsContent = ({
     // Route-owned too: enquiryDates=latest opts this tab into latest-enquiry dates.
     const enquiryDatesRef = useRef(urlSearch.enquiryDates);
     const latestEnquiryDates = enquiryDatesRef.current?.trim().toLowerCase() === 'latest';
+    // Route-owned too: a reassigned lead is listed at its reassign time unless the link says
+    // reassigned=0 (CRM dashboard drill-downs, whose counts go by entry date only).
+    const reassignedRef = useRef(urlSearch.reassigned);
+    const reassignedOnTop = reassignedRef.current?.trim() !== '0';
     // The user's Duplicates filter is offered only where the list shows duplicate enquiries:
     // the route says `include`, or says nothing while Lead Settings marks duplicates and does
     // not keep them on the Duplicate Leads tab (the backend's default). So it never fights a
@@ -690,6 +694,7 @@ const RecentLeadsContent = ({
             lock: lockRef.current || undefined,
             duplicates: duplicatesRef.current || undefined,
             enquiryDates: enquiryDatesRef.current || undefined,
+            reassigned: reassignedRef.current || undefined,
             duplicateView: duplicateView || undefined,
             status: leadStatusFilters.length > 0 ? leadStatusFilters.join(',') : undefined,
             statusExclude: statusExclude ? '1' : undefined,
@@ -965,6 +970,7 @@ const RecentLeadsContent = ({
             instituteId,
             duplicateFilter,
             latestEnquiryDates,
+            reassignedOnTop,
             appliedRange.from,
             appliedRange.to,
             (resolvedAudienceIds ?? []).join(','),
@@ -1018,6 +1024,7 @@ const RecentLeadsContent = ({
                 lead_status_exclude_id: leadStatusExcludeId,
                 duplicate_filter: duplicateFilter,
                 latest_enquiry_dates: latestEnquiryDates || undefined,
+                reassigned_on_top: reassignedOnTop || undefined,
                 conversion_status_filter: conversionFilter,
                 audience_status_filter: audienceStatusFilter,
                 sla_filter: slaFilters.length > 0 ? (slaFilters.join(',') as SlaFilter) : undefined,
@@ -1267,6 +1274,7 @@ const RecentLeadsContent = ({
                 lead_status_exclude_id: leadStatusExcludeId,
                 duplicate_filter: duplicateFilter,
                 latest_enquiry_dates: latestEnquiryDates || undefined,
+                reassigned_on_top: reassignedOnTop || undefined,
                 conversion_status_filter: conversionFilter,
                 audience_status_filter: audienceStatusFilter,
                 sla_filter: slaFilters.length > 0 ? (slaFilters.join(',') as SlaFilter) : undefined,
@@ -1722,6 +1730,7 @@ const RecentLeadsContent = ({
                     lead_status_exclude_id: leadStatusExcludeId,
                     duplicate_filter: duplicateFilter,
                     latest_enquiry_dates: latestEnquiryDates || undefined,
+                    reassigned_on_top: reassignedOnTop || undefined,
                     conversion_status_filter: conversionFilter,
                     audience_status_filter: audienceStatusFilter,
                     sla_filter:

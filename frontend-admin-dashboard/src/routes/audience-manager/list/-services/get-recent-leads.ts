@@ -206,6 +206,9 @@ export interface RecentLeadsRequest {
     /** Leads that asked about these intakes / courses. Omitted = everyone. */
     intake_filter?: import('@/components/shared/intakes/intakes').LeadIntakeFilter;
     /** Column to sort by — SUBMITTED_AT (default) | LEAD_SCORE | LEAD_TIER | STATUS. */
+    /** Recent Leads: place a lead reassigned to another counsellor at its reassign time (sort +
+     *  date window). Omitted = entry date only, as reports and dashboard counts expect. */
+    reassigned_on_top?: boolean;
     sort_by?: string;
     sort_direction?: 'ASC' | 'DESC';
     page: number;
