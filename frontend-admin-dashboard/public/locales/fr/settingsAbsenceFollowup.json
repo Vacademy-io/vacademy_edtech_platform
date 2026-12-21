@@ -73,7 +73,8 @@
         "rolesPlaceholder": "Choisir des rôles",
         "rolesHint": "Par exemple Administrateur, ou un rôle créé pour l'accueil.",
         "loading": "Chargement…",
-        "nobody": "Personne n'est choisi : les alertes de l'équipe ne partent vers personne."
+        "nobody": "Personne n'est choisi : les alertes de l'équipe ne partent vers personne.",
+        "notInTeam": "Quelqu'un hors de votre liste d'équipe"
     },
     "channels": {
         "label": "Envoyer les alertes de l'équipe par",

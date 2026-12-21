@@ -73,7 +73,8 @@
         "rolesPlaceholder": "Pick roles",
         "rolesHint": "For example Admin, or a role you created for your front desk.",
         "loading": "Loading…",
-        "nobody": "No one is picked, so staff alerts go to no one."
+        "nobody": "No one is picked, so staff alerts go to no one.",
+        "notInTeam": "Someone not in your team list"
     },
     "channels": {
         "label": "Send staff alerts by",

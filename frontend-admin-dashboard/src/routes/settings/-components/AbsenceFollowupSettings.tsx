@@ -126,7 +126,10 @@ export default function AbsenceFollowupSettings() {
         return ABSENCE_MESSAGE_KEYS.some((k) => {
             const text = wording[k];
             if (text === undefined) return false;
-            return !sameWording(text.trim() ? text : m.defaults[k], m.current[k]);
+            return !sameWording(
+                text.trim() ? text : m.defaults[k],
+                m.current[k] ?? m.defaults[k]
+            );
         });
     })();
 
@@ -184,7 +187,7 @@ export default function AbsenceFollowupSettings() {
     }));
     // Picked people who are not in the list (left, or the list failed): keep them selectable.
     for (const id of s.staff.user_ids) {
-        if (!staffList.some((o) => o.value === id)) staffList.push({ label: id, value: id });
+        if (!staffList.some((o) => o.value === id)) staffList.push({ label: t('staff.notInTeam'), value: id });
     }
     const noStaff =
         !s.staff.batch_teachers && s.staff.user_ids.length === 0 && s.staff.roles.length === 0;

@@ -73,7 +73,8 @@
         "rolesPlaceholder": "Elegir roles",
         "rolesHint": "Por ejemplo Administrador, o un rol que creaste para recepción.",
         "loading": "Cargando…",
-        "nobody": "No hay nadie elegido, así que las alertas al personal no llegan a nadie."
+        "nobody": "No hay nadie elegido, así que las alertas al personal no llegan a nadie.",
+        "notInTeam": "Alguien que no está en tu lista de equipo"
     },
     "channels": {
         "label": "Enviar alertas al personal por",

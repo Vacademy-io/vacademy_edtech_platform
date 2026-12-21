@@ -93,7 +93,12 @@ export function LogCallDialog({
                                 {row.mobile}
                             </a>
                         )}
-                        {row.batch && <span className="text-neutral-500">· {row.batch}</span>}
+                        {row.batch && (
+                            <span className="text-neutral-500">
+                                {row.mobile ? '· ' : ''}
+                                {row.batch}
+                            </span>
+                        )}
                     </div>
                     <p className="text-caption text-neutral-500">
                         {t('log.missed', { dates: missedDatesText(row) })}
