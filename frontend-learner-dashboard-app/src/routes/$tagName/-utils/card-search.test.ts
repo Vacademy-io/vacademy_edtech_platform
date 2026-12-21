@@ -68,6 +68,24 @@ describe("card search", () => {
     expect(rest.host.style.display).toBe("");
   });
 
+  it("finds and shows cards by a name prepareCard puts in", () => {
+    const host = document.createElement("div");
+    host.className = "catalogue-html-section";
+    document.body.appendChild(host);
+    renderHtmlSection(host, `${spot}<div class="grid">${card("Own card", "/x")}</div>`, "");
+    let renamed = false;
+    mountCardSearch(host, pages, (c) => {
+      const p = c.querySelector("p");
+      if (renamed && p?.textContent === "JEE Physics 2026") p.textContent = "JEE Physics Crash Course";
+    });
+    const root = host.shadowRoot!;
+    type(root, "crash");
+    expect(shown(root)).toEqual([]);
+    renamed = true; // the names arrive after the first search
+    type(root, "crash course");
+    expect(shown(root)).toEqual(["JEE Physics Crash Course"]);
+  });
+
   it("leaves a block without the marker alone", () => {
     const { root } = mount(`<div class="grid">${card("Own card", "/x")}</div>`);
     expect(root.querySelector("input")).toBeNull();
