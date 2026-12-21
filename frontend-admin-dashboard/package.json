@@ -508,7 +508,8 @@
             "websocket-driver@0.7.5": "0.8.3",
             "ws@7.5.10": "7.5.14",
             "ws@8.17.1": "8.23.0",
-            "ws@8.18.3": "8.23.0"
+            "ws@8.18.3": "8.23.0",
+            "react-use@17.6.0": "17.6.1"
         },
         "patchedDependencies": {
             "@radix-ui/react-select@2.2.5": "patches/@radix-ui__react-select@2.2.5.patch",
