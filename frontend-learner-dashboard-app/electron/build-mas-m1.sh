@@ -131,7 +131,7 @@ echo -e "${BLUE}🔗 Checking node_modules layout...${NC}"
 if [ -d "$SCRIPT_DIR/node_modules/.pnpm" ] || [ ! -d "$SCRIPT_DIR/node_modules" ]; then
     echo -e "${YELLOW}   pnpm symlink tree (or none) found — reinstalling hoisted...${NC}"
     rm -rf "$SCRIPT_DIR/node_modules"
-    pnpm install --config.node-linker=hoisted
+    (cd "$SCRIPT_DIR" && npm install)   # package-lock.json, same as CI
 fi
 if [ ! -d "$SCRIPT_DIR/node_modules/clean-stack" ]; then
     echo -e "${RED}❌ node_modules is still not hoisted (no top-level clean-stack).${NC}"

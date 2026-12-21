@@ -196,7 +196,7 @@ describe('recording', () => {
     });
 
     it('transcribes on stop and puts the text in the box without sending it', async () => {
-        const transcribe = vi.fn<Parameters<TranscribeFn>, ReturnType<TranscribeFn>>(async () => ({
+        const transcribe = vi.fn<TranscribeFn>(async () => ({
             transcript: 'show pending fees',
         }));
         render(<Harness transcribe={transcribe} />);
@@ -218,7 +218,7 @@ describe('recording', () => {
 
     it('shows a spinner while the recording is transcribed', async () => {
         let resolve: (value: { transcript: string }) => void = () => {};
-        const transcribe = vi.fn<Parameters<TranscribeFn>, ReturnType<TranscribeFn>>(
+        const transcribe = vi.fn<TranscribeFn>(
             () => new Promise((r) => (resolve = r as typeof resolve))
         );
         render(<Harness transcribe={transcribe} />);
@@ -232,7 +232,7 @@ describe('recording', () => {
 
     it('records mp4 on Safari and uploads it as mp4', async () => {
         supportedTypes = ['audio/mp4'];
-        const transcribe = vi.fn<Parameters<TranscribeFn>, ReturnType<TranscribeFn>>(async () => ({
+        const transcribe = vi.fn<TranscribeFn>(async () => ({
             transcript: 'ok',
         }));
         render(<Harness transcribe={transcribe} />);
@@ -244,7 +244,7 @@ describe('recording', () => {
     });
 
     it('stops by itself at the duration limit and transcribes', async () => {
-        const transcribe = vi.fn<Parameters<TranscribeFn>, ReturnType<TranscribeFn>>(async () => ({
+        const transcribe = vi.fn<TranscribeFn>(async () => ({
             transcript: 'long question',
         }));
         render(<Harness transcribe={transcribe} maxSeconds={5} />);
@@ -255,7 +255,7 @@ describe('recording', () => {
     });
 
     it('cancel discards the recording and releases the mic', async () => {
-        const transcribe = vi.fn<Parameters<TranscribeFn>, ReturnType<TranscribeFn>>();
+        const transcribe = vi.fn<TranscribeFn>();
         render(<Harness transcribe={transcribe} />);
         await startRecording();
         await advance(2_000);
@@ -269,7 +269,7 @@ describe('recording', () => {
     });
 
     it('Escape cancels a recording', async () => {
-        const transcribe = vi.fn<Parameters<TranscribeFn>, ReturnType<TranscribeFn>>();
+        const transcribe = vi.fn<TranscribeFn>();
         render(<Harness transcribe={transcribe} />);
         await startRecording();
         await act(async () => {
@@ -282,7 +282,7 @@ describe('recording', () => {
     });
 
     it('a click too short to hold a word is not uploaded', async () => {
-        const transcribe = vi.fn<Parameters<TranscribeFn>, ReturnType<TranscribeFn>>();
+        const transcribe = vi.fn<TranscribeFn>();
         render(<Harness transcribe={transcribe} />);
         await startRecording();
         await advance(100);
@@ -316,7 +316,7 @@ describe('errors', () => {
         [502, voiceCopy.errors.server],
         [500, voiceCopy.errors.server],
     ])('a %s from the server is explained', async (status, message) => {
-        const transcribe = vi.fn<Parameters<TranscribeFn>, ReturnType<TranscribeFn>>(async () => {
+        const transcribe = vi.fn<TranscribeFn>(async () => {
             throw Object.assign(new Error('failed'), { response: { status } });
         });
         render(<Harness transcribe={transcribe} />);
@@ -331,7 +331,7 @@ describe('errors', () => {
     it('an empty transcript reads as nothing heard', async () => {
         render(
             <Harness
-                transcribe={vi.fn<Parameters<TranscribeFn>, ReturnType<TranscribeFn>>(async () => ({
+                transcribe={vi.fn<TranscribeFn>(async () => ({
                     transcript: '  ',
                 }))}
             />

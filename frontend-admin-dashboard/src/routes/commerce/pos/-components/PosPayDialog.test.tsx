@@ -151,7 +151,7 @@ describe('PosPayDialog', () => {
 
     it('a retry after a network failure sends the same request id', async () => {
         const submit = vi
-            .fn<[SaleRequest], Promise<SaleAnswer>>()
+            .fn<(...args: [SaleRequest]) => Promise<SaleAnswer>>()
             .mockRejectedValueOnce(networkError())
             .mockResolvedValueOnce(saleAnswer());
         renderPay(submit);
@@ -168,7 +168,7 @@ describe('PosPayDialog', () => {
 
     it('APPROVAL_REQUIRED opens the PIN dialog and resends with approval and the same id', async () => {
         const submit = vi
-            .fn<[SaleRequest], Promise<SaleAnswer>>()
+            .fn<(...args: [SaleRequest]) => Promise<SaleAnswer>>()
             .mockRejectedValueOnce(serverError(409, 'APPROVAL_REQUIRED: POS_DISCOUNT discount above the limit'))
             .mockResolvedValueOnce(saleAnswer());
         renderPay(submit);
@@ -187,7 +187,7 @@ describe('PosPayDialog', () => {
 
     it('a second APPROVAL_REQUIRED on the resend keeps the PIN step open; the same id goes a third time', async () => {
         const submit = vi
-            .fn<[SaleRequest], Promise<SaleAnswer>>()
+            .fn<(...args: [SaleRequest]) => Promise<SaleAnswer>>()
             .mockRejectedValueOnce(serverError(409, 'APPROVAL_REQUIRED: POS_DISCOUNT discount above the limit'))
             .mockRejectedValueOnce(serverError(409, 'APPROVAL_REQUIRED: POS_DISCOUNT discount above the limit'))
             .mockResolvedValueOnce(saleAnswer());
@@ -204,7 +204,7 @@ describe('PosPayDialog', () => {
 
     it('a gateway 502 (the sale may be saved) keeps the same id for the retry', async () => {
         const submit = vi
-            .fn<[SaleRequest], Promise<SaleAnswer>>()
+            .fn<(...args: [SaleRequest]) => Promise<SaleAnswer>>()
             .mockRejectedValueOnce(serverError(502, 'Bad Gateway'))
             .mockResolvedValueOnce(saleAnswer());
         renderPay(submit);
@@ -217,7 +217,7 @@ describe('PosPayDialog', () => {
 
     it('closing and reopening the Pay dialog after a timeout keeps the same id', async () => {
         const submit = vi
-            .fn<[SaleRequest], Promise<SaleAnswer>>()
+            .fn<(...args: [SaleRequest]) => Promise<SaleAnswer>>()
             .mockRejectedValueOnce(networkError())
             .mockResolvedValueOnce(saleAnswer());
         const qc = client();
@@ -244,12 +244,12 @@ describe('PosPayDialog', () => {
     });
 
     it('a reload after a timeout keeps the same id (kept in this tab per session)', async () => {
-        const first = vi.fn<[SaleRequest], Promise<SaleAnswer>>().mockRejectedValueOnce(networkError());
+        const first = vi.fn<(...args: [SaleRequest]) => Promise<SaleAnswer>>().mockRejectedValueOnce(networkError());
         const view = renderPay(first);
         fireEvent.click(confirm());
         expect(await screen.findByText('pos.pay.notSavedHint')).toBeTruthy();
         view.unmount();
-        const again = vi.fn<[SaleRequest], Promise<SaleAnswer>>().mockResolvedValueOnce(saleAnswer());
+        const again = vi.fn<(...args: [SaleRequest]) => Promise<SaleAnswer>>().mockResolvedValueOnce(saleAnswer());
         renderPay(again);
         fireEvent.click(confirm());
         await waitFor(() => expect(again).toHaveBeenCalledTimes(1));
@@ -262,7 +262,7 @@ describe('PosPayDialog', () => {
     it('changed tenders after an unanswered attempt go with the same id; a mismatch says the bill was saved', async () => {
         let tenders: SaleRequest['tenders'] = [{ mode: 'CASH', amount: '900.00' }];
         const submit = vi
-            .fn<[SaleRequest], Promise<SaleAnswer>>()
+            .fn<(...args: [SaleRequest]) => Promise<SaleAnswer>>()
             .mockRejectedValueOnce(serverError(504, 'Gateway Timeout'))
             .mockRejectedValueOnce(serverError(409, 'IDEMPOTENCY_MISMATCH: client_request_id was already used'));
         render(
@@ -285,7 +285,7 @@ describe('PosPayDialog', () => {
     it('a definite refusal ends the attempt: a changed bill gets a new id', async () => {
         let tenders: SaleRequest['tenders'] = [{ mode: 'CASH', amount: '900.00' }];
         const submit = vi
-            .fn<[SaleRequest], Promise<SaleAnswer>>()
+            .fn<(...args: [SaleRequest]) => Promise<SaleAnswer>>()
             .mockRejectedValueOnce(serverError(400, 'TENDERS_SHORT: tenders do not cover the bill'))
             .mockResolvedValueOnce(saleAnswer());
         render(

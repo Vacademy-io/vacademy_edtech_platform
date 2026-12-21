@@ -19,7 +19,7 @@ import uuid
 from typing import Any, Dict, List, Optional, Union
 
 from fastapi import Request
-from jose import jwt
+import jwt
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 

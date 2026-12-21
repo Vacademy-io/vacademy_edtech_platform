@@ -205,7 +205,15 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
     const [saving, setSaving] = useState(false);
     const [delivery, setDelivery] = useState(DEFAULT_EMAIL_DELIVERY);
     // Recipes whose words come ready-made (fee reminders) ask for channels, not a template.
-    const [channels, setChannels] = useState({ email: true, whatsapp: true });
+    const channelOptions: ReadonlyArray<'email' | 'whatsapp'> = recipe.channelOptions ?? ['email', 'whatsapp'];
+    const channelText = recipe.channelTextKey ?? 'channels';
+    const [channels, setChannels] = useState(() => {
+        const start = recipe.defaultChannels ?? { email: true, whatsapp: true };
+        return {
+            email: start.email && channelOptions.includes('email'),
+            whatsapp: start.whatsapp && channelOptions.includes('whatsapp'),
+        };
+    });
     const sendsEmail = !recipe.channelChoice || channels.email;
 
     const handleUseSample = async (sampleKey: string, target: 'primary' | string) => {
@@ -441,10 +449,10 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
             {recipe.channelChoice ? (
                 <div className="space-y-2">
                     <Label className="text-caption font-medium text-neutral-700">
-                        {t('channels.label')}
+                        {t(`${channelText}.label`)}
                     </Label>
                     <div className="flex flex-wrap gap-4">
-                        {(['email', 'whatsapp'] as const).map((channel) => (
+                        {channelOptions.map((channel) => (
                             <div key={channel} className="flex items-center gap-2">
                                 <Checkbox
                                     id={`recipe-channel-${channel}`}
@@ -462,10 +470,10 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                     {!channels.email && !channels.whatsapp && (
                         <p className="text-caption text-danger-600">{t('channels.pickOne')}</p>
                     )}
-                    <p className="text-caption text-neutral-500">{t('channels.wordingNote')}</p>
+                    <p className="text-caption text-neutral-500">{t(`${channelText}.wordingNote`)}</p>
                     {channels.whatsapp && (
                         <p className="rounded-md bg-warning-50 p-2 text-caption text-warning-700 ring-1 ring-warning-200">
-                            {t('channels.whatsappNote')}
+                            {t(`${channelText}.whatsappNote`)}
                         </p>
                     )}
                 </div>

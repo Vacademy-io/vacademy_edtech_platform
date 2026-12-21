@@ -103,7 +103,7 @@ describe('ManualUserEntry username availability', () => {
         fireEvent.click(addButton());
 
         await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
-        expect(onAdd.mock.calls[0][0][0]).toMatchObject({
+        expect(onAdd.mock.calls[0]![0][0]).toMatchObject({
             email: 'new@yahoo.com',
             username: 'sahil.new',
         });

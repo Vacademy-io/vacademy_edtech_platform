@@ -27,7 +27,7 @@ except ImportError:  # pragma: no cover
 
 from fastapi import FastAPI  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
-from jose import jwt  # noqa: E402
+import jwt  # noqa: E402
 
 from app import dependencies  # noqa: E402
 from app.config import get_settings  # noqa: E402

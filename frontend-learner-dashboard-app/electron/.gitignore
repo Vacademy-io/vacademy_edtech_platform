@@ -6,3 +6,6 @@ node_modules
 build
 dist
 logs
+
+# The desktop app installs with npm (package-lock.json), same as CI.
+pnpm-lock.yaml

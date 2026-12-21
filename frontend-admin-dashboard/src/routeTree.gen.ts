@@ -234,6 +234,7 @@ import { Route as StudyLibraryLiveSessionTeacherReportIndexRouteImport } from ".
 import { Route as StudyLibraryLiveSessionScheduleIndexRouteImport } from "./routes/study-library/live-session/schedule/index"
 import { Route as StudyLibraryLiveSessionFeedbackIndexRouteImport } from "./routes/study-library/live-session/feedback/index"
 import { Route as StudyLibraryLiveSessionDashboardIndexRouteImport } from "./routes/study-library/live-session/dashboard/index"
+import { Route as StudyLibraryLiveSessionAbsenceFollowUpIndexRouteImport } from "./routes/study-library/live-session/absence-follow-up/index"
 import { Route as StudyLibraryCoursesCourseDetailsIndexRouteImport } from "./routes/study-library/courses/course-details/index"
 import { Route as StudyLibraryAiCopilotCourseOutlineIndexRouteImport } from "./routes/study-library/ai-copilot/course-outline/index"
 import { Route as MentorshipMentorsMentorIdIndexRouteImport } from "./routes/mentorship/mentors/$mentorId/index"
@@ -2015,6 +2016,16 @@ const StudyLibraryLiveSessionDashboardIndexRoute =
     path: "/study-library/live-session/dashboard/",
     getParentRoute: () => rootRouteImport,
   } as any)
+const StudyLibraryLiveSessionAbsenceFollowUpIndexRoute =
+  StudyLibraryLiveSessionAbsenceFollowUpIndexRouteImport.update({
+    id: "/study-library/live-session/absence-follow-up/",
+    path: "/study-library/live-session/absence-follow-up/",
+    getParentRoute: () => rootRouteImport,
+  } as any).lazy(() =>
+    import(
+      "./routes/study-library/live-session/absence-follow-up/index.lazy"
+    ).then((d) => d.Route),
+  )
 const StudyLibraryCoursesCourseDetailsIndexRoute =
   StudyLibraryCoursesCourseDetailsIndexRouteImport.update({
     id: "/study-library/courses/course-details/",
@@ -3159,6 +3170,7 @@ export interface FileRoutesByFullPath {
   "/mentorship/mentors/$mentorId/": typeof MentorshipMentorsMentorIdIndexRoute
   "/study-library/ai-copilot/course-outline/": typeof StudyLibraryAiCopilotCourseOutlineIndexRoute
   "/study-library/courses/course-details/": typeof StudyLibraryCoursesCourseDetailsIndexRoute
+  "/study-library/live-session/absence-follow-up/": typeof StudyLibraryLiveSessionAbsenceFollowUpIndexRoute
   "/study-library/live-session/dashboard/": typeof StudyLibraryLiveSessionDashboardIndexRoute
   "/study-library/live-session/feedback/": typeof StudyLibraryLiveSessionFeedbackIndexRoute
   "/study-library/live-session/schedule/": typeof StudyLibraryLiveSessionScheduleIndexRoute
@@ -3485,6 +3497,7 @@ export interface FileRoutesByTo {
   "/mentorship/mentors/$mentorId": typeof MentorshipMentorsMentorIdIndexRoute
   "/study-library/ai-copilot/course-outline": typeof StudyLibraryAiCopilotCourseOutlineIndexRoute
   "/study-library/courses/course-details": typeof StudyLibraryCoursesCourseDetailsIndexRoute
+  "/study-library/live-session/absence-follow-up": typeof StudyLibraryLiveSessionAbsenceFollowUpIndexRoute
   "/study-library/live-session/dashboard": typeof StudyLibraryLiveSessionDashboardIndexRoute
   "/study-library/live-session/feedback": typeof StudyLibraryLiveSessionFeedbackIndexRoute
   "/study-library/live-session/schedule": typeof StudyLibraryLiveSessionScheduleIndexRoute
@@ -3814,6 +3827,7 @@ export interface FileRoutesById {
   "/mentorship/mentors/$mentorId/": typeof MentorshipMentorsMentorIdIndexRoute
   "/study-library/ai-copilot/course-outline/": typeof StudyLibraryAiCopilotCourseOutlineIndexRoute
   "/study-library/courses/course-details/": typeof StudyLibraryCoursesCourseDetailsIndexRoute
+  "/study-library/live-session/absence-follow-up/": typeof StudyLibraryLiveSessionAbsenceFollowUpIndexRoute
   "/study-library/live-session/dashboard/": typeof StudyLibraryLiveSessionDashboardIndexRoute
   "/study-library/live-session/feedback/": typeof StudyLibraryLiveSessionFeedbackIndexRoute
   "/study-library/live-session/schedule/": typeof StudyLibraryLiveSessionScheduleIndexRoute
@@ -4144,6 +4158,7 @@ export interface FileRouteTypes {
     | "/mentorship/mentors/$mentorId/"
     | "/study-library/ai-copilot/course-outline/"
     | "/study-library/courses/course-details/"
+    | "/study-library/live-session/absence-follow-up/"
     | "/study-library/live-session/dashboard/"
     | "/study-library/live-session/feedback/"
     | "/study-library/live-session/schedule/"
@@ -4470,6 +4485,7 @@ export interface FileRouteTypes {
     | "/mentorship/mentors/$mentorId"
     | "/study-library/ai-copilot/course-outline"
     | "/study-library/courses/course-details"
+    | "/study-library/live-session/absence-follow-up"
     | "/study-library/live-session/dashboard"
     | "/study-library/live-session/feedback"
     | "/study-library/live-session/schedule"
@@ -4798,6 +4814,7 @@ export interface FileRouteTypes {
     | "/mentorship/mentors/$mentorId/"
     | "/study-library/ai-copilot/course-outline/"
     | "/study-library/courses/course-details/"
+    | "/study-library/live-session/absence-follow-up/"
     | "/study-library/live-session/dashboard/"
     | "/study-library/live-session/feedback/"
     | "/study-library/live-session/schedule/"
@@ -5118,6 +5135,7 @@ export interface RootRouteChildren {
   MentorshipMentorsMentorIdIndexRoute: typeof MentorshipMentorsMentorIdIndexRoute
   StudyLibraryAiCopilotCourseOutlineIndexRoute: typeof StudyLibraryAiCopilotCourseOutlineIndexRoute
   StudyLibraryCoursesCourseDetailsIndexRoute: typeof StudyLibraryCoursesCourseDetailsIndexRoute
+  StudyLibraryLiveSessionAbsenceFollowUpIndexRoute: typeof StudyLibraryLiveSessionAbsenceFollowUpIndexRoute
   StudyLibraryLiveSessionDashboardIndexRoute: typeof StudyLibraryLiveSessionDashboardIndexRoute
   StudyLibraryLiveSessionFeedbackIndexRoute: typeof StudyLibraryLiveSessionFeedbackIndexRoute
   StudyLibraryLiveSessionScheduleIndexRoute: typeof StudyLibraryLiveSessionScheduleIndexRoute
@@ -6756,6 +6774,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof StudyLibraryLiveSessionDashboardIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/study-library/live-session/absence-follow-up/": {
+      id: "/study-library/live-session/absence-follow-up/"
+      path: "/study-library/live-session/absence-follow-up"
+      fullPath: "/study-library/live-session/absence-follow-up/"
+      preLoaderRoute: typeof StudyLibraryLiveSessionAbsenceFollowUpIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     "/study-library/courses/course-details/": {
       id: "/study-library/courses/course-details/"
       path: "/study-library/courses/course-details"
@@ -7799,6 +7824,8 @@ const rootRouteChildren: RootRouteChildren = {
     StudyLibraryAiCopilotCourseOutlineIndexRoute,
   StudyLibraryCoursesCourseDetailsIndexRoute:
     StudyLibraryCoursesCourseDetailsIndexRoute,
+  StudyLibraryLiveSessionAbsenceFollowUpIndexRoute:
+    StudyLibraryLiveSessionAbsenceFollowUpIndexRoute,
   StudyLibraryLiveSessionDashboardIndexRoute:
     StudyLibraryLiveSessionDashboardIndexRoute,
   StudyLibraryLiveSessionFeedbackIndexRoute:

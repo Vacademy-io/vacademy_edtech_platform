@@ -14,7 +14,7 @@ import time
 from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
-from jose import jwt
+import jwt
 
 from ..site_assistant.tokens import bearer, visitor_id  # same header / visitor-id rules  # noqa: F401
 from .settings import SESSION_TTL_SECONDS
@@ -61,8 +61,8 @@ def verify(token: Optional[str]) -> Optional[SessionClaims]:
     if not token or key is None:
         return None
     try:
-        c = jwt.decode(token, key, algorithms=[ALGORITHM], audience=AUDIENCE)
-        if c.get("aud") != AUDIENCE:      # python-jose lets a token with NO aud claim through
+        c = jwt.decode(token, key, algorithms=[ALGORITHM], audience=AUDIENCE, options={"verify_iat": False})
+        if c.get("aud") != AUDIENCE:      # belt and braces: decode() already requires it
             return None
         return SessionClaims(sid=str(c["sid"]), product=str(c["product"]), vid=str(c["vid"]), exp=int(c["exp"]))
     except Exception:  # noqa: BLE001 - any invalid token is simply not a session

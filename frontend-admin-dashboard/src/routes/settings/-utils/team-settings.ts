@@ -92,6 +92,7 @@ export const TEAM_SETTINGS: readonly { group: SidebarCategory; tabs: readonly Se
             SettingsTabs.OneOffDues,
             SettingsTabs.EnrolmentBreaks,
             SettingsTabs.JourneyStatus,
+            SettingsTabs.AbsenceFollowup,
         ],
     },
     {

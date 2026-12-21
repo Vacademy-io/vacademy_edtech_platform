@@ -1306,6 +1306,12 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
                 subItemId: 'session-attendance',
             },
             {
+                // Shown only while Settings → Absence follow-up is on (gated in mySidebar).
+                subItem: sidebarT('sidebar:absenceFollowUp'),
+                subItemLink: '/study-library/live-session/absence-follow-up',
+                subItemId: 'absence-follow-up',
+            },
+            {
                 subItem: sidebarT('sidebar:liveSessionFeedback', {
                     term: getTerminology(ContentTerms.LiveSession, SystemTerms.LiveSession),
                 }),

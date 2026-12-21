@@ -257,7 +257,7 @@ def test_messages_need_the_sessions_own_token(api):
 
 
 def test_platform_jwt_is_not_a_session_token(api):
-    from jose import jwt
+    import jwt
     a = open_hosted(api).json()
     fake = jwt.encode({"sid": a["session_id"], "iid": INST, "tag": TAG, "vid": "v_visitor0001", "ch": "HOSTED",
                        "exp": 9999999999, "aud": "site-assistant"}, "some-other-secret", algorithm="HS256")

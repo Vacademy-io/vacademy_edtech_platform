@@ -87,12 +87,20 @@ public class AbsenceStaffNotifier {
         return new ArrayList<>(byId.values());
     }
 
-    /** The bell, push and email, as switched on in the settings. Each channel on its own: one failing does not stop the rest. */
+    /** The bell (an in-app alert announcement), push and email, as switched on in the settings. Each channel on its own: one failing does not stop the rest. */
     public void deliver(String instituteId, AbsenceFollowupSettings s, List<UserDTO> to, AbsenceMessages.Filled m, String followupId) {
         List<String> ids = to.stream().map(UserDTO::getId).toList();
         if (s.bell()) {
             try {
-                notificationService.sendSystemAlertViaUnified(instituteId, ids, m.subject(), m.text());
+                // The admin app's bell lists SYSTEM_ALERT announcements (the unified SYSTEM_ALERT channel
+                // is only a flagged push), so the alert is posted as one, tagged with the follow-up.
+                Map<String, Object> settings = new HashMap<>();
+                settings.put("priority", 2);
+                settings.put("isDismissible", true);
+                settings.put("showBadge", true);
+                settings.put("isActive", true);
+                notificationService.createSystemAlertAnnouncement(instituteId, ids, m.subject(), m.text(), "system",
+                        "Absence follow-up", "ADMIN", settings, "ABSENCE_FOLLOWUP", followupId);
             } catch (Exception e) {
                 log.warn("[absence] bell alert failed for {}: {}", followupId, e.getMessage());
             }

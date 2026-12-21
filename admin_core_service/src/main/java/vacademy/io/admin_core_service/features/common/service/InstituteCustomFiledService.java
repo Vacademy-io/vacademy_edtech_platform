@@ -711,7 +711,8 @@ public class InstituteCustomFiledService {
                 .fieldKey("phone_number")
                 .fieldName("Phone Number")
                 .defaultValue(null)
-                .fieldType("number")
+                // "phone" gives the country-code box on learner forms; "number" renders a plain box
+                .fieldType("phone")
                 .config("{}")
                 .isMandatory(false)
                 .isFilter(true)

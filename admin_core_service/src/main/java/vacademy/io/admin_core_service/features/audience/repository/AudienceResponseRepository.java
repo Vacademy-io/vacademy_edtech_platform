@@ -796,10 +796,12 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                                                    AND lfp.is_closed = FALSE
                                                    AND lfp.is_priority = TRUE)
                                    THEN 0 ELSE 1 END ASC,
+                              -- V853 reassignedOnTop off keeps the plain column, so these lists still walk the
+                              -- submitted_at / latest-enquiry index instead of sorting every matching row.
                               CASE WHEN :sortBy = 'SUBMITTED_AT' AND :sortDirection = 'ASC'
-                                   THEN GREATEST(ar.submitted_at, CASE WHEN COALESCE(:reassignedOnTop, FALSE) = TRUE THEN ar.last_reassigned_at END) END ASC,
+                                   THEN CASE WHEN COALESCE(:reassignedOnTop, FALSE) = TRUE THEN GREATEST(ar.submitted_at, ar.last_reassigned_at) ELSE ar.submitted_at END END ASC,
                               CASE WHEN :sortBy = 'SUBMITTED_AT' AND (:sortDirection IS NULL OR :sortDirection = 'DESC')
-                                   THEN GREATEST(ar.submitted_at, CASE WHEN COALESCE(:reassignedOnTop, FALSE) = TRUE THEN ar.last_reassigned_at END) END DESC,
+                                   THEN CASE WHEN COALESCE(:reassignedOnTop, FALSE) = TRUE THEN GREATEST(ar.submitted_at, ar.last_reassigned_at) ELSE ar.submitted_at END END DESC,
                               CASE WHEN :sortBy = 'LEAD_SCORE' AND (:sortDirection IS NULL OR :sortDirection = 'DESC')
                                    THEN COALESCE(ls.raw_score, 0) END DESC,
                               CASE WHEN :sortBy = 'LEAD_SCORE' AND :sortDirection = 'ASC'
@@ -860,7 +862,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                                    THEN act.last_called_at END ASC NULLS LAST,
                               CASE WHEN :sortBy = 'LAST_CALLED' AND (:sortDirection IS NULL OR :sortDirection = 'DESC')
                                    THEN act.last_called_at END DESC NULLS LAST,
-                              GREATEST(ar.submitted_at, CASE WHEN COALESCE(:reassignedOnTop, FALSE) = TRUE THEN ar.last_reassigned_at END) DESC,
+                              CASE WHEN COALESCE(:reassignedOnTop, FALSE) = TRUE THEN GREATEST(ar.submitted_at, ar.last_reassigned_at) ELSE ar.submitted_at END DESC,
                               ar.id DESC
                         """, countQuery = """
                             SELECT COUNT(*)
@@ -1750,14 +1752,16 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                                    THEN 0 ELSE 1 END ASC,
                               -- Date of the latest enquiry (repeatDates lists, see AudienceService),
                               -- walked through idx_audience_response_latest_enquiry (V676).
+                              -- V853 reassignedOnTop off keeps the plain column, so these lists still walk the
+                              -- submitted_at / latest-enquiry index instead of sorting every matching row.
                               CASE WHEN :sortBy = 'LATEST_ENQUIRY' AND :sortDirection = 'ASC'
-                                   THEN GREATEST(COALESCE(ar.last_enquiry_at, ar.submitted_at), CASE WHEN COALESCE(:reassignedOnTop, FALSE) = TRUE THEN ar.last_reassigned_at END) END ASC,
+                                   THEN CASE WHEN COALESCE(:reassignedOnTop, FALSE) = TRUE THEN GREATEST(COALESCE(ar.last_enquiry_at, ar.submitted_at), ar.last_reassigned_at) ELSE COALESCE(ar.last_enquiry_at, ar.submitted_at) END END ASC,
                               CASE WHEN :sortBy = 'LATEST_ENQUIRY' AND (:sortDirection IS NULL OR :sortDirection = 'DESC')
-                                   THEN GREATEST(COALESCE(ar.last_enquiry_at, ar.submitted_at), CASE WHEN COALESCE(:reassignedOnTop, FALSE) = TRUE THEN ar.last_reassigned_at END) END DESC,
+                                   THEN CASE WHEN COALESCE(:reassignedOnTop, FALSE) = TRUE THEN GREATEST(COALESCE(ar.last_enquiry_at, ar.submitted_at), ar.last_reassigned_at) ELSE COALESCE(ar.last_enquiry_at, ar.submitted_at) END END DESC,
                               CASE WHEN :sortBy = 'SUBMITTED_AT' AND :sortDirection = 'ASC'
-                                   THEN GREATEST(ar.submitted_at, CASE WHEN COALESCE(:reassignedOnTop, FALSE) = TRUE THEN ar.last_reassigned_at END) END ASC,
+                                   THEN CASE WHEN COALESCE(:reassignedOnTop, FALSE) = TRUE THEN GREATEST(ar.submitted_at, ar.last_reassigned_at) ELSE ar.submitted_at END END ASC,
                               CASE WHEN :sortBy = 'SUBMITTED_AT' AND (:sortDirection IS NULL OR :sortDirection = 'DESC')
-                                   THEN GREATEST(ar.submitted_at, CASE WHEN COALESCE(:reassignedOnTop, FALSE) = TRUE THEN ar.last_reassigned_at END) END DESC,
+                                   THEN CASE WHEN COALESCE(:reassignedOnTop, FALSE) = TRUE THEN GREATEST(ar.submitted_at, ar.last_reassigned_at) ELSE ar.submitted_at END END DESC,
                               CASE WHEN :sortBy = 'LEAD_SCORE' AND (:sortDirection IS NULL OR :sortDirection = 'DESC')
                                    THEN COALESCE(ls.raw_score, 0) END DESC,
                               CASE WHEN :sortBy = 'LEAD_SCORE' AND :sortDirection = 'ASC'
@@ -1818,7 +1822,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                                    THEN act.last_called_at END ASC NULLS LAST,
                               CASE WHEN :sortBy = 'LAST_CALLED' AND (:sortDirection IS NULL OR :sortDirection = 'DESC')
                                    THEN act.last_called_at END DESC NULLS LAST,
-                              GREATEST(ar.submitted_at, CASE WHEN COALESCE(:reassignedOnTop, FALSE) = TRUE THEN ar.last_reassigned_at END) DESC,
+                              CASE WHEN COALESCE(:reassignedOnTop, FALSE) = TRUE THEN GREATEST(ar.submitted_at, ar.last_reassigned_at) ELSE ar.submitted_at END DESC,
                               ar.id DESC
                         """, countQuery = """
                             SELECT COUNT(*)

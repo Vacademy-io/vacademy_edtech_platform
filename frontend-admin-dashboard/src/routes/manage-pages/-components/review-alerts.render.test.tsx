@@ -52,7 +52,7 @@ describe('EditReviewDialog', () => {
         expect(screen.queryByText('list.fields.city', { selector: 'label' })).toBeNull();
         expect(screen.queryByText('list.fields.designation', { selector: 'label' })).toBeNull();
         fireEvent.click(screen.getByText('list.save'));
-        expect(onSave.mock.calls[0][0]).toMatchObject({ reviewer_name: 'Neeraj', city: undefined, course_name: undefined, designation: undefined });
+        expect(onSave.mock.calls[0]![0]).toMatchObject({ reviewer_name: 'Neeraj', city: undefined, course_name: undefined, designation: undefined });
     });
 
     it('shows the ones the review has, and "+" brings back an empty one to fill in', () => {
@@ -63,6 +63,6 @@ describe('EditReviewDialog', () => {
         const inputs = screen.getAllByRole('textbox');
         fireEvent.change(inputs[inputs.length - 2]!, { target: { value: 'SSC' } });
         fireEvent.click(screen.getByText('list.save'));
-        expect(onSave.mock.calls[0][0]).toMatchObject({ city: 'Ajmer', course_name: 'SSC', designation: undefined });
+        expect(onSave.mock.calls[0]![0]).toMatchObject({ city: 'Ajmer', course_name: 'SSC', designation: undefined });
     });
 });
