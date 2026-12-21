@@ -1563,6 +1563,14 @@ export const CATALOGUE_BLOG_POST_UNPUBLISH = (instituteId: string, postId: strin
     `${CATALOGUE_BLOG_BASE_URL}/post/unpublish?instituteId=${instituteId}&postId=${postId}`;
 export const CATALOGUE_BLOG_POST_ARCHIVE = (instituteId: string, postId: string) =>
     `${CATALOGUE_BLOG_BASE_URL}/post/archive?instituteId=${instituteId}&postId=${postId}`;
+// External websites (telleo.ai, evalezy.com, a client site) that build their blog
+// from a feed of published posts and are rebuilt through their deploy hook.
+export const CATALOGUE_BLOG_DESTINATIONS = (instituteId: string) =>
+    `${CATALOGUE_BLOG_BASE_URL}/destinations?instituteId=${instituteId}`;
+export const CATALOGUE_BLOG_DESTINATION = (instituteId: string, destinationId: string) =>
+    `${CATALOGUE_BLOG_BASE_URL}/destinations?instituteId=${instituteId}&destinationId=${destinationId}`;
+export const CATALOGUE_BLOG_DESTINATION_REBUILD = (instituteId: string, destinationId: string) =>
+    `${CATALOGUE_BLOG_BASE_URL}/destinations/rebuild?instituteId=${instituteId}&destinationId=${destinationId}`;
 // Site reviews — what visitors send through a `reviewCollector` block; approved
 // ones can show in any testimonials section set to read them.
 export const CATALOGUE_REVIEW_BASE_URL = `${BASE_URL}/admin-core-service/v1/catalogue-review`;

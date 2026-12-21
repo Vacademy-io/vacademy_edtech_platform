@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, MagnifyingGlass, PencilSimple, Trash, DotsThreeVertical, ArrowSquareOut, Robot } from '@phosphor-icons/react';
+import { Plus, MagnifyingGlass, PencilSimple, Trash, DotsThreeVertical, ArrowSquareOut, Robot, Globe } from '@phosphor-icons/react';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { MyButton } from '@/components/design-system/button';
 import { StatusChip } from '@/components/design-system/status-chips';
@@ -32,6 +32,7 @@ import {
     type BlogPost,
     type BlogPostStatus,
 } from '../../-services/blog-service';
+import { BlogWebsitesDialog } from './BlogWebsitesDialog';
 
 /**
  * Website Builder → Blog: every post of the institute, any status.
@@ -87,6 +88,7 @@ export const BlogPostsList = ({ onOpenPost }: BlogPostsListProps) => {
     const [debouncedQ, setDebouncedQ] = useState('');
     const [page, setPage] = useState(0);
     const [deleteTarget, setDeleteTarget] = useState<BlogPost | null>(null);
+    const [websitesOpen, setWebsitesOpen] = useState(false);
 
     useEffect(() => {
         const handle = setTimeout(() => setDebouncedQ(q.trim()), 300);
@@ -144,16 +146,24 @@ export const BlogPostsList = ({ onOpenPost }: BlogPostsListProps) => {
                         republishes the site.
                     </p>
                 </div>
-                {canWrite && (
-                    <MyButton
-                        buttonType="primary"
-                        scale="medium"
-                        onClick={() => onOpenPost('new')}
-                    >
-                        <Plus className="size-4" /> New post
-                    </MyButton>
-                )}
+                <div className="flex items-center gap-2">
+                    {canPublish && (
+                        <MyButton buttonType="secondary" scale="medium" onClick={() => setWebsitesOpen(true)}>
+                            <Globe className="size-4" /> Websites
+                        </MyButton>
+                    )}
+                    {canWrite && (
+                        <MyButton
+                            buttonType="primary"
+                            scale="medium"
+                            onClick={() => onOpenPost('new')}
+                        >
+                            <Plus className="size-4" /> New post
+                        </MyButton>
+                    )}
+                </div>
             </div>
+            {websitesOpen && <BlogWebsitesDialog open onOpenChange={setWebsitesOpen} />}
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-wrap gap-1 rounded-lg border border-neutral-200 bg-white p-1">

@@ -65,6 +65,10 @@ public class CatalogueBlogService {
     @Autowired
     private InstituteAccessValidator accessValidator;
 
+    /** External websites that rebuild when a live post changes. */
+    @Autowired
+    private BlogDestinationService destinationService;
+
     private final ObjectMapper mapper = new ObjectMapper();
 
     /* ── admin ─────────────────────────────────────────────────────────── */
@@ -136,7 +140,11 @@ public class CatalogueBlogService {
                 .createdBy(actorUserId)
                 .updatedBy(actorUserId)
                 .build();
-        return toResponse(repository.save(post), true);
+        CatalogueBlogPost saved = repository.save(post);
+        if (isPublished(saved.getStatus())) {
+            destinationService.postsChanged(instituteId);
+        }
+        return toResponse(saved, true);
     }
 
     @Transactional
@@ -146,6 +154,7 @@ public class CatalogueBlogService {
         if (req == null) {
             return toResponse(post, true);
         }
+        boolean wasPublished = isPublished(post.getStatus());
         if (req.getTitle() != null) {
             if (blank(req.getTitle())) throw new VacademyException("Title cannot be empty");
             post.setTitle(req.getTitle().trim());
@@ -176,7 +185,11 @@ public class CatalogueBlogService {
         Timestamp requested = parseInstant(req.getPublishedAt());
         post.setPublishedAt(resolvePublishedAt(post.getStatus(), requested, post.getPublishedAt()));
         post.setUpdatedBy(user.getUserId());
-        return toResponse(repository.save(post), true);
+        CatalogueBlogPost saved = repository.save(post);
+        if (wasPublished || isPublished(saved.getStatus())) {
+            destinationService.postsChanged(instituteId);
+        }
+        return toResponse(saved, true);
     }
 
     @Transactional
@@ -189,16 +202,25 @@ public class CatalogueBlogService {
     @Transactional
     public BlogPostResponse setStatusFor(String instituteId, String postId, BlogPostStatus status, String actorUserId) {
         CatalogueBlogPost post = require(instituteId, postId);
+        boolean wasPublished = isPublished(post.getStatus());
         post.setStatus(status.name());
         post.setPublishedAt(resolvePublishedAt(status.name(), null, post.getPublishedAt()));
         post.setUpdatedBy(actorUserId);
-        return toResponse(repository.save(post), true);
+        CatalogueBlogPost saved = repository.save(post);
+        if (wasPublished || isPublished(saved.getStatus())) {
+            destinationService.postsChanged(instituteId);
+        }
+        return toResponse(saved, true);
     }
 
     @Transactional
     public void delete(CustomUserDetails user, String instituteId, String postId) {
         accessValidator.validateUserAccess(user, instituteId);
-        repository.delete(require(instituteId, postId));
+        CatalogueBlogPost post = require(instituteId, postId);
+        repository.delete(post);
+        if (isPublished(post.getStatus())) {
+            destinationService.postsChanged(instituteId);
+        }
     }
 
     /* ── public ────────────────────────────────────────────────────────── */
@@ -266,6 +288,10 @@ public class CatalogueBlogService {
     }
 
     /* ── helpers ───────────────────────────────────────────────────────── */
+
+    private static boolean isPublished(String status) {
+        return BlogPostStatus.PUBLISHED.name().equals(status);
+    }
 
     private boolean isPublic(CatalogueBlogPost p) {
         return BlogPostStatus.PUBLISHED.name().equals(p.getStatus())

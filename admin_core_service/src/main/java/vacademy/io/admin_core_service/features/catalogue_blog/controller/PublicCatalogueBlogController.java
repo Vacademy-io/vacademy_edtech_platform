@@ -1,14 +1,17 @@
 package vacademy.io.admin_core_service.features.catalogue_blog.controller;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.config.cache.CacheScope;
 import vacademy.io.admin_core_service.config.cache.ClientCacheable;
+import vacademy.io.admin_core_service.features.catalogue_blog.dto.BlogFeedResponse;
 import vacademy.io.admin_core_service.features.catalogue_blog.dto.BlogLikeRequest;
 import vacademy.io.admin_core_service.features.catalogue_blog.dto.BlogLikeResponse;
 import vacademy.io.admin_core_service.features.catalogue_blog.dto.BlogPostPageResponse;
 import vacademy.io.admin_core_service.features.catalogue_blog.dto.BlogPostResponse;
+import vacademy.io.admin_core_service.features.catalogue_blog.service.BlogDestinationService;
 import vacademy.io.admin_core_service.features.catalogue_blog.service.CatalogueBlogService;
 
 /**
@@ -22,6 +25,9 @@ public class PublicCatalogueBlogController {
 
     @Autowired
     private CatalogueBlogService service;
+
+    @Autowired
+    private BlogDestinationService destinationService;
 
     @GetMapping("/posts")
     @ClientCacheable(maxAgeSeconds = 300, scope = CacheScope.PUBLIC)
@@ -39,6 +45,19 @@ public class PublicCatalogueBlogController {
                                                 @RequestParam String slug) {
         return service.publicGet(instituteId, slug)
                 .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    /**
+     * Every published post of one external website (a blog destination), with
+     * full HTML and its canonical URL there, for the site to read when it
+     * builds. Never cached: the build runs right after its deploy hook is
+     * called and must see the post that triggered it.
+     */
+    @GetMapping("/feed/{destinationId}")
+    public ResponseEntity<BlogFeedResponse> feed(@PathVariable String destinationId) {
+        return destinationService.feed(destinationId)
+                .map(f -> ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(f))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
