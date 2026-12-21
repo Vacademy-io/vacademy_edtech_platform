@@ -23,24 +23,46 @@ import logging
 import re
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Awaitable, Callable, Dict, List, Optional
+from typing import Any, Awaitable, Callable, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import db as btdb
 from . import form as form_mod
+from . import images as images_mod
 from . import llm, providers, store
 from .cost import RunCost
 from .providers import Counter, ProviderFailed, ProviderUnavailable
 
 logger = logging.getLogger(__name__)
 
-STEPS = ("research", "outline", "write", "check", "seo")
+STEPS = ("research", "outline", "write", "check", "images", "seo")
 WORDS = {"SHORT": 800, "STANDARD": 1500, "LONG": 2500}
 TOP_PAGES = 5
 PAGE_CHARS = 3500
 RIVAL_PAGES = 2
 EST_USD = 0.15  # the affordability check before writing: ~2 searches + 4-6 AI calls on a long article
+TEXT_USD = {"SHORT": 0.08, "STANDARD": 0.12, "LONG": 0.2}  # the estimate shown before writing, by length
+
+
+class WriteOptions(BaseModel):
+    """Chosen before writing ("Use this topic"), or the blog engine's settings."""
+    model_config = ConfigDict(extra="ignore")
+    length: Optional[Literal["SHORT", "STANDARD", "LONG"]] = None  # None = the topic's own
+    images: images_mod.ImageOptions = Field(default_factory=images_mod.ImageOptions)
+
+
+def estimate(opts: WriteOptions, topic_length: str = "STANDARD") -> Dict[str, Any]:
+    """AI credits the write will cost, roughly: the text by length, plus every image it may generate."""
+    from .finder import estimate_credits
+
+    length = opts.length or topic_length or "STANDARD"
+    text = float(estimate_credits(TEXT_USD.get(length, TEXT_USD["STANDARD"])))
+    each = float(images_mod.credits_per_image())
+    imgs = opts.images.max_generated() * each
+    return {"length": length, "text_credits": round(text, 2), "image_credits": round(imgs, 2),
+            "credits_per_image": round(each, 2), "max_generated_images": opts.images.max_generated(),
+            "total_credits": round(text + imgs, 2)}
 BANNED = ("in today's fast-paced world", "in today's digital age", "delve", "unlock the power", "game-changer",
           "game changer", "navigating the", "it's important to note", "in the ever-evolving", "a testament to",
           "embark on", "look no further", "in conclusion", "elevate your", "seamless", "tapestry",
@@ -283,8 +305,10 @@ def _sanitize(html: str) -> str:
 
 async def write(agent: Dict[str, Any], topic: Dict[str, Any], *, cost: RunCost,
                 step: Callable[[str], Awaitable[None]],
-                econ: Optional[Dict[str, Dict[str, Any]]] = None) -> Dict[str, Any]:
+                econ: Optional[Dict[str, Dict[str, Any]]] = None,
+                options: Optional[WriteOptions] = None, user_id: Optional[str] = None) -> Dict[str, Any]:
     """The post's fields for the editor (or the engine's draft)."""
+    options = options or WriteOptions()
     agent_id, institute_id = agent["id"], agent["institute_id"]
     day = datetime.now(timezone.utc).date()
     ctx = llm.CallContext(institute_id=institute_id, agent_id=agent_id, day=day, run=cost)
@@ -292,7 +316,7 @@ async def write(agent: Dict[str, Any], topic: Dict[str, Any], *, cost: RunCost,
     brief = agent.get("brief_json") or {}
     rivals = (agent.get("cursor_json") or {}).get("rivals") or []
     f = form_mod.prefill(topic, brief, agent.get("settings_json") or {})
-    words = WORDS.get(f.get("length") or "STANDARD", 1500)
+    words = WORDS.get(options.length or f.get("length") or "STANDARD", 1500)
     if econ is None:
         from . import strategy
         econ = strategy.economics(await asyncio.to_thread(strategy.snapshot, institute_id))
@@ -321,6 +345,17 @@ async def write(agent: Dict[str, Any], topic: Dict[str, Any], *, cost: RunCost,
         await step("check")
         check = await _check(article, ctx_text, ctx)
 
+    await step("images")
+    pics = await images_mod.for_post(
+        institute_id, options.images, title=article.title or outline.title, ctx=ctx, user_id=user_id,
+        blog_type=form_mod.TYPE_LABELS.get(topic.get("format"), "blog"), brand=brief.get("brand") or "",
+        sections=[sec.heading for sec in outline.sections])
+    if pics["generated"]:
+        cost.add_images(pics["generated"], float(images_mod.credits_per_image()))
+    if pics["inline"]:
+        article = article.model_copy(update={"html": images_mod.insert_after_sections(
+            article.html, [images_mod.figure(p["url"], p["alt"]) for p in pics["inline"]])})
+
     await step("seo")
     hosts = brief.get("own_hosts") or []
     site = f"https://{hosts[0]}" if hosts else None
@@ -338,6 +373,8 @@ async def write(agent: Dict[str, Any], topic: Dict[str, Any], *, cost: RunCost,
         "tags": tags,
         "template": f.get("layout") or "CLASSIC",
         "recommended_course_ids": [course_id] if (course_id := (topic.get("plan_json") or {}).get("course_id")) else [],
+        "cover_image_url": (pics["cover"] or {}).get("url"),
+        "images_generated": pics["generated"],
         "needs_review": not check["ok"],
         "review_notes": check["problems"],
         "sources": [p for p in research.get("pages") or [] if p["url"] in html],
@@ -360,7 +397,8 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-async def run_job(agent: Dict[str, Any], job_id: str, user_id: Optional[str], topic: Dict[str, Any]) -> None:
+async def run_job(agent: Dict[str, Any], job_id: str, user_id: Optional[str], topic: Dict[str, Any],
+                  options: Optional[WriteOptions] = None) -> None:
     from .finder import charge
 
     cost = RunCost()
@@ -369,7 +407,7 @@ async def run_job(agent: Dict[str, Any], job_id: str, user_id: Optional[str], to
         await asyncio.to_thread(_db, store.set_job, agent["id"], "write", job_id, {"step": name})
 
     try:
-        post = await write(agent, topic, cost=cost, step=step)
+        post = await write(agent, topic, cost=cost, step=step, options=options, user_id=user_id)
         credits = await asyncio.to_thread(charge, agent["institute_id"], user_id, job_id, cost, kind="write",
                                           description="Blog topics: write a post")
         await asyncio.to_thread(_db, store.set_job, agent["id"], "write", job_id, {
@@ -382,13 +420,14 @@ async def run_job(agent: Dict[str, Any], job_id: str, user_id: Optional[str], to
             "status": "failed", "error": msg, "finished_at": _now()})
 
 
-async def start(agent: Dict[str, Any], user_id: Optional[str], topic: Dict[str, Any]) -> Dict[str, Any]:
+async def start(agent: Dict[str, Any], user_id: Optional[str], topic: Dict[str, Any],
+                options: Optional[WriteOptions] = None) -> Dict[str, Any]:
     job = {"id": str(uuid.uuid4()), "status": "running", "step": "research", "started_at": _now(), "by": user_id,
            "topic_id": topic["id"]}
     running = await asyncio.to_thread(_db, store.claim_job, agent["id"], "write", job)
     if running is not None:
         return running
-    task = asyncio.get_running_loop().create_task(run_job(agent, job["id"], user_id, topic),
+    task = asyncio.get_running_loop().create_task(run_job(agent, job["id"], user_id, topic, options),
                                                   name=f"blog-topics-write-{job['id']}")
     _TASKS.add(task)
     task.add_done_callback(_TASKS.discard)

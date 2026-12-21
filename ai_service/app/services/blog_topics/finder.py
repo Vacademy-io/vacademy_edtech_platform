@@ -75,7 +75,7 @@ def charge(institute_id: str, user_id: Optional[str], job_id: str, run: RunCost,
     """The run's cost as one AI-credit charge (use case blog_topics). Best-effort: the topic is already
     found, so a billing failure is logged, never raised. Returns the credits charged."""
     spent = run.summary()
-    if spent["usd"] <= 0:
+    if spent["usd"] <= 0 and spent["extra_credits"] <= 0:
         return 0.0
     try:
         from ...models.ai_token_usage import RequestType
@@ -84,7 +84,7 @@ def charge(institute_id: str, user_id: Optional[str], job_id: str, run: RunCost,
         from ..token_usage_service import TokenUsageService
 
         with btdb.session() as db:
-            credits = CreditService(db).usd_to_credits(spent["usd"])
+            credits = CreditService(db).usd_to_credits(spent["usd"]) + Decimal(str(spent["extra_credits"]))
             if credits <= 0:
                 return 0.0
             model = spent["model"] or "blog-topics"

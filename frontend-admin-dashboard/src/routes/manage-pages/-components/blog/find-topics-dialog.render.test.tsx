@@ -79,7 +79,24 @@ const done = {
 const startFind = vi.fn();
 const getFind = vi.fn();
 const rejectTopic = vi.fn<[string, string], Promise<void>>(() => Promise.resolve());
+const estimateWrite = vi.fn<[string, unknown], Promise<unknown>>(() =>
+    Promise.resolve({
+        length: 'STANDARD',
+        text_credits: 12,
+        image_credits: 10,
+        credits_per_image: 5,
+        max_generated_images: 2,
+        total_credits: 22,
+        balance: 40,
+    })
+);
+// vi.mock is hoisted above this file's other lines, so what it uses must be hoisted too.
+const { DEFAULT_OPTIONS } = vi.hoisted(() => ({
+    DEFAULT_OPTIONS: { length: null, images: { cover: 'AI', inline: 1, source: 'LIBRARY_FIRST' } },
+}));
 vi.mock('../../-services/blog-topics-api', () => ({
+    DEFAULT_WRITE_OPTIONS: DEFAULT_OPTIONS,
+    estimateWrite: (id: string, o: unknown) => estimateWrite(id, o),
     startFind: (ids: string[]) => startFind(ids),
     getFind: (id: string) => getFind(id),
     rejectTopic: (id: string, r: string) => rejectTopic(id, r),
@@ -135,8 +152,22 @@ describe('FindTopicsDialog', () => {
         expect(screen.getByText(/your leads mention them/)).toBeTruthy();
         expect(screen.getByText('Used 6 AI credits.')).toBeTruthy();
 
+        // Use this topic first asks how to write it, with what it will cost
         fireEvent.click(screen.getByText('Use this topic'));
-        expect(onPick).toHaveBeenCalledWith(topic);
+        expect(onPick).not.toHaveBeenCalled();
+        expect(screen.getByText('How to write it')).toBeTruthy();
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(300);
+        });
+        expect(estimateWrite).toHaveBeenCalledWith('topic-1', DEFAULT_OPTIONS);
+        expect(screen.getByText(/About 22 AI credits/)).toBeTruthy();
+        expect(screen.getByText(/You have 40 credits/)).toBeTruthy();
+        fireEvent.click(screen.getByRole('radio', { name: /No cover/ }));
+        fireEvent.click(screen.getByText('Write the post'));
+        expect(onPick).toHaveBeenCalledWith(topic, {
+            ...DEFAULT_OPTIONS,
+            images: { ...DEFAULT_OPTIONS.images, cover: 'NONE' },
+        });
         expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 

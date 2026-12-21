@@ -60,6 +60,7 @@ import {
     getTopicAgent,
     markTopicUsed,
     type FoundTopic,
+    type WriteOptions,
     type WrittenPost,
 } from '../../-services/blog-topics-api';
 import { WritePostPanel } from './WritePostPanel';
@@ -547,6 +548,7 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
     const [pickedTopic, setPickedTopic] = useState<FoundTopic | null>(null);
     // Use this topic: the AI writes the article into the form (WritePostPanel), then this is cleared.
     const [writingTopic, setWritingTopic] = useState<FoundTopic | null>(null);
+    const [writeOptions, setWriteOptions] = useState<WriteOptions | undefined>(undefined);
     const [reviewNotes, setReviewNotes] = useState<string[]>([]);
     const topicsAccess = useQuery({
         queryKey: ['blog-topics-agent'],
@@ -594,7 +596,8 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
         }
     }, [post]);
 
-    const pickTopic = (t: FoundTopic) => {
+    const pickTopic = (t: FoundTopic, options?: WriteOptions) => {
+        setWriteOptions(options);
         const f = t.form;
         setForm((prev) => {
             const tags = prev.tagsText
@@ -625,6 +628,7 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
             slugTouched: !!p.slug || prev.slugTouched,
             excerpt: p.excerpt,
             contentHtml: p.content_html,
+            coverImageUrl: p.cover_image_url || prev.coverImageUrl,
             category: p.category || prev.category,
             tagsText: p.tags.join(', '),
             seoTitle: p.seo_title,
@@ -879,6 +883,7 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
                         <WritePostPanel
                             topicId={writingTopic.id}
                             topicTitle={writingTopic.title}
+                            options={writeOptions}
                             onDone={fillPost}
                             onCancel={() => setWritingTopic(null)}
                         />

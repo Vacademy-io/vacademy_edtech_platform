@@ -10,7 +10,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from app.services.blog_topics import engine, finder, llm, providers, store, writer  # noqa: E402
+from app.services.blog_topics import engine, finder, images, llm, providers, store, writer  # noqa: E402
 from app.services.blog_topics.cost import RunCost  # noqa: E402
 
 
@@ -103,6 +103,15 @@ def _fake_web(monkeypatch):
             return False
     monkeypatch.setattr(writer.btdb, "session", lambda: _S())
 
+    async def for_post(institute_id, opts, **kw):
+        if opts.cover == "NONE" and not opts.inline:
+            return {"cover": None, "inline": [], "generated": 0}
+        return {"cover": {"url": "https://cdn/cover.png", "alt": kw["title"]},
+                "inline": [{"url": "https://cdn/in1.png", "alt": kw["sections"][0] if kw["sections"] else "x"}],
+                "generated": 2}
+    monkeypatch.setattr(images, "for_post", for_post)
+    monkeypatch.setattr(images, "credits_per_image", lambda: __import__("decimal").Decimal("5"))
+
 
 def test_write_runs_every_step_rewrites_once_and_fills_the_editor_fields(monkeypatch):
     calls = _fake_ai(monkeypatch)
@@ -111,10 +120,15 @@ def test_write_runs_every_step_rewrites_once_and_fills_the_editor_fields(monkeyp
 
     async def step(name):
         steps.append(name)
-    post = asyncio.run(writer.write(AGENT, TOPIC, cost=RunCost(), step=step, econ=ECON))
+    cost = RunCost()
+    post = asyncio.run(writer.write(AGENT, TOPIC, cost=cost, step=step, econ=ECON))
     # the draft used a banned phrase, so it was written again with the problem listed
     assert calls == ["write.research", "write.outline", "write.draft", "write.check", "write.draft", "write.check"]
-    assert steps == ["research", "outline", "write", "check", "write", "check", "seo"]
+    assert steps == ["research", "outline", "write", "check", "write", "check", "images", "seo"]
+    # default options: an AI cover and one image inside; both generated and charged at the image price
+    assert post["cover_image_url"] == "https://cdn/cover.png" and post["images_generated"] == 2
+    assert cost.summary()["images"] == 2 and cost.summary()["extra_credits"] == 10
+    assert '<img src="https://cdn/in1.png"' in post["content_html"]
     assert post["needs_review"] is False and post["review_notes"] == []
     assert post["slug"] == "allen-vs-aakash" and post["tags"][:2] == ["allen vs aakash", "NEET"]
     assert len(post["seo_title"]) <= 60 and len(post["seo_description"]) <= 160
@@ -184,13 +198,112 @@ def test_engine_mix_picks_the_group_furthest_behind_and_counts_credits():
     assert engine.credits_this_month(_agent(s, runs), IST_MON_3AM) == pytest.approx(23.5)
 
 
-def test_engine_settings_validate_mix_and_emails():
+def test_engine_settings_validate_mix_emails_and_schedule():
     s = engine.EngineSettings.model_validate({"mix": {"compare": 0, "lists": 0, "guides": 0},
-                                              "reviewer_emails": ["a@b.in", "nope", " c@d.com "]})
+                                              "reviewer_emails": ["a@b.in", "nope", " c@d.com "],
+                                              "schedule": {"weekdays": [9, 2, 2, 7], "time": "25:70", "tz": "Nowhere/X"}})
     assert s.mix == engine.DEFAULT_MIX and s.reviewer_emails == ["a@b.in", "c@d.com"]
     assert s.approval == "REVIEW" and s.enabled is False
+    assert s.schedule.weekdays == [2, 7] and s.schedule.time == "23:59" and s.schedule.tz is None
+    assert s.images.cover == "AI" and s.images.inline == 1
     with pytest.raises(Exception):
-        engine.EngineSettings.model_validate({"run_hour": 25})
+        engine.EngineSettings.model_validate({"schedule": {"every": 0}})
+    # settings saved before the schedule existed keep working
+    old = engine.EngineSettings.model_validate({"frequency": "THREE_A_WEEK", "run_hour": 5})
+    assert (old.schedule.repeat, old.schedule.weekdays, old.schedule.time) == ("WEEKLY", [1, 3, 5], "05:00")
+
+
+def _sched(**kw):
+    return engine.Schedule.model_validate(kw)
+
+
+def test_schedule_repeats_daily_weekly_biweekly_monthly_custom():
+    from datetime import date
+    mon = date(2026, 12, 21)  # a Monday
+    days = [mon + timedelta(days=i) for i in range(28)]
+
+    def on(sch):
+        return [d.isoformat() for d in days if engine.runs_on(sch, d)]
+    assert len(on(_sched(repeat="DAILY"))) == 28
+    assert on(_sched(repeat="WEEKLY", weekdays=[2, 5]))[:3] == ["2026-12-22", "2026-12-25", "2026-12-29"]
+    assert on(_sched(repeat="BIWEEKLY", weekdays=[1], start_date="2026-12-21")) == ["2026-12-21", "2027-01-04"]
+    assert on(_sched(repeat="MONTHLY", day_of_month=5)) == ["2027-01-05"]
+    assert engine.runs_on(_sched(repeat="MONTHLY", day_of_month=31), date(2027, 2, 28))  # the last day
+    assert on(_sched(repeat="CUSTOM", every=3, unit="DAY", start_date="2026-12-21"))[:3] == [
+        "2026-12-21", "2026-12-24", "2026-12-27"]
+    assert on(_sched(repeat="CUSTOM", every=3, unit="WEEK", weekdays=[3], start_date="2026-12-21")) == [
+        "2026-12-23", "2027-01-13"]
+    assert not engine.runs_on(_sched(repeat="DAILY", start_date="2026-12-25"), mon)
+
+
+def test_next_run_is_the_next_slot_in_the_schedule_time_zone():
+    a = _agent({"enabled": True, "schedule": {"repeat": "WEEKLY", "weekdays": [3], "time": "09:30",
+                                              "tz": "Asia/Kolkata"}})
+    nxt = engine.next_run(a, IST_MON_3AM)
+    assert nxt.isoformat().startswith("2026-12-23T09:30") and str(nxt.tzinfo) == "Asia/Kolkata"
+    assert engine.next_run(_agent({"enabled": False}), IST_MON_3AM) is None
+    due = _agent({"enabled": True, "schedule": {"repeat": "DAILY", "time": "02:00"}})
+    assert engine.next_run(due, IST_MON_3AM) == engine.local_now(due, IST_MON_3AM)  # due now
+    done = _agent({"enabled": True, "schedule": {"repeat": "DAILY", "time": "02:00"}}, last_day="2026-12-21")
+    assert engine.next_run(done, IST_MON_3AM).isoformat().startswith("2026-12-22T02:00")
+
+
+# ----------------------------------------------------------------------
+# images
+# ----------------------------------------------------------------------
+def test_image_options_count_what_may_be_generated():
+    assert images.ImageOptions().max_generated() == 2  # AI cover + 1 inside (library first may fall back)
+    assert images.ImageOptions(cover="LIBRARY", inline=2, source="LIBRARY").max_generated() == 0
+    assert images.ImageOptions(cover="NONE", inline=2, source="AI").max_generated() == 2
+    with pytest.raises(Exception):
+        images.ImageOptions(inline=3)
+
+
+def test_images_go_after_alternate_sections_and_leftovers_at_the_end():
+    html = "<p>intro</p><h2>A</h2><p>a</p><h2>B</h2><p>b</p><h2>C</h2><p>c</p>"
+    out = images.insert_after_sections(html, ["[1]", "[2]", "[3]"])
+    assert out == "<p>intro</p><h2>A</h2><p>a</p>[1]<h2>B</h2><p>b</p><h2>C</h2><p>c</p>[2][3]"
+    assert images.figure("https://x/a.png", 'He said "hi"') == (
+        '<figure><img src="https://x/a.png" alt="He said &quot;hi&quot;" loading="lazy"></figure>')
+
+
+def test_for_post_prefers_the_library_and_generates_only_what_is_missing(monkeypatch):
+    lib = [{"url": "https://cdn/classroom.jpg", "about": "students in our classroom", "width": 1600, "height": 900}]
+    monkeypatch.setattr(images, "library", lambda i, limit=60: lib)
+
+    async def pick(slots, library, *, ctx):
+        return {"inline1": {"url": library[0]["url"], "alt": "Students in class"}}
+    made = []
+
+    async def gen(i, prompt, *, aspect="16:9", user_id=None):
+        made.append(prompt)
+        return "https://cdn/gen.png"
+    monkeypatch.setattr(images, "pick_from_library", pick)
+    monkeypatch.setattr(images, "generate", gen)
+    out = asyncio.run(images.for_post("inst", images.ImageOptions(cover="AI", inline=2, source="LIBRARY_FIRST"),
+                                      title="Fees", blog_type="How-to guide", sections=["S1", "S2", "S3"],
+                                      brand="Sharma", ctx=None))
+    assert out["cover"] == {"url": "https://cdn/gen.png", "alt": "Fees"}
+    # inline 1 from the library; inline 2 (section S3: images follow every other section) generated
+    assert out["inline"] == [{"url": "https://cdn/classroom.jpg", "alt": "Students in class"},
+                             {"url": "https://cdn/gen.png", "alt": "S3"}]
+    assert out["generated"] == 2 and len(made) == 2
+
+
+def test_write_estimate_adds_image_credits(monkeypatch):
+    monkeypatch.setattr(finder, "estimate_credits", lambda usd=0: __import__("decimal").Decimal(str(round(usd * 100, 2))))
+    monkeypatch.setattr(images, "credits_per_image", lambda: __import__("decimal").Decimal("5"))
+    est = writer.estimate(writer.WriteOptions(length="LONG", images=images.ImageOptions(cover="AI", inline=2)))
+    assert est == {"length": "LONG", "text_credits": 20.0, "image_credits": 15.0, "credits_per_image": 5.0,
+                   "max_generated_images": 3, "total_credits": 35.0}
+    none = writer.estimate(writer.WriteOptions(images=images.ImageOptions(cover="NONE", inline=0)), "SHORT")
+    assert none["image_credits"] == 0 and none["total_credits"] == 8.0
+
+
+def test_charge_adds_image_credits_to_the_text(monkeypatch):
+    run = RunCost()
+    run.add_images(2, 5)
+    assert run.summary()["extra_credits"] == 10 and run.summary()["images"] == 2
 
 
 def test_engine_saves_a_draft_never_published_by_default():

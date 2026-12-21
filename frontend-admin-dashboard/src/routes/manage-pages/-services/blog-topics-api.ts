@@ -161,6 +161,39 @@ export const getFind = async (jobId: string): Promise<FindJob> => {
     return res.data;
 };
 
+/** Images for a written post: a cover and up to two inside the article. */
+export interface ImageOptions {
+    cover: 'AI' | 'LIBRARY' | 'NONE';
+    inline: 0 | 1 | 2;
+    /** For the images inside: the institute's media library first, AI only, or the library only. */
+    source: 'LIBRARY_FIRST' | 'AI' | 'LIBRARY';
+}
+
+export type PostLength = 'SHORT' | 'STANDARD' | 'LONG';
+
+/** Chosen before writing (Use this topic) and in the Blog engine's settings. */
+export interface WriteOptions {
+    /** null = the topic's own length. */
+    length: PostLength | null;
+    images: ImageOptions;
+}
+
+export const DEFAULT_WRITE_OPTIONS: WriteOptions = {
+    length: null,
+    images: { cover: 'AI', inline: 1, source: 'LIBRARY_FIRST' },
+};
+
+/** What writing will cost in AI credits, roughly (text by length + every image it may generate). */
+export interface WriteEstimate {
+    length: PostLength;
+    text_credits: number;
+    image_credits: number;
+    credits_per_image: number;
+    max_generated_images: number;
+    total_credits: number;
+    balance?: number;
+}
+
 /** The post the writer produced, ready for the editor's fields. */
 export interface WrittenPost {
     title: string;
@@ -173,6 +206,8 @@ export interface WrittenPost {
     tags: string[];
     template: BlogPostTemplate;
     recommended_course_ids: string[];
+    cover_image_url: string | null;
+    images_generated: number;
     /** True when the automatic check still found problems after one rewrite. */
     needs_review: boolean;
     review_notes: string[];
@@ -180,7 +215,7 @@ export interface WrittenPost {
     topic_id: string;
 }
 
-export type WriteStep = 'research' | 'outline' | 'write' | 'check' | 'seo';
+export type WriteStep = 'research' | 'outline' | 'write' | 'check' | 'images' | 'seo';
 
 export interface WriteJob {
     id: string;
@@ -194,10 +229,21 @@ export interface WriteJob {
 }
 
 /** Write the post for a topic. 402 `no_credits`. A write already going comes back as is. */
-export const startWrite = async (topicId: string): Promise<WriteJob> => {
+export const startWrite = async (topicId: string, options?: WriteOptions): Promise<WriteJob> => {
     const res = await authenticatedAxiosInstance.post(
         `${BLOG_TOPICS_BASE}/topics/${topicId}/write`,
-        {}
+        options ?? DEFAULT_WRITE_OPTIONS
+    );
+    return res.data;
+};
+
+export const estimateWrite = async (
+    topicId: string,
+    options: WriteOptions
+): Promise<WriteEstimate> => {
+    const res = await authenticatedAxiosInstance.post(
+        `${BLOG_TOPICS_BASE}/topics/${topicId}/write/estimate`,
+        options
     );
     return res.data;
 };
@@ -209,10 +255,29 @@ export const getWrite = async (jobId: string): Promise<WriteJob> => {
 
 export type EngineGroup = 'compare' | 'lists' | 'guides';
 
+export type EngineRepeat = 'DAILY' | 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY' | 'CUSTOM';
+
+/** When the engine writes a post. ISO weekdays: 1 = Monday ... 7 = Sunday. */
+export interface EngineSchedule {
+    repeat: EngineRepeat;
+    /** CUSTOM: every N days / weeks. */
+    every: number;
+    unit: 'DAY' | 'WEEK';
+    weekdays: number[];
+    /** MONTHLY; 31 = the month's last day. */
+    day_of_month: number;
+    /** HH:MM in tz. */
+    time: string;
+    /** null = the institute's time zone. */
+    tz: string | null;
+    start_date: string | null;
+}
+
 export interface EngineSettings {
     enabled: boolean;
-    frequency: 'DAILY' | 'THREE_A_WEEK' | 'WEEKLY';
-    run_hour: number;
+    schedule: EngineSchedule;
+    length: PostLength | null;
+    images: ImageOptions;
     mix: Record<EngineGroup, number>;
     approval: 'REVIEW' | 'AUTO_PUBLISH';
     reviewer_emails: string[];
@@ -238,6 +303,10 @@ export interface EngineRun {
 export interface EngineState {
     settings: EngineSettings;
     runs: EngineRun[];
+    /** Local time of the next post, or null when off. */
+    next_run_at: string | null;
+    /** AI credits one post costs, roughly (finding + writing + images). */
+    per_post: WriteEstimate;
     last_run_day: string | null;
     running: boolean;
     running_step: string | null;

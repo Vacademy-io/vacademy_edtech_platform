@@ -12,8 +12,18 @@ vi.mock('@/lib/auth/roleUtils', () => ({ isAdminForInstitute: () => isAdmin }));
 const state = {
     settings: {
         enabled: false,
-        frequency: 'DAILY',
-        run_hour: 2,
+        schedule: {
+            repeat: 'DAILY',
+            every: 1,
+            unit: 'DAY',
+            weekdays: [1, 3, 5],
+            day_of_month: 1,
+            time: '02:00',
+            tz: null,
+            start_date: null,
+        },
+        length: null,
+        images: { cover: 'AI', inline: 1, source: 'LIBRARY_FIRST' },
         mix: { compare: 40, lists: 30, guides: 30 },
         approval: 'REVIEW',
         reviewer_emails: ['a@b.in'],
@@ -45,6 +55,15 @@ const state = {
         },
     ],
     last_run_day: '2026-12-21',
+    next_run_at: '2026-12-22T02:00:00+05:30',
+    per_post: {
+        length: 'STANDARD',
+        text_credits: 14,
+        image_credits: 10,
+        credits_per_image: 5,
+        max_generated_images: 2,
+        total_credits: 24,
+    },
     running: false,
     running_step: null,
     credits_this_month: 14,
@@ -97,6 +116,36 @@ describe('BlogEnginePanel', () => {
         );
         fireEvent.click(screen.getByText('Run now'));
         expect(runEngine).toHaveBeenCalled();
+    });
+
+    it('repeats weekly on chosen days, with images, and shows what a post costs', () => {
+        render(<BlogEnginePanel onOpenPost={vi.fn()} />);
+        expect(screen.getByText(/About 24 AI credits/)).toBeTruthy();
+        expect(screen.getByText(/Next post: .*\(saved schedule\)/)).toBeTruthy();
+        fireEvent.click(screen.getByRole('radio', { name: 'Weekly' }));
+        fireEvent.click(screen.getByRole('button', { name: 'schedule.day.2' }));
+        fireEvent.click(screen.getByRole('radio', { name: /No cover/ }));
+        fireEvent.click(screen.getByText('Save settings'));
+        expect(saveEngine).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                schedule: expect.objectContaining({ repeat: 'WEEKLY', weekdays: [1, 2, 3, 5] }),
+                images: expect.objectContaining({ cover: 'NONE' }),
+            })
+        );
+    });
+
+    it('custom repeats every N days or weeks', () => {
+        render(<BlogEnginePanel onOpenPost={vi.fn()} />);
+        fireEvent.click(screen.getByRole('radio', { name: 'Custom' }));
+        fireEvent.change(screen.getByLabelText('Every how many'), { target: { value: '3' } });
+        fireEvent.change(screen.getByLabelText('Unit'), { target: { value: 'WEEK' } });
+        expect(screen.getByRole('button', { name: 'schedule.day.4' })).toBeTruthy();
+        fireEvent.click(screen.getByText('Save settings'));
+        expect(saveEngine).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                schedule: expect.objectContaining({ repeat: 'CUSTOM', every: 3, unit: 'WEEK' }),
+            })
+        );
     });
 
     it('lists runs and opens a draft in the editor', () => {

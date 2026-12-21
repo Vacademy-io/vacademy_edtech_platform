@@ -16,6 +16,8 @@ class RunCost:
         self.prompt_tokens = 0
         self.completion_tokens = 0
         self.model: Optional[str] = None
+        self.extra_credits = 0.0  # priced in credits, not USD: generated images (the course form's price)
+        self.images = 0
 
     def add_call(self, usd: float, *, search: bool) -> None:
         with self._lock:
@@ -33,8 +35,14 @@ class RunCost:
             self.completion_tokens += int((usage or {}).get("completion_tokens") or 0)
             self.model = model or self.model
 
+    def add_images(self, n: int, credits_each: float) -> None:
+        with self._lock:
+            self.images += int(n)
+            self.extra_credits += float(n) * float(credits_each)
+
     def summary(self) -> Dict:
         with self._lock:
             return {"usd": round(self.usd, 6), "searches": self.searches, "paid_calls": self.paid_calls,
                     "llm_calls": self.llm_calls, "prompt_tokens": self.prompt_tokens,
-                    "completion_tokens": self.completion_tokens, "model": self.model}
+                    "completion_tokens": self.completion_tokens, "model": self.model,
+                    "images": self.images, "extra_credits": round(self.extra_credits, 4)}
