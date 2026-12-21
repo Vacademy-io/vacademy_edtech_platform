@@ -53,6 +53,17 @@ public class StripeWebHookService {
 
             String instituteId = extractInstituteId(payload);
             if (instituteId == null) {
+                // Our checkout puts both instituteId and orderId in the metadata. With neither there
+                // is nothing to act on (a Stripe Payment Link or another site on the same account,
+                // a customer.* event, an intent Stripe makes for a subscription), as before, but it
+                // is not an error; with an orderId only, something of ours went wrong.
+                if (!hasOurOrderId(payload)) {
+                    log.info("Stripe webhook ignored: no instituteId or orderId in metadata.");
+                    updateWebhookStatus(webhookId, WebHookStatus.IGNORED,
+                            "Ignored: no instituteId or orderId in metadata, not a Vacademy checkout ("
+                                    + eventTypeOf(payload) + ")");
+                    return ResponseEntity.ok("Webhook ignored: No instituteId found.");
+                }
                 log.warn("Webhook ignored: Missing or invalid 'instituteId' in metadata.");
                 updateWebhookStatus(webhookId, WebHookStatus.FAILED, "Missing instituteId in metadata");
                 // Return 200 OK to Stripe to prevent retries for irrelevant events.
@@ -223,6 +234,25 @@ public class StripeWebHookService {
     /**
      * UPDATED: Extracts instituteId from PaymentIntent or Invoice metadata.
      */
+    /** True when the event's object carries the orderId our checkout puts in the metadata. */
+    boolean hasOurOrderId(String payload) {
+        try {
+            JsonNode metadata = objectMapper.readTree(payload).at("/data/object/metadata");
+            return metadata.hasNonNull("orderId") && !metadata.get("orderId").asText().isBlank();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private String eventTypeOf(String payload) {
+        try {
+            String type = objectMapper.readTree(payload).path("type").asText(null);
+            return type != null && !type.isBlank() ? type : "unknown event";
+        } catch (Exception e) {
+            return "unknown event";
+        }
+    }
+
     private String extractInstituteId(String payload) {
         try {
             JsonNode dataObject = objectMapper.readTree(payload).at("/data/object");

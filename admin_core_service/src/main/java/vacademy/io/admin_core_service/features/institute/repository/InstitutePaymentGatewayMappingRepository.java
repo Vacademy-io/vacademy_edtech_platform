@@ -23,6 +23,9 @@ public interface InstitutePaymentGatewayMappingRepository
 
     List<InstitutePaymentGatewayMapping> findAllByInstituteIdAndStatusIn(String instituteId, List<String> status);
 
+    /** Every institute's mapping of one gateway, e.g. to find whose webhook secret signed an event. */
+    List<InstitutePaymentGatewayMapping> findAllByVendorAndStatusIn(String vendor, List<String> status);
+
     /** Vendor, status and the public key id of a mapping: no secret field of the stored JSON is read out. */
     interface GatewayStatusRow {
         String getVendor();
