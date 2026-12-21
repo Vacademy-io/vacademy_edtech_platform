@@ -80,4 +80,12 @@ class FeeReminderSettingsTest {
         assertTrue(s.studentPopup());
         assertEquals(java.util.Map.of("DUE_SINGLE", "Hi"), s.messages());
     }
+
+    @Test
+    void pilotListLimitsWhoIsIncluded() throws Exception {
+        assertTrue(parse("{\"enabled\":true}").includes("anyone"));
+        FeeReminderSettings s = parse("{\"enabled\":true,\"pilot_user_ids\":[\"u1\",\" \"]}");
+        assertTrue(s.includes("u1"));
+        assertFalse(s.includes("u2"));
+    }
 }

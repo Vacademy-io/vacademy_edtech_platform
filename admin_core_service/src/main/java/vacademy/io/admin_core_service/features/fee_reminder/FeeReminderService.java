@@ -133,7 +133,7 @@ public class FeeReminderService {
         List<Pending> pending = new ArrayList<>();
         readOnly().executeWithoutResult(tx -> {
             for (UserPlan plan : userPlanRepository.findAllById(planIds)) {
-                if (plan.getEndDate() == null) continue;
+                if (plan.getEndDate() == null || !s.includes(plan.getUserId())) continue;
                 if (commercePlans != null && commercePlans.isCommercePlan(plan)) continue;
                 boolean autopay = Boolean.TRUE.equals(plan.getAutoRenewalEnabled());
                 if (autopay && !s.includeAutopay()) continue;
@@ -260,6 +260,7 @@ public class FeeReminderService {
         if (rows.isEmpty()) return 0;
         Map<String, List<OpenInvoice>> byStudent = new java.util.LinkedHashMap<>();
         for (OpenInvoice r : rows) {
+            if (!s.includes(r.userId())) continue;
             if (breakGuard != null && breakGuard.isFeeReminderHeld(inst.id(), r.userId(), r.userPlanId())) continue;
             byStudent.computeIfAbsent(r.userId(), k -> new ArrayList<>()).add(r);
         }

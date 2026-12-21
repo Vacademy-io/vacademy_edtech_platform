@@ -103,7 +103,7 @@ public class FeeInvoiceService {
         tx.setReadOnly(true);
         tx.executeWithoutResult(t -> {
             for (UserPlan plan : userPlanRepository.findAllById(planIds)) {
-                if (plan.getEndDate() == null) continue;
+                if (plan.getEndDate() == null || !s.includes(plan.getUserId())) continue;
                 if (commercePlans != null && commercePlans.isCommercePlan(plan)) continue;
                 if (Boolean.TRUE.equals(plan.getAutoRenewalEnabled())) continue;
                 if (breakGuard != null && breakGuard.isPlanPaused(plan.getId())) continue;

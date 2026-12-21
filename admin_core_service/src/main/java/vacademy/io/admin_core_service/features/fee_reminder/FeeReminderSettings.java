@@ -20,6 +20,8 @@ import java.util.Map;
  *   <li>{@code paused_until}: no reminders for anyone before this day (yyyy-MM-dd).</li>
  *   <li>{@code student_popup}: the learner dashboard pops up fees due today and overdue.</li>
  *   <li>{@code messages}: the institute's own wording per message (see FeeReminderMessages).</li>
+ *   <li>{@code pilot_user_ids}: when set, only these learners get invoices raised ahead and
+ *       reminders (a trial before switching it on for everyone). Not shown on the screen.</li>
  * </ul>
  */
 public record FeeReminderSettings(
@@ -34,12 +36,13 @@ public record FeeReminderSettings(
         Integer invoiceDaysBefore,
         LocalDate pausedUntil,
         boolean studentPopup,
-        Map<String, String> messages) {
+        Map<String, String> messages,
+        List<String> pilotUserIds) {
 
     public static final String SETTING_KEY = "FEE_REMINDER_SETTING";
 
     public static FeeReminderSettings off() {
-        return new FeeReminderSettings(false, List.of(7), true, 2, null, 15, false, 9, null, null, false, Map.of());
+        return new FeeReminderSettings(false, List.of(7), true, 2, null, 15, false, 9, null, null, false, Map.of(), List.of());
     }
 
     /** Reads the setting's {@code data} object; anything missing takes the default. */
@@ -64,7 +67,19 @@ public record FeeReminderSettings(
                         ? clamp(data.path("invoice_days_before").asInt(), 0, 60) : null,
                 date(data.path("paused_until").asText(null)),
                 data.path("student_popup").asBoolean(false),
-                messages(data.path("messages")));
+                messages(data.path("messages")),
+                ids(data.path("pilot_user_ids")));
+    }
+
+    /** False for a learner left out of a trial ({@code pilot_user_ids}); true for all when none is set. */
+    public boolean includes(String userId) {
+        return pilotUserIds == null || pilotUserIds.isEmpty() || pilotUserIds.contains(userId);
+    }
+
+    private static List<String> ids(JsonNode node) {
+        List<String> out = new ArrayList<>();
+        if (node != null && node.isArray()) node.forEach(n -> { if (n.isTextual() && !n.asText().isBlank()) out.add(n.asText().trim()); });
+        return out;
     }
 
     /** Invoices are raised ahead of the due date, and reminders follow them. */
