@@ -27,6 +27,9 @@ const SUB_ITEMS_HIDDEN_BY_DEFAULT = new Set<string>([
     // Blog posts live inside Website Builder (Manage Pages → Blog button), so the
     // sidebar entry is redundant for most institutes. Opt in for a shortcut.
     'blog',
+    // Blog engine (autopilot): writes posts on a schedule and spends AI credits, so an
+    // institute admin turns the tab on deliberately (Display Settings → Website).
+    'blog-engine',
 ]);
 
 // Tabs that ship hidden until an institute admin opts them in via the
