@@ -62,7 +62,11 @@ const SHORT_URL = 'https://u.vacademy.io/s/open-day';
 const campaign = { id: 'camp-1', campaign_name: 'Open Day' } as unknown as CampaignItem;
 
 const serialisedQr = () => {
-    const svg = document.querySelector('svg[role="img"], svg') as SVGSVGElement | null;
+    // The QR symbol, not the first icon on the page: qrcode.react draws its
+    // modules as a crispEdges path.
+    const svg = document
+        .querySelector('svg path[shape-rendering="crispEdges"]')
+        ?.closest('svg') as SVGSVGElement | null;
     if (!svg) throw new Error('no QR svg rendered');
     return new XMLSerializer().serializeToString(svg);
 };

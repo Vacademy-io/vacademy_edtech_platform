@@ -33,7 +33,7 @@ describe('startBbb', () => {
     });
 
     it('returns MEETING_ENDED for the caller to confirm, then recreate works', async () => {
-        const http = vi.fn<Parameters<HostHttpGet>, ReturnType<HostHttpGet>>((_, params) =>
+        const http = vi.fn<HostHttpGet>((_, params) =>
             ok(params.recreate ? { joinUrl: 'https://bbb.test/new' } : { status: 'MEETING_ENDED' })
         );
         const { actions } = setup(http);
@@ -119,7 +119,7 @@ describe('startMeet', () => {
 
     it('retries a 409, whether thrown or returned, until the space exists', async () => {
         const http = vi
-            .fn<Parameters<HostHttpGet>, ReturnType<HostHttpGet>>()
+            .fn<HostHttpGet>()
             .mockRejectedValueOnce({ response: { status: 409 } })
             .mockResolvedValueOnce({ status: 409, data: {} })
             .mockResolvedValueOnce({ status: 200, data: { joinUrl: 'https://meet.test/x' } });

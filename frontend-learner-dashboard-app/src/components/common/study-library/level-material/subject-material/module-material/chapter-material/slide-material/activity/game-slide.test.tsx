@@ -15,7 +15,7 @@ const IDS = {
   subjectId: "sub-1",
 };
 
-const markSlideCompletion = vi.fn<[unknown], Promise<boolean>>(async () => true);
+const markSlideCompletion = vi.fn<(params: unknown) => Promise<boolean>>(async () => true);
 const announceSlideCompleted = vi.fn();
 
 vi.mock("react-i18next", () => ({

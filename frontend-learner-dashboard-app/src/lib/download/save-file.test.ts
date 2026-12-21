@@ -134,7 +134,7 @@ describe("saveFile in the app with the native saver", () => {
     expect(joined).toEqual(bytes);
     expect(plugin.save).toHaveBeenCalledWith({ fileName: "ai report.pdf", mimeType: "application/pdf", open: true });
     expect(toast.success).toHaveBeenCalledWith("common:fileSave.savedToDownloads|ai report.pdf");
-  });
+  }, 60_000); // compares 3 MB element by element
 
   it("writes an empty file once", async () => {
     platform.name = "android";

@@ -128,7 +128,7 @@ const openPrintButton = async () => {
 };
 
 describe('LabelsTab', () => {
-    let print: MockInstance<[], void>;
+    let print: MockInstance<(...args: []) => void>;
     beforeEach(() => {
         vi.clearAllMocks();
         try {
@@ -192,7 +192,7 @@ describe('LabelsTab', () => {
 });
 
 describe('LabelsTab fix round', () => {
-    let print: MockInstance<[], void>;
+    let print: MockInstance<(...args: []) => void>;
     beforeEach(() => {
         vi.clearAllMocks();
         try {
@@ -339,7 +339,7 @@ describe('LabelsTab fix round', () => {
 });
 
 describe('labels of more than 500 (item 1)', () => {
-    let print: MockInstance<[], void>;
+    let print: MockInstance<(...args: []) => void>;
     const bottle = printData.labels[0] as (typeof printData.labels)[number];
     /** Drawing 500 labels with their codes is slow on a busy machine. */
     const slow = { timeout: 15_000 };

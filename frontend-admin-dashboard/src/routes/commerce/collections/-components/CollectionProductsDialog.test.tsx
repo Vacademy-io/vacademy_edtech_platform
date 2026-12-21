@@ -67,7 +67,7 @@ describe('fetchAllProducts', () => {
         const rows = await fetchAllProducts({ collectionId: 'col-1' });
         expect(rows).toHaveLength(184);
         expect(http.get).toHaveBeenCalledTimes(2);
-        expect(http.get.mock.calls[1][1].params).toMatchObject({ collectionId: 'col-1', page: 1, size: 100 });
+        expect(http.get.mock.calls[1]![1].params).toMatchObject({ collectionId: 'col-1', page: 1, size: 100 });
     });
 
     it('stops at the page cap', async () => {

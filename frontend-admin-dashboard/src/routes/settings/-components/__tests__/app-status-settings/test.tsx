@@ -431,7 +431,7 @@ describe('AppStatusSettings — what an institute sees about its own app', () =>
             render(<AppStatusSettings />);
 
             await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
-            expect(String(get.mock.calls[0][0])).toContain('instituteId=inst-1');
+            expect(String(get.mock.calls[0]![0])).toContain('instituteId=inst-1');
         });
     });
 });

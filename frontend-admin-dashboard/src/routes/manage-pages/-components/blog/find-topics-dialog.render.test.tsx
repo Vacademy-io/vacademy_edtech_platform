@@ -78,7 +78,7 @@ const done = {
 
 const startFind = vi.fn();
 const getFind = vi.fn();
-const rejectTopic = vi.fn<[string, string], Promise<void>>(() => Promise.resolve());
+const rejectTopic = vi.fn<(...args: [string, string]) => Promise<void>>(() => Promise.resolve());
 vi.mock('../../-services/blog-topics-api', () => ({
     startFind: (ids: string[]) => startFind(ids),
     getFind: (id: string) => getFind(id),

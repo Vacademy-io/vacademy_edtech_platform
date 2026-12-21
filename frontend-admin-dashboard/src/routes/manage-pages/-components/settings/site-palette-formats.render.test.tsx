@@ -178,7 +178,7 @@ describe('CourseFormatsCard', () => {
         const name = screen.getByDisplayValue('E-books');
         fireEvent.focus(name);
         fireEvent.change(name, { target: { value: 'E-Books' } });
-        const renamed = onChange.mock.calls[0][0].courseFormats;
+        const renamed = onChange.mock.calls[0]![0].courseFormats;
         rerender(
             <CourseFormatsCard formats={renamed} order={order()} onChange={onChange} i18n={i18n} />
         );
@@ -259,7 +259,7 @@ describe('CourseFormatsCard', () => {
         });
         expect(screen.getByLabelText('global.courseFormats.id')).toHaveValue('podcast-series');
         fireEvent.click(add);
-        const edit = onChange.mock.calls[0][0];
+        const edit = onChange.mock.calls[0]![0];
         expect(edit).toEqual({
             courseFormats: { ...formats(), 'podcast-series': { label: 'Podcast series' } },
             courseFormatOrder: [...order(), 'podcast-series'],

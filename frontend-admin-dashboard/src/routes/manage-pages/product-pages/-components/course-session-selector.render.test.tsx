@@ -182,8 +182,9 @@ describe('CourseSessionSelector requests', () => {
         invites = [invite('inv-new', ['ps-new'])];
         renderWithClient([newRow('ps-new')]);
 
-        // Price badge appears only once option + plan are resolved from details.
-        expect(await screen.findByText(/999/)).toBeInTheDocument();
+        // Price badge appears only once option + plan are resolved from details
+        // (the combined total below the rows shows the same amount).
+        expect((await screen.findAllByText(/999/))[0]).toBeInTheDocument();
         expect(inviteListCalls()).toHaveLength(1);
         expect(get).toHaveBeenCalledTimes(1);
         expect(String(get.mock.calls[0]![0])).toContain('inv-new');
@@ -200,7 +201,10 @@ describe('CourseSessionSelector newest/oldest first', () => {
             }
             // The search sorts by created_at DESC: ps-3 is the newest course.
             const content = body?.package_session_ids?.length
-                ? ['ps-3', 'ps-1', 'ps-2'].map((id) => ({ id: `pkg-${id}`, package_session_id: id }))
+                ? ['ps-3', 'ps-1', 'ps-2'].map((id) => ({
+                      id: `pkg-${id}`,
+                      package_session_id: id,
+                  }))
                 : [];
             return Promise.resolve({
                 data: { content, totalElements: content.length, last: true, number: 0 },

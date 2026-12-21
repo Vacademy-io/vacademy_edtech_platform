@@ -93,7 +93,7 @@ describe('PaperDigitiseReviewDialog — internal choice', () => {
         fireEvent.click(screen.getByRole('button', { name: 'review.choice.policy.first' }));
         expect(screen.getByText(/review\.totalLine.*"total":9/)).toBeInTheDocument();
         fireEvent.click(primary());
-        expect(onConfirm.mock.calls[0][1]).toEqual([
+        expect(onConfirm.mock.calls[0]![1]).toEqual([
             { label: 'IX', indexes: [1, 2, 3], attempt: 1, policy: 'first' },
         ]);
     });
