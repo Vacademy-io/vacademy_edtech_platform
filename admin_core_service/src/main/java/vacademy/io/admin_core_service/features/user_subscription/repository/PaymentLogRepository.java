@@ -47,6 +47,39 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
   @Query("SELECT pl FROM PaymentLog pl WHERE pl.userPlan.id = :userPlanId ORDER BY pl.createdAt DESC")
   List<PaymentLog> findByUserPlanIdOrderByCreatedAtDesc(@Param("userPlanId") String userPlanId);
 
+  /** A pending Razorpay payment log, as ClosedCheckoutQrRefundService reads it. */
+  interface PendingRazorpayLogRow {
+    String getId();
+
+    Double getPaymentAmount();
+
+    String getPaymentSpecificData();
+
+    String getPaymentGroupId();
+
+    LocalDateTime getCreatedAt();
+  }
+
+  /**
+   * Pending Razorpay payment logs, newest first, of the learners with one of these mobile numbers
+   * or emails, opened in the window. Both lists must be non-empty (pass a value no row holds).
+   */
+  @Query(value = "SELECT pl.id AS id, pl.payment_amount AS \"paymentAmount\","
+      + " pl.payment_specific_data AS \"paymentSpecificData\", pl.payment_group_id AS \"paymentGroupId\","
+      + " pl.created_at AS \"createdAt\" FROM payment_log pl"
+      + " WHERE pl.user_id IN (SELECT s.user_id FROM student s"
+      + " WHERE s.mobile_number IN (:phones) OR s.email IN (:emails))"
+      + " AND pl.payment_status = 'PAYMENT_PENDING' AND pl.vendor = 'RAZORPAY'"
+      + " AND pl.created_at BETWEEN :fromTime AND :toTime"
+      + " ORDER BY pl.created_at DESC LIMIT 50", nativeQuery = true)
+  List<PendingRazorpayLogRow> findPendingRazorpayLogsOfStudents(@Param("phones") java.util.Collection<String> phones,
+      @Param("emails") java.util.Collection<String> emails, @Param("fromTime") LocalDateTime fromTime,
+      @Param("toTime") LocalDateTime toTime);
+
+  /** Ids of every row of one payment stored per course. */
+  @Query("SELECT pl.id FROM PaymentLog pl WHERE pl.paymentGroupId = :groupId")
+  List<String> findIdsByPaymentGroupId(@Param("groupId") String groupId);
+
   /** Every row of one payment stored per course (V642), oldest first. */
   List<PaymentLog> findByPaymentGroupIdOrderByCreatedAtAsc(String paymentGroupId);
 

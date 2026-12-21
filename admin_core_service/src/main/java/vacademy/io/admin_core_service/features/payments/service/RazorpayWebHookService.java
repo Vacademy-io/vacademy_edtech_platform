@@ -124,6 +124,10 @@ public class RazorpayWebHookService {
     @Autowired(required = false)
     private vacademy.io.admin_core_service.features.commerce.order.payment.CommerceWebhookBranch commerceWebhookBranch;
 
+    /** Payments made on the QR of a checkout that had closed, which Razorpay refunds itself. */
+    @Autowired(required = false)
+    private ClosedCheckoutQrRefundService closedCheckoutQrRefundService;
+
     /**
      * Processes Razorpay webhook events
      */
@@ -153,6 +157,9 @@ public class RazorpayWebHookService {
             // Step 2: Extract instituteId from payload
             String instituteId = extractInstituteId(payload);
             if (instituteId == null) {
+                if (recordClosedCheckoutQrRefund(webhookId, payload, signature)) {
+                    return ResponseEntity.ok("Closed-checkout QR refund recorded.");
+                }
                 log.warn("Webhook ignored: Missing or invalid 'instituteId' in payload notes.");
                 updateWebhookStatus(webhookId, WebHookStatus.FAILED, "Missing instituteId in payload");
                 return ResponseEntity.ok("Webhook ignored: No instituteId found.");
@@ -237,6 +244,10 @@ public class RazorpayWebHookService {
 
         String instituteId = extractInstituteId(payload);
         if (instituteId == null) {
+            // The signature is not stored: every Razorpay institute is a candidate, the learner match decides.
+            if (recordClosedCheckoutQrRefund(webhookId, payload, null)) {
+                return ResponseEntity.ok("Closed-checkout QR refund recorded.");
+            }
             updateWebhookStatus(webhookId, WebHookStatus.FAILED, "Missing instituteId in stored payload");
             return ResponseEntity.status(400).body("Missing instituteId in stored payload");
         }
@@ -594,6 +605,40 @@ public class RazorpayWebHookService {
     private void updateWebhookStatus(String webhookId, WebHookStatus status, String notes) {
         if (webhookId != null) {
             webHookService.updateWebHookStatus(webhookId, status, notes);
+        }
+    }
+
+    /**
+     * A refund Razorpay made itself for a UPI payment on the QR of a checkout that had closed:
+     * that payment has no order and no notes. Writes it onto the payer's pending order for the
+     * admin and settles the webhook row. False when the event is not one, so the caller goes on
+     * as before; never throws.
+     */
+    private boolean recordClosedCheckoutQrRefund(String webhookId, String payload, String signature) {
+        if (closedCheckoutQrRefundService == null) {
+            return false;
+        }
+        try {
+            ClosedCheckoutQrRefundService.Result result = closedCheckoutQrRefundService.handle(payload, signature);
+            switch (result.outcome()) {
+                case RECORDED -> {
+                    String eventType = objectMapper.readTree(payload).path("event").asText(null);
+                    webHookService.updateWebHook(webhookId, payload, result.paymentLogId(), eventType);
+                    updateWebhookStatus(webhookId, WebHookStatus.PROCESSED, null);
+                    return true;
+                }
+                case NO_ORDER -> {
+                    updateWebhookStatus(webhookId, WebHookStatus.FAILED,
+                            "QR payment after the checkout closed, refunded by Razorpay: no pending order of the payer found");
+                    return true;
+                }
+                default -> {
+                    return false;
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Could not record closed-checkout QR refund for webhook {}: {}", webhookId, e.getMessage());
+            return false;
         }
     }
 
