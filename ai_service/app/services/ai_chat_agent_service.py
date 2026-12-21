@@ -177,8 +177,11 @@ class _CachedKeyResolver:
         return self._keys
 
 
-# Pre-flight estimate for one learner chat turn (same size the admin Assistant uses).
-_PREFLIGHT_ESTIMATED_TOKENS = 2000
+# Pre-flight estimate for one learner chat turn. A real turn sends 6-9k prompt
+# tokens (system prompt + course context + history); the first gate used 2000
+# tokens and no model, which priced a turn at the 0.05 minimum, so a 0.05
+# balance passed and the turn cost 1.05 (EduStream, 2026-12-21).
+_PREFLIGHT_ESTIMATED_TOKENS = 6000
 
 # Shown to the learner (and kept as the reply) when the institute is out of credits.
 CREDITS_EXHAUSTED_REPLY = (
@@ -430,10 +433,16 @@ class AiChatAgentService:
 
         try:
             with self._get_db() as db:
+                # Price the turn with the model that will answer it.
+                try:
+                    model = self._resolve_keys(db, institute_id, user_id)[2]
+                except Exception:  # noqa: BLE001
+                    model = None
                 check = CreditService(db).check_credits(
                     CreditCheckRequest(
                         institute_id=institute_id,
                         request_type=RequestType.AGENT.value,
+                        model=model,
                         estimated_tokens=_PREFLIGHT_ESTIMATED_TOKENS,
                         use_case=UC.LEARNER_ASSISTANT,
                         user_id=user_id,

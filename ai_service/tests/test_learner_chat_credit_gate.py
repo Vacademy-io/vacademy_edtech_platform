@@ -21,6 +21,7 @@ from app.services import credit_service as credit_mod  # noqa: E402
 def _service():
     svc = svc_mod.AiChatAgentService.__new__(svc_mod.AiChatAgentService)
     svc._get_db = lambda: nullcontext(None)
+    svc._resolve_keys = lambda db, inst, user: (None, None, "anthropic/claude-haiku-5.5")
     return svc
 
 
@@ -47,7 +48,22 @@ def test_zero_balance_refuses_the_turn(monkeypatch):
     assert _service()._credit_refusal("i1", "u1") == (402, svc_mod.CREDITS_EXHAUSTED_REPLY)
     req = seen["req"]
     assert req.institute_id == "i1" and req.use_case == "learner_assistant"
-    assert req.estimated_tokens == svc_mod._PREFLIGHT_ESTIMATED_TOKENS
+    assert req.estimated_tokens == svc_mod._PREFLIGHT_ESTIMATED_TOKENS >= 6000
+    # Priced with the chatbot's own model, not the 0.05 flat minimum.
+    assert req.model == "anthropic/claude-haiku-5.5"
+
+
+def test_a_realistic_turn_is_not_priced_at_the_minimum():
+    # Real-cost path: 6000 prompt tokens on a $1/M-input model at 150 credits/$ = 0.95 credits,
+    # so a 0.05 balance is refused (it passed the first gate and the turn cost 1.05).
+    svc = credit_mod.CreditService.__new__(credit_mod.CreditService)
+    svc._get_pricing = lambda rt: {"unit": "tokens", "base_cost": Decimal("0.05"),
+                                   "min_charge": Decimal("0.05"), "token_rate": Decimal("0.00001")}
+    svc._get_model_usd_pricing = lambda m: (Decimal("1"), Decimal("5"))
+    svc._effective_usd_to_credit_ratio = lambda: Decimal("150")
+    cost = svc.calculate_credits("agent", model="anthropic/claude-haiku-5.5",
+                                 prompt_tokens=svc_mod._PREFLIGHT_ESTIMATED_TOKENS)
+    assert cost > Decimal("0.05") * 10
 
 
 def test_enough_credits_allows_the_turn(monkeypatch):
