@@ -161,7 +161,7 @@ public class CounsellorReassignService {
                     .build());
 
             if (!dryRun) {
-                UserLeadProfile updatedProfile = profileService.assignCounselor(userId, req.getInstituteId(), toUserId, toName);
+                UserLeadProfile updatedProfile = profileService.reassignCounselor(userId, req.getInstituteId(), toUserId, toName);
                 String actorId = actor != null ? actor.getUserId() : null;
                 String actorName = actor != null ? actor.getUsername() : null;
                 try {
@@ -441,7 +441,7 @@ public class CounsellorReassignService {
                     .build());
 
             if (!dryRun) {
-                profileService.assignCounselor(
+                profileService.reassignCounselor(
                         p.leadProfile.getUserId(), req.getInstituteId(),
                         p.toUserId(), toName);
                 countByTarget.merge(p.toUserId(), 1L, Long::sum);

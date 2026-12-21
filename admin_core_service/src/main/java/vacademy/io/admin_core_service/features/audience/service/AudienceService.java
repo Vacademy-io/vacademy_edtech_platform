@@ -7560,6 +7560,21 @@ public class AudienceService {
 
                     // Validate counselor
                     if (validateCounselor(requestDTO.getCounsellorId(), instituteId)) {
+                        // Who had the lead before: the enquiry's latest link, else the profile owner.
+                        String previousCounsellorId = linkedUsersRepository
+                                .findBySourceAndSourceIdIn("ENQUIRY", List.of(response.getEnquiryId())).stream()
+                                .filter(lu -> lu.getUserId() != null)
+                                .max(Comparator.comparing(LinkedUsers::getCreatedAt,
+                                        Comparator.nullsFirst(Comparator.naturalOrder())))
+                                .map(LinkedUsers::getUserId)
+                                .orElse(null);
+                        if (previousCounsellorId == null && StringUtils.hasText(response.getUserId())) {
+                            previousCounsellorId = userLeadProfileRepository
+                                    .findByUserIdAndInstituteId(response.getUserId(), instituteId)
+                                    .map(vacademy.io.admin_core_service.features.audience.entity.UserLeadProfile::getAssignedCounselorId)
+                                    .orElse(null);
+                        }
+
                         // Delete old counselor link
                         linkedUsersRepository.deleteBySourceAndSourceId("ENQUIRY", response.getEnquiryId());
 
@@ -7577,6 +7592,10 @@ public class AudienceService {
 
                         updatedCounsellorId = requestDTO.getCounsellorId();
                         logger.info("Updated counselor assignment to: {}", updatedCounsellorId);
+                        // Moved to a different counsellor: lead lists put it on top (V853).
+                        if (UserLeadProfileService.isCounselorChange(previousCounsellorId, updatedCounsellorId)) {
+                            audienceResponseRepository.markReassignedById(response.getId());
+                        }
                         emitLeadAssigned(instituteId, response.getAudienceId(),
                                 response.getEnquiryId(), updatedCounsellorId);
 

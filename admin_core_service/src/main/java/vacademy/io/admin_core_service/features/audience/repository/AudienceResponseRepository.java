@@ -3888,6 +3888,28 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
         int refreshEnquiryDates(@Param("id") String id);
 
         /**
+         * Stamps last_reassigned_at (V853) on every enquiry of one lead in the institute, so the
+         * lead lists put it on top. DB clock, like submitted_at, so the two compare directly.
+         * Joins the caller's transaction.
+         */
+        @Modifying
+        @Query(value = """
+                            UPDATE audience_response ar
+                               SET last_reassigned_at = CURRENT_TIMESTAMP
+                              FROM audience a
+                             WHERE a.id = ar.audience_id
+                               AND a.institute_id = :instituteId
+                               AND ar.user_id = :userId
+                        """, nativeQuery = true)
+        int markReassignedForUser(@Param("instituteId") String instituteId, @Param("userId") String userId);
+
+        /** {@link #markReassignedForUser} for one enquiry (the counsellor edit on a single lead). */
+        @Modifying
+        @Query(value = "UPDATE audience_response SET last_reassigned_at = CURRENT_TIMESTAMP WHERE id = :id",
+                        nativeQuery = true)
+        int markReassignedById(@Param("id") String id);
+
+        /**
          * Marks which of this lead's duplicates came before it (V677 precedes_lead), so a
          * Duplicate Leads tab on latest-enquiry dates lists the lead, not those earlier enquiries.
          * Run with {@link #refreshEnquiryDates}. Its own transaction for the same reason.

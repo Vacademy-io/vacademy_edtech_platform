@@ -137,6 +137,14 @@ public class AudienceResponse {
     @Column(name = "last_enquiry_at", insertable = false, updatable = false)
     private Timestamp lastEnquiryAt;
 
+    /**
+     * When an admin last moved this lead from one counsellor to a different one (V853), else
+     * null. Lead lists sort on GREATEST(submitted_at, this). Written only by
+     * AudienceResponseRepository.markReassigned*, never by an entity save.
+     */
+    @Column(name = "last_reassigned_at", insertable = false, updatable = false)
+    private Timestamp lastReassignedAt;
+
     // ── TAT / Follow-up SLA reminder dedup state ──────────────
     // Linear stage machine: BEFORE_* -> OVERDUE -> FOLLOW_UP_DUE -> FOLLOW_UP_OVERDUE.
     // The scheduler only EMITS workflow triggers; these columns guarantee one emit per stage.

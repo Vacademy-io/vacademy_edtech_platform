@@ -1003,6 +1003,32 @@ public class UserLeadProfileService {
     }
 
     /**
+     * {@link #assignCounselor} for a counsellor change an admin makes (single edit, bulk assign,
+     * workbench reassign, pool backup, call dashboard). When the lead moves from one counsellor
+     * to a different one it also stamps last_reassigned_at (V853), so the lead lists put it on
+     * top and show when it was reassigned. First assignment and removal do not stamp. Automatic
+     * assignment (intake, dedup, AI call) keeps calling {@link #assignCounselor}.
+     */
+    @Transactional
+    public UserLeadProfile reassignCounselor(String userId, String instituteId, String counselorId, String counselorName) {
+        String previousId = userLeadProfileRepository.findByUserIdAndInstituteId(userId, instituteId)
+                .map(UserLeadProfile::getAssignedCounselorId)
+                .orElse(null);
+        UserLeadProfile saved = assignCounselor(userId, instituteId, counselorId, counselorName);
+        if (isCounselorChange(previousId, counselorId)) {
+            audienceResponseRepository.markReassignedForUser(instituteId, userId);
+        }
+        return saved;
+    }
+
+    /** True only for a move from one counsellor to a different one. */
+    public static boolean isCounselorChange(String previousId, String nextId) {
+        return previousId != null && !previousId.isBlank()
+                && nextId != null && !nextId.isBlank()
+                && !previousId.trim().equals(nextId.trim());
+    }
+
+    /**
      * Assign a counselor to a user's lead profile (stored at profile level, not per-response).
      *
      * @param userId       Auth user ID of the lead

@@ -317,7 +317,7 @@ public class CallDashboardController {
                 throw new VacademyException("call has no lead");
             }
             if (done.add(c.getUserId())) {
-                userLeadProfileService.assignCounselor(c.getUserId(), req.getInstituteId(),
+                userLeadProfileService.reassignCounselor(c.getUserId(), req.getInstituteId(),
                         unassign ? null : req.getCounselorId().trim(),
                         unassign ? null : req.getCounselorName());
             }
