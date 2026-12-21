@@ -58,6 +58,9 @@ public class PublicFileController {
         return ResponseEntity.ok(url);
     }
 
+    @Autowired
+    private vacademy.io.media_service.security.PersonFileCheck personFileCheck;
+
     @GetMapping("/get-public-url")
     @ClientCacheable(maxAgeSeconds = 60, scope = CacheScope.PUBLIC)
     public ResponseEntity<String> getFileUrl(@RequestParam String fileId,
@@ -68,7 +71,16 @@ public class PublicFileController {
         // Generate permanent public URL without expiry. A file still only in the private
         // bucket is copied to the public one; for anonymous callers that copy is staged
         // behind MediaPublicCopyGuard.
-        String url = fileService.getPublicUrl(fileId, isTrustedCaller(httpRequest),
+        boolean trusted = isTrustedCaller(httpRequest);
+        if (trusted) {
+            fileService.findMetadata(fileId).ifPresent(file -> {
+                if (!personFileCheck.allow("public/get-public-url", file, httpRequest)) {
+                    throw new vacademy.io.common.exceptions.VacademyException(
+                            org.springframework.http.HttpStatus.FORBIDDEN, "You do not have access to this file");
+                }
+            });
+        }
+        String url = fileService.getPublicUrl(fileId, trusted,
                 readGuard.mayPublish("public/get-public-url", httpRequest));
 
         return ResponseEntity.ok(url);

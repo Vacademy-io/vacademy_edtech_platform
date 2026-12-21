@@ -163,6 +163,11 @@ public class MediaFileReadGuard {
         return user.getUserId();
     }
 
+    /** True for a request signed by one of our own services. */
+    public boolean isInternalClientRequest(HttpServletRequest request) {
+        return isInternalClient(request);
+    }
+
     private boolean isInternalClient(HttpServletRequest request) {
         if (clientAuthenticationService == null) {
             return false;

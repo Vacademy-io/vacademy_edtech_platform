@@ -36,6 +36,9 @@ public class FileController {
     @Autowired
     private UploadOwnerRecorder uploadOwnerRecorder;
 
+    @Autowired
+    private vacademy.io.media_service.security.PersonFileCheck personFileCheck;
+
     @PostMapping("/get-signed-url")
     public ResponseEntity<PreSignedUrlResponse> uploadFile(@RequestAttribute("user") CustomUserDetails userDetails,
             @RequestBody PreSignedUrlRequest preSignedUrlRequest, HttpServletRequest httpRequest) {
@@ -57,6 +60,11 @@ public class FileController {
             @RequestHeader(value = "If-None-Match", required = false) String ifNoneMatch,
             HttpServletRequest httpRequest) throws FileDownloadException {
 
+        fileService.findMetadata(fileId).ifPresent(file -> {
+            if (!personFileCheck.allow("get-public-url", file, httpRequest)) {
+                throw new VacademyException(HttpStatus.FORBIDDEN, "You do not have access to this file");
+            }
+        });
         // Generate permanent public URL without expiry
         String url = fileService.getPublicUrl(fileId, true, readGuard.mayPublish("get-public-url", httpRequest));
 
@@ -78,7 +86,8 @@ public class FileController {
         String readableIds = MediaUtil.getFileIdsFromParam(fileIds).stream()
                 .filter(id -> fileService.findMetadata(id)
                         .map(file -> readGuard.allow("get-details", file, httpRequest,
-                                () -> fileService.isInPublicBucket(file.getKey())))
+                                () -> fileService.isInPublicBucket(file.getKey()))
+                                && personFileCheck.allow("get-details", file, httpRequest))
                         .orElse(true))
                 .collect(Collectors.joining(","));
         // AI Evaluation API files are reachable only through the HMAC eval-api endpoints.

@@ -44,6 +44,11 @@ class EvalApiReservedSourceGuardTest {
         ReflectionTestUtils.setField(publicController, "readGuard", guard);
         ReflectionTestUtils.setField(userController, "readGuard", guard);
         ReflectionTestUtils.setField(userController, "uploadOwnerRecorder", mock(UploadOwnerRecorder.class));
+        vacademy.io.media_service.security.PersonFileCheck personCheck =
+                new vacademy.io.media_service.security.PersonFileCheck("log", "ASSIGNMENT",
+                        mock(PrivateMediaAccessRepository.class));
+        ReflectionTestUtils.setField(userController, "personFileCheck", personCheck);
+        ReflectionTestUtils.setField(publicController, "personFileCheck", personCheck);
     }
 
     private static FileDetailsDTO details(String id, String source) {
