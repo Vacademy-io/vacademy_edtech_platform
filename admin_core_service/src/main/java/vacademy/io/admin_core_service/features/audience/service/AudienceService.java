@@ -4972,6 +4972,7 @@ public class AudienceService {
                     // lead still has live duplicates.
                     .lastEnquiryAtLocal(latestEnquiryDates && duplicateCountByResponseId.containsKey(response.getId())
                             ? response.getLastEnquiryAt() : null)
+                    .lastReassignedAtLocal(response.getLastReassignedAt())
                     .followUpPriority(priorityFollowupResponseIds.contains(response.getId()))
                     .overallStatus(response.getOverallStatus())
                     .conversionStatus(response.getConversionStatus())
@@ -5114,6 +5115,7 @@ public class AudienceService {
                 .sourceType(response.getSourceType())
                 .sourceId(response.getSourceId())
                 .submittedAtLocal(response.getSubmittedAt())
+                .lastReassignedAtLocal(response.getLastReassignedAt())
                 .customFieldValues(customFieldValues)
                 .customFieldMetadata(customFieldMetadata)
                 .parentName(response.getParentName())
