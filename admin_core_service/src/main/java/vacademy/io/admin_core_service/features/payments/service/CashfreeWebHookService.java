@@ -155,6 +155,13 @@ public class CashfreeWebHookService {
             }
         }
 
+        if (!StringUtils.hasText(orderId) && eventType != null && eventType.toUpperCase().contains("REFUND")) {
+            // A refund event keeps its order under data.refund; it may be a refund of ours, so it
+            // stays FAILED exactly as before rather than being called "not ours".
+            log.error("Cashfree webhook missing order_id. Payload: {}", payload);
+            webHookService.updateWebHookStatus(webhookId, WebHookStatus.FAILED, "Missing order_id");
+            return ResponseEntity.badRequest().body("Missing order_id");
+        }
         if (!StringUtils.hasText(orderId)) {
             // Every payment event of our checkout names its order; one without (the dashboard's
             // test "WEBHOOK", a settlement or other account event) has nothing to apply. Answered

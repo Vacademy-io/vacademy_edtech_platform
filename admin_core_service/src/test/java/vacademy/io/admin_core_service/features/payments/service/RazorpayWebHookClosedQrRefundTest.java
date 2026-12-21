@@ -65,6 +65,18 @@ class RazorpayWebHookClosedQrRefundTest {
     }
 
     @Test
+    void aMatcherErrorIsAFailureNotIgnored() {
+        when(matcher.handle(PAYLOAD, "sig")).thenThrow(new IllegalStateException("db down"));
+
+        ResponseEntity<String> answer = service.processWebHook(PAYLOAD, "sig");
+
+        assertEquals(200, answer.getStatusCode().value());
+        verify(webHooks).updateWebHookStatus(org.mockito.ArgumentMatchers.eq("wh-1"),
+                org.mockito.ArgumentMatchers.eq(WebHookStatus.FAILED),
+                org.mockito.ArgumentMatchers.startsWith("Closed-checkout QR refund not recorded"));
+    }
+
+    @Test
     void anyOtherEventWithNoInstituteIsIgnoredAsNotOurs() {
         when(matcher.handle(PAYLOAD, "sig")).thenReturn(new Result(Outcome.NOT_APPLICABLE, null));
 

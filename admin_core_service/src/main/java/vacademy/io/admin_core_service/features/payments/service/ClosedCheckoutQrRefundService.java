@@ -57,8 +57,8 @@ public class ClosedCheckoutQrRefundService {
     private static final Duration ORDER_LOOKBACK = Duration.ofHours(6);
     /** Clock skew between Razorpay's payment time and our log's creation time. */
     private static final Duration ORDER_LOOKAHEAD = Duration.ofMinutes(5);
-    /** A value no student row holds, so an IN list is never empty. */
-    private static final String NO_VALUE = "\u0000none";
+    /** A value no student row holds, so an IN list is never empty (no NUL: Postgres text refuses it). */
+    static final String NO_VALUE = "~no-match~";
     private static final List<String> REFUND_STATUS_ORDER = List.of("created", "pending", "processed");
 
     public enum Outcome {

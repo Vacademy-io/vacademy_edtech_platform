@@ -16,7 +16,6 @@ import vacademy.io.admin_core_service.features.user_subscription.repository.Paym
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
-import java.time.LocalDateTime;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -94,7 +93,6 @@ class ClosedCheckoutQrRefundServiceTest {
                 return "{\"originalRequest\":{\"institute_id\":\"" + instituteId + "\"}}";
             }
             public String getPaymentGroupId() { return groupId; }
-            public LocalDateTime getCreatedAt() { return LocalDateTime.now(); }
         };
     }
 
@@ -128,6 +126,23 @@ class ClosedCheckoutQrRefundServiceTest {
         assertEquals(Set.of("9000000002", "919000000002", "+919000000002"),
                 ClosedCheckoutQrRefundService.phonesOf(contact));
         assertTrue(ClosedCheckoutQrRefundService.phonesOf(JSON.readTree("{\"vpa\":\"9000000001-2@bank\"}")).isEmpty());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void aPaymentWithNoEmailAsksWithAPlaceholderPostgresAccepts() throws Exception {
+        String payload = qrClosed("refund.processed", "processed");
+        when(logs.findPendingRazorpayLogsOfStudents(anyCollection(), anyCollection(), any(), any()))
+                .thenReturn(List.of());
+
+        service.handle(payload, sign(payload, SECRET_A));
+
+        ArgumentCaptor<java.util.Collection<String>> phones = ArgumentCaptor.forClass(java.util.Collection.class);
+        ArgumentCaptor<java.util.Collection<String>> emails = ArgumentCaptor.forClass(java.util.Collection.class);
+        verify(logs).findPendingRazorpayLogsOfStudents(phones.capture(), emails.capture(), any(), any());
+        assertTrue(phones.getValue().contains("919000000001"));
+        assertEquals(Set.of(ClosedCheckoutQrRefundService.NO_VALUE), Set.copyOf(emails.getValue()));
+        assertFalse(ClosedCheckoutQrRefundService.NO_VALUE.contains("\u0000"), "Postgres text cannot hold NUL");
     }
 
     @Test

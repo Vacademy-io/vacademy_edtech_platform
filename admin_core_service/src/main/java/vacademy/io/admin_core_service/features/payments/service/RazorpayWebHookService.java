@@ -615,8 +615,8 @@ public class RazorpayWebHookService {
     /**
      * A refund Razorpay made itself for a UPI payment on the QR of a checkout that had closed:
      * that payment has no order and no notes. Writes it onto the payer's pending order for the
-     * admin and settles the webhook row. False when the event is not one, so the caller goes on
-     * as before; never throws.
+     * admin and settles the webhook row (FAILED with the cause when matching breaks). False when
+     * the event is not one, so the caller goes on as before; never throws.
      */
     /** The event name of a payload ("unknown event" when it cannot be read); never throws. */
     private String eventTypeOf(String payload) {
@@ -650,8 +650,11 @@ public class RazorpayWebHookService {
                 }
             }
         } catch (Exception e) {
+            // Matching failed part-way (e.g. the database): a real error, not "not ours".
             log.warn("Could not record closed-checkout QR refund for webhook {}: {}", webhookId, e.getMessage());
-            return false;
+            updateWebhookStatus(webhookId, WebHookStatus.FAILED,
+                    "Closed-checkout QR refund not recorded: " + WebHookErrorUtils.describeException(e));
+            return true;
         }
     }
 

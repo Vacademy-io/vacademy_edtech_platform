@@ -56,8 +56,6 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
     String getPaymentSpecificData();
 
     String getPaymentGroupId();
-
-    LocalDateTime getCreatedAt();
   }
 
   /**
@@ -65,8 +63,8 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
    * or emails, opened in the window. Both lists must be non-empty (pass a value no row holds).
    */
   @Query(value = "SELECT pl.id AS id, pl.payment_amount AS \"paymentAmount\","
-      + " pl.payment_specific_data AS \"paymentSpecificData\", pl.payment_group_id AS \"paymentGroupId\","
-      + " pl.created_at AS \"createdAt\" FROM payment_log pl"
+      + " pl.payment_specific_data AS \"paymentSpecificData\", pl.payment_group_id AS \"paymentGroupId\""
+      + " FROM payment_log pl"
       + " WHERE pl.user_id IN (SELECT s.user_id FROM student s"
       + " WHERE s.mobile_number IN (:phones) OR s.email IN (:emails))"
       + " AND pl.payment_status = 'PAYMENT_PENDING' AND pl.vendor = 'RAZORPAY'"

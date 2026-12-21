@@ -116,6 +116,16 @@ class ForeignWebhookIgnoredTest {
     }
 
     @Test
+    void aCashfreeRefundEventWithNoTopLevelOrderStaysFailedAsBefore() {
+        ResponseEntity<String> answer = cashfree().processWebHook(
+                "{\"type\":\"REFUND_STATUS_WEBHOOK\",\"data\":{\"refund\":{\"order_id\":\"log-9\"}}}",
+                "sig", "1", "inst-1");
+
+        assertEquals(400, answer.getStatusCode().value());
+        verify(webHooks).updateWebHookStatus("wh-1", WebHookStatus.FAILED, "Missing order_id");
+    }
+
+    @Test
     void ourCashfreeOrderIsStillApplied() {
         CashfreeWebHookService service = cashfree();
 
