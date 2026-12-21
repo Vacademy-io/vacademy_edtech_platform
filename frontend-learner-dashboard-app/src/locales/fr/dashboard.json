@@ -193,13 +193,19 @@
         "columnTrackingId": "N° de suivi",
         "columnSource": "Source",
         "columnTransactionId": "N° de transaction",
+        "qrRefund": {
+            "message": "Votre paiement de {{amount}} est arrivé après la fermeture de la fenêtre de paiement ; il vous a donc été remboursé le {{date}}.",
+            "refundId": "ID de remboursement",
+            "buyAgain": "Pour obtenir l'accès, achetez à nouveau et terminez le paiement sans fermer la fenêtre de paiement."
+        },
         "paymentStatus": {
             "PAID": "PAYÉ",
             "FAILED": "ÉCHOUÉ",
             "PAYMENT_PENDING": "PAIEMENT EN ATTENTE",
             "NOT_INITIATED": "NON INITIÉ",
             "PENDING": "EN ATTENTE",
-            "RETRIED": "RÉESSAYÉ"
+            "RETRIED": "RÉESSAYÉ",
+            "GATEWAY_REFUNDED": "REMBOURSÉ"
         },
         "orderStatus": {
             "ORDERED": "COMMANDÉ",

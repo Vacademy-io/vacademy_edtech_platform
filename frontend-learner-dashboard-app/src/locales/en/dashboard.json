@@ -187,13 +187,19 @@
         "columnTrackingId": "Tracking ID",
         "columnSource": "Source",
         "columnTransactionId": "Transaction ID",
+        "qrRefund": {
+            "message": "Your payment of {{amount}} came in after the payment window had closed, so it was refunded to you on {{date}}.",
+            "refundId": "Refund ID",
+            "buyAgain": "To get access, please buy again and complete the payment without closing the payment window."
+        },
         "paymentStatus": {
             "PAID": "PAID",
             "FAILED": "FAILED",
             "PAYMENT_PENDING": "PAYMENT PENDING",
             "NOT_INITIATED": "NOT INITIATED",
             "PENDING": "PENDING",
-            "RETRIED": "RETRIED"
+            "RETRIED": "RETRIED",
+            "GATEWAY_REFUNDED": "REFUNDED"
         },
         "orderStatus": {
             "ORDERED": "ORDERED",

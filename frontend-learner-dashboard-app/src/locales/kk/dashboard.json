@@ -187,13 +187,19 @@
         "columnTrackingId": "Қадағалау ID",
         "columnSource": "Дереккөз",
         "columnTransactionId": "Транзакция ID",
+        "qrRefund": {
+            "message": "{{amount}} төлеміңіз төлем терезесі жабылғаннан кейін түсті, сондықтан ол сізге {{date}} қайтарылды.",
+            "refundId": "Қайтару ID",
+            "buyAgain": "Қолжетімділік алу үшін қайта сатып алып, төлем терезесін жаппай төлемді аяқтаңыз."
+        },
         "paymentStatus": {
             "PAID": "ТӨЛЕНДІ",
             "FAILED": "СӘТСІЗ",
             "PAYMENT_PENDING": "ТӨЛЕМ КҮТІЛУДЕ",
             "NOT_INITIATED": "БАСТАЛМАҒАН",
             "PENDING": "КҮТУДЕ",
-            "RETRIED": "ҚАЙТАЛАНДЫ"
+            "RETRIED": "ҚАЙТАЛАНДЫ",
+            "GATEWAY_REFUNDED": "ҚАЙТАРЫЛДЫ"
         },
         "orderStatus": {
             "ORDERED": "ТАПСЫРЫС БЕРІЛДІ",
