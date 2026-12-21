@@ -68,8 +68,16 @@ export const collectCards = (pages: SearchablePage[], routes: string[], cardClas
   return cards;
 };
 
-/** Adds the search box to a rendered htmlBlock. Returns a teardown. */
-export const mountCardSearch = (host: HTMLElement, pages: SearchablePage[]): (() => void) => {
+/**
+ * Adds the search box to a rendered htmlBlock. Returns a teardown.
+ * prepareCard runs on every listed card before each search (e.g. to put in the
+ * courses' current names), so results and matching follow it.
+ */
+export const mountCardSearch = (
+  host: HTMLElement,
+  pages: SearchablePage[],
+  prepareCard?: (card: Element) => void,
+): (() => void) => {
   const nothing = () => {};
   const root = host.shadowRoot;
   const spot = root?.querySelector<HTMLElement>(HOOK);
@@ -102,7 +110,7 @@ export const mountCardSearch = (host: HTMLElement, pages: SearchablePage[]): (()
     hidden.forEach((el) => (el.style.display = ""));
     hidden = [];
   };
-  let cards: { card: Element; text: string }[] | null = null;
+  let cards: Element[] | null = null;
 
   const onInput = () => {
     const query = normalize(input.value);
@@ -110,10 +118,13 @@ export const mountCardSearch = (host: HTMLElement, pages: SearchablePage[]): (()
     restoreOthers();
     let found = 0;
     if (active) {
-      cards ??= collectCards(pages, routes, cardClass).map((card) => ({ card, text: cardText(card) }));
-      const matches = cards.filter((c) => matchesCardText(query, c.text));
+      cards ??= collectCards(pages, routes, cardClass);
+      const matches = cards.filter((card) => {
+        prepareCard?.(card);
+        return matchesCardText(query, cardText(card));
+      });
       found = matches.length;
-      results.replaceChildren(...matches.map((c) => c.card.cloneNode(true)));
+      results.replaceChildren(...matches.map((card) => card.cloneNode(true)));
       hidden = Array.from(document.querySelectorAll<HTMLElement>(BLOCK_HOST)).filter(
         (el) => el !== host && el.shadowRoot?.querySelector(`.${cardClass}`),
       );
