@@ -4517,6 +4517,7 @@ public class AudienceService {
                     filterDTO.getStatusMarkedToLocal(),
                     filterDTO.getStatusMarkedStillCurrent(),
                     repeatDates,
+                    Boolean.TRUE.equals(filterDTO.getReassignedOnTop()),
                     pageable);
             return mapResponsesToLeadDetails(all, filterDTO.getInstituteId(),
                     !includesDuplicates(filterDTO.getDuplicateFilter()), repeatDates);
@@ -4566,6 +4567,7 @@ public class AudienceService {
                 filterDTO.getStatusMarkedFromLocal(),
                 filterDTO.getStatusMarkedToLocal(),
                 filterDTO.getStatusMarkedStillCurrent(),
+                Boolean.TRUE.equals(filterDTO.getReassignedOnTop()),
                 pageable);
 
         // Resolve the institute for SLA-deadline computation: the filter usually

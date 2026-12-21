@@ -507,8 +507,12 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                               AND (COALESCE(:duplicateFilter, '') = '' OR (:duplicateFilter = 'EXCLUDE' AND COALESCE(ar.is_duplicate, FALSE) = FALSE) OR (:duplicateFilter = 'ONLY' AND COALESCE(ar.is_duplicate, FALSE) = TRUE))
                               AND (COALESCE(:sourceType, '') = '' OR ar.source_type = :sourceType)
                               AND (COALESCE(:sourceId, '') = '' OR ar.source_id = :sourceId)
-                              AND (CAST(:submittedFrom AS timestamp) IS NULL OR ar.submitted_at >= CAST(:submittedFrom AS timestamp))
-                              AND (CAST(:submittedTo AS timestamp) IS NULL OR ar.submitted_at <= CAST(:submittedTo AS timestamp))
+                              AND (((CAST(:submittedFrom AS timestamp) IS NULL OR ar.submitted_at >= CAST(:submittedFrom AS timestamp))
+                                    AND (CAST(:submittedTo AS timestamp) IS NULL OR ar.submitted_at <= CAST(:submittedTo AS timestamp)))
+                                   -- V853 with reassignedOnTop, a lead also matches when it was reassigned inside the window
+                                   OR (COALESCE(:reassignedOnTop, FALSE) = TRUE AND ar.last_reassigned_at IS NOT NULL
+                                       AND (CAST(:submittedFrom AS timestamp) IS NULL OR ar.last_reassigned_at >= CAST(:submittedFrom AS timestamp))
+                                       AND (CAST(:submittedTo AS timestamp) IS NULL OR ar.last_reassigned_at <= CAST(:submittedTo AS timestamp))))
                               -- "How many did I work / call in the last 24h / 7d" -- deliberately
                               -- INDEPENDENT of submitted_at, which answers when the lead arrived,
                               -- not when the counsellor last touched it. Two separate windows:
@@ -793,9 +797,9 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                                                    AND lfp.is_priority = TRUE)
                                    THEN 0 ELSE 1 END ASC,
                               CASE WHEN :sortBy = 'SUBMITTED_AT' AND :sortDirection = 'ASC'
-                                   THEN ar.submitted_at END ASC,
+                                   THEN GREATEST(ar.submitted_at, CASE WHEN COALESCE(:reassignedOnTop, FALSE) = TRUE THEN ar.last_reassigned_at END) END ASC,
                               CASE WHEN :sortBy = 'SUBMITTED_AT' AND (:sortDirection IS NULL OR :sortDirection = 'DESC')
-                                   THEN ar.submitted_at END DESC,
+                                   THEN GREATEST(ar.submitted_at, CASE WHEN COALESCE(:reassignedOnTop, FALSE) = TRUE THEN ar.last_reassigned_at END) END DESC,
                               CASE WHEN :sortBy = 'LEAD_SCORE' AND (:sortDirection IS NULL OR :sortDirection = 'DESC')
                                    THEN COALESCE(ls.raw_score, 0) END DESC,
                               CASE WHEN :sortBy = 'LEAD_SCORE' AND :sortDirection = 'ASC'
@@ -856,7 +860,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                                    THEN act.last_called_at END ASC NULLS LAST,
                               CASE WHEN :sortBy = 'LAST_CALLED' AND (:sortDirection IS NULL OR :sortDirection = 'DESC')
                                    THEN act.last_called_at END DESC NULLS LAST,
-                              ar.submitted_at DESC,
+                              GREATEST(ar.submitted_at, CASE WHEN COALESCE(:reassignedOnTop, FALSE) = TRUE THEN ar.last_reassigned_at END) DESC,
                               ar.id DESC
                         """, countQuery = """
                             SELECT COUNT(*)
@@ -942,8 +946,12 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                               AND (COALESCE(:duplicateFilter, '') = '' OR (:duplicateFilter = 'EXCLUDE' AND COALESCE(ar.is_duplicate, FALSE) = FALSE) OR (:duplicateFilter = 'ONLY' AND COALESCE(ar.is_duplicate, FALSE) = TRUE))
                               AND (COALESCE(:sourceType, '') = '' OR ar.source_type = :sourceType)
                               AND (COALESCE(:sourceId, '') = '' OR ar.source_id = :sourceId)
-                              AND (CAST(:submittedFrom AS timestamp) IS NULL OR ar.submitted_at >= CAST(:submittedFrom AS timestamp))
-                              AND (CAST(:submittedTo AS timestamp) IS NULL OR ar.submitted_at <= CAST(:submittedTo AS timestamp))
+                              AND (((CAST(:submittedFrom AS timestamp) IS NULL OR ar.submitted_at >= CAST(:submittedFrom AS timestamp))
+                                    AND (CAST(:submittedTo AS timestamp) IS NULL OR ar.submitted_at <= CAST(:submittedTo AS timestamp)))
+                                   -- V853 with reassignedOnTop, a lead also matches when it was reassigned inside the window
+                                   OR (COALESCE(:reassignedOnTop, FALSE) = TRUE AND ar.last_reassigned_at IS NOT NULL
+                                       AND (CAST(:submittedFrom AS timestamp) IS NULL OR ar.last_reassigned_at >= CAST(:submittedFrom AS timestamp))
+                                       AND (CAST(:submittedTo AS timestamp) IS NULL OR ar.last_reassigned_at <= CAST(:submittedTo AS timestamp))))
                               -- "How many did I work / call in the last 24h / 7d" -- deliberately
                               -- INDEPENDENT of submitted_at, which answers when the lead arrived,
                               -- not when the counsellor last touched it. Two separate windows:
@@ -1265,6 +1273,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                         @Param("statusMarkedFrom") Timestamp statusMarkedFrom,
                         @Param("statusMarkedTo") Timestamp statusMarkedTo,
                         @Param("statusMarkedStillCurrent") Boolean statusMarkedStillCurrent,
+                        @Param("reassignedOnTop") Boolean reassignedOnTop,
                         Pageable pageable);
 
         /**
@@ -1421,7 +1430,11 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                                    -- (V676 last_enquiry_at, the newest later duplicate). Off = folds away, as before.
                                    OR (COALESCE(:repeatDates, FALSE) = TRUE AND ar.last_enquiry_at IS NOT NULL
                                        AND (CAST(:submittedFrom AS timestamp) IS NULL OR ar.last_enquiry_at >= CAST(:submittedFrom AS timestamp))
-                                       AND (CAST(:submittedTo AS timestamp) IS NULL OR ar.last_enquiry_at <= CAST(:submittedTo AS timestamp))))
+                                       AND (CAST(:submittedTo AS timestamp) IS NULL OR ar.last_enquiry_at <= CAST(:submittedTo AS timestamp)))
+                                   -- V853 with reassignedOnTop, a lead also matches when it was reassigned inside the window
+                                   OR (COALESCE(:reassignedOnTop, FALSE) = TRUE AND ar.last_reassigned_at IS NOT NULL
+                                       AND (CAST(:submittedFrom AS timestamp) IS NULL OR ar.last_reassigned_at >= CAST(:submittedFrom AS timestamp))
+                                       AND (CAST(:submittedTo AS timestamp) IS NULL OR ar.last_reassigned_at <= CAST(:submittedTo AS timestamp))))
                               -- "How many did I work / call in the last 24h / 7d" -- deliberately
                               -- INDEPENDENT of submitted_at, which answers when the lead arrived,
                               -- not when the counsellor last touched it. Two separate windows:
@@ -1738,13 +1751,13 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                               -- Date of the latest enquiry (repeatDates lists, see AudienceService),
                               -- walked through idx_audience_response_latest_enquiry (V676).
                               CASE WHEN :sortBy = 'LATEST_ENQUIRY' AND :sortDirection = 'ASC'
-                                   THEN COALESCE(ar.last_enquiry_at, ar.submitted_at) END ASC,
+                                   THEN GREATEST(COALESCE(ar.last_enquiry_at, ar.submitted_at), CASE WHEN COALESCE(:reassignedOnTop, FALSE) = TRUE THEN ar.last_reassigned_at END) END ASC,
                               CASE WHEN :sortBy = 'LATEST_ENQUIRY' AND (:sortDirection IS NULL OR :sortDirection = 'DESC')
-                                   THEN COALESCE(ar.last_enquiry_at, ar.submitted_at) END DESC,
+                                   THEN GREATEST(COALESCE(ar.last_enquiry_at, ar.submitted_at), CASE WHEN COALESCE(:reassignedOnTop, FALSE) = TRUE THEN ar.last_reassigned_at END) END DESC,
                               CASE WHEN :sortBy = 'SUBMITTED_AT' AND :sortDirection = 'ASC'
-                                   THEN ar.submitted_at END ASC,
+                                   THEN GREATEST(ar.submitted_at, CASE WHEN COALESCE(:reassignedOnTop, FALSE) = TRUE THEN ar.last_reassigned_at END) END ASC,
                               CASE WHEN :sortBy = 'SUBMITTED_AT' AND (:sortDirection IS NULL OR :sortDirection = 'DESC')
-                                   THEN ar.submitted_at END DESC,
+                                   THEN GREATEST(ar.submitted_at, CASE WHEN COALESCE(:reassignedOnTop, FALSE) = TRUE THEN ar.last_reassigned_at END) END DESC,
                               CASE WHEN :sortBy = 'LEAD_SCORE' AND (:sortDirection IS NULL OR :sortDirection = 'DESC')
                                    THEN COALESCE(ls.raw_score, 0) END DESC,
                               CASE WHEN :sortBy = 'LEAD_SCORE' AND :sortDirection = 'ASC'
@@ -1805,7 +1818,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                                    THEN act.last_called_at END ASC NULLS LAST,
                               CASE WHEN :sortBy = 'LAST_CALLED' AND (:sortDirection IS NULL OR :sortDirection = 'DESC')
                                    THEN act.last_called_at END DESC NULLS LAST,
-                              ar.submitted_at DESC,
+                              GREATEST(ar.submitted_at, CASE WHEN COALESCE(:reassignedOnTop, FALSE) = TRUE THEN ar.last_reassigned_at END) DESC,
                               ar.id DESC
                         """, countQuery = """
                             SELECT COUNT(*)
@@ -1923,7 +1936,11 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                                    -- (V676 last_enquiry_at, the newest later duplicate). Off = folds away, as before.
                                    OR (COALESCE(:repeatDates, FALSE) = TRUE AND ar.last_enquiry_at IS NOT NULL
                                        AND (CAST(:submittedFrom AS timestamp) IS NULL OR ar.last_enquiry_at >= CAST(:submittedFrom AS timestamp))
-                                       AND (CAST(:submittedTo AS timestamp) IS NULL OR ar.last_enquiry_at <= CAST(:submittedTo AS timestamp))))
+                                       AND (CAST(:submittedTo AS timestamp) IS NULL OR ar.last_enquiry_at <= CAST(:submittedTo AS timestamp)))
+                                   -- V853 with reassignedOnTop, a lead also matches when it was reassigned inside the window
+                                   OR (COALESCE(:reassignedOnTop, FALSE) = TRUE AND ar.last_reassigned_at IS NOT NULL
+                                       AND (CAST(:submittedFrom AS timestamp) IS NULL OR ar.last_reassigned_at >= CAST(:submittedFrom AS timestamp))
+                                       AND (CAST(:submittedTo AS timestamp) IS NULL OR ar.last_reassigned_at <= CAST(:submittedTo AS timestamp))))
                               -- "How many did I work / call in the last 24h / 7d" -- deliberately
                               -- INDEPENDENT of submitted_at, which answers when the lead arrived,
                               -- not when the counsellor last touched it. Two separate windows:
@@ -2272,6 +2289,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                         @Param("statusMarkedTo") Timestamp statusMarkedTo,
                         @Param("statusMarkedStillCurrent") Boolean statusMarkedStillCurrent,
                         @Param("repeatDates") Boolean repeatDates,
+                        @Param("reassignedOnTop") Boolean reassignedOnTop,
                         Pageable pageable);
 
         /**
