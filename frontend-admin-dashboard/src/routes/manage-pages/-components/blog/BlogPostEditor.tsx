@@ -60,9 +60,11 @@ import {
     getTopicAgent,
     markTopicUsed,
     type FoundTopic,
+    type WriteOptions,
     type WrittenPost,
 } from '../../-services/blog-topics-api';
 import { WritePostPanel } from './WritePostPanel';
+import { AddContextDialog, type ChosenContext } from './AddContextDialog';
 import {
     BLOG_MAX_RECOMMENDED_COURSES,
     createBlogPost,
@@ -547,6 +549,10 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
     const [pickedTopic, setPickedTopic] = useState<FoundTopic | null>(null);
     // Use this topic: the AI writes the article into the form (WritePostPanel), then this is cleared.
     const [writingTopic, setWritingTopic] = useState<FoundTopic | null>(null);
+    const [writeOptions, setWriteOptions] = useState<WriteOptions | undefined>(undefined);
+    // "+ Add context": what the topics (and the writing) should be about, beyond the courses.
+    const [contextOpen, setContextOpen] = useState(false);
+    const [chosenContext, setChosenContext] = useState<ChosenContext | null>(null);
     const [reviewNotes, setReviewNotes] = useState<string[]>([]);
     const topicsAccess = useQuery({
         queryKey: ['blog-topics-agent'],
@@ -594,7 +600,8 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
         }
     }, [post]);
 
-    const pickTopic = (t: FoundTopic) => {
+    const pickTopic = (t: FoundTopic, options?: WriteOptions) => {
+        setWriteOptions(options);
         const f = t.form;
         setForm((prev) => {
             const tags = prev.tagsText
@@ -625,6 +632,7 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
             slugTouched: !!p.slug || prev.slugTouched,
             excerpt: p.excerpt,
             contentHtml: p.content_html,
+            coverImageUrl: p.cover_image_url || prev.coverImageUrl,
             category: p.category || prev.category,
             tagsText: p.tags.join(', '),
             seoTitle: p.seo_title,
@@ -879,6 +887,7 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
                         <WritePostPanel
                             topicId={writingTopic.id}
                             topicTitle={writingTopic.title}
+                            options={writeOptions}
                             onDone={fillPost}
                             onCancel={() => setWritingTopic(null)}
                         />
@@ -893,13 +902,55 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
                                     searching for.
                                 </span>
                             </div>
-                            <MyButton
-                                buttonType="secondary"
-                                scale="small"
-                                onClick={() => setFindTopicsOpen(true)}
-                            >
-                                Find topics
-                            </MyButton>
+                            <div className="flex items-center gap-2">
+                                <MyButton
+                                    buttonType="secondary"
+                                    scale="small"
+                                    onClick={() => setContextOpen(true)}
+                                >
+                                    <Plus className="size-4" /> Add context
+                                </MyButton>
+                                <MyButton
+                                    buttonType="secondary"
+                                    scale="small"
+                                    onClick={() => setFindTopicsOpen(true)}
+                                >
+                                    Find topics
+                                </MyButton>
+                            </div>
+                            {chosenContext && (
+                                <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 border-t border-primary-100 pt-2 text-xs text-neutral-600">
+                                    <span className="font-medium text-neutral-800">
+                                        Context: {chosenContext.count} source
+                                        {chosenContext.count > 1 ? 's' : ''}
+                                    </span>
+                                    <span>
+                                        {chosenContext.mode === 'ONLY'
+                                            ? 'Topics only about it'
+                                            : 'Topics about it, for your institute'}
+                                    </span>
+                                    <span
+                                        className="min-w-0 flex-1 truncate"
+                                        title={chosenContext.summary}
+                                    >
+                                        {chosenContext.summary}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        className="text-primary-500 hover:underline"
+                                        onClick={() => setContextOpen(true)}
+                                    >
+                                        Change
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="text-neutral-500 hover:underline"
+                                        onClick={() => setChosenContext(null)}
+                                    >
+                                        Remove
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     )}
                     <div className="space-y-2">
@@ -1267,7 +1318,18 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
                 open={findTopicsOpen}
                 onOpenChange={setFindTopicsOpen}
                 onPick={pickTopic}
+                context={chosenContext ? { id: chosenContext.id, mode: chosenContext.mode } : null}
             />
+            {contextOpen && (
+                <AddContextDialog
+                    open
+                    onOpenChange={setContextOpen}
+                    onDone={(c) => {
+                        setChosenContext(c);
+                        setFindTopicsOpen(true);
+                    }}
+                />
+            )}
             {previewOpen && (
                 <BlogPreviewDialog
                     open

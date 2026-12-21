@@ -1,4 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { cn } from '@/lib/utils';
+import { SearchableSelect } from '@/components/design-system/searchable-select';
+import { buildTimezoneOptions } from '@/routes/study-library/live-session/schedule/-constants/options';
+import { EstimateLine, WriteOptionsFields } from './WriteOptionsFields';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CircleNotch, Robot } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
@@ -15,6 +20,8 @@ import {
     runEngine,
     saveEngine,
     type EngineGroup,
+    type EngineRepeat,
+    type EngineSchedule,
     type EngineRun,
     type EngineSettings,
 } from '../../-services/blog-topics-api';
@@ -40,11 +47,25 @@ const GROUPS: Array<{ key: EngineGroup; label: string; hint: string }> = [
         hint: 'How-to, news reactions, results',
     },
 ];
-const FREQUENCIES: Array<{ key: EngineSettings['frequency']; label: string }> = [
-    { key: 'DAILY', label: 'Every day' },
-    { key: 'THREE_A_WEEK', label: 'Monday, Wednesday and Friday' },
-    { key: 'WEEKLY', label: 'Every Monday' },
+const REPEATS: Array<{ key: EngineRepeat; label: string }> = [
+    { key: 'DAILY', label: 'Daily' },
+    { key: 'WEEKLY', label: 'Weekly' },
+    { key: 'BIWEEKLY', label: 'Every 2 weeks' },
+    { key: 'MONTHLY', label: 'Monthly' },
+    { key: 'CUSTOM', label: 'Custom' },
 ];
+const ISO_DAYS = [1, 2, 3, 4, 5, 6, 7];
+/** Every 30 minutes, as the engagement engine offers send times. */
+const TIME_OPTIONS = Array.from({ length: 48 }, (_, i) => {
+    const h = Math.floor(i / 2);
+    const m = i % 2 ? 30 : 0;
+    const value = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    const label = `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+    return { value, label };
+});
+const selectCls =
+    'h-9 w-full rounded-md border border-neutral-200 bg-white px-2 text-sm disabled:opacity-60';
+
 const STATUS: Record<EngineRun['status'], { label: string; cls: string }> = {
     drafted: { label: 'Draft to review', cls: 'bg-amber-50 text-amber-700' },
     published: { label: 'Published', cls: 'bg-emerald-50 text-emerald-700' },
@@ -52,7 +73,10 @@ const STATUS: Record<EngineRun['status'], { label: string; cls: string }> = {
     failed: { label: 'Failed', cls: 'bg-rose-50 text-rose-700' },
 };
 
-const hourLabel = (h: number) => `${h % 12 === 0 ? 12 : h % 12}:00 ${h < 12 ? 'AM' : 'PM'}`;
+const ordinal = (n: number) =>
+    n === 31
+        ? 'last day'
+        : `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
 
 const when = (iso: string) => {
     const d = new Date(iso);
@@ -83,6 +107,16 @@ export const BlogEnginePanel = ({ onBack, onOpenPost }: BlogEnginePanelProps) =>
     const { toast } = useToast();
     const queryClient = useQueryClient();
     const canManage = isAdminForInstitute(getInstituteId());
+    const { t: tDays } = useTranslation('engagementEnginesConstants');
+    const { t: tOptions } = useTranslation('studyLibraryOptions');
+    const tzOptions = useMemo(
+        () =>
+            buildTimezoneOptions(tOptions).map((o: { label: string; value: string }) => ({
+                label: o.label,
+                value: o.value,
+            })),
+        [tOptions]
+    );
     const [draft, setDraft] = useState<EngineSettings | null>(null);
     const [emails, setEmails] = useState('');
 
@@ -151,6 +185,18 @@ export const BlogEnginePanel = ({ onBack, onOpenPost }: BlogEnginePanelProps) =>
     const state = engine.data;
     const set = <K extends keyof EngineSettings>(k: K, v: EngineSettings[K]) =>
         setDraft((d) => (d ? { ...d, [k]: v } : d));
+    const sched = draft.schedule;
+    const setSched = (patch: Partial<EngineSchedule>) => set('schedule', { ...sched, ...patch });
+    const usesDays =
+        sched.repeat === 'WEEKLY' ||
+        sched.repeat === 'BIWEEKLY' ||
+        (sched.repeat === 'CUSTOM' && sched.unit === 'WEEK');
+    const toggleDay = (d: number) =>
+        setSched({
+            weekdays: sched.weekdays.includes(d)
+                ? sched.weekdays.filter((x) => x !== d)
+                : [...sched.weekdays, d].sort((a, b) => a - b),
+        });
     const mixTotal = GROUPS.reduce((sum, g) => sum + (draft.mix[g.key] || 0), 0);
     const onSave = () =>
         save.mutate({
@@ -218,7 +264,7 @@ export const BlogEnginePanel = ({ onBack, onOpenPost }: BlogEnginePanelProps) =>
                                 Write posts automatically
                             </Label>
                             <p className="text-xs text-neutral-500">
-                                Runs overnight; nothing happens while off.
+                                Nothing happens while this is off.
                             </p>
                         </div>
                         <Switch
@@ -228,42 +274,170 @@ export const BlogEnginePanel = ({ onBack, onOpenPost }: BlogEnginePanelProps) =>
                             onCheckedChange={(v) => set('enabled', v)}
                         />
                     </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                        <div className="space-y-1.5">
-                            <Label htmlFor="engine-freq">How often</Label>
-                            <select
-                                id="engine-freq"
-                                className="h-9 w-full rounded-md border border-neutral-200 bg-white px-2 text-sm"
-                                value={draft.frequency}
-                                disabled={!canManage}
-                                onChange={(e) =>
-                                    set('frequency', e.target.value as EngineSettings['frequency'])
-                                }
-                            >
-                                {FREQUENCIES.map((f) => (
-                                    <option key={f.key} value={f.key}>
-                                        {f.label}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        <div className="space-y-1.5">
-                            <Label htmlFor="engine-hour">At</Label>
-                            <select
-                                id="engine-hour"
-                                className="h-9 w-full rounded-md border border-neutral-200 bg-white px-2 text-sm"
-                                value={draft.run_hour}
-                                disabled={!canManage}
-                                onChange={(e) => set('run_hour', Number(e.target.value))}
-                            >
-                                {Array.from({ length: 24 }, (_, h) => (
-                                    <option key={h} value={h}>
-                                        {hourLabel(h)} ({state.tz})
-                                    </option>
-                                ))}
-                            </select>
+                    <div className="space-y-1.5">
+                        <span className="text-sm font-medium text-neutral-800">Repeat</span>
+                        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Repeat">
+                            {REPEATS.map((r) => (
+                                <button
+                                    key={r.key}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={sched.repeat === r.key}
+                                    disabled={!canManage}
+                                    onClick={() => setSched({ repeat: r.key })}
+                                    className={cn(
+                                        'rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-60',
+                                        sched.repeat === r.key
+                                            ? 'border-primary-400 bg-primary-50 text-primary-600'
+                                            : 'border-neutral-200 text-neutral-600 hover:bg-neutral-50'
+                                    )}
+                                >
+                                    {r.label}
+                                </button>
+                            ))}
                         </div>
                     </div>
+                    {sched.repeat === 'CUSTOM' && (
+                        <div className="flex flex-wrap items-center gap-2 text-sm text-neutral-700">
+                            <span>Every</span>
+                            <Input
+                                type="number"
+                                min={1}
+                                max={90}
+                                className="w-20"
+                                aria-label="Every how many"
+                                value={sched.every}
+                                disabled={!canManage}
+                                onChange={(e) =>
+                                    setSched({ every: Math.max(1, Number(e.target.value) || 1) })
+                                }
+                            />
+                            <select
+                                className={cn(selectCls, 'w-28')}
+                                aria-label="Unit"
+                                value={sched.unit}
+                                disabled={!canManage}
+                                onChange={(e) =>
+                                    setSched({ unit: e.target.value as EngineSchedule['unit'] })
+                                }
+                            >
+                                <option value="DAY">days</option>
+                                <option value="WEEK">weeks</option>
+                            </select>
+                        </div>
+                    )}
+                    {usesDays && (
+                        <div className="space-y-1.5">
+                            <span className="text-sm font-medium text-neutral-800">On</span>
+                            <div className="flex flex-wrap gap-2">
+                                {ISO_DAYS.map((d) => {
+                                    const on = sched.weekdays.includes(d);
+                                    const label = tDays(`schedule.day.${d}`);
+                                    return (
+                                        <button
+                                            key={d}
+                                            type="button"
+                                            aria-pressed={on}
+                                            aria-label={label}
+                                            disabled={!canManage}
+                                            onClick={() => toggleDay(d)}
+                                            className={cn(
+                                                'min-w-12 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-60',
+                                                on
+                                                    ? 'border-primary-400 bg-primary-50 text-primary-600'
+                                                    : 'border-neutral-200 text-neutral-500 hover:bg-neutral-50'
+                                            )}
+                                        >
+                                            {label}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            {sched.weekdays.length === 0 && (
+                                <p className="text-xs text-rose-600">Pick at least one day.</p>
+                            )}
+                        </div>
+                    )}
+                    {sched.repeat === 'MONTHLY' && (
+                        <div className="space-y-1.5">
+                            <Label htmlFor="engine-dom">On the</Label>
+                            <select
+                                id="engine-dom"
+                                className={cn(selectCls, 'w-40')}
+                                value={sched.day_of_month}
+                                disabled={!canManage}
+                                onChange={(e) => setSched({ day_of_month: Number(e.target.value) })}
+                            >
+                                {Array.from({ length: 31 }, (_, i) => i + 1).map((n) => (
+                                    <option key={n} value={n}>
+                                        {ordinal(n)} of the month
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                            <Label htmlFor="engine-time">At</Label>
+                            <select
+                                id="engine-time"
+                                className={selectCls}
+                                value={sched.time}
+                                disabled={!canManage}
+                                onChange={(e) => setSched({ time: e.target.value })}
+                            >
+                                {TIME_OPTIONS.map((o) => (
+                                    <option key={o.value} value={o.value}>
+                                        {o.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                        <div className="space-y-1.5">
+                            <span className="text-sm font-medium text-neutral-800">Time zone</span>
+                            <SearchableSelect
+                                options={tzOptions}
+                                value={sched.tz ?? state.tz}
+                                onChange={(v) => setSched({ tz: v })}
+                                placeholder={state.tz}
+                            />
+                        </div>
+                    </div>
+                    {(sched.repeat === 'BIWEEKLY' || sched.repeat === 'CUSTOM') && (
+                        <div className="space-y-1.5 sm:w-1/2">
+                            <Label htmlFor="engine-start">Starting from</Label>
+                            <Input
+                                id="engine-start"
+                                type="date"
+                                value={sched.start_date ?? ''}
+                                disabled={!canManage}
+                                onChange={(e) => setSched({ start_date: e.target.value || null })}
+                            />
+                        </div>
+                    )}
+                    <p className="text-xs text-neutral-600">
+                        {state.next_run_at
+                            ? `Next post: ${new Date(state.next_run_at).toLocaleString(undefined, {
+                                  weekday: 'short',
+                                  day: 'numeric',
+                                  month: 'short',
+                                  hour: 'numeric',
+                                  minute: '2-digit',
+                              })} (saved schedule).`
+                            : 'Turn it on and save to schedule the next post.'}
+                    </p>
+                </Card>
+
+                <Card title="Posts">
+                    <WriteOptionsFields
+                        value={{ length: draft.length, images: draft.images }}
+                        onChange={(o) =>
+                            setDraft((d) => (d ? { ...d, length: o.length, images: o.images } : d))
+                        }
+                        disabled={!canManage}
+                        idPrefix="engine"
+                    />
+                    <EstimateLine estimate={state.per_post} />
                 </Card>
 
                 <Card title="Topic mix">

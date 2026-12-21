@@ -183,6 +183,29 @@ Website Builder → Blog → **New post** shows a strip above the title: "Not su
 - **Find another** runs again without the topics already shown; **Not relevant** asks for a reason,
   then finds another. Reopening the dialog shows the last topic without a new run.
 
+## Context next to Find topics (`context.py`)
+
+New post's strip has **+ Add context** next to Find topics, so topics (and the writing) can be about
+something specific, not only the courses. Up to 5 sources: a web page, a PDF or text file (uploaded like
+the editor's images, read by its public URL; scanned pages are OCR'd), a YouTube video (captions), a video
+or audio file (transcribed, up to 30 minutes, charged per minute), a Knowledge Base item, or a note. Reading
+reuses the Knowledge Base's readers (`kb.parsing`: scrape, PDF, YouTube) and the platform's transcription
+(`openrouter_transcription`).
+
+- `POST /context/estimate` (credits: the summary + recording minutes; balance), `POST /context` (a job,
+  `cursor_json.context`, polled with `GET /context/{job}`; 402 when short). The AI turns what was read into
+  a brief: summary, subjects, facts each with its source, questions, search terms. The newest 10 briefs
+  are kept in `cursor_json.contexts`. Charged as one row (`blog-topics:context:<job>`).
+- Find (`POST /find {context_id, mode}`): the context's search terms seed the research (they come first;
+  with `ONLY` they are the only seeds), its questions and subjects become signals (source `context`),
+  grouping is told about it; `ONLY` skips the institute's own sources (competitors, leads' questions,
+  Planner ideas, local and rivals) and picks only topics found in this run; `WITH_INSTITUTE` (default)
+  connects it to what the institute sells. The result says "From your context: …".
+- Writer (`context_id` in the write options): the context's facts come first among the facts it cites,
+  with their links in the Sources list, and the post is built on the context.
+- "Save to Knowledge Base" (the dashboard, on Use this context) adds the summary and facts as a note to
+  the institute's Knowledge Base. The Blog engine does not use context (yet).
+
 ## Writer: "Use this topic" writes the post (`writer.py`)
 
 `POST /topics/{id}/write` starts a job (cursor_json.write, one at a time per institute, polled with
@@ -198,14 +221,31 @@ until the person presses Save draft or Publish. Steps:
 | check | a second AI pass flags claims no fact or selling point supports, plus the banned phrases; one rewrite with the problems; still failing = `needs_review` with the notes shown in the editor |
 | seo | SEO title ≤ 60, description ≤ 160, slug from the keyword, tags, category, FAQ, links to 2–4 of its own published posts (relative slugs), an enquiry section for the course, a dated Sources list of the pages the post links; nh3-cleaned with the blog profile |
 
-Charged to AI credits as one row (`blog-topics:write:<job>`).
+**Before writing** ("Use this topic" opens a step in the Find topics dialog; the Blog engine has the same
+fields): length (as the topic suggests / short / standard / long) and images — cover: AI image / from the
+media library / none; images inside the article: 0–2, from the media library first (AI where nothing
+fits) / AI only / library only. `POST /topics/{id}/write/estimate` returns the AI credits it will cost
+(text by length + every image it may generate × the course form's image price) and the balance; the
+write is refused (402) when the balance is short.
+
+**Images** (`images.py`, step `images` after the check): library images are picked by the AI from the
+institute's media library (`editor_media_asset`) by caption / prompt / name, only when they fit;
+generated images reuse the course form's generator (model, price, OpenRouter call), no text in them, are
+stored on S3 (`blog-images/<institute>/…`) and saved to the media library (tags blog, ai). The cover fills
+the post's cover image; inside images go after the 1st and 3rd sections with alt text.
+
+Charged to AI credits as one row (`blog-topics:write:<job>`): the text's real cost at the live rate plus
+the generated images at the image price.
 
 ## Blog engine (autopilot, `engine.py`)
 
 Sidebar → Marketing → Website → **Blog engine**, a page of its own (`/manage-pages/blog-engine`,
 `BlogEnginePanel.tsx`; "Open" on a run goes to the draft in the blog editor, `/manage-pages?blog=<post>`). Settings in `settings_json.engine`
-(`GET`/`PUT /engine`, admins edit): on/off; every day / Mon-Wed-Fri / Mondays at an hour in the
-institute's time zone; topic mix (comparisons & alternatives, best-of lists, guides/trends/case studies);
+(`GET`/`PUT /engine`, admins edit): on/off; the schedule, like the engagement engine's — Daily / Weekly
+on chosen weekdays / Every 2 weeks on chosen weekdays / Monthly on a day (31 = the last day) / Custom
+(every N days, or every N weeks on chosen weekdays) — at a time (30-minute steps) in a time zone (the
+institute's by default), with a start date anchoring every-2-weeks and custom repeats, and the next post
+shown (`next_run_at`); the post's length and images (as on Use this topic) with the cost per post; topic mix (comparisons & alternatives, best-of lists, guides/trends/case studies);
 approval (a person approves — default — or auto-publish, which still keeps posts that failed the check as
 drafts); reviewer emails; author name; monthly AI-credit limit.
 

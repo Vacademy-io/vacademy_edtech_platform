@@ -6,6 +6,7 @@ import {
     getWrite,
     startWrite,
     type WriteJob,
+    type WriteOptions,
     type WriteStep,
     type WrittenPost,
 } from '../../-services/blog-topics-api';
@@ -22,6 +23,7 @@ const STEP_LABELS: Record<WriteStep, string> = {
     outline: 'Planning the post around what they miss',
     write: 'Writing it in your institute’s voice',
     check: 'Checking every claim against the sources',
+    images: 'Adding the cover and images',
     seo: 'Adding the SEO title, FAQ, links and sources',
 };
 const POLL_MS = 2500;
@@ -29,11 +31,19 @@ const POLL_MS = 2500;
 interface WritePostPanelProps {
     topicId: string;
     topicTitle: string;
+    /** Length and images, chosen before writing; the defaults when not given. */
+    options?: WriteOptions;
     onDone: (post: WrittenPost, credits: number | null) => void;
     onCancel: () => void;
 }
 
-export const WritePostPanel = ({ topicId, topicTitle, onDone, onCancel }: WritePostPanelProps) => {
+export const WritePostPanel = ({
+    topicId,
+    topicTitle,
+    options,
+    onDone,
+    onCancel,
+}: WritePostPanelProps) => {
     const [job, setJob] = useState<WriteJob | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [attempt, setAttempt] = useState(0);
@@ -62,7 +72,7 @@ export const WritePostPanel = ({ topicId, topicTitle, onDone, onCancel }: WriteP
         };
         setJob(null);
         setError(null);
-        startWrite(topicId)
+        startWrite(topicId, options)
             .then((started) => {
                 if (!alive) return;
                 setJob(started);
@@ -78,6 +88,7 @@ export const WritePostPanel = ({ topicId, topicTitle, onDone, onCancel }: WriteP
             alive = false;
             clearTimeout(timer.current);
         };
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- options are fixed once writing starts
     }, [topicId, attempt]);
 
     const failed = error || (job?.status === 'failed' ? job.error || 'Writing failed.' : null);

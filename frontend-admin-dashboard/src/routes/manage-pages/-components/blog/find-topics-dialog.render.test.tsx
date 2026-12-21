@@ -76,11 +76,28 @@ const done = {
     },
 };
 
-const startFind = vi.fn();
+const startFind = vi.fn<(...args: [string[], unknown?]) => Promise<unknown>>();
 const getFind = vi.fn();
 const rejectTopic = vi.fn<(...args: [string, string]) => Promise<void>>(() => Promise.resolve());
+const estimateWrite = vi.fn<(...args: [string, unknown]) => Promise<unknown>>(() =>
+    Promise.resolve({
+        length: 'STANDARD',
+        text_credits: 12,
+        image_credits: 10,
+        credits_per_image: 5,
+        max_generated_images: 2,
+        total_credits: 22,
+        balance: 40,
+    })
+);
+// vi.mock is hoisted above this file's other lines, so what it uses must be hoisted too.
+const { DEFAULT_OPTIONS } = vi.hoisted(() => ({
+    DEFAULT_OPTIONS: { length: null, images: { cover: 'AI', inline: 1, source: 'LIBRARY_FIRST' } },
+}));
 vi.mock('../../-services/blog-topics-api', () => ({
-    startFind: (ids: string[]) => startFind(ids),
+    DEFAULT_WRITE_OPTIONS: DEFAULT_OPTIONS,
+    estimateWrite: (id: string, o: unknown) => estimateWrite(id, o),
+    startFind: (ids: string[], ctx?: unknown) => startFind(ids, ctx),
     getFind: (id: string) => getFind(id),
     rejectTopic: (id: string, r: string) => rejectTopic(id, r),
     apiError: (err: { response?: { data?: { detail?: unknown } } }) =>
@@ -109,7 +126,7 @@ describe('FindTopicsDialog', () => {
         const onOpenChange = vi.fn();
         render(<FindTopicsDialog open onOpenChange={onOpenChange} onPick={onPick} />);
         await flush();
-        expect(startFind).toHaveBeenCalledWith([]);
+        expect(startFind).toHaveBeenCalledWith([], undefined);
         expect(
             screen.getByText(
                 "Reading Google searches, rivals near you, forums, news and your leads' questions"
@@ -135,8 +152,23 @@ describe('FindTopicsDialog', () => {
         expect(screen.getByText(/your leads mention them/)).toBeTruthy();
         expect(screen.getByText('Used 6 AI credits.')).toBeTruthy();
 
+        // Use this topic first asks how to write it, with what it will cost
         fireEvent.click(screen.getByText('Use this topic'));
-        expect(onPick).toHaveBeenCalledWith(topic);
+        expect(onPick).not.toHaveBeenCalled();
+        expect(screen.getByText('How to write it')).toBeTruthy();
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(300);
+        });
+        expect(estimateWrite).toHaveBeenCalledWith('topic-1', DEFAULT_OPTIONS);
+        expect(screen.getByText(/About 22 AI credits/)).toBeTruthy();
+        expect(screen.getByText(/You have 40 credits/)).toBeTruthy();
+        fireEvent.click(screen.getByRole('radio', { name: /No cover/ }));
+        fireEvent.click(screen.getByText('Write the post'));
+        expect(onPick).toHaveBeenCalledWith(topic, {
+            ...DEFAULT_OPTIONS,
+            images: { ...DEFAULT_OPTIONS.images, cover: 'NONE' },
+            context_id: null,
+        });
         expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
@@ -147,7 +179,7 @@ describe('FindTopicsDialog', () => {
         expect(screen.getByText('Allen vs Aakash for NEET droppers')).toBeTruthy();
         fireEvent.click(screen.getByText('Find another'));
         await flush();
-        expect(startFind).toHaveBeenLastCalledWith(['topic-1']);
+        expect(startFind).toHaveBeenLastCalledWith(['topic-1'], undefined);
     });
 
     it('says when the AI credits run out', async () => {
@@ -165,5 +197,26 @@ describe('FindTopicsDialog', () => {
         await flush();
         expect(screen.getByText('Not enough AI credits to find a topic.')).toBeTruthy();
         expect(screen.getByText('Try again')).toBeTruthy();
+    });
+
+    it('searches around an added context and hands its id to the writer', async () => {
+        startFind.mockResolvedValueOnce(done);
+        const onPick = vi.fn();
+        render(
+            <FindTopicsDialog
+                open
+                onOpenChange={vi.fn()}
+                onPick={onPick}
+                context={{ id: 'ctx-1', mode: 'ONLY' }}
+            />
+        );
+        await flush();
+        expect(startFind).toHaveBeenCalledWith([], { id: 'ctx-1', mode: 'ONLY' });
+        fireEvent.click(screen.getByText('Use this topic'));
+        fireEvent.click(screen.getByText('Write the post'));
+        expect(onPick).toHaveBeenCalledWith(
+            topic,
+            expect.objectContaining({ context_id: 'ctx-1' })
+        );
     });
 });

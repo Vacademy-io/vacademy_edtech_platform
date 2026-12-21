@@ -1,9 +1,11 @@
 """The blog engine: autopilot that finds a topic and writes a post on a schedule (blog generator spec,
 "Scheduler: autopilot").
 
-Settings (settings_json.engine, edited on the Blog engine screen): on/off, how often (daily, Mon/Wed/Fri,
-weekly on Monday) and at what hour in the institute's time zone, the topic mix, approval (a person
-approves - the default - or auto-publish), who is told, a monthly AI-credit limit and the author name.
+Settings (settings_json.engine, edited on the Blog engine screen): on/off; the schedule (like the
+engagement engine's: daily, weekly on chosen weekdays, every 2 weeks, monthly on a day, or custom - every
+N days, or every N weeks on chosen weekdays - at a time, in a time zone); the post's length and images
+(cover and images inside, as on "Use this topic"); the topic mix; approval (a person approves - the
+default - or auto-publish); who is told; a monthly AI-credit limit and the author name.
 
 A run (overnight from the scheduler, or Run now): the Find research (finder.research) picks the best
 topic of the blog-type group furthest below its share of this month's posts; the writer writes it; the
@@ -17,15 +19,17 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
-from datetime import datetime, timezone
+import calendar
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Any, Dict, List, Literal, Optional
 from zoneinfo import ZoneInfo
 
 import httpx
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from . import db as btdb
 from . import finder, store, writer
+from .images import ImageOptions
 from .cost import RunCost
 
 logger = logging.getLogger(__name__)
@@ -37,21 +41,87 @@ MIX_GROUPS = {
     "guides": ("HOW_TO", "TREND", "CASE_STUDY"),
 }
 DEFAULT_MIX = {"compare": 40, "lists": 30, "guides": 30}
-WEEKDAYS = {"DAILY": (0, 1, 2, 3, 4, 5, 6), "THREE_A_WEEK": (0, 2, 4), "WEEKLY": (0,)}
 INTERNAL_BLOG = "/admin-core-service/internal/catalogue-blog/v1"
+
+
+class Schedule(BaseModel):
+    """When the engine writes a post (ISO weekdays: 1 = Monday ... 7 = Sunday)."""
+    model_config = ConfigDict(extra="ignore")
+    repeat: Literal["DAILY", "WEEKLY", "BIWEEKLY", "MONTHLY", "CUSTOM"] = "DAILY"
+    every: int = Field(1, ge=1, le=90)                      # CUSTOM: every N days / weeks
+    unit: Literal["DAY", "WEEK"] = "DAY"                     # CUSTOM
+    weekdays: List[int] = Field(default_factory=lambda: [1, 3, 5])  # WEEKLY, BIWEEKLY, CUSTOM weeks
+    day_of_month: int = Field(1, ge=1, le=31)                # MONTHLY (31 = the month's last day)
+    time: str = "02:00"                                      # HH:MM in tz
+    tz: Optional[str] = None                                 # None = the institute's time zone
+    start_date: Optional[str] = None                         # first day it may run; anchors every-N
+
+    @field_validator("weekdays")
+    @classmethod
+    def _days(cls, v: List[int]) -> List[int]:
+        days = sorted({int(d) for d in v if 1 <= int(d) <= 7})
+        return days or [1]
+
+    @field_validator("time")
+    @classmethod
+    def _time(cls, v: str) -> str:
+        try:
+            h, m = (int(x) for x in str(v).split(":")[:2])
+            return f"{min(max(h, 0), 23):02d}:{min(max(m, 0), 59):02d}"
+        except (ValueError, TypeError):
+            return "02:00"
+
+    @field_validator("tz")
+    @classmethod
+    def _tz(cls, v: Optional[str]) -> Optional[str]:
+        if not v:
+            return None
+        try:
+            ZoneInfo(v)
+            return v
+        except Exception:  # noqa: BLE001
+            return None
+
+    @field_validator("start_date")
+    @classmethod
+    def _start(cls, v: Optional[str]) -> Optional[str]:
+        if not v:
+            return None
+        try:
+            return date.fromisoformat(str(v)[:10]).isoformat()
+        except ValueError:
+            return None
 
 
 class EngineSettings(BaseModel):
     model_config = ConfigDict(extra="ignore")
     enabled: bool = False
-    frequency: Literal["DAILY", "THREE_A_WEEK", "WEEKLY"] = "DAILY"
-    run_hour: int = Field(2, ge=0, le=23)
+    schedule: Schedule = Field(default_factory=Schedule)
+    length: Optional[Literal["SHORT", "STANDARD", "LONG"]] = None
+    images: ImageOptions = Field(default_factory=ImageOptions)
     mix: Dict[str, int] = Field(default_factory=lambda: dict(DEFAULT_MIX))
     approval: Literal["REVIEW", "AUTO_PUBLISH"] = "REVIEW"
     reviewer_emails: List[str] = Field(default_factory=list, max_length=5)
     monthly_credit_limit: Optional[float] = Field(None, ge=0)
     author_name: Optional[str] = Field(None, max_length=120)
     updated_by: Optional[str] = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _legacy(cls, data: Any) -> Any:
+        """Settings saved before the schedule existed: frequency + run_hour."""
+        if isinstance(data, dict) and "schedule" not in data and ("frequency" in data or "run_hour" in data):
+            freq = data.get("frequency") or "DAILY"
+            hour = int(data.get("run_hour") or 2)
+            sched = {"time": f"{hour:02d}:00"}
+            if freq == "THREE_A_WEEK":
+                sched.update(repeat="WEEKLY", weekdays=[1, 3, 5])
+            elif freq == "WEEKLY":
+                sched.update(repeat="WEEKLY", weekdays=[1])
+            else:
+                sched.update(repeat="DAILY")
+            data = {**data, "schedule": sched}
+        return data
 
     @field_validator("mix")
     @classmethod
@@ -64,6 +134,9 @@ class EngineSettings(BaseModel):
     def _emails(cls, v: List[str]) -> List[str]:
         return [e.strip() for e in v if "@" in (e or "") and len(e.strip()) <= 254][:5]
 
+    def write_options(self) -> "writer.WriteOptions":
+        return writer.WriteOptions(length=self.length, images=self.images)
+
 
 def settings_of(agent: Dict[str, Any]) -> EngineSettings:
     return EngineSettings.model_validate((agent.get("settings_json") or {}).get("engine") or {})
@@ -73,12 +146,45 @@ def state_of(agent: Dict[str, Any]) -> Dict[str, Any]:
     return (agent.get("cursor_json") or {}).get("engine") or {}
 
 
-def local_now(agent: Dict[str, Any], now: Optional[datetime] = None) -> datetime:
+def _tz(agent: Dict[str, Any]) -> ZoneInfo:
+    name = settings_of(agent).schedule.tz or (agent.get("settings_json") or {}).get("tz") or "Asia/Kolkata"
     try:
-        tz = ZoneInfo((agent.get("settings_json") or {}).get("tz") or "Asia/Kolkata")
+        return ZoneInfo(name)
     except Exception:  # noqa: BLE001
-        tz = ZoneInfo("Asia/Kolkata")
-    return (now or datetime.now(timezone.utc)).astimezone(tz)
+        return ZoneInfo("Asia/Kolkata")
+
+
+def local_now(agent: Dict[str, Any], now: Optional[datetime] = None) -> datetime:
+    return (now or datetime.now(timezone.utc)).astimezone(_tz(agent))
+
+
+def _monday(d: date) -> date:
+    return d - timedelta(days=d.weekday())
+
+
+def runs_on(sched: Schedule, d: date) -> bool:
+    """Whether the schedule writes a post on day d (in its own time zone)."""
+    start = date.fromisoformat(sched.start_date) if sched.start_date else None
+    if start and d < start:
+        return False
+    anchor = start or d
+    weeks = (_monday(d) - _monday(anchor)).days // 7
+    if sched.repeat == "DAILY":
+        return True
+    if sched.repeat == "WEEKLY":
+        return d.isoweekday() in sched.weekdays
+    if sched.repeat == "BIWEEKLY":
+        return d.isoweekday() in sched.weekdays and weeks % 2 == 0
+    if sched.repeat == "MONTHLY":
+        return d.day == min(sched.day_of_month, calendar.monthrange(d.year, d.month)[1])
+    if sched.unit == "DAY":
+        return (d - anchor).days % sched.every == 0
+    return d.isoweekday() in sched.weekdays and weeks % sched.every == 0
+
+
+def _at(sched: Schedule) -> time:
+    h, m = (int(x) for x in sched.time.split(":"))
+    return time(h, m)
 
 
 def is_due(agent: Dict[str, Any], now: Optional[datetime] = None) -> bool:
@@ -86,8 +192,26 @@ def is_due(agent: Dict[str, Any], now: Optional[datetime] = None) -> bool:
     if not s.enabled:
         return False
     t = local_now(agent, now)
-    return (t.hour >= s.run_hour and t.weekday() in WEEKDAYS[s.frequency]
+    return (runs_on(s.schedule, t.date()) and t.time() >= _at(s.schedule)
             and state_of(agent).get("last_run_day") != t.date().isoformat())
+
+
+def next_run(agent: Dict[str, Any], now: Optional[datetime] = None) -> Optional[datetime]:
+    """When the next post is written (local time): now-ish when one is due, else the next scheduled slot."""
+    s = settings_of(agent)
+    if not s.enabled:
+        return None
+    t = local_now(agent, now)
+    if is_due(agent, now):
+        return t
+    for i in range(0, 400):
+        d = t.date() + timedelta(days=i)
+        if not runs_on(s.schedule, d):
+            continue
+        at = datetime.combine(d, _at(s.schedule), tzinfo=t.tzinfo)
+        if at > t and not (i == 0 and state_of(agent).get("last_run_day") == d.isoformat()):
+            return at
+    return None
 
 
 def month_runs(agent: Dict[str, Any], now: Optional[datetime] = None) -> List[Dict[str, Any]]:
@@ -127,6 +251,7 @@ async def _admin_core(method: str, path: str, *, params: Dict[str, Any], body: O
 
 def post_body(post: Dict[str, Any], author: Optional[str]) -> Dict[str, Any]:
     return {"title": post["title"], "slug": post.get("slug"), "excerpt": post.get("excerpt"),
+            "cover_image_url": post.get("cover_image_url"),
             "content_html": post.get("content_html"), "category": post.get("category"), "tags": post.get("tags"),
             "seo_title": post.get("seo_title"), "seo_description": post.get("seo_description"),
             "template": post.get("template"), "recommended_course_ids": post.get("recommended_course_ids"),
@@ -192,8 +317,9 @@ async def run_once(agent: Dict[str, Any], *, by: Optional[str] = None) -> Option
         if limit is not None and credits_this_month(agent) >= limit:
             run.update(status="skipped", reason="This month's AI credit limit for the blog engine is used up.")
             return run
-        need = await asyncio.to_thread(finder.estimate_credits, finder.EST_USD + writer.EST_USD)
-        if await asyncio.to_thread(finder.balance, agent["institute_id"]) < need:
+        est = await asyncio.to_thread(writer.estimate, s.write_options())
+        need = float(await asyncio.to_thread(finder.estimate_credits, finder.EST_USD)) + est["total_credits"]
+        if float(await asyncio.to_thread(finder.balance, agent["institute_id"])) < need:
             run.update(status="skipped", reason="Not enough AI credits.")
             return run
         res = await finder.research(agent, [], step, cost=cost, prefer=MIX_GROUPS[group])
@@ -204,7 +330,8 @@ async def run_once(agent: Dict[str, Any], *, by: Optional[str] = None) -> Option
         run.update(topic_id=top["id"], topic_title=top["title"])
         fresh = await asyncio.to_thread(_db, store.get_agent_by_id, agent["id"]) or agent
         await step("write")
-        post = await writer.write(fresh, top, cost=cost, step=step, econ=res["econ"])
+        post = await writer.write(fresh, top, cost=cost, step=step, econ=res["econ"], options=s.write_options(),
+                                  user_id=s.updated_by)
         await step("save")
         saved = await _admin_core("POST", "/post", body=post_body(post, s.author_name),
                                   params={"instituteId": agent["institute_id"], "actorUserId": s.updated_by})

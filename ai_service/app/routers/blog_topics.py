@@ -27,6 +27,7 @@ from ..core.security import get_pinned_principal
 from ..schemas.auth import PinnedPrincipal
 from ..services.blog_topics import brief as brief_mod
 from ..services.blog_topics import db as btdb
+from ..services.blog_topics import context as context_mod
 from ..services.blog_topics import engine, finder, flags, form, store, writer
 
 router = APIRouter(prefix="/blog-topics/v1", tags=["blog-topics"])
@@ -94,6 +95,10 @@ def _public_agent(agent: Dict[str, Any]) -> Dict[str, Any]:
 class FindIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     exclude_ids: List[str] = Field(default_factory=list, max_length=200)
+    # a context read next to Find topics (POST /context): ONLY keeps topics to it; WITH_INSTITUTE connects
+    # it to what the institute sells
+    context_id: Optional[str] = Field(None, max_length=64)
+    mode: Literal["WITH_INSTITUTE", "ONLY"] = "WITH_INSTITUTE"
 
 
 class RejectIn(BaseModel):
@@ -185,7 +190,7 @@ async def find(body: Optional[FindIn] = None, s: Staff = Depends(staff)):
     if have < need:
         raise _err(status.HTTP_402_PAYMENT_REQUIRED, "no_credits",
                    "Not enough AI credits to find a topic. Add credits and try again.")
-    job = await finder.start(agent, s.user_id, body.exclude_ids)
+    job = await finder.start(agent, s.user_id, body.exclude_ids, body.context_id, body.mode)
     return _job_view(agent, job, s.institute_id)
 
 
@@ -202,6 +207,40 @@ async def find_status(job_id: str, s: Staff = Depends(staff)):
 
 
 # ----------------------------------------------------------------------
+# Context next to Find topics: links, files, videos, Knowledge Base items, notes
+# ----------------------------------------------------------------------
+@router.post("/context/estimate")
+async def context_estimate(body: context_mod.ContextIn, s: Staff = Depends(staff)):
+    """What reading this context will cost in AI credits (transcription per minute), and the balance."""
+    est = await asyncio.to_thread(context_mod.estimate, body)
+    est["balance"] = float(await asyncio.to_thread(finder.balance, s.institute_id))
+    return est
+
+
+@router.post("/context", status_code=202)
+async def read_context(body: context_mod.ContextIn, s: Staff = Depends(staff)):
+    """Read the sources and make the context brief; poll GET /context/{job_id}. Its id then goes to
+    POST /find (context_id) and to the writer (context_id in the write options)."""
+    agent = await _ready_agent(s)
+    est = await asyncio.to_thread(context_mod.estimate, body)
+    await _afford_credits(s, agent, est["total_credits"], "read this context")
+    job = await context_mod.start(agent, s.user_id, body)
+    return context_mod.view(job)
+
+
+@router.get("/context/{job_id}")
+async def context_status(job_id: str, s: Staff = Depends(staff)):
+    def load():
+        with btdb.session() as db:
+            agent = store.get_agent(db, s.institute_id)
+            return store.get_job(db, agent["id"], "context") if agent else None
+    job = await asyncio.to_thread(load)
+    if not job or job.get("id") != job_id:
+        raise _err(404, "not_found", "No such context being read. Add it again.")
+    return context_mod.view(job)
+
+
+# ----------------------------------------------------------------------
 # Use this topic: write the post (Blog -> New post)
 # ----------------------------------------------------------------------
 async def _ready_agent(s: Staff) -> Dict[str, Any]:
@@ -209,6 +248,19 @@ async def _ready_agent(s: Staff) -> Dict[str, Any]:
         with btdb.session() as db:
             return store.get_agent(db, s.institute_id) or store.create_agent(db, s.institute_id, s.user_id)
     return await asyncio.to_thread(prepare)
+
+
+async def _afford_credits(s: Staff, agent: Dict[str, Any], credits: float, what: str) -> None:
+    """Like _afford, for a cost already in credits (the write estimate includes images)."""
+    spent = await asyncio.to_thread(_db, store.month_cost, agent["id"], date.today().replace(day=1))
+    cap = float(agent.get("monthly_usd_cap") or 0)
+    if cap and spent >= cap:
+        raise _err(status.HTTP_429_TOO_MANY_REQUESTS, "monthly_cap",
+                   "This month's limit for blog topics is used up. It resets on the 1st.")
+    have = float(await asyncio.to_thread(finder.balance, s.institute_id))
+    if have < credits:
+        raise _err(status.HTTP_402_PAYMENT_REQUIRED, "no_credits",
+                   f"Not enough AI credits to {what}: it needs about {credits:g} and you have {have:g}.")
 
 
 async def _afford(s: Staff, agent: Dict[str, Any], usd: float, what: str) -> None:
@@ -224,16 +276,38 @@ async def _afford(s: Staff, agent: Dict[str, Any], usd: float, what: str) -> Non
                                                                     "and try again.")
 
 
-@router.post("/topics/{topic_id}/write", status_code=202)
-async def write_post(topic_id: str, s: Staff = Depends(staff)):
-    """Write the post for this topic (research, outline, draft, check, SEO); poll GET /write/{job_id}. A
-    write already going for the institute is returned as is."""
-    agent = await _ready_agent(s)
+async def _topic_or_404(s: Staff, topic_id: str) -> Dict[str, Any]:
     topic = await asyncio.to_thread(_db, store.get_topic, topic_id, s.institute_id)
     if topic is None:
         raise _err(404, "not_found", "No such topic.")
-    await _afford(s, agent, writer.EST_USD, "write a post")
-    job = await writer.start(agent, s.user_id, topic)
+    return topic
+
+
+def _topic_length(agent: Dict[str, Any], topic: Dict[str, Any]) -> str:
+    return form.prefill(topic, agent.get("brief_json"), agent.get("settings_json")).get("length") or "STANDARD"
+
+
+@router.post("/topics/{topic_id}/write/estimate")
+async def write_estimate(topic_id: str, body: Optional[writer.WriteOptions] = None, s: Staff = Depends(staff)):
+    """What writing this topic with these options will cost in AI credits (shown before writing), and the
+    institute's balance."""
+    agent = await _ready_agent(s)
+    topic = await _topic_or_404(s, topic_id)
+    est = await asyncio.to_thread(writer.estimate, body or writer.WriteOptions(), _topic_length(agent, topic))
+    est["balance"] = float(await asyncio.to_thread(finder.balance, s.institute_id))
+    return est
+
+
+@router.post("/topics/{topic_id}/write", status_code=202)
+async def write_post(topic_id: str, body: Optional[writer.WriteOptions] = None, s: Staff = Depends(staff)):
+    """Write the post for this topic with these options (length, cover and images inside); poll
+    GET /write/{job_id}. A write already going for the institute is returned as is."""
+    agent = await _ready_agent(s)
+    topic = await _topic_or_404(s, topic_id)
+    options = body or writer.WriteOptions()
+    est = await asyncio.to_thread(writer.estimate, options, _topic_length(agent, topic))
+    await _afford_credits(s, agent, est["total_credits"], "write this post")
+    job = await writer.start(agent, s.user_id, topic, options)
     return writer.view(job)
 
 
@@ -255,7 +329,12 @@ async def write_status(job_id: str, s: Staff = Depends(staff)):
 def _engine_view(agent: Dict[str, Any], job: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     st = engine.state_of(agent)
     running = bool(job and job.get("status") == "running")
-    return {"settings": engine.settings_of(agent).model_dump(), "runs": st.get("runs") or [],
+    settings = engine.settings_of(agent)
+    nxt = engine.next_run(agent)
+    per_post = writer.estimate(settings.write_options())
+    per_post["total_credits"] = round(per_post["total_credits"] + float(finder.estimate_credits(finder.EST_USD)), 2)
+    return {"settings": settings.model_dump(), "runs": st.get("runs") or [],
+            "next_run_at": nxt.isoformat() if nxt else None, "per_post": per_post,
             "last_run_day": st.get("last_run_day"), "running": running,
             "running_step": job.get("step") if running else None,
             "credits_this_month": round(engine.credits_this_month(agent), 2),
@@ -278,7 +357,10 @@ async def get_engine(s: Staff = Depends(staff)):
 async def put_engine(body: engine.EngineSettings, s: Staff = Depends(admin)):
     """Save the engine's settings. Turning it on schedules the next run at the chosen hour."""
     agent = await _ready_agent(s)
-    settings = body.model_copy(update={"updated_by": s.user_id}).model_dump()
+    sched = body.schedule
+    if not sched.start_date:  # anchors "every 2 weeks" and custom repeats on the day it is set up
+        sched = sched.model_copy(update={"start_date": engine.local_now(agent).date().isoformat()})
+    settings = body.model_copy(update={"updated_by": s.user_id, "schedule": sched}).model_dump()
     await asyncio.to_thread(_db, store.update_agent, agent["id"], status="ACTIVE", settings={"engine": settings})
     return await _engine_state(s)
 
@@ -290,7 +372,9 @@ async def run_engine(s: Staff = Depends(admin)):
     job = await asyncio.to_thread(_db, store.get_job, agent["id"], "engine_run")
     if job and job.get("status") == "running":
         raise _err(409, "running", "The blog engine is already writing a post.")
-    await _afford(s, agent, finder.EST_USD + writer.EST_USD, "run the blog engine")
+    est = await asyncio.to_thread(writer.estimate, engine.settings_of(agent).write_options())
+    need = est["total_credits"] + float(await asyncio.to_thread(finder.estimate_credits, finder.EST_USD))
+    await _afford_credits(s, agent, need, "run the blog engine")
     engine.start_now(agent, s.user_id)
     return {"queued": True}
 

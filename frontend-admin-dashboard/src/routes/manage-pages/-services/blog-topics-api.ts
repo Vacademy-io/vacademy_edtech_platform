@@ -130,6 +130,8 @@ export interface FindWhy {
     reasons: string[];
     competing_with?: FindRival[];
     value?: FindValue | null;
+    /** The summary of the context the topic was found with, when one was added. */
+    context?: string | null;
     /** The growth plan's summary: where the money is and what the blog should do. */
     plan?: string | null;
     versus: Array<{ id: string; title: string; score: number; lost_on: string }>;
@@ -148,11 +150,84 @@ export interface FindJob {
     why?: FindWhy | null;
 }
 
+/** How a context steers Find topics: connected to what the institute sells, or only the context. */
+export type ContextMode = 'WITH_INSTITUTE' | 'ONLY';
+
 /** Start a Find run. 402 `no_credits`, 429 `monthly_cap`. A run already going comes back as is. */
-export const startFind = async (excludeIds: string[]): Promise<FindJob> => {
+export const startFind = async (
+    excludeIds: string[],
+    context?: { id: string; mode: ContextMode } | null
+): Promise<FindJob> => {
     const res = await authenticatedAxiosInstance.post(`${BLOG_TOPICS_BASE}/find`, {
         exclude_ids: excludeIds,
+        ...(context ? { context_id: context.id, mode: context.mode } : {}),
     });
+    return res.data;
+};
+
+export type ContextKind = 'URL' | 'FILE' | 'YOUTUBE' | 'MEDIA' | 'KB' | 'NOTE';
+
+/** One source: a link (URL, FILE, YOUTUBE, MEDIA) or text (KB, NOTE) in `value`. */
+export interface ContextSourceIn {
+    kind: ContextKind;
+    value: string;
+    title?: string | null;
+    /** MEDIA: its length in minutes, when known (for the estimate). */
+    minutes?: number | null;
+}
+
+export interface ContextSourceRead {
+    kind: ContextKind;
+    title: string | null;
+    url: string | null;
+    ok?: boolean;
+    error?: string | null;
+    minutes?: number | null;
+    chars?: number;
+}
+
+export interface ContextBrief {
+    summary: string;
+    subjects: string[];
+    facts: Array<{ fact: string; url: string | null; source: string }>;
+    questions: string[];
+    search_terms: string[];
+}
+
+export interface ContextJob {
+    id: string;
+    status: 'running' | 'done' | 'failed';
+    step: 'read' | 'digest' | null;
+    error: string | null;
+    credits: number | null;
+    sources: ContextSourceRead[] | null;
+    brief: ContextBrief | null;
+}
+
+export interface ContextEstimate {
+    text_credits: number;
+    media_minutes: number;
+    credits_per_media_minute: number;
+    media_credits: number;
+    total_credits: number;
+    balance?: number;
+}
+
+export const estimateContext = async (sources: ContextSourceIn[]): Promise<ContextEstimate> => {
+    const res = await authenticatedAxiosInstance.post(`${BLOG_TOPICS_BASE}/context/estimate`, {
+        sources,
+    });
+    return res.data;
+};
+
+/** Read the sources and make the context brief (poll getContext). 402 `no_credits`. */
+export const startContext = async (sources: ContextSourceIn[]): Promise<ContextJob> => {
+    const res = await authenticatedAxiosInstance.post(`${BLOG_TOPICS_BASE}/context`, { sources });
+    return res.data;
+};
+
+export const getContext = async (jobId: string): Promise<ContextJob> => {
+    const res = await authenticatedAxiosInstance.get(`${BLOG_TOPICS_BASE}/context/${jobId}`);
     return res.data;
 };
 
@@ -160,6 +235,41 @@ export const getFind = async (jobId: string): Promise<FindJob> => {
     const res = await authenticatedAxiosInstance.get(`${BLOG_TOPICS_BASE}/find/${jobId}`);
     return res.data;
 };
+
+/** Images for a written post: a cover and up to two inside the article. */
+export interface ImageOptions {
+    cover: 'AI' | 'LIBRARY' | 'NONE';
+    inline: 0 | 1 | 2;
+    /** For the images inside: the institute's media library first, AI only, or the library only. */
+    source: 'LIBRARY_FIRST' | 'AI' | 'LIBRARY';
+}
+
+export type PostLength = 'SHORT' | 'STANDARD' | 'LONG';
+
+/** Chosen before writing (Use this topic) and in the Blog engine's settings. */
+export interface WriteOptions {
+    /** null = the topic's own length. */
+    length: PostLength | null;
+    images: ImageOptions;
+    /** A context read next to Find topics: the writer cites its facts. */
+    context_id?: string | null;
+}
+
+export const DEFAULT_WRITE_OPTIONS: WriteOptions = {
+    length: null,
+    images: { cover: 'AI', inline: 1, source: 'LIBRARY_FIRST' },
+};
+
+/** What writing will cost in AI credits, roughly (text by length + every image it may generate). */
+export interface WriteEstimate {
+    length: PostLength;
+    text_credits: number;
+    image_credits: number;
+    credits_per_image: number;
+    max_generated_images: number;
+    total_credits: number;
+    balance?: number;
+}
 
 /** The post the writer produced, ready for the editor's fields. */
 export interface WrittenPost {
@@ -173,6 +283,8 @@ export interface WrittenPost {
     tags: string[];
     template: BlogPostTemplate;
     recommended_course_ids: string[];
+    cover_image_url: string | null;
+    images_generated: number;
     /** True when the automatic check still found problems after one rewrite. */
     needs_review: boolean;
     review_notes: string[];
@@ -180,7 +292,7 @@ export interface WrittenPost {
     topic_id: string;
 }
 
-export type WriteStep = 'research' | 'outline' | 'write' | 'check' | 'seo';
+export type WriteStep = 'research' | 'outline' | 'write' | 'check' | 'images' | 'seo';
 
 export interface WriteJob {
     id: string;
@@ -194,10 +306,21 @@ export interface WriteJob {
 }
 
 /** Write the post for a topic. 402 `no_credits`. A write already going comes back as is. */
-export const startWrite = async (topicId: string): Promise<WriteJob> => {
+export const startWrite = async (topicId: string, options?: WriteOptions): Promise<WriteJob> => {
     const res = await authenticatedAxiosInstance.post(
         `${BLOG_TOPICS_BASE}/topics/${topicId}/write`,
-        {}
+        options ?? DEFAULT_WRITE_OPTIONS
+    );
+    return res.data;
+};
+
+export const estimateWrite = async (
+    topicId: string,
+    options: WriteOptions
+): Promise<WriteEstimate> => {
+    const res = await authenticatedAxiosInstance.post(
+        `${BLOG_TOPICS_BASE}/topics/${topicId}/write/estimate`,
+        options
     );
     return res.data;
 };
@@ -209,10 +332,29 @@ export const getWrite = async (jobId: string): Promise<WriteJob> => {
 
 export type EngineGroup = 'compare' | 'lists' | 'guides';
 
+export type EngineRepeat = 'DAILY' | 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY' | 'CUSTOM';
+
+/** When the engine writes a post. ISO weekdays: 1 = Monday ... 7 = Sunday. */
+export interface EngineSchedule {
+    repeat: EngineRepeat;
+    /** CUSTOM: every N days / weeks. */
+    every: number;
+    unit: 'DAY' | 'WEEK';
+    weekdays: number[];
+    /** MONTHLY; 31 = the month's last day. */
+    day_of_month: number;
+    /** HH:MM in tz. */
+    time: string;
+    /** null = the institute's time zone. */
+    tz: string | null;
+    start_date: string | null;
+}
+
 export interface EngineSettings {
     enabled: boolean;
-    frequency: 'DAILY' | 'THREE_A_WEEK' | 'WEEKLY';
-    run_hour: number;
+    schedule: EngineSchedule;
+    length: PostLength | null;
+    images: ImageOptions;
     mix: Record<EngineGroup, number>;
     approval: 'REVIEW' | 'AUTO_PUBLISH';
     reviewer_emails: string[];
@@ -238,6 +380,10 @@ export interface EngineRun {
 export interface EngineState {
     settings: EngineSettings;
     runs: EngineRun[];
+    /** Local time of the next post, or null when off. */
+    next_run_at: string | null;
+    /** AI credits one post costs, roughly (finding + writing + images). */
+    per_post: WriteEstimate;
     last_run_day: string | null;
     running: boolean;
     running_step: string | null;

@@ -21,7 +21,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -75,7 +75,7 @@ def charge(institute_id: str, user_id: Optional[str], job_id: str, run: RunCost,
     """The run's cost as one AI-credit charge (use case blog_topics). Best-effort: the topic is already
     found, so a billing failure is logged, never raised. Returns the credits charged."""
     spent = run.summary()
-    if spent["usd"] <= 0:
+    if spent["usd"] <= 0 and spent["extra_credits"] <= 0:
         return 0.0
     try:
         from ...models.ai_token_usage import RequestType
@@ -84,7 +84,7 @@ def charge(institute_id: str, user_id: Optional[str], job_id: str, run: RunCost,
         from ..token_usage_service import TokenUsageService
 
         with btdb.session() as db:
-            credits = CreditService(db).usd_to_credits(spent["usd"])
+            credits = CreditService(db).usd_to_credits(spent["usd"]) + Decimal(str(spent["extra_credits"]))
             if credits <= 0:
                 return 0.0
             model = spent["model"] or "blog-topics"
@@ -136,7 +136,7 @@ def candidates(agent_id: str, exclude: Sequence[str], brief: Optional[Dict[str, 
 
 
 async def _collect(agent: Dict[str, Any], brief: Dict[str, Any], cursor: Dict[str, Any],
-                   counter: Counter) -> Dict[str, Any]:
+                   counter: Counter, *, only_context: bool = False) -> Dict[str, Any]:
     async def guarded(name: str, coro):
         try:
             return name, await coro
@@ -150,16 +150,20 @@ async def _collect(agent: Dict[str, Any], brief: Dict[str, Any], cursor: Dict[st
         except asyncio.TimeoutError:
             return [], "timed out"
 
-    results = await asyncio.gather(
+    jobs = [
         guarded("autocomplete", collectors.autocomplete(brief, cursor, counter, n=AC_SEEDS, modifiers=AC_MODIFIERS)),
         guarded("serp", collectors.serp(brief, cursor, counter, n=SERP_SEEDS)),
         guarded("forums", collectors.forums(brief, cursor, counter, n=FORUM_SEEDS)),
         guarded("news", collectors.news(brief, cursor, counter, n=NEWS_SEEDS)),
-        guarded("competitors", competitors_capped()),
-        guarded("internal", collectors.internal(agent, cursor)),
-        guarded("planner_ideas", collectors.planner_ideas(brief, counter)),
-        guarded("local_and_rivals", collectors.local_and_rivals(brief, cursor, counter)),
-    )
+    ]
+    if not only_context:  # around a context only, the institute's own sources would pull topics away from it
+        jobs += [
+            guarded("competitors", competitors_capped()),
+            guarded("internal", collectors.internal(agent, cursor)),
+            guarded("planner_ideas", collectors.planner_ideas(brief, counter)),
+            guarded("local_and_rivals", collectors.local_and_rivals(brief, cursor, counter)),
+        ]
+    results = await asyncio.gather(*jobs)
     signals: List[Dict[str, Any]] = []
     found: Dict[str, int] = {}
     for name, (sig, _note) in results:
@@ -185,8 +189,33 @@ def _pick(pool: List[Dict[str, Any]], prefer: Optional[Sequence[str]]) -> List[D
     return pool
 
 
+def context_signals(ctx: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The context's questions and subjects as signals (source context), so grouping starts from them."""
+    out = [{"source": "context", "text": q, "meta": {"context": True}} for q in ctx.get("questions") or []]
+    out += [{"source": "context", "text": s, "meta": {"context": True}} for s in ctx.get("subjects") or []]
+    return [s for s in out if 3 <= len(s["text"]) <= 500]
+
+
+def context_brief(brief: Dict[str, Any], ctx: Dict[str, Any], only: bool) -> Dict[str, Any]:
+    """The brief for this run: the context's search terms first (only them when ONLY)."""
+    terms = list(ctx.get("search_terms") or []) or [s.lower() for s in ctx.get("subjects") or []][:6]
+    seeds = terms if only else list(dict.fromkeys(terms + list(brief.get("seeds") or [])))
+    return {**brief, "seeds": seeds or list(brief.get("seeds") or [])}
+
+
+def _since(t: Dict[str, Any], start: datetime) -> bool:
+    try:
+        seen = datetime.fromisoformat(str(t.get("last_seen_at")))
+    except ValueError:
+        return False
+    if seen.tzinfo is None:
+        seen = seen.replace(tzinfo=timezone.utc)
+    return seen >= start
+
+
 async def research(agent: Dict[str, Any], exclude: Sequence[str], step, *, cost: RunCost,
-                   prefer: Optional[Sequence[str]] = None) -> Dict[str, Any]:
+                   prefer: Optional[Sequence[str]] = None, context: Optional[Dict[str, Any]] = None,
+                   mode: str = "WITH_INSTITUTE") -> Dict[str, Any]:
     """The research of one Find, without its job: {"top", "why", "brief", "econ", "rivals", "found"} (top
     None when nothing new). `step(name)` is awaited at each stage. Used by Find and by the blog engine."""
     agent_id, institute_id = agent["id"], agent["institute_id"]
@@ -202,14 +231,25 @@ async def research(agent: Dict[str, Any], exclude: Sequence[str], step, *, cost:
     biz = await strategy.ensure(agent, brief, cursor.get("rivals") or [], ctx=ctx)
     econ = biz["economics"]
 
+    only = bool(context) and mode == "ONLY"
+    run_brief = brief
+    started = datetime.now(timezone.utc) - timedelta(seconds=30)
+    if context:
+        run_brief = context_brief(brief, context, only)
+        for k in ("ac_seed", "serp_seed", "forum_seed", "news_seed"):
+            cursor[k] = 0  # start at the context's own terms
+        sig = context_signals(context)
+        if sig:
+            await asyncio.to_thread(_db, store.add_signals, agent_id, sig)
+
     await step("collect")
-    found = await _collect(agent, brief, cursor, counter)
+    found = await _collect(agent, run_brief, cursor, counter, only_context=only)
     rivals = cursor.get("rivals") or []
 
     await step("group")
     try:
-        await clustering.run(agent, brief, ctx=ctx, max_batches=GROUP_BATCHES, rivals=rivals,
-                             plan=biz["plan"], courses=econ)
+        await clustering.run(agent, run_brief, ctx=ctx, max_batches=GROUP_BATCHES, rivals=rivals,
+                             plan=biz["plan"], courses=econ, context=context, context_only=only)
     except (llm.LLMUnavailable, llm.InvalidOutput) as exc:
         logger.warning("blog topics: grouping failed for %s: %s", agent_id, exc)
 
@@ -220,15 +260,21 @@ async def research(agent: Dict[str, Any], exclude: Sequence[str], step, *, cost:
 
     await step("rank")
     await asyncio.to_thread(scoring.rescore_all, agent_id, brief, rivals, econ)
-    pool = _pick(await asyncio.to_thread(candidates, agent_id, exclude, brief, rivals, econ), prefer)
+    pool = await asyncio.to_thread(candidates, agent_id, exclude, brief, rivals, econ)
+    if only:  # around the context only: topics this run found (from its terms and signals)
+        pool = [t for t in pool if _since(t, started)]
+    pool = _pick(pool, prefer)
     out = {"top": None, "why": None, "brief": brief, "econ": econ, "rivals": rivals, "found": found}
     if pool:
         out["top"] = pool[0]
         out["why"] = scoring.explain(pool[0], pool[1:4], brief, rivals)
+        if context:
+            out["why"]["context"] = context.get("summary")
     return out
 
 
-async def run(agent: Dict[str, Any], job_id: str, user_id: Optional[str], exclude: Sequence[str]) -> None:
+async def run(agent: Dict[str, Any], job_id: str, user_id: Optional[str], exclude: Sequence[str],
+              context_id: Optional[str] = None, mode: str = "WITH_INSTITUTE") -> None:
     """One Find run; writes its progress and result to the job."""
     agent_id, institute_id = agent["id"], agent["institute_id"]
     cost = RunCost()
@@ -237,7 +283,8 @@ async def run(agent: Dict[str, Any], job_id: str, user_id: Optional[str], exclud
         await asyncio.to_thread(_db, store.set_find, agent_id, job_id, {"step": name})
 
     try:
-        res = await research(agent, exclude, step, cost=cost)
+        from .context import load
+        res = await research(agent, exclude, step, cost=cost, context=load(agent, context_id), mode=mode)
         credits = await asyncio.to_thread(charge, institute_id, user_id, job_id, cost)
         top = res["top"]
         await asyncio.to_thread(_db, store.set_find, agent_id, job_id, {
@@ -251,7 +298,8 @@ async def run(agent: Dict[str, Any], job_id: str, user_id: Optional[str], exclud
             "status": "failed", "error": msg, "finished_at": _now()})
 
 
-async def start(agent: Dict[str, Any], user_id: Optional[str], exclude: Sequence[str]) -> Dict[str, Any]:
+async def start(agent: Dict[str, Any], user_id: Optional[str], exclude: Sequence[str],
+                context_id: Optional[str] = None, mode: str = "WITH_INSTITUTE") -> Dict[str, Any]:
     """Claims the institute's Find slot and starts the run in this process. Returns the job (the one
     already running when the slot was taken)."""
     job = {"id": str(uuid.uuid4()), "status": "running", "step": "brief", "started_at": _now(), "by": user_id,
@@ -259,7 +307,7 @@ async def start(agent: Dict[str, Any], user_id: Optional[str], exclude: Sequence
     running = await asyncio.to_thread(_db, store.claim_find, agent["id"], job)
     if running is not None:
         return running
-    task = asyncio.get_running_loop().create_task(run(agent, job["id"], user_id, job["exclude"]),
+    task = asyncio.get_running_loop().create_task(run(agent, job["id"], user_id, job["exclude"], context_id, mode),
                                                 name=f"blog-topics-find-{job['id']}")
     _TASKS.add(task)
     task.add_done_callback(_TASKS.discard)
