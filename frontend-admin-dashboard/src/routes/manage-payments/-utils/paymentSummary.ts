@@ -110,7 +110,8 @@ export const classifyEntry = (entry: PaymentLogEntry): PaymentBucketKey => {
     ).toUpperCase();
     if (status === 'PAID') return 'paid';
     if (status === 'FAILED') return 'failed';
-    if (status === 'ABANDONED') return 'abandoned';
+    // A checkout the gateway refunded (paid on a closed QR) kept no money: abandoned, like the server.
+    if (status === 'ABANDONED' || status === 'GATEWAY_REFUNDED') return 'abandoned';
     return 'pending';
 };
 
@@ -171,7 +172,7 @@ export const summaryFromStatusTotals = (totals: PaymentStatusTotal[]): PaymentSu
                 ? 'paid'
                 : status === 'FAILED'
                   ? 'failed'
-                  : status === 'ABANDONED'
+                  : status === 'ABANDONED' || status === 'GATEWAY_REFUNDED'
                     ? 'abandoned'
                     : 'pending';
 

@@ -210,7 +210,8 @@ export function PaymentDetailSheet({
         });
     } else if (meta.chip === 'DANGER') {
         timeline.push({ done: false, title: 'Attempt failed', meta: log?.vendor || 'Gateway' });
-    } else {
+    } else if (qrPayments.length === 0) {
+        // A QR payment the gateway refunded is not awaiting anything; its own steps follow.
         timeline.push({
             done: false,
             title: 'Awaiting confirmation',

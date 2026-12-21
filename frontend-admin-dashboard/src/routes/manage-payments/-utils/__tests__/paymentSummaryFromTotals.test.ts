@@ -34,6 +34,16 @@ describe('summaryFromStatusTotals', () => {
         expect(summary.paid.count).toBe(3);
     });
 
+    it('counts a gateway-refunded checkout as abandoned, never as collected or pending', () => {
+        const summary = summaryFromStatusTotals([
+            group({ status: 'GATEWAY_REFUNDED', count: 1, amount: 25 }),
+        ]);
+
+        expect(summary.abandoned.count).toBe(1);
+        expect(summary.paid.count).toBe(0);
+        expect(summary.pending.count).toBe(0);
+    });
+
     it('files an unknown status under pending, as the row rules do', () => {
         const summary = summaryFromStatusTotals([
             group({ status: 'NOT_INITIATED', count: 4, amount: 400 }),

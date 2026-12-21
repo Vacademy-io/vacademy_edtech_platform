@@ -90,6 +90,13 @@ const PAYMENT_STATUS_PILL: Record<string, { label: string; cls: string; dot: str
         cls: 'bg-neutral-100 text-neutral-500',
         dot: 'bg-neutral-400',
     },
+    // Paid on the QR of a checkout that had already closed; the gateway refunded it by itself.
+    // No money was kept, so it sits with the abandoned checkouts.
+    GATEWAY_REFUNDED: {
+        label: 'Auto-refunded',
+        cls: 'bg-info-100 text-info-700',
+        dot: 'bg-info-600',
+    },
     // A failed attempt the learner then paid on a retry. The money is on the later PAID row, so
     // this one is in no total — counting it as paid counted that money twice.
     RETRIED: {
