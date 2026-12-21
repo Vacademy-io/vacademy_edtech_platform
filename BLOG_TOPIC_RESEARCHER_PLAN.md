@@ -202,7 +202,8 @@ Charged to AI credits as one row (`blog-topics:write:<job>`).
 
 ## Blog engine (autopilot, `engine.py`)
 
-Website Builder → Blog → **Blog engine** (`BlogEnginePanel.tsx`). Settings in `settings_json.engine`
+Sidebar → Marketing → Website → **Blog engine**, a page of its own (`/manage-pages/blog-engine`,
+`BlogEnginePanel.tsx`; "Open" on a run goes to the draft in the blog editor, `/manage-pages?blog=<post>`). Settings in `settings_json.engine`
 (`GET`/`PUT /engine`, admins edit): on/off; every day / Mon-Wed-Fri / Mondays at an hour in the
 institute's time zone; topic mix (comparisons & alternatives, best-of lists, guides/trends/case studies);
 approval (a person approves — default — or auto-publish, which still keeps posts that failed the check as

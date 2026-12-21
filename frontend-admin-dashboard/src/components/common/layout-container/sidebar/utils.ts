@@ -654,6 +654,11 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
                 subItemId: 'blog',
             },
             {
+                subItem: sidebarT('sidebar:blogEngine'),
+                subItemLink: '/manage-pages/blog-engine',
+                subItemId: 'blog-engine',
+            },
+            {
                 subItem: sidebarT('sidebar:siteAssistant'),
                 subItemLink: '/manage-pages/site-assistant',
                 subItemId: 'site-assistant',
