@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { closedCheckoutQrRefundLabel, readClosedCheckoutQrPayments } from '../closedCheckoutQr';
+import {
+    closedCheckoutQrRefundLabel,
+    closedCheckoutQrTag,
+    readClosedCheckoutQrPayments,
+} from '../closedCheckoutQr';
 
 const stored = JSON.stringify({
     originalRequest: { amount: 25 },
@@ -45,5 +49,21 @@ describe('readClosedCheckoutQrPayments', () => {
             })
         );
         expect(closedCheckoutQrRefundLabel(payment!)).toBe('Refund in progress');
+    });
+});
+
+describe('closedCheckoutQrTag', () => {
+    it('says refunded only once Razorpay has processed the refund', () => {
+        expect(closedCheckoutQrTag(stored)).toBe('QR paid · refunded');
+        expect(
+            closedCheckoutQrTag(
+                JSON.stringify({
+                    closed_checkout_qr_payments: [
+                        { payment_id: 'pay_T2', refund_status: 'created' },
+                    ],
+                })
+            )
+        ).toBe('QR paid · refund in progress');
+        expect(closedCheckoutQrTag('{"originalRequest":{}}')).toBeNull();
     });
 });

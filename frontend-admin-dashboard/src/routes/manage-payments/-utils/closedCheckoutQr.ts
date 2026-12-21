@@ -60,3 +60,14 @@ export const readClosedCheckoutQrPayments = (raw?: string | null): ClosedCheckou
 /** "Refunded" once Razorpay has sent the money back, else "Refund in progress". */
 export const closedCheckoutQrRefundLabel = (payment: ClosedCheckoutQrPayment): string =>
     (payment.refund_status || '').toLowerCase() === 'processed' ? 'Refunded' : 'Refund in progress';
+
+/**
+ * The table tag for a payment log: "QR paid · refunded" once Razorpay has refunded every such
+ * payment on it, "QR paid · refund in progress" before that; null when there are none.
+ */
+export const closedCheckoutQrTag = (raw?: string | null): string | null => {
+    const payments = readClosedCheckoutQrPayments(raw);
+    if (payments.length === 0) return null;
+    const allRefunded = payments.every((p) => closedCheckoutQrRefundLabel(p) === 'Refunded');
+    return allRefunded ? 'QR paid · refunded' : 'QR paid · refund in progress';
+};
