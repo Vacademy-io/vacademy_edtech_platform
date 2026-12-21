@@ -106,11 +106,12 @@ describe("scormViewer", () => {
   });
 
   it("book look on phones shows page arrows only once the wrapper says it can turn pages, and sends the turn", async () => {
-    vi.spyOn(window, "matchMedia").mockImplementation((q: string) => ({
+    // jsdom has no matchMedia to spy on.
+    vi.stubGlobal("matchMedia", vi.fn((q: string) => ({
       matches: false, media: q, onchange: null,
       addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {},
       dispatchEvent: () => false,
-    }) as unknown as MediaQueryList);
+    }) as unknown as MediaQueryList));
     const el = document.createElement("div");
     document.body.appendChild(el);
     const root = createRoot(el);
@@ -145,5 +146,6 @@ describe("scormViewer", () => {
     act(() => root.unmount());
     el.remove();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 });

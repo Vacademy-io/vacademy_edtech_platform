@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import {
   createPressTracker,
   PRESS_CEILING_MS,
@@ -15,7 +15,7 @@ const pointer = (type: string, pointerId: number, isPrimary = pointerId === 1) =
 describe("waitForPressesToSettle", () => {
   let page: EventTarget;
   let tracker: PressTracker;
-  let settled: ReturnType<typeof vi.fn>;
+  let settled: Mock<() => void>;
 
   const start = () => waitForPressesToSettle(tracker, settled);
   const click = () => {
