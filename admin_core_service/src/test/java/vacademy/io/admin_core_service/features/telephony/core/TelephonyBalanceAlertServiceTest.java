@@ -34,6 +34,21 @@ class TelephonyBalanceAlertServiceTest {
         ReflectionTestUtils.setField(alert, "notifications", mail);
         store.put(TelephonyBalanceAlertService.KEY_EMAILS,
                 AppConfig.builder().configKey(TelephonyBalanceAlertService.KEY_EMAILS).configValue("a@x.io, b@x.io").build());
+        store.put(TelephonyBalanceAlertService.KEY_INSTITUTE,
+                AppConfig.builder().configKey(TelephonyBalanceAlertService.KEY_INSTITUTE).configValue("inst-vac").build());
+    }
+
+    @Test
+    void theMailIsSentFromTheConfiguredInstitute() {
+        alert.checkRows(List.of(plivo(1)));
+        verify(mail, times(2)).sendUnified(argThat(r -> "inst-vac".equals(r.getInstituteId())));
+    }
+
+    @Test
+    void noSendingInstituteMeansNoMail() {
+        store.remove(TelephonyBalanceAlertService.KEY_INSTITUTE);
+        alert.checkRows(List.of(plivo(1)));
+        verify(mail, never()).sendUnified(any());
     }
 
     private static Map<String, Object> plivo(double balance) {

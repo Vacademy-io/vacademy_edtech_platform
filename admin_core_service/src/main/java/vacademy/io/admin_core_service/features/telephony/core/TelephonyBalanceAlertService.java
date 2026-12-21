@@ -34,6 +34,7 @@ import java.util.Optional;
  *   <li>{@value #KEY_EMAILS}: comma-separated recipients. Empty = no mail (the check still logs).</li>
  *   <li>{@value #KEY_USD}: alert when a USD account (Plivo) is below this. Default {@value #DEFAULT_USD}.</li>
  *   <li>{@value #KEY_INR}: alert when an INR account (Exotel) is below this. Default {@value #DEFAULT_INR}.</li>
+ *   <li>{@value #KEY_INSTITUTE}: the institute the mail is sent from (its mail settings). Required.</li>
  * </ul>
  * The time of each mail is kept in {@code app_config} too, so four replicas send one mail, not four,
  * and a balance that stays low is reported again every {@link #REPEAT}, not every check.
@@ -45,6 +46,11 @@ public class TelephonyBalanceAlertService {
     static final String KEY_EMAILS = "telephony_balance_alert_emails";
     static final String KEY_USD = "telephony_balance_alert_usd";
     static final String KEY_INR = "telephony_balance_alert_inr";
+    /**
+     * The institute whose mail settings send the alert: the notification service refuses a send with
+     * no institute ("instituteId is required", first live test 2026-12-21).
+     */
+    static final String KEY_INSTITUTE = "telephony_balance_alert_institute";
     static final int DEFAULT_USD = 100;
     static final int DEFAULT_INR = 2000;
     /** Prefix of the keys that remember when each alert last went out (app_config keys are ≤ 50 chars). */
@@ -143,14 +149,16 @@ public class TelephonyBalanceAlertService {
 
     private void send(String subject, String html) {
         List<String> to = recipients();
-        if (to.isEmpty()) {
-            log.warn("telephony balance alert: no recipients in {} — not mailed: {}", KEY_EMAILS, subject);
+        String from = config.findByConfigKey(KEY_INSTITUTE).map(AppConfig::getConfigValue)
+                .map(String::trim).orElse("");
+        if (to.isEmpty() || from.isEmpty()) {
+            log.warn("telephony balance alert: {} or {} not set — not mailed: {}", KEY_EMAILS, KEY_INSTITUTE, subject);
             return;
         }
         for (String email : to) {
             try {
                 notifications.sendUnified(UnifiedSendRequest.builder()
-                        .instituteId("")
+                        .instituteId(from)
                         .channel("EMAIL")
                         .recipients(List.of(UnifiedSendRequest.Recipient.builder().email(email).build()))
                         .options(UnifiedSendRequest.SendOptions.builder()
