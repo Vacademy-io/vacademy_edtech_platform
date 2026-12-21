@@ -121,6 +121,6 @@ public class BbbCustomDomainController {
             log.warn("[BBB] custom-domains rejected: missing X-Internal-Service-Token header");
             return false;
         }
-        return vacademy.io.common.auth.util.ServiceTokens.matches(token, expectedToken, acceptedTokens);
+        return vacademy.io.common.auth.util.ServiceTokens.matches("bbb-custom-domains", token, expectedToken, acceptedTokens);
     }
 }

@@ -93,11 +93,14 @@ class TokenCipher:
     def decrypt(self, ciphertext: Optional[str]) -> Optional[str]:
         if not ciphertext:
             return None
-        for fernet in (self._fernet, *self._previous):
+        for index, fernet in enumerate((self._fernet, *self._previous)):
             try:
-                return fernet.decrypt(ciphertext.encode("ascii")).decode("utf-8")
+                plain = fernet.decrypt(ciphertext.encode("ascii")).decode("utf-8")
             except (InvalidToken, ValueError, TypeError):
                 continue
+            if index > 0:
+                logger.warning("MCP_TOKEN_PREVIOUS_KEY_USED index=%s", index)
+            return plain
         # Key rotated, or a corrupt row. Treat as "no credential" — the
         # caller then fails the request and the client re-authorizes.
         logger.warning("MCP token decryption failed (key rotated or corrupt row).")

@@ -106,7 +106,7 @@ def _actor_id(user) -> str:
 
 def _internal_token_matches(token: Optional[str]) -> bool:
     """True when the caller presented this server's service-to-service secret."""
-    return service_token.matches(token, get_settings())
+    return service_token.matches(token, get_settings(), where="credits")
 
 
 def _require_user_or_internal(

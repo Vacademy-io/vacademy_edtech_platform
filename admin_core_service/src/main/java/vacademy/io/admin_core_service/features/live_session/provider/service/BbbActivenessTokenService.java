@@ -13,6 +13,7 @@ import java.time.Clock;
 import vacademy.io.common.auth.util.ServiceTokens;
 
 import java.util.Base64;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
@@ -142,9 +143,18 @@ public class BbbActivenessTokenService {
     /** Links handed out before the service token changed stay good until they expire. */
     private boolean signedByUs(String data, byte[] given) {
         boolean ok = false;
-        for (String key : Stream.concat(Stream.of(secret), ServiceTokens.extras(acceptedTokens).stream()).toList()) {
-            byte[] expected = hmac(data, key);
-            ok |= expected != null && MessageDigest.isEqual(expected, given);
+        int slot = -1;
+        List<String> keys = Stream.concat(Stream.of(secret), ServiceTokens.extras(acceptedTokens).stream()).toList();
+        for (int i = 0; i < keys.size(); i++) {
+            byte[] expected = hmac(data, keys.get(i));
+            boolean hit = expected != null && MessageDigest.isEqual(expected, given);
+            if (hit && !ok) {
+                slot = i;
+            }
+            ok |= hit;
+        }
+        if (slot > 0) {
+            ServiceTokens.noteListedValue("bbb-activeness-link", slot);
         }
         return ok;
     }

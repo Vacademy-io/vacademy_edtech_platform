@@ -27,4 +27,12 @@ class ServiceTokensTest {
         assertFalse(ServiceTokens.matches("", "a", ","));
         assertFalse(ServiceTokens.matches(null, "a", "b"));
     }
+
+    @Test
+    void slotTellsWhichValueMatched() {
+        org.junit.jupiter.api.Assertions.assertEquals(0, ServiceTokens.matchedSlot("a", "a", "b,c"));
+        org.junit.jupiter.api.Assertions.assertEquals(2, ServiceTokens.matchedSlot("c", "a", "b,c"));
+        org.junit.jupiter.api.Assertions.assertEquals(-1, ServiceTokens.matchedSlot("d", "a", "b,c"));
+        assertTrue(ServiceTokens.matches("here", "b", "a", "b"));
+    }
 }

@@ -94,7 +94,7 @@ public class CopyCheckCallbackController {
             log.warn("[copy-check] callback rejected: missing X-Internal-Service-Token header");
             return false;
         }
-        boolean match = vacademy.io.common.auth.util.ServiceTokens.matches(token, expectedToken, acceptedTokens);
+        boolean match = vacademy.io.common.auth.util.ServiceTokens.matches("copy-check-callback", token, expectedToken, acceptedTokens);
         if (!match) {
             // Log lengths only (never the value). If lengths match but the
             // tokens don't, the two deployments are using different secrets.

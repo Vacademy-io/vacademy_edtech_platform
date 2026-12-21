@@ -78,6 +78,6 @@ public class AssignmentCopyCheckCallbackController {
         if (token == null || token.isEmpty()) {
             return false;
         }
-        return vacademy.io.common.auth.util.ServiceTokens.matches(token, expectedToken, acceptedTokens);
+        return vacademy.io.common.auth.util.ServiceTokens.matches("assignment-copy-check-callback", token, expectedToken, acceptedTokens);
     }
 }

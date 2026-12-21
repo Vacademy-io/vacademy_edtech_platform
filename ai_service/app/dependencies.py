@@ -204,7 +204,7 @@ def require_internal_service_token(
             detail="Missing X-Internal-Service-Token header",
         )
     # Constant-time comparison to defeat timing-attack inference of the secret.
-    if not service_token.matches(x_internal_service_token, get_settings()):
+    if not service_token.matches(x_internal_service_token, get_settings(), where="internal-route"):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid X-Internal-Service-Token",
@@ -254,7 +254,7 @@ def get_institute_id_or_internal(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="Internal service token is not configured on this server",
             )
-        if not service_token.matches(x_internal_service_token, get_settings()):
+        if not service_token.matches(x_internal_service_token, get_settings(), where="internal-route"):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid X-Internal-Service-Token",

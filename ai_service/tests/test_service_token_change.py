@@ -63,3 +63,17 @@ def test_site_assistant_session_survives_the_change(monkeypatch):
     assert tokens.verify(token).sid == "s"
     monkeypatch.setattr(tokens, "get_settings", lambda: _s("new"))
     assert tokens.verify(token) is None
+
+
+def test_listed_value_use_is_noted_without_the_value(caplog):
+    import logging
+    from app.core import service_token as st
+    st._last_note.clear()
+    s = SimpleNamespace(internal_service_token="main-value", internal_service_token_accept="old-value")
+    with caplog.at_level(logging.WARNING, logger="app.core.service_token"):
+        assert st.matches("old-value", s, where="t") is True
+        assert st.matches("old-value", s, where="t") is True  # second within a minute: not repeated
+        assert st.matches("main-value", s, where="t") is True
+    notes = [r.getMessage() for r in caplog.records if "SERVICE_TOKEN_LISTED_VALUE_USED" in r.getMessage()]
+    assert notes == ["SERVICE_TOKEN_LISTED_VALUE_USED where=t slot=1"]
+    assert all("old-value" not in r.getMessage() for r in caplog.records)

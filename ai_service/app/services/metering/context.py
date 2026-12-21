@@ -86,7 +86,7 @@ def _internal_token_ok(token: Optional[str]) -> bool:
         from ...config import get_settings
         from ...core import service_token
 
-        return service_token.matches(token, get_settings())
+        return service_token.matches(token, get_settings(), where="metering")
     except Exception:  # noqa: BLE001
         return False
 
