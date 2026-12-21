@@ -189,9 +189,10 @@ describe('bulk email naming learners by id', () => {
     const formatParts = (parts: Intl.DateTimeFormatPart[]) =>
         vi
             .spyOn(Intl, 'DateTimeFormat')
-            .mockImplementation(
-                () => ({ formatToParts: () => parts }) as unknown as Intl.DateTimeFormat
-            );
+            // A function, not an arrow: the code calls it with `new`.
+            .mockImplementation(function () {
+                return { formatToParts: () => parts } as unknown as Intl.DateTimeFormat;
+            });
 
     it("writes this browser's date format as a java.time pattern", () => {
         formatParts([

@@ -22,12 +22,16 @@ const env = vi.hoisted(() => ({
     native: false,
     phoneConnected: false,
     base: 'https://dash.example.test' as string | null,
-    openMeeting: vi.fn<[string], Promise<{ opened: boolean; reason?: string }>>(async () => ({
-        opened: true,
-    })),
-    openExternal: vi.fn<[string], Promise<{ opened: boolean; reason?: string }>>(async () => ({
-        opened: true,
-    })),
+    openMeeting: vi.fn<(...args: [string]) => Promise<{ opened: boolean; reason?: string }>>(
+        async () => ({
+            opened: true,
+        })
+    ),
+    openExternal: vi.fn<(...args: [string]) => Promise<{ opened: boolean; reason?: string }>>(
+        async () => ({
+            opened: true,
+        })
+    ),
     setOpenedClassEnd: vi.fn(),
 }));
 

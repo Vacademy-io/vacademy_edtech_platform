@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { act, render } from '@testing-library/react';
 import {
     NAV_MAX_AGE_MS,
@@ -29,8 +29,8 @@ function fakeTarget(
     total = 10,
     title = 'Slide'
 ): RemoteTarget & {
-    next: ReturnType<typeof vi.fn>;
-    prev: ReturnType<typeof vi.fn>;
+    next: Mock<() => void>;
+    prev: Mock<() => void>;
 } {
     return { next: vi.fn(), prev: vi.fn(), state: { index, total, title } };
 }

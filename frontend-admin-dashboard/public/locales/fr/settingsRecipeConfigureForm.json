@@ -77,5 +77,15 @@
         "pickOne": "Choisissez-en au moins un.",
         "wordingNote": "Le texte et le calendrier viennent de Paramètres → Rappels de paiement : il n'y a donc pas de modèle à choisir ici.",
         "whatsappNote": "Pour WhatsApp, enregistrez d'abord les modèles de rappel de frais dans votre compte WhatsApp Business. Leurs noms et textes figurent dans Paramètres → Rappels de paiement → Modèles WhatsApp."
+    },
+    "absenceChannels": {
+        "label": "Envoyer les messages par",
+        "wordingNote": "Les mots et le moment d'envoi viennent de Paramètres → Suivi des absences, il n'y a donc pas de modèle à choisir ici.",
+        "whatsappNote": "WhatsApp nécessite d'abord d'enregistrer les modèles d'absence dans votre compte WhatsApp Business. Leurs noms et textes sont dans Paramètres → Suivi des absences → Modèles WhatsApp."
+    },
+    "absenceStaffChannels": {
+        "label": "Envoyer les alertes de l'équipe par",
+        "wordingNote": "Les destinataires, les mots et le moment d'envoi viennent de Paramètres → Suivi des absences. L'équipe doit avoir un numéro de mobile dans son profil.",
+        "whatsappNote": "WhatsApp nécessite d'abord d'enregistrer le modèle absence_staff_alert (et absence_staff_risk) dans votre compte WhatsApp Business. Voir Paramètres → Suivi des absences → Modèles WhatsApp."
     }
 }

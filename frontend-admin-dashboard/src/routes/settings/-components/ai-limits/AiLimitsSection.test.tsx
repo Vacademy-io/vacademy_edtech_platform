@@ -212,8 +212,8 @@ describe('AiLimitsSection', () => {
         });
         fireEvent.click(screen.getByRole('button', { name: 'Save' }));
         await waitFor(() => expect(api.put).toHaveBeenCalled());
-        expect(api.put.mock.calls[0][0]).toContain(`${BASE}/policy`);
-        expect(api.put.mock.calls[0][1]).toEqual({
+        expect(api.put.mock.calls[0]![0]).toContain(`${BASE}/policy`);
+        expect(api.put.mock.calls[0]![1]).toEqual({
             mode: 'SHADOW',
             notify_admins_on_soft: true,
             show_numbers_to_learners: false,

@@ -108,6 +108,6 @@ for (const [spec, from] of unresolved) {
 console.error('');
 console.error(`${YELLOW}   This app would crash on launch with "Cannot find module '${[...unresolved.keys()][0]}'".${NC}`);
 console.error(`${YELLOW}   Cause: electron-builder cannot follow pnpm symlinks. Fix:${NC}`);
-console.error(`${YELLOW}       cd electron && rm -rf node_modules && pnpm install   # .npmrc pins node-linker=hoisted${NC}`);
+console.error(`${YELLOW}       cd electron && rm -rf node_modules && npm install   # package-lock.json, real directories${NC}`);
 fs.rmSync(workDir, { recursive: true, force: true });
 process.exit(1);

@@ -88,7 +88,7 @@ describe('AI usage-limit handling in the authenticated interceptor', () => {
         expect(err.message).toBe(LIMIT_BODY.message);
         expect(err.aiUsageLimit?.retry_after_seconds).toBe(3600);
         expect(openAiUsageLimitDialog).toHaveBeenCalledTimes(1);
-        expect(openAiUsageLimitDialog.mock.calls[0][0]).toMatchObject({
+        expect(openAiUsageLimitDialog.mock.calls[0]![0]).toMatchObject({
             use_case: 'tutor_chat',
             limit: 20,
             used: 20.4,

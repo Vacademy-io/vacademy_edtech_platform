@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, type Mock } from "vitest";
 import type { ResumeEntry } from "@/services/resume-thread";
 import type { DashboardSlide } from "../-types/dashboard-data-types";
 import {
@@ -39,7 +39,7 @@ const noDrip: ResumeDripRules = {
 
 function checks(
   over: Partial<DeviceResumeChecks> = {},
-): DeviceResumeChecks & { forget: ReturnType<typeof vi.fn> } {
+): DeviceResumeChecks & { forget: Mock<(courseId: string) => void> } {
   return {
     enrolledCourses: enrolled({ id: "c1", package_session_id: "ps1", percentage_completed: 20 }),
     liveChapters: async () => [{ chapterId: "ch1", moduleId: "mod1", open: true }],

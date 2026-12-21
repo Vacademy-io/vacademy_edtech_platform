@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 from types import SimpleNamespace
 
-from jose import jwt
+import jwt
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -144,3 +144,15 @@ def test_legacy_key_mode_blank_follows_the_boolean_setting():
     assert legacy_key_mode(_staged(accept_legacy=False)) == "refuse"
     assert legacy_key_mode(_staged_mode("ENFORCE")) == "refuse"
     assert legacy_key_mode(_staged_mode("nonsense")) == "log"
+
+
+def test_iat_slightly_ahead_of_this_clock_still_verifies():
+    # auth-service's clock may run a little ahead; only exp (and nbf) decide.
+    claims = {"sub": "someone@example.com", "user": "u-9", "iat": int(time.time()) + 30,
+              "exp": int(time.time()) + 600}
+    token = jwt.encode(claims, base64.b64decode(CURRENT), algorithm="HS256")
+    assert security._decode_jwt_token(token, _settings())["user"] == "u-9"
+
+
+def test_expired_token_is_refused():
+    assert security._decode_jwt_token(_token(CURRENT, expires_in=-60), _settings()) is None

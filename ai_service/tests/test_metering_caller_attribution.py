@@ -14,7 +14,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
-from jose import jwt
+import jwt
 
 from ai_service.app.config import get_settings
 from ai_service.app.models.ai_token_usage import ApiProvider, RequestType

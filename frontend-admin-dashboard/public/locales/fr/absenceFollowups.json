@@ -1,0 +1,108 @@
+{
+    "title": "Suivi des absences",
+    "subtitle": "Élèves qui ont manqué des cours d'affilée sans prévenir. Appelez-les avant leur prochain cours.",
+    "refresh": "Actualiser",
+    "export": {
+        "button": "Exporter en CSV",
+        "none": "Rien à exporter.",
+        "done_one": "{{count}} suivi exporté.",
+        "done_many": "{{count}} suivis exportés.",
+        "done_other": "{{count}} suivis exportés."
+    },
+    "loadFailed": "Impossible de charger les suivis.",
+    "retry": "Réessayer",
+    "off": {
+        "title": "Le suivi des absences est désactivé",
+        "text": "Activez-le dans Paramètres → Suivi des absences pour voir les élèves qui manquent des cours sans prévenir.",
+        "open": "Ouvrir les paramètres"
+    },
+    "countingFrom": "Cours manqués comptés depuis le {{date}}.",
+    "tab": {
+        "OPEN": "À appeler · {{count}}",
+        "DONE": "Faits · {{count}}",
+        "CLOSED": "Clos · {{count}}"
+    },
+    "status": {
+        "OPEN": "À appeler",
+        "DONE": "Fait",
+        "CLOSED": "Clos"
+    },
+    "search": "Rechercher un nom, mobile, groupe ou enseignant",
+    "stageFilter": "Filtrer par étape",
+    "allStages": "Toutes les étapes",
+    "stageLegend": "UL1, UL2… = cours manqués d'affilée sans prévenir. F1, F2… = absent depuis le premier cours.",
+    "noMatch": "Aucun suivi ne correspond à votre recherche.",
+    "empty": {
+        "OPEN": "Personne à appeler pour le moment.",
+        "DONE": "Aucun suivi marqué comme fait pour l'instant.",
+        "CLOSED": "Aucun suivi clos. Un suivi se clôt quand l'élève revient en cours."
+    },
+    "col": {
+        "student": "Élève",
+        "missed": "Absences",
+        "batch": "Groupe et enseignant",
+        "nextClass": "Prochain cours",
+        "lastFeedback": "Dernier appel"
+    },
+    "riskFlagged": "Toujours absent",
+    "missedCount_one": "{{count}} cours d'affilée",
+    "missedCount_many": "{{count}} cours d'affilée",
+    "missedCount_other": "{{count}} cours d'affilée",
+    "since_one": "depuis le {{date}} · {{count}} jour",
+    "since_many": "depuis le {{date}} · {{count}} jours",
+    "since_other": "depuis le {{date}} · {{count}} jours",
+    "onLeave": "En congé ce jour-là",
+    "noNextClass": "Aucun cours prévu",
+    "closedReason": {
+        "ATTENDED": "Revenu en cours",
+        "NO_CLASS": "Plus de cours"
+    },
+    "history": "Historique",
+    "logCall": "Noter l'appel",
+    "stage": {
+        "ulTitle_one": "A manqué {{count}} cours sans prévenir",
+        "ulTitle_many": "A manqué {{count}} cours d'affilée sans prévenir",
+        "ulTitle_other": "A manqué {{count}} cours d'affilée sans prévenir",
+        "firstTitle_one": "Absent depuis l'inscription : {{count}} cours manqué",
+        "firstTitle_many": "Absent depuis l'inscription : {{count}} cours manqués",
+        "firstTitle_other": "Absent depuis l'inscription : {{count}} cours manqués"
+    },
+    "log": {
+        "title": "Appeler {{name}}",
+        "missed": "Absent : {{dates}}",
+        "label": "Qu'a dit l'élève ?",
+        "placeholder": "ex. Était malade, reviendra jeudi",
+        "done": "Marquer comme fait",
+        "doneHint": "Le passe dans Faits. Si l'élève manque aussi le prochain cours, il se rouvre à l'étape suivante.",
+        "save": "Enregistrer",
+        "saving": "Enregistrement…",
+        "cancel": "Annuler",
+        "close": "Fermer",
+        "saved": "Appel enregistré.",
+        "savedDone": "Appel enregistré et marqué comme fait.",
+        "failed": "Impossible d'enregistrer l'appel.",
+        "closedNote": "Ce suivi est clos : aucun autre appel ne peut être noté.",
+        "history": "Appels précédents",
+        "noHistory": "Aucun appel noté pour l'instant.",
+        "markedDone": "Marqué comme fait"
+    },
+    "csv": {
+        "student": "Élève",
+        "mobile": "Mobile",
+        "email": "E-mail",
+        "stage": "Étape",
+        "missedCount": "Cours manqués d'affilée",
+        "missedDates": "Dates manquées",
+        "startedOn": "Première absence",
+        "days": "Jours",
+        "batch": "Groupe",
+        "teachers": "Enseignants",
+        "nextClass": "Prochain cours",
+        "onLeave": "En congé",
+        "yes": "Oui",
+        "status": "Statut",
+        "lastFeedback": "Notes du dernier appel",
+        "lastFeedbackBy": "Appelé par",
+        "lastFeedbackAt": "Appelé le"
+    }
+}

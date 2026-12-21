@@ -25,7 +25,7 @@ const brief = {
     questions: [],
     search_terms: [],
 };
-const estimateContext = vi.fn<[unknown], Promise<unknown>>(() =>
+const estimateContext = vi.fn<(...args: [unknown]) => Promise<unknown>>(() =>
     Promise.resolve({
         text_credits: 2,
         media_minutes: 0,
@@ -35,10 +35,10 @@ const estimateContext = vi.fn<[unknown], Promise<unknown>>(() =>
         balance: 30,
     })
 );
-const startContext = vi.fn<[unknown], Promise<unknown>>(() =>
+const startContext = vi.fn<(...args: [unknown]) => Promise<unknown>>(() =>
     Promise.resolve({ id: 'ctx-1', status: 'running', step: 'read', sources: null, brief: null })
 );
-const getContext = vi.fn<[string], Promise<unknown>>(() =>
+const getContext = vi.fn<(...args: [string]) => Promise<unknown>>(() =>
     Promise.resolve({
         id: 'ctx-1',
         status: 'done',

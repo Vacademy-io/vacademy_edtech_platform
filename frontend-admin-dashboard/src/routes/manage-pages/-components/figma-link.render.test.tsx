@@ -11,13 +11,13 @@ import { findFigmaUrl, isFigmaUrl } from '../-utils/figma-link';
  * is still in the box.
  */
 
-const generateAiPage = vi.fn<[Record<string, unknown>], Promise<unknown>>(async () => ({
+const generateAiPage = vi.fn<(...args: [Record<string, unknown>]) => Promise<unknown>>(async () => ({
     page: { id: 'p', route: 'home', title: 'Home', components: [] },
     global_settings: null,
     warnings: [],
     model: 'm',
 }));
-const generateAiSite = vi.fn<[Record<string, unknown>], Promise<unknown>>(async () => ({
+const generateAiSite = vi.fn<(...args: [Record<string, unknown>]) => Promise<unknown>>(async () => ({
     pages: [],
     global_settings: null,
     warnings: [],

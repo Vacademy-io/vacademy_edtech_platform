@@ -77,5 +77,15 @@
         "pickOne": "Pick at least one.",
         "wordingNote": "The words and the schedule come from Settings → Payment reminders, so there is no template to choose here.",
         "whatsappNote": "WhatsApp needs the fee reminder templates registered in your WhatsApp Business account first. Their names and wording are listed in Settings → Payment reminders → WhatsApp templates."
+    },
+    "absenceChannels": {
+        "label": "Send the messages by",
+        "wordingNote": "The words and when they go out come from Settings → Absence follow-up, so there is no template to choose here.",
+        "whatsappNote": "WhatsApp needs the absence templates registered in your WhatsApp Business account first. Their names and wording are listed in Settings → Absence follow-up → WhatsApp templates."
+    },
+    "absenceStaffChannels": {
+        "label": "Send staff alerts by",
+        "wordingNote": "Who gets alerts, the words and when they go out come from Settings → Absence follow-up. Staff need a mobile number on their profile.",
+        "whatsappNote": "WhatsApp needs the template absence_staff_alert (and absence_staff_risk) registered in your WhatsApp Business account first. See Settings → Absence follow-up → WhatsApp templates."
     }
 }

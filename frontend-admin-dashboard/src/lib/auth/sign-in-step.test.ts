@@ -184,7 +184,7 @@ describe('sign-in step requests', () => {
             rememberDevice: true,
         });
         expect(tokens.accessToken).toBe('a');
-        const [url, init] = fetchMock.mock.calls[0];
+        const [url, init] = fetchMock.mock.calls[0]!;
         expect(url).toBe('https://api.test/auth-service/v1/sign-in-step/verify');
         expect(init.headers['X-Client-Sign-In-Step']).toBe('1');
         const body = JSON.parse(init.body);
@@ -201,7 +201,7 @@ describe('sign-in step requests', () => {
     it('sends no device label when the device is not remembered', async () => {
         fetchMock.mockResolvedValue(json(200, { accessToken: 'a', refreshToken: 'r' }));
         await verifySignInStep({ challenge: 'c', method: 'TOTP', code: '1', rememberDevice: false });
-        expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+        expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toEqual({
             challenge: 'c',
             method: 'TOTP',
             code: '1',
@@ -257,7 +257,7 @@ describe('sign-in step requests', () => {
             emailHint: null,
             phoneHint: '******1234',
         });
-        expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+        expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toEqual({
             challenge: 'c',
             channel: 'WHATSAPP',
         });

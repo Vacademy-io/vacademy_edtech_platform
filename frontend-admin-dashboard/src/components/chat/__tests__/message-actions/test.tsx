@@ -44,7 +44,9 @@ const renderThread = (
 ) => {
     const onDelete = vi.fn();
     const onReport = vi.fn();
-    const onEdit = vi.fn<[ThreadMessage, string], Promise<void>>(() => Promise.resolve());
+    const onEdit = vi.fn<(...args: [ThreadMessage, string]) => Promise<void>>(() =>
+        Promise.resolve()
+    );
     render(
         <ChatThread
             conversation={props.conversation ?? conversation()}

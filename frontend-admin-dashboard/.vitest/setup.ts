@@ -30,3 +30,12 @@ if (!Element.prototype.setPointerCapture) {
 if (!Element.prototype.releasePointerCapture) {
     Element.prototype.releasePointerCapture = function releasePointerCapture() {};
 }
+
+// happy-dom has no print/confirm/alert, and vitest 4 no longer leaves a
+// stand-in on window, so vi.spyOn(window, 'print') has nothing to wrap. Tests
+// spy on these and decide the answer; the defaults only make them spy-able.
+if (typeof window !== 'undefined') {
+    if (typeof window.print !== 'function') window.print = () => {};
+    if (typeof window.confirm !== 'function') window.confirm = () => false;
+    if (typeof window.alert !== 'function') window.alert = () => {};
+}

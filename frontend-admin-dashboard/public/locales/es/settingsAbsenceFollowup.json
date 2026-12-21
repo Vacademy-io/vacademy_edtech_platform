@@ -1,0 +1,166 @@
+{
+    "saved": "Ajustes de seguimiento de ausencias guardados.",
+    "saveFailed": "No se pudieron guardar los ajustes.",
+    "loadFailed": "No se pudieron cargar estos ajustes.",
+    "retry": "Reintentar",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "main": {
+        "title": "Seguimiento de ausencias",
+        "description": "Detecta a los estudiantes que faltan a clases en vivo sin avisar, recuérdaselo y pide a tu equipo que los llame antes de su próxima clase.",
+        "toggle": "Hacer seguimiento a los estudiantes que faltan a clase",
+        "countingFrom": "Contando desde el {{date}}",
+        "countingFromUnset": "El conteo empieza el día en que lo actives.",
+        "change": "Cambiar",
+        "countingFromHint": "Las clases anteriores a este día nunca cuentan, para que las ausencias antiguas no saturen a tu equipo el primer día."
+    },
+    "how": {
+        "title": "Cómo funciona",
+        "ul": "Cada estudiante tiene un conteo de clases seguidas a las que faltó en cada grupo: UL1 es la primera clase perdida, UL2 la segunda seguida, y así sucesivamente (UL = ausencia sin avisar). Asistir a una clase termina el conteo.",
+        "first": "Un estudiante que no ha asistido a ninguna clase desde que se inscribió recibe F1, F2… en su lugar. Estos siempre necesitan una llamada.",
+        "informed": "Un estudiante con una pausa de recordatorios o una pausa que cubre la fecha de la clase avisó con antelación, así que esa clase no cuenta. Las pausas se configuran en",
+        "breaksLink": "Descansos y pausas",
+        "student": "En las etapas que elijas, el estudiante recibe un mensaje de \"faltaste a clase\" justo después de la ausencia y un recordatorio antes de su próxima clase.",
+        "staff": "En las etapas que elijas, tu equipo recibe una alerta antes de la próxima clase del estudiante. Llaman, anotan lo que dijo el estudiante y lo marcan como hecho en la página Seguimiento de ausencias (en Clases en vivo).",
+        "risk": "Si el estudiante sigue faltando algunos días después de la primera ausencia, se avisa de nuevo a tu equipo o el estudiante pasa a En riesgo.",
+        "automation": "No se envía nada a los estudiantes hasta que la automatización esté activa (ver abajo)."
+    },
+    "stages": {
+        "title": "Qué pasa en cada etapa",
+        "description": "Marca lo que se envía según el número de clases seguidas perdidas.",
+        "max": "Última etapa",
+        "maxHint": "{{stage}} también cubre todas las ausencias posteriores.",
+        "what": "Se envía",
+        "rows": {
+            "student_message_stages": "Mensaje al estudiante tras la ausencia",
+            "student_reminder_stages": "Recordatorio al estudiante antes de la próxima clase",
+            "staff_alert_stages": "Alerta al personal antes de la próxima clase"
+        },
+        "rowHints": {
+            "student_message_stages": "\"No te uniste a la clase. ¿Puedo saber el motivo?\"",
+            "student_reminder_stages": "\"Por favor, únete a la clase de hoy.\"",
+            "staff_alert_stages": "A quién llamar, con las fechas perdidas y las notas de la última llamada."
+        },
+        "firstClass": "Avisar siempre al personal cuando un estudiante faltó a sus primeras clases (F1, F2…)"
+    },
+    "timing": {
+        "label": "Minutos antes de la próxima clase",
+        "hint": "Cuándo salen el recordatorio y la alerta al personal. De 5 a 240 minutos."
+    },
+    "risk": {
+        "title": "Sigue faltando después de unos días",
+        "description": "Cuando un estudiante sigue faltando a clase esta cantidad de días después de la primera ausencia.",
+        "days": "Días después de la primera clase perdida",
+        "daysHint": "0 lo desactiva.",
+        "actions": {
+            "ALERT": "Avisar al personal",
+            "AUTO": "Pasar al estudiante a En riesgo"
+        },
+        "actionHints": {
+            "ALERT": "Tu equipo recibe una alerta más para revisar al estudiante.",
+            "AUTO": "Cambia el estado del recorrido del estudiante a En riesgo en ese grupo."
+        },
+        "journeyOff": "El estado del recorrido está desactivado, así que nadie puede pasar a En riesgo. Actívalo o elige Avisar al personal.",
+        "journeyLink": "Abrir estado del recorrido"
+    },
+    "staff": {
+        "title": "Quién recibe las alertas al personal",
+        "description": "Cada persona elegida aquí recibe cada alerta sobre un estudiante a su alcance.",
+        "batchTeachers": "Profesores del grupo del estudiante",
+        "people": "También estas personas",
+        "peoplePlaceholder": "Elegir miembros del equipo",
+        "roles": "También todos los que tengan estos roles",
+        "rolesPlaceholder": "Elegir roles",
+        "rolesHint": "Por ejemplo Administrador, o un rol que creaste para recepción.",
+        "loading": "Cargando…",
+        "nobody": "No hay nadie elegido, así que las alertas al personal no llegan a nadie.",
+        "notInTeam": "Alguien que no está en tu lista de equipo"
+    },
+    "channels": {
+        "label": "Enviar alertas al personal por",
+        "bell": "Notificación en la app",
+        "push": "Notificación push",
+        "email": "Correo",
+        "none": "No hay ningún canal marcado, así que el personal solo ve las alertas en la página Seguimiento de ausencias.",
+        "whatsappNote": "El WhatsApp al personal y todos los mensajes a estudiantes pasan por Automatizaciones (abajo)."
+    },
+    "wording": {
+        "title": "Texto de los mensajes",
+        "description": "Lo que dice cada mensaje. Deja un mensaje como está para usar el predeterminado; tus cambios se guardan con los ajustes de abajo.",
+        "loadFailed": "No se pudo cargar el texto de los mensajes.",
+        "placeholdersTitle": "Las palabras entre llaves dobles se rellenan para cada estudiante:",
+        "boldHint": "El texto entre *asteriscos* aparece en negrita en WhatsApp y en el correo.",
+        "groups": {
+            "student": "Al estudiante",
+            "staff": "Al personal"
+        },
+        "edited": "Editado",
+        "reset": "Restablecer",
+        "emptyUsesDefault": "Vacío: se usará el texto predeterminado."
+    },
+    "messages": {
+        "STUDENT_MISSED": "Tras una clase perdida",
+        "STUDENT_REMINDER": "Antes de la próxima clase",
+        "STAFF_ALERT": "Alerta de seguimiento",
+        "STAFF_RISK": "Sigue faltando"
+    },
+    "whatsapp": {
+        "title": "Plantillas de WhatsApp",
+        "description": "WhatsApp solo envía mensajes desde plantillas aprobadas por Meta. Registra estas cuatro una vez en tu cuenta de WhatsApp Business.",
+        "stepRegister": "Crea cada plantilla de abajo en tu cuenta de WhatsApp Business (Meta las revisa y aprueba, normalmente en un día).",
+        "stepExactName": "Usa exactamente el nombre mostrado. Los mensajes eligen la plantilla por su nombre.",
+        "stepCategory": "Elige la categoría Utility y el idioma English.",
+        "stepReregister": "Las plantillas siguen tu texto guardado. Si cambias el texto, vuelve a registrar las plantillas cambiadas.",
+        "unsaved": "Has cambiado el texto. Guarda primero; las plantillas de abajo aún muestran el texto guardado.",
+        "name": "Nombre",
+        "body": "Mensaje",
+        "params": "Qué significa cada número",
+        "copyName": "Copiar nombre",
+        "copyBody": "Copiar mensaje",
+        "copied": "Copiado.",
+        "copyFailed": "No se pudo copiar. Selecciona el texto y cópialo tú."
+    },
+    "automation": {
+        "note": "Los estudiantes reciben mensajes solo mediante la automatización \"Message students who miss class\" (Ajustes → Automatizaciones → Attendance & Engagement). El personal recibe WhatsApp solo mediante \"WhatsApp staff about absent students\".",
+        "open": "Abrir Automatizaciones",
+        "studentOn": "Mensajes a estudiantes: la automatización está activa",
+        "studentOff": "Mensajes a estudiantes: la automatización está desactivada, no se envía nada a los estudiantes",
+        "staffOn": "WhatsApp al personal: la automatización está activa",
+        "staffOff": "WhatsApp al personal: la automatización está desactivada (las alertas en la app, push y correo siguen saliendo)"
+    },
+    "preview": {
+        "title": "Vista previa",
+        "description": "Mira lo que encontraría el conteo desde el día que elijas. No se guarda ni se envía nada.",
+        "from": "Contar desde",
+        "run": "Vista previa",
+        "running": "Contando…",
+        "savedOnly": "La vista previa usa tus ajustes guardados. Guarda primero para ver tus cambios.",
+        "failed": "No se pudo generar la vista previa.",
+        "found_one": "{{count}} estudiante necesitaría seguimiento",
+        "found_other": "{{count}} estudiantes necesitarían seguimiento",
+        "learners_one": "{{count}} estudiante",
+        "learners_other": "{{count}} estudiantes",
+        "none": "Nadie ha faltado a clases seguidas en este período.",
+        "messages_one": "{{count}} mensaje a un estudiante",
+        "messages_other": "{{count}} mensajes a estudiantes",
+        "risk_one": "{{count}} sigue faltando después de los días fijados",
+        "risk_other": "{{count}} siguen faltando después de los días fijados",
+        "closed_one": "Se cerraría {{count}} seguimiento abierto (volvió a asistir)",
+        "closed_other": "Se cerrarían {{count}} seguimientos abiertos (volvieron a asistir)",
+        "nothingSent": "Esto fue solo una vista previa: no se guardó ni se envió nada."
+    },
+    "placeholders": {
+        "name": "Nombre del estudiante",
+        "mobile": "Móvil del estudiante",
+        "stage": "Etapa, p. ej. UL2 o F1",
+        "missed_count": "Clases seguidas perdidas",
+        "missed_date": "Fecha de la última clase perdida",
+        "missed_dates": "Fechas de las clases perdidas",
+        "first_missed_date": "Fecha de la primera clase perdida",
+        "batch": "Grupo",
+        "teacher": "Profesor de la próxima clase",
+        "next_class_time": "Hora de la próxima clase",
+        "last_feedback": "Notas de la última llamada",
+        "days": "Días desde la primera clase perdida"
+    }
+}

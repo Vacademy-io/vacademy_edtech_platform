@@ -57,9 +57,9 @@ vi.mock('@/i18n', () => ({
     },
 }));
 
-const axiosPost = vi.fn<unknown[], Promise<{ data: unknown }>>();
-const axiosGet = vi.fn<unknown[], Promise<{ data: unknown }>>();
-const axiosCall = vi.fn<unknown[], Promise<{ data: unknown }>>();
+const axiosPost = vi.fn<(...args: unknown[]) => Promise<{ data: unknown }>>();
+const axiosGet = vi.fn<(...args: unknown[]) => Promise<{ data: unknown }>>();
+const axiosCall = vi.fn<(...args: unknown[]) => Promise<{ data: unknown }>>();
 vi.mock('@/lib/auth/axiosInstance', () => ({
     __esModule: true,
     default: Object.assign((...args: unknown[]) => axiosCall(...args), {

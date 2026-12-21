@@ -207,6 +207,7 @@ export const enum SettingsTabs {
     SyllabusTracking = 'syllabusTracking',
     TeacherScope = 'teacherScope',
     PaymentReminders = 'paymentReminders',
+    AbsenceFollowup = 'absenceFollowup',
     LearnerCredentials = 'learnerCredentials',
     GtmSettings = 'gtmSettings',
     UtmSettings = 'utmSettings',

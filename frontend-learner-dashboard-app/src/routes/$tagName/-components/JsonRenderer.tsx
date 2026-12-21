@@ -688,6 +688,7 @@ export const JsonRenderer: React.FC<JsonRendererProps> = ({
             html={props.html as string}
             css={props.css as string}
             sitePages={sitePages ?? catalogueData?.pages}
+            instituteId={instituteId}
           />
         );
 

@@ -29,9 +29,11 @@ vi.mock('@/i18n', () => ({
     default: { t: (key: string) => key.split(':').pop(), language: 'en' },
 }));
 
-const axiosPost = vi.fn<unknown[], Promise<{ data: unknown }>>();
-const axiosGet = vi.fn<unknown[], Promise<{ data: unknown }>>(async () => ({ data: {} }));
-const axiosCall = vi.fn<unknown[], Promise<{ data: unknown }>>(async () => ({
+const axiosPost = vi.fn<(...args: unknown[]) => Promise<{ data: unknown }>>();
+const axiosGet = vi.fn<(...args: unknown[]) => Promise<{ data: unknown }>>(async () => ({
+    data: {},
+}));
+const axiosCall = vi.fn<(...args: unknown[]) => Promise<{ data: unknown }>>(async () => ({
     data: { data: null },
 }));
 vi.mock('@/lib/auth/axiosInstance', () => ({

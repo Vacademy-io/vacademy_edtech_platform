@@ -77,5 +77,15 @@
         "pickOne": "Elige al menos uno.",
         "wordingNote": "El texto y el calendario vienen de Ajustes → Recordatorios de pago, así que aquí no hay que elegir plantilla.",
         "whatsappNote": "Para WhatsApp, primero registra las plantillas de recordatorio de cuotas en tu cuenta de WhatsApp Business. Sus nombres y textos están en Ajustes → Recordatorios de pago → Plantillas de WhatsApp."
+    },
+    "absenceChannels": {
+        "label": "Enviar los mensajes por",
+        "wordingNote": "Las palabras y cuándo se envían vienen de Ajustes → Seguimiento de ausencias, así que aquí no hay plantilla que elegir.",
+        "whatsappNote": "WhatsApp necesita primero las plantillas de ausencias registradas en tu cuenta de WhatsApp Business. Sus nombres y textos están en Ajustes → Seguimiento de ausencias → Plantillas de WhatsApp."
+    },
+    "absenceStaffChannels": {
+        "label": "Enviar alertas al personal por",
+        "wordingNote": "Quién recibe alertas, las palabras y cuándo se envían vienen de Ajustes → Seguimiento de ausencias. El personal necesita un número de móvil en su perfil.",
+        "whatsappNote": "WhatsApp necesita primero la plantilla absence_staff_alert (y absence_staff_risk) registrada en tu cuenta de WhatsApp Business. Consulta Ajustes → Seguimiento de ausencias → Plantillas de WhatsApp."
     }
 }

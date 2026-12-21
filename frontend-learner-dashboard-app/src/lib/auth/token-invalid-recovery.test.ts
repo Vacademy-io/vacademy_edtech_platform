@@ -18,6 +18,9 @@ vi.mock("@capacitor/preferences", () => ({
 }));
 vi.mock("@/lib/auth/sessionUtility", () => ({
   getTokenFromStorage: async (key: string) => store.get(key) ?? null,
+  setTokenInStorage: async (key: string, value: string) => {
+    store.set(key, value);
+  },
   isTokenExpired: () => false,
   removeTokensAndLogout,
 }));

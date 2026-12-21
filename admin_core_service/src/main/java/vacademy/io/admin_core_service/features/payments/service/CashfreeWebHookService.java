@@ -28,6 +28,10 @@ import vacademy.io.common.payment.enums.PaymentStatusEnum;
 @Service
 public class CashfreeWebHookService {
 
+    /** Tells our orders (order_id = payment log id) from another app's on the same account. */
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.user_subscription.repository.PaymentLogRepository paymentLogRepository;
+
     @Autowired
     private InstitutePaymentGatewayMappingService institutePaymentGatewayMappingService;
 
@@ -151,10 +155,32 @@ public class CashfreeWebHookService {
             }
         }
 
-        if (!StringUtils.hasText(orderId)) {
+        if (!StringUtils.hasText(orderId) && eventType != null && eventType.toUpperCase().contains("REFUND")) {
+            // A refund event keeps its order under data.refund; it may be a refund of ours, so it
+            // stays FAILED exactly as before rather than being called "not ours".
             log.error("Cashfree webhook missing order_id. Payload: {}", payload);
             webHookService.updateWebHookStatus(webhookId, WebHookStatus.FAILED, "Missing order_id");
             return ResponseEntity.badRequest().body("Missing order_id");
+        }
+        if (!StringUtils.hasText(orderId)) {
+            // Every payment event of our checkout names its order; one without (the dashboard's
+            // test "WEBHOOK", a settlement or other account event) has nothing to apply. Answered
+            // 200 so Cashfree does not retry it and a webhook test from the dashboard passes.
+            log.info("Cashfree webhook ignored: no order_id (type={})", eventType);
+            webHookService.updateWebHookStatus(webhookId, WebHookStatus.IGNORED,
+                    "Ignored: no order_id, not a payment event (" + (eventType != null ? eventType : "unknown event") + ")");
+            return ResponseEntity.ok("IGNORED");
+        }
+
+        // Our checkout uses the payment log id as order_id and tags the order with instituteId.
+        // An order with neither belongs to another site or app on the same Cashfree account.
+        if (!StringUtils.hasText(orderNode.path("order_tags").path("instituteId").asText(null))
+                && paymentLogRepository != null && !paymentLogRepository.existsById(orderId)) {
+            log.info("Cashfree webhook ignored: order {} is not a Vacademy checkout order", orderId);
+            webHookService.updateWebHook(webhookId, payload, orderId, eventType);
+            webHookService.updateWebHookStatus(webhookId, WebHookStatus.IGNORED,
+                    "Ignored: order " + orderId + " is not a Vacademy checkout order (no instituteId tag, no payment log)");
+            return ResponseEntity.ok("IGNORED");
         }
 
         // Step 3: Resolve instituteId

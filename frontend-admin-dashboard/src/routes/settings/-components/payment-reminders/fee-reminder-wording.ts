@@ -40,18 +40,20 @@ export const sameWording = (a: string | undefined, b: string | undefined): boole
 /**
  * The `messages` object to save: each known message whose text is not empty and not the default;
  * a message missing from `wording` and keys this screen does not know are kept as they were.
+ * `keys` are the messages the screen knows (fee reminders by default; absence follow-up passes its own).
  */
-export function messagesToSave(
-    wording: Partial<Record<FeeMessageKey, string>>,
+export function messagesToSave<K extends string = FeeMessageKey>(
+    wording: Partial<Record<K, string>>,
     defaults: Record<string, string>,
-    previous: Record<string, string> | undefined
+    previous: Record<string, string> | undefined,
+    keys: readonly K[] = FEE_MESSAGE_KEYS as unknown as readonly K[]
 ): Record<string, string> {
-    const known = new Set<string>(FEE_MESSAGE_KEYS);
+    const known = new Set<string>(keys);
     const out: Record<string, string> = {};
     for (const [key, text] of Object.entries(previous ?? {})) {
         if (!known.has(key.toUpperCase()) && typeof text === 'string') out[key] = text;
     }
-    for (const key of FEE_MESSAGE_KEYS) {
+    for (const key of keys) {
         const text = wording[key];
         if (text === undefined) {
             // Not shown (wording not loaded): leave what was saved alone.

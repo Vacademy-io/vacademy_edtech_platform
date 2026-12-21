@@ -25,17 +25,17 @@ def fx(monkeypatch):
 # ── tokens ────────────────────────────────────────────────────────────────
 
 def test_token_round_trip_carries_the_spec_claims(fx):
-    from jose import jwt
+    import jwt
     minted = T.mint(sid="s-1", product="vacademy", vid="v_visitor0001", now=int(time.time()))
     claims = T.verify(minted["token"])
     assert claims == T.SessionClaims(sid="s-1", product="vacademy", vid="v_visitor0001", exp=minted["exp"])
-    raw = jwt.get_unverified_claims(minted["token"])
+    raw = jwt.decode(minted["token"], options={"verify_signature": False})
     assert raw["aud"] == "demo-guide" and raw["exp"] - raw["iat"] == 12 * 3600
     assert jwt.get_unverified_header(minted["token"])["alg"] == "HS256"
 
 
 def test_token_rejections(fx, monkeypatch):
-    from jose import jwt
+    import jwt
     now = int(time.time())
     good = T.mint(sid="s-1", product="vacademy", vid="v_visitor0001")["token"]
     assert T.verify(None) is None and T.verify("") is None and T.verify("not.a.token") is None

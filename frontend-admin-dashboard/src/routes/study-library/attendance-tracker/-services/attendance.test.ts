@@ -35,7 +35,7 @@ describe('useGetAttendance institute scoping', () => {
 
         await waitFor(() => expect(post).toHaveBeenCalled());
 
-        const [, body] = post.mock.calls[0];
+        const [, body] = post.mock.calls[0]!;
         expect(body.institute_id).toBe('inst-1');
         expect(body.batch_ids).toBeNull();
     });

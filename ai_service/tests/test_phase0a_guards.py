@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
-from jose import jwt
+import jwt
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 

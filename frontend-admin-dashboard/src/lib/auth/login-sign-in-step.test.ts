@@ -45,7 +45,7 @@ describe('admin password sign-in', () => {
     it('always says it can finish the second step', async () => {
         fetchMock.mockResolvedValue(reply(200, { accessToken: 'a', refreshToken: 'r' }));
         const answer = await loginUser('u', 'p');
-        const init = fetchMock.mock.calls[0][1];
+        const init = fetchMock.mock.calls[0]![1];
         expect(init.headers['X-Client-Sign-In-Step']).toBe('1');
         expect(JSON.parse(init.body)).not.toHaveProperty('device_trust');
         expect(answer).toEqual({ accessToken: 'a', refreshToken: 'r' });
@@ -55,8 +55,8 @@ describe('admin password sign-in', () => {
         setDeviceTrust('dt-9');
         fetchMock.mockResolvedValue(reply(200, { accessToken: 'a', refreshToken: 'r' }));
         await loginUser('u', 'p');
-        expect(fetchMock.mock.calls[0][1].headers['X-Sign-In-Device']).toBe('dt-9');
-        expect(JSON.parse(fetchMock.mock.calls[0][1].body)).not.toHaveProperty('device_trust');
+        expect(fetchMock.mock.calls[0]![1].headers['X-Sign-In-Device']).toBe('dt-9');
+        expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).not.toHaveProperty('device_trust');
     });
 
     it('returns a challenge instead of tokens when asked', async () => {

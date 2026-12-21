@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -42,7 +43,7 @@ describe("DocumentView", () => {
   });
 
   it("never renders a script tag", () => {
-    // happy-dom's DOMPurify drops the whole fragment here; a browser drops just the script.
+    // Runs in jsdom: DOMPurify does not sanitise under happy-dom 21.
     const { container } = render(<DocumentView html="<p>answer</p><script>alert(2)</script>" />);
     expect(container.querySelector("script")).toBeNull();
     expect(container.innerHTML).not.toContain("alert(2)");

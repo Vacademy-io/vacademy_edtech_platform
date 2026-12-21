@@ -64,6 +64,15 @@ export interface AutomationRecipe {
      * template; it asks which channels to send on instead (email, WhatsApp or both).
      */
     channelChoice?: boolean;
+    /** channelChoice recipes: the channels offered (default both). */
+    channelOptions?: Array<'email' | 'whatsapp'>;
+    /** channelChoice recipes: which channels start ticked (default every offered one). */
+    defaultChannels?: { email: boolean; whatsapp: boolean };
+    /**
+     * channelChoice recipes: where the form's channel words live in settingsRecipeConfigureForm
+     * (default 'channels', the fee reminder words).
+     */
+    channelTextKey?: string;
     /** The trigger event name (only used when mode === 'event'). */
     triggerEvent?: string;
     /** Plain-language label shown as the row title. */
@@ -213,6 +222,86 @@ function feeReminderGenerator(form: import('./buildRecipeWorkflow').RecipeFormAn
         }, 250, y));
     }
     return { nodes, edges };
+}
+
+/**
+ * How many WhatsApp parameters an absence message can carry: one per distinct {{placeholder}} in
+ * its wording, and there are twelve placeholders (AbsenceMessages.PLACEHOLDERS).
+ */
+export const ABSENCE_WA_MAX_PARAMS = 12;
+
+/** The WhatsApp parameters in order: wa1…waN as set by AbsenceFollowupService.putMessage. */
+const ABSENCE_WA_PARAMS =
+    '{' +
+    Array.from({ length: ABSENCE_WA_MAX_PARAMS }, (_, i) => `#ctx['wa${i + 1}']`).join(', ') +
+    "}.?[#this != null].![#this == '' ? '-' : #this]";
+
+/** The learner, as the one item both send steps iterate (the trigger context is flat). */
+const ABSENCE_LEARNER =
+    "{{'email': #ctx['learnerEmail'], 'mobileNumber': #ctx['learnerMobile'], " +
+    "'userId': #ctx['userId'], 'fullName': #ctx['learnerName']}}";
+
+/** The staff member the alert is for (one event per staff member). */
+const ABSENCE_STAFF =
+    "{{'email': #ctx['staffEmail'], 'mobileNumber': #ctx['staffMobile'], " +
+    "'userId': #ctx['staffUserId'], 'fullName': #ctx['staffName']}}";
+
+/**
+ * Absence follow-up (AbsenceFollowupService). LEARNER_ABSENCE fires for the learner ("you missed
+ * class" right after the miss, and the reminder before the next class); LEARNER_ABSENCE_STAFF_ALERT
+ * fires once per staff member to alert. The finished words are on the context, the same way as fee
+ * reminders, so the steps only pass them on.
+ */
+function absenceGenerator(audience: 'learner' | 'staff') {
+    return (form: import('./buildRecipeWorkflow').RecipeFormAnswers): { nodes: Node[]; edges: Edge[] } => {
+        const learner = audience === 'learner';
+        const channels = learner
+            ? (form.channels ?? { email: false, whatsapp: true })
+            : { email: false, whatsapp: true };
+        const event = learner ? 'LEARNER_ABSENCE' : 'LEARNER_ABSENCE_STAFF_ALERT';
+        const trigger = makeNode(
+            'TRIGGER',
+            learner ? 'Trigger: Learner missed class' : 'Trigger: Staff alert about an absent learner',
+            { triggerEvent: event },
+            250,
+            50,
+            true
+        );
+        const nodes: Node[] = [trigger];
+        const edges: Edge[] = [];
+        let y = 230;
+        const chain = (node: Node) => {
+            edges.push(makeEdge(nodes[nodes.length - 1]!.id, node.id));
+            nodes.push(node);
+            y += 180;
+        };
+        if (learner && channels.email) {
+            chain(makeNode('SEND_EMAIL', 'Email the learner', {
+                on: ABSENCE_LEARNER,
+                forEach: {
+                    operation: 'SEND_EMAIL',
+                    eval: "{'subject': '#ctx[''messageSubject'']', 'body': '#ctx[''messageHtml'']'}",
+                },
+                recipientField: 'email',
+            }, 250, y));
+        }
+        if (channels.whatsapp) {
+            const mobile = learner ? "#ctx['learnerMobile']" : "#ctx['staffMobile']";
+            const userId = learner ? "#ctx['userId']" : "#ctx['staffUserId']";
+            chain(makeNode('SEND_WHATSAPP', learner ? 'WhatsApp the learner' : 'WhatsApp the staff member', {
+                templateName: "#ctx['whatsappTemplate']",
+                on: learner ? ABSENCE_LEARNER : ABSENCE_STAFF,
+                forEach: {
+                    operation: 'SEND_WHATSAPP',
+                    eval:
+                        `{'templateName': #ctx['whatsappTemplate'], 'mobileNumber': ${mobile}, ` +
+                        `'userId': ${userId}, 'params': ${ABSENCE_WA_PARAMS}}`,
+                },
+                recipientField: 'mobileNumber',
+            }, 250, y));
+        }
+        return { nodes, edges };
+    };
 }
 
 /** Every frequency a payment report can run on. */
@@ -989,6 +1078,19 @@ export const AUTOMATION_FEATURES: AutomationFeature[] = [
         description: 'Scheduled reports on how learners are doing.',
         recipes: [
             {
+                id: 'absence_student_messages',
+                triggerEvent: 'LEARNER_ABSENCE',
+                icon: '🙋',
+                label: 'Message students who miss class',
+                whatHappens:
+                    'Sends the absence messages from Settings → Absence follow-up ("you missed class" and the reminder before the next class), in the wording set there, by WhatsApp, email or both.',
+                mode: 'event',
+                channelChoice: true,
+                defaultChannels: { email: false, whatsapp: true },
+                channelTextKey: 'absenceChannels',
+                customGenerator: absenceGenerator('learner'),
+            },
+            {
                 id: 'institute_attendance_report',
                 useCaseTemplateId: 'scheduled_batch_report',
                 icon: '📈',
@@ -1180,6 +1282,20 @@ export const AUTOMATION_FEATURES: AutomationFeature[] = [
         title: 'Attendance',
         description: 'Periodic attendance summaries delivered to the admin team.',
         recipes: [
+            {
+                id: 'absence_staff_whatsapp',
+                triggerEvent: 'LEARNER_ABSENCE_STAFF_ALERT',
+                icon: '📞',
+                label: 'WhatsApp staff about absent students',
+                whatHappens:
+                    'Sends each staff alert from Settings → Absence follow-up (who to call before the next class) on WhatsApp too. The in-app, push and email alerts are sent without this.',
+                mode: 'event',
+                channelChoice: true,
+                channelOptions: ['whatsapp'],
+                defaultChannels: { email: false, whatsapp: true },
+                channelTextKey: 'absenceStaffChannels',
+                customGenerator: absenceGenerator('staff'),
+            },
             {
                 id: 'admin_attendance_summary',
                 icon: '📈',

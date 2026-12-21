@@ -76,10 +76,10 @@ const done = {
     },
 };
 
-const startFind = vi.fn<[string[], unknown?], Promise<unknown>>();
+const startFind = vi.fn<(...args: [string[], unknown?]) => Promise<unknown>>();
 const getFind = vi.fn();
-const rejectTopic = vi.fn<[string, string], Promise<void>>(() => Promise.resolve());
-const estimateWrite = vi.fn<[string, unknown], Promise<unknown>>(() =>
+const rejectTopic = vi.fn<(...args: [string, string]) => Promise<void>>(() => Promise.resolve());
+const estimateWrite = vi.fn<(...args: [string, unknown]) => Promise<unknown>>(() =>
     Promise.resolve({
         length: 'STANDARD',
         text_credits: 12,

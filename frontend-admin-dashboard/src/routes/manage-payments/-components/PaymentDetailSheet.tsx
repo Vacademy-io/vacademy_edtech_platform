@@ -24,6 +24,10 @@ import { formatMoney, resolveEntryCurrency } from '@/utils/payment-currency';
 import { derivePaymentTypeLabel } from '../-utils/exportPaymentLogsCsv';
 import { entryPaymentStatus, paymentStatusMeta } from '../-utils/paymentStatus';
 import { getPlanLineTotal, getPlanQuantity, getPlanUnitPrice } from '../-utils/planQuantity';
+import {
+    closedCheckoutQrRefundLabel,
+    readClosedCheckoutQrPayments,
+} from '../-utils/closedCheckoutQr';
 import { GatewayBadge } from './GatewayBadge';
 import { readRecordedPaymentDetails } from '@/services/offline-payment-modes';
 import { getPublicUrl } from '@/services/upload_file';
@@ -173,6 +177,10 @@ export function PaymentDetailSheet({
     // times the copies on the plan. Invoice rows have no plan, so none of the three show.
     const unitPrice = getPlanUnitPrice(plan);
     const lineTotal = getPlanLineTotal(plan);
+    // UPI payments made on the QR of a checkout that had closed; Razorpay refunded them itself.
+    const qrPayments = readClosedCheckoutQrPayments(log?.payment_specific_data);
+    const qrMoney = (value: number | null, cur: string | null) =>
+        value === null ? '—' : formatMoney(value, cur || currency, { maximumFractionDigits: 2 });
 
     const timeline: TimelineEvent[] = [
         {
@@ -209,6 +217,27 @@ export function PaymentDetailSheet({
             meta: 'Not yet captured by the gateway',
         });
     }
+
+    qrPayments.forEach((qr) => {
+        timeline.push({
+            done: true,
+            title: 'Paid by UPI QR after the checkout closed',
+            meta: [
+                qrMoney(qr.amount, qr.currency),
+                qr.utr ? `UTR ${qr.utr}` : '',
+                qr.paid_at ? formatTimestamp(qr.paid_at, true) : '',
+            ]
+                .filter(Boolean)
+                .join(' · '),
+        });
+        timeline.push({
+            done: (qr.refund_status || '').toLowerCase() === 'processed',
+            title: `${closedCheckoutQrRefundLabel(qr)} by Razorpay`,
+            meta: [qr.refund_id || '', qr.refunded_at ? formatTimestamp(qr.refunded_at, true) : '']
+                .filter(Boolean)
+                .join(' · '),
+        });
+    });
 
     const copyId = async () => {
         const id = log?.transaction_id || log?.id || '';
@@ -290,6 +319,44 @@ export function PaymentDetailSheet({
                                     </li>
                                 ))}
                             </ul>
+                        </div>
+                    )}
+
+                    {/* Paid on the QR of a checkout that had closed: Razorpay refunded it. */}
+                    {qrPayments.length > 0 && (
+                        <div className="rounded-lg border border-warning-200 bg-warning-50 p-4">
+                            <div className="text-body font-semibold text-warning-700">
+                                Paid by UPI QR after the checkout closed
+                            </div>
+                            <p className="mt-1 text-caption text-neutral-600">
+                                Razorpay could not link this payment to the order, so it refunded the
+                                money to the learner by itself. The order stays unpaid: the learner has
+                                to pay again for access.
+                            </p>
+                            {qrPayments.map((qr) => (
+                                <dl
+                                    key={qr.payment_id}
+                                    className="mt-3 divide-y divide-warning-100 border-t border-warning-200"
+                                >
+                                    <Row label="Amount">{qrMoney(qr.amount, qr.currency)}</Row>
+                                    {qr.utr && <Row label="UTR">{qr.utr}</Row>}
+                                    {qr.vpa && <Row label="UPI ID">{qr.vpa}</Row>}
+                                    <Row label="Paid at">{formatTimestamp(qr.paid_at, true)}</Row>
+                                    <Row label="Razorpay payment ID">{qr.payment_id}</Row>
+                                    {qr.refund_id && <Row label="Refund ID">{qr.refund_id}</Row>}
+                                    <Row label="Refund">
+                                        {closedCheckoutQrRefundLabel(qr)}
+                                        {qr.refund_amount !== null
+                                            ? ` · ${qrMoney(qr.refund_amount, qr.currency)}`
+                                            : ''}
+                                    </Row>
+                                    {qr.refunded_at && (
+                                        <Row label="Refunded at">
+                                            {formatTimestamp(qr.refunded_at, true)}
+                                        </Row>
+                                    )}
+                                </dl>
+                            ))}
                         </div>
                     )}
 
