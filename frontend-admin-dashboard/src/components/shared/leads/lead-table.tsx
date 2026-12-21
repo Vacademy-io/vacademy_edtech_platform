@@ -462,6 +462,13 @@ export function LeadTable({
                                 </span>
                             )}
                         </div>
+                        {/* Reassigned leads are listed at this time, so show it under the entry date. */}
+                        {vm.reassignedIso && (
+                            <span className="flex items-center gap-1 whitespace-nowrap text-xs font-medium text-primary-600">
+                                <ArrowsClockwise className="size-3 shrink-0" />
+                                Reassigned {relativeTime(vm.reassignedIso)}
+                            </span>
+                        )}
                     </div>
                 </div>
             ),
