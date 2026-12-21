@@ -27,7 +27,7 @@ protobuf>=3.20,<5
 
 # -- Image indexing pipeline --
 Pillow>=10.0.0
-rembg>=2.0.50
+rembg>=2.0.93
 
 # -- PDF copy-check OCR (handwritten answer sheets) --
 # Pin tightly: 2.8 changed PaddleOCR's call signature (paddle.predict(...))
