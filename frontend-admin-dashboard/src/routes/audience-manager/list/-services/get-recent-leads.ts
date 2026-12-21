@@ -50,8 +50,10 @@ export interface RecentLeadDetail {
     duplicate_count?: number | null;
     /** When this lead last enquired again; set only on tabs with enquiryDates=latest. */
     last_enquiry_at_local?: string | null;
-    /** When an admin last moved this lead to a different counsellor (lists put it on top then). */
+    /** When an admin last gave this lead to a counsellor, first or a different one (lists put it on top then). */
     last_reassigned_at_local?: string | null;
+    /** ASSIGNED = first counsellor, REASSIGNED = a different one; null with a time = REASSIGNED (older stamps). */
+    last_assignment_kind?: 'ASSIGNED' | 'REASSIGNED' | null;
     /** Open priority follow-up (opened for a reattempt). */
     follow_up_priority?: boolean | null;
     /** First time the assigned counselor acted — drives "Responded in N" in the Reach-out-by cell. */

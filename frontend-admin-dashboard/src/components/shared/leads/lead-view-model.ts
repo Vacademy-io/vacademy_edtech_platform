@@ -57,8 +57,10 @@ export interface LeadCardVM {
     duplicateCount?: number | null;
     /** ISO time this lead last enquired again (tabs with enquiryDates=latest sort on it). */
     lastEnquiryIso?: string | null;
-    /** ISO time an admin last moved this lead to a different counsellor; lists sort on it. */
+    /** ISO time an admin last gave this lead to a counsellor (first or a different one); lists sort on it. */
     reassignedIso?: string | null;
+    /** True when that was the lead's first counsellor ("Assigned"), else a move ("Reassigned"). */
+    firstAssignment?: boolean;
     /** Has an open priority follow-up (opened for a reattempt); the Follow-ups page lists it first. */
     followUpPriority?: boolean | null;
     // ── TAT / follow-up SLA (visual only; computed on the backend) ───────────
@@ -321,6 +323,7 @@ export const recentLeadToVM = (lead: RecentLeadDetail): LeadCardVM => {
         duplicateCount: lead.duplicate_count,
         lastEnquiryIso: lead.last_enquiry_at_local,
         reassignedIso: lead.last_reassigned_at_local,
+        firstAssignment: lead.last_assignment_kind === 'ASSIGNED',
         followUpPriority: lead.follow_up_priority,
         tatOverdue: lead.tat_overdue,
         tatDueSoon: lead.tat_due_soon,
