@@ -125,6 +125,7 @@ import { Route as ManageStudentsEnrollRequestsIndexRouteImport } from "./routes/
 import { Route as ManagePagesSiteAssistantIndexRouteImport } from "./routes/manage-pages/site-assistant/index"
 import { Route as ManagePagesProductPagesIndexRouteImport } from "./routes/manage-pages/product-pages/index"
 import { Route as ManagePagesBlogIndexRouteImport } from "./routes/manage-pages/blog/index"
+import { Route as ManagePagesBlogEngineIndexRouteImport } from "./routes/manage-pages/blog-engine/index"
 import { Route as ManageInstituteTeamsIndexRouteImport } from "./routes/manage-institute/teams/index"
 import { Route as ManageInstituteSessionsIndexRouteImport } from "./routes/manage-institute/sessions/index"
 import { Route as ManageInstituteOverviewIndexRouteImport } from "./routes/manage-institute/overview/index"
@@ -1136,6 +1137,14 @@ const ManagePagesBlogIndexRoute = ManagePagesBlogIndexRouteImport.update({
   path: "/manage-pages/blog/",
   getParentRoute: () => rootRouteImport,
 } as any)
+const ManagePagesBlogEngineIndexRoute =
+  ManagePagesBlogEngineIndexRouteImport.update({
+    id: "/manage-pages/blog-engine/",
+    path: "/manage-pages/blog-engine/",
+    getParentRoute: () => rootRouteImport,
+  } as any).lazy(() =>
+    import("./routes/manage-pages/blog-engine/index.lazy").then((d) => d.Route),
+  )
 const ManageInstituteTeamsIndexRoute =
   ManageInstituteTeamsIndexRouteImport.update({
     id: "/manage-institute/teams/",
@@ -3042,6 +3051,7 @@ export interface FileRoutesByFullPath {
   "/manage-institute/overview/": typeof ManageInstituteOverviewIndexRoute
   "/manage-institute/sessions/": typeof ManageInstituteSessionsIndexRoute
   "/manage-institute/teams/": typeof ManageInstituteTeamsIndexRoute
+  "/manage-pages/blog-engine/": typeof ManagePagesBlogEngineIndexRoute
   "/manage-pages/blog/": typeof ManagePagesBlogIndexRoute
   "/manage-pages/product-pages/": typeof ManagePagesProductPagesIndexRoute
   "/manage-pages/site-assistant/": typeof ManagePagesSiteAssistantIndexRoute
@@ -3367,6 +3377,7 @@ export interface FileRoutesByTo {
   "/manage-institute/overview": typeof ManageInstituteOverviewIndexRoute
   "/manage-institute/sessions": typeof ManageInstituteSessionsIndexRoute
   "/manage-institute/teams": typeof ManageInstituteTeamsIndexRoute
+  "/manage-pages/blog-engine": typeof ManagePagesBlogEngineIndexRoute
   "/manage-pages/blog": typeof ManagePagesBlogIndexRoute
   "/manage-pages/product-pages": typeof ManagePagesProductPagesIndexRoute
   "/manage-pages/site-assistant": typeof ManagePagesSiteAssistantIndexRoute
@@ -3695,6 +3706,7 @@ export interface FileRoutesById {
   "/manage-institute/overview/": typeof ManageInstituteOverviewIndexRoute
   "/manage-institute/sessions/": typeof ManageInstituteSessionsIndexRoute
   "/manage-institute/teams/": typeof ManageInstituteTeamsIndexRoute
+  "/manage-pages/blog-engine/": typeof ManagePagesBlogEngineIndexRoute
   "/manage-pages/blog/": typeof ManagePagesBlogIndexRoute
   "/manage-pages/product-pages/": typeof ManagePagesProductPagesIndexRoute
   "/manage-pages/site-assistant/": typeof ManagePagesSiteAssistantIndexRoute
@@ -4024,6 +4036,7 @@ export interface FileRouteTypes {
     | "/manage-institute/overview/"
     | "/manage-institute/sessions/"
     | "/manage-institute/teams/"
+    | "/manage-pages/blog-engine/"
     | "/manage-pages/blog/"
     | "/manage-pages/product-pages/"
     | "/manage-pages/site-assistant/"
@@ -4349,6 +4362,7 @@ export interface FileRouteTypes {
     | "/manage-institute/overview"
     | "/manage-institute/sessions"
     | "/manage-institute/teams"
+    | "/manage-pages/blog-engine"
     | "/manage-pages/blog"
     | "/manage-pages/product-pages"
     | "/manage-pages/site-assistant"
@@ -4676,6 +4690,7 @@ export interface FileRouteTypes {
     | "/manage-institute/overview/"
     | "/manage-institute/sessions/"
     | "/manage-institute/teams/"
+    | "/manage-pages/blog-engine/"
     | "/manage-pages/blog/"
     | "/manage-pages/product-pages/"
     | "/manage-pages/site-assistant/"
@@ -4995,6 +5010,7 @@ export interface RootRouteChildren {
   ManageInstituteOverviewIndexRoute: typeof ManageInstituteOverviewIndexRoute
   ManageInstituteSessionsIndexRoute: typeof ManageInstituteSessionsIndexRoute
   ManageInstituteTeamsIndexRoute: typeof ManageInstituteTeamsIndexRoute
+  ManagePagesBlogEngineIndexRoute: typeof ManagePagesBlogEngineIndexRoute
   ManagePagesBlogIndexRoute: typeof ManagePagesBlogIndexRoute
   ManagePagesProductPagesIndexRoute: typeof ManagePagesProductPagesIndexRoute
   ManagePagesSiteAssistantIndexRoute: typeof ManagePagesSiteAssistantIndexRoute
@@ -5975,6 +5991,13 @@ declare module "@tanstack/react-router" {
       path: "/manage-pages/blog"
       fullPath: "/manage-pages/blog/"
       preLoaderRoute: typeof ManagePagesBlogIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/manage-pages/blog-engine/": {
+      id: "/manage-pages/blog-engine/"
+      path: "/manage-pages/blog-engine"
+      fullPath: "/manage-pages/blog-engine/"
+      preLoaderRoute: typeof ManagePagesBlogEngineIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/manage-institute/teams/": {
@@ -7648,6 +7671,7 @@ const rootRouteChildren: RootRouteChildren = {
   ManageInstituteOverviewIndexRoute: ManageInstituteOverviewIndexRoute,
   ManageInstituteSessionsIndexRoute: ManageInstituteSessionsIndexRoute,
   ManageInstituteTeamsIndexRoute: ManageInstituteTeamsIndexRoute,
+  ManagePagesBlogEngineIndexRoute: ManagePagesBlogEngineIndexRoute,
   ManagePagesBlogIndexRoute: ManagePagesBlogIndexRoute,
   ManagePagesProductPagesIndexRoute: ManagePagesProductPagesIndexRoute,
   ManagePagesSiteAssistantIndexRoute: ManagePagesSiteAssistantIndexRoute,

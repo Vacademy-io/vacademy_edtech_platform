@@ -11,6 +11,7 @@ import { isAdminForInstitute } from '@/lib/auth/roleUtils';
 import {
     apiError,
     getEngine,
+    isNotAvailable,
     runEngine,
     saveEngine,
     type EngineGroup,
@@ -19,7 +20,7 @@ import {
 } from '../../-services/blog-topics-api';
 
 /**
- * Website Builder → Blog → Blog engine: autopilot (blog generator spec,
+ * Website → Blog engine (a page of its own): autopilot (blog generator spec,
  * "Scheduler: autopilot"). On a schedule it finds the topic most likely to
  * make the institute money, writes the post and saves it as a draft for a
  * person to approve (or publishes it, when auto-publish is on). Each run uses
@@ -73,7 +74,8 @@ const Card = ({ title, children }: { title: string; children: ReactNode }) => (
 );
 
 interface BlogEnginePanelProps {
-    onBack: () => void;
+    /** Shows a "← Blog" link when set. */
+    onBack?: () => void;
     onOpenPost: (postId: string) => void;
 }
 
@@ -134,13 +136,17 @@ export const BlogEnginePanel = ({ onBack, onOpenPost }: BlogEnginePanelProps) =>
             }),
     });
 
-    if (engine.isLoading || !draft) {
-        return <div className="p-6 text-sm text-neutral-500">Loading…</div>;
-    }
-    if (engine.isError || !engine.data) {
+    if (engine.isError) {
         return (
-            <div className="p-6 text-sm text-neutral-500">The blog engine could not be loaded.</div>
+            <div className="p-6 text-sm text-neutral-500">
+                {isNotAvailable(engine.error)
+                    ? 'The blog engine is not available for your institute.'
+                    : 'The blog engine could not be loaded. Please try again.'}
+            </div>
         );
+    }
+    if (engine.isLoading || !engine.data || !draft) {
+        return <div className="p-6 text-sm text-neutral-500">Loading…</div>;
     }
     const state = engine.data;
     const set = <K extends keyof EngineSettings>(k: K, v: EngineSettings[K]) =>
@@ -159,13 +165,15 @@ export const BlogEnginePanel = ({ onBack, onOpenPost }: BlogEnginePanelProps) =>
         <div className="animate-fadeIn flex flex-col gap-6 p-6 lg:p-8">
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <button
-                        type="button"
-                        onClick={onBack}
-                        className="flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-700"
-                    >
-                        <ArrowLeft className="size-4" /> Blog
-                    </button>
+                    {onBack && (
+                        <button
+                            type="button"
+                            onClick={onBack}
+                            className="flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-700"
+                        >
+                            <ArrowLeft className="size-4" /> Blog
+                        </button>
+                    )}
                     <h1 className="mt-1 flex items-center gap-2 text-xl font-semibold text-neutral-800">
                         <Robot className="size-6 text-primary-500" /> Blog engine
                         <span
