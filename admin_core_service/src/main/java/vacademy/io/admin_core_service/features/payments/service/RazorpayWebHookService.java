@@ -160,8 +160,12 @@ public class RazorpayWebHookService {
                 if (recordClosedCheckoutQrRefund(webhookId, payload, signature)) {
                     return ResponseEntity.ok("Closed-checkout QR refund recorded.");
                 }
-                log.warn("Webhook ignored: Missing or invalid 'instituteId' in payload notes.");
-                updateWebhookStatus(webhookId, WebHookStatus.FAILED, "Missing instituteId in payload");
+                // Our checkout always puts instituteId in the notes (shop orders are resolved from
+                // the gateway order above), so this event is not ours: another site or app on the
+                // same Razorpay account, or a non-payment event such as payment.downtime.*.
+                log.info("Razorpay webhook ignored: not a Vacademy checkout payment (no instituteId).");
+                updateWebhookStatus(webhookId, WebHookStatus.IGNORED,
+                        "Not a Vacademy checkout payment: no instituteId in notes (" + eventTypeOf(payload) + ")");
                 return ResponseEntity.ok("Webhook ignored: No instituteId found.");
             }
 
@@ -614,6 +618,16 @@ public class RazorpayWebHookService {
      * admin and settles the webhook row. False when the event is not one, so the caller goes on
      * as before; never throws.
      */
+    /** The event name of a payload ("unknown event" when it cannot be read); never throws. */
+    private String eventTypeOf(String payload) {
+        try {
+            String event = objectMapper.readTree(payload).path("event").asText(null);
+            return StringUtils.hasText(event) ? event : "unknown event";
+        } catch (Exception e) {
+            return "unknown event";
+        }
+    }
+
     private boolean recordClosedCheckoutQrRefund(String webhookId, String payload, String signature) {
         if (closedCheckoutQrRefundService == null) {
             return false;
@@ -622,8 +636,7 @@ public class RazorpayWebHookService {
             ClosedCheckoutQrRefundService.Result result = closedCheckoutQrRefundService.handle(payload, signature);
             switch (result.outcome()) {
                 case RECORDED -> {
-                    String eventType = objectMapper.readTree(payload).path("event").asText(null);
-                    webHookService.updateWebHook(webhookId, payload, result.paymentLogId(), eventType);
+                    webHookService.updateWebHook(webhookId, payload, result.paymentLogId(), eventTypeOf(payload));
                     updateWebhookStatus(webhookId, WebHookStatus.PROCESSED, null);
                     return true;
                 }

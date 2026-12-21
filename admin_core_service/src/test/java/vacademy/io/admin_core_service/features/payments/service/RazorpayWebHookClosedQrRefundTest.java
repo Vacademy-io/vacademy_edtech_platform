@@ -65,12 +65,13 @@ class RazorpayWebHookClosedQrRefundTest {
     }
 
     @Test
-    void anyOtherEventWithNoInstituteFailsAsBefore() {
+    void anyOtherEventWithNoInstituteIsIgnoredAsNotOurs() {
         when(matcher.handle(PAYLOAD, "sig")).thenReturn(new Result(Outcome.NOT_APPLICABLE, null));
 
         ResponseEntity<String> answer = service.processWebHook(PAYLOAD, "sig");
 
         assertEquals(200, answer.getStatusCode().value());
-        verify(webHooks).updateWebHookStatus("wh-1", WebHookStatus.FAILED, "Missing instituteId in payload");
+        verify(webHooks).updateWebHookStatus("wh-1", WebHookStatus.IGNORED,
+                "Not a Vacademy checkout payment: no instituteId in notes (refund.processed)");
     }
 }
