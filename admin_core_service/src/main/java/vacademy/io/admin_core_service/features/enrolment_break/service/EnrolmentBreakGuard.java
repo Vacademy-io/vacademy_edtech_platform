@@ -194,6 +194,42 @@ public class EnrolmentBreakGuard {
                 || (instituteId != null && userId != null && isHeld(instituteId, userId, Category.FEE, null, userPlanId));
     }
 
+    /**
+     * Fee reminders for one membership: held when the plan is paused, or a hold that stops fee
+     * reminders covers today. Unlike {@link #isFeeHeldForPlan}, a hold is released ON its end day
+     * ("held till 30 December" means the 30 December reminder goes out).
+     */
+    public boolean isFeeReminderHeld(String instituteId, String userId, String userPlanId) {
+        if (!anyLive()) return false;
+        return isPlanPaused(userPlanId) || feeHold(instituteId, userId, userPlanId) != null;
+    }
+
+    /**
+     * The hold (not a pause) stopping this membership's fee reminders today, or null. Released on
+     * its end day, as in {@link #isFeeReminderHeld}. Its {@code endsOn} is the date reminders
+     * start again (null = until someone ends it).
+     */
+    public EnrolmentBreak feeHold(String instituteId, String userId, String userPlanId) {
+        if (userId == null && userPlanId == null) return null;
+        try {
+            for (EnrolmentBreak b : active()) {
+                if (b.isPause() || !b.isStopFeeReminders()) continue;
+                boolean onPlan = userPlanId != null && userPlanId.equals(b.getUserPlanId());
+                boolean onLearner = instituteId != null && userId != null
+                        && instituteId.equals(b.getInstituteId()) && userId.equals(b.getUserId())
+                        && (b.getPackageSessionId() == null || onPlan);
+                if (!onPlan && !onLearner) continue;
+                LocalDate today = today(b.getInstituteId());
+                if (!b.covers(today)) continue;
+                if (b.getEndsOn() != null && b.getEndsOn().equals(today)) continue;
+                return b;
+            }
+        } catch (Exception e) {
+            log.warn("[enrolment-break] fee hold lookup failed for {}: {}", userPlanId, e.getMessage());
+        }
+        return null;
+    }
+
     /** True when the plan is under an active pause: charging, renewal and expiry skip it. */
     public boolean isPlanPaused(String userPlanId) {
         if (userPlanId == null) return false;

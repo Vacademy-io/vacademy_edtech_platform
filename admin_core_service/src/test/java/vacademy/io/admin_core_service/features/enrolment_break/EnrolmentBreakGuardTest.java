@@ -131,4 +131,38 @@ class EnrolmentBreakGuardTest {
         assertNull(EnrolmentBreakGuard.categoryForWorkflow(Map.of("scheduleId", "s1")));
         assertNull(EnrolmentBreakGuard.categoryForWorkflow(null));
     }
+
+    @Test
+    void feeHoldIsReleasedOnItsEndDay() {
+        brk("HOLD", "u1", null, null, today.minusDays(3), today, false, true, "ACTIVE");
+        // isFeeHeldForPlan keeps the end day; fee reminders go out on it.
+        assertTrue(guard.isFeeHeldForPlan(INST, "u1", "plan-1"));
+        assertFalse(guard.isFeeReminderHeld(INST, "u1", "plan-1"));
+        assertNull(guard.feeHold(INST, "u1", "plan-1"));
+    }
+
+    @Test
+    void feeHoldCoversTheDaysBeforeItsEndAndReportsTheDate() {
+        brk("HOLD", "u1", null, null, today.minusDays(1), today.plusDays(9), false, true, "ACTIVE");
+        assertTrue(guard.isFeeReminderHeld(INST, "u1", "plan-1"));
+        assertEquals(today.plusDays(9), guard.feeHold(INST, "u1", "plan-1").getEndsOn());
+        assertFalse(guard.isFeeReminderHeld(INST, "u2", "plan-2"));
+    }
+
+    @Test
+    void courseHoldOnlyCoversItsOwnPlanAndClassOnlyHoldNeverFees() {
+        brk("HOLD", "u1", "ps-1", "plan-1", today.minusDays(1), null, false, true, "ACTIVE");
+        brk("HOLD", "u2", null, null, today.minusDays(1), null, true, false, "ACTIVE");
+        assertTrue(guard.isFeeReminderHeld(INST, "u1", "plan-1"));
+        assertFalse(guard.isFeeReminderHeld(INST, "u1", "plan-other"));
+        assertNull(guard.feeHold(INST, "u1", "plan-1").getEndsOn());
+        assertFalse(guard.isFeeReminderHeld(INST, "u2", "plan-2"));
+    }
+
+    @Test
+    void pausedPlanIsHeldButIsNotAHold() {
+        brk("PAUSE", "u1", "ps-1", "plan-1", today.minusDays(1), null, true, true, "ACTIVE");
+        assertTrue(guard.isFeeReminderHeld(INST, "u1", "plan-1"));
+        assertNull(guard.feeHold(INST, "u1", "plan-1"));
+    }
 }

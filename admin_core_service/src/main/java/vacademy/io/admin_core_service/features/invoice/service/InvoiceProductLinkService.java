@@ -209,6 +209,12 @@ public class InvoiceProductLinkService {
             link.setUserPlanId(req.getUserPlanId());
             link.setLabel(adminManualRenewalService.describeRenewableForInvoice(
                     req.getUserPlanId(), instituteId, userId, renewalPrice, currency));
+            if (Boolean.TRUE.equals(req.getOnePeriod())) {
+                // Raised ahead of a due date: one period on payment, whatever the date.
+                link.setOnePeriod(true);
+                link.setPeriodDueDate(req.getPeriodDueDate());
+                return link;
+            }
             if (StringUtils.hasText(req.getNewEndDate())) {
                 LocalDate until = parseDay(req.getNewEndDate());
                 if (!until.isAfter(LocalDate.now())) {
@@ -475,7 +481,8 @@ public class InvoiceProductLinkService {
         AdminManualRenewalService.InvoiceRenewalResult renewed = adminManualRenewalService.renewFromInvoice(
                 new AdminManualRenewalService.InvoiceRenewal(link.getUserPlanId(), claim.instituteId(),
                         amountOf(claim), claim.currency(), requested, setPrice, renewalPriceOf(claim, link),
-                        claim.invoiceId(), claim.invoiceNumber(), link.getCreatedBy(), actorName(link.getCreatedBy())));
+                        claim.invoiceId(), claim.invoiceNumber(), link.getCreatedBy(), actorName(link.getCreatedBy()),
+                        Boolean.TRUE.equals(link.getOnePeriod())));
         return new Outcome(true, renewed.result().getUserPlanId(), renewed.result().getNewEndDate(),
                 renewed.pricePlan(), renewed.priceWarning() != null
                         ? "Renewed, but the renewal price was not changed: " + renewed.priceWarning() : null);

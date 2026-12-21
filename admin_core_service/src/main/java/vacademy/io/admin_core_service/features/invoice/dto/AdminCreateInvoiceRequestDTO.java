@@ -89,4 +89,10 @@ public class AdminCreateInvoiceRequestDTO {
      * enrolment in a new course. Applied once the invoice is paid. Single-learner invoices only.
      */
     private InvoiceProductLinkDTO productLink;
+
+    /**
+     * Raise this invoice as a proforma (PRO number, real number drawn on payment) even when the
+     * institute's INVOICE_SETTING does not. Invoices raised ahead of a due date use it.
+     */
+    private Boolean forceProforma;
 }

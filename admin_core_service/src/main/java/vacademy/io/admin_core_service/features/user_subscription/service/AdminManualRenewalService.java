@@ -107,6 +107,8 @@ public class AdminManualRenewalService {
     private final PaymentDateDefaults paymentDateDefaults;
     private final vacademy.io.admin_core_service.features.commerce.common.CommercePlans commercePlans;
     private final CustomPricePlanService customPricePlanService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.institute.service.InstituteTimezoneService timezoneService;
 
     /** Field-injected and null in tests that build this service by hand; every use checks. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -289,7 +291,13 @@ public class AdminManualRenewalService {
     public record InvoiceRenewal(String userPlanId, String instituteId, BigDecimal amount, String currency,
                                  Date requestedEndDate, boolean setRenewalPrice, BigDecimal renewalPrice,
                                  String invoiceId, String invoiceNumber,
-                                 String actorId, String actorName) {
+                                 String actorId, String actorName, boolean onePeriod) {
+        public InvoiceRenewal(String userPlanId, String instituteId, BigDecimal amount, String currency,
+                              Date requestedEndDate, boolean setRenewalPrice, BigDecimal renewalPrice,
+                              String invoiceId, String invoiceNumber, String actorId, String actorName) {
+            this(userPlanId, instituteId, amount, currency, requestedEndDate, setRenewalPrice, renewalPrice,
+                    invoiceId, invoiceNumber, actorId, actorName, false);
+        }
     }
 
     /**
@@ -364,7 +372,8 @@ public class AdminManualRenewalService {
         Date now = new Date();
         // A chosen date that has passed by the time the invoice is paid falls back to the normal
         // renewal: the member paid for a period, not for a day already gone.
-        Date newEndDate = req.requestedEndDate() != null && req.requestedEndDate().after(now)
+        Date newEndDate = req.onePeriod() ? onePeriodLater(plan, req.instituteId(), now)
+                : req.requestedEndDate() != null && req.requestedEndDate().after(now)
                 ? req.requestedEndDate() : defaultNewEndDate(plan, now);
         List<StudentSessionInstituteGroupMapping> touched = accessToRenew(plan, req.instituteId());
         if (touched.isEmpty()) {
@@ -825,6 +834,19 @@ public class AdminManualRenewalService {
      * Same rule as a gateway renewal: extend from the current end date while it is still
      * ahead (no days lost by renewing early), otherwise start from today.
      */
+    /**
+     * Invoices raised ahead of each due date: every paid invoice pays exactly one period, added
+     * to the current end date even when it has passed, so the membership's due date stays the
+     * due date of the oldest unpaid month (calendar months when the institute bills that way).
+     */
+    Date onePeriodLater(UserPlan plan, String instituteId, Date now) {
+        Date base = plan.getEndDate() != null ? plan.getEndDate() : now;
+        java.time.ZoneId zone = timezoneService != null ? timezoneService.getZone(instituteId)
+                : java.time.ZoneId.of("Asia/Kolkata");
+        return vacademy.io.admin_core_service.features.user_subscription.util.BillingPeriod.add(base,
+                PlanValidityResolver.resolveValidityDays(plan), paymentSettingService.isCalendarMonthBilling(instituteId), zone);
+    }
+
     static Date defaultNewEndDate(UserPlan plan, Date now) {
         Date base = plan.getEndDate();
         if (base == null || base.before(now)) {

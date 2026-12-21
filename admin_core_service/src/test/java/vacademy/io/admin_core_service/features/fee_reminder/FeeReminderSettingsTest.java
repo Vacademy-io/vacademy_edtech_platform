@@ -58,4 +58,26 @@ class FeeReminderSettingsTest {
         assertEquals("2600", FeeReminderService.formatAmount(2600.0));
         assertEquals("2125.50", FeeReminderService.formatAmount(2125.5));
     }
+
+    @Test
+    void newOptionsAreOffUnlessSaved() throws Exception {
+        FeeReminderSettings s = parse("{\"enabled\":true}");
+        assertFalse(s.invoicesAhead());
+        assertNull(s.pausedUntil());
+        assertFalse(s.studentPopup());
+        assertTrue(s.messages().isEmpty());
+        assertFalse(s.pausedOn(java.time.LocalDate.of(2026, 12, 21)));
+    }
+
+    @Test
+    void invoicesAheadPauseAndPopupAreRead() throws Exception {
+        FeeReminderSettings s = parse("{\"enabled\":true,\"invoice_days_before\":7,\"paused_until\":\"2026-12-30\","
+                + "\"student_popup\":true,\"messages\":{\"due_single\":\"Hi\",\"due_multi\":\"  \"}}");
+        assertTrue(s.invoicesAhead());
+        assertEquals(7, s.invoiceDaysBefore());
+        assertTrue(s.pausedOn(java.time.LocalDate.of(2026, 12, 29)));
+        assertFalse(s.pausedOn(java.time.LocalDate.of(2026, 12, 30)));
+        assertTrue(s.studentPopup());
+        assertEquals(java.util.Map.of("DUE_SINGLE", "Hi"), s.messages());
+    }
 }

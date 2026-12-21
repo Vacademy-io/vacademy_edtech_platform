@@ -78,6 +78,14 @@ public class InvoiceProductLinkDTO {
      */
     private Boolean applyAsMemberPrice;
 
+    /**
+     * RENEWAL raised ahead of a due date (FEE_REMINDER_SETTING.invoice_days_before): paying it adds
+     * exactly one billing period to the membership's current end date, even a past one, so each
+     * paid month moves the due date on by one month. {@link #newEndDate} is ignored.
+     */
+    private Boolean onePeriod;
+    /** The due date this invoice was raised for (yyyy-MM-dd), with {@link #onePeriod}. */
+    private String periodDueDate;
     /** NEW_ENROLLMENT: send the learner the institute's enrolment email. Off by default. */
     private Boolean notifyLearner;
 

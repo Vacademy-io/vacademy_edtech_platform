@@ -60,6 +60,8 @@ public class FeeReminderService {
     @Autowired(required = false) private EnrolmentBreakGuard breakGuard;
     @Autowired(required = false) private CommercePlans commercePlans;
     @Autowired private PlatformTransactionManager transactionManager;
+    @Autowired private FeeInvoiceService feeInvoiceService;
+    @Autowired private vacademy.io.admin_core_service.features.fee_dues.service.FeeDuesLinks feeDuesLinks;
 
     record InstituteRow(String id, FeeReminderSettings settings, String learnerPortal) {}
 
@@ -99,6 +101,19 @@ public class FeeReminderService {
 
     int runInstitute(InstituteRow inst, LocalDate today, ZoneId zone) {
         FeeReminderSettings s = inst.settings();
+        if (s.invoicesAhead()) {
+            try {
+                feeInvoiceService.run(inst.id(), s, today, zone);
+            } catch (Exception e) {
+                log.error("[fee-reminder] invoices for institute {} failed: {}", inst.id(), e.getMessage(), e);
+            }
+        }
+        if (s.pausedOn(today)) return 0;
+        boolean dueBound = workflowBound(inst.id(), WorkflowTriggerEvent.MEMBERSHIP_PAYMENT_DUE.name());
+        boolean redBound = workflowBound(inst.id(), WorkflowTriggerEvent.MEMBERSHIP_PAYMENT_RED_LIST.name());
+        // Nothing would reach anyone: leave the steps unused rather than mark them sent.
+        if (!dueBound && !redBound) return 0;
+        if (s.invoicesAhead()) return runInvoices(inst, today, zone, dueBound, redBound);
         int lookBack = s.stopAfterDays() != null ? s.stopAfterDays()
                 : Math.max(400, s.redListAfterDays() == null ? 0 : s.redListAfterDays());
         Timestamp from = Timestamp.from(today.minusDays(lookBack).atStartOfDay(zone).toInstant());
@@ -122,7 +137,7 @@ public class FeeReminderService {
                 if (commercePlans != null && commercePlans.isCommercePlan(plan)) continue;
                 boolean autopay = Boolean.TRUE.equals(plan.getAutoRenewalEnabled());
                 if (autopay && !s.includeAutopay()) continue;
-                if (breakGuard != null && breakGuard.isFeeHeldForPlan(inst.id(), plan.getUserId(), plan.getId())) continue;
+                if (breakGuard != null && breakGuard.isFeeReminderHeld(inst.id(), plan.getUserId(), plan.getId())) continue;
                 double amount = RegionalPriceLock.linePrice(plan);
                 if (amount <= 0) continue;
                 LocalDate due = plan.getEndDate().toInstant().atZone(zone).toLocalDate();
@@ -150,6 +165,7 @@ public class FeeReminderService {
 
         int fired = 0;
         for (Pending p : pending) {
+            if (p.redList() ? !redBound : !dueBound) continue;
             if (!claim(inst.id(), p)) continue; // already sent
             PlanInfo plan = p.plan();
             UserDTO user = users.get(plan.userId());
@@ -173,6 +189,10 @@ public class FeeReminderService {
             }
             String payLink = payLink(inst.learnerPortal(), user);
             if (payLink != null) ctx.put("payLink", loginLinkCodes.onLink(payLink, inst.id(), user.getId()));
+            String stage = p.daysToDue() > 0 ? "BEFORE" : p.daysToDue() == 0 ? "DUE" : "OVERDUE";
+            putMessage(ctx, s, stage, List.of(new FeeReminderMessages.Due(null,
+                    java.math.BigDecimal.valueOf(p.amount()), plan.currency(), p.due(), Math.max(0, -p.daysToDue()))),
+                    user != null ? user.getFullName() : null, (String) ctx.get("payLink"));
             String event = p.redList() ? WorkflowTriggerEvent.MEMBERSHIP_PAYMENT_RED_LIST.name()
                     : WorkflowTriggerEvent.MEMBERSHIP_PAYMENT_DUE.name();
             try {
@@ -185,6 +205,143 @@ public class FeeReminderService {
         }
         if (fired > 0) log.info("[fee-reminder] institute {}: {} reminder event(s)", inst.id(), fired);
         return fired;
+    }
+
+    /** An institute workflow is listening for this event (else nothing would be sent). */
+    boolean workflowBound(String instituteId, String event) {
+        Integer n = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM workflow_trigger wt JOIN workflow w ON w.id = wt.workflow_id
+                 WHERE wt.institute_id = ? AND wt.trigger_event_name = ?
+                   AND wt.status = 'ACTIVE' AND w.status = 'ACTIVE'
+                """, Integer.class, instituteId, event);
+        return n != null && n > 0;
+    }
+
+    /** The ready-to-send words, for the workflow to pass on (see FeeReminderMessages). */
+    static void putMessage(Map<String, Object> ctx, FeeReminderSettings s, String stage,
+                           List<FeeReminderMessages.Due> dues, String learnerName, String payLink) {
+        FeeReminderMessages.Filled m = FeeReminderMessages.fill(s.messages(), stage, dues, learnerName, payLink);
+        ctx.put("templateKey", m.key());
+        ctx.put("messageSubject", m.subject());
+        ctx.put("messageText", m.text());
+        ctx.put("messageHtml", m.html());
+        ctx.put("whatsappTemplate", m.whatsappTemplate());
+        for (int i = 0; i < m.whatsappParams().size(); i++) ctx.put("wa" + (i + 1), m.whatsappParams().get(i));
+        ctx.put("invoiceCount", dues.size());
+        ctx.put("invoiceList", m.values().get("invoice_list"));
+        ctx.put("totalDue", m.values().get("total_due"));
+        ctx.put("maxDaysOverdue", m.values().get("max_days_overdue"));
+        ctx.put("invoiceNumber", m.values().get("invoice_number"));
+        ctx.put("dueDateText", m.values().get("due_date"));
+    }
+
+    /** One open invoice raised ahead of its due date. */
+    record OpenInvoice(String userPlanId, String userId, LocalDate due, String invoiceId, String invoiceNumber,
+                       java.math.BigDecimal amount, String currency) {}
+
+    /**
+     * Invoices raised ahead: the schedule runs per invoice, but each student gets ONE message a
+     * day listing all their open invoices (oldest first, its stage picks the wording). Held
+     * invoices are left out; the red-list alert stays one per invoice.
+     */
+    int runInvoices(InstituteRow inst, LocalDate today, ZoneId zone, boolean dueBound, boolean redBound) {
+        FeeReminderSettings s = inst.settings();
+        int lookBack = s.stopAfterDays() != null ? s.stopAfterDays()
+                : Math.max(400, s.redListAfterDays() == null ? 0 : s.redListAfterDays());
+        List<OpenInvoice> rows = jdbc.query("""
+                SELECT fip.user_plan_id, fip.user_id, fip.due_date, i.id, i.invoice_number, i.total_amount, i.currency
+                  FROM fee_invoice_period fip
+                  JOIN invoice i ON i.id = fip.invoice_id AND i.status = 'PENDING_PAYMENT'
+                 WHERE fip.institute_id = ? AND fip.due_date >= ?
+                 ORDER BY fip.due_date, i.invoice_number
+                """, (rs, n) -> new OpenInvoice(rs.getString(1), rs.getString(2), rs.getDate(3).toLocalDate(),
+                        rs.getString(4), rs.getString(5), rs.getBigDecimal(6), rs.getString(7)),
+                inst.id(), Date.valueOf(today.minusDays(lookBack)));
+        if (rows.isEmpty()) return 0;
+        Map<String, List<OpenInvoice>> byStudent = new java.util.LinkedHashMap<>();
+        for (OpenInvoice r : rows) {
+            if (breakGuard != null && breakGuard.isFeeReminderHeld(inst.id(), r.userId(), r.userPlanId())) continue;
+            byStudent.computeIfAbsent(r.userId(), k -> new ArrayList<>()).add(r);
+        }
+        if (byStudent.isEmpty()) return 0;
+        Map<String, UserDTO> users = new HashMap<>();
+        try {
+            authService.getUsersFromAuthServiceByUserIds(new ArrayList<>(byStudent.keySet()))
+                    .forEach(u -> users.put(u.getId(), u));
+        } catch (Exception e) {
+            log.warn("[fee-reminder] user lookup failed for institute {}: {}", inst.id(), e.getMessage());
+        }
+        int fired = 0;
+        for (Map.Entry<String, List<OpenInvoice>> e : byStudent.entrySet()) {
+            List<OpenInvoice> open = e.getValue();
+            UserDTO user = users.get(e.getKey());
+            boolean any = false;
+            for (OpenInvoice r : open) {
+                long daysToDue = ChronoUnit.DAYS.between(today, r.due());
+                String step = s.stepFor(daysToDue);
+                // Every invoice due a reminder today is claimed, so none is reminded twice.
+                if (dueBound && step != null && claimStep(inst.id(), r.userPlanId(), r.due(), step)) any = true;
+                if (redBound && s.redListAfterDays() != null && -daysToDue == s.redListAfterDays()
+                        && claimStep(inst.id(), r.userPlanId(), r.due(), "RED_LIST")) {
+                    fired += fire(inst, WorkflowTriggerEvent.MEMBERSHIP_PAYMENT_RED_LIST.name(),
+                            r.invoiceId() + ":RED_LIST", invoiceContext(inst, s, today, List.of(r), user));
+                }
+            }
+            if (!any) continue;
+            fired += fire(inst, WorkflowTriggerEvent.MEMBERSHIP_PAYMENT_DUE.name(),
+                    e.getKey() + ":" + today, invoiceContext(inst, s, today, open, user));
+        }
+        if (fired > 0) log.info("[fee-reminder] institute {}: {} reminder event(s) from invoices", inst.id(), fired);
+        return fired;
+    }
+
+    private Map<String, Object> invoiceContext(InstituteRow inst, FeeReminderSettings s, LocalDate today,
+                                               List<OpenInvoice> open, UserDTO user) {
+        OpenInvoice oldest = open.get(0);
+        long daysToDue = ChronoUnit.DAYS.between(today, oldest.due());
+        String stage = daysToDue > 0 ? "BEFORE" : daysToDue == 0 ? "DUE" : "OVERDUE";
+        List<FeeReminderMessages.Due> dues = open.stream().map(r -> new FeeReminderMessages.Due(r.invoiceNumber(),
+                r.amount(), r.currency(), r.due(), Math.max(0, ChronoUnit.DAYS.between(r.due(), today)))).toList();
+        Map<String, Object> ctx = new HashMap<>();
+        ctx.put("userId", oldest.userId());
+        ctx.put("userPlanId", oldest.userPlanId());
+        ctx.put("invoiceId", oldest.invoiceId());
+        ctx.put("invoiceIds", open.stream().map(OpenInvoice::invoiceId).toList());
+        ctx.put("dueDate", oldest.due().toString());
+        ctx.put("daysToDue", daysToDue);
+        ctx.put("daysOverdue", Math.max(0, -daysToDue));
+        ctx.put("stage", stage);
+        ctx.put("step", s.stepFor(daysToDue));
+        java.math.BigDecimal total = open.stream().map(OpenInvoice::amount).filter(java.util.Objects::nonNull)
+                .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+        ctx.put("amount", formatAmount(total.doubleValue()));
+        ctx.put("currency", oldest.currency());
+        if (user != null) {
+            ctx.put("learnerName", user.getFullName());
+            ctx.put("learnerEmail", user.getEmail());
+            ctx.put("learnerMobile", user.getMobileNumber());
+        }
+        String link = feeDuesLinks.payAllLink(inst.learnerPortal(), oldest.userId(), inst.id());
+        if (link != null) ctx.put("payLink", link);
+        putMessage(ctx, s, stage, dues, user != null ? user.getFullName() : null, link);
+        return ctx;
+    }
+
+    private int fire(InstituteRow inst, String event, String eventId, Map<String, Object> ctx) {
+        try {
+            workflowTriggerService.handleTriggerEvents(event, eventId, inst.id(), ctx);
+            return 1;
+        } catch (Exception e) {
+            log.warn("[fee-reminder] {} {} failed: {}", event, eventId, e.getMessage());
+            return 0;
+        }
+    }
+
+    boolean claimStep(String instituteId, String userPlanId, LocalDate due, String step) {
+        return jdbc.update("""
+                INSERT INTO fee_reminder_log (id, institute_id, user_plan_id, due_date, step)
+                VALUES (?, ?, ?, ?, ?) ON CONFLICT (user_plan_id, due_date, step) DO NOTHING
+                """, UUID.randomUUID().toString(), instituteId, userPlanId, Date.valueOf(due), step) > 0;
     }
 
     record PlanInfo(String id, String userId, String enrollInviteId, String currency, String planName) {}

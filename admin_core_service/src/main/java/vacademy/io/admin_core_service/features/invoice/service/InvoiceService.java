@@ -5780,7 +5780,7 @@ public class InvoiceService {
         // Read institute invoice settings once for all users in this bulk request
         Map<String, Object> invoiceSettings = getInvoiceSettings(institute);
         // Proforma institutes raise these unpaid; the real invoice number is drawn on payment.
-        boolean proformaMode = isProformaEnabled(institute);
+        boolean proformaMode = isProformaEnabled(institute) || Boolean.TRUE.equals(request.getForceProforma());
 
         // Subtotal = sum of (unitPrice * quantity) from line items
         BigDecimal subtotal = request.getLineItems().stream()
@@ -6825,6 +6825,115 @@ public class InvoiceService {
     }
 
     /**
+     * One gateway payment for several unpaid invoices of one learner ("pay all dues"). Same flow
+     * as {@link #initiatePaymentForAdminInvoice}: one PaymentLog for the sum, linked to every
+     * invoice; when it is paid, {@link #markAdminInvoicePaidByPaymentLog} settles each in full.
+     * All invoices must belong to this institute and learner, wait for payment and share a currency.
+     */
+    @Transactional
+    public PaymentResponseDTO initiatePaymentForInvoices(List<String> invoiceIds, String instituteId,
+            String userId, PaymentInitiationRequestDTO clientData) {
+        if (invoiceIds == null || invoiceIds.isEmpty()) {
+            throw new VacademyException("Nothing to pay");
+        }
+        List<Invoice> invoices = invoiceRepository.findAllById(invoiceIds.stream().distinct().toList());
+        if (invoices.size() != invoiceIds.stream().distinct().count()) {
+            throw new VacademyException("Invoice not found");
+        }
+        String currency = null;
+        BigDecimal total = BigDecimal.ZERO;
+        for (Invoice invoice : invoices) {
+            if (!instituteId.equals(invoice.getInstituteId()) || !userId.equals(invoice.getUserId())) {
+                throw new VacademyException("Invoice not found");
+            }
+            if (!INVOICE_STATUS_PENDING_PAYMENT.equalsIgnoreCase(invoice.getStatus())) {
+                throw new VacademyException("Invoice " + invoice.getInvoiceNumber() + " is " + invoice.getStatus()
+                        + " and can no longer be paid");
+            }
+            String c = invoiceCurrency(invoice);
+            if (currency != null && !currency.equalsIgnoreCase(c)) {
+                throw new VacademyException("These invoices are in different currencies. Please pay them one at a time.");
+            }
+            currency = c;
+            total = total.add(invoice.getTotalAmount() == null ? BigDecimal.ZERO : invoice.getTotalAmount());
+        }
+        if (total.signum() <= 0) {
+            throw new VacademyException("Nothing to pay");
+        }
+        Invoice first = invoices.get(0);
+        InstitutePaymentGatewayMappingService.VendorInfo vendorInfo = resolveVendorForInvoice(first, instituteId);
+
+        PaymentInitiationRequestDTO paymentRequest = new PaymentInitiationRequestDTO();
+        paymentRequest.setAmount(total.doubleValue());
+        paymentRequest.setCurrency(currency);
+        paymentRequest.setVendor(vendorInfo.getVendor());
+        paymentRequest.setVendorId(vendorInfo.getVendorId());
+        paymentRequest.setInstituteId(instituteId);
+        paymentRequest.setDescription(invoices.size() == 1 ? "Admin Invoice " + first.getInvoiceNumber()
+                : "Fee dues: " + invoices.size() + " invoices");
+
+        List<UserDTO> users = authService.getUsersFromAuthServiceByUserIds(List.of(userId));
+        if (users.isEmpty()) {
+            throw new VacademyException("User not found: " + userId);
+        }
+        UserDTO user = users.get(0);
+        if (StringUtils.hasText(user.getEmail())) {
+            paymentRequest.setEmail(user.getEmail());
+        }
+        if (clientData != null) {
+            paymentRequest.setStripeRequest(clientData.getStripeRequest());
+            paymentRequest.setEwayRequest(clientData.getEwayRequest());
+            paymentRequest.setRazorpayRequest(clientData.getRazorpayRequest());
+            paymentRequest.setCashfreeRequest(clientData.getCashfreeRequest());
+            paymentRequest.setPhonePeRequest(clientData.getPhonePeRequest());
+            paymentRequest.setPayPalRequest(clientData.getPayPalRequest());
+        }
+
+        String paymentLogId = createAdminInvoicePaymentLog(userId, total.doubleValue(),
+                vendorInfo.getVendor(), vendorInfo.getVendorId(), currency, first.getSubOrgId());
+        paymentRequest.setOrderId(paymentLogId);
+        PaymentLog paymentLog = paymentLogRepository.findById(paymentLogId)
+                .orElseThrow(() -> new VacademyException("PaymentLog not found after creation"));
+        for (Invoice invoice : invoices) {
+            InvoicePaymentLogMapping mapping = new InvoicePaymentLogMapping();
+            mapping.setInvoice(invoice);
+            mapping.setPaymentLog(paymentLog);
+            invoicePaymentLogMappingRepository.save(mapping);
+        }
+
+        PaymentResponseDTO response = paymentService.makePayment(
+                vendorInfo.getVendor(), instituteId, user, paymentRequest);
+
+        Map<String, Object> logData = new HashMap<>();
+        logData.put("response", response);
+        logData.put("originalRequest", paymentRequest);
+        logData.put("invoiceIds", invoices.stream().map(Invoice::getId).toList());
+        String paymentStatus = response.getResponseData() != null
+                ? (String) response.getResponseData().get("paymentStatus")
+                : null;
+        if (!StringUtils.hasText(paymentStatus)) {
+            paymentStatus = "PAYMENT_PENDING";
+        }
+        paymentLog.setStatus("ACTIVE");
+        paymentLog.setPaymentStatus(paymentStatus);
+        try {
+            paymentLog.setPaymentSpecificData(new ObjectMapper().writeValueAsString(logData));
+        } catch (Exception ignored) {}
+        paymentLogRepository.save(paymentLog);
+
+        if (vacademy.io.common.payment.enums.PaymentStatusEnum.PAID.name().equalsIgnoreCase(paymentStatus)) {
+            try {
+                markAdminInvoicePaidByPaymentLog(paymentLogId, instituteId);
+            } catch (Exception e) {
+                log.error("Sync-paid post-processing failed for {} invoices (paymentLog {}): {}",
+                        invoices.size(), paymentLogId, e.getMessage(), e);
+            }
+        }
+        response.setOrderId(paymentLogId);
+        return response;
+    }
+
+    /**
      * Raises a PENDING_PAYMENT invoice for a paid live-session registration
      * (source=LIVE_SESSION, source_id=registration id). Reuses the admin-invoice
      * plumbing end-to-end — numbering, institute tax settings, PDF, ledger — and is
@@ -6962,16 +7071,40 @@ public class InvoiceService {
      */
     @Transactional
     public void markAdminInvoicePaidByPaymentLog(String paymentLogId, String instituteId) {
-        InvoicePaymentLogMapping mapping = invoicePaymentLogMappingRepository
-                .findFirstByPaymentLogId(paymentLogId).orElse(null);
-        if (mapping == null) {
+        // Usually one invoice per payment; a "pay all dues" payment (initiatePaymentForInvoices)
+        // carries several, each settled here in full.
+        List<InvoicePaymentLogMapping> mappings = invoicePaymentLogMappingRepository.findAllByPaymentLogId(paymentLogId);
+        if (mappings == null || mappings.isEmpty()) {
             log.info("No admin invoice found for paymentLogId={}, skipping markAdminInvoicePaid", paymentLogId);
             return;
         }
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        List<String> ids = mappings.stream().map(m -> m.getInvoice().getId()).distinct().toList();
+        if (ids.size() > 1) {
+            // The ledger takes one credit per payment (idempotent on the payment log), so a
+            // payment for several invoices is credited once with their sum before each is settled.
+            List<Invoice> open = invoiceRepository.findAllById(ids).stream()
+                    .filter(i -> INVOICE_STATUS_PENDING_PAYMENT.equalsIgnoreCase(i.getStatus())).toList();
+            if (!open.isEmpty()) {
+                BigDecimal sum = open.stream().map(Invoice::getTotalAmount)
+                        .filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+                Invoice first = open.get(0);
+                userAccountLedgerService.recordCreditPayment(first.getUserId(), first.getInstituteId(), sum,
+                        invoiceCurrency(first), "ADMIN_INVOICE", first.getId(), paymentLogId, first.getId(),
+                        "Gateway payment received for " + open.size() + " invoices");
+            }
+        }
+        for (InvoicePaymentLogMapping mapping : mappings) {
+            String id = mapping.getInvoice().getId();
+            if (seen.add(id)) {
+                markOneAdminInvoicePaid(id, paymentLogId, instituteId);
+            }
+        }
+    }
 
+    private void markOneAdminInvoicePaid(String invoiceId, String paymentLogId, String instituteId) {
         // Load the invoice directly (not via lazy proxy) so Hibernate tracks it as a
         // managed entity in the current persistence context before we mutate its status.
-        String invoiceId = mapping.getInvoice().getId();
         Invoice invoice = invoiceRepository.findById(invoiceId).orElse(null);
         if (invoice == null) {
             log.warn("Invoice {} not found for paymentLogId={}, skipping", invoiceId, paymentLogId);
