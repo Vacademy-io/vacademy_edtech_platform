@@ -1004,10 +1004,11 @@ public class UserLeadProfileService {
 
     /**
      * {@link #assignCounselor} for a counsellor change an admin makes (single edit, bulk assign,
-     * workbench reassign, pool backup, call dashboard). When the lead moves from one counsellor
-     * to a different one it also stamps last_reassigned_at (V853), so the lead lists put it on
-     * top and show when it was reassigned. First assignment and removal do not stamp. Automatic
-     * assignment (intake, dedup, AI call) keeps calling {@link #assignCounselor}.
+     * workbench reassign, pool backup, call dashboard). When the lead gets its first counsellor
+     * or moves to a different one it also stamps last_reassigned_at (V853) with its kind (V855),
+     * so the lead lists put it on top once and show when it was assigned. Removal and the same
+     * counsellor again do not stamp. Automatic assignment (intake, dedup, AI call) keeps calling
+     * {@link #assignCounselor}.
      */
     @Transactional
     public UserLeadProfile reassignCounselor(String userId, String instituteId, String counselorId, String counselorName) {
@@ -1015,17 +1016,31 @@ public class UserLeadProfileService {
                 .map(UserLeadProfile::getAssignedCounselorId)
                 .orElse(null);
         UserLeadProfile saved = assignCounselor(userId, instituteId, counselorId, counselorName);
-        if (isCounselorChange(previousId, counselorId)) {
-            audienceResponseRepository.markReassignedForUser(instituteId, userId);
+        String kind = assignmentKind(previousId, counselorId);
+        if (kind != null) {
+            audienceResponseRepository.markReassignedForUser(instituteId, userId, kind);
         }
         return saved;
     }
 
-    /** True only for a move from one counsellor to a different one. */
-    public static boolean isCounselorChange(String previousId, String nextId) {
-        return previousId != null && !previousId.isBlank()
-                && nextId != null && !nextId.isBlank()
-                && !previousId.trim().equals(nextId.trim());
+    /** Stamp kind for a counsellor first given to a lead (V855). */
+    public static final String ASSIGNMENT_KIND_ASSIGNED = "ASSIGNED";
+    /** Stamp kind for a lead moved from one counsellor to a different one (V855). */
+    public static final String ASSIGNMENT_KIND_REASSIGNED = "REASSIGNED";
+
+    /**
+     * What an admin's counsellor change means for the lead lists: ASSIGNED when the lead had no
+     * counsellor, REASSIGNED when it moves to a different one, null (no stamp) on removal or the
+     * same counsellor again.
+     */
+    public static String assignmentKind(String previousId, String nextId) {
+        if (nextId == null || nextId.isBlank()) {
+            return null;
+        }
+        if (previousId == null || previousId.isBlank()) {
+            return ASSIGNMENT_KIND_ASSIGNED;
+        }
+        return previousId.trim().equals(nextId.trim()) ? null : ASSIGNMENT_KIND_REASSIGNED;
     }
 
     /**

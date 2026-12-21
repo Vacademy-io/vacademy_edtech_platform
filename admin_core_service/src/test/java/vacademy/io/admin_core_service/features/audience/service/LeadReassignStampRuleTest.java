@@ -2,33 +2,38 @@ package vacademy.io.admin_core_service.features.audience.service;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
-/** Only a move from one counsellor to a different one puts a lead back on top (V853). */
+/**
+ * An admin giving a lead its first counsellor (V855) or a different one (V853) puts it on top
+ * once; removal and the same counsellor again do not.
+ */
 class LeadReassignStampRuleTest {
 
     @Test
     void movingToADifferentCounsellorIsAReassignment() {
-        assertTrue(UserLeadProfileService.isCounselorChange("counsellor-a", "counsellor-b"));
-        assertTrue(UserLeadProfileService.isCounselorChange(" counsellor-a ", "counsellor-b"));
+        assertEquals("REASSIGNED", UserLeadProfileService.assignmentKind("counsellor-a", "counsellor-b"));
+        assertEquals("REASSIGNED", UserLeadProfileService.assignmentKind(" counsellor-a ", "counsellor-b"));
     }
 
     @Test
-    void firstAssignmentIsNotAReassignment() {
-        assertFalse(UserLeadProfileService.isCounselorChange(null, "counsellor-b"));
-        assertFalse(UserLeadProfileService.isCounselorChange("", "counsellor-b"));
+    void firstCounsellorIsAnAssignment() {
+        assertEquals("ASSIGNED", UserLeadProfileService.assignmentKind(null, "counsellor-b"));
+        assertEquals("ASSIGNED", UserLeadProfileService.assignmentKind("", "counsellor-b"));
+        assertEquals("ASSIGNED", UserLeadProfileService.assignmentKind("  ", "counsellor-b"));
     }
 
     @Test
-    void removalIsNotAReassignment() {
-        assertFalse(UserLeadProfileService.isCounselorChange("counsellor-a", null));
-        assertFalse(UserLeadProfileService.isCounselorChange("counsellor-a", " "));
+    void removalDoesNotStamp() {
+        assertNull(UserLeadProfileService.assignmentKind("counsellor-a", null));
+        assertNull(UserLeadProfileService.assignmentKind("counsellor-a", " "));
+        assertNull(UserLeadProfileService.assignmentKind(null, null));
     }
 
     @Test
-    void sameCounsellorAgainIsNotAReassignment() {
-        assertFalse(UserLeadProfileService.isCounselorChange("counsellor-a", "counsellor-a"));
-        assertFalse(UserLeadProfileService.isCounselorChange("counsellor-a", " counsellor-a"));
+    void sameCounsellorAgainDoesNotStamp() {
+        assertNull(UserLeadProfileService.assignmentKind("counsellor-a", "counsellor-a"));
+        assertNull(UserLeadProfileService.assignmentKind("counsellor-a", " counsellor-a"));
     }
 }

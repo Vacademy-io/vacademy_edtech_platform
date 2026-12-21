@@ -138,12 +138,21 @@ public class AudienceResponse {
     private Timestamp lastEnquiryAt;
 
     /**
-     * When an admin last moved this lead from one counsellor to a different one (V853), else
-     * null. Lead lists sort on GREATEST(submitted_at, this). Written only by
+     * When an admin last gave this lead to a counsellor: moved it from one counsellor to a
+     * different one (V853) or, since V855, gave it its first counsellor. Else null. Lead lists
+     * sort on GREATEST(submitted_at, this). Written only by
      * AudienceResponseRepository.markReassigned*, never by an entity save.
      */
     @Column(name = "last_reassigned_at", insertable = false, updatable = false)
     private Timestamp lastReassignedAt;
+
+    /**
+     * Which kind of stamp {@link #lastReassignedAt} is (V855): ASSIGNED = first counsellor,
+     * REASSIGNED = moved to a different counsellor, null = no stamp or a pre-V855 one (those
+     * were all reassignments). Written with lastReassignedAt, never by an entity save.
+     */
+    @Column(name = "last_assignment_kind", insertable = false, updatable = false)
+    private String lastAssignmentKind;
 
     // ── TAT / Follow-up SLA reminder dedup state ──────────────
     // Linear stage machine: BEFORE_* -> OVERDUE -> FOLLOW_UP_DUE -> FOLLOW_UP_OVERDUE.

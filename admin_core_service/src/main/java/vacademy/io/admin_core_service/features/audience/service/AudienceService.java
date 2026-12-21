@@ -4973,6 +4973,7 @@ public class AudienceService {
                     .lastEnquiryAtLocal(latestEnquiryDates && duplicateCountByResponseId.containsKey(response.getId())
                             ? response.getLastEnquiryAt() : null)
                     .lastReassignedAtLocal(response.getLastReassignedAt())
+                    .lastAssignmentKind(response.getLastAssignmentKind())
                     .followUpPriority(priorityFollowupResponseIds.contains(response.getId()))
                     .overallStatus(response.getOverallStatus())
                     .conversionStatus(response.getConversionStatus())
@@ -5116,6 +5117,7 @@ public class AudienceService {
                 .sourceId(response.getSourceId())
                 .submittedAtLocal(response.getSubmittedAt())
                 .lastReassignedAtLocal(response.getLastReassignedAt())
+                .lastAssignmentKind(response.getLastAssignmentKind())
                 .customFieldValues(customFieldValues)
                 .customFieldMetadata(customFieldMetadata)
                 .parentName(response.getParentName())
@@ -7596,9 +7598,11 @@ public class AudienceService {
 
                         updatedCounsellorId = requestDTO.getCounsellorId();
                         logger.info("Updated counselor assignment to: {}", updatedCounsellorId);
-                        // Moved to a different counsellor: lead lists put it on top (V853).
-                        if (UserLeadProfileService.isCounselorChange(previousCounsellorId, updatedCounsellorId)) {
-                            audienceResponseRepository.markReassignedById(response.getId());
+                        // First counsellor or a different one: lead lists put it on top once (V853, V855).
+                        String assignmentKind = UserLeadProfileService.assignmentKind(
+                                previousCounsellorId, updatedCounsellorId);
+                        if (assignmentKind != null) {
+                            audienceResponseRepository.markReassignedById(response.getId(), assignmentKind);
                         }
                         emitLeadAssigned(instituteId, response.getAudienceId(),
                                 response.getEnquiryId(), updatedCounsellorId);
