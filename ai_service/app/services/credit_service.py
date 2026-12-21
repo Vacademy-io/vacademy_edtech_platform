@@ -2379,11 +2379,17 @@ class CreditService:
             projected_date = None
         
         # Generate recommendation
+        # `days_remaining is not None`: 0 days left is falsy, and used to fall
+        # through to "healthy" on an all-but-empty balance (2026-12-21).
         if balance.current_balance <= 0:
             recommendation = "⚠️ Credits exhausted. Please add more credits to continue using AI features."
-        elif days_remaining and days_remaining <= 7:
+        elif days_remaining is not None and days_remaining < 1:
+            recommendation = "⚠️ Credits are almost gone. AI features, including the student chatbot, stop at zero. Please add more credits."
+        elif days_remaining is not None and days_remaining <= 7:
             recommendation = f"⚠️ Low credits! Estimated to run out in {days_remaining} days. Consider adding more credits."
-        elif days_remaining and days_remaining <= 14:
+        elif getattr(balance, "is_low_balance", False):
+            recommendation = "⚠️ Credits are below your low-balance alert. Consider adding more credits."
+        elif days_remaining is not None and days_remaining <= 14:
             recommendation = f"Credits running low. Estimated {days_remaining} days remaining at current usage."
         else:
             recommendation = "Credit balance is healthy."

@@ -307,6 +307,9 @@ class RecordingService:
     def get_session_identity(self, sid):
         return dict(IDENTITY)
 
+    def _credit_refusal(self, institute_id, user_id):
+        return None  # institute has credits
+
     async def send_message(self, **kw):
         self.sent.append(kw)
         return 7, "idle"

@@ -123,6 +123,13 @@ async def resume_session(
     return {"session_id": session_id, "status": service.resume_session(session_id)}
 
 
+def _require_credits(service: AiChatAgentService, identity: dict) -> None:
+    """402 (or 429 for a usage limit) before paid speech work when the institute is out of credits."""
+    refusal = service._credit_refusal(identity.get("institute_id") or "", identity.get("user_id") or "")
+    if refusal is not None:
+        raise HTTPException(status_code=refusal[0], detail=refusal[1])
+
+
 def _require_member(http_request: Request, caller: ChatCaller) -> str:
     """Institute from the clientId header, for endpoints that list the learner's own data."""
     if not caller.authenticated:
@@ -203,6 +210,7 @@ async def message_speech(
 
     identity = _owned_session(service, session_id, caller)
     check_rate_limit(f"msg:{identity['user_id']}")
+    _require_credits(service, identity)
     content = service.get_message_content(session_id, message_id)
     if content is None:
         raise HTTPException(status_code=404, detail="Reply not found in this chat")
@@ -588,6 +596,7 @@ async def send_audio_message(
     """
     identity = _owned_session(service, session_id, caller)
     check_rate_limit(f"msg:{identity['user_id']}")
+    _require_credits(service, identity)
     try:
         # 1. Read audio file bytes
         audio_bytes = await file.read()

@@ -663,6 +663,9 @@ def learner_env(monkeypatch):
     state = SimpleNamespace(sent=[])
 
     class FakeChatService:
+        def _credit_refusal(self, institute_id, user_id):
+            return None  # institute has credits
+
         def get_session_identity(self, session_id):
             return {"user_id": "learner-1", "institute_id": INST} if session_id == "s1" else None
 

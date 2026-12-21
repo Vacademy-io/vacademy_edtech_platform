@@ -177,6 +177,29 @@ class _CachedKeyResolver:
         return self._keys
 
 
+# Pre-flight estimate for one learner chat turn (same size the admin Assistant uses).
+_PREFLIGHT_ESTIMATED_TOKENS = 2000
+
+# Shown to the learner (and kept as the reply) when the institute is out of credits.
+CREDITS_EXHAUSTED_REPLY = (
+    "AI help is paused for your institute because its AI credits have run out. "
+    "Please ask your institute to add credits."
+)
+
+
+def _usage_limit_body(exc: BaseException) -> Optional[dict]:
+    """The N3 body when `exc` is an AI usage-limit block, else None."""
+    try:
+        from .metering.limit_gate import is_limit_exceeded
+
+        if is_limit_exceeded(exc):
+            body = getattr(exc, "body", None)
+            return body if isinstance(body, dict) else {}
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
 def _msg_event(msg) -> dict:
     """Convert an ORM ChatMessage to an SSE-friendly dict."""
     return {
@@ -392,6 +415,43 @@ class AiChatAgentService:
             ),
         )
 
+    def _credit_refusal(self, institute_id: str, user_id: str) -> Optional[tuple]:
+        """(status, message) when the institute cannot pay for a learner turn, else None.
+
+        Before 2026-12-21 the learner chat had no pre-flight: the reply ran on the
+        platform's key and the after-the-fact deduction was dropped on a short
+        balance, so a zero-credit institute's learners chatted for free. A LIVE
+        AI plan that covers the learner assistant passes (check_credits handles
+        it). A broken check fails open (logged): the turn's deduction still runs.
+        """
+        from .credit_service import CreditService
+        from ..schemas.credits import CreditCheckRequest
+        from .ai_billing import UC
+
+        try:
+            with self._get_db() as db:
+                check = CreditService(db).check_credits(
+                    CreditCheckRequest(
+                        institute_id=institute_id,
+                        request_type=RequestType.AGENT.value,
+                        estimated_tokens=_PREFLIGHT_ESTIMATED_TOKENS,
+                        use_case=UC.LEARNER_ASSISTANT,
+                        user_id=user_id,
+                    )
+                )
+        except Exception as e:  # noqa: BLE001
+            usage_limit = _usage_limit_body(e)
+            if usage_limit is not None:
+                return (429, str(usage_limit.get("message") or "AI usage limit reached."))
+            logger.warning(f"Learner chat credit pre-check failed (allowing turn): {e}")
+            return None
+        if check.has_sufficient_credits:
+            return None
+        logger.info(
+            f"[credits] learner chat refused for institute {institute_id}: {check.message}"
+        )
+        return (402, CREDITS_EXHAUSTED_REPLY)
+
     def _record_token_usage(
         self, response: Dict[str, Any], institute_id: str, user_id: str
     ):
@@ -436,6 +496,11 @@ class AiChatAgentService:
                         institute_id=institute_id,
                         user_id=user_id,
                         model=model,
+                        # The turn passed the pre-flight and the model was already
+                        # paid for: charge it even if it takes the balance a little
+                        # below zero (the next turn is then refused), instead of
+                        # dropping the charge as before.
+                        allow_negative=True,
                         **supported_kwargs(tus.record_usage_and_deduct_credits, meter),
                     )
                 logger.debug(f"Recorded usage for agent chat: {total_tokens} tokens")
@@ -1152,6 +1217,26 @@ class AiChatAgentService:
         before every LLM call so the connection pool is not blocked.
         """
         try:
+            # ── Phase 0: no credits, no turn ──
+            refusal = self._credit_refusal(institute_id, user_id)
+            if refusal is not None:
+                code, content = refusal
+                yield {
+                    "event": "error",
+                    "data": {"type": "ERROR", "code": code, "message": content},
+                }
+                # Kept as the answer, so the chat shows why the question went unanswered.
+                with self._get_db() as db:
+                    refusal_msg = ChatMessageRepository(db).create_message(
+                        session_id=session_id,
+                        message_type="assistant",
+                        content=content,
+                        metadata={"refused": "usage_limit" if code == 429 else "credits"},
+                    )
+                    refusal_data = _msg_event(refusal_msg)
+                yield {"event": "message", "data": refusal_data}
+                return
+
             # ── Phase 1: gather all context from DB ──
             with self._get_db() as db:
                 session_repo = ChatSessionRepository(db)

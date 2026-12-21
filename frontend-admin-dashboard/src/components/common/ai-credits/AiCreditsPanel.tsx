@@ -69,6 +69,12 @@ interface AiCreditsBadgeProps {
     className?: string;
 }
 
+// Same 2 decimals the Overview's Total Balance uses: with 1 decimal a 0.05
+// balance read "0.1" in the badge and header but "0.05" in the Overview.
+function formatBalance(value: number): string {
+    return (Number.isFinite(value) ? value : 0).toFixed(2);
+}
+
 function AiCreditsBadge({ currentBalance, isLowBalance, className }: AiCreditsBadgeProps) {
     const balance = parseFloat(currentBalance || '0');
     return (
@@ -83,7 +89,7 @@ function AiCreditsBadge({ currentBalance, isLowBalance, className }: AiCreditsBa
         >
             <Sparkle className="size-3.5" weight="fill" />
             <span className="hidden sm:inline">AI Credits:</span>
-            <span className="font-bold">{balance.toFixed(1)}</span>
+            <span className="font-bold">{formatBalance(balance)}</span>
             {isLowBalance && <Warning className="size-3 text-amber-600" weight="fill" />}
             <CaretDown className="size-3 opacity-60" />
         </div>
@@ -867,7 +873,7 @@ export function AiCreditsPanel({
                     </div>
                     <div className="text-right">
                         <div className="text-lg font-bold text-white">
-                            {parseFloat(credits.current_balance || '0').toFixed(1)}
+                            {formatBalance(parseFloat(credits.current_balance || '0'))}
                         </div>
                         <div className="text-[10px] text-purple-200">remaining</div>
                     </div>
