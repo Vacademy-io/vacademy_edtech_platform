@@ -339,7 +339,8 @@
                 "timelineNote": "Следите за страницей рядом с чатом. Всё, что меняет данные, ждёт вашего согласия.",
                 "showResult": "Покажи результат на экране."
             },
-            "moreCapabilities": "ещё +{{count}}"
+            "moreCapabilities": "ещё +{{count}}",
+            "topUpCredits": "Пополнить ИИ-кредиты"
         },
         "pageAsk": {
             "button": "Спросить",

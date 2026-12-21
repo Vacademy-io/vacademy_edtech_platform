@@ -354,7 +354,8 @@
                 "timelineNote": "تابع الصفحة بجانب المحادثة. أي تغيير في البيانات ينتظر موافقتك.",
                 "showResult": "أرني النتيجة على الشاشة."
             },
-            "moreCapabilities": "+{{count}} أخرى"
+            "moreCapabilities": "+{{count}} أخرى",
+            "topUpCredits": "شحن أرصدة الذكاء الاصطناعي"
         },
         "pageAsk": {
             "button": "اسأل",

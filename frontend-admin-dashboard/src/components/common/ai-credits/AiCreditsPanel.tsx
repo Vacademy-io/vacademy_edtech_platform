@@ -15,6 +15,7 @@ import { isIOS } from '@/native';
 import { toast } from 'sonner';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { TopUpModal } from './TopUpModal';
+import { TOP_UP_EVENT, type TopUpRequestDetail } from './top-up-bridge';
 import { UsageHistoryV2 } from './UsageHistoryV2';
 import { UsageAnalyticsV2 } from './UsageAnalyticsV2';
 import { PlanSummaryCard } from './PlanSummaryCard';
@@ -839,6 +840,17 @@ export function AiCreditsPanel({
         setResumePaymentId(pp);
         setTopUpOpen(true);
     }, []);
+
+    // Other parts of the portal (the assistant panel) can ask for the top-up window.
+    useEffect(() => {
+        if (hideTopUp) return;
+        const open = (event: Event) => {
+            (event as CustomEvent<TopUpRequestDetail>).detail.handled = true;
+            setTopUpOpen(true);
+        };
+        window.addEventListener(TOP_UP_EVENT, open);
+        return () => window.removeEventListener(TOP_UP_EVENT, open);
+    }, [hideTopUp]);
 
     if (!credits || isError) return null;
 

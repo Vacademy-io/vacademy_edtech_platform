@@ -350,7 +350,8 @@
                 "timelineNote": "Regardez la page à côté du chat. Tout ce qui modifie des données attend votre accord.",
                 "showResult": "Montre-moi le résultat à l'écran."
             },
-            "moreCapabilities": "+{{count}} de plus"
+            "moreCapabilities": "+{{count}} de plus",
+            "topUpCredits": "Recharger les crédits IA"
         },
         "pageAsk": {
             "button": "Demander",

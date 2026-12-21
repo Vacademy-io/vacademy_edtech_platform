@@ -166,4 +166,6 @@ export interface AssistantErrorData {
     type?: string;
     code?: number;
     message: string;
+    /** 'top_up': out of credits and this user can add credits. */
+    action?: 'top_up';
 }

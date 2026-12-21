@@ -2867,6 +2867,15 @@ def context_entitlements(ctx: ToolContext) -> Any:
     return ctx.entitlements
 
 
+def _plan_hint_for(spec: ToolSpec) -> str:
+    from .assistant_access_hints import plan_hint
+
+    try:
+        return plan_hint(spec.key())
+    except Exception:  # noqa: BLE001 — wording only
+        return "it is not part of the institute's plan, and their account manager can add it."
+
+
 def missing_module_feature(spec: ToolSpec, ent: Any) -> Optional[str]:
     """The feature key that keeps ``spec`` off for these entitlements, or None when it is on."""
     if spec.module_feature and not ent.on(spec.module_feature):
@@ -2965,13 +2974,17 @@ async def execute_tool(
         else:
             group = GROUP_LABELS.get(spec_denied.key(), spec_denied.key()) if spec_denied else tool_name
             where = "[AI access settings](/settings?selectedTab=aiAccess)"
+        if via_mcp:
+            tell = f"Tell the user an admin can enable it under {where}."
+        else:
+            from .assistant_access_hints import turn_on_hint
+
+            tell = ("Tell the user in one or two lines that you can't do this here yet, and give this direction "
+                    "word for word: " + turn_on_hint(spec_denied.key() if spec_denied else tool_name, ctx.principal))
         return json.dumps({
             "error": "tool_not_permitted",
             "tool": tool_name,
-            "message": (
-                f"The '{group}' capability is not enabled for this user's role. Do not retry. "
-                f"Tell the user an admin can enable it under {where}."
-            ),
+            "message": f"The '{group}' capability is not enabled for this user's role. Do not retry. {tell}",
         })
 
     spec = ASSISTANT_TOOLS[tool_name]
@@ -2991,7 +3004,7 @@ async def execute_tool(
                 "feature": missing,
                 "message": (
                     f"This institute's plan does not include '{missing}', which this tool needs. Do not retry. "
-                    "Tell the user the feature has to be added to the institute's plan first."
+                    "Tell the user in one line: " + _plan_hint_for(spec)
                 ),
             }
             if spec.module_features_any:

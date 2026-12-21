@@ -128,7 +128,7 @@ async def test_a_credit_refusal_is_kept_as_the_answer(monkeypatch):
     events = await turn.ask("How do I invite a team member?")
     assert any(e["event"] == "error" and e["data"]["code"] == 402 for e in events)
     saved = turn.saved()
-    assert "credits are exhausted" in saved.content and saved.meta_data == {"refused": "credits"}
+    assert "AI credits have run out" in saved.content and saved.meta_data == {"refused": "credits"}
     assert _Turn.final(events)["content"] == saved.content
     assert turn.prompts == []  # the model was never called
 
@@ -144,7 +144,7 @@ async def test_a_usage_limit_refusal_is_kept_as_the_answer(monkeypatch):
     events = await turn.ask("Who joined this week?")
     assert any(e["event"] == "error" and e["data"]["code"] == 429 for e in events)
     saved = turn.saved()
-    assert saved.content == "Daily AI limit reached." and saved.meta_data == {"refused": "usage_limit"}
+    assert saved.content.startswith("Daily AI limit reached.") and saved.meta_data == {"refused": "usage_limit"}
     assert turn.prompts == []
 
 

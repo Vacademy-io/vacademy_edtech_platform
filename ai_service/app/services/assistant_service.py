@@ -29,6 +29,7 @@ from ..repositories.chat_message_repository import ChatMessageRepository
 from ..services.api_key_resolver import ApiKeyResolver
 from ..services.chat_llm_client import ChatLLMClient
 from ..services.credit_service import CreditService
+from . import assistant_access_hints as access_hints
 from ..services.token_usage_service import TokenUsageService
 from ..models.ai_token_usage import ApiProvider, RequestType
 from ..schemas.credits import CreditCheckRequest
@@ -215,8 +216,9 @@ def load_topic(args: Dict[str, Any], usable_specs: List[Any]) -> tuple:
             "topic": topic,
             "message": (
                 "These tools are not available to this user: the role does not have them in the AI access "
-                "settings, or the institute's plan does not include them. Do not retry. Tell the user an "
-                "admin can check [AI access settings](/settings?selectedTab=aiAccess)."
+                "settings, or the institute's plan does not include them. Do not retry. Tell the user what to "
+                "switch on and who can, using the exact row and direction in the CAPABILITIES part of your "
+                "instructions (or, when it is listed as not in the plan, that the account manager can add it)."
             ),
         }), None
     return json.dumps({
@@ -288,8 +290,11 @@ def _usage_limit_body(exc: BaseException) -> Optional[dict]:
     return None
 
 
-def _error_event(code: int, message: str) -> dict:
-    return {"event": "error", "data": {"type": "ERROR", "code": code, "message": message}}
+def _error_event(code: int, message: str, top_up: bool = False) -> dict:
+    data: Dict[str, Any] = {"type": "ERROR", "code": code, "message": message}
+    if top_up:
+        data["action"] = "top_up"  # the panel shows a Top up button that opens the credits window
+    return {"event": "error", "data": data}
 
 
 def _today_line() -> str:
@@ -873,7 +878,7 @@ class AssistantAgentService:
                 usage_limit = _usage_limit_body(e)
                 if usage_limit is not None:
                     # An AI usage limit (contract N3), not a broken gate.
-                    refusal = (429, str(usage_limit.get("message") or "AI usage limit reached."))
+                    refusal = (429, access_hints.usage_limit_message(usage_limit.get("message"), principal))
                 else:
                     # Fail-open on a check error (the per-turn deduction still runs),
                     # but log loudly — a broken gate must be visible.
@@ -881,15 +886,11 @@ class AssistantAgentService:
                     has_credits = True
 
         if refusal is None and not has_credits:
-            refusal = (
-                402,
-                "AI credits are exhausted for this institute. "
-                "Please add credits to continue using the Assistant.",
-            )
+            refusal = (402, access_hints.credits_message(principal))
         if refusal is not None:
             # Kept as the answer, so the chat history shows why the question went unanswered.
             status, content = refusal
-            yield _error_event(status, content)
+            yield _error_event(status, content, top_up=status == 402 and access_hints.is_admin(principal))
             with self._get_db() as db:
                 refusal_msg = ChatMessageRepository(db).create_message(
                     session_id=session_id, message_type="assistant", content=content,
@@ -992,11 +993,12 @@ class AssistantAgentService:
                 logger.error("Assistant LLM call failed for session %s: %s", session_id, e)
                 is_payment = "402" in str(e) or "Payment Required" in str(e)
                 content = (
-                    "AI credits are exhausted for this institute. Please add credits to continue."
+                    access_hints.credits_message(principal)
                     if is_payment
                     else "I ran into an error answering that. Please try again."
                 )
-                yield _error_event(402 if is_payment else 500, content)
+                yield _error_event(402 if is_payment else 500, content,
+                                   top_up=is_payment and access_hints.is_admin(principal))
                 with self._get_db() as db:
                     err_msg = ChatMessageRepository(db).create_message(
                         session_id=session_id, message_type="assistant", content=content
@@ -1381,15 +1383,11 @@ class AssistantAgentService:
         }
         all_groups = [g for g in GROUP_LABELS.keys() if g in offerable_groups]
         have = [GROUP_LABELS[g] for g in all_groups if g in enabled_groups]
-        not_enabled = [GROUP_LABELS[g] for g in all_groups if g not in enabled_groups]
-        caps = "Enabled for this user: " + (", ".join(have) or "none") + "."
-        if not_enabled:
-            caps += (
-                " Exists but NOT enabled for this user's role: " + ", ".join(not_enabled) + ". "
-                "If asked for one of these, say the capability exists and an admin can turn it on "
-                "in [AI access settings](/settings?selectedTab=aiAccess) — never pretend it "
-                "doesn't exist, and never claim you did something you cannot do."
-            )
+        # Groups the plan leaves out entirely (every tool needs a module the institute lacks).
+        in_product = {spec.key() for spec in ASSISTANT_TOOLS.values() if not spec.mcp_only}
+        not_in_plan = [g for g in GROUP_LABELS.keys() if g in in_product and g not in offerable_groups]
+        caps = "Enabled for this user: " + (", ".join(have) or "none") + ".\n" + access_hints.disclosure(
+            [g for g in all_groups if g not in enabled_groups], not_in_plan, principal)
 
         has_crm = any(spec.topic == CRM_TOPIC for spec in usable_specs)
         if has_crm:

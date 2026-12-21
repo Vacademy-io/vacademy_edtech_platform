@@ -39,6 +39,7 @@ import {
 } from '@phosphor-icons/react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { MyButton } from '@/components/design-system/button';
+import { requestTopUp } from '@/components/common/ai-credits/top-up-bridge';
 import { cn } from '@/lib/utils';
 import {
     PANEL_COMPACT_WIDTH,
@@ -438,6 +439,7 @@ export function VacademyAssistant() {
         attaching,
         attachFile,
         removeAttachment,
+        topUpOffered,
     } = useVacademyAssistant();
     const inputRef = useRef<HTMLTextAreaElement>(null);
     const queryClient = useQueryClient();
@@ -802,6 +804,26 @@ export function VacademyAssistant() {
                                         aria-hidden="true"
                                     />
                                     <span className="text-caption text-danger-700">{error}</span>
+                                </div>
+                            )}
+
+                            {topUpOffered && (
+                                <div className="flex justify-start">
+                                    <MyButton
+                                        buttonType="primary"
+                                        scale="small"
+                                        onClick={() => {
+                                            // No credits panel on this page: the AI settings tab has the plan and billing.
+                                            if (!requestTopUp()) {
+                                                navigate({
+                                                    to: '/settings',
+                                                    search: { selectedTab: 'aiSettings' },
+                                                } as unknown as Parameters<typeof navigate>[0]);
+                                            }
+                                        }}
+                                    >
+                                        {t('assistant.panel.topUpCredits')}
+                                    </MyButton>
                                 </div>
                             )}
 

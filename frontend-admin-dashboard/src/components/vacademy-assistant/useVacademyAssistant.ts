@@ -279,6 +279,8 @@ export function useVacademyAssistant() {
     const [messages, setMessages] = useState<AssistantMessage[]>([]);
     const [status, setStatus] = useState<AssistantStatus>('idle');
     const [error, setError] = useState<string | null>(null);
+    /** Out of credits and the user can top up: the panel offers the top-up window. */
+    const [topUpOffered, setTopUpOffered] = useState(false);
     /** What the assistant is doing right now (a tool's progress line), while it works. */
     const [activity, setActivity] = useState<string | null>(null);
     // The planner's live steps while it works out a change (from the stream's pings).
@@ -552,11 +554,16 @@ export function useVacademyAssistant() {
                             }
                         } else if (frame.event === 'error') {
                             const data = frame.data as AssistantErrorData;
-                            setError(
-                                data?.code === 402
-                                    ? CREDITS_EXHAUSTED_MSG
-                                    : data?.message || GENERIC_ERROR_MSG
-                            );
+                            if (data?.code === 402 && data.message) {
+                                // The reason is saved as the assistant's answer (next frame), with who can top up.
+                                setTopUpOffered(data.action === 'top_up');
+                            } else {
+                                setError(
+                                    data?.code === 402
+                                        ? CREDITS_EXHAUSTED_MSG
+                                        : data?.message || GENERIC_ERROR_MSG
+                                );
+                            }
                         }
                     }
                 }
@@ -617,6 +624,7 @@ export function useVacademyAssistant() {
     const sendNow = useCallback(
         async (trimmed: string): Promise<boolean> => {
             setError(null);
+            setTopUpOffered(false);
             // Sending from a past chat continues it first.
             if (pastChatRef.current && !(await continueChat())) return false;
             const attached = attachments;
@@ -875,6 +883,7 @@ export function useVacademyAssistant() {
         setMessages([]);
         setAttachments([]);
         setError(null);
+        setTopUpOffered(false);
         setActivity(null);
         setPlanner(null);
         setStatus('idle');
@@ -897,6 +906,7 @@ export function useVacademyAssistant() {
             if (id === sessionIdRef.current || id === pastChatRef.current?.id) return true;
             setLoadingChat(true);
             setError(null);
+            setTopUpOffered(false);
             let view: AssistantChatView | null = null;
             try {
                 view = (await authenticatedAxiosInstance.get(ASSISTANT_SESSION_VIEW(id)))
@@ -923,6 +933,7 @@ export function useVacademyAssistant() {
                 setPastChat(null);
                 setMessages([]);
                 setError(null);
+                setTopUpOffered(false);
                 setActivity(null);
                 setPlanner(null);
                 setStatus('idle');
@@ -935,6 +946,7 @@ export function useVacademyAssistant() {
         messages,
         status,
         error,
+        topUpOffered,
         activity,
         sessionId,
         pastChat,
