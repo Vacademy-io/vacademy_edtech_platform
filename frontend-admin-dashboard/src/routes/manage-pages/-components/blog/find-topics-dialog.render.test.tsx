@@ -76,7 +76,7 @@ const done = {
     },
 };
 
-const startFind = vi.fn();
+const startFind = vi.fn<[string[], unknown?], Promise<unknown>>();
 const getFind = vi.fn();
 const rejectTopic = vi.fn<[string, string], Promise<void>>(() => Promise.resolve());
 const estimateWrite = vi.fn<[string, unknown], Promise<unknown>>(() =>
@@ -97,7 +97,7 @@ const { DEFAULT_OPTIONS } = vi.hoisted(() => ({
 vi.mock('../../-services/blog-topics-api', () => ({
     DEFAULT_WRITE_OPTIONS: DEFAULT_OPTIONS,
     estimateWrite: (id: string, o: unknown) => estimateWrite(id, o),
-    startFind: (ids: string[]) => startFind(ids),
+    startFind: (ids: string[], ctx?: unknown) => startFind(ids, ctx),
     getFind: (id: string) => getFind(id),
     rejectTopic: (id: string, r: string) => rejectTopic(id, r),
     apiError: (err: { response?: { data?: { detail?: unknown } } }) =>
@@ -126,7 +126,7 @@ describe('FindTopicsDialog', () => {
         const onOpenChange = vi.fn();
         render(<FindTopicsDialog open onOpenChange={onOpenChange} onPick={onPick} />);
         await flush();
-        expect(startFind).toHaveBeenCalledWith([]);
+        expect(startFind).toHaveBeenCalledWith([], undefined);
         expect(
             screen.getByText(
                 "Reading Google searches, rivals near you, forums, news and your leads' questions"
@@ -167,6 +167,7 @@ describe('FindTopicsDialog', () => {
         expect(onPick).toHaveBeenCalledWith(topic, {
             ...DEFAULT_OPTIONS,
             images: { ...DEFAULT_OPTIONS.images, cover: 'NONE' },
+            context_id: null,
         });
         expect(onOpenChange).toHaveBeenCalledWith(false);
     });
@@ -178,7 +179,7 @@ describe('FindTopicsDialog', () => {
         expect(screen.getByText('Allen vs Aakash for NEET droppers')).toBeTruthy();
         fireEvent.click(screen.getByText('Find another'));
         await flush();
-        expect(startFind).toHaveBeenLastCalledWith(['topic-1']);
+        expect(startFind).toHaveBeenLastCalledWith(['topic-1'], undefined);
     });
 
     it('says when the AI credits run out', async () => {
@@ -196,5 +197,26 @@ describe('FindTopicsDialog', () => {
         await flush();
         expect(screen.getByText('Not enough AI credits to find a topic.')).toBeTruthy();
         expect(screen.getByText('Try again')).toBeTruthy();
+    });
+
+    it('searches around an added context and hands its id to the writer', async () => {
+        startFind.mockResolvedValueOnce(done);
+        const onPick = vi.fn();
+        render(
+            <FindTopicsDialog
+                open
+                onOpenChange={vi.fn()}
+                onPick={onPick}
+                context={{ id: 'ctx-1', mode: 'ONLY' }}
+            />
+        );
+        await flush();
+        expect(startFind).toHaveBeenCalledWith([], { id: 'ctx-1', mode: 'ONLY' });
+        fireEvent.click(screen.getByText('Use this topic'));
+        fireEvent.click(screen.getByText('Write the post'));
+        expect(onPick).toHaveBeenCalledWith(
+            topic,
+            expect.objectContaining({ context_id: 'ctx-1' })
+        );
     });
 });

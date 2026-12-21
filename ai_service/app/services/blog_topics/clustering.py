@@ -107,8 +107,14 @@ SYSTEM = (
 
 def _prompt(brief: Dict[str, Any], signals: List[Dict[str, Any]], topics: List[Dict[str, Any]],
             posts: List[Dict[str, Any]], rivals: Optional[List[Dict[str, Any]]] = None,
-            plan: Optional[Dict[str, Any]] = None, courses: Optional[Dict[str, Dict[str, Any]]] = None) -> str:
+            plan: Optional[Dict[str, Any]] = None, courses: Optional[Dict[str, Dict[str, Any]]] = None,
+            context: Optional[Dict[str, Any]] = None, context_only: bool = False) -> str:
     lines = []
+    if context:
+        lines += ["CONTEXT the institute added (" + ("make topics ONLY about it" if context_only else
+                                                   "connect it to what the institute sells") + "):",
+                  json.dumps({k: context.get(k) for k in ("summary", "subjects", "questions")}, ensure_ascii=False),
+                  "Signals with source context come from it.", ""]
     if plan:
         lines += ["PLAN:", json.dumps({k: plan.get(k) for k in ("summary", "market_scope", "segments",
                                                                  "buyer_searches", "browser_searches", "timing")},
@@ -188,7 +194,8 @@ def to_rows(out: ClusterOut, signals: List[Dict[str, Any]], topics: List[Dict[st
 async def run(agent: Dict[str, Any], brief: Dict[str, Any], *, ctx: llm.CallContext,
               max_batches: int = MAX_BATCHES, rivals: Optional[List[Dict[str, Any]]] = None,
               plan: Optional[Dict[str, Any]] = None,
-              courses: Optional[Dict[str, Dict[str, Any]]] = None) -> Dict[str, int]:
+              courses: Optional[Dict[str, Dict[str, Any]]] = None,
+              context: Optional[Dict[str, Any]] = None, context_only: bool = False) -> Dict[str, int]:
     """Clusters up to max_batches batches of new signals. Returns {"batches", "topics_new", "topics_seen"}."""
     stats = {"batches": 0, "topics_new": 0, "topics_seen": 0}
     for _ in range(max_batches):
@@ -199,7 +206,7 @@ async def run(agent: Dict[str, Any], brief: Dict[str, Any], *, ctx: llm.CallCont
         signals, topics, posts = await asyncio.to_thread(load)
         if not signals:
             break
-        out = await llm.ask(SYSTEM, _prompt(brief, signals, topics, posts, rivals, plan, courses), ClusterOut, purpose="cluster", ctx=ctx)
+        out = await llm.ask(SYSTEM, _prompt(brief, signals, topics, posts, rivals, plan, courses, context, context_only), ClusterOut, purpose="cluster", ctx=ctx)
         rows = to_rows(out, signals, topics, posts, course_ids=set(courses or {}))
 
         def save():

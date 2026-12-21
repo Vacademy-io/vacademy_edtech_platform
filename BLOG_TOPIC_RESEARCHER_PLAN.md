@@ -183,6 +183,29 @@ Website Builder → Blog → **New post** shows a strip above the title: "Not su
 - **Find another** runs again without the topics already shown; **Not relevant** asks for a reason,
   then finds another. Reopening the dialog shows the last topic without a new run.
 
+## Context next to Find topics (`context.py`)
+
+New post's strip has **+ Add context** next to Find topics, so topics (and the writing) can be about
+something specific, not only the courses. Up to 5 sources: a web page, a PDF or text file (uploaded like
+the editor's images, read by its public URL; scanned pages are OCR'd), a YouTube video (captions), a video
+or audio file (transcribed, up to 30 minutes, charged per minute), a Knowledge Base item, or a note. Reading
+reuses the Knowledge Base's readers (`kb.parsing`: scrape, PDF, YouTube) and the platform's transcription
+(`openrouter_transcription`).
+
+- `POST /context/estimate` (credits: the summary + recording minutes; balance), `POST /context` (a job,
+  `cursor_json.context`, polled with `GET /context/{job}`; 402 when short). The AI turns what was read into
+  a brief: summary, subjects, facts each with its source, questions, search terms. The newest 10 briefs
+  are kept in `cursor_json.contexts`. Charged as one row (`blog-topics:context:<job>`).
+- Find (`POST /find {context_id, mode}`): the context's search terms seed the research (they come first;
+  with `ONLY` they are the only seeds), its questions and subjects become signals (source `context`),
+  grouping is told about it; `ONLY` skips the institute's own sources (competitors, leads' questions,
+  Planner ideas, local and rivals) and picks only topics found in this run; `WITH_INSTITUTE` (default)
+  connects it to what the institute sells. The result says "From your context: …".
+- Writer (`context_id` in the write options): the context's facts come first among the facts it cites,
+  with their links in the Sources list, and the post is built on the context.
+- "Save to Knowledge Base" (the dashboard, on Use this context) adds the summary and facts as a note to
+  the institute's Knowledge Base. The Blog engine does not use context (yet).
+
 ## Writer: "Use this topic" writes the post (`writer.py`)
 
 `POST /topics/{id}/write` starts a job (cursor_json.write, one at a time per institute, polled with

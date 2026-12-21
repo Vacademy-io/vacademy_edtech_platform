@@ -50,6 +50,7 @@ class WriteOptions(BaseModel):
     model_config = ConfigDict(extra="ignore")
     length: Optional[Literal["SHORT", "STANDARD", "LONG"]] = None  # None = the topic's own
     images: images_mod.ImageOptions = Field(default_factory=images_mod.ImageOptions)
+    context_id: Optional[str] = Field(None, max_length=64)  # a context read next to Find topics: its facts
 
 
 def estimate(opts: WriteOptions, topic_length: str = "STANDARD") -> Dict[str, Any]:
@@ -211,7 +212,10 @@ def _context(topic: Dict[str, Any], brief: Dict[str, Any], research: Dict[str, A
         lines.append(f"COURSE THIS POST SELLS: {course.get('name')}{price}")
     lines += ["", "WHAT THE TOP RESULTS COVER: " + ("; ".join(research.get("covered") or []) or "-"),
               "WHAT THEY MISS: " + ("; ".join(research.get("missing") or []) or "-"), "", "FACTS (fact | url):"]
-    lines += [f"- {x['fact']} | {x['url']}" for x in research.get("facts") or []] or ["- (none found)"]
+    lines += [f"- {x['fact']} | {x.get('url') or 'from: ' + str(x.get('source') or 'the context')}"
+              for x in research.get("facts") or []] or ["- (none found)"]
+    if research.get("context"):
+        lines += ["", "CONTEXT THE INSTITUTE ADDED (build the post on it; cite its facts): " + research["context"]]
     if posts:
         lines += ["", "ITS OWN POSTS (link 2-4 that fit with <a href=\"SLUG\">, the slug alone):"]
         lines += [f"- {p['slug']} | {p['title']}" for p in posts[:40]]
@@ -245,6 +249,19 @@ async def _draft(ctx_text: str, outline: Outline, topic: Dict[str, Any], words: 
         "You write the blog post from the outline. "
         + WRITER_RULES.format(lang=topic.get("language") or "en", guide=guide, words=words),
         user, Article, purpose="write.draft", ctx=ctx, max_tokens=min(12000, int(words * 3.2) + 1500))
+
+
+def with_context(research: Dict[str, Any], added: Dict[str, Any]) -> Dict[str, Any]:
+    """The research plus a context's facts (first: the post is built on them) and its linkable sources."""
+    facts = [{"fact": f["fact"], "url": f.get("url"), "source": f.get("source")} for f in added.get("facts") or []]
+    pages = list(research.get("pages") or [])
+    have = {p["url"] for p in pages}
+    for f in facts:
+        if f.get("url") and f["url"] not in have:
+            have.add(f["url"])
+            pages.append({"url": f["url"], "title": f.get("source")})
+    return {**research, "facts": (facts + list(research.get("facts") or []))[:40], "pages": pages,
+            "context": added.get("summary")}
 
 
 def banned_found(html: str) -> List[str]:
@@ -324,6 +341,10 @@ async def write(agent: Dict[str, Any], topic: Dict[str, Any], *, cost: RunCost,
 
     await step("research")
     research = await _research(topic, brief, rivals, counter, ctx)
+    from .context import load as load_context
+    added = load_context(agent, options.context_id)
+    if added:
+        research = with_context(research, added)
 
     def posts():
         with btdb.session() as db:

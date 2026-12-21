@@ -110,8 +110,8 @@ def set_brief(db: Session, agent_id: str, brief: dict, source: str, brief_hash: 
     """), {"b": _j(brief), "src": source, "h": brief_hash, "a": agent_id})
 
 
-JOB_KEYS = ("find", "write", "engine_run")  # one running job of each kind per institute
-KEPT_KEYS = JOB_KEYS + ("engine",)               # cursor keys set_cursor never overwrites
+JOB_KEYS = ("find", "write", "engine_run", "context")  # one running job of each kind per institute
+KEPT_KEYS = JOB_KEYS + ("engine", "contexts")              # cursor keys set_cursor never overwrites
 
 
 def set_cursor(db: Session, agent_id: str, cursor: dict) -> None:
@@ -131,7 +131,7 @@ def set_cursor(db: Session, agent_id: str, cursor: dict) -> None:
 # cursor_json.<kind> so any replica can answer the poll
 # ----------------------------------------------------------------------
 FIND_STALE_S = 5 * 60
-JOB_STALE_S = {"find": FIND_STALE_S, "write": 6 * 60, "engine_run": 20 * 60}
+JOB_STALE_S = {"find": FIND_STALE_S, "write": 6 * 60, "engine_run": 20 * 60, "context": 20 * 60}
 
 
 def _key(kind: str) -> str:
@@ -184,6 +184,20 @@ def set_find(db: Session, agent_id: str, job_id: str, patch: dict) -> None:
 
 def get_find(db: Session, agent_id: str) -> Optional[dict]:
     return get_job(db, agent_id, "find")
+
+
+def keep_context(db: Session, agent_id: str, kept: dict, keep: int = 10) -> None:
+    """Prepend a read context to cursor_json.contexts (the newest `keep`), for Find and the writer to name."""
+    db.execute(text("""
+        UPDATE blog_topic_agent
+           SET cursor_json = jsonb_set(cursor_json, '{contexts}', (
+                   SELECT COALESCE(jsonb_agg(c ORDER BY n), '[]'::jsonb) FROM (
+                       SELECT c, n FROM jsonb_array_elements(
+                           CAST(:c AS jsonb) || COALESCE(cursor_json->'contexts', '[]'::jsonb))
+                           WITH ORDINALITY AS t(c, n)
+                       ORDER BY n LIMIT :keep) x))
+         WHERE id = :a
+    """), {"c": _j([kept]), "keep": int(keep), "a": agent_id})
 
 
 # ----------------------------------------------------------------------
