@@ -1,4 +1,6 @@
 import { PaymentStandingBadge } from '@/components/fee-controls/PaymentStandingParts';
+import { StatusChip } from '@/components/design-system/status-chips';
+import { readClosedCheckoutQrPayments } from '../-utils/closedCheckoutQr';
 import { useMemo, useState, useCallback, createContext, useContext } from 'react';
 import { paymentCourseNames, paymentShares } from '../-utils/paymentGroup';
 import { readRecordedPaymentDetails } from '@/services/offline-payment-modes';
@@ -803,6 +805,17 @@ export function PaymentLogsTable({
                         <PaymentStatusPill status={row.original?.current_payment_status} />
                         {/* Partly refunded / refunded / returned, while refunds are on. */}
                         <PaymentStandingBadge id={row.original?.payment_log?.id} />
+                        {/* Paid on the QR of a checkout that had closed: Razorpay refunded it. */}
+                        {readClosedCheckoutQrPayments(
+                            row.original?.payment_log?.payment_specific_data
+                        ).length > 0 && (
+                            <StatusChip
+                                text="QR paid · auto-refunded"
+                                textSize="text-caption"
+                                status="WARNING"
+                                showIcon={false}
+                            />
+                        )}
                     </div>
                 ),
                 size: 130,
