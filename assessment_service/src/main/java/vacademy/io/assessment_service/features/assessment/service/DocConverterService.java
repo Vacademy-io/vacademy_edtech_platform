@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.*;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
@@ -22,8 +23,11 @@ public class DocConverterService {
 
     private static final String API_URL = "https://api.mathpix.com/v3/converter/";
     private static final String API_PDF_URL = "https://api.mathpix.com/v3/pdf/";
-    private static final String APP_ID = "vacademy_8e6a90_950081";
-    private static final String APP_KEY = "b27375705e35a88b52f041c5f8eba2dda6a23f36350300d39854c8301b1a9de4";
+    @Value("${MATHPIX_APP_ID:vacademy_8e6a90_950081}")
+    private String APP_ID;
+
+    @Value("${MATHPIX_APP_KEY:}")
+    private String APP_KEY;
 
     private final RestTemplate restTemplate = new RestTemplate();
 
