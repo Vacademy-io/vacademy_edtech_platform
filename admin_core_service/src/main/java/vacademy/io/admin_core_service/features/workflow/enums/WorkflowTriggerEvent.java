@@ -65,6 +65,10 @@ public enum WorkflowTriggerEvent {
     MEMBERSHIP_PAYMENT_RED_LIST,
     /** A learner's return from a break is a few days away (JOURNEY_STATUS_SETTING.return_reminder). */
     LEARNER_RETURN_REMINDER,
+    /** A learner missed a class in a row (ABSENCE_FOLLOWUP_SETTING): kind MISSED right after, REMINDER before the next class. */
+    LEARNER_ABSENCE,
+    /** Staff follow-up alert about a learner's missed classes, one event per staff member (ABSENCE_FOLLOWUP_SETTING). */
+    LEARNER_ABSENCE_STAFF_ALERT,
     ENROLLMENT_REPORTS,
 
     // Lead TAT / Follow-up SLA (emit-only; delivery handled by the workflow engine)

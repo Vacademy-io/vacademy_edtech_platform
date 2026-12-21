@@ -201,7 +201,7 @@ public final class FeeReminderMessages {
     }
 
     /** Email body: escaped, *bold* kept as bold, links clickable, line breaks kept. */
-    static String html(String text) {
+    public static String html(String text) {
         String esc = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
         esc = esc.replaceAll("\\*([^*\\n]+)\\*", "<b>$1</b>");
         esc = esc.replaceAll("(https?://[^\\s<]+)", "<a href=\"$1\">$1</a>");
@@ -210,7 +210,7 @@ public final class FeeReminderMessages {
     }
 
     /** WhatsApp refuses a parameter with a line break, a tab or more than four spaces in a row. */
-    static String oneLine(String value) {
+    public static String oneLine(String value) {
         return value == null ? "" : value.replaceAll("[\\r\\n\\t]+", " ").replaceAll(" {4,}", "   ").trim();
     }
 

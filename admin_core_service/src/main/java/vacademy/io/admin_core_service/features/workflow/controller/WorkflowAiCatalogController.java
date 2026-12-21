@@ -355,6 +355,12 @@ public class WorkflowAiCatalogController {
         t.add(trigger("LEARNER_RETURN_REMINDER", "INSTITUTE", "null (institute-wide, hourly scan from 09:00 institute time)",
                 keysOf("LEARNER_RETURN_REMINDER"),
                 "One event per learner and return date, a few days before they come back from a break (pause/hold end, or the next action date of a break or re-entry status). learnerName/learnerEmail/learnerMobile are flat keys (no 'user' object); courseName is null for a break on every course. Each return is emitted once; use EVENT_BASED idempotency."));
+        t.add(trigger("LEARNER_ABSENCE", "INSTITUTE", "null (institute-wide, 15-minute scan)",
+                keysOf("LEARNER_ABSENCE"),
+                "One event per learner message about missed classes: kind MISSED right after a miss at a messaged stage, REMINDER before their next class. The message is ready: messageSubject/messageHtml for email, whatsappTemplate + wa1..waN for WhatsApp. learnerName/learnerEmail/learnerMobile are flat keys. Use EVENT_BASED idempotency."));
+        t.add(trigger("LEARNER_ABSENCE_STAFF_ALERT", "INSTITUTE", "null (institute-wide, 5-minute scan)",
+                keysOf("LEARNER_ABSENCE_STAFF_ALERT"),
+                "One event per staff member to alert about a learner who keeps missing classes (send to staffMobile/staffEmail, not the learner). Same message keys as LEARNER_ABSENCE. Use EVENT_BASED idempotency."));
         t.add(trigger("MEMBERSHIP_EXPIRY", "USER_PLAN", "null (institute-wide, daily 09:00 cron)",
                 keysOf("MEMBERSHIP_EXPIRY"),
                 "Emitted by a daily scheduler, once per expiring plan; ids only (no 'user' object) — QUERY for the learner if a name/email is needed. Use EVENT_BASED idempotency."));

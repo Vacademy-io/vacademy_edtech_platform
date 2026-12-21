@@ -94,6 +94,15 @@ public class TriggerContextKeyRegistry {
         AUDITED.put(WorkflowTriggerEvent.LEARNER_RETURN_REMINDER.name(), Set.of("userId", "packageSessionId",
                 "courseName", "returnDate", "daysToReturn", "source", "statusLabel", "learnerName", "learnerEmail",
                 "learnerMobile"));
+        // AbsenceFollowupService (learnerContext / staffAlert). Flat learner keys; the message is ready-made.
+        Set<String> absence = Set.of("followupId", "userId", "packageSessionId", "kind", "stage", "missedCount",
+                "missedDates", "batchName", "nextClassTime", "learnerName", "learnerEmail", "learnerMobile",
+                "templateKey", "messageSubject", "messageText", "messageHtml", "whatsappTemplate",
+                "wa1", "wa2", "wa3", "wa4", "wa5", "wa6", "wa7", "wa8", "wa9", "wa10");
+        AUDITED.put(WorkflowTriggerEvent.LEARNER_ABSENCE.name(), absence);
+        Set<String> staffKeys = new java.util.HashSet<>(absence);
+        staffKeys.addAll(Set.of("staffUserId", "staffName", "staffMobile", "staffEmail"));
+        AUDITED.put(WorkflowTriggerEvent.LEARNER_ABSENCE_STAFF_ALERT.name(), Set.copyOf(staffKeys));
         // CommerceNotificationSender (commerce/notify/CommerceNotificationDispatcher.workflowContext).
         // customerPhone only for a proved phone, customerEmail only for a deliverable address,
         // userId and orderLink only when known; the trigger's own keys below.

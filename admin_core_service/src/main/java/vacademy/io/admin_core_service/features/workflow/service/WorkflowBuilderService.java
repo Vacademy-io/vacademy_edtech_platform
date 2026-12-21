@@ -1008,7 +1008,10 @@ public class WorkflowBuilderService {
                 || "MEMBERSHIP_PAYMENT_DUE".equals(eventName)
                 || "MEMBERSHIP_PAYMENT_RED_LIST".equals(eventName)
                 // ReturnReminderService: eventId = user:batch:returnDate, once per return.
-                || "LEARNER_RETURN_REMINDER".equals(eventName);
+                || "LEARNER_RETURN_REMINDER".equals(eventName)
+                // AbsenceFollowupService: eventId = followup:schedule:kind (or :staffUserId), once each.
+                || "LEARNER_ABSENCE".equals(eventName)
+                || "LEARNER_ABSENCE_STAFF_ALERT".equals(eventName);
     }
 
     /**
