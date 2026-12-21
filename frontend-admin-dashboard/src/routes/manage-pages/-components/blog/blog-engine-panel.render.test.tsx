@@ -63,7 +63,7 @@ vi.mock('@tanstack/react-query', async (orig) => ({
     },
     useQueryClient: () => ({ setQueryData: vi.fn(), invalidateQueries: vi.fn() }),
 }));
-const saveEngine = vi.fn<[unknown], Promise<typeof state>>(() => Promise.resolve(state));
+const saveEngine = vi.fn<(...args: [unknown]) => Promise<typeof state>>(() => Promise.resolve(state));
 const runEngine = vi.fn(() => Promise.resolve());
 vi.mock('../../-services/blog-topics-api', () => ({
     getEngine: vi.fn(),
