@@ -1,0 +1,445 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, CircleNotch, Robot } from '@phosphor-icons/react';
+import { MyButton } from '@/components/design-system/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { useToast } from '@/hooks/use-toast';
+import { getInstituteId } from '@/constants/helper';
+import { isAdminForInstitute } from '@/lib/auth/roleUtils';
+import {
+    apiError,
+    getEngine,
+    runEngine,
+    saveEngine,
+    type EngineGroup,
+    type EngineRun,
+    type EngineSettings,
+} from '../../-services/blog-topics-api';
+
+/**
+ * Website Builder → Blog → Blog engine: autopilot (blog generator spec,
+ * "Scheduler: autopilot"). On a schedule it finds the topic most likely to
+ * make the institute money, writes the post and saves it as a draft for a
+ * person to approve (or publishes it, when auto-publish is on). Each run uses
+ * AI credits; a monthly limit stops it. Admins change the settings.
+ */
+
+const GROUPS: Array<{ key: EngineGroup; label: string; hint: string }> = [
+    {
+        key: 'compare',
+        label: 'Comparisons and alternatives',
+        hint: 'Readers choosing between options',
+    },
+    { key: 'lists', label: 'Best-of lists', hint: '“Best … for …” shortlists' },
+    {
+        key: 'guides',
+        label: 'Guides, trends and case studies',
+        hint: 'How-to, news reactions, results',
+    },
+];
+const FREQUENCIES: Array<{ key: EngineSettings['frequency']; label: string }> = [
+    { key: 'DAILY', label: 'Every day' },
+    { key: 'THREE_A_WEEK', label: 'Monday, Wednesday and Friday' },
+    { key: 'WEEKLY', label: 'Every Monday' },
+];
+const STATUS: Record<EngineRun['status'], { label: string; cls: string }> = {
+    drafted: { label: 'Draft to review', cls: 'bg-amber-50 text-amber-700' },
+    published: { label: 'Published', cls: 'bg-emerald-50 text-emerald-700' },
+    skipped: { label: 'Skipped', cls: 'bg-neutral-100 text-neutral-600' },
+    failed: { label: 'Failed', cls: 'bg-rose-50 text-rose-700' },
+};
+
+const hourLabel = (h: number) => `${h % 12 === 0 ? 12 : h % 12}:00 ${h < 12 ? 'AM' : 'PM'}`;
+
+const when = (iso: string) => {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime())
+        ? iso
+        : d.toLocaleString(undefined, {
+              day: 'numeric',
+              month: 'short',
+              hour: 'numeric',
+              minute: '2-digit',
+          });
+};
+
+const Card = ({ title, children }: { title: string; children: ReactNode }) => (
+    <section className="rounded-xl border border-neutral-200 bg-white p-5">
+        <h2 className="text-sm font-semibold text-neutral-800">{title}</h2>
+        <div className="mt-4 space-y-4">{children}</div>
+    </section>
+);
+
+interface BlogEnginePanelProps {
+    onBack: () => void;
+    onOpenPost: (postId: string) => void;
+}
+
+export const BlogEnginePanel = ({ onBack, onOpenPost }: BlogEnginePanelProps) => {
+    const { toast } = useToast();
+    const queryClient = useQueryClient();
+    const canManage = isAdminForInstitute(getInstituteId());
+    const [draft, setDraft] = useState<EngineSettings | null>(null);
+    const [emails, setEmails] = useState('');
+
+    const engine = useQuery({
+        queryKey: ['blog-engine'],
+        queryFn: getEngine,
+        refetchInterval: (q) => (q.state.data?.running ? 4000 : false),
+    });
+
+    useEffect(() => {
+        if (engine.data && !draft) {
+            setDraft(engine.data.settings);
+            setEmails(engine.data.settings.reviewer_emails.join(', '));
+        }
+    }, [engine.data, draft]);
+
+    const save = useMutation({
+        mutationFn: (s: EngineSettings) => saveEngine(s),
+        onSuccess: (state) => {
+            queryClient.setQueryData(['blog-engine'], state);
+            setDraft(state.settings);
+            toast({
+                title: 'Saved',
+                description: state.settings.enabled
+                    ? 'The blog engine will write the next post at the time you chose.'
+                    : 'The blog engine is off.',
+            });
+        },
+        onError: (err) =>
+            toast({
+                title: 'Error',
+                description: apiError(err).message || 'Could not save the settings',
+                variant: 'destructive',
+            }),
+    });
+
+    const run = useMutation({
+        mutationFn: runEngine,
+        onSuccess: () => {
+            toast({
+                title: 'Running',
+                description: 'Finding a topic and writing the post. It takes a few minutes.',
+            });
+            setTimeout(() => queryClient.invalidateQueries({ queryKey: ['blog-engine'] }), 1500);
+        },
+        onError: (err) =>
+            toast({
+                title: 'Error',
+                description: apiError(err).message || 'Could not start the blog engine',
+                variant: 'destructive',
+            }),
+    });
+
+    if (engine.isLoading || !draft) {
+        return <div className="p-6 text-sm text-neutral-500">Loading…</div>;
+    }
+    if (engine.isError || !engine.data) {
+        return (
+            <div className="p-6 text-sm text-neutral-500">The blog engine could not be loaded.</div>
+        );
+    }
+    const state = engine.data;
+    const set = <K extends keyof EngineSettings>(k: K, v: EngineSettings[K]) =>
+        setDraft((d) => (d ? { ...d, [k]: v } : d));
+    const mixTotal = GROUPS.reduce((sum, g) => sum + (draft.mix[g.key] || 0), 0);
+    const onSave = () =>
+        save.mutate({
+            ...draft,
+            reviewer_emails: emails
+                .split(/[,\s]+/)
+                .map((e) => e.trim())
+                .filter((e) => e.includes('@')),
+        });
+
+    return (
+        <div className="animate-fadeIn flex flex-col gap-6 p-6 lg:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <button
+                        type="button"
+                        onClick={onBack}
+                        className="flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-700"
+                    >
+                        <ArrowLeft className="size-4" /> Blog
+                    </button>
+                    <h1 className="mt-1 flex items-center gap-2 text-xl font-semibold text-neutral-800">
+                        <Robot className="size-6 text-primary-500" /> Blog engine
+                        <span
+                            className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                                state.settings.enabled
+                                    ? 'bg-emerald-50 text-emerald-700'
+                                    : 'bg-neutral-100 text-neutral-600'
+                            }`}
+                        >
+                            {state.settings.enabled ? 'On' : 'Off'}
+                        </span>
+                    </h1>
+                    <p className="mt-0.5 max-w-2xl text-sm text-neutral-500">
+                        On a schedule it finds the topic most likely to bring you paying students,
+                        writes the post and saves it as a draft for you to approve. Each post uses
+                        AI credits.
+                    </p>
+                </div>
+                {canManage && (
+                    <MyButton
+                        buttonType="secondary"
+                        scale="medium"
+                        disable={state.running || run.isPending}
+                        onClick={() => run.mutate()}
+                    >
+                        {state.running ? (
+                            <>
+                                <CircleNotch className="size-4 animate-spin" /> Writing a post…
+                            </>
+                        ) : (
+                            'Run now'
+                        )}
+                    </MyButton>
+                )}
+            </div>
+
+            <div className="grid gap-6 lg:grid-cols-2">
+                <Card title="Schedule">
+                    <div className="flex items-center justify-between gap-4">
+                        <div>
+                            <Label htmlFor="engine-on" className="text-sm font-medium">
+                                Write posts automatically
+                            </Label>
+                            <p className="text-xs text-neutral-500">
+                                Runs overnight; nothing happens while off.
+                            </p>
+                        </div>
+                        <Switch
+                            id="engine-on"
+                            checked={draft.enabled}
+                            disabled={!canManage}
+                            onCheckedChange={(v) => set('enabled', v)}
+                        />
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                            <Label htmlFor="engine-freq">How often</Label>
+                            <select
+                                id="engine-freq"
+                                className="h-9 w-full rounded-md border border-neutral-200 bg-white px-2 text-sm"
+                                value={draft.frequency}
+                                disabled={!canManage}
+                                onChange={(e) =>
+                                    set('frequency', e.target.value as EngineSettings['frequency'])
+                                }
+                            >
+                                {FREQUENCIES.map((f) => (
+                                    <option key={f.key} value={f.key}>
+                                        {f.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label htmlFor="engine-hour">At</Label>
+                            <select
+                                id="engine-hour"
+                                className="h-9 w-full rounded-md border border-neutral-200 bg-white px-2 text-sm"
+                                value={draft.run_hour}
+                                disabled={!canManage}
+                                onChange={(e) => set('run_hour', Number(e.target.value))}
+                            >
+                                {Array.from({ length: 24 }, (_, h) => (
+                                    <option key={h} value={h}>
+                                        {hourLabel(h)} ({state.tz})
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    </div>
+                </Card>
+
+                <Card title="Topic mix">
+                    {GROUPS.map((g) => (
+                        <div key={g.key} className="flex items-center justify-between gap-4">
+                            <div>
+                                <p className="text-sm text-neutral-800">{g.label}</p>
+                                <p className="text-xs text-neutral-500">{g.hint}</p>
+                            </div>
+                            <div className="flex items-center gap-1">
+                                <Input
+                                    type="number"
+                                    min={0}
+                                    max={100}
+                                    className="w-20"
+                                    aria-label={`${g.label} share`}
+                                    value={draft.mix[g.key] ?? 0}
+                                    disabled={!canManage}
+                                    onChange={(e) =>
+                                        set('mix', {
+                                            ...draft.mix,
+                                            [g.key]: Math.max(0, Number(e.target.value) || 0),
+                                        })
+                                    }
+                                />
+                                <span className="text-sm text-neutral-500">%</span>
+                            </div>
+                        </div>
+                    ))}
+                    <p
+                        className={`text-xs ${mixTotal === 100 ? 'text-neutral-500' : 'text-amber-700'}`}
+                    >
+                        Total {mixTotal}%
+                        {mixTotal === 100 ? '' : ' (shares are used in proportion)'}. Next post:{' '}
+                        {GROUPS.find((g) => g.key === state.next_group)?.label.toLowerCase()}.
+                    </p>
+                </Card>
+
+                <Card title="Publishing">
+                    <div className="space-y-2">
+                        {(
+                            [
+                                {
+                                    key: 'REVIEW',
+                                    label: 'A person approves every post (recommended)',
+                                    hint: 'Posts are saved as drafts; you check and press Publish.',
+                                },
+                                {
+                                    key: 'AUTO_PUBLISH',
+                                    label: 'Publish automatically',
+                                    hint: 'Only posts that pass the fact check; the rest stay drafts.',
+                                },
+                            ] as const
+                        ).map((o) => (
+                            <label key={o.key} className="flex cursor-pointer items-start gap-2">
+                                <input
+                                    type="radio"
+                                    name="engine-approval"
+                                    className="mt-1"
+                                    checked={draft.approval === o.key}
+                                    disabled={!canManage}
+                                    onChange={() => set('approval', o.key)}
+                                />
+                                <span>
+                                    <span className="block text-sm text-neutral-800">
+                                        {o.label}
+                                    </span>
+                                    <span className="block text-xs text-neutral-500">{o.hint}</span>
+                                </span>
+                            </label>
+                        ))}
+                    </div>
+                    <div className="space-y-1.5">
+                        <Label htmlFor="engine-emails">Email the reviewers</Label>
+                        <Input
+                            id="engine-emails"
+                            placeholder="name@institute.com, another@institute.com"
+                            value={emails}
+                            disabled={!canManage}
+                            onChange={(e) => setEmails(e.target.value)}
+                        />
+                        <p className="text-xs text-neutral-500">
+                            The person who saves these settings also gets a bell alert for every
+                            post.
+                        </p>
+                    </div>
+                    <div className="space-y-1.5">
+                        <Label htmlFor="engine-author">Author name on posts</Label>
+                        <Input
+                            id="engine-author"
+                            placeholder="e.g. The Sharma Academy team"
+                            value={draft.author_name ?? ''}
+                            disabled={!canManage}
+                            onChange={(e) => set('author_name', e.target.value || null)}
+                        />
+                    </div>
+                </Card>
+
+                <Card title="AI credits">
+                    <div className="space-y-1.5">
+                        <Label htmlFor="engine-limit">Monthly limit for the blog engine</Label>
+                        <Input
+                            id="engine-limit"
+                            type="number"
+                            min={0}
+                            placeholder="No limit"
+                            value={draft.monthly_credit_limit ?? ''}
+                            disabled={!canManage}
+                            onChange={(e) =>
+                                set(
+                                    'monthly_credit_limit',
+                                    e.target.value === '' ? null : Number(e.target.value)
+                                )
+                            }
+                        />
+                        <p className="text-xs text-neutral-500">
+                            Used this month: {state.credits_this_month} credits. When the limit is
+                            reached the engine waits for next month.
+                        </p>
+                    </div>
+                </Card>
+            </div>
+
+            {canManage && (
+                <div className="flex justify-end">
+                    <MyButton
+                        buttonType="primary"
+                        scale="medium"
+                        disable={save.isPending}
+                        onClick={onSave}
+                    >
+                        Save settings
+                    </MyButton>
+                </div>
+            )}
+
+            <section>
+                <h2 className="text-sm font-semibold text-neutral-800">Recent runs</h2>
+                {state.runs.length === 0 ? (
+                    <p className="mt-2 text-sm text-neutral-500">
+                        No runs yet. Turn the engine on, or press Run now to write the first post.
+                    </p>
+                ) : (
+                    <div className="mt-3 space-y-2">
+                        {state.runs.map((r) => (
+                            <div
+                                key={r.id}
+                                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white px-4 py-3"
+                            >
+                                <div className="min-w-0">
+                                    <p className="truncate text-sm font-medium text-neutral-800">
+                                        {r.post_title || r.topic_title || 'No post'}
+                                    </p>
+                                    <p className="text-xs text-neutral-500">
+                                        {when(r.at)} ·{' '}
+                                        {r.by === 'schedule' ? 'on schedule' : 'run now'}
+                                        {r.credits ? ` · ${r.credits} credits` : ''}
+                                        {r.reason ? ` · ${r.reason}` : ''}
+                                        {r.needs_review
+                                            ? ' · the fact check flagged a few things'
+                                            : ''}
+                                    </p>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <span
+                                        className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS[r.status].cls}`}
+                                    >
+                                        {STATUS[r.status].label}
+                                    </span>
+                                    {r.post_id && (
+                                        <MyButton
+                                            buttonType="secondary"
+                                            scale="small"
+                                            onClick={() => onOpenPost(r.post_id as string)}
+                                        >
+                                            Open
+                                        </MyButton>
+                                    )}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </section>
+        </div>
+    );
+};

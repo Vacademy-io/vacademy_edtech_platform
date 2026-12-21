@@ -110,52 +110,119 @@ def set_brief(db: Session, agent_id: str, brief: dict, source: str, brief_hash: 
     """), {"b": _j(brief), "src": source, "h": brief_hash, "a": agent_id})
 
 
+JOB_KEYS = ("find", "write", "engine_run")  # one running job of each kind per institute
+KEPT_KEYS = JOB_KEYS + ("engine",)               # cursor keys set_cursor never overwrites
+
+
 def set_cursor(db: Session, agent_id: str, cursor: dict) -> None:
-    """Rotation and sweep state. The running Find job ("find") is kept as it is in the row."""
-    c = {k: v for k, v in (cursor or {}).items() if k != "find"}
+    """Rotation and sweep state. The running jobs and the blog engine's state are kept as they are."""
+    c = {k: v for k, v in (cursor or {}).items() if k not in KEPT_KEYS}
     db.execute(text("""
         UPDATE blog_topic_agent
-           SET cursor_json = CASE WHEN cursor_json->'find' IS NULL THEN CAST(:c AS jsonb)
-                                  ELSE CAST(:c AS jsonb) || jsonb_build_object('find', cursor_json->'find') END
+           SET cursor_json = CAST(:c AS jsonb) || (
+                   SELECT COALESCE(jsonb_object_agg(e.key, e.value), '{}'::jsonb)
+                     FROM jsonb_each(cursor_json) e WHERE e.key = ANY(CAST(:kept AS text[])))
          WHERE id = :a
-    """), {"c": _j(c), "a": agent_id})
+    """), {"c": _j(c), "kept": list(KEPT_KEYS), "a": agent_id})
 
 
 # ----------------------------------------------------------------------
-# Find topics jobs: one at a time per institute, state in cursor_json.find so any replica can answer
+# jobs (Find topics, Write a post, an engine run): one at a time of each kind per institute, state in
+# cursor_json.<kind> so any replica can answer the poll
 # ----------------------------------------------------------------------
 FIND_STALE_S = 5 * 60
+JOB_STALE_S = {"find": FIND_STALE_S, "write": 6 * 60, "engine_run": 20 * 60}
+
+
+def _key(kind: str) -> str:
+    if kind not in JOB_KEYS:
+        raise ValueError(f"unknown job kind {kind!r}")
+    return kind
+
+
+def claim_job(db: Session, agent_id: str, kind: str, job: dict) -> Optional[dict]:
+    """Start `job` unless one of this kind is running (and not stale). None when claimed, else the running job."""
+    k = _key(kind)
+    row = db.execute(text("""
+        UPDATE blog_topic_agent SET cursor_json = jsonb_set(cursor_json, CAST(:path AS text[]), CAST(:j AS jsonb)),
+                                    updated_at = now()
+         WHERE id = :a
+           AND (COALESCE(cursor_json->CAST(:k AS text)->>'status', '') <> 'running'
+                OR CAST(cursor_json->CAST(:k AS text)->>'started_at' AS timestamptz)
+                   < now() - (CAST(:s AS integer) * interval '1 second'))
+        RETURNING id
+    """), {"path": [k], "j": _j(job), "a": agent_id, "k": k, "s": JOB_STALE_S[k]}).first()
+    if row:
+        return None
+    return get_job(db, agent_id, k) or {}
+
+
+def set_job(db: Session, agent_id: str, kind: str, job_id: str, patch: dict) -> None:
+    """Merge `patch` into the job, only while it is still this job."""
+    k = _key(kind)
+    db.execute(text("""
+        UPDATE blog_topic_agent
+           SET cursor_json = jsonb_set(cursor_json, CAST(:path AS text[]),
+                                       (cursor_json->CAST(:k AS text)) || CAST(:p AS jsonb))
+         WHERE id = :a AND cursor_json->CAST(:k AS text)->>'id' = :j
+    """), {"path": [k], "k": k, "p": _j(patch), "a": agent_id, "j": job_id})
+
+
+def get_job(db: Session, agent_id: str, kind: str) -> Optional[dict]:
+    v = db.execute(text("SELECT cursor_json->CAST(:k AS text) FROM blog_topic_agent WHERE id = :a"),
+                   {"k": _key(kind), "a": agent_id}).scalar()
+    return _plain(v)
 
 
 def claim_find(db: Session, agent_id: str, job: dict) -> Optional[dict]:
-    """Start `job` unless one is running (and not stale). Returns None when claimed, else the running job."""
-    row = db.execute(text("""
-        UPDATE blog_topic_agent SET cursor_json = jsonb_set(cursor_json, '{find}', CAST(:j AS jsonb)),
-                                    updated_at = now()
-         WHERE id = :a
-           AND (COALESCE(cursor_json->'find'->>'status', '') <> 'running'
-                OR CAST(cursor_json->'find'->>'started_at' AS timestamptz)
-                   < now() - (CAST(:s AS integer) * interval '1 second'))
-        RETURNING id
-    """), {"j": _j(job), "a": agent_id, "s": FIND_STALE_S}).first()
-    if row:
-        return None
-    cur = db.execute(text("SELECT cursor_json->'find' FROM blog_topic_agent WHERE id = :a"), {"a": agent_id}).scalar()
-    return _plain(cur) or {}
+    return claim_job(db, agent_id, "find", job)
 
 
 def set_find(db: Session, agent_id: str, job_id: str, patch: dict) -> None:
-    """Merge `patch` into the job, only while it is still this job."""
-    db.execute(text("""
-        UPDATE blog_topic_agent
-           SET cursor_json = jsonb_set(cursor_json, '{find}', (cursor_json->'find') || CAST(:p AS jsonb))
-         WHERE id = :a AND cursor_json->'find'->>'id' = :j
-    """), {"p": _j(patch), "a": agent_id, "j": job_id})
+    set_job(db, agent_id, "find", job_id, patch)
 
 
 def get_find(db: Session, agent_id: str) -> Optional[dict]:
-    v = db.execute(text("SELECT cursor_json->'find' FROM blog_topic_agent WHERE id = :a"), {"a": agent_id}).scalar()
-    return _plain(v)
+    return get_job(db, agent_id, "find")
+
+
+# ----------------------------------------------------------------------
+# blog engine: settings in settings_json.engine, state (runs, last run) in cursor_json.engine
+# ----------------------------------------------------------------------
+def engine_agents(db: Session) -> List[Dict[str, Any]]:
+    """Agents whose blog engine is switched on."""
+    return _rows(db.execute(text(f"""
+        SELECT {AGENT_COLS} FROM blog_topic_agent
+         WHERE status = 'ACTIVE' AND settings_json->'engine'->>'enabled' = 'true'
+    """)).mappings())
+
+
+def add_engine_run(db: Session, agent_id: str, run: dict, keep: int = 60) -> None:
+    """Prepend a run to cursor_json.engine.runs (the newest `keep`) and note its day."""
+    db.execute(text("""
+        UPDATE blog_topic_agent
+           SET cursor_json = jsonb_set(cursor_json, '{engine}',
+                   COALESCE(cursor_json->'engine', '{}'::jsonb) || jsonb_build_object(
+                       'last_run_day', CAST(:day AS text),
+                       'runs', (SELECT COALESCE(jsonb_agg(r ORDER BY n), '[]'::jsonb) FROM (
+                                   SELECT r, n FROM jsonb_array_elements(
+                                       CAST(:run AS jsonb) || COALESCE(cursor_json->'engine'->'runs', '[]'::jsonb))
+                                       WITH ORDINALITY AS t(r, n)
+                                   ORDER BY n LIMIT :keep) x)))
+         WHERE id = :a
+    """), {"day": run.get("day"), "run": _j([run]), "keep": int(keep), "a": agent_id})
+
+
+def update_engine_run(db: Session, agent_id: str, run_id: str, patch: dict) -> None:
+    """Merge `patch` into the engine run with this id (e.g. a draft that was later published)."""
+    db.execute(text("""
+        UPDATE blog_topic_agent
+           SET cursor_json = jsonb_set(cursor_json, '{engine,runs}', (
+                   SELECT COALESCE(jsonb_agg(CASE WHEN r->>'id' = :rid THEN r || CAST(:p AS jsonb) ELSE r END
+                                             ORDER BY n), '[]'::jsonb)
+                     FROM jsonb_array_elements(cursor_json->'engine'->'runs') WITH ORDINALITY AS t(r, n)))
+         WHERE id = :a AND cursor_json->'engine'->'runs' IS NOT NULL
+    """), {"rid": run_id, "p": _j(patch), "a": agent_id})
 
 
 def set_error(db: Session, agent_id: str, error: Optional[str]) -> None:
@@ -493,6 +560,15 @@ def institute_profile(db: Session, institute_id: str) -> Dict[str, Any]:
           FROM institutes WHERE id = :i
     """), {"i": institute_id}).mappings().first()
     return _row(row) or {}
+
+
+def admin_portal_url(db: Session, institute_id: str) -> Optional[str]:
+    """The institute's admin dashboard base URL, for links in staff alerts."""
+    v = db.execute(text("SELECT admin_portal_base_url FROM institutes WHERE id = :i"), {"i": institute_id}).scalar()
+    if not v:
+        return None
+    v = str(v).strip()
+    return v if v.startswith("http") else f"https://{v}"
 
 
 def website_json(db: Session, institute_id: str, limit: int = 3) -> List[str]:

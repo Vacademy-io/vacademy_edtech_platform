@@ -90,6 +90,18 @@ public class CatalogueBlogService {
     @Transactional
     public BlogPostResponse create(CustomUserDetails user, String instituteId, BlogPostRequest req) {
         accessValidator.validateUserAccess(user, instituteId);
+        return createFor(instituteId, req, user.getUserId());
+    }
+
+    /**
+     * Create without a signed-in user: the AI blog engine (ai_service, internal HMAC call) saving the post
+     * it wrote overnight. actorUserId is who set the engine up, or null.
+     */
+    @Transactional
+    public BlogPostResponse createFor(String instituteId, BlogPostRequest req, String actorUserId) {
+        if (blank(instituteId)) {
+            throw new VacademyException("Institute is required");
+        }
         if (req == null || blank(req.getTitle())) {
             throw new VacademyException("Title is required");
         }
@@ -110,7 +122,7 @@ public class CatalogueBlogService {
                 .contentHtml(capContent(req.getContentHtml()))
                 .coverImageUrl(trimOrNull(req.getCoverImageUrl()))
                 .authorName(trimOrNull(req.getAuthorName()))
-                .authorUserId(user.getUserId())
+                .authorUserId(actorUserId)
                 .category(trimOrNull(req.getCategory()))
                 .tags(writeTags(req.getTags()))
                 .status(status)
@@ -121,8 +133,8 @@ public class CatalogueBlogService {
                 .readingMinutes(readingMinutes(req.getContentHtml()))
                 .template(normaliseTemplate(req.getTemplate()))
                 .recommendedCourseIds(writeCourseIds(req.getRecommendedCourseIds()))
-                .createdBy(user.getUserId())
-                .updatedBy(user.getUserId())
+                .createdBy(actorUserId)
+                .updatedBy(actorUserId)
                 .build();
         return toResponse(repository.save(post), true);
     }
@@ -170,10 +182,16 @@ public class CatalogueBlogService {
     @Transactional
     public BlogPostResponse setStatus(CustomUserDetails user, String instituteId, String postId, BlogPostStatus status) {
         accessValidator.validateUserAccess(user, instituteId);
+        return setStatusFor(instituteId, postId, status, user.getUserId());
+    }
+
+    /** Status change without a signed-in user (the AI blog engine publishing when auto-publish is on). */
+    @Transactional
+    public BlogPostResponse setStatusFor(String instituteId, String postId, BlogPostStatus status, String actorUserId) {
         CatalogueBlogPost post = require(instituteId, postId);
         post.setStatus(status.name());
         post.setPublishedAt(resolvePublishedAt(status.name(), null, post.getPublishedAt()));
-        post.setUpdatedBy(user.getUserId());
+        post.setUpdatedBy(actorUserId);
         return toResponse(repository.save(post), true);
     }
 

@@ -56,7 +56,13 @@ import {
 } from './BlogPreviewDialog';
 import { getUserId } from '@/utils/userDetails';
 import { FindTopicsDialog } from './FindTopicsDialog';
-import { getTopicAgent, markTopicUsed, type FoundTopic } from '../../-services/blog-topics-api';
+import {
+    getTopicAgent,
+    markTopicUsed,
+    type FoundTopic,
+    type WrittenPost,
+} from '../../-services/blog-topics-api';
+import { WritePostPanel } from './WritePostPanel';
 import {
     BLOG_MAX_RECOMMENDED_COURSES,
     createBlogPost,
@@ -539,6 +545,9 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
     // Vacademy has switched the feature off (the topics API answers 403 and the strip stays hidden).
     const [findTopicsOpen, setFindTopicsOpen] = useState(false);
     const [pickedTopic, setPickedTopic] = useState<FoundTopic | null>(null);
+    // Use this topic: the AI writes the article into the form (WritePostPanel), then this is cleared.
+    const [writingTopic, setWritingTopic] = useState<FoundTopic | null>(null);
+    const [reviewNotes, setReviewNotes] = useState<string[]>([]);
     const topicsAccess = useQuery({
         queryKey: ['blog-topics-agent'],
         queryFn: getTopicAgent,
@@ -602,7 +611,40 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
             };
         });
         setPickedTopic(t);
+        setReviewNotes([]);
+        setWritingTopic(t);
         setDirty(true);
+    };
+
+    // The written post fills every field; nothing is saved until Save draft or Publish.
+    const fillPost = (p: WrittenPost, credits: number | null) => {
+        setForm((prev) => ({
+            ...prev,
+            title: p.title || prev.title,
+            slug: p.slug || prev.slug,
+            slugTouched: !!p.slug || prev.slugTouched,
+            excerpt: p.excerpt,
+            contentHtml: p.content_html,
+            category: p.category || prev.category,
+            tagsText: p.tags.join(', '),
+            seoTitle: p.seo_title,
+            seoDescription: p.seo_description,
+            template: TEMPLATES.some((x) => x.key === p.template) ? p.template : prev.template,
+            recommendedCourseIds: p.recommended_course_ids.length
+                ? p.recommended_course_ids.slice(0, BLOG_MAX_RECOMMENDED_COURSES)
+                : prev.recommendedCourseIds,
+        }));
+        setMode(/<(iframe|figure|table|style|div)[\s>]/i.test(p.content_html) ? 'html' : 'visual');
+        setReviewNotes(p.needs_review ? p.review_notes : []);
+        setWritingTopic(null);
+        setDirty(true);
+        toast({
+            title: 'Draft written',
+            description:
+                (p.needs_review ? 'Some things need a look (see the brief). ' : '') +
+                'Check it, then Save draft or Publish.' +
+                (credits ? ` Used ${credits} AI credits.` : ''),
+        });
     };
 
     const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
@@ -833,6 +875,15 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
             <div className="grid flex-1 grid-cols-1 gap-6 p-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:p-6">
                 {/* Body */}
                 <div className="flex min-w-0 flex-col gap-4">
+                    {writingTopic && (
+                        <WritePostPanel
+                            topicId={writingTopic.id}
+                            topicTitle={writingTopic.title}
+                            onDone={fillPost}
+                            onCancel={() => setWritingTopic(null)}
+                        />
+                    )}
+
                     {canFindTopics && !pickedTopic && (
                         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary-100 bg-primary-50/40 px-4 py-3">
                             <div className="flex items-center gap-2 text-sm text-neutral-700">
@@ -867,7 +918,20 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
                         </p>
                     </div>
 
-                    {pickedTopic && (
+                    {pickedTopic && !writingTopic && reviewNotes.length > 0 && (
+                        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
+                            <p className="font-medium text-amber-900">
+                                Check these before publishing
+                            </p>
+                            <ul className="mt-1.5 list-disc space-y-1 pl-5 text-amber-900">
+                                {reviewNotes.map((n) => (
+                                    <li key={n}>{n}</li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+
+                    {pickedTopic && !writingTopic && (
                         <div className="rounded-xl border border-primary-100 bg-primary-50/40 px-4 py-3 text-sm">
                             <div className="flex items-start justify-between gap-2">
                                 <p className="font-medium text-neutral-800">

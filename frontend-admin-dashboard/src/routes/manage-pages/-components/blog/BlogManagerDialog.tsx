@@ -1,4 +1,7 @@
 import { useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { getTopicAgent } from '../../-services/blog-topics-api';
+import { BlogEnginePanel } from './BlogEnginePanel';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useBlogManagerStore } from '../../-stores/blog-manager-store';
 import { BlogPostsList } from './BlogPostsList';
@@ -11,7 +14,15 @@ import { BlogPostEditor } from './BlogPostEditor';
  * (`/manage-pages?blog=<postId>`, what the MCP tools hand out).
  */
 export const BlogManagerDialog = () => {
-    const { isOpen, postId, open, showList, close } = useBlogManagerStore();
+    const { isOpen, postId, engine, open, showList, showEngine, close } = useBlogManagerStore();
+    // The Blog engine button shows where the blog topic researcher is available (the API answers).
+    const topicsAccess = useQuery({
+        queryKey: ['blog-topics-agent'],
+        queryFn: getTopicAgent,
+        enabled: isOpen,
+        retry: false,
+        staleTime: 5 * 60 * 1000,
+    });
     // Set by the editor; closing the dialog with unsaved changes asks first,
     // the same way the editor's own back button does.
     const dirtyRef = useRef(false);
@@ -43,8 +54,13 @@ export const BlogManagerDialog = () => {
                                 dirtyRef.current = d;
                             }}
                         />
+                    ) : engine ? (
+                        <BlogEnginePanel onBack={showList} onOpenPost={(id) => open(id)} />
                     ) : (
-                        <BlogPostsList onOpenPost={open} />
+                        <BlogPostsList
+                            onOpenPost={open}
+                            onOpenEngine={topicsAccess.isSuccess ? showEngine : undefined}
+                        />
                     )}
                 </div>
             </DialogContent>

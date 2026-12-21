@@ -17,6 +17,7 @@ sys.path.insert(0, str(HERE.parent / "lead_agent"))
 
 STUBS = """
 CREATE TABLE institutes (id VARCHAR(255) PRIMARY KEY, name VARCHAR(255), type VARCHAR(64), country VARCHAR(64),
+                         admin_portal_base_url VARCHAR(255),
                          state VARCHAR(64), city VARCHAR(64), website_url VARCHAR(255), address_line TEXT,
                          pin_code VARCHAR(16), board VARCHAR(64), affiliation_number VARCHAR(64),
                          staff_strength INT, school_strength INT, founded_date TIMESTAMP, description TEXT,
@@ -242,6 +243,36 @@ def test_course_economics_and_funnel(factory):
         store.set_strategy(db, a["id"], {"summary": "s"})
         assert store.get_agent(db, I)["brief_json"] == {"strategy": {"summary": "s"}}
         db.rollback()
+
+
+def test_write_and_engine_jobs_runs_and_cursor(factory):
+    from app.services.blog_topics import store
+
+    with factory() as db:
+        a = store.create_agent(db, "inst-eng", "u1")
+        job = {"id": "w1", "status": "running", "step": "research", "started_at": "2999-01-01T00:00:00+00:00"}
+        assert store.claim_job(db, a["id"], "write", job) is None
+        assert store.claim_job(db, a["id"], "write", {**job, "id": "w2"})["id"] == "w1"
+        # a write going does not block a find or an engine run
+        assert store.claim_job(db, a["id"], "find", {**job, "id": "f1"}) is None
+        store.set_job(db, a["id"], "write", "w1", {"status": "done", "post": {"title": "T", "error": None}})
+        store.update_agent(db, a["id"], settings={"engine": {"enabled": True, "run_hour": 2}})
+        store.add_engine_run(db, a["id"], {"id": "r1", "day": "2026-12-20", "status": "drafted"})
+        store.add_engine_run(db, a["id"], {"id": "r2", "day": "2026-12-21", "status": "failed"})
+        store.update_engine_run(db, a["id"], "r1", {"status": "published"})
+        store.set_cursor(db, a["id"], {"ac_seed": 2, "engine": {"runs": []}})  # never clobbers jobs or engine
+        cur = store.get_agent(db, "inst-eng")["cursor_json"]
+        assert cur["ac_seed"] == 2 and cur["write"]["post"] == {"title": "T", "error": None}
+        assert cur["find"]["id"] == "f1"
+        assert [r["id"] for r in cur["engine"]["runs"]] == ["r2", "r1"] and cur["engine"]["runs"][1]["status"] == "published"
+        assert cur["engine"]["last_run_day"] == "2026-12-21"
+        for i in range(70):
+            store.add_engine_run(db, a["id"], {"id": f"x{i}", "day": "2026-12-22"})
+        assert len(store.get_agent(db, "inst-eng")["cursor_json"]["engine"]["runs"]) == 60
+        assert [x["id"] for x in store.engine_agents(db)] == [a["id"]]
+        with pytest.raises(ValueError):
+            store.claim_job(db, a["id"], "nope", job)
+        db.commit()
 
 
 def test_readers_of_institute_data(factory):

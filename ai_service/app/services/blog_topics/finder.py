@@ -58,10 +58,10 @@ def _now() -> str:
 # ----------------------------------------------------------------------
 # credits
 # ----------------------------------------------------------------------
-def estimate_credits() -> Decimal:
+def estimate_credits(usd: float = EST_USD) -> Decimal:
     from ..credit_service import CreditService
     with btdb.session() as db:
-        return CreditService(db).usd_to_credits(EST_USD)
+        return CreditService(db).usd_to_credits(usd)
 
 
 def balance(institute_id: str) -> Decimal:
@@ -70,7 +70,8 @@ def balance(institute_id: str) -> Decimal:
         return CreditService(db).ensure_credits_exist(institute_id).current_balance
 
 
-def charge(institute_id: str, user_id: Optional[str], job_id: str, run: RunCost) -> float:
+def charge(institute_id: str, user_id: Optional[str], job_id: str, run: RunCost, *,
+           kind: str = "find", description: str = "Blog topics: find a topic") -> float:
     """The run's cost as one AI-credit charge (use case blog_topics). Best-effort: the topic is already
     found, so a billing failure is logged, never raised. Returns the credits charged."""
     spent = run.summary()
@@ -93,8 +94,8 @@ def charge(institute_id: str, user_id: Optional[str], job_id: str, run: RunCost)
                 total_tokens=spent["prompt_tokens"] + spent["completion_tokens"],
                 institute_id=institute_id, user_id=user_id, model=model, request_id=job_id,
                 total_price=spent["usd"], precomputed_credits=credits,
-                idempotency_key=f"blog-topics:find:{job_id}", allow_negative=True,
-                description="Blog topics: find a topic", use_case=USE_CASE,
+                idempotency_key=f"blog-topics:{kind}:{job_id}", allow_negative=True,
+                description=description, use_case=USE_CASE,
                 metadata={"feature": "blog_topics", "job_id": job_id, **spent},
             )
             return float(credits)
@@ -174,56 +175,73 @@ async def _collect(agent: Dict[str, Any], brief: Dict[str, Any], cursor: Dict[st
     return found
 
 
+def _pick(pool: List[Dict[str, Any]], prefer: Optional[Sequence[str]]) -> List[Dict[str, Any]]:
+    """The pool with the best topic of a preferred blog type first (the blog engine's topic mix); the
+    overall best when no topic of those types is open."""
+    if prefer:
+        for i, t in enumerate(pool):
+            if t.get("format") in prefer:
+                return [t] + pool[:i] + pool[i + 1:]
+    return pool
+
+
+async def research(agent: Dict[str, Any], exclude: Sequence[str], step, *, cost: RunCost,
+                   prefer: Optional[Sequence[str]] = None) -> Dict[str, Any]:
+    """The research of one Find, without its job: {"top", "why", "brief", "econ", "rivals", "found"} (top
+    None when nothing new). `step(name)` is awaited at each stage. Used by Find and by the blog engine."""
+    agent_id, institute_id = agent["id"], agent["institute_id"]
+    day = datetime.now(timezone.utc).date()
+    ctx = llm.CallContext(institute_id=institute_id, agent_id=agent_id, day=day, run=cost)
+    counter = Counter(agent_id, day, run=cost)
+
+    await step("brief")
+    brief = await brief_mod.ensure_brief(agent, ctx=ctx)
+    cursor = dict(agent.get("cursor_json") or {})
+
+    await step("plan")
+    biz = await strategy.ensure(agent, brief, cursor.get("rivals") or [], ctx=ctx)
+    econ = biz["economics"]
+
+    await step("collect")
+    found = await _collect(agent, brief, cursor, counter)
+    rivals = cursor.get("rivals") or []
+
+    await step("group")
+    try:
+        await clustering.run(agent, brief, ctx=ctx, max_batches=GROUP_BATCHES, rivals=rivals,
+                             plan=biz["plan"], courses=econ)
+    except (llm.LLMUnavailable, llm.InvalidOutput) as exc:
+        logger.warning("blog topics: grouping failed for %s: %s", agent_id, exc)
+
+    await step("measure")
+    pool = await asyncio.to_thread(candidates, agent_id, exclude, brief, rivals, econ)
+    stale = [t for t in pool[:MEASURE_TOP] if not _fresh(t)]
+    await scoring.enrich_topics(stale, brief, counter)
+
+    await step("rank")
+    await asyncio.to_thread(scoring.rescore_all, agent_id, brief, rivals, econ)
+    pool = _pick(await asyncio.to_thread(candidates, agent_id, exclude, brief, rivals, econ), prefer)
+    out = {"top": None, "why": None, "brief": brief, "econ": econ, "rivals": rivals, "found": found}
+    if pool:
+        out["top"] = pool[0]
+        out["why"] = scoring.explain(pool[0], pool[1:4], brief, rivals)
+    return out
+
+
 async def run(agent: Dict[str, Any], job_id: str, user_id: Optional[str], exclude: Sequence[str]) -> None:
     """One Find run; writes its progress and result to the job."""
     agent_id, institute_id = agent["id"], agent["institute_id"]
-    day = datetime.now(timezone.utc).date()
     cost = RunCost()
-    ctx = llm.CallContext(institute_id=institute_id, agent_id=agent_id, day=day, run=cost)
-    counter = Counter(agent_id, day, run=cost)
 
     async def step(name: str) -> None:
         await asyncio.to_thread(_db, store.set_find, agent_id, job_id, {"step": name})
 
     try:
-        await step("brief")
-        brief = await brief_mod.ensure_brief(agent, ctx=ctx)
-        cursor = dict(agent.get("cursor_json") or {})
-
-        await step("plan")
-        biz = await strategy.ensure(agent, brief, cursor.get("rivals") or [], ctx=ctx)
-        econ = biz["economics"]
-
-        await step("collect")
-        found = await _collect(agent, brief, cursor, counter)
-
-        rivals = cursor.get("rivals") or []
-
-        await step("group")
-        try:
-            await clustering.run(agent, brief, ctx=ctx, max_batches=GROUP_BATCHES, rivals=rivals,
-                                 plan=biz["plan"], courses=econ)
-        except (llm.LLMUnavailable, llm.InvalidOutput) as exc:
-            logger.warning("blog topics: grouping failed for %s: %s", agent_id, exc)
-
-        await step("measure")
-        pool = await asyncio.to_thread(candidates, agent_id, exclude, brief, rivals, econ)
-        stale = [t for t in pool[:MEASURE_TOP] if not _fresh(t)]
-        await scoring.enrich_topics(stale, brief, counter)
-
-        await step("rank")
-        await asyncio.to_thread(scoring.rescore_all, agent_id, brief, rivals, econ)
-        pool = await asyncio.to_thread(candidates, agent_id, exclude, brief, rivals, econ)
-        if not pool:
-            await asyncio.to_thread(_db, store.set_find, agent_id, job_id, {
-                "status": "done", "topic_id": None, "finished_at": _now(), "found": found,
-                "credits": await asyncio.to_thread(charge, institute_id, user_id, job_id, cost)})
-            return
-        top, others = pool[0], pool[1:4]
-        why = scoring.explain(top, others, brief, rivals)
+        res = await research(agent, exclude, step, cost=cost)
         credits = await asyncio.to_thread(charge, institute_id, user_id, job_id, cost)
+        top = res["top"]
         await asyncio.to_thread(_db, store.set_find, agent_id, job_id, {
-            "status": "done", "topic_id": top["id"], "why": why, "found": found,
+            "status": "done", "topic_id": top["id"] if top else None, "why": res["why"], "found": res["found"],
             "finished_at": _now(), "credits": credits})
     except Exception as exc:  # noqa: BLE001
         logger.exception("blog topics: find %s failed for %s", job_id, agent_id)
