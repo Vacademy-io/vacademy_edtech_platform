@@ -73,11 +73,13 @@ const RowSkeleton = () => (
 );
 
 interface BlogPostsListProps {
+    /** Opens the Blog engine (autopilot); the button shows only when set. */
+    onOpenEngine?: () => void;
     /** 'new' opens a blank editor; any other id edits that post. */
     onOpenPost: (postId: string) => void;
 }
 
-export const BlogPostsList = ({ onOpenPost }: BlogPostsListProps) => {
+export const BlogPostsList = ({ onOpenPost, onOpenEngine }: BlogPostsListProps) => {
     const instituteId = getCurrentInstituteId();
     const { toast } = useToast();
     const queryClient = useQueryClient();
@@ -144,15 +146,22 @@ export const BlogPostsList = ({ onOpenPost }: BlogPostsListProps) => {
                         republishes the site.
                     </p>
                 </div>
-                {canWrite && (
-                    <MyButton
-                        buttonType="primary"
-                        scale="medium"
-                        onClick={() => onOpenPost('new')}
-                    >
-                        <Plus className="size-4" /> New post
-                    </MyButton>
-                )}
+                <div className="flex items-center gap-2">
+                    {onOpenEngine && (
+                        <MyButton buttonType="secondary" scale="medium" onClick={onOpenEngine}>
+                            <Robot className="size-4" /> Blog engine
+                        </MyButton>
+                    )}
+                    {canWrite && (
+                        <MyButton
+                            buttonType="primary"
+                            scale="medium"
+                            onClick={() => onOpenPost('new')}
+                        >
+                            <Plus className="size-4" /> New post
+                        </MyButton>
+                    )}
+                </div>
             </div>
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

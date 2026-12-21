@@ -6,8 +6,13 @@ when Vacademy has switched the feature off (blog_topics.enabled / blog_topics.in
 
 Find topics on Blog -> New post: POST /find starts one research run (charged to the institute's AI
 credits) and GET /find/{job_id} polls it until it returns ONE topic with why it beat the runners-up.
-"Find another" posts again with the topics already shown in exclude_ids. Nothing runs in the
-background. Use topic -> POST /topics/{id}/use once the post is saved.
+"Find another" posts again with the topics already shown in exclude_ids.
+
+Use this topic: POST /topics/{id}/write writes the post (charged to AI credits) and GET /write/{job_id}
+returns its fields for the editor; POST /topics/{id}/use once the post is saved.
+
+Blog engine: GET / PUT /engine (settings, recent runs), POST /engine/run (run now). The scheduler runs a
+due engine overnight; nothing else runs in the background.
 """
 from __future__ import annotations
 
@@ -22,7 +27,7 @@ from ..core.security import get_pinned_principal
 from ..schemas.auth import PinnedPrincipal
 from ..services.blog_topics import brief as brief_mod
 from ..services.blog_topics import db as btdb
-from ..services.blog_topics import finder, flags, form, store
+from ..services.blog_topics import engine, finder, flags, form, store, writer
 
 router = APIRouter(prefix="/blog-topics/v1", tags=["blog-topics"])
 
@@ -194,6 +199,100 @@ async def find_status(job_id: str, s: Staff = Depends(staff)):
     if not agent or not job or job.get("id") != job_id:
         raise _err(404, "not_found", "No such search. Press Find topics again.")
     return _job_view(agent, job, s.institute_id)
+
+
+# ----------------------------------------------------------------------
+# Use this topic: write the post (Blog -> New post)
+# ----------------------------------------------------------------------
+async def _ready_agent(s: Staff) -> Dict[str, Any]:
+    def prepare():
+        with btdb.session() as db:
+            return store.get_agent(db, s.institute_id) or store.create_agent(db, s.institute_id, s.user_id)
+    return await asyncio.to_thread(prepare)
+
+
+async def _afford(s: Staff, agent: Dict[str, Any], usd: float, what: str) -> None:
+    spent = await asyncio.to_thread(_db, store.month_cost, agent["id"], date.today().replace(day=1))
+    cap = float(agent.get("monthly_usd_cap") or 0)
+    if cap and spent >= cap:
+        raise _err(status.HTTP_429_TOO_MANY_REQUESTS, "monthly_cap",
+                   "This month's limit for blog topics is used up. It resets on the 1st.")
+    have, need = await asyncio.gather(asyncio.to_thread(finder.balance, s.institute_id),
+                                      asyncio.to_thread(finder.estimate_credits, usd))
+    if have < need:
+        raise _err(status.HTTP_402_PAYMENT_REQUIRED, "no_credits", f"Not enough AI credits to {what}. Add credits "
+                                                                    "and try again.")
+
+
+@router.post("/topics/{topic_id}/write", status_code=202)
+async def write_post(topic_id: str, s: Staff = Depends(staff)):
+    """Write the post for this topic (research, outline, draft, check, SEO); poll GET /write/{job_id}. A
+    write already going for the institute is returned as is."""
+    agent = await _ready_agent(s)
+    topic = await asyncio.to_thread(_db, store.get_topic, topic_id, s.institute_id)
+    if topic is None:
+        raise _err(404, "not_found", "No such topic.")
+    await _afford(s, agent, writer.EST_USD, "write a post")
+    job = await writer.start(agent, s.user_id, topic)
+    return writer.view(job)
+
+
+@router.get("/write/{job_id}")
+async def write_status(job_id: str, s: Staff = Depends(staff)):
+    def load():
+        with btdb.session() as db:
+            agent = store.get_agent(db, s.institute_id)
+            return store.get_job(db, agent["id"], "write") if agent else None
+    job = await asyncio.to_thread(load)
+    if not job or job.get("id") != job_id:
+        raise _err(404, "not_found", "No such post being written. Press Use this topic again.")
+    return writer.view(job)
+
+
+# ----------------------------------------------------------------------
+# blog engine (autopilot)
+# ----------------------------------------------------------------------
+def _engine_view(agent: Dict[str, Any], job: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    st = engine.state_of(agent)
+    running = bool(job and job.get("status") == "running")
+    return {"settings": engine.settings_of(agent).model_dump(), "runs": st.get("runs") or [],
+            "last_run_day": st.get("last_run_day"), "running": running,
+            "running_step": job.get("step") if running else None,
+            "credits_this_month": round(engine.credits_this_month(agent), 2),
+            "next_group": engine.next_group(agent), "groups": {k: list(v) for k, v in engine.MIX_GROUPS.items()},
+            "tz": (agent.get("settings_json") or {}).get("tz") or "Asia/Kolkata"}
+
+
+async def _engine_state(s: Staff) -> Dict[str, Any]:
+    agent = await _ready_agent(s)
+    job = await asyncio.to_thread(_db, store.get_job, agent["id"], "engine_run")
+    return _engine_view(agent, job)
+
+
+@router.get("/engine")
+async def get_engine(s: Staff = Depends(staff)):
+    return await _engine_state(s)
+
+
+@router.put("/engine")
+async def put_engine(body: engine.EngineSettings, s: Staff = Depends(admin)):
+    """Save the engine's settings. Turning it on schedules the next run at the chosen hour."""
+    agent = await _ready_agent(s)
+    settings = body.model_copy(update={"updated_by": s.user_id}).model_dump()
+    await asyncio.to_thread(_db, store.update_agent, agent["id"], status="ACTIVE", settings={"engine": settings})
+    return await _engine_state(s)
+
+
+@router.post("/engine/run", status_code=202)
+async def run_engine(s: Staff = Depends(admin)):
+    """Run the engine now (find, write, save a draft), whatever the schedule. 409 when a run is going."""
+    agent = await _ready_agent(s)
+    job = await asyncio.to_thread(_db, store.get_job, agent["id"], "engine_run")
+    if job and job.get("status") == "running":
+        raise _err(409, "running", "The blog engine is already writing a post.")
+    await _afford(s, agent, finder.EST_USD + writer.EST_USD, "run the blog engine")
+    engine.start_now(agent, s.user_id)
+    return {"queued": True}
 
 
 # ----------------------------------------------------------------------

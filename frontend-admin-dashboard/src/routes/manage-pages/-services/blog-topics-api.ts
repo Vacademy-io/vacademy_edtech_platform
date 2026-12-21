@@ -161,6 +161,106 @@ export const getFind = async (jobId: string): Promise<FindJob> => {
     return res.data;
 };
 
+/** The post the writer produced, ready for the editor's fields. */
+export interface WrittenPost {
+    title: string;
+    slug: string;
+    excerpt: string;
+    content_html: string;
+    seo_title: string;
+    seo_description: string;
+    category: string | null;
+    tags: string[];
+    template: BlogPostTemplate;
+    recommended_course_ids: string[];
+    /** True when the automatic check still found problems after one rewrite. */
+    needs_review: boolean;
+    review_notes: string[];
+    sources: Array<{ url: string; title?: string | null }>;
+    topic_id: string;
+}
+
+export type WriteStep = 'research' | 'outline' | 'write' | 'check' | 'seo';
+
+export interface WriteJob {
+    id: string;
+    status: 'running' | 'done' | 'failed';
+    step: WriteStep | null;
+    steps: WriteStep[];
+    error: string | null;
+    credits: number | null;
+    topic_id: string | null;
+    post?: WrittenPost;
+}
+
+/** Write the post for a topic. 402 `no_credits`. A write already going comes back as is. */
+export const startWrite = async (topicId: string): Promise<WriteJob> => {
+    const res = await authenticatedAxiosInstance.post(
+        `${BLOG_TOPICS_BASE}/topics/${topicId}/write`,
+        {}
+    );
+    return res.data;
+};
+
+export const getWrite = async (jobId: string): Promise<WriteJob> => {
+    const res = await authenticatedAxiosInstance.get(`${BLOG_TOPICS_BASE}/write/${jobId}`);
+    return res.data;
+};
+
+export type EngineGroup = 'compare' | 'lists' | 'guides';
+
+export interface EngineSettings {
+    enabled: boolean;
+    frequency: 'DAILY' | 'THREE_A_WEEK' | 'WEEKLY';
+    run_hour: number;
+    mix: Record<EngineGroup, number>;
+    approval: 'REVIEW' | 'AUTO_PUBLISH';
+    reviewer_emails: string[];
+    monthly_credit_limit: number | null;
+    author_name: string | null;
+}
+
+export interface EngineRun {
+    id: string;
+    day: string;
+    at: string;
+    by: string;
+    group: EngineGroup;
+    status: 'drafted' | 'published' | 'skipped' | 'failed';
+    reason?: string;
+    topic_title?: string;
+    post_id?: string;
+    post_title?: string;
+    needs_review?: boolean;
+    credits: number;
+}
+
+export interface EngineState {
+    settings: EngineSettings;
+    runs: EngineRun[];
+    last_run_day: string | null;
+    running: boolean;
+    running_step: string | null;
+    credits_this_month: number;
+    next_group: EngineGroup;
+    tz: string;
+}
+
+export const getEngine = async (): Promise<EngineState> => {
+    const res = await authenticatedAxiosInstance.get(`${BLOG_TOPICS_BASE}/engine`);
+    return res.data;
+};
+
+export const saveEngine = async (settings: EngineSettings): Promise<EngineState> => {
+    const res = await authenticatedAxiosInstance.put(`${BLOG_TOPICS_BASE}/engine`, settings);
+    return res.data;
+};
+
+/** Run now: find a topic, write it and save a draft. 409 `running`, 402 `no_credits`. */
+export const runEngine = async (): Promise<void> => {
+    await authenticatedAxiosInstance.post(`${BLOG_TOPICS_BASE}/engine/run`, {});
+};
+
 /** The API error code (`no_credits`, `monthly_cap`, `not_available`, ...) and its message. */
 export const apiError = (err: unknown): { code?: string; message?: string } =>
     (err as { response?: { data?: { detail?: { code?: string; message?: string } } } })?.response

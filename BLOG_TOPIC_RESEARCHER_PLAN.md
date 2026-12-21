@@ -183,9 +183,45 @@ Website Builder → Blog → **New post** shows a strip above the title: "Not su
 - **Find another** runs again without the topics already shown; **Not relevant** asks for a reason,
   then finds another. Reopening the dialog shows the last topic without a new run.
 
+## Writer: "Use this topic" writes the post (`writer.py`)
+
+`POST /topics/{id}/write` starts a job (cursor_json.write, one at a time per institute, polled with
+`GET /write/{job}`; 402 `no_credits`); the editor shows each step and then fills every field (title, slug,
+excerpt, body, category, tags, SEO title and description, layout, recommended course). Nothing is saved
+until the person presses Save draft or Publish. Steps:
+
+| Step | What |
+|---|---|
+| research | Serper top 5 for the keyword (+ up to 2 rivals' own pages for a comparison), fetched and read; the AI keeps only facts the pages state, each with its URL, and what they cover and miss |
+| outline | answer first; sections that cover what the top results miss; shaped by the blog type (comparison: verdict, side-by-side table, best for; list: quick-pick table; how-to: steps) |
+| write | the institute's voice; only the facts (each linked) and its selling points; the course placed where it fits; banned AI phrases |
+| check | a second AI pass flags claims no fact or selling point supports, plus the banned phrases; one rewrite with the problems; still failing = `needs_review` with the notes shown in the editor |
+| seo | SEO title ≤ 60, description ≤ 160, slug from the keyword, tags, category, FAQ, links to 2–4 of its own published posts (relative slugs), an enquiry section for the course, a dated Sources list of the pages the post links; nh3-cleaned with the blog profile |
+
+Charged to AI credits as one row (`blog-topics:write:<job>`).
+
+## Blog engine (autopilot, `engine.py`)
+
+Website Builder → Blog → **Blog engine** (`BlogEnginePanel.tsx`). Settings in `settings_json.engine`
+(`GET`/`PUT /engine`, admins edit): on/off; every day / Mon-Wed-Fri / Mondays at an hour in the
+institute's time zone; topic mix (comparisons & alternatives, best-of lists, guides/trends/case studies);
+approval (a person approves — default — or auto-publish, which still keeps posts that failed the check as
+drafts); reviewer emails; author name; monthly AI-credit limit.
+
+The scheduler (`scheduler.py`, every 10 minutes) runs each due engine once a day (claimed as job
+`engine_run`, so replicas never double it). A run: credit limit and balance checks → `finder.research`
+preferring the mix group furthest below its share this month → `writer.write` → saved as a DRAFT through
+admin_core `POST /admin-core-service/internal/catalogue-blog/v1/post` (HMAC; `createFor`, source AI), and
+published through `/post/publish` only with auto-publish and a passing check → topic marked used → one
+credit charge (`blog-topics:engine:<run>`) → bell alert to whoever saved the settings and an email to the
+reviewers with the link (`<admin portal>/manage-pages?blog=<post>`) → the run is recorded in
+`cursor_json.engine.runs` (newest 60), shown on the screen with Open. **Run now** (`POST /engine/run`)
+does the same at once.
+
 ## Not in this phase
 
-- The Create blog form, the writer and autopilot (the spec's other steps).
+- Cover images, comparison graphics and short videos from the media library; WhatsApp approval and
+  social distribution; Search Console and per-post leads feeding back into topic choice.
 - Sources the spec lists for later: Google Ads search terms report, Search Console queries, G2 / Capterra
   reviews, competitors' pricing pages and changelogs, the exam and admission calendar, city and Hindi
   variants.
