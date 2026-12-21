@@ -21,7 +21,7 @@
         "sendHour": "Enviar a las (hora, 0–23)",
         "sendHourHint": "En la zona horaria del instituto",
         "includeAutopay": "Recordar también a los miembros con pago automático",
-        "workflowNote": "Para enviarlos, crea un flujo de trabajo en el evento \"Membership Payment Reminder\" con tu plantilla. Incluye el nombre del estudiante, el monto, la moneda, la fecha de vencimiento, los días de atraso y un enlace de pago. Usa \"Membership Payment Red List\" para las alertas al personal. Se omiten los estudiantes en descanso o pausa."
+        "workflowNote": "Los recordatorios los envía una automatización. Activa \"Enviar recordatorios de pago por correo y WhatsApp\" en Configuración → Automatizaciones (Pagos y cuotas), o crea tu propio flujo con el evento \"Membership Payment Reminder\". Mientras no haya ninguno activo, no se envía nada y no se gasta ningún recordatorio. Usa \"Membership Payment Red List\" para avisos al personal. Se omiten los alumnos en espera o en pausa."
     },
     "summary": {
         "title": "Lo que reciben los miembros",
@@ -40,5 +40,78 @@
         "title": "Facturación por mes calendario",
         "description": "Los planes mensuales, de 3, 6 y 12 meses se renuevan cada mes en el día de vencimiento de cada miembro, y pagar unos días tarde no lo cambia. Desactivado: los planes cuentan en días (30, 90, 180, 365) y un pago tardío inicia el siguiente período el día del pago.",
         "toggle": "Facturar por mes calendario en el día de vencimiento de cada miembro"
+    },
+    "more": {
+        "title": "Facturas, pausa y aviso emergente",
+        "description": "Opcional. Todo está desactivado hasta que lo actives."
+    },
+    "invoices": {
+        "toggle": "Crear la factura de cada mes antes de la fecha de vencimiento",
+        "daysBefore": "Días antes de la fecha de vencimiento",
+        "daysBeforeHint": "De 0 a 60. 0 = el mismo día del vencimiento.",
+        "hintProforma": "Estas facturas son proformas. El número de factura definitivo se asigna cuando el estudiante paga.",
+        "hintPerMonth": "Un estudiante que no paga un mes tiene una factura abierta por cada mes.",
+        "hintOneMessage": "Los recordatorios se envían entonces en un solo mensaje por estudiante, con todas sus facturas abiertas."
+    },
+    "pause": {
+        "label": "Pausar todos los recordatorios hasta",
+        "clear": "Quitar",
+        "hint": "Nadie recibe recordatorios antes de este día. Ese día solo se envía el recordatorio que corresponde a ese día.",
+        "active": "Los recordatorios están en pausa hasta el {{date}}."
+    },
+    "popup": {
+        "toggle": "Mostrar un aviso emergente en el panel del estudiante cuando una cuota vence hoy o está atrasada"
+    },
+    "wording": {
+        "title": "Texto de los mensajes",
+        "description": "Lo que dice cada recordatorio. Deja un mensaje como está para usar el texto predeterminado; tus cambios se guardan junto con los ajustes de abajo.",
+        "loadFailed": "No se pudo cargar el texto de los mensajes.",
+        "placeholdersTitle": "Las palabras entre dobles llaves se completan para cada estudiante:",
+        "boldHint": "El texto entre *asteriscos* aparece en negrita en WhatsApp y en el correo.",
+        "groups": {
+            "before": "Antes del vencimiento",
+            "due": "El día del vencimiento",
+            "overdue": "Atrasado",
+            "popup": "Aviso emergente del panel"
+        },
+        "single": "Una factura",
+        "multi": "Varias facturas",
+        "popupDue": "Vence hoy",
+        "popupOverdue": "Atrasado",
+        "reset": "Restablecer el predeterminado",
+        "edited": "Editado",
+        "emptyUsesDefault": "Vacío: se usará el texto predeterminado."
+    },
+    "whatsapp": {
+        "title": "Plantillas de WhatsApp",
+        "description": "WhatsApp solo envía mensajes con plantillas aprobadas por Meta. Registra estas seis una sola vez en tu cuenta de WhatsApp Business.",
+        "stepRegister": "Crea cada plantilla de abajo en tu cuenta de WhatsApp Business (Meta las revisa y aprueba, normalmente en un día).",
+        "stepExactName": "Usa exactamente el nombre indicado. Los recordatorios eligen la plantilla por su nombre.",
+        "stepCategory": "Elige la categoría Utility y el idioma English.",
+        "stepReregister": "Las plantillas siguen el texto guardado. Si cambias el texto, vuelve a registrar las plantillas modificadas.",
+        "unsaved": "Has cambiado el texto. Guarda primero; las plantillas de abajo aún muestran el texto guardado.",
+        "name": "Nombre",
+        "body": "Mensaje",
+        "params": "Qué representa cada número",
+        "copyName": "Copiar nombre",
+        "copyBody": "Copiar mensaje",
+        "copied": "Copiado.",
+        "copyFailed": "No se pudo copiar. Selecciona el texto y cópialo tú."
+    },
+    "automation": {
+        "note": "Los recordatorios solo se envían cuando la automatización \"Send fee reminders by email and WhatsApp\" está activada (Ajustes → Automatizaciones → Payments & Fees).",
+        "open": "Abrir Automatizaciones"
+    },
+    "placeholders": {
+        "name": "Nombre del estudiante",
+        "due_date": "Fecha de vencimiento (la más antigua, si hay varias)",
+        "invoice_number": "Número de factura",
+        "payment_link": "Enlace de pago",
+        "total_due": "Importe total pendiente",
+        "amount": "Importe de la factura más antigua",
+        "days_overdue": "Días de atraso",
+        "max_days_overdue": "Días de atraso de la factura más antigua",
+        "invoice_list": "Lista de facturas abiertas",
+        "invoice_count": "Número de facturas abiertas"
     }
 }

@@ -494,6 +494,13 @@ export const GET_INVOICE_PUBLIC = (invoiceId: string) =>
   `${BASE_URL}/admin-core-service/open/v1/invoices/${invoiceId}`;
 export const INITIATE_INVOICE_PAYMENT = (invoiceId: string) =>
   `${BASE_URL}/admin-core-service/open/v1/invoices/${invoiceId}/initiate-payment`;
+// "Pay all my dues" link from a fee reminder (open — the ref in the link is the credential).
+export const GET_FEE_DUES_PUBLIC = (ref: string) =>
+  `${BASE_URL}/admin-core-service/open/v1/fee-dues/${encodeURIComponent(ref)}`;
+export const INITIATE_FEE_DUES_PAYMENT = (ref: string) =>
+  `${BASE_URL}/admin-core-service/open/v1/fee-dues/${encodeURIComponent(ref)}/initiate-payment`;
+// Everything the signed-in learner owes (drives the dashboard "fees due" pop-up).
+export const LEARNER_FEE_DUES = `${BASE_URL}/admin-core-service/learner/v1/fee-dues`;
 // One-off charges the institute added for the calling learner (paid on /pay/invoice/<invoice_id>).
 export const ONE_OFF_DUES_MINE = `${BASE_URL}/admin-core-service/learner/v1/one-off-dues`;
 export const GET_PAYMENT_COMPLETION_STATUS = `${BASE_URL}/admin-core-service/open/v1/payment-log/status`;

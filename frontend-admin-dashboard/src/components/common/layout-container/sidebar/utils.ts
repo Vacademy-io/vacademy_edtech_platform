@@ -496,6 +496,12 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
                 subItemId: 'student-fees-sub',
             },
             {
+                // Shown only where Student Fees is: see FOLLOWER_SUB_TABS (display settings).
+                subItem: sidebarT('sidebar:feeDues'),
+                subItemLink: '/financial-management/fee-dues',
+                subItemId: 'fee-dues-sub',
+            },
+            {
                 subItem: sidebarT('sidebar:manageExpiry'),
                 subItemLink: '/membership-expiry',
                 subItemId: 'membership-expiry-sub',

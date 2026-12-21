@@ -118,6 +118,7 @@ const PUBLIC_ROUTES = [
   "/m", // Public media hosting page
   "/admission/payment", // Public admission payment links shared by institutes
   "/pay/invoice", // Shareable invoice payment links
+  "/pay/dues", // "Pay all my dues" links from fee reminders
   "/leaderboard", // Public shareable course leaderboard
   "/site-assistant-embed", // Site Assistant iframe on institutes' own websites
   // Learner home builder preview. Renders only inside the admin's named

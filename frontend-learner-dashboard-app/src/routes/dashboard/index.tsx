@@ -96,6 +96,7 @@ import { cn } from "@/lib/utils";
 import { getChatbotSettings } from "@/services/chatbot-settings";
 import { MyMembershipWidget } from "./-components/MyMembershipWidget";
 import { OneOffDuesCard } from "./-components/OneOffDuesCard";
+import { FeeDuesPopup } from "./-components/FeeDuesPopup";
 import { SurveysCard } from "./-components/SurveysCard";
 import { FeesDueCard } from "@/components/fees/fees-due-card";
 import { MyBooksWidget } from "./-components/MyBooksWidget";
@@ -1871,6 +1872,11 @@ function DashboardComponent() {
           }}
         />
       )}
+
+      {/* "Fees due" pop-up — server decides when (show_popup); waits for the
+          T&C modal above (and the dashboard load that decides it) and any
+          full-screen announcement overlay. */}
+      <FeeDuesPopup blocked={isLoading || Boolean(data?.ask_for_tnc && data?.tnc_url)} />
 
       {builderHome ? (
         <div

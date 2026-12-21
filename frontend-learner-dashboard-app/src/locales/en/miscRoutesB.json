@@ -751,5 +751,50 @@
       "effective": "These terms and conditions are effective as of January 2024.",
       "acknowledgement": "By using Vacademy, you acknowledge that you have read, understood, and agree to be bound by these Terms and Conditions."
     }
+  },
+  "payDues": {
+    "loadingLabel": "Loading your dues",
+    "notFound": {
+      "title": "Link not valid",
+      "description": "This payment link is invalid. Please contact your institute for a new one."
+    },
+    "expired": {
+      "title": "Link expired",
+      "description": "This payment link has expired. Please ask for a new one."
+    },
+    "loadError": {
+      "title": "Could not load your dues",
+      "description": "Please check your connection and try again.",
+      "retry": "Try again"
+    },
+    "initiated": {
+      "title": "Payment Initiated!",
+      "description": "Redirecting to payment confirmation…"
+    },
+    "header": {
+      "title": "Fees due",
+      "count_one": "{{count}} unpaid invoice",
+      "count_other": "{{count}} unpaid invoices"
+    },
+    "greeting": "Hello {{name}}",
+    "greetingNoName": "Hello",
+    "intro": "Here is everything you owe. You can pay it all in one go.",
+    "dueOn": "Due {{date}}",
+    "daysOverdue_one": "{{count}} day overdue",
+    "daysOverdue_other": "{{count}} days overdue",
+    "total": "Total",
+    "empty": {
+      "title": "All paid up",
+      "description": "You have no unpaid fees. Thank you!"
+    },
+    "pay": {
+      "cta": "Pay {{amount}}",
+      "processing": "Processing…"
+    },
+    "checkout": {
+      "title": "Fee payment",
+      "description_one": "{{count}} invoice",
+      "description_other": "{{count}} invoices"
+    }
   }
 }

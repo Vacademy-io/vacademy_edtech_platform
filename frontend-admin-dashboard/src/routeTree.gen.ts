@@ -137,6 +137,7 @@ import { Route as FinancialManagementStudentFeesIndexRouteImport } from "./route
 import { Route as FinancialManagementPayInstallmentsIndexRouteImport } from "./routes/financial-management/pay-installments/index"
 import { Route as FinancialManagementManageFinancesIndexRouteImport } from "./routes/financial-management/manage-finances/index"
 import { Route as FinancialManagementFeePlansIndexRouteImport } from "./routes/financial-management/fee-plans/index"
+import { Route as FinancialManagementFeeDuesIndexRouteImport } from "./routes/financial-management/fee-dues/index"
 import { Route as FinancialManagementFeeControlsIndexRouteImport } from "./routes/financial-management/fee-controls/index"
 import { Route as FinancialManagementCollectionDashboardIndexRouteImport } from "./routes/financial-management/collection-dashboard/index"
 import { Route as FinancialManagementCentreCollectionsIndexRouteImport } from "./routes/financial-management/centre-collections/index"
@@ -1243,6 +1244,16 @@ const FinancialManagementFeePlansIndexRoute =
     getParentRoute: () => rootRouteImport,
   } as any).lazy(() =>
     import("./routes/financial-management/fee-plans/index.lazy").then(
+      (d) => d.Route,
+    ),
+  )
+const FinancialManagementFeeDuesIndexRoute =
+  FinancialManagementFeeDuesIndexRouteImport.update({
+    id: "/financial-management/fee-dues/",
+    path: "/financial-management/fee-dues/",
+    getParentRoute: () => rootRouteImport,
+  } as any).lazy(() =>
+    import("./routes/financial-management/fee-dues/index.lazy").then(
       (d) => d.Route,
     ),
   )
@@ -3018,6 +3029,7 @@ export interface FileRoutesByFullPath {
   "/financial-management/centre-collections/": typeof FinancialManagementCentreCollectionsIndexRoute
   "/financial-management/collection-dashboard/": typeof FinancialManagementCollectionDashboardIndexRoute
   "/financial-management/fee-controls/": typeof FinancialManagementFeeControlsIndexRoute
+  "/financial-management/fee-dues/": typeof FinancialManagementFeeDuesIndexRoute
   "/financial-management/fee-plans/": typeof FinancialManagementFeePlansIndexRoute
   "/financial-management/manage-finances/": typeof FinancialManagementManageFinancesIndexRoute
   "/financial-management/pay-installments/": typeof FinancialManagementPayInstallmentsIndexRoute
@@ -3342,6 +3354,7 @@ export interface FileRoutesByTo {
   "/financial-management/centre-collections": typeof FinancialManagementCentreCollectionsIndexRoute
   "/financial-management/collection-dashboard": typeof FinancialManagementCollectionDashboardIndexRoute
   "/financial-management/fee-controls": typeof FinancialManagementFeeControlsIndexRoute
+  "/financial-management/fee-dues": typeof FinancialManagementFeeDuesIndexRoute
   "/financial-management/fee-plans": typeof FinancialManagementFeePlansIndexRoute
   "/financial-management/manage-finances": typeof FinancialManagementManageFinancesIndexRoute
   "/financial-management/pay-installments": typeof FinancialManagementPayInstallmentsIndexRoute
@@ -3669,6 +3682,7 @@ export interface FileRoutesById {
   "/financial-management/centre-collections/": typeof FinancialManagementCentreCollectionsIndexRoute
   "/financial-management/collection-dashboard/": typeof FinancialManagementCollectionDashboardIndexRoute
   "/financial-management/fee-controls/": typeof FinancialManagementFeeControlsIndexRoute
+  "/financial-management/fee-dues/": typeof FinancialManagementFeeDuesIndexRoute
   "/financial-management/fee-plans/": typeof FinancialManagementFeePlansIndexRoute
   "/financial-management/manage-finances/": typeof FinancialManagementManageFinancesIndexRoute
   "/financial-management/pay-installments/": typeof FinancialManagementPayInstallmentsIndexRoute
@@ -3997,6 +4011,7 @@ export interface FileRouteTypes {
     | "/financial-management/centre-collections/"
     | "/financial-management/collection-dashboard/"
     | "/financial-management/fee-controls/"
+    | "/financial-management/fee-dues/"
     | "/financial-management/fee-plans/"
     | "/financial-management/manage-finances/"
     | "/financial-management/pay-installments/"
@@ -4321,6 +4336,7 @@ export interface FileRouteTypes {
     | "/financial-management/centre-collections"
     | "/financial-management/collection-dashboard"
     | "/financial-management/fee-controls"
+    | "/financial-management/fee-dues"
     | "/financial-management/fee-plans"
     | "/financial-management/manage-finances"
     | "/financial-management/pay-installments"
@@ -4647,6 +4663,7 @@ export interface FileRouteTypes {
     | "/financial-management/centre-collections/"
     | "/financial-management/collection-dashboard/"
     | "/financial-management/fee-controls/"
+    | "/financial-management/fee-dues/"
     | "/financial-management/fee-plans/"
     | "/financial-management/manage-finances/"
     | "/financial-management/pay-installments/"
@@ -4965,6 +4982,7 @@ export interface RootRouteChildren {
   FinancialManagementCentreCollectionsIndexRoute: typeof FinancialManagementCentreCollectionsIndexRoute
   FinancialManagementCollectionDashboardIndexRoute: typeof FinancialManagementCollectionDashboardIndexRoute
   FinancialManagementFeeControlsIndexRoute: typeof FinancialManagementFeeControlsIndexRoute
+  FinancialManagementFeeDuesIndexRoute: typeof FinancialManagementFeeDuesIndexRoute
   FinancialManagementFeePlansIndexRoute: typeof FinancialManagementFeePlansIndexRoute
   FinancialManagementManageFinancesIndexRoute: typeof FinancialManagementManageFinancesIndexRoute
   FinancialManagementPayInstallmentsIndexRoute: typeof FinancialManagementPayInstallmentsIndexRoute
@@ -6041,6 +6059,13 @@ declare module "@tanstack/react-router" {
       path: "/financial-management/fee-plans"
       fullPath: "/financial-management/fee-plans/"
       preLoaderRoute: typeof FinancialManagementFeePlansIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/financial-management/fee-dues/": {
+      id: "/financial-management/fee-dues/"
+      path: "/financial-management/fee-dues"
+      fullPath: "/financial-management/fee-dues/"
+      preLoaderRoute: typeof FinancialManagementFeeDuesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/financial-management/fee-controls/": {
@@ -7606,6 +7631,7 @@ const rootRouteChildren: RootRouteChildren = {
     FinancialManagementCollectionDashboardIndexRoute,
   FinancialManagementFeeControlsIndexRoute:
     FinancialManagementFeeControlsIndexRoute,
+  FinancialManagementFeeDuesIndexRoute: FinancialManagementFeeDuesIndexRoute,
   FinancialManagementFeePlansIndexRoute: FinancialManagementFeePlansIndexRoute,
   FinancialManagementManageFinancesIndexRoute:
     FinancialManagementManageFinancesIndexRoute,

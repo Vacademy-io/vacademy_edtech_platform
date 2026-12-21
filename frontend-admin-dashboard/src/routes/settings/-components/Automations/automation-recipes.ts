@@ -59,6 +59,11 @@ export interface AutomationRecipe {
      * by hand, so this is a suggestion the admin creates once, not something we can create.
      */
     whatsappSuggestion?: { name: string; body: string; order: string[] };
+    /**
+     * The message words come ready-made on the trigger context, so the configure form asks no
+     * template; it asks which channels to send on instead (email, WhatsApp or both).
+     */
+    channelChoice?: boolean;
     /** The trigger event name (only used when mode === 'event'). */
     triggerEvent?: string;
     /** Plain-language label shown as the row title. */
@@ -135,6 +140,79 @@ function makeEdge(source: string, target: string, label = ''): Edge {
         type: 'smoothstep',
         animated: true,
     };
+}
+
+/**
+ * How many WhatsApp parameters a fee reminder can carry: one per distinct {{placeholder}} in its
+ * wording, and there are ten placeholders (FeeReminderMessagesController).
+ */
+export const FEE_REMINDER_WA_MAX_PARAMS = 10;
+
+/** The learner, as the one item both send steps iterate (the trigger context is flat). */
+const FEE_REMINDER_RECIPIENT =
+    "{{'email': #ctx['learnerEmail'], 'mobileNumber': #ctx['learnerMobile'], " +
+    "'userId': #ctx['userId'], 'fullName': #ctx['learnerName']}}";
+
+/**
+ * The WhatsApp parameters in order. The reminder job sets wa1…waN for exactly the N placeholders
+ * of the message, so the missing ones are dropped (a wa key that is not set must not travel: the
+ * template has only N slots). An empty value becomes '-', which Meta accepts.
+ */
+const FEE_REMINDER_WA_PARAMS =
+    '{' +
+    Array.from({ length: FEE_REMINDER_WA_MAX_PARAMS }, (_, i) => `#ctx['wa${i + 1}']`).join(', ') +
+    "}.?[#this != null].![#this == '' ? '-' : #this]";
+
+/**
+ * Fee reminders (event MEMBERSHIP_PAYMENT_DUE, fired by FeeReminderService). The backend puts the
+ * finished words on the context, so the steps only pass them on:
+ * <ul>
+ *   <li>Email: no template. The eval returns the literal strings "#ctx['messageSubject']" and
+ *       "#ctx['messageHtml']", which SendEmailNodeHandler evaluates as the subject and body.</li>
+ *   <li>WhatsApp: the template named in whatsappTemplate (fee_before_single …), its parameters as a
+ *       list ('params'), sized to the message, so no slot is sent empty or extra.</li>
+ * </ul>
+ */
+function feeReminderGenerator(form: import('./buildRecipeWorkflow').RecipeFormAnswers): {
+    nodes: Node[];
+    edges: Edge[];
+} {
+    const channels = form.channels ?? { email: true, whatsapp: true };
+    const trigger = makeNode('TRIGGER', 'Trigger: Fee reminder due', {
+        triggerEvent: 'MEMBERSHIP_PAYMENT_DUE',
+    }, 250, 50, true);
+    const nodes: Node[] = [trigger];
+    const edges: Edge[] = [];
+    let y = 230;
+    const chain = (node: Node) => {
+        edges.push(makeEdge(nodes[nodes.length - 1]!.id, node.id));
+        nodes.push(node);
+        y += 180;
+    };
+    if (channels.email) {
+        chain(makeNode('SEND_EMAIL', 'Email the fee reminder', {
+            on: FEE_REMINDER_RECIPIENT,
+            forEach: {
+                operation: 'SEND_EMAIL',
+                eval: "{'subject': '#ctx[''messageSubject'']', 'body': '#ctx[''messageHtml'']'}",
+            },
+            recipientField: 'email',
+        }, 250, y));
+    }
+    if (channels.whatsapp) {
+        chain(makeNode('SEND_WHATSAPP', 'WhatsApp the fee reminder', {
+            templateName: "#ctx['whatsappTemplate']",
+            on: FEE_REMINDER_RECIPIENT,
+            forEach: {
+                operation: 'SEND_WHATSAPP',
+                eval:
+                    "{'templateName': #ctx['whatsappTemplate'], 'mobileNumber': #ctx['learnerMobile'], " +
+                    `'userId': #ctx['userId'], 'params': ${FEE_REMINDER_WA_PARAMS}}`,
+            },
+            recipientField: 'mobileNumber',
+        }, 250, y));
+    }
+    return { nodes, edges };
 }
 
 /** Every frequency a payment report can run on. */
@@ -746,6 +824,17 @@ export const AUTOMATION_FEATURES: AutomationFeature[] = [
                         edges: [makeEdge(trigger.id, fetchUser.id), makeEdge(fetchUser.id, send.id)],
                     };
                 },
+            },
+            {
+                id: 'membership_fee_reminders',
+                triggerEvent: 'MEMBERSHIP_PAYMENT_DUE',
+                icon: '🔔',
+                label: 'Send fee reminders by email and WhatsApp',
+                whatHappens:
+                    'Sends each fee reminder from Settings → Payment reminders, in the wording set there, by email, WhatsApp or both.',
+                mode: 'event',
+                channelChoice: true,
+                customGenerator: feeReminderGenerator,
             },
             {
                 id: 'payment_failed',

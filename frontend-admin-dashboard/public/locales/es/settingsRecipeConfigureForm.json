@@ -69,5 +69,13 @@
         "noInstitute": "No se pudo determinar tu instituto. Recarga e inténtalo de nuevo.",
         "automationOn": "Automatización activada.",
         "saveFailed": "No se pudo activar la automatización: {{message}}"
+    },
+    "channels": {
+        "label": "Enviar los recordatorios por",
+        "email": "Correo electrónico",
+        "whatsapp": "WhatsApp",
+        "pickOne": "Elige al menos uno.",
+        "wordingNote": "El texto y el calendario vienen de Ajustes → Recordatorios de pago, así que aquí no hay que elegir plantilla.",
+        "whatsappNote": "Para WhatsApp, primero registra las plantillas de recordatorio de cuotas en tu cuenta de WhatsApp Business. Sus nombres y textos están en Ajustes → Recordatorios de pago → Plantillas de WhatsApp."
     }
 }

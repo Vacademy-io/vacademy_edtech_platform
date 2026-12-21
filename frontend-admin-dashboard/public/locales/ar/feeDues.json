@@ -1,0 +1,75 @@
+{
+    "title": "الرسوم المستحقة",
+    "subtitle": "الرسوم غير المدفوعة: المتأخرة منها والمستحقة اليوم.",
+    "tab": {
+        "overdue": "متأخرة ({{count}})",
+        "due_today": "مستحقة اليوم ({{count}})"
+    },
+    "search": "ابحث بالاسم أو البريد الإلكتروني أو الجوال أو رقم الفاتورة",
+    "refresh": "تحديث",
+    "retry": "أعد المحاولة",
+    "loadFailed": "تعذّر تحميل الرسوم المستحقة.",
+    "noMatch": "لا توجد رسوم تطابق بحثك.",
+    "empty": {
+        "overdue": "لا توجد رسوم متأخرة",
+        "due_today": "لا شيء مستحق اليوم"
+    },
+    "summary": {
+        "overdue_zero": "لا رسوم متأخرة · {{total}}",
+        "overdue_one": "رسم متأخر واحد · {{total}}",
+        "overdue_two": "رسمان متأخران · {{total}}",
+        "overdue_few": "{{count}} رسوم متأخرة · {{total}}",
+        "overdue_many": "{{count}} رسمًا متأخرًا · {{total}}",
+        "overdue_other": "{{count}} رسم متأخر · {{total}}",
+        "due_today_zero": "لا رسوم مستحقة اليوم · {{total}}",
+        "due_today_one": "رسم واحد مستحق اليوم · {{total}}",
+        "due_today_two": "رسمان مستحقان اليوم · {{total}}",
+        "due_today_few": "{{count}} رسوم مستحقة اليوم · {{total}}",
+        "due_today_many": "{{count}} رسمًا مستحقًا اليوم · {{total}}",
+        "due_today_other": "{{count}} رسم مستحق اليوم · {{total}}"
+    },
+    "membership": "عضوية",
+    "days_zero": "0 يوم",
+    "days_one": "يوم واحد",
+    "days_two": "يومان",
+    "days_few": "{{count}} أيام",
+    "days_many": "{{count}} يومًا",
+    "days_other": "{{count}} يوم",
+    "heldUntil": "متوقفة حتى {{date}}",
+    "heldUntilEnded": "متوقفة حتى إلغاء الإيقاف",
+    "col": {
+        "student": "الطالب",
+        "invoice": "رقم الفاتورة",
+        "amount": "المبلغ",
+        "dueDate": "تاريخ الاستحقاق",
+        "daysOverdue": "أيام التأخير",
+        "reminders": "التذكيرات"
+    },
+    "csv": {
+        "student": "الطالب",
+        "email": "البريد الإلكتروني",
+        "mobile": "الجوال",
+        "invoiceNumber": "رقم الفاتورة",
+        "description": "الوصف",
+        "amount": "المبلغ",
+        "currency": "العملة",
+        "dueDate": "تاريخ الاستحقاق",
+        "daysOverdue": "أيام التأخير",
+        "heldUntil": "التذكيرات متوقفة حتى",
+        "heldUntilEnded": "حتى إلغاء الإيقاف"
+    },
+    "export": {
+        "button": "تصدير CSV",
+        "none": "لا يوجد ما يُصدَّر.",
+        "done_zero": "لم يُصدَّر أي رسم.",
+        "done_one": "تم تصدير رسم واحد.",
+        "done_two": "تم تصدير رسمين.",
+        "done_few": "تم تصدير {{count}} رسوم.",
+        "done_many": "تم تصدير {{count}} رسمًا.",
+        "done_other": "تم تصدير {{count}} رسم."
+    },
+    "noAccess": {
+        "title": "الرسوم المستحقة غير مفعّلة لدورك",
+        "text": "اطلب من المسؤول تفعيل رسوم الطلاب لدورك."
+    }
+}

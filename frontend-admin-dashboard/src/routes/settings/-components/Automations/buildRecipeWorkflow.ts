@@ -45,6 +45,8 @@ export interface RecipeFormAnswers {
      * `recipientUserIds` is empty the report goes out on WhatsApp only.
      */
     whatsapp?: RecipeWhatsApp;
+    /** Recipes with `channelChoice` (fee reminders): which channels to send on. Default both. */
+    channels?: { email: boolean; whatsapp: boolean };
 }
 
 export interface RecipeWhatsApp {

@@ -69,5 +69,13 @@
         "noInstitute": "Could not determine your institute. Please reload and try again.",
         "automationOn": "Automation turned on.",
         "saveFailed": "Could not turn on the automation: {{message}}"
+    },
+    "channels": {
+        "label": "Send the reminders by",
+        "email": "Email",
+        "whatsapp": "WhatsApp",
+        "pickOne": "Pick at least one.",
+        "wordingNote": "The words and the schedule come from Settings → Payment reminders, so there is no template to choose here.",
+        "whatsappNote": "WhatsApp needs the fee reminder templates registered in your WhatsApp Business account first. Their names and wording are listed in Settings → Payment reminders → WhatsApp templates."
     }
 }

@@ -69,5 +69,13 @@
         "noInstitute": "Impossible de déterminer votre établissement. Veuillez recharger la page et réessayer.",
         "automationOn": "Automatisation activée.",
         "saveFailed": "Impossible d'activer l'automatisation : {{message}}"
+    },
+    "channels": {
+        "label": "Envoyer les rappels par",
+        "email": "E-mail",
+        "whatsapp": "WhatsApp",
+        "pickOne": "Choisissez-en au moins un.",
+        "wordingNote": "Le texte et le calendrier viennent de Paramètres → Rappels de paiement : il n'y a donc pas de modèle à choisir ici.",
+        "whatsappNote": "Pour WhatsApp, enregistrez d'abord les modèles de rappel de frais dans votre compte WhatsApp Business. Leurs noms et textes figurent dans Paramètres → Rappels de paiement → Modèles WhatsApp."
     }
 }

@@ -495,5 +495,10 @@
         "dueOn": "Due {{date}}",
         "overdueSince": "Overdue since {{date}}",
         "pay": "Pay now"
+    },
+    "feeDuesPopup": {
+        "payNow": "Pay now",
+        "later": "Later",
+        "defaultTitle": "Fees due"
     }
 }

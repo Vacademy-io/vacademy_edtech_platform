@@ -82,7 +82,7 @@ export function reminderText(
 }
 
 /** A spreadsheet runs a cell that starts with one of these as a formula; a quote keeps it text. */
-const csvCell = (value: string | number | null | undefined): string => {
+export const csvCell = (value: string | number | null | undefined): string => {
     let text = String(value ?? '');
     if (typeof value === 'string' && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
     return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;

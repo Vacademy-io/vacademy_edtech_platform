@@ -4,14 +4,20 @@
  * (PAYMENT_SETTING.calendarMonthBilling). Both off by default.
  *
  * Reminders are sent by the institute's own workflow: each step fires the event
- * "Membership Payment Reminder" (and once, "Membership Payment Red List"), and the
- * workflow chooses the WhatsApp or email template.
+ * "Membership Payment Reminder" (and once, "Membership Payment Red List"). The event carries
+ * the finished words (the institute's wording below, or the default), so the Automations recipe
+ * "Send fee reminders by email and WhatsApp" only passes them on.
+ *
+ * Optional, all off unless saved: invoices raised ahead of the due date (invoice_days_before),
+ * a pause for everyone (paused_until), the learner dashboard pop-up (student_popup) and the
+ * institute's own wording per message (messages; only wording that differs from the default).
  */
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Bell, CalendarBlank, Lightning } from '@phosphor-icons/react';
+import { useNavigate } from '@tanstack/react-router';
+import { ArrowRight, Bell, CalendarBlank, Lightning, Receipt } from '@phosphor-icons/react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
@@ -19,13 +25,25 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
-import { GET_INSITITUTE_SETTINGS } from '@/constants/urls';
+import { FEE_REMINDER_MESSAGES, GET_INSITITUTE_SETTINGS } from '@/constants/urls';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { SettingsTabs } from '../-constants/terms';
+import {
+    FEE_MESSAGE_KEYS,
+    messagesToSave,
+    sameWording,
+    type FeeMessageKey,
+    type FeeReminderMessagesResponse,
+} from './payment-reminders/fee-reminder-wording';
+import { FeeReminderWhatsAppTemplates, FeeReminderWording } from './payment-reminders/FeeReminderWording';
 
 const REMINDER_KEY = 'FEE_REMINDER_SETTING';
 const PAYMENT_KEY = 'PAYMENT_SETTING';
 const SAVE_URL = GET_INSITITUTE_SETTINGS.replace('/get', '/save-setting');
 const QUERY_KEY = 'payment-reminder-settings';
+const MESSAGES_QUERY_KEY = 'payment-reminder-messages';
+/** Days before the due date each month's invoice is raised, when that is first switched on. */
+const DEFAULT_INVOICE_DAYS = 7;
 
 interface ReminderSettings {
     enabled: boolean;
@@ -36,6 +54,14 @@ interface ReminderSettings {
     red_list_after_days: number | null;
     include_autopay: boolean;
     send_hour: number;
+    /** Raise each month's invoice (a proforma) this many days before the due date; null = off. */
+    invoice_days_before: number | null;
+    /** yyyy-MM-dd: no reminder to anyone before this day; null = not paused. */
+    paused_until: string | null;
+    /** The learner dashboard pops up fees due today or overdue. */
+    student_popup: boolean;
+    /** The institute's own wording, keyed BEFORE_SINGLE … POPUP_OVERDUE. */
+    messages: Record<string, string>;
 }
 
 const DEFAULTS: ReminderSettings = {
@@ -47,6 +73,10 @@ const DEFAULTS: ReminderSettings = {
     red_list_after_days: 15,
     include_autopay: false,
     send_hour: 9,
+    invoice_days_before: null,
+    paused_until: null,
+    student_popup: false,
+    messages: {},
 };
 
 interface Loaded {
@@ -72,6 +102,25 @@ const saveSetting = (settingKey: string, name: string, data: unknown) =>
 const load = async (): Promise<Loaded> => {
     const [r, p] = await Promise.all([getSetting(REMINDER_KEY), getSetting(PAYMENT_KEY)]);
     return { reminders: { ...DEFAULTS, ...(r ?? {}) } as ReminderSettings, payment: p ?? {} };
+};
+
+const loadMessages = async (): Promise<FeeReminderMessagesResponse> => {
+    const res = await authenticatedAxiosInstance.get(FEE_REMINDER_MESSAGES, {
+        params: { instituteId: getCurrentInstituteId() },
+    });
+    const d = (res.data ?? {}) as Partial<FeeReminderMessagesResponse>;
+    return {
+        defaults: d.defaults ?? {},
+        current: d.current ?? {},
+        whatsapp: d.whatsapp ?? [],
+        placeholders: d.placeholders ?? [],
+    };
+};
+
+/** Today in the browser's time zone, yyyy-MM-dd (the date input's format). */
+const todayIso = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
 const parseDays = (text: string): number[] =>
@@ -116,11 +165,16 @@ const NumberField = ({
 export default function PaymentReminderSettings() {
     const { t } = useTranslation('settingsPaymentReminders');
     const queryClient = useQueryClient();
+    const navigate = useNavigate();
     const { data, isLoading, isError, refetch } = useQuery({ queryKey: [QUERY_KEY], queryFn: load });
+    const messagesQuery = useQuery({ queryKey: [MESSAGES_QUERY_KEY], queryFn: loadMessages });
 
     const [r, setR] = useState<ReminderSettings>(DEFAULTS);
     const [daysText, setDaysText] = useState('7');
     const [calendar, setCalendar] = useState(false);
+    const [invoiceDaysText, setInvoiceDaysText] = useState(String(DEFAULT_INVOICE_DAYS));
+    /** On-screen wording; a key is missing until the wording has loaded (then it is left as saved). */
+    const [wording, setWording] = useState<Partial<Record<FeeMessageKey, string>>>({});
     const [dirty, setDirty] = useState(false);
 
     useEffect(() => {
@@ -128,8 +182,37 @@ export default function PaymentReminderSettings() {
         setR(data.reminders);
         setDaysText(data.reminders.days_before.join(', '));
         setCalendar(Boolean(data.payment.calendarMonthBilling));
+        setInvoiceDaysText(
+            data.reminders.invoice_days_before == null
+                ? String(DEFAULT_INVOICE_DAYS)
+                : String(data.reminders.invoice_days_before)
+        );
         setDirty(false);
     }, [data]);
+
+    useEffect(() => {
+        const m = messagesQuery.data;
+        if (!m) return;
+        const next: Partial<Record<FeeMessageKey, string>> = {};
+        for (const key of FEE_MESSAGE_KEYS) next[key] = m.current[key] ?? m.defaults[key] ?? '';
+        setWording(next);
+    }, [messagesQuery.data]);
+
+    const changeWording = (key: FeeMessageKey, text: string) => {
+        setWording((prev) => ({ ...prev, [key]: text }));
+        setDirty(true);
+    };
+    /** The wording on screen is not what the saved WhatsApp templates were built from. */
+    const wordingUnsaved = (() => {
+        const m = messagesQuery.data;
+        if (!m) return false;
+        return FEE_MESSAGE_KEYS.some((k) => {
+            const text = wording[k];
+            if (text === undefined) return false;
+            // An emptied message goes back to the default when saved.
+            return !sameWording(text.trim() ? text : m.defaults[k], m.current[k]);
+        });
+    })();
 
     const patch = (p: Partial<ReminderSettings>) => {
         setR((prev) => ({ ...prev, ...p }));
@@ -138,7 +221,19 @@ export default function PaymentReminderSettings() {
 
     const { mutateAsync } = useMutation({
         mutationFn: async () => {
-            const reminders: ReminderSettings = { ...r, days_before: parseDays(daysText) };
+            const invoiceDays = Number(invoiceDaysText);
+            const reminders: ReminderSettings = {
+                ...r,
+                days_before: parseDays(daysText),
+                invoice_days_before:
+                    r.invoice_days_before == null
+                        ? null
+                        : Number.isInteger(invoiceDays) && invoiceDays >= 0 && invoiceDays <= 60
+                          ? invoiceDays
+                          : DEFAULT_INVOICE_DAYS,
+                paused_until: r.paused_until || null,
+                messages: messagesToSave(wording, messagesQuery.data?.defaults ?? {}, r.messages),
+            };
             await saveSetting(REMINDER_KEY, 'Payment reminders', reminders);
             if (Boolean(data?.payment.calendarMonthBilling) !== calendar) {
                 // Read the latest copy again just before writing, so a change saved elsewhere is kept.
@@ -149,6 +244,8 @@ export default function PaymentReminderSettings() {
         onSuccess: () => {
             toast.success(t('saved'));
             queryClient.invalidateQueries({ queryKey: [QUERY_KEY] });
+            // The WhatsApp templates follow the saved wording.
+            queryClient.invalidateQueries({ queryKey: [MESSAGES_QUERY_KEY] });
         },
         onError: () => toast.error(t('saveFailed')),
     });
@@ -300,6 +397,139 @@ export default function PaymentReminderSettings() {
                     </div>
                 </CardContent>
             </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <Receipt className="size-5 text-primary-500" />
+                        {t('more.title')}
+                    </CardTitle>
+                    <CardDescription>{t('more.description')}</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                    <div className="space-y-3">
+                        <div className="flex items-center gap-3">
+                            <Switch
+                                id="fee-invoices-ahead"
+                                checked={r.invoice_days_before != null}
+                                onCheckedChange={(v) => {
+                                    const n = Number(invoiceDaysText);
+                                    patch({
+                                        invoice_days_before: v
+                                            ? Number.isInteger(n) && n >= 0 && n <= 60
+                                                ? n
+                                                : DEFAULT_INVOICE_DAYS
+                                            : null,
+                                    });
+                                    if (v && !(Number.isInteger(n) && n >= 0 && n <= 60)) {
+                                        setInvoiceDaysText(String(DEFAULT_INVOICE_DAYS));
+                                    }
+                                }}
+                            />
+                            <Label htmlFor="fee-invoices-ahead" className="cursor-pointer">
+                                {t('invoices.toggle')}
+                            </Label>
+                        </div>
+                        {r.invoice_days_before != null && (
+                            <NumberField
+                                id="fee-invoice-days"
+                                label={t('invoices.daysBefore')}
+                                hint={t('invoices.daysBeforeHint')}
+                                value={invoiceDaysText}
+                                onChange={(v) => {
+                                    setInvoiceDaysText(v);
+                                    const n = Number(v);
+                                    if (v.trim() !== '' && Number.isInteger(n) && n >= 0 && n <= 60) {
+                                        patch({ invoice_days_before: n });
+                                    } else {
+                                        setDirty(true);
+                                    }
+                                }}
+                            />
+                        )}
+                        <ul className="list-disc space-y-1 pl-5 text-caption text-neutral-500">
+                            <li>{t('invoices.hintProforma')}</li>
+                            <li>{t('invoices.hintPerMonth')}</li>
+                            <li>{t('invoices.hintOneMessage')}</li>
+                        </ul>
+                    </div>
+
+                    <div className="space-y-2">
+                        <Label htmlFor="fee-paused-until">{t('pause.label')}</Label>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <MyInput
+                                id="fee-paused-until"
+                                inputType="date"
+                                input={r.paused_until ?? ''}
+                                onChangeFunction={(e) => patch({ paused_until: e.target.value || null })}
+                                className="w-full sm:w-48"
+                            />
+                            <MyButton
+                                type="button"
+                                buttonType="text"
+                                scale="small"
+                                disable={!r.paused_until}
+                                onClick={() => patch({ paused_until: null })}
+                            >
+                                {t('pause.clear')}
+                            </MyButton>
+                        </div>
+                        <p className="text-caption text-neutral-500">{t('pause.hint')}</p>
+                        {r.paused_until && r.paused_until > todayIso() && (
+                            <p className="text-caption font-semibold text-warning-700">
+                                {t('pause.active', { date: r.paused_until })}
+                            </p>
+                        )}
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                        <Switch
+                            id="fee-student-popup"
+                            checked={r.student_popup}
+                            onCheckedChange={(v) => patch({ student_popup: v })}
+                        />
+                        <Label htmlFor="fee-student-popup" className="cursor-pointer">
+                            {t('popup.toggle')}
+                        </Label>
+                    </div>
+                </CardContent>
+            </Card>
+
+            <FeeReminderWording
+                data={messagesQuery.data}
+                wording={wording}
+                onChange={changeWording}
+                isLoading={messagesQuery.isLoading}
+                isError={messagesQuery.isError}
+                onRetry={() => messagesQuery.refetch()}
+            />
+
+            <FeeReminderWhatsAppTemplates
+                data={messagesQuery.data}
+                unsaved={wordingUnsaved}
+                isLoading={messagesQuery.isLoading}
+                isError={messagesQuery.isError}
+                onRetry={() => messagesQuery.refetch()}
+            />
+
+            <div className="flex flex-col gap-3 rounded-lg border border-primary-200 bg-primary-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-2 text-body text-neutral-700">
+                    <Lightning className="mt-0.5 size-5 shrink-0 text-primary-500" />
+                    <span>{t('automation.note')}</span>
+                </div>
+                <MyButton
+                    type="button"
+                    buttonType="secondary"
+                    scale="medium"
+                    className="shrink-0"
+                    onClick={() =>
+                        navigate({ to: '/settings', search: { selectedTab: SettingsTabs.Automations } })
+                    }
+                >
+                    {t('automation.open')}
+                    <ArrowRight className="size-4" />
+                </MyButton>
+            </div>
 
             <Card>
                 <CardHeader>

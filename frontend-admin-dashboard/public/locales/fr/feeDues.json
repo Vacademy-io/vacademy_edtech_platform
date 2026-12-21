@@ -1,0 +1,59 @@
+{
+    "title": "Frais impayés",
+    "subtitle": "Frais non payés : ceux en retard et ceux dus aujourd'hui.",
+    "tab": {
+        "overdue": "En retard ({{count}})",
+        "due_today": "Dus aujourd'hui ({{count}})"
+    },
+    "search": "Rechercher par nom, e-mail, mobile ou n° de facture",
+    "refresh": "Actualiser",
+    "retry": "Réessayer",
+    "loadFailed": "Impossible de charger les frais impayés.",
+    "noMatch": "Aucun frais ne correspond à la recherche.",
+    "empty": {
+        "overdue": "Aucun frais en retard",
+        "due_today": "Rien n'est dû aujourd'hui"
+    },
+    "summary": {
+        "overdue_one": "{{count}} frais en retard · {{total}}",
+        "overdue_other": "{{count}} frais en retard · {{total}}",
+        "due_today_one": "{{count}} frais dû aujourd'hui · {{total}}",
+        "due_today_other": "{{count}} frais dus aujourd'hui · {{total}}"
+    },
+    "membership": "Abonnement",
+    "days_one": "{{count}} jour",
+    "days_other": "{{count}} jours",
+    "heldUntil": "Suspendus jusqu'au {{date}}",
+    "heldUntilEnded": "Suspendus jusqu'à la reprise",
+    "col": {
+        "student": "Élève",
+        "invoice": "N° de facture",
+        "amount": "Montant",
+        "dueDate": "Échéance",
+        "daysOverdue": "Jours de retard",
+        "reminders": "Rappels"
+    },
+    "csv": {
+        "student": "Élève",
+        "email": "E-mail",
+        "mobile": "Mobile",
+        "invoiceNumber": "Numéro de facture",
+        "description": "Description",
+        "amount": "Montant",
+        "currency": "Devise",
+        "dueDate": "Date d'échéance",
+        "daysOverdue": "Jours de retard",
+        "heldUntil": "Rappels suspendus jusqu'au",
+        "heldUntilEnded": "Jusqu'à la reprise"
+    },
+    "export": {
+        "button": "Exporter en CSV",
+        "none": "Rien à exporter.",
+        "done_one": "{{count}} frais exporté.",
+        "done_other": "{{count}} frais exportés."
+    },
+    "noAccess": {
+        "title": "Les frais impayés ne sont pas activés pour votre rôle",
+        "text": "Demandez à un administrateur d'activer Frais des élèves pour votre rôle."
+    }
+}

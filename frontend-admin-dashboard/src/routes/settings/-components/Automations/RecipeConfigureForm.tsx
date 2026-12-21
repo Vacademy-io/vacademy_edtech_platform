@@ -18,6 +18,7 @@ import { Sparkle } from '@phosphor-icons/react';
 import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { EmailDeliveryFields } from '@/components/messaging/EmailDeliveryFields';
 import { SavedEmailTemplatePreview } from '@/components/messaging/EmailTemplatePreview';
 import { DEFAULT_EMAIL_DELIVERY, withEmailDelivery } from '@/lib/messaging/email-delivery';
@@ -203,6 +204,9 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
     const [creatingSampleKey, setCreatingSampleKey] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const [delivery, setDelivery] = useState(DEFAULT_EMAIL_DELIVERY);
+    // Recipes whose words come ready-made (fee reminders) ask for channels, not a template.
+    const [channels, setChannels] = useState({ email: true, whatsapp: true });
+    const sendsEmail = !recipe.channelChoice || channels.email;
 
     const handleUseSample = async (sampleKey: string, target: 'primary' | string) => {
         setCreatingSampleKey(target);
@@ -224,6 +228,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
     };
 
     const isValid = (() => {
+        if (recipe.channelChoice) return channels.email || channels.whatsapp;
         const templateOk = recipe.templateSlots && recipe.templateSlots.length > 0
             ? recipe.templateSlots.every((s) => (slotAnswers[s.answerKey] ?? '').length > 0)
             : primaryTemplate.length > 0;
@@ -253,6 +258,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                 ? daysBefore
                 : undefined,
             batchIds: recipe.target ? selectedBatches : undefined,
+            channels: recipe.channelChoice ? channels : undefined,
         };
         setSaving(true);
         try {
@@ -431,8 +437,39 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                 </div>
             )}
 
-            {/* Template question(s) */}
-            {recipe.templateSlots && recipe.templateSlots.length > 0 ? (
+            {/* Channel question (recipes that carry their own words) or template question(s) */}
+            {recipe.channelChoice ? (
+                <div className="space-y-2">
+                    <Label className="text-caption font-medium text-neutral-700">
+                        {t('channels.label')}
+                    </Label>
+                    <div className="flex flex-wrap gap-4">
+                        {(['email', 'whatsapp'] as const).map((channel) => (
+                            <div key={channel} className="flex items-center gap-2">
+                                <Checkbox
+                                    id={`recipe-channel-${channel}`}
+                                    checked={channels[channel]}
+                                    onCheckedChange={(v) =>
+                                        setChannels((prev) => ({ ...prev, [channel]: v === true }))
+                                    }
+                                />
+                                <Label htmlFor={`recipe-channel-${channel}`} className="cursor-pointer text-body">
+                                    {t(`channels.${channel}`)}
+                                </Label>
+                            </div>
+                        ))}
+                    </div>
+                    {!channels.email && !channels.whatsapp && (
+                        <p className="text-caption text-danger-600">{t('channels.pickOne')}</p>
+                    )}
+                    <p className="text-caption text-neutral-500">{t('channels.wordingNote')}</p>
+                    {channels.whatsapp && (
+                        <p className="rounded-md bg-warning-50 p-2 text-caption text-warning-700 ring-1 ring-warning-200">
+                            {t('channels.whatsappNote')}
+                        </p>
+                    )}
+                </div>
+            ) : recipe.templateSlots && recipe.templateSlots.length > 0 ? (
                 recipe.templateSlots.map((slot) => (
                     <div key={slot.answerKey} className="space-y-1.5">
                         <Label className="text-xs font-medium text-gray-700">
@@ -462,13 +499,15 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                 </div>
             )}
 
-            <EmailDeliveryFields
-                value={delivery}
-                onChange={(patch) => setDelivery((prev) => ({ ...prev, ...patch }))}
-                copies
-                copiesHint="They get a copy of each email this automation sends."
-                disabled={saving}
-            />
+            {sendsEmail && (
+                <EmailDeliveryFields
+                    value={delivery}
+                    onChange={(patch) => setDelivery((prev) => ({ ...prev, ...patch }))}
+                    copies
+                    copiesHint="They get a copy of each email this automation sends."
+                    disabled={saving}
+                />
+            )}
 
             {/* Days-after for delayed lead follow-ups */}
             {recipe.extraQuestions?.includes('days_after_submission') && (

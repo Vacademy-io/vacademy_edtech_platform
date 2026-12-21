@@ -16,6 +16,7 @@ import { SidebarItemsData } from '@/components/common/layout-container/sidebar/u
 
 import type { SidebarCategory } from '@/types/layout-container/layout-container-types';
 import { splitMovedAutomationTabs } from '@/lib/display-settings/moved-tabs';
+import { applyFollowerSubTabs } from '@/lib/display-settings/follower-sub-tabs';
 import {
     defaultRailGroupSettings,
     isPreRegroup,
@@ -1168,6 +1169,9 @@ export function mergeDisplayWithDefaults(
         default: c.default ?? c.id === 'CRM',
         order: c.order ?? 0,
     }));
+
+    // Pages that ride on another page's switch (Fee dues follows Student Fees).
+    applyFollowerSubTabs(merged, incoming);
 
     // Final sort by order
     merged.sidebar.sort((a, b) => (a.order || 0) - (b.order || 0));

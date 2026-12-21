@@ -1,15 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
-import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  RazorpayCheckoutForm,
-  type RazorpayCheckoutFormRef,
-} from "@/components/common/enroll-by-invite/-components/razorpay-checkout-form";
 import {
   Receipt,
   CalendarBlank,
@@ -19,7 +14,6 @@ import {
   Warning,
 } from "@phosphor-icons/react";
 import {
-  GET_INSTITUTE_DEFAULT_VENDOR,
   GET_INVOICE_PUBLIC,
   INITIATE_INVOICE_PAYMENT,
   PUBLIC_INSTITUTE_BRANDING_URL,
@@ -27,19 +21,13 @@ import {
 import { getPublicUrlWithoutLogin } from "@/services/upload_file";
 import { useTheme } from "@/providers/theme/theme-provider";
 import { getCurrencySymbol } from "@/utils/currency";
+import { initPublicTracking, trackPublic } from "@/lib/public-tracking";
 import {
-  initPublicTracking,
-  trackCheckoutStarted,
-  trackPaymentFailed,
-  trackPublic,
-} from "@/lib/public-tracking";
-import { useMemo } from "react";
-import { loadStripe, type Stripe as StripeJs } from "@stripe/stripe-js/pure";
-import { Elements } from "@stripe/react-stripe-js";
-import { StripeCheckoutForm } from "@/components/common/enroll-by-invite/-components/stripe-checkout-form";
-import { EwayProvider } from "@/components/common/enroll-by-invite/-contexts/eway-context";
-import { EwayCardForm } from "@/components/common/enroll-by-invite/-components/eway-card-form";
-import { getKeyData } from "@/components/common/enroll-by-invite/-services/enroll-invite-services";
+  PublicInvoiceCardFields,
+  PublicInvoiceRazorpay,
+  usePublicInvoiceGateway,
+  type PaymentResponseDTO,
+} from "@/components/common/invoice-payment/public-invoice-gateway";
 import { useTranslation } from "react-i18next";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -79,14 +67,6 @@ interface InstituteBranding {
   institute_name: string;
   logo_file_id: string | null;
   institute_theme_code: string | null;
-}
-
-interface PaymentResponseDTO {
-  response_data: Record<string, unknown>;
-  order_id: string;
-  status: string;
-  message: string;
-  payment_type: string;
 }
 
 // ── Route definition ───────────────────────────────────────────────────────────
@@ -138,25 +118,6 @@ function InvoicePaymentPage() {
     : "";
   const { setPrimaryColor } = useTheme();
 
-  const razorpayRef = useRef<RazorpayCheckoutFormRef>(null);
-  const pendingOrderId = useRef<string>("");
-
-  const [isPaying, setIsPaying] = useState(false);
-  const [paymentInitiated, setPaymentInitiated] = useState(false);
-  const [razorpayError, setRazorpayError] = useState<string | null>(null);
-
-  // Card-collecting gateways (Stripe / eWay) — vendor data the forms produce
-  const [cardError, setCardError] = useState<string | null>(null);
-  const stripeProcessRef = useRef<
-    | (() => Promise<{ success: boolean; paymentMethodId?: string; error?: string }>)
-    | null
-  >(null);
-  const [ewayData, setEwayData] = useState<{
-    encryptedNumber: string;
-    encryptedCVN: string;
-    cardData: { name: string; expiryMonth: string; expiryYear: string };
-  } | null>(null);
-
   // Fetch invoice publicly (no auth)
   const {
     data: invoice,
@@ -173,37 +134,12 @@ function InvoicePaymentPage() {
     staleTime: 60_000,
   });
 
-  // Which gateway this institute's invoice payments charge through — decides
-  // whether we must collect card data (Stripe/eWay) before initiating.
-  const { data: vendorData } = useQuery<{ vendor?: string }>({
-    queryKey: ["invoice-default-vendor", invoice?.institute_id],
-    queryFn: async () => {
-      const resp = await axios.get(GET_INSTITUTE_DEFAULT_VENDOR, {
-        params: { instituteId: invoice!.institute_id },
-      });
-      return resp.data as { vendor?: string };
-    },
-    enabled: !!invoice?.institute_id && invoice?.status !== "PAID",
-    staleTime: 60_000 * 60,
+  const gateway = usePublicInvoiceGateway({
+    instituteId: invoice?.institute_id,
+    enabled: invoice?.status !== "PAID",
+    redirectParam,
   });
-  const vendor = (vendorData?.vendor ?? "").toUpperCase();
-  const needsCardForm = vendor === "STRIPE" || vendor === "EWAY";
-
-  // Publishable keys for the card gateways (open endpoint)
-  const { data: gatewayKeys } = useQuery<Record<string, string>>({
-    queryKey: ["invoice-gateway-keys", invoice?.institute_id, vendor],
-    queryFn: () => getKeyData(invoice!.institute_id, vendor),
-    enabled: !!invoice?.institute_id && needsCardForm,
-    staleTime: 60_000 * 60,
-  });
-
-  const stripePromise: Promise<StripeJs | null> | null = useMemo(
-    () =>
-      vendor === "STRIPE" && gatewayKeys?.publishableKey
-        ? loadStripe(gatewayKeys.publishableKey)
-        : null,
-    [vendor, gatewayKeys?.publishableKey]
-  );
+  const { isPaying, paymentInitiated } = gateway;
 
   // Fetch institute branding once institute_id is known
   const { data: branding } = useQuery<InstituteBranding>({
@@ -258,117 +194,20 @@ function InvoicePaymentPage() {
   }, [branding?.institute_theme_code]);
 
   // ── Pay handler ────────────────────────────────────────────────────────────
-  const handlePay = async () => {
+  const handlePay = () => {
     if (!invoice) return;
-    setCardError(null);
-
-    // Card gateways: collect/tokenize the card BEFORE initiating — the backend
-    // charge cannot run without this vendor data (Stripe payment_method, eWay
-    // encrypted card). Amount/currency stay server-side from the invoice.
-    let vendorBody: Record<string, unknown> = {};
-    if (vendor === "STRIPE") {
-      const processPayment = stripeProcessRef.current;
-      if (!processPayment) {
-        toast.error(t("payInvoice.toast.formLoading"));
-        return;
-      }
-      setIsPaying(true);
-      const result = await processPayment();
-      if (!result.success || !result.paymentMethodId) {
-        setCardError(result.error ?? t("payInvoice.toast.cardVerificationFailed"));
-        setIsPaying(false);
-        return;
-      }
-      vendorBody = {
-        stripe_request: {
-          payment_method_id: result.paymentMethodId,
-          card_last4: null,
-          customer_id: null,
-          return_url: `${window.location.origin}/payment-result?source=invoice&instituteId=${invoice.institute_id}${redirectParam}`,
-        },
-      };
-    } else if (vendor === "EWAY") {
-      if (!ewayData) {
-        toast.error(t("payInvoice.toast.enterCardDetails"));
-        return;
-      }
-      vendorBody = {
-        eway_request: {
-          customer_id: null,
-          card_name: ewayData.cardData.name,
-          expiry_month: ewayData.cardData.expiryMonth,
-          expiry_year: ewayData.cardData.expiryYear,
-          card_number: ewayData.encryptedNumber,
-          cvn: ewayData.encryptedCVN,
-          country_code: "au",
-        },
-      };
-    }
-
-    setIsPaying(true);
-    trackCheckoutStarted(invoice.total_amount, invoice.currency, { payment_vendor: vendor || undefined });
-    try {
-      const resp = await axios.post<PaymentResponseDTO>(
-        INITIATE_INVOICE_PAYMENT(invoiceId),
-        vendorBody,
-        { params: { instituteId: invoice.institute_id } }
-      );
-      const data = resp.data;
-      const rd = data.response_data ?? {};
-      const paymentStatus = String(
-        (rd.paymentStatus as string) ?? (rd.payment_status as string) ?? ""
-      ).toUpperCase();
-
-      // Synchronous gateways (eWay always, Stripe without a 3DS challenge)
-      // confirm in-request — go straight to the result page.
-      if (paymentStatus === "PAID") {
-        window.location.href = `/payment-result?orderId=${data.order_id}&instituteId=${invoice.institute_id}&source=invoice${redirectParam}`;
-        return;
-      }
-      if (paymentStatus === "FAILED") {
-        trackPaymentFailed("declined", { payment_vendor: vendor || undefined });
-        setCardError(t("payInvoice.toast.paymentDeclined"));
-        return;
-      }
-
-      if (rd.payment_link) {
-        window.location.href = rd.payment_link as string;
-        return;
-      }
-
-      const razorpayKeyId = rd.razorpayKeyId as string | undefined;
-      const razorpayOrderId = rd.razorpayOrderId as string | undefined;
-
-      if (razorpayKeyId && razorpayOrderId) {
-        pendingOrderId.current = data.order_id;
-        razorpayRef.current?.openPayment({
-          razorpayKeyId,
-          razorpayOrderId,
-          amount: (rd.amount as number) ?? invoice.total_amount,
-          currency: (rd.currency as string) ?? invoice.currency,
-          contact: "",
-          email: "",
-        });
-        return;
-      }
-
-      // Fallback redirect — source=invoice skips gateway-specific polling
-      window.location.href = `/payment-result?orderId=${data.order_id}&instituteId=${invoice.institute_id}&source=invoice${redirectParam}`;
-    } catch {
-      trackPaymentFailed("initiate_failed", { payment_vendor: vendor || undefined });
-      toast.error(t("payInvoice.toast.initiateFailed"));
-    } finally {
-      setIsPaying(false);
-    }
-  };
-
-  const handlePaymentReady = () => {
-    // Navigate to the polling confirmation page; source=invoice skips gateway-specific status checks
-    if (pendingOrderId.current && invoice?.institute_id) {
-      window.location.href = `/payment-result?orderId=${pendingOrderId.current}&source=invoice&instituteId=${invoice.institute_id}${redirectParam}`;
-    } else {
-      setPaymentInitiated(true);
-    }
+    void gateway.pay({
+      amount: invoice.total_amount,
+      currency: invoice.currency,
+      initiate: async (vendorBody) => {
+        const resp = await axios.post<PaymentResponseDTO>(
+          INITIATE_INVOICE_PAYMENT(invoiceId),
+          vendorBody,
+          { params: { instituteId: invoice.institute_id } }
+        );
+        return resp.data;
+      },
+    });
   };
 
   // ── Shared outer wrapper ───────────────────────────────────────────────────
@@ -610,31 +449,7 @@ function InvoicePaymentPage() {
             </div>
 
             {/* Card entry for gateways that need it (Stripe / eWay) */}
-            {invoice.status !== "PAID" && vendor === "STRIPE" && stripePromise && (
-              <Elements stripe={stripePromise}>
-                <StripeCheckoutForm
-                  error={cardError}
-                  onPaymentMethodReady={(processPayment) => {
-                    stripeProcessRef.current = processPayment;
-                  }}
-                />
-              </Elements>
-            )}
-            {invoice.status !== "PAID" && vendor === "EWAY" && gatewayKeys && (
-              <EwayProvider
-                encryptionKey={gatewayKeys.encryptionKey}
-                publicKey={gatewayKeys.publicKey}
-              >
-                <EwayCardForm
-                  isProcessing={isPaying}
-                  onPaymentReady={setEwayData}
-                  onError={(err) => setCardError(err)}
-                />
-                {cardError && (
-                  <p className="text-caption text-danger-500">{cardError}</p>
-                )}
-              </EwayProvider>
-            )}
+            {invoice.status !== "PAID" && <PublicInvoiceCardFields gateway={gateway} />}
 
             {/* Action area */}
             <div className="space-y-2 pt-1">
@@ -644,7 +459,7 @@ function InvoicePaymentPage() {
                 disabled={
                   isPaying ||
                   invoice.status === "PAID" ||
-                  (vendor === "EWAY" && !ewayData)
+                  gateway.payBlockedByCardForm
                 }
                 onClick={handlePay}
               >
@@ -677,26 +492,15 @@ function InvoicePaymentPage() {
       </div>
 
       {/* Hidden Razorpay form */}
-      <div className="hidden">
-        <RazorpayCheckoutForm
-          ref={razorpayRef}
-          error={razorpayError}
-          amount={invoice.total_amount}
-          currency={invoice.currency}
-          onPaymentReady={handlePaymentReady}
-          onError={(err) => {
-            setRazorpayError(err);
-            if (!err.toLowerCase().includes("cancel")) {
-              toast.error(err);
-            }
-          }}
-          courseName={t("payInvoice.checkout.defaultTitle")}
-          courseDescription={t("payInvoice.checkout.description", {
-            invoiceNumber: invoice.invoice_number,
-          })}
-          userName=""
-        />
-      </div>
+      <PublicInvoiceRazorpay
+        gateway={gateway}
+        amount={invoice.total_amount}
+        currency={invoice.currency}
+        title={t("payInvoice.checkout.defaultTitle")}
+        description={t("payInvoice.checkout.description", {
+          invoiceNumber: invoice.invoice_number,
+        })}
+      />
     </PageShell>
   );
 }

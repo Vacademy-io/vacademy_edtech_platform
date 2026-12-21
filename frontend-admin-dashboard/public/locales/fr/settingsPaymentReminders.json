@@ -21,7 +21,7 @@
         "sendHour": "Heure d’envoi (0–23)",
         "sendHourHint": "Dans le fuseau de l’établissement",
         "includeAutopay": "Rappeler aussi les membres en prélèvement automatique",
-        "workflowNote": "Pour les envoyer, créez un workflow sur l’événement « Membership Payment Reminder » avec votre modèle. Il contient le nom de l’apprenant, le montant, la devise, l’échéance, les jours de retard et un lien de paiement. Utilisez « Membership Payment Red List » pour les alertes à l’équipe. Les apprenants en pause sont ignorés."
+        "workflowNote": "Les rappels sont envoyés par une automatisation. Activez « Envoyer les rappels de paiement par e-mail et WhatsApp » dans Paramètres → Automatisations (Paiements et frais), ou créez votre propre workflow sur l'événement « Membership Payment Reminder ». Tant qu'aucune n'est active, rien n'est envoyé et aucun rappel n'est consommé. Utilisez « Membership Payment Red List » pour les alertes du personnel. Les élèves en attente ou en pause sont ignorés."
     },
     "summary": {
         "title": "Ce que reçoivent les membres",
@@ -40,5 +40,78 @@
         "title": "Facturation par mois civil",
         "description": "Les forfaits mensuels, 3, 6 et 12 mois se renouvellent chaque mois au jour d’échéance propre à chaque membre, et un paiement en retard de quelques jours ne le décale pas. Désactivé : les forfaits se comptent en jours (30, 90, 180, 365) et un paiement en retard fait démarrer la période suivante le jour du paiement.",
         "toggle": "Facturer par mois civil au jour d’échéance de chaque membre"
+    },
+    "more": {
+        "title": "Factures, pause et fenêtre",
+        "description": "Facultatif. Tout est désactivé tant que vous ne l'activez pas."
+    },
+    "invoices": {
+        "toggle": "Créer la facture de chaque mois avant la date d'échéance",
+        "daysBefore": "Jours avant la date d'échéance",
+        "daysBeforeHint": "De 0 à 60. 0 = le jour même de l'échéance.",
+        "hintProforma": "Ces factures sont des factures pro forma. Le vrai numéro de facture est attribué au paiement.",
+        "hintPerMonth": "Un élève qui ne paie pas un mois a une facture ouverte pour chaque mois.",
+        "hintOneMessage": "Les rappels partent alors en un seul message par élève, avec toutes ses factures ouvertes."
+    },
+    "pause": {
+        "label": "Suspendre tous les rappels jusqu'au",
+        "clear": "Effacer",
+        "hint": "Personne ne reçoit de rappel avant ce jour. Ce jour-là, seul le rappel prévu ce jour est envoyé.",
+        "active": "Les rappels sont suspendus jusqu'au {{date}}."
+    },
+    "popup": {
+        "toggle": "Afficher une fenêtre sur le tableau de bord de l'élève quand des frais sont dus aujourd'hui ou en retard"
+    },
+    "wording": {
+        "title": "Texte des messages",
+        "description": "Ce que dit chaque rappel. Laissez un message tel quel pour garder le texte par défaut ; vos modifications sont enregistrées avec les paramètres ci-dessous.",
+        "loadFailed": "Impossible de charger le texte des messages.",
+        "placeholdersTitle": "Les mots entre doubles accolades sont remplis pour chaque élève :",
+        "boldHint": "Le texte entre *astérisques* s'affiche en gras sur WhatsApp et dans l'e-mail.",
+        "groups": {
+            "before": "Avant l'échéance",
+            "due": "Le jour de l'échéance",
+            "overdue": "En retard",
+            "popup": "Fenêtre du tableau de bord"
+        },
+        "single": "Une facture",
+        "multi": "Plusieurs factures",
+        "popupDue": "Dû aujourd'hui",
+        "popupOverdue": "En retard",
+        "reset": "Rétablir le texte par défaut",
+        "edited": "Modifié",
+        "emptyUsesDefault": "Vide : le texte par défaut sera utilisé."
+    },
+    "whatsapp": {
+        "title": "Modèles WhatsApp",
+        "description": "WhatsApp n'envoie que des messages issus de modèles approuvés par Meta. Enregistrez ces six modèles une fois dans votre compte WhatsApp Business.",
+        "stepRegister": "Créez chaque modèle ci-dessous dans votre compte WhatsApp Business (Meta les vérifie et les approuve, en général sous un jour).",
+        "stepExactName": "Utilisez exactement le nom affiché. Les rappels choisissent le modèle par son nom.",
+        "stepCategory": "Choisissez la catégorie Utility et la langue English.",
+        "stepReregister": "Les modèles suivent le texte enregistré. Si vous modifiez le texte, enregistrez de nouveau les modèles modifiés.",
+        "unsaved": "Vous avez modifié le texte. Enregistrez d'abord ; les modèles ci-dessous montrent encore le texte enregistré.",
+        "name": "Nom",
+        "body": "Message",
+        "params": "Ce que représente chaque numéro",
+        "copyName": "Copier le nom",
+        "copyBody": "Copier le message",
+        "copied": "Copié.",
+        "copyFailed": "Copie impossible. Sélectionnez le texte et copiez-le vous-même."
+    },
+    "automation": {
+        "note": "Les rappels ne partent que lorsque l'automatisation \"Send fee reminders by email and WhatsApp\" est activée (Paramètres → Automatisations → Payments & Fees).",
+        "open": "Ouvrir les automatisations"
+    },
+    "placeholders": {
+        "name": "Nom de l'élève",
+        "due_date": "Date d'échéance (la plus ancienne, s'il y en a plusieurs)",
+        "invoice_number": "Numéro de facture",
+        "payment_link": "Lien de paiement",
+        "total_due": "Montant total dû",
+        "amount": "Montant de la facture la plus ancienne",
+        "days_overdue": "Jours de retard",
+        "max_days_overdue": "Jours de retard de la facture la plus ancienne",
+        "invoice_list": "Liste des factures ouvertes",
+        "invoice_count": "Nombre de factures ouvertes"
     }
 }

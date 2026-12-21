@@ -11,6 +11,7 @@ import {
 } from '@/services/announcementApi';
 import { getStudentDisplaySettings } from '@/services/student-display-settings';
 import type { UserMessage } from '@/types/announcement';
+import { useAppOverlayStore } from '@/stores/app-overlay-store';
 
 const SESSION_DISMISSED_KEY = 'app-overlay-dismissed-ids';
 
@@ -74,10 +75,15 @@ export const AppOverlayHost = () => {
         if (pending.length > 0) {
           setQueue(pending);
           setTotalCount(pending.length);
+          // Mark it now, before `checked`, so nothing slips in ahead of it.
+          useAppOverlayStore.getState().setOpen(true);
         }
       } catch (error) {
         // Never block app usage over an overlay fetch problem
         console.error('Error loading app overlays:', error);
+      } finally {
+        // Other auto-opening pop-ups wait for this before showing.
+        if (!cancelled) useAppOverlayStore.getState().setChecked();
       }
     };
 
@@ -88,6 +94,13 @@ export const AppOverlayHost = () => {
   }, []);
 
   const current = queue[0];
+
+  // Tell other auto-opening pop-ups an announcement is on screen.
+  const hasCurrent = Boolean(current);
+  useEffect(() => {
+    useAppOverlayStore.getState().setOpen(hasCurrent);
+    return () => useAppOverlayStore.getState().setOpen(false);
+  }, [hasCurrent]);
 
   // Record "seen" once per overlay per session, when it actually shows.
   useEffect(() => {

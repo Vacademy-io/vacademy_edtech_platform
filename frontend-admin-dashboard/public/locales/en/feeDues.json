@@ -1,0 +1,59 @@
+{
+    "title": "Fee dues",
+    "subtitle": "Unpaid fees: overdue ones and those due today.",
+    "tab": {
+        "overdue": "Overdue ({{count}})",
+        "due_today": "Due today ({{count}})"
+    },
+    "search": "Search by name, email, mobile or invoice no.",
+    "refresh": "Refresh",
+    "retry": "Try again",
+    "loadFailed": "Could not load fee dues.",
+    "noMatch": "No fees match your search.",
+    "empty": {
+        "overdue": "No overdue fees",
+        "due_today": "Nothing is due today"
+    },
+    "summary": {
+        "overdue_one": "{{count}} overdue fee · {{total}}",
+        "overdue_other": "{{count}} overdue fees · {{total}}",
+        "due_today_one": "{{count}} fee due today · {{total}}",
+        "due_today_other": "{{count}} fees due today · {{total}}"
+    },
+    "membership": "Membership",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "heldUntil": "Held until {{date}}",
+    "heldUntilEnded": "Held until ended",
+    "col": {
+        "student": "Student",
+        "invoice": "Invoice no.",
+        "amount": "Amount",
+        "dueDate": "Due date",
+        "daysOverdue": "Days overdue",
+        "reminders": "Reminders"
+    },
+    "csv": {
+        "student": "Student",
+        "email": "Email",
+        "mobile": "Mobile",
+        "invoiceNumber": "Invoice number",
+        "description": "Description",
+        "amount": "Amount",
+        "currency": "Currency",
+        "dueDate": "Due date",
+        "daysOverdue": "Days overdue",
+        "heldUntil": "Reminders held until",
+        "heldUntilEnded": "Until ended"
+    },
+    "export": {
+        "button": "Export CSV",
+        "none": "Nothing to export.",
+        "done_one": "Exported {{count}} fee.",
+        "done_other": "Exported {{count}} fees."
+    },
+    "noAccess": {
+        "title": "Fee dues are not switched on for your role",
+        "text": "Ask an admin to turn on Student Fees for your role."
+    }
+}
