@@ -320,6 +320,43 @@ async def _transcribe(source_url: str, row_id: str) -> Dict[str, Any]:
         await asyncio.sleep(TRANSCRIBE_POLL_INTERVAL_S)
 
 
+_LIVE_SPEAKERS = {"assistant": "CALLER", "user": "LEAD"}
+
+
+def _relabel_live_transcript(raw: Optional[str]) -> str:
+    """The voice bot's `assistant: …` / `user: …` lines → `CALLER: …` / `LEAD: …`.
+    Lines without a known label are kept as they are (continuations of a turn)."""
+    out: List[str] = []
+    for line in (raw or "").splitlines():
+        head, sep, rest = line.partition(":")
+        who = _LIVE_SPEAKERS.get(head.strip().lower()) if sep else None
+        if who:
+            out.append(f"{who}: {rest.strip()}")
+        elif line.strip():
+            out.append(line.rstrip())
+    return "\n".join(out).strip()
+
+
+def _live_transcript(call_log_id: str) -> str:
+    """The transcript our AI agent's live speech recognition wrote during the call
+    (ai_call_result.transcript), relabelled; "" when there is none. Only usable when
+    it holds at least one labelled turn — anything else goes to recording STT."""
+    with db_session() as db:
+        raw = db.execute(text(
+            "SELECT transcript FROM ai_call_result WHERE call_log_id = :id "
+            "AND transcript IS NOT NULL ORDER BY updated_at DESC NULLS LAST LIMIT 1"
+        ), {"id": str(call_log_id)}).scalar()
+    return _live_transcript_from_raw(raw)
+
+
+def _live_transcript_from_raw(raw: Optional[str]) -> str:
+    """Relabelled live transcript, or "" when it has no labelled turn at all."""
+    labelled = _relabel_live_transcript(raw)
+    if not any(l.startswith(("CALLER:", "LEAD:")) for l in labelled.splitlines()):
+        return ""
+    return labelled
+
+
 def _openrouter_audio_url() -> str:
     """The transcription endpoint next to the chat endpoint we already use."""
     base = (get_settings().llm_base_url or "https://openrouter.ai/api/v1/chat/completions")
@@ -582,7 +619,22 @@ async def process_one(claimed: Dict[str, Any]) -> None:
         tx: Dict[str, Any] = {}
         stt_usage: Dict[str, Any] = {}
         transcript = ""
-        if settings.call_intel_stt_backend == "openrouter":
+        live = False
+        # AI-agent calls: the call already produced a speaker-labelled transcript
+        # live, so reuse it (free, and keeps who-said-what). Recording STT only
+        # when it is missing (~0.5% of calls in Dec 2026).
+        if free and getattr(settings, "call_intel_use_live_transcript", True):
+            try:
+                transcript = await asyncio.to_thread(_live_transcript, call_log_id)
+            except Exception:  # noqa: BLE001
+                logger.warning("call-intel: could not read live transcript for %s", call_log_id, exc_info=True)
+                transcript = ""
+            if transcript:
+                live = True
+                # No "model" key: nothing was bought, so no STT usage row is written.
+                stt_usage = {"source": "live_call_transcript", "seconds": claimed.get("duration_seconds"),
+                             "cost_usd": 0}
+        if not live and settings.call_intel_stt_backend == "openrouter":
             try:
                 orx = await _transcribe_openrouter(source_url, settings.call_intel_stt_model)
                 transcript = orx["text"]
@@ -614,6 +666,7 @@ async def process_one(claimed: Dict[str, Any]) -> None:
             direction=claimed.get("direction"),
             source=claimed.get("source"),
             duration_seconds=claimed.get("duration_seconds"),
+            speaker_labelled=live,
         )
         models = await asyncio.to_thread(_analysis_models)
         sanitized, model_used, llm_usage = await llm_json.generate_json(
@@ -642,7 +695,8 @@ async def process_one(claimed: Dict[str, Any]) -> None:
             llm_usage=llm_usage, stt_usage=stt_usage,
         )
         logger.info("call-intel: COMPLETED %s (institute %s, model %s, stt %s, free=%s)",
-                    call_log_id, institute_id, model_used, stt_usage.get("model"), free)
+                    call_log_id, institute_id, model_used,
+                    stt_usage.get("model") or stt_usage.get("source"), free)
         await _notify_engagement(institute_id, call_log_id)
 
     except Exception as exc:  # noqa: BLE001

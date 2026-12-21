@@ -154,6 +154,13 @@ class Settings(BaseSettings):
     # "openrouter" (default) | "render" — the render worker stays as the fallback
     # when OpenRouter transcription fails and RENDER_SERVER_URL is configured.
     call_intel_stt_backend: str = os.getenv("CALL_INTEL_STT_BACKEND", "openrouter")
+    # AI-agent calls already carry a speaker-labelled transcript from the call's own
+    # live speech recognition (ai_call_result.transcript). Re-transcribing the
+    # recording paid OpenRouter for the same words again (~$33 in 1-21 Dec 2026,
+    # ~all Kashi AI calls) and lost the speaker turns. On by default; "false"
+    # sends every call back through recording transcription.
+    call_intel_use_live_transcript: bool = os.getenv(
+        "CALL_INTEL_USE_LIVE_TRANSCRIPT", "true").strip().lower() not in ("false", "0", "no", "off")
     # NOTE: the deploy workflow (docker-publish-ai-service.yml) re-applies
     # LLM_DEFAULT_MODEL / LLM_FALLBACK_MODEL on every deploy; change them there.
     #

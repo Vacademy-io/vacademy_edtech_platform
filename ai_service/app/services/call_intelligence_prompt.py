@@ -34,6 +34,7 @@ def build_prompt(
     direction: Optional[str] = None,
     source: Optional[str] = None,
     duration_seconds: Optional[int] = None,
+    speaker_labelled: bool = False,
 ) -> str:
     """Build the analysis prompt. `transcript` is the (possibly Hinglish) call text.
 
@@ -121,12 +122,20 @@ def build_prompt(
         "highlights": [{"quote": "string (verbatim, original language)", "label": "string"}],
     }
 
+    speaker_line = (
+        "Each line is labelled with its speaker: CALLER is the institute's AI calling agent, LEAD is the person "
+        "called. The text comes from live speech recognition during the call, so a LEAD line may be misheard or "
+        "cut short — judge from the whole conversation."
+        if speaker_labelled else
+        "There is no speaker labelling — infer who is the caller vs the lead from the content."
+    )
+
     return f"""You are a sales-call quality analyst for an education CRM. Analyze ONE call between a counsellor (the CALLER) and a prospective student/parent (the LEAD).
 
 {context_line}
 {objective_line}
 
-There is no speaker labelling — infer who is the caller vs the lead from the content. The transcript may be in Hindi, English, or mixed (Hinglish); understand all of them and write your output values in English (keep `highlights[].quote` verbatim in the original language).
+{speaker_line} The transcript may be in Hindi, English, or mixed (Hinglish); understand all of them and write your output values in English (keep `highlights[].quote` verbatim in the original language).
 
 Score TWO independent 0-{scale} ratings:
   1. caller_self_goal_rating.score — how effectively the CALLER advanced their own objective (a coaching/performance lens on the counsellor). Break it down across exactly these rubric qualities:
