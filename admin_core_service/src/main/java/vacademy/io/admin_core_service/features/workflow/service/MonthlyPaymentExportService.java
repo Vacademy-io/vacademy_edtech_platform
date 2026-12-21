@@ -432,7 +432,8 @@ public class MonthlyPaymentExportService {
 
     /**
      * The Manage Payments card rules (paymentSummary.ts, summaryFromStatusTotals): cancelled and
-     * retried rows count nowhere; PAID, FAILED and ABANDONED are their own cards; every other
+     * retried rows count nowhere; PAID, FAILED and ABANDONED are their own cards (a checkout the
+     * gateway refunded, GATEWAY_REFUNDED, counts as abandoned); every other
      * status is pending, except an unsettled record on a dead enrolment, which is abandoned.
      */
     static Buckets bucketize(List<PaymentLogSummaryResponseDTO.StatusTotal> totals) {
@@ -445,7 +446,7 @@ public class MonthlyPaymentExportService {
             Tally target = switch (status) {
                 case "PAID" -> b.paid();
                 case "FAILED" -> b.failed();
-                case "ABANDONED" -> b.abandoned();
+                case "ABANDONED", "GATEWAY_REFUNDED" -> b.abandoned();
                 default -> t.isDueEligible() ? b.pending() : b.abandoned();
             };
             target.add(t.getCount(), t.getAmount(), t.getCurrency());

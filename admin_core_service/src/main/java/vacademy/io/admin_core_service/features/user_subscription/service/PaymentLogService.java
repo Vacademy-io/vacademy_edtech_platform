@@ -120,6 +120,14 @@ public class PaymentLogService {
      */
     public static final String RETRIED_PAYMENT_STATUS = "RETRIED";
 
+    /**
+     * Derived listing status for a PAYMENT_PENDING log the gateway itself refunded: the learner
+     * paid on the QR of a checkout that had already closed, and Razorpay sent the money back (see
+     * ClosedCheckoutQrRefundService, which records it under closed_checkout_qr_payments). Counted
+     * like an abandoned checkout (no money was kept, nothing is owed). Never persisted.
+     */
+    public static final String GATEWAY_REFUNDED_PAYMENT_STATUS = "GATEWAY_REFUNDED";
+
     private static final Logger log = LoggerFactory.getLogger(PaymentLogService.class);
 
     @Autowired
@@ -2719,6 +2727,14 @@ public class PaymentLogService {
                 }
             }
             return PaymentStatusEnum.FAILED.name();
+        }
+
+        // Paid on the QR of a closed checkout and refunded by the gateway: no money was kept.
+        if (PaymentStatusEnum.PAYMENT_PENDING.name().equals(paymentLog.getPaymentStatus())
+                && paymentLog.getPaymentSpecificData() != null
+                && paymentLog.getPaymentSpecificData().contains(
+                        vacademy.io.admin_core_service.features.payments.service.ClosedCheckoutQrRefundService.DATA_KEY)) {
+            return GATEWAY_REFUNDED_PAYMENT_STATUS;
         }
 
         // A checkout that was opened and never finished. Gateway orders expire within a day, so

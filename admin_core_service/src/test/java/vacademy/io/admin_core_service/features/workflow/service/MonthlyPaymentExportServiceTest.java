@@ -251,6 +251,14 @@ class MonthlyPaymentExportServiceTest {
     }
 
     @Test
+    void aCheckoutTheGatewayRefundedCountsAsAbandoned() {
+        var b = MonthlyPaymentExportService.bucketize(List.of(st("GATEWAY_REFUNDED", true, 1, 25)));
+        assertEquals(1, b.abandoned().count);
+        assertEquals(0, b.pending().count);
+        assertEquals(0, b.paid().count);
+    }
+
+    @Test
     void reportTypeDefaultsToSummaryAndRejectsUnknown() {
         assertEquals(MonthlyPaymentExportService.Report.SUMMARY, MonthlyPaymentExportService.Report.of(null));
         assertEquals(MonthlyPaymentExportService.Report.DUE, MonthlyPaymentExportService.Report.of(" due "));
