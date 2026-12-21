@@ -140,6 +140,11 @@ public class AiCallQueueDrainJob {
     @Lazy
     private vacademy.io.admin_core_service.features.engagement.service.EngagementWakeService engagementWake;
 
+    /** Mails the team the first time a call is refused for provider balance. */
+    @Autowired(required = false)
+    @Lazy
+    private vacademy.io.admin_core_service.features.telephony.core.TelephonyBalanceAlertService balanceAlert;
+
     @Scheduled(fixedDelayString = "${telephony.ai.queue.drain-delay-ms:2000}")
     @SchedulerLock(name = "AiCallQueueDrain", lockAtMostFor = "PT5M", lockAtLeastFor = "PT1S")
     public void drain() {
@@ -510,6 +515,7 @@ public class AiCallQueueDrainJob {
         Instant until = Instant.now().plus(PROVIDER_BALANCE_BACKOFF);
         deferItem(item, until, PROVIDER_BALANCE_HOLD_REASON);
         repository.deferLane(item.getInstituteId(), until, PROVIDER_BALANCE_HOLD_REASON);
+        if (balanceAlert != null) balanceAlert.providerRefusedForBalance(item.getInstituteId(), providerMessage);
         return DispatchOutcome.INSTITUTE_BLOCKED;
     }
 
