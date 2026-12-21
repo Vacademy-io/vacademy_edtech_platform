@@ -11,7 +11,7 @@
         "dropImageHere": "Суретті осында тастаңыз",
         "voiceChatLabel": "Дауыстық қоңырау",
         "startVoiceConversation": "Дауыстық қоңырауды бастау",
-        "creditsExhausted": "OpenRouter кредиттеріңіз таусылды. AI көмекшісін пайдалануды жалғастыру үшін кредиттерді толықтырыңыз.",
+        "creditsExhausted": "AI кредиттеріңіз таусылды. AI көмекшісін пайдалануды жалғастыру үшін оқу орныңыздан кредит қосуды сұраңыз.",
         "attachmentAlt": "тіркеме",
         "attachedImageAlt": "тіркелген",
         "copy": "Көшіру",
@@ -52,7 +52,7 @@
     "sidePanel": {
         "initializing": "Дайындалуда...",
         "generating": "Жасалуда...",
-        "creditsExhaustedShort": "OpenRouter кредиттеріңіз таусылды. Жалғастыру үшін кредиттерді толықтырыңыз.",
+        "creditsExhaustedShort": "AI кредиттеріңіз таусылды. Оқу орныңыздан кредит қосуды сұраңыз.",
         "errorTitle": "Бір нәрсе дұрыс болмады.",
         "sessionEnded": "Сессия аяқталды. Жаңа чат бастаңыз.",
         "attachImageTitle": "Сурет тіркеу",

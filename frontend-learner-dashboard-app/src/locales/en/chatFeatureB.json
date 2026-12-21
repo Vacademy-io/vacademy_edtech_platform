@@ -11,7 +11,7 @@
         "dropImageHere": "Drop image here",
         "voiceChatLabel": "Voice Call",
         "startVoiceConversation": "Start a voice call",
-        "creditsExhausted": "Your OpenRouter credits have been exhausted. Please recharge your credits to continue using the AI assistant.",
+        "creditsExhausted": "Your AI credits are exhausted. Please ask your institute to add more credits to keep using the AI assistant.",
         "attachmentAlt": "attachment",
         "attachedImageAlt": "attached",
         "copy": "Copy",
@@ -52,7 +52,7 @@
     "sidePanel": {
         "initializing": "Initializing...",
         "generating": "Generating...",
-        "creditsExhaustedShort": "Your OpenRouter credits have been exhausted. Please recharge your credits to continue.",
+        "creditsExhaustedShort": "Your AI credits are exhausted. Please ask your institute to add more credits.",
         "errorTitle": "Something went wrong.",
         "sessionEnded": "Session ended. Start a new chat.",
         "attachImageTitle": "Attach image",

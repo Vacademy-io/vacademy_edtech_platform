@@ -11,7 +11,7 @@
         "dropImageHere": "أفلت الصورة هنا",
         "voiceChatLabel": "مكالمة صوتية",
         "startVoiceConversation": "بدء مكالمة صوتية",
-        "creditsExhausted": "لقد نفدت أرصدة OpenRouter الخاصة بك. يرجى إعادة شحن رصيدك لمتابعة استخدام مساعد الذكاء الاصطناعي.",
+        "creditsExhausted": "لقد نفدت أرصدة الذكاء الاصطناعي الخاصة بك. يرجى أن تطلب من مؤسستك إضافة المزيد من الأرصدة لمتابعة استخدام مساعد الذكاء الاصطناعي.",
         "attachmentAlt": "مرفق",
         "attachedImageAlt": "مرفق",
         "copy": "نسخ",
@@ -52,7 +52,7 @@
     "sidePanel": {
         "initializing": "جارٍ التهيئة...",
         "generating": "جارٍ الإنشاء...",
-        "creditsExhaustedShort": "لقد نفدت أرصدة OpenRouter الخاصة بك. يرجى إعادة شحن رصيدك للمتابعة.",
+        "creditsExhaustedShort": "لقد نفدت أرصدة الذكاء الاصطناعي الخاصة بك. يرجى أن تطلب من مؤسستك إضافة المزيد من الأرصدة.",
         "errorTitle": "حدث خطأ ما.",
         "sessionEnded": "انتهت الجلسة. ابدأ محادثة جديدة.",
         "attachImageTitle": "إرفاق صورة",

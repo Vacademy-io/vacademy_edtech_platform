@@ -11,7 +11,7 @@
         "dropImageHere": "छवि यहाँ छोड़ें",
         "voiceChatLabel": "वॉइस कॉल",
         "startVoiceConversation": "वॉइस कॉल शुरू करें",
-        "creditsExhausted": "आपके OpenRouter क्रेडिट समाप्त हो गए हैं। AI सहायक का उपयोग जारी रखने के लिए कृपया अपने क्रेडिट रिचार्ज करें।",
+        "creditsExhausted": "आपके AI क्रेडिट समाप्त हो गए हैं। AI सहायक का उपयोग जारी रखने के लिए कृपया अपने संस्थान से और क्रेडिट जोड़ने को कहें।",
         "attachmentAlt": "अटैचमेंट",
         "attachedImageAlt": "संलग्न",
         "copy": "कॉपी करें",
@@ -52,7 +52,7 @@
     "sidePanel": {
         "initializing": "शुरू किया जा रहा है...",
         "generating": "तैयार किया जा रहा है...",
-        "creditsExhaustedShort": "आपके OpenRouter क्रेडिट समाप्त हो गए हैं। जारी रखने के लिए कृपया अपने क्रेडिट रिचार्ज करें।",
+        "creditsExhaustedShort": "आपके AI क्रेडिट समाप्त हो गए हैं। कृपया अपने संस्थान से और क्रेडिट जोड़ने को कहें।",
         "errorTitle": "कुछ गलत हो गया।",
         "sessionEnded": "सत्र समाप्त हो गया। नई चैट शुरू करें।",
         "attachImageTitle": "छवि संलग्न करें",

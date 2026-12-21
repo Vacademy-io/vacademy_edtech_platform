@@ -11,7 +11,7 @@
         "dropImageHere": "Suelte la imagen aquí",
         "voiceChatLabel": "Llamada de voz",
         "startVoiceConversation": "Iniciar una llamada de voz",
-        "creditsExhausted": "Se agotaron sus créditos de OpenRouter. Recargue sus créditos para seguir usando el asistente de IA.",
+        "creditsExhausted": "Se agotaron sus créditos de IA. Pida a su institución que añada más créditos para seguir usando el asistente de IA.",
         "attachmentAlt": "adjunto",
         "attachedImageAlt": "adjunta",
         "copy": "Copiar",
@@ -52,7 +52,7 @@
     "sidePanel": {
         "initializing": "Iniciando...",
         "generating": "Generando...",
-        "creditsExhaustedShort": "Se agotaron sus créditos de OpenRouter. Recargue sus créditos para continuar.",
+        "creditsExhaustedShort": "Se agotaron sus créditos de IA. Pida a su institución que añada más créditos.",
         "errorTitle": "Algo salió mal.",
         "sessionEnded": "La sesión finalizó. Inicie un nuevo chat.",
         "attachImageTitle": "Adjuntar imagen",

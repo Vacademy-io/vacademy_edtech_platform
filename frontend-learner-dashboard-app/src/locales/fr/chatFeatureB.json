@@ -11,7 +11,7 @@
         "dropImageHere": "Déposez l'image ici",
         "voiceChatLabel": "Appel vocal",
         "startVoiceConversation": "Démarrer un appel vocal",
-        "creditsExhausted": "Vos crédits OpenRouter sont épuisés. Veuillez recharger vos crédits pour continuer à utiliser l'assistant IA.",
+        "creditsExhausted": "Vos crédits IA sont épuisés. Demandez à votre établissement d'ajouter des crédits pour continuer à utiliser l'assistant IA.",
         "attachmentAlt": "pièce jointe",
         "attachedImageAlt": "pièce jointe",
         "copy": "Copier",
@@ -52,7 +52,7 @@
     "sidePanel": {
         "initializing": "Initialisation...",
         "generating": "Génération...",
-        "creditsExhaustedShort": "Vos crédits OpenRouter sont épuisés. Veuillez recharger vos crédits pour continuer.",
+        "creditsExhaustedShort": "Vos crédits IA sont épuisés. Demandez à votre établissement d'ajouter des crédits.",
         "errorTitle": "Une erreur s'est produite.",
         "sessionEnded": "Session terminée. Démarrez une nouvelle discussion.",
         "attachImageTitle": "Joindre une image",
