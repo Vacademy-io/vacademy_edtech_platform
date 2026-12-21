@@ -121,7 +121,7 @@ public class FeeDuesService {
             rows.removeIf(r -> r.centreId() != null ? !allowed.contains(r.centreId())
                     : byUser.getOrDefault(r.userId(), Set.of()).stream().noneMatch(allowed::contains));
         }
-        rows = withNames(instituteId, rows);
+        rows = new ArrayList<>(withNames(instituteId, rows));
         rows.sort(Comparator.comparing(Row::dueDate).thenComparing(r -> r.learnerName() == null ? "" : r.learnerName()));
         return new Lists(today, rows.stream().filter(r -> r.dueDate().isBefore(today)).toList(),
                 rows.stream().filter(r -> r.dueDate().isEqual(today)).toList());
