@@ -28,7 +28,8 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from . import db as btdb
-from . import finder, store, writer
+from . import context as context_mod
+from . import finder, llm, store, writer
 from .images import ImageOptions
 from .cost import RunCost
 
@@ -102,6 +103,10 @@ class EngineSettings(BaseModel):
     mix: Dict[str, int] = Field(default_factory=lambda: dict(DEFAULT_MIX))
     approval: Literal["REVIEW", "AUTO_PUBLISH"] = "REVIEW"
     reviewer_emails: List[str] = Field(default_factory=list, max_length=5)
+    # what the posts should be about beyond the courses (as Add context on New post); read once, re-read
+    # only when the sources change
+    context_sources: List[context_mod.ContextSource] = Field(default_factory=list, max_length=context_mod.MAX_SOURCES)
+    context_mode: Literal["WITH_INSTITUTE", "ONLY"] = "WITH_INSTITUTE"
     monthly_credit_limit: Optional[float] = Field(None, ge=0)
     author_name: Optional[str] = Field(None, max_length=120)
     updated_by: Optional[str] = None
@@ -134,8 +139,8 @@ class EngineSettings(BaseModel):
     def _emails(cls, v: List[str]) -> List[str]:
         return [e.strip() for e in v if "@" in (e or "") and len(e.strip()) <= 254][:5]
 
-    def write_options(self) -> "writer.WriteOptions":
-        return writer.WriteOptions(length=self.length, images=self.images)
+    def write_options(self, context_id: Optional[str] = None) -> "writer.WriteOptions":
+        return writer.WriteOptions(length=self.length, images=self.images, context_id=context_id)
 
 
 def settings_of(agent: Dict[str, Any]) -> EngineSettings:
@@ -322,7 +327,17 @@ async def run_once(agent: Dict[str, Any], *, by: Optional[str] = None) -> Option
         if float(await asyncio.to_thread(finder.balance, agent["institute_id"])) < need:
             run.update(status="skipped", reason="Not enough AI credits.")
             return run
-        res = await finder.research(agent, [], step, cost=cost, prefer=MIX_GROUPS[group])
+        brief_ctx, ctx_id = None, None
+        if s.context_sources:
+            await step("context")
+            got = await engine_context(agent, s, cost)
+            if got is None:
+                run.update(status="skipped", reason="The engine's context could not be read; check its sources.")
+                return run
+            brief_ctx, ctx_id = got
+            run["context_id"] = ctx_id
+        res = await finder.research(agent, [], step, cost=cost, prefer=MIX_GROUPS[group], context=brief_ctx,
+                                    mode=s.context_mode)
         top = res["top"]
         if not top:
             run.update(status="skipped", reason="No new topic was found today.")
@@ -330,8 +345,8 @@ async def run_once(agent: Dict[str, Any], *, by: Optional[str] = None) -> Option
         run.update(topic_id=top["id"], topic_title=top["title"])
         fresh = await asyncio.to_thread(_db, store.get_agent_by_id, agent["id"]) or agent
         await step("write")
-        post = await writer.write(fresh, top, cost=cost, step=step, econ=res["econ"], options=s.write_options(),
-                                  user_id=s.updated_by)
+        post = await writer.write(fresh, top, cost=cost, step=step, econ=res["econ"],
+                                  options=s.write_options(ctx_id), user_id=s.updated_by)
         await step("save")
         saved = await _admin_core("POST", "/post", body=post_body(post, s.author_name),
                                   params={"instituteId": agent["institute_id"], "actorUserId": s.updated_by})
@@ -360,6 +375,46 @@ async def run_once(agent: Dict[str, Any], *, by: Optional[str] = None) -> Option
         await asyncio.to_thread(_db, store.set_job, agent["id"], "engine_run", job["id"],
                                 {"status": "done", "finished_at": datetime.now(timezone.utc).isoformat(),
                                  "run_status": run["status"]})
+
+
+async def engine_context(agent: Dict[str, Any], s: EngineSettings,
+                         cost: RunCost) -> Optional[tuple]:
+    """(brief, id) of the engine's context: the one read before while its sources are the same, else read
+    now (charged to this run). None when none of the sources can be read."""
+    h = context_mod.sources_hash(s.context_sources)
+    st = state_of(agent)
+    if st.get("context_hash") == h and st.get("context_id"):
+        brief = context_mod.load(agent, st["context_id"])
+        if brief:
+            return brief, st["context_id"]
+    ctx = llm.CallContext(institute_id=agent["institute_id"], agent_id=agent["id"],
+                          day=datetime.now(timezone.utc).date(), run=cost)
+    try:
+        got = await context_mod.read_all(s.context_sources, cost=cost, ctx=ctx)
+    except (ValueError, llm.LLMUnavailable, llm.InvalidOutput) as exc:
+        logger.warning("blog engine: context for %s not read: %s", agent["id"], exc)
+        return None
+    cid = f"engine-{uuid.uuid4()}"
+    now = datetime.now(timezone.utc).isoformat()
+    await asyncio.to_thread(_db, store.keep_context, agent["id"],
+                            {"id": cid, "at": now, "brief": got["brief"], "sources": got["sources"]})
+    await asyncio.to_thread(_db, store.set_engine_state, agent["id"], {
+        "context_id": cid, "context_hash": h, "context_at": now, "context_summary": got["brief"]["summary"],
+        "context_sources": got["sources"]})
+    return got["brief"], cid
+
+
+def context_view(agent: Dict[str, Any]) -> Dict[str, Any]:
+    """For the Blog engine page: what the engine last read, and whether the saved sources changed since."""
+    s, st = settings_of(agent), state_of(agent)
+    if not s.context_sources:
+        return {"set": False}
+    fresh = st.get("context_hash") == context_mod.sources_hash(s.context_sources)
+    est = context_mod.estimate(context_mod.ContextIn(sources=s.context_sources))
+    return {"set": True, "read": fresh and bool(st.get("context_id")), "read_at": st.get("context_at") if fresh else None,
+            "summary": st.get("context_summary") if fresh else None,
+            "sources": st.get("context_sources") if fresh else None,
+            "read_credits": est["total_credits"]}
 
 
 _TASKS: set = set()

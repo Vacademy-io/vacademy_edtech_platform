@@ -358,6 +358,9 @@ export interface EngineSettings {
     mix: Record<EngineGroup, number>;
     approval: 'REVIEW' | 'AUTO_PUBLISH';
     reviewer_emails: string[];
+    /** What the posts should be about beyond the courses; read once, again when they change. */
+    context_sources: ContextSourceIn[];
+    context_mode: ContextMode;
     monthly_credit_limit: number | null;
     author_name: string | null;
 }
@@ -377,9 +380,23 @@ export interface EngineRun {
     credits: number;
 }
 
+/** The engine's context as last read. `read` false = the saved sources are read on the next post. */
+export type EngineContext =
+    | { set: false }
+    | {
+          set: true;
+          read: boolean;
+          read_at: string | null;
+          summary: string | null;
+          sources: ContextSourceRead[] | null;
+          /** AI credits reading the sources costs (once, until they change). */
+          read_credits: number;
+      };
+
 export interface EngineState {
     settings: EngineSettings;
     runs: EngineRun[];
+    context: EngineContext;
     /** Local time of the next post, or null when off. */
     next_run_at: string | null;
     /** AI credits one post costs, roughly (finding + writing + images). */

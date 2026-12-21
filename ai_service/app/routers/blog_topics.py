@@ -333,7 +333,7 @@ def _engine_view(agent: Dict[str, Any], job: Optional[Dict[str, Any]]) -> Dict[s
     nxt = engine.next_run(agent)
     per_post = writer.estimate(settings.write_options())
     per_post["total_credits"] = round(per_post["total_credits"] + float(finder.estimate_credits(finder.EST_USD)), 2)
-    return {"settings": settings.model_dump(), "runs": st.get("runs") or [],
+    return {"settings": settings.model_dump(), "runs": st.get("runs") or [], "context": engine.context_view(agent),
             "next_run_at": nxt.isoformat() if nxt else None, "per_post": per_post,
             "last_run_day": st.get("last_run_day"), "running": running,
             "running_step": job.get("step") if running else None,
@@ -374,6 +374,9 @@ async def run_engine(s: Staff = Depends(admin)):
         raise _err(409, "running", "The blog engine is already writing a post.")
     est = await asyncio.to_thread(writer.estimate, engine.settings_of(agent).write_options())
     need = est["total_credits"] + float(await asyncio.to_thread(finder.estimate_credits, finder.EST_USD))
+    ctx_view = await asyncio.to_thread(engine.context_view, agent)
+    if ctx_view.get("set") and not ctx_view.get("read"):
+        need += float(ctx_view.get("read_credits") or 0)  # its context is read on this run
     await _afford_credits(s, agent, need, "run the blog engine")
     engine.start_now(agent, s.user_id)
     return {"queued": True}
