@@ -17,7 +17,7 @@ import time
 from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
-from jose import jwt
+import jwt
 
 from ..config import get_settings
 from .settings import SESSION_TTL_SECONDS
@@ -76,7 +76,7 @@ def verify(token: Optional[str]) -> Optional[SessionClaims]:
     c = None
     for secret in (_secret(), *_previous_secrets()):
         try:
-            c = jwt.decode(token, secret, algorithms=[ALGORITHM], audience=_AUDIENCE)
+            c = jwt.decode(token, secret, algorithms=[ALGORITHM], audience=_AUDIENCE, options={"verify_iat": False})
             break
         except Exception:  # noqa: BLE001 - any invalid token is simply not a session
             continue

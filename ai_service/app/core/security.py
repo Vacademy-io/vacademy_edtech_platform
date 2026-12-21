@@ -8,7 +8,8 @@ import time
 from typing import Optional, Annotated
 
 from fastapi import Depends, HTTPException, status, Request, Header
-from jose import jwt, JWTError, ExpiredSignatureError
+import jwt
+from jwt import ExpiredSignatureError, PyJWTError as JWTError
 import httpx
 
 from ..config import get_settings, Settings, is_legacy_jwt_key, legacy_key_mode
@@ -56,7 +57,10 @@ def _decode_with(token: str, secret: str, settings: Settings) -> dict:
         token,
         _key_bytes(secret),
         algorithms=[settings.jwt_algorithm],
-        options={"verify_aud": False, "verify_iss": False},
+        # verify_iat off: python-jose (used before) never refused a token whose iat
+        # is ahead of this clock, and a second of skew against auth-service must
+        # not log people out. exp and nbf are still checked.
+        options={"verify_aud": False, "verify_iss": False, "verify_iat": False},
     )
 
 

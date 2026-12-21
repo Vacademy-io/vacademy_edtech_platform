@@ -18,7 +18,7 @@ phonenumbers==9.0.41
 tldextract==5.4.0
 google-cloud-texttospeech>=2.17.0
 faster-whisper
-python-jose[cryptography]==3.4.0
+PyJWT[crypto]==2.15.1
 nltk
 mutagen
 rembg
@@ -71,7 +71,7 @@ json-repair==0.*
 # MCP server (Model Context Protocol) — app/mcp/. Brings its own starlette/uvicorn
 # floors: uvicorn>=0.31.1 and sse-starlette>=3.0.0 (bumped above; sse_starlette is
 # not imported anywhere in app/, so the major bump is inert here). cryptography is
-# already present transitively via python-jose[cryptography]; pinned explicitly
+# already present transitively via PyJWT[crypto]; pinned explicitly
 # because app/mcp/crypto.py imports Fernet directly.
 mcp==2.2.0
 cryptography>=42.0.0
