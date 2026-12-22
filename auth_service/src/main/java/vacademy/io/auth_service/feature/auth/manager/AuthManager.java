@@ -83,6 +83,11 @@ public class AuthManager {
 
     private static final String DEFAULT_OTP_LANGUAGE_CODE = "en";
 
+    /** Shown on the login screen when the institute has no WhatsApp OTP template linked. */
+    private static final String WHATSAPP_OTP_NOT_SET_UP_MESSAGE =
+            "WhatsApp OTP login is not set up for this institute yet. "
+                    + "Please sign in with Email OTP or Username & Password, or contact your administrator.";
+
     @Autowired
     UserRepository userRepository;
 
@@ -787,8 +792,12 @@ public class AuthManager {
                     .getTemplateConfig("OTP_REQUEST", authRequestDTO.getInstituteId(), "WHATSAPP");
         } catch (Exception e) {
             // Only a caller that brought its own template can proceed without one.
+            // The raw error is a nested inter-service dump; the person on the login
+            // screen gets a sentence they can act on, the log keeps the detail.
             if (requestedTemplate == null) {
-                throw e;
+                log.error("WhatsApp OTP requested but OTP_REQUEST/WHATSAPP is not set up for institute {}: {}",
+                        authRequestDTO.getInstituteId(), e.getMessage());
+                throw new VacademyException(WHATSAPP_OTP_NOT_SET_UP_MESSAGE);
             }
             log.warn("No OTP_REQUEST config for institute {}; using the named template '{}' with "
                     + "standard authentication-template settings", authRequestDTO.getInstituteId(),
