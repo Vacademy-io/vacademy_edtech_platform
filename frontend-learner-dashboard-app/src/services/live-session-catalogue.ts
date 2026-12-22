@@ -44,9 +44,15 @@ export const listCatalogueLiveSessions = async (
 /** The start time in the session's own timezone, e.g. "Dec 20, 2026, 6:00 PM IST". */
 export const formatSessionWhen = (s: Pick<CatalogueLiveSession, "starts_at" | "timezone">): string => {
   try {
+    // dateStyle/timeStyle cannot be combined with timeZoneName (that throws and
+    // fell back to toLocaleString: "23/12/2026, 18:00:00", no zone), so the
+    // parts are spelled out.
     return new Intl.DateTimeFormat(undefined, {
-      dateStyle: "medium",
-      timeStyle: "short",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
       timeZone: s.timezone || undefined,
       timeZoneName: "short",
     }).format(new Date(s.starts_at));
