@@ -157,7 +157,7 @@ export const LiveSessionsComponent: React.FC<LiveSessionsProps> = ({
             : sessions.map((s: CatalogueLiveSession) => {
                 const body = (
                   <>
-                    <div className="relative aspect-[16/8] w-full overflow-hidden bg-catalogue-bg-muted">
+                    <div className="relative aspect-video w-full overflow-hidden bg-catalogue-bg-muted">
                       {s.image_url ? (
                         <FitImage src={s.image_url} alt="" loading="lazy" className="absolute inset-0 size-full" />
                       ) : (
