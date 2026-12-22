@@ -234,6 +234,70 @@ class ApiKeyAuthFilterTest {
     }
 
     @Test
+    void everyFormOfAPathGetsTheDecisionOfItsPlainForm() throws Exception {
+        String exam = EXAMS + "/e-1";
+        for (String path : List.of(
+                exam,
+                // one character written as an escape: in the id, in the service prefix, hex in either case
+                EXAMS + "/e-%31",
+                "/%61ssessment-service/open/evaluation/v1/exams/e-1",
+                "/assessment-service/%6fpen/evaluation/v1/exams/e-1",
+                "/assessment-service/%6Fpen/evaluation/v1/exams/e-1",
+                // a ";parameter" on a part: the handler mapping drops it before it matches the route
+                exam + ";v=1",
+                "/assessment-service;v=1/open/evaluation/v1/exams/e-1",
+                "/assessment-service/open;v=1/evaluation/v1/exams/e-1",
+                "/assessment-service/open/evaluation;v=1/v1/exams/e-1",
+                "/assessment-service/%6Fpen;v=%2Fx/evaluation/v1;w/exams/e-1")) {
+            RecordingChain chain = new RecordingChain();
+            FakeResponse response = run(new FakeRequest("GET", path), chain);
+            assertFalse(chain.called, path);
+            assertEquals(401, response.status, path);
+            assertEquals("missing_api_key", error(response).get("code").asText(), path);
+        }
+        // A path outside the prefix stays untouched in the same forms.
+        for (String path : List.of(
+                "/assessment-service/assessment/v1/x",
+                "/assessment-service/assessment/v1/%78",
+                "/%61ssessment-service/assessment/v1/x",
+                "/assessment-service/assessment;v=1/v1/x",
+                "/assessment-service/opening/evaluation/v1/exams",
+                "/assessment-service/op;v=1en/evaluation/v1/exams")) {
+            RecordingChain chain = new RecordingChain();
+            FakeResponse response = run(new FakeRequest("GET", path).header("X-API-Key", "junk"), chain);
+            assertTrue(chain.called, path);
+            assertEquals(200, response.status, path);
+        }
+        assertTrue(verifier.asked.isEmpty());
+    }
+
+    @Test
+    void theExemptPathIsUntouchedInEveryFormOfIt() throws Exception {
+        for (String path : List.of(
+                "/assessment-service/open/evaluation/v1/openapi.json",
+                "/assessment-service/open/evaluation/v1/openapi.jso%6e",
+                "/assessment-service/open/evaluation/v1/ope%6Eapi.json",
+                "/%61ssessment-service/open/evaluation/v1/openapi.json",
+                "/assessment-service/open/evaluation/v1/openapi.json;v=1",
+                "/assessment-service/open/evaluation;v=1/v1/openapi.json")) {
+            RecordingChain chain = new RecordingChain();
+            FakeResponse response = run(new FakeRequest("GET", path), chain);
+            assertTrue(chain.called, path);
+            assertEquals(200, response.status, path);
+        }
+        // Its neighbours are not exempt.
+        for (String path : List.of(
+                "/assessment-service/open/evaluation/v1/openapi.json/x",
+                "/assessment-service/open/evaluation/v1/openapi.jsonx",
+                "/assessment-service/open/evaluation/v1/openapi;v=1.json")) {
+            RecordingChain chain = new RecordingChain();
+            FakeResponse response = run(new FakeRequest("GET", path), chain);
+            assertFalse(chain.called, path);
+            assertEquals(401, response.status, path);
+        }
+    }
+
+    @Test
     void productCheckCanBeSwitchedOff() throws Exception {
         ApiKeyAuthFilter anyProduct = new ApiKeyAuthFilter(verifier, ApiKeyAuthFilter.Settings.builder()
                 .pathPrefixes(List.of("/x/open/"))

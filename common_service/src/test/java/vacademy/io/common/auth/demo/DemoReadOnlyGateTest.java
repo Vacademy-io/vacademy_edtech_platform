@@ -261,6 +261,32 @@ class DemoReadOnlyGateTest {
     }
 
     @Test
+    void aBlockedGetIsRefusedInEveryFormOfItsPath() {
+        String credentials = "/auth-service/v1/user/user-credentials/u-9";
+        assertTrue(DemoReadOnlyGate.refuses("GET", credentials, null));
+        // One character written as an escape: in the id, in the service prefix, hex in either case.
+        assertTrue(DemoReadOnlyGate.refuses("GET", "/auth-service/v1/user/user-credentials/u-%39", null));
+        assertTrue(DemoReadOnlyGate.refuses("GET", "/%61uth-service/v1/user/user-credentials/u-9", null));
+        assertTrue(DemoReadOnlyGate.refuses("GET", "/auth-service/v1/user/user%2dcredentials/u-9", null));
+        assertTrue(DemoReadOnlyGate.refuses("GET", "/auth-service/v1/user/user%2Dcredentials/u-9", null));
+        // A ";parameter" is dropped from a part as it was sent, whatever it holds: the framework
+        // routes these to the handler of the plain path.
+        assertTrue(DemoReadOnlyGate.refuses("GET", credentials + ";x=1", null));
+        assertTrue(DemoReadOnlyGate.refuses("GET", credentials + ";x=%2Fy", null));
+        assertTrue(DemoReadOnlyGate.refuses("GET", credentials + ";x=%5Cy", null));
+        assertTrue(DemoReadOnlyGate.refuses("HEAD", credentials + ";x=%2Fy", null));
+        assertTrue(DemoReadOnlyGate.refuses("GET", "/auth-service/v1/user;x=%2Fy/user-credentials/u-9", null));
+        assertTrue(DemoReadOnlyGate.refuses("GET", "/auth-service;x=%2F..%2Fy/v1/user/user%2Dcredentials;z/u-%39", null));
+        // Its neighbours stay readable in the same forms.
+        assertFalse(DemoReadOnlyGate.refuses("GET", "/auth-service/v1/user/autosuggest-users", null));
+        assertFalse(DemoReadOnlyGate.refuses("GET", "/auth-service/v1/user/autosuggest-user%73", null));
+        assertFalse(DemoReadOnlyGate.refuses("GET", "/%61uth-service/v1/user/autosuggest-users", null));
+        assertFalse(DemoReadOnlyGate.refuses("GET", "/auth-service/v1/user/autosuggest-users;x=%2Fy", null));
+        // What a parameter holds is never read as part of the path.
+        assertFalse(DemoReadOnlyGate.refuses("GET", "/auth-service/v1/user;x=%2Fuser-credentials/u-9", null));
+    }
+
+    @Test
     void flagDependentGetsAreRefusedOnlyWithTheFlag() {
         String attempt = "/assessment-service/assessment/manual-evaluation/get/attempt-data";
         assertFalse(DemoReadOnlyGate.refuses("GET", attempt, "attemptId=a-1"));

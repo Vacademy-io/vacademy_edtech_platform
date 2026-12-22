@@ -183,15 +183,30 @@ public class ApiKeyAuthFilter extends OncePerRequestFilter {
     }
 
     /**
-     * Spring routes {@code /%6Fpen/…} to the same handler as {@code /open/…}, so the decoded
-     * form is matched too. Undecodable paths are matched raw only.
+     * Spring routes {@code /%6Fpen/…} and {@code /open;v=1/…} to the same handler as
+     * {@code /open/…}, so the path is matched in that form too: each part without its
+     * {@code ;parameters}, as the handler mapping drops them, then percent-decoded once.
+     * Undecodable paths are matched raw only.
      */
     static String decode(String path) {
-        if (path == null || path.indexOf('%') < 0) {
+        if (path == null || (path.indexOf('%') < 0 && path.indexOf(';') < 0)) {
             return path;
         }
         try {
-            return UriUtils.decode(path, StandardCharsets.UTF_8);
+            StringBuilder decoded = new StringBuilder(path.length());
+            int start = 0;
+            while (true) {
+                int slash = path.indexOf('/', start);
+                String part = path.substring(start, slash < 0 ? path.length() : slash);
+                int parameters = part.indexOf(';');
+                decoded.append(UriUtils.decode(parameters < 0 ? part : part.substring(0, parameters),
+                        StandardCharsets.UTF_8));
+                if (slash < 0) {
+                    return decoded.toString();
+                }
+                decoded.append('/');
+                start = slash + 1;
+            }
         } catch (IllegalArgumentException malformed) {
             return path;
         }

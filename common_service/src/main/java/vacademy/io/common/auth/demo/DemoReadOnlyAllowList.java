@@ -375,7 +375,9 @@ public final class DemoReadOnlyAllowList {
         if (requestUri == null) {
             return null;
         }
-        String decoded = percentDecode(requestUri);
+        // The framework drops the parameters of a part as they were sent and unescapes what is
+        // left, so an escape inside a parameter is never read as part of the path.
+        String decoded = percentDecode(withoutPathParameters(requestUri));
         if (decoded == null) {
             return null;
         }
@@ -392,6 +394,27 @@ public final class DemoReadOnlyAllowList {
             out.append('/').append(name);
         }
         return out.length() == 0 ? "/" : out.toString();
+    }
+
+    /** {@code path} as it was sent, without the ";parameters" of its parts. */
+    private static String withoutPathParameters(String path) {
+        if (path.indexOf(';') < 0) {
+            return path;
+        }
+        StringBuilder out = new StringBuilder(path.length());
+        boolean inParameters = false;
+        for (int i = 0; i < path.length(); i++) {
+            char c = path.charAt(i);
+            if (c == '/') {
+                inParameters = false;
+            } else if (c == ';') {
+                inParameters = true;
+            }
+            if (!inParameters) {
+                out.append(c);
+            }
+        }
+        return out.toString();
     }
 
     /** Percent-decoding as UTF-8 ('+' is left alone); null when an escape is malformed. */
