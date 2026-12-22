@@ -85,7 +85,7 @@ export const buildWebsiteSetup = (feedUrl: string, blogUrl: string, websiteName?
         {
             id: 'list',
             path: `app/${dir}/page.tsx`,
-            note: 'Your blog page: add these two lines where the posts should appear.',
+            note: 'Your blog page: add these two lines where the posts should appear. The page must be a server component (the default); if it starts with "use client", put <BlogFeedList /> in a server component around it.',
             code: 'import { BlogFeedList } from "./blog-feed";\n\n// inside the page, where the posts should appear:\n<BlogFeedList />\n',
             edit: true,
         },
@@ -126,6 +126,7 @@ export const buildWebsiteSetup = (feedUrl: string, blogUrl: string, websiteName?
         '## Needs',
         '- Next.js 15 or newer with the App Router (app/ or src/app/). Static export (Cloudflare Pages) or server hosting both work.',
         `- The blog in its own folder (app/${dir}). If app/${dir}/[slug] already exists (e.g. a markdown blog), merge the post page below into it.`,
+        '- The App Router (not the older pages/ folder). The blog page must be a server component (the default, no "use client" at the top).',
         '',
         '## Files (paths are inside your app folder: app/ or src/app/)',
         ...files.flatMap((f) => ['', `### ${f.path}`, f.note, '', fence(f.path.endsWith('.json') ? 'json' : f.path.endsWith('.mjs') ? 'js' : f.path.startsWith('.git') ? '' : 'tsx', f.code)]),
