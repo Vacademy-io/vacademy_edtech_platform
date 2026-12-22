@@ -522,6 +522,9 @@ public class LearnerAssessmentAttemptStatusManager {
                         if (!assessment.getId().equals(assessmentId))
                                 throw new VacademyException("Student Not Linked with Assessment");
 
+                        // Same rule as update and submit: the learner whose attempt it is, or staff.
+                        assertOwnershipOrStaff(studentAttempt.get(), user, "restart");
+
                         // Check if the attempt status is preview
                         if (AssessmentAttemptEnum.PREVIEW.name().equals(studentAttempt.get().getStatus()))
                                 throw new VacademyException("Currently Assessment is in preview");
@@ -543,6 +546,8 @@ public class LearnerAssessmentAttemptStatusManager {
                                         .previewResponse(createLearnerAssessmentPreview(studentAttempt, assessment))
                                         .attemptDataJson(newSavedAttempt.get().getAttemptData())
                                         .updateStatusResponse(updateStatusResponse).build());
+                } catch (ForbiddenException e) {
+                        throw e;
                 } catch (Exception e) {
                         throw new VacademyException("Failed To Restart: " + e.getMessage());
                 }

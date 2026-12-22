@@ -51,6 +51,30 @@ class AttemptStaffRuleTest {
     }
 
     @Test
+    void aRestartIsRefusedForSomeoneElsesAttempt() {
+        vacademy.io.assessment_service.features.assessment.entity.Assessment assessment = mock(
+                vacademy.io.assessment_service.features.assessment.entity.Assessment.class);
+        when(assessment.getId()).thenReturn("x");
+        AssessmentUserRegistration registration = mock(AssessmentUserRegistration.class);
+        when(registration.getUserId()).thenReturn("owner");
+        when(registration.getAssessment()).thenReturn(assessment);
+        StudentAttempt attempt = mock(StudentAttempt.class);
+        when(attempt.getRegistration()).thenReturn(registration);
+        LearnerAssessmentAttemptStatusManager manager = new LearnerAssessmentAttemptStatusManager();
+        manager.studentAttemptRepository = mock(
+                vacademy.io.assessment_service.features.assessment.repository.StudentAttemptRepository.class);
+        when(manager.studentAttemptRepository.findById("a")).thenReturn(java.util.Optional.of(attempt));
+        manager.restartAssessmentService = mock(
+                vacademy.io.assessment_service.features.learner_assessment.service.RestartAssessmentService.class);
+        vacademy.io.assessment_service.features.learner_assessment.dto.AssessmentAttemptUpdateRequest request = mock(
+                vacademy.io.assessment_service.features.learner_assessment.dto.AssessmentAttemptUpdateRequest.class);
+
+        assertThrows(ForbiddenException.class,
+                () -> manager.restartAssessment(user("other", true, "STUDENT"), "x", "a", request));
+        org.mockito.Mockito.verifyNoInteractions(manager.restartAssessmentService);
+    }
+
+    @Test
     void aLearnerWithTheRootFlagCannotActOnAnotherLearnersAttempt() {
         assertThrows(ForbiddenException.class, () -> act(user("other", true, "STUDENT")));
         assertThrows(ForbiddenException.class, () -> act(user("other", true)));
