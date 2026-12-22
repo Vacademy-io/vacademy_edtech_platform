@@ -41,6 +41,8 @@ public class LoginSessionsResponse {
         private long sessionsInRange;
         private int devicesInRange;
         private int locationsInRange;
+        /** Different IP addresses the member's own devices used in the range. */
+        private int ipsInRange;
     }
 
     @Data
@@ -63,6 +65,16 @@ public class LoginSessionsResponse {
         private String region;
         private String country;
         private String countryCode;
+        /** Approximate centre of the place (from the IP, not the device), for a map link. */
+        private Double latitude;
+        private Double longitude;
+        /** Internet provider, e.g. "Reliance Jio", "Vodafone Idea", and its AS number. */
+        private String network;
+        private Long asn;
+        /** IPv4 or IPv6. */
+        private String ipVersion;
+        /** The browser or app's own User-Agent text, for the "More details" view. */
+        private String userAgent;
         private String loginTime;
         private String lastActivityTime;
         private String logoutTime;

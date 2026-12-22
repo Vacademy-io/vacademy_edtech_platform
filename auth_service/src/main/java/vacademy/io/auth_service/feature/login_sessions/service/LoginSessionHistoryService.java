@@ -79,12 +79,14 @@ public class LoginSessionHistoryService {
 
         Set<String> devices = new HashSet<>();
         Set<String> places = new HashSet<>();
+        Set<String> ips = new HashSet<>();
         for (Object[] row : repository.findDistinctClients(userId, instituteId, fromTime, toTime)) {
             String ip = row[0] instanceof String s ? s : null;
             String userAgent = row[1] instanceof String s ? s : null;
             if (!ClientDevice.isLearnerDevice(ip, userAgent)) {
                 continue;
             }
+            ips.add(ip);
             ClientDevice.Parsed device = ClientDevice.parse(userAgent);
             devices.add(device.type() + "|" + device.name() + "|" + device.os() + "|" + device.browser());
             locations.locate(ip).ifPresent(l -> places.add(l.city() + "|" + l.region() + "|" + l.countryCode()));
@@ -98,6 +100,7 @@ public class LoginSessionHistoryService {
                         .sessionsInRange(total)
                         .devicesInRange(devices.size())
                         .locationsInRange(places.size())
+                        .ipsInRange(ips.size())
                         .build())
                 .activeSessions(active.stream().map(this::toDto).toList())
                 .sessions(pageRows.stream().map(this::toDto).toList())
@@ -139,6 +142,12 @@ public class LoginSessionHistoryService {
                 .region(place.map(IpLocationLookup.Location::region).orElse(null))
                 .country(place.map(IpLocationLookup.Location::country).orElse(null))
                 .countryCode(place.map(IpLocationLookup.Location::countryCode).orElse(null))
+                .latitude(place.map(IpLocationLookup.Location::latitude).orElse(null))
+                .longitude(place.map(IpLocationLookup.Location::longitude).orElse(null))
+                .network(place.map(IpLocationLookup.Location::network).orElse(null))
+                .asn(place.map(IpLocationLookup.Location::asn).orElse(null))
+                .ipVersion(recorded ? (s.getIpAddress().contains(":") ? "IPv6" : "IPv4") : null)
+                .userAgent(recorded ? s.getUserAgent() : null)
                 .loginTime(iso(s.getLoginTime()))
                 .lastActivityTime(iso(s.getLastActivityTime()))
                 .logoutTime(iso(s.getLogoutTime()))
