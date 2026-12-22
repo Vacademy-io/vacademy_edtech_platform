@@ -169,6 +169,9 @@ public class VimotionAuthManager {
                 throw new VacademyException(HttpStatus.BAD_REQUEST, "Invite code is required");
             }
             InviteCode code = inviteCodeService.validateByCode(request.getInviteCode());
+            if (StringUtils.hasText(request.getEmail())) {
+                requireInviteFor(code, request.getEmail());
+            }
             inviteCodeId = code.getId();
         }
 
@@ -209,7 +212,16 @@ public class VimotionAuthManager {
             throw new VacademyException(HttpStatus.BAD_REQUEST, "Invite code is required");
         }
         if (StringUtils.hasText(inviteCodeId)) {
-            inviteCodeService.validateById(inviteCodeId);
+            requireInviteFor(inviteCodeService.validateById(inviteCodeId), request.getEmail());
+        }
+
+        // Sign-up is unauthenticated and only the phone number is confirmed, so an address that
+        // already has an account signs in instead. Checked before the institute is created, so a
+        // refused sign-up leaves nothing behind (same rule as AuthManager.registerRootUser).
+        String email = normalizedEmail(request);
+        if (userRepository.findFirstByEmailOrderByCreatedAtDesc(email).isPresent()) {
+            throw new VacademyException(HttpStatus.CONFLICT,
+                    "An account already exists for " + email + ". Please log in instead.");
         }
 
         InstituteInfoDTO instituteDto = buildInstituteDto(request);
@@ -224,7 +236,7 @@ public class VimotionAuthManager {
         Set<UserRole> userRoles = new HashSet<>();
         userRoles.add(userRole);
 
-        User user = upsertVimotionUser(request, userRoles);
+        User user = createVimotionUser(request, userRoles);
 
         if (StringUtils.hasText(inviteCodeId)) {
             InviteCode redeemedCode = inviteCodeService.get(inviteCodeId);
@@ -304,44 +316,40 @@ public class VimotionAuthManager {
         }
     }
 
-    User upsertVimotionUser(VimotionSignupRequest request, Set<UserRole> roles) {
-        String normalizedEmail = request.getEmail() == null ? null : request.getEmail().toLowerCase();
+    /** The new account for a sign-up; the caller has already refused an address with an account. */
+    User createVimotionUser(VimotionSignupRequest request, Set<UserRole> roles) {
         String normalizedPhone = request.getPhoneNumber() == null
                 ? null
                 : request.getPhoneNumber().replaceAll("[^0-9]", "");
-
-        Optional<User> existing = userRepository.findFirstByEmailOrderByCreatedAtDesc(normalizedEmail);
-        User user;
-        if (existing.isPresent()) {
-            user = existing.get();
-            // An existing account keeps its sign-in identifiers (e-mail, mobile number) as they
-            // are; only an empty name is filled. A new account takes the phone below.
-            if (!StringUtils.hasText(user.getFullName()) && StringUtils.hasText(request.getFullName())) {
-                user.setFullName(request.getFullName());
-            }
-            if (!user.isRootUser()) {
-                user.setRootUser(true);
-            }
-            user = userRepository.save(user);
-        } else {
-            String username = UsernameGenerator.generateUsername(request.getFullName());
-            String password = StringUtils.hasText(request.getPassword())
-                    ? request.getPassword()
-                    : UsernameGenerator.generatePassword(12);
-            user = User.builder()
-                    .fullName(request.getFullName())
-                    .username(username)
-                    .email(normalizedEmail)
-                    .mobileNumber(normalizedPhone)
-                    .password(password)
-                    .isRootUser(true)
-                    .build();
-            user = userRepository.save(user);
-        }
+        String password = StringUtils.hasText(request.getPassword())
+                ? request.getPassword()
+                : UsernameGenerator.generatePassword(12);
+        User user = userRepository.save(User.builder()
+                .fullName(request.getFullName())
+                .username(UsernameGenerator.generateUsername(request.getFullName()))
+                .email(normalizedEmail(request))
+                .mobileNumber(normalizedPhone)
+                .password(password)
+                .isRootUser(true)
+                .build());
         for (UserRole role : roles) {
             role.setUser(user);
         }
         user.setRoles(roles);
         return userRepository.save(user);
+    }
+
+    private static String normalizedEmail(VimotionSignupRequest request) {
+        return request.getEmail().trim().toLowerCase();
+    }
+
+    /** An invite sent to one address is only good for that address. */
+    private static void requireInviteFor(InviteCode code, String email) {
+        if (code != null && InviteCode.KIND_LOCKED.equals(code.getKind())
+                && StringUtils.hasText(code.getLockedEmail())
+                && !code.getLockedEmail().trim().equalsIgnoreCase(email == null ? "" : email.trim())) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST,
+                    "This invite was sent to a different email address.");
+        }
     }
 }
