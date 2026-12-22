@@ -842,8 +842,10 @@ def build_grading_prompt(
 **Before you cut a value the student found:**
 - Check it against the question itself: put the student's values into every condition the question
   states (a total, a perimeter, "5 m more than twice the breadth" ...). If they satisfy all of them,
-  the values are right - whatever your own working or a key you worked out gives - and that step
-  keeps its marks.
+  the values are right and that step keeps its marks - even when the marking scheme or the model
+  answer gives other values. Then the scheme has a slip: start that criterion's reason with
+  "Key differs:" and say which value the question gives. This is for worked values, not for a
+  chosen option: an option is judged against the key.
 
 **Handwriting you are unsure of:**
 - The transcript is a machine reading of handwriting. It can be wrong: a "not" or "no"
@@ -972,8 +974,10 @@ Objective/short answer: `tick` or `cross` on the answer row, plus ONE `score`. W
 **Before you cut a value the student found:**
 - Check it against the question itself: put the student's values into every condition the question
   states (a total, a perimeter, "5 m more than twice the breadth" ...). If they satisfy all of them,
-  the values are right - whatever your own working or a key you worked out gives - and that step
-  keeps its marks.
+  the values are right and that step keeps its marks - even when the marking scheme or the model
+  answer gives other values. Then the scheme has a slip: start that criterion's reason with
+  "Key differs:" and say which value the question gives. This is for worked values, not for a
+  chosen option: an option is judged against the key.
 
 **Handwriting you are unsure of:**
 - The transcript is a machine reading of handwriting. It can be wrong: a "not" or "no"

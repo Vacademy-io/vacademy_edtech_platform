@@ -85,3 +85,18 @@ def test_every_prompt_asks_to_check_the_students_values_before_a_cut():
                       "question_text": "The length is 5 m more than twice the breadth; perimeter 100 m."}, 2)
     assert "put the student's values into every condition the question" in prompt
     assert "row id of the line where the mistake is" in prompt
+
+
+def test_a_key_that_disagrees_with_the_question_is_flagged_not_followed():
+    prompt = _prompt({"question_id": "q17", "question_type": "LONG_ANSWER", "max_marks": 2,
+                      "question_text": "The length is 5 m more than twice the breadth; perimeter 100 m."}, 2)
+    assert '"Key differs:"' in prompt and "an option is judged against the key" in prompt
+
+    from app.services.copy_check import review
+    verdict = {"status": "COMPLETED", "marks_awarded": 2.0, "criteria_breakdown": [
+        {"criteria_name": "Point 2", "marks": 0.5, "max": 0.5,
+         "reason": "Full marks - Key differs: l = 35, b = 15 satisfy l = 2b + 5 and 2(l+b) = 100; the key's 22.5 and 50 do not"},
+        {"criteria_name": "Point 1", "marks": 0.5, "max": 0.5, "reason": "Equation formed correctly"}]}
+    reasons = review.flag(verdict, {"pages": []})
+    assert len(reasons) == 1 and reasons[0].startswith("The answer key looks wrong here")
+    assert "l = 35, b = 15" in reasons[0]
