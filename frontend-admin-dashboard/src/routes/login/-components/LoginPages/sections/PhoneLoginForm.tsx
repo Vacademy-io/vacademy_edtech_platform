@@ -40,6 +40,19 @@ const otpSchema = z.object({
         .transform((val) => val.join("")),
 });
 
+// Server messages are shown as-is only when they read like a sentence. A nested
+// service dump ("510 : {"url":...}") or a stack trace means nothing to the person
+// logging in, so it falls back to the friendly translated text.
+const readableServerMessage = (message: string | undefined, fallback: string) => {
+    if (!message) return fallback;
+    const looksTechnical =
+        /^\d{3}\s*:/.test(message) ||
+        message.includes("{") ||
+        /https?:\/\//.test(message) ||
+        /exception/i.test(message);
+    return looksTechnical ? fallback : message;
+};
+
 type PhoneFormValues = z.infer<typeof phoneSchema>;
 type OtpFormValues = { otp: string[] };
 
@@ -149,7 +162,10 @@ export function PhoneLoginForm({
                 }, 2000);
             } else if (errorData?.ex || errorData?.responseCode) {
                 toast.error(
-                    errorData.ex || errorData.responseCode || t("toast.sendOtpFailedFallback"),
+                    readableServerMessage(
+                        errorData.ex || errorData.responseCode,
+                        t("toast.sendOtpFailedGeneric"),
+                    ),
                 );
             } else {
                 toast.error(t("toast.sendOtpFailedGeneric"));
@@ -191,7 +207,11 @@ export function PhoneLoginForm({
         onError: (error: AxiosError<ErrorResponse>) => {
             const errorData = error.response?.data;
             if (errorData?.ex || errorData?.responseCode) {
-                toast.error(errorData.ex || errorData.responseCode || t("toast.invalidOtpFallback"), {
+                toast.error(
+                    readableServerMessage(
+                        errorData.ex || errorData.responseCode,
+                        t("toast.invalidOtpFallback"),
+                    ), {
                     duration: 5000,
                     description: t("toast.invalidOtpDescription"),
                 });
