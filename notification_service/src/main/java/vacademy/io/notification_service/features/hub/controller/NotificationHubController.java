@@ -30,11 +30,12 @@ public class NotificationHubController {
     public ResponseEntity<HubOverviewDTO> getOverview(
             @RequestParam String instituteId,
             @RequestParam(defaultValue = "7") int windowDays,
+            @RequestParam(required = false) String timeZone,
             @AuthenticationPrincipal CustomUserDetails user,
             @RequestHeader(value = "clientId", required = false) String clientId) {
         InstituteStaffAccess.requireStaff(user, clientId, instituteId);
         int clamped = Math.max(1, Math.min(windowDays, 90));
-        return ResponseEntity.ok(hubService.getOverview(instituteId, clamped));
+        return ResponseEntity.ok(hubService.getOverview(instituteId, clamped, timeZone));
     }
 
     /**
@@ -48,6 +49,7 @@ public class NotificationHubController {
             @RequestParam(defaultValue = "7") int windowDays,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String timeZone,
             @AuthenticationPrincipal CustomUserDetails user,
             @RequestHeader(value = "clientId", required = false) String clientId) {
         InstituteStaffAccess.requireStaff(user, clientId, instituteId);
@@ -55,7 +57,7 @@ public class NotificationHubController {
         int clampedPage = Math.max(0, page);
         int clampedSize = Math.max(1, Math.min(size, 100));
         return ResponseEntity.ok(
-                hubService.getEmailEvents(instituteId, clampedWindow, eventType, clampedPage, clampedSize));
+                hubService.getEmailEvents(instituteId, clampedWindow, timeZone, eventType, clampedPage, clampedSize));
     }
 
     @GetMapping("/recent")

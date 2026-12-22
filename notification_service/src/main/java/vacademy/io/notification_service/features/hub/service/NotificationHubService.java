@@ -14,8 +14,11 @@ import vacademy.io.notification_service.features.notification_log.repository.Ema
 import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
 import vacademy.io.notification_service.features.send.repository.SendBatchRepository;
 
+import java.time.DateTimeException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,11 +35,28 @@ public class NotificationHubService {
     private final ChannelToInstituteMappingRepository channelMappingRepository;
     private final SendBatchRepository sendBatchRepository;
 
-    public HubOverviewDTO getOverview(String instituteId, int windowDays) {
+    /**
+     * Where the window opens. With the caller's time zone: midnight there, so 1 day is "today" and
+     * 7 days is today and the 6 before it, as on every other page. Without one (an older client),
+     * the last N x 24 hours.
+     */
+    static Instant windowStart(int windowDays, String timeZone, Instant now) {
+        if (timeZone != null && !timeZone.isBlank()) {
+            try {
+                ZoneId zone = ZoneId.of(timeZone.trim());
+                return now.atZone(zone).toLocalDate().minusDays(windowDays - 1L).atStartOfDay(zone).toInstant();
+            } catch (DateTimeException e) {
+                log.debug("Unknown time zone {}, using a rolling window", timeZone);
+            }
+        }
+        return now.minus(Duration.ofDays(windowDays));
+    }
+
+    public HubOverviewDTO getOverview(String instituteId, int windowDays, String timeZone) {
         // notification_log.notification_date is stored as a UTC timestamp; build the cutoff as an
         // Instant so its ISO form (with trailing Z) round-trips cleanly through the count* queries.
         // SendBatch still uses LocalDateTime for its own column, so we keep that variable too.
-        Instant sinceInstant = Instant.now().minus(java.time.Duration.ofDays(windowDays));
+        Instant sinceInstant = windowStart(windowDays, timeZone, Instant.now());
         String since = sinceInstant.toString();
         LocalDateTime sinceTs = LocalDateTime.ofInstant(sinceInstant, ZoneOffset.UTC);
 
@@ -126,7 +146,7 @@ public class NotificationHubService {
      * (recipient + subject + event details) for one event type within the window.
      * Same scoping as the counts in {@link #getOverview}.
      */
-    public HubEmailEventListDTO getEmailEvents(String instituteId, int windowDays,
+    public HubEmailEventListDTO getEmailEvents(String instituteId, int windowDays, String timeZone,
                                                String eventType, int page, int size) {
         String normalized = eventType == null ? "" : eventType.trim().toUpperCase();
         if (!DRILLDOWN_EVENT_TYPES.contains(normalized)) {
@@ -134,7 +154,7 @@ public class NotificationHubService {
                     + " (expected one of " + DRILLDOWN_EVENT_TYPES + ")");
         }
 
-        String since = Instant.now().minus(java.time.Duration.ofDays(windowDays)).toString();
+        String since = windowStart(windowDays, timeZone, Instant.now()).toString();
         List<String> fromAddresses = getInstituteEmailAddresses(instituteId);
 
         if (fromAddresses.isEmpty()) {

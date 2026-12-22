@@ -103,7 +103,7 @@ class StaffOnlyNotificationRoutesTest {
         mockMvc.perform(get(NS + "/v1/hub/overview").param("instituteId", "INST_1")
                         .with(signedIn("admin-1", "INST_1", "ADMIN")))
                 .andExpect(status().isOk());
-        verify(hubService).getOverview("INST_1", 7);
+        verify(hubService).getOverview("INST_1", 7, null);
         mockMvc.perform(post(NS + "/analytics/daily-participation").with(signedIn("admin-1", "INST_1", "ADMIN"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"institute_id\":\"INST_1\"}"))
                 .andExpect(status().isOk());
