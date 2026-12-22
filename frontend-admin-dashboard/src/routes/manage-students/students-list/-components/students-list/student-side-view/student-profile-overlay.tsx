@@ -25,7 +25,7 @@ import {
 } from '@/services/display-settings';
 import { type StudentSideViewSettings, type StudentSideViewTabId } from '@/types/display-settings';
 import { TAB_ID_TO_VISIBILITY_KEY } from '@/constants/display-settings/student-side-view-tabs';
-import { getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
+import { getActiveRoleDisplaySettingsKey, getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useLeadSettings } from '@/hooks/use-lead-settings';
 import { useParentSettings } from '@/hooks/use-parent-settings';
 import { useOnboardingSettings } from '@/hooks/use-onboarding-settings';
@@ -73,6 +73,7 @@ import { StudentParentProfile } from './student-parent/student-parent-profile';
 import { StudentOnboardingProfile } from './student-onboarding/student-onboarding-profile';
 import { StudentLiveSessions } from './student-live-sessions/student-live-sessions';
 import { StudentAcademicActivity } from './student-academic-activity/student-academic-activity';
+import { StudentLoginSessions } from './student-login-sessions/student-login-sessions';
 
 type SectionId = StudentSideViewTabId | 'subOrg';
 
@@ -104,6 +105,7 @@ const DEFAULT_ORDER: StudentSideViewTabId[] = [
     'liveSession',
     'syllabus',
     'academicActivity',
+    'loginSessions',
 ];
 
 function orderedVisibleSectionIds(settings: StudentSideViewSettings): StudentSideViewTabId[] {
@@ -342,6 +344,13 @@ export const StudentProfileOverlay = () => {
                                   : []
                         }
                         learnerName={selectedStudent.full_name}
+                    />
+                );
+            case 'loginSessions':
+                return (
+                    <StudentLoginSessions
+                        userId={selectedStudent.user_id || selectedStudent.id}
+                        instituteId={getCurrentInstituteId() ?? selectedStudent.institute_id}
                     />
                 );
             case 'academicActivity':

@@ -1,12 +1,16 @@
 package vacademy.io.auth_service.feature.user.service;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.auth_service.feature.auth.dto.ActiveSessionDTO;
 import vacademy.io.auth_service.feature.auth.service.LoginCutoffService;
+import vacademy.io.auth_service.feature.login_sessions.util.ClientDevice;
 import vacademy.io.auth_service.feature.institute.service.InstituteSettingsService;
 import vacademy.io.common.auth.constants.AuthConstant;
 import vacademy.io.common.auth.entity.UserSession;
@@ -104,10 +108,20 @@ public class UserSessionService {
             if (!existing.isEmpty())
                 return;
 
+            // The learner's own IP and device, when this login came straight from their browser or
+            // app. A login relayed by another of our services carries a cluster IP and "Java/17",
+            // which are left out so the first real request fills them in instead.
+            HttpServletRequest request = currentRequest();
+            String ip = ClientDevice.clientIp(request);
+            String userAgent = request != null ? request.getHeader("User-Agent") : null;
+            boolean learnerDevice = ClientDevice.isLearnerDevice(ip, userAgent);
+
             UserSession session = UserSession.builder()
                     .userId(userId)
                     .instituteId(instituteId)
                     .sessionToken(sessionToken)
+                    .ipAddress(learnerDevice ? ip : null)
+                    .userAgent(learnerDevice ? truncate(userAgent, 500) : null)
                     .deviceType(deviceType != null ? deviceType : "WEB")
                     .isActive(true)
                     .loginTime(LocalDateTime.now())
@@ -166,6 +180,15 @@ public class UserSessionService {
         return loginKey != null && sessionRepository.findBySessionTokenAndIsActive(SESSION_PREFIX + loginKey, true)
                 .stream().map(UserSession::getInstituteId).filter(Objects::nonNull)
                 .anyMatch(institute -> settingsService.getMaxActiveSessions(institute) > 0);
+    }
+
+    private static HttpServletRequest currentRequest() {
+        return RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes
+                ? attributes.getRequest() : null;
+    }
+
+    private static String truncate(String value, int max) {
+        return value == null || value.length() <= max ? value : value.substring(0, max);
     }
 
     private String generateSessionIdFromJwt(String jwt) {

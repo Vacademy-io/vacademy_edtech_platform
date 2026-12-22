@@ -149,7 +149,8 @@
         "parentTab": "Guardian Tab",
         "onboardingTab": "Onboarding Tab",
         "liveSessionTab": "Live Sessions Tab",
-        "academicActivityTab": "Academic Activity Tab"
+        "academicActivityTab": "Academic Activity Tab",
+        "loginSessionsTab": "Login Sessions Tab"
     },
     "learnerManagement": {
         "title": "Learner Management",

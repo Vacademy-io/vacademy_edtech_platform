@@ -184,7 +184,8 @@
         "parentTab": "Onglet Tuteur",
         "onboardingTab": "Onglet Intégration",
         "liveSessionTab": "Onglet Sessions en direct",
-        "academicActivityTab": "Onglet Activité académique"
+        "academicActivityTab": "Onglet Activité académique",
+        "loginSessionsTab": "Onglet Sessions de connexion"
     },
     "learnerManagementOptions": {
         "allowPortalAccess": "Autoriser l'accès au portail apprenant",

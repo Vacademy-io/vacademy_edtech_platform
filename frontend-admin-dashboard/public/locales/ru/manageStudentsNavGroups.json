@@ -22,6 +22,7 @@
         "fullHistory": "Полная история",
         "workflows": "Сценарии",
         "liveSession": "Живые занятия",
-        "academicActivity": "Учебная активность"
+        "academicActivity": "Учебная активность",
+        "loginSessions": "Сеансы входа"
     }
 }

@@ -21,6 +21,7 @@ import {
     VideoCamera,
     ListChecks,
     Pulse,
+    Fingerprint,
     type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
@@ -131,6 +132,8 @@ export const SECTION_REGISTRY: readonly SectionMeta[] = [
     // the overlay's CRM module flag is wired to leadSettings.enabled, which
     // would incorrectly couple onboarding visibility to leads being enabled.
     { id: 'onboarding', label: 'Onboarding', icon: Path, group: 'Account' },
+    // IP, device, city and last-active time of each login (read-only).
+    { id: 'loginSessions', label: 'Login Sessions', icon: Fingerprint, group: 'Account' },
     { id: 'subOrg', label: 'Sub-Org', icon: Buildings, group: 'Account' },
 
     // Records — "What's the audit trail?"

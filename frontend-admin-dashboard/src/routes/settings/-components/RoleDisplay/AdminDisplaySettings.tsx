@@ -109,6 +109,7 @@ const STUDENT_SIDE_VIEW_DEFAULTS: StudentSideViewSettings = {
     liveSessionTab: true,
     syllabusTab: true,
     academicActivityTab: true,
+    loginSessionsTab: false,
     onboardingTab: false,
 };
 
@@ -274,6 +275,11 @@ export default function AdminDisplaySettings({ onDirtyChange }: RoleDisplayPanel
             key: 'academicActivityTab',
             label: t('studentSideView.academicActivityTab'),
             defaultValue: STUDENT_SIDE_VIEW_DEFAULTS.academicActivityTab ?? false,
+        },
+        {
+            key: 'loginSessionsTab',
+            label: t('studentSideView.loginSessionsTab'),
+            defaultValue: STUDENT_SIDE_VIEW_DEFAULTS.loginSessionsTab ?? false,
         },
     ];
 

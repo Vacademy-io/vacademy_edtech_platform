@@ -184,7 +184,8 @@
         "parentTab": "Қамқоршы қойындысы",
         "onboardingTab": "Бейімдеу қойындысы",
         "liveSessionTab": "Тікелей сабақтар қойындысы",
-        "academicActivityTab": "Оқу белсенділігі қойындысы"
+        "academicActivityTab": "Оқу белсенділігі қойындысы",
+        "loginSessionsTab": "Кіру сессиялары қойындысы"
     },
     "learnerManagementOptions": {
         "allowPortalAccess": "Білім алушы порталына кіруге рұқсат беру",

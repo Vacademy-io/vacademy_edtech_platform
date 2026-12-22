@@ -263,6 +263,30 @@ public class UserAccountAccessGuard {
     }
 
     /**
+     * GET /login-sessions (a member's logins in {@code instituteId}: IP, device, place). Besides
+     * self / super-admin: staff of {@code instituteId} (not a learner there, not commerce-only);
+     * ADMIN of it when the target works there too, so a teacher cannot see where an admin or a
+     * colleague logs in from; and never a platform account. Only rows of {@code instituteId} are
+     * ever read, so no other institute's logins show.
+     */
+    public void requireCanViewLoginSessions(CustomUserDetails caller, String instituteId, String targetUserId) {
+        if (isBlank(instituteId)) {
+            throw forbidden("Only staff of this institute can see login sessions");
+        }
+        if (isSelfOrSuperAdmin(caller, targetUserId)) {
+            return;
+        }
+        refusePlatformAccount(targetUserId, "Only staff of this institute can see login sessions");
+        Memberships callerRoles = callerMemberships(caller);
+        if (!callerRoles.isStaff(instituteId)) {
+            throw forbidden("Only staff of this institute can see login sessions");
+        }
+        if (!callerRoles.isAdmin(instituteId) && targetMemberships(rows(targetUserId)).staff.contains(instituteId)) {
+            throw forbidden("Only an admin of this institute can see a staff member's login sessions");
+        }
+    }
+
+    /**
      * POST /user-details/update?userId=&instituteId= (profile incl. email and mobile number,
      * plus role rows added / marked DELETED in {@code instituteId}).
      * <ul>

@@ -43,6 +43,17 @@ public interface UserSessionRepository extends JpaRepository<UserSession, String
                      @Param("activityTime") LocalDateTime activityTime,
                      @Param("staleBefore") LocalDateTime staleBefore);
 
+       // The learner's own IP and browser, for a login first seen through one of our services.
+       // device_type is left as it is (the session-limit popup shows it), and so is the indexed
+       // device_id, so this one write per login touches no index. Requests that raced to fill the
+       // same IP find it already there and write nothing.
+       @Modifying
+       @Transactional
+       @Query("UPDATE UserSession u SET u.ipAddress = :ipAddress, u.userAgent = :userAgent WHERE u.id = :id " +
+                     "AND (u.ipAddress IS NULL OR u.ipAddress <> :ipAddress)")
+       void fillLearnerDevice(@Param("id") String id, @Param("ipAddress") String ipAddress,
+                     @Param("userAgent") String userAgent);
+
        // End session by token (existing — used by UserActivityTrackingService and
        // logout-by-token)
        @Modifying

@@ -1,0 +1,402 @@
+import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { format, formatDistanceToNow } from 'date-fns';
+import { toast } from 'sonner';
+import {
+    ArrowClockwise,
+    Copy,
+    Desktop,
+    DeviceMobile,
+    DeviceTablet,
+    Globe,
+    MapPin,
+    Question,
+    ShieldCheck,
+    SignIn,
+} from '@phosphor-icons/react';
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react';
+import { cn } from '@/lib/utils';
+import { MyButton } from '@/components/design-system/button';
+import { MyPagination } from '@/components/design-system/pagination';
+import { StatusChip } from '@/components/design-system/status-chips';
+import {
+    getLoginSessionsQuery,
+    type LoginSession,
+    type LoginSessionsResponse,
+} from '@/services/login-sessions';
+import {
+    ProfileEmpty,
+    ProfileError,
+    ProfileHero,
+    ProfileSectionCard,
+    ProfileSkeleton,
+    ProfileStat,
+} from '../profile-ui';
+
+const PAGE_SIZE = 10;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+/** Matches the server's "online now" window. */
+const ONLINE_WINDOW_MS = 5 * 60 * 1000;
+
+// The same quick choices as the portal's shared date filter (24 hours / 7 / 15 / 30 days).
+const RANGES = [
+    { id: '24h', label: '24 hours', ms: DAY },
+    { id: '7d', label: '7 days', ms: 7 * DAY },
+    { id: '15d', label: '15 days', ms: 15 * DAY },
+    { id: '30d', label: '30 days', ms: 30 * DAY },
+] as const;
+type RangeId = (typeof RANGES)[number]['id'];
+
+// ── Formatting ────────────────────────────────────────────────────────────────
+
+const formatWhen = (iso: string | null) => {
+    if (!iso) return null;
+    try {
+        return format(new Date(iso), 'd MMM yyyy, h:mm a');
+    } catch {
+        return null;
+    }
+};
+
+const formatAgo = (iso: string | null) => {
+    if (!iso) return null;
+    try {
+        return formatDistanceToNow(new Date(iso), { addSuffix: true });
+    } catch {
+        return null;
+    }
+};
+
+const formatDuration = (minutes: number | null) => {
+    if (minutes == null) return null;
+    if (minutes < 1) return 'under a minute';
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    if (h === 0) return `${m} min`;
+    return m === 0 ? `${h} h` : `${h} h ${m} min`;
+};
+
+const isOnline = (s: LoginSession) =>
+    s.active &&
+    !!s.last_activity_time &&
+    Date.now() - new Date(s.last_activity_time).getTime() <= ONLINE_WINDOW_MS;
+
+const DEVICE_ICON: Record<LoginSession['device_type'], PhosphorIcon> = {
+    mobile: DeviceMobile,
+    tablet: DeviceTablet,
+    desktop: Desktop,
+    unknown: Question,
+};
+
+const deviceTitle = (s: LoginSession) => {
+    const parts = [s.device_name, s.os].filter(Boolean);
+    return parts.length > 0 ? parts.join(' · ') : 'Device not recorded';
+};
+
+const placeOf = (s: LoginSession) => [s.city, s.region, s.country].filter(Boolean).join(', ');
+
+// ── Session card ──────────────────────────────────────────────────────────────
+
+function SessionCard({ session }: { session: LoginSession }) {
+    const Icon = DEVICE_ICON[session.device_type] ?? Question;
+    const online = isOnline(session);
+    const place = placeOf(session);
+    const loggedIn = formatWhen(session.login_time);
+    const lastActive = formatAgo(session.last_activity_time);
+    const duration = formatDuration(session.duration_minutes);
+
+    const copyIp = () => {
+        if (!session.ip_address) return;
+        navigator.clipboard
+            ?.writeText(session.ip_address)
+            .then(() => toast.success('IP address copied'))
+            .catch(() => toast.error('Could not copy the IP address'));
+    };
+
+    return (
+        <li className="flex gap-3 rounded-lg border border-neutral-200 bg-white p-3">
+            <span
+                className={cn(
+                    'flex size-9 shrink-0 items-center justify-center rounded-md',
+                    online ? 'bg-success-50 text-success-600' : 'bg-neutral-100 text-neutral-500'
+                )}
+            >
+                <Icon className="size-5" weight="duotone" />
+            </span>
+
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <div className="flex flex-wrap items-center gap-2">
+                    <span className="truncate text-body font-semibold text-neutral-800">
+                        {deviceTitle(session)}
+                    </span>
+                    {session.browser && (
+                        <span className="rounded-sm bg-neutral-100 px-1.5 py-0.5 text-2xs font-medium text-neutral-600">
+                            {session.app ? 'Mobile app' : session.browser}
+                        </span>
+                    )}
+                    <span className="ml-auto shrink-0">
+                        {online ? (
+                            <StatusChip text="Online" textSize="text-caption" status="SUCCESS" showIcon={false} />
+                        ) : session.active ? (
+                            <StatusChip text="Active today" textSize="text-caption" status="INFO" showIcon={false} />
+                        ) : (
+                            <span className="text-caption text-neutral-400">Ended</span>
+                        )}
+                    </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-neutral-600">
+                    {session.ip_address ? (
+                        <button
+                            type="button"
+                            onClick={copyIp}
+                            className="inline-flex items-center gap-1 font-mono text-neutral-700 hover:text-primary-600"
+                            title="Copy IP address"
+                        >
+                            <Globe className="size-3.5" />
+                            {session.ip_address}
+                            <Copy className="size-3 text-neutral-400" />
+                        </button>
+                    ) : (
+                        <span className="inline-flex items-center gap-1 text-neutral-400">
+                            <Globe className="size-3.5" />
+                            IP not recorded
+                        </span>
+                    )}
+                    {place && (
+                        <span className="inline-flex items-center gap-1">
+                            <MapPin className="size-3.5" />
+                            {place}
+                        </span>
+                    )}
+                </div>
+
+                <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-2xs text-neutral-500">
+                    {loggedIn && <span>Logged in {loggedIn}</span>}
+                    {lastActive && <span>Last active {lastActive}</span>}
+                    {duration && <span>{session.active ? 'Active for' : 'Lasted'} {duration}</span>}
+                </div>
+            </div>
+        </li>
+    );
+}
+
+// ── Header pieces ─────────────────────────────────────────────────────────────
+
+function RangeButtons({ value, onChange }: { value: RangeId; onChange: (id: RangeId) => void }) {
+    return (
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Date range">
+            {RANGES.map((r) => (
+                <MyButton
+                    key={r.id}
+                    buttonType={r.id === value ? 'primary' : 'secondary'}
+                    scale="small"
+                    onClick={() => onChange(r.id)}
+                    aria-pressed={r.id === value}
+                >
+                    {r.label}
+                </MyButton>
+            ))}
+        </div>
+    );
+}
+
+function LocationNote({ status }: { status: LoginSessionsResponse['location_status'] }) {
+    if (status === 'READY') return null;
+    return (
+        <p className="rounded-md border border-info-200 bg-info-50 px-3 py-2 text-caption text-info-600">
+            {status === 'LOADING'
+                ? 'Looking up the city for each IP. Refresh in a minute to see places.'
+                : 'Places are not available right now. IP addresses and devices are shown.'}
+        </p>
+    );
+}
+
+// ── Tab ───────────────────────────────────────────────────────────────────────
+
+interface StudentLoginSessionsProps {
+    userId: string;
+    instituteId: string;
+}
+
+/**
+ * Login Sessions tab: every login of this learner in this institute — IP, device, city —
+ * with who is online now and when they were last active. Read-only. Shown only when the
+ * role's Display Settings turn it on (Settings → Display Settings → Student Side View).
+ */
+export const StudentLoginSessions = ({ userId, instituteId }: StudentLoginSessionsProps) => {
+    const [rangeId, setRangeId] = useState<RangeId>('30d');
+    const [page, setPage] = useState(0);
+    // The window end is fixed when the range is picked or Refresh is pressed, so the query
+    // key stays stable between renders.
+    const [windowEnd, setWindowEnd] = useState(() => Date.now());
+
+    const range = RANGES.find((r) => r.id === rangeId) ?? RANGES[3];
+    const params = useMemo(
+        () => ({
+            userId,
+            instituteId,
+            from: windowEnd - range.ms,
+            to: windowEnd,
+            page,
+            size: PAGE_SIZE,
+        }),
+        [userId, instituteId, windowEnd, range.ms, page]
+    );
+
+    const { data, isLoading, isFetching, error, refetch } = useQuery(getLoginSessionsQuery(params));
+
+    const pickRange = (id: RangeId) => {
+        setRangeId(id);
+        setPage(0);
+        setWindowEnd(Date.now());
+    };
+
+    const refresh = () => {
+        setWindowEnd(Date.now());
+        void refetch();
+    };
+
+    const header = (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+            <RangeButtons value={rangeId} onChange={pickRange} />
+            <MyButton
+                buttonType="secondary"
+                scale="small"
+                onClick={refresh}
+                disable={isFetching}
+                aria-label="Refresh"
+            >
+                <ArrowClockwise className={cn('size-4', isFetching && 'animate-spin')} />
+                Refresh
+            </MyButton>
+        </div>
+    );
+
+    if (isLoading) {
+        return (
+            <div className="flex flex-col gap-3">
+                {header}
+                <ProfileSkeleton blocks={3} />
+            </div>
+        );
+    }
+
+    if (error || !data) {
+        const status = (error as { response?: { status?: number } } | null)?.response?.status;
+        return (
+            <div className="flex flex-col gap-3">
+                {header}
+                <ProfileError
+                    title={
+                        status === 403
+                            ? "You can't see this person's logins"
+                            : "Couldn't load login sessions"
+                    }
+                    hint={
+                        status === 403
+                            ? 'Only staff of this institute can see a learner’s logins, and only an admin can see a staff member’s.'
+                            : 'Something went wrong fetching the login history.'
+                    }
+                    onRetry={status === 403 ? undefined : () => refetch()}
+                />
+            </div>
+        );
+    }
+
+    const { summary, active_sessions: active, sessions, total, location_status } = data;
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const lastActiveAgo = formatAgo(summary.last_active_time);
+
+    return (
+        <div className="flex flex-col gap-3">
+            {header}
+
+            <ProfileHero
+                eyebrow="Login sessions"
+                title={summary.online ? 'Online now' : lastActiveAgo ? `Last active ${lastActiveAgo}` : 'Never logged in'}
+                subtitle={
+                    summary.last_login_time
+                        ? `Last login ${formatWhen(summary.last_login_time)}`
+                        : 'No login has been recorded for this institute yet'
+                }
+                icon={summary.online ? ShieldCheck : SignIn}
+                tone={summary.online ? 'success' : 'primary'}
+            />
+
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <ProfileStat
+                    label="Active · 24 hours"
+                    value={active.length}
+                    tone={active.length > 0 ? 'success' : 'neutral'}
+                />
+                <ProfileStat label={`Logins · ${range.label}`} value={summary.sessions_in_range} />
+                <ProfileStat
+                    label="Devices"
+                    value={summary.devices_in_range}
+                    tone={summary.devices_in_range > 2 ? 'warning' : 'neutral'}
+                />
+                <ProfileStat
+                    label="Places"
+                    value={location_status === 'READY' ? summary.locations_in_range : '—'}
+                    tone={summary.locations_in_range > 2 ? 'warning' : 'neutral'}
+                />
+            </div>
+
+            <LocationNote status={location_status} />
+
+            {active.length > 0 && (
+                <ProfileSectionCard icon={ShieldCheck} heading={`Active in the last 24 hours (${active.length})`}>
+                    <ul className="flex flex-col gap-2">
+                        {active.map((s) => (
+                            <SessionCard key={`active-${s.id}`} session={s} />
+                        ))}
+                    </ul>
+                </ProfileSectionCard>
+            )}
+
+            <ProfileSectionCard icon={SignIn} heading={`Login history · last ${range.label}`}>
+                {sessions.length === 0 ? (
+                    <ProfileEmpty
+                        icon={SignIn}
+                        title="No logins in this period"
+                        hint="Pick a longer range above to see older logins."
+                    />
+                ) : (
+                    <div className="flex flex-col gap-3">
+                        <ul className="flex flex-col gap-2">
+                            {sessions.map((s) => (
+                                <SessionCard key={s.id} session={s} />
+                            ))}
+                        </ul>
+                        {totalPages > 1 && (
+                            <MyPagination
+                                currentPage={page}
+                                totalPages={totalPages}
+                                onPageChange={setPage}
+                                totalElements={total}
+                                pageSize={PAGE_SIZE}
+                                compactOnPhone
+                            />
+                        )}
+                    </div>
+                )}
+            </ProfileSectionCard>
+
+            <p className="text-2xs text-neutral-400">
+                Places are approximate and come from the IP address (mobile data often shows the
+                operator&apos;s city). IP location by{' '}
+                <a
+                    href="https://db-ip.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline hover:text-neutral-600"
+                >
+                    DB-IP
+                </a>
+                .
+            </p>
+        </div>
+    );
+};

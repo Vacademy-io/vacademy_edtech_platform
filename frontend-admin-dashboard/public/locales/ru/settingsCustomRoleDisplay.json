@@ -149,7 +149,8 @@
         "parentTab": "Вкладка «Опекун»",
         "onboardingTab": "Вкладка «Адаптация»",
         "liveSessionTab": "Вкладка «Онлайн-занятия»",
-        "academicActivityTab": "Вкладка «Учебная активность»"
+        "academicActivityTab": "Вкладка «Учебная активность»",
+        "loginSessionsTab": "Вкладка «Сеансы входа»"
     },
     "learnerManagement": {
         "title": "Управление учащимися",

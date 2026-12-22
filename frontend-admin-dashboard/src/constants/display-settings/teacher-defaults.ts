@@ -331,6 +331,8 @@ const TEACHER_DEFAULTS_BASE: Omit<DisplaySettingsData, 'sidebar'> = {
         academicActivityTab: true,
         // Appears only while syllabus tracking is switched on for the institute.
         syllabusTab: true,
+        // Shows IPs and places: off until an admin turns it on for teachers.
+        loginSessionsTab: false,
         tabOrders: {
             overview: 1,
             courses: 2,
@@ -353,6 +355,7 @@ const TEACHER_DEFAULTS_BASE: Omit<DisplaySettingsData, 'sidebar'> = {
             workflows: 19,
             liveSession: 20,
             academicActivity: 21,
+            loginSessions: 22,
         },
         defaultTab: 'overview',
     },

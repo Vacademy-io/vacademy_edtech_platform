@@ -32,6 +32,13 @@
             <groupId>com.github.ben-manes.caffeine</groupId>
             <artifactId>caffeine</artifactId>
         </dependency>
+        <!-- Login Sessions tab: city of a login IP from the free DB-IP city database (MaxMind DB
+             format), read in memory. Same reader admin-core uses for regional pricing. -->
+        <dependency>
+            <groupId>com.maxmind.db</groupId>
+            <artifactId>maxmind-db</artifactId>
+            <version>3.1.1</version>
+        </dependency>
         <!-- Sentry Spring Boot Integration for Performance Monitoring -->
         <dependency>
             <groupId>io.sentry</groupId>

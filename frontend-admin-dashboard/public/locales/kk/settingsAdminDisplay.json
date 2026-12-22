@@ -149,7 +149,8 @@
         "parentTab": "Қамқоршы қойындысы",
         "onboardingTab": "Бейімдеу қойындысы",
         "liveSessionTab": "Тікелей сабақтар қойындысы",
-        "academicActivityTab": "Оқу белсенділігі қойындысы"
+        "academicActivityTab": "Оқу белсенділігі қойындысы",
+        "loginSessionsTab": "Кіру сессиялары қойындысы"
     },
     "learnerManagement": {
         "title": "Білім алушыларды басқару",
