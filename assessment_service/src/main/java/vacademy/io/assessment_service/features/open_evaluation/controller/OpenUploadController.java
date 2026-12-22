@@ -53,7 +53,7 @@ public class OpenUploadController {
             HttpServletRequest request) {
         ApiKeyPrincipal key = OpenApiCaller.require();
         // The presigned PUT URLs are bearer credentials: never kept in the idempotency table.
-        return idempotency.executeRedacted(key, idemKey, "POST", request.getRequestURI(), body,
+        return idempotency.executeRedacted(key, idemKey, "POST", OpenApiPaths.routedPath(request), body,
                 OpenUploadController::withoutUploadUrls, () -> {
                     List<Map<String, Object>> created = uploads.create(key, body);
                     return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())

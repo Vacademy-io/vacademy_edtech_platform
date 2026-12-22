@@ -74,7 +74,7 @@ public class OpenCandidateController {
             @RequestHeader(value = IdempotencyService.HEADER, required = false) String idemKey,
             HttpServletRequest request) {
         ApiKeyPrincipal key = OpenApiCaller.require();
-        return idempotency.execute(key, idemKey, "POST", request.getRequestURI(), body, false, r -> null, null,
+        return idempotency.execute(key, idemKey, "POST", OpenApiPaths.routedPath(request), body, false, r -> null, null,
                 () -> ResponseEntity.ok(Map.of("candidates",
                         candidates.upsert(key, body == null ? null : body.getCandidates()))));
     }
@@ -100,7 +100,7 @@ public class OpenCandidateController {
             @RequestHeader(value = IdempotencyService.HEADER, required = false) String idemKey,
             HttpServletRequest request) {
         ApiKeyPrincipal key = OpenApiCaller.require();
-        return idempotency.execute(key, idemKey, "POST", request.getRequestURI(), body, false, r -> examId, null, () -> {
+        return idempotency.execute(key, idemKey, "POST", OpenApiPaths.routedPath(request), body, false, r -> examId, null, () -> {
             ApiCandidateService.Registration r = candidates.register(key, examId,
                     body == null ? null : body.getCandidates(), body == null ? null : body.getCandidateIds());
             Map<String, Object> out = new LinkedHashMap<>();

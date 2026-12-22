@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
+import vacademy.io.assessment_service.features.open_evaluation.OpenApiPaths;
 import vacademy.io.assessment_service.features.open_evaluation.error.ApiErrorCode;
 import vacademy.io.common.auth.apikey.ApiErrorWriter;
 import vacademy.io.common.auth.apikey.ApiKeyAuthentication;
@@ -69,7 +70,8 @@ public class OpenApiRateLimitInterceptor implements HandlerInterceptor {
         if ("GET".equalsIgnoreCase(method) || "HEAD".equalsIgnoreCase(method)) {
             return ApiRateLimiter.Kind.READ;
         }
-        String uri = request.getRequestURI();
+        // The path is compared in its decoded form, the form the handler mapping uses.
+        String uri = OpenApiPaths.routedPath(request);
         if ("POST".equalsIgnoreCase(method) && uri != null
                 && (uri.endsWith("/search") || uri.endsWith("/credits/quote"))) {
             return ApiRateLimiter.Kind.READ;

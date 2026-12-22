@@ -78,7 +78,7 @@ public class OpenSubmissionController {
             @RequestHeader(value = IdempotencyService.HEADER, required = false) String idemKey,
             HttpServletRequest request) {
         ApiKeyPrincipal key = OpenApiCaller.require();
-        return idempotency.execute(key, idemKey, "POST", request.getRequestURI(), body, false,
+        return idempotency.execute(key, idemKey, "POST", OpenApiPaths.routedPath(request), body, false,
                 OpenSubmissionController::idOf, null, () -> {
                     OpenSubmissionService.Created created = submissions.create(key, examId, body);
                     Map<String, Object> view = new LinkedHashMap<>(submissions.get(key, created.submissionId()));
@@ -96,7 +96,7 @@ public class OpenSubmissionController {
             @RequestHeader(value = IdempotencyService.HEADER, required = false) String idemKey,
             HttpServletRequest request) {
         ApiKeyPrincipal key = OpenApiCaller.require();
-        return idempotency.execute(key, idemKey, "POST", request.getRequestURI(), body, false, r -> examId, null,
+        return idempotency.execute(key, idemKey, "POST", OpenApiPaths.routedPath(request), body, false, r -> examId, null,
                 () -> ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(bulk.submit(key, examId, body)));
     }
 
@@ -154,7 +154,7 @@ public class OpenSubmissionController {
             @RequestHeader(value = IdempotencyService.HEADER, required = false) String idemKey,
             HttpServletRequest request) {
         ApiKeyPrincipal key = OpenApiCaller.require();
-        return idempotency.execute(key, idemKey, "POST", request.getRequestURI(), body, false,
+        return idempotency.execute(key, idemKey, "POST", OpenApiPaths.routedPath(request), body, false,
                 OpenSubmissionController::idOf, null, () -> {
                     submissions.reevaluate(key, submissionId, body);
                     return ResponseEntity.status(HttpStatus.ACCEPTED).body(submissions.get(key, submissionId));
@@ -168,7 +168,7 @@ public class OpenSubmissionController {
             @RequestHeader(value = IdempotencyService.HEADER, required = false) String idemKey,
             HttpServletRequest request) {
         ApiKeyPrincipal key = OpenApiCaller.require();
-        return idempotency.execute(key, idemKey, "POST", request.getRequestURI(), null, false, r -> submissionId, null,
+        return idempotency.execute(key, idemKey, "POST", OpenApiPaths.routedPath(request), null, false, r -> submissionId, null,
                 () -> {
                     submissions.cancel(key, submissionId);
                     Map<String, Object> out = new LinkedHashMap<>();
@@ -269,7 +269,7 @@ public class OpenSubmissionController {
             @RequestHeader(value = IdempotencyService.HEADER, required = false) String idemKey,
             HttpServletRequest request) {
         ApiKeyPrincipal key = OpenApiCaller.require();
-        return idempotency.execute(key, idemKey, "POST", request.getRequestURI(), body, false,
+        return idempotency.execute(key, idemKey, "POST", OpenApiPaths.routedPath(request), body, false,
                 OpenSubmissionController::idOf, null, () -> {
                     review.approve(key, submissionId, body);
                     return ResponseEntity.ok(submissions.get(key, submissionId));
@@ -285,7 +285,7 @@ public class OpenSubmissionController {
             @RequestHeader(value = IdempotencyService.HEADER, required = false) String idemKey,
             HttpServletRequest request) {
         ApiKeyPrincipal key = OpenApiCaller.require();
-        return idempotency.execute(key, idemKey, "POST", request.getRequestURI(), body, false, r -> examId, null,
+        return idempotency.execute(key, idemKey, "POST", OpenApiPaths.routedPath(request), body, false, r -> examId, null,
                 () -> ResponseEntity.ok(finalizer.finalizeExam(key, examId, body)));
     }
 
@@ -297,7 +297,7 @@ public class OpenSubmissionController {
             @RequestHeader(value = IdempotencyService.HEADER, required = false) String idemKey,
             HttpServletRequest request) {
         ApiKeyPrincipal key = OpenApiCaller.require();
-        return idempotency.execute(key, idemKey, "POST", request.getRequestURI(), body, false,
+        return idempotency.execute(key, idemKey, "POST", OpenApiPaths.routedPath(request), body, false,
                 OpenSubmissionController::idOf, null, () -> {
                     finalizer.unfinalize(key, submissionId, body);
                     return ResponseEntity.ok(submissions.get(key, submissionId));

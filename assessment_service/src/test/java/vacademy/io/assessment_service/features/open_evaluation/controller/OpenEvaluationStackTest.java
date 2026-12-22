@@ -79,7 +79,7 @@ class OpenEvaluationStackTest {
                 .build());
 
         mvc = MockMvcBuilders.standaloneSetup(new OpenEvaluationMeController(quota, adminCore),
-                        new DashboardStub())
+                        new DashboardStub(), new PostStub())
                 .setControllerAdvice(new OpenEvaluationExceptionHandler(), new OpenEvaluationRoutingErrorAdvice())
                 .addInterceptors(new OpenApiRateLimitInterceptor(new ApiRateLimiter(
                         java.time.Clock.fixed(Instant.parse("2026-10-01T10:00:00Z"), java.time.ZoneOffset.UTC), 2)))
@@ -181,6 +181,40 @@ class OpenEvaluationStackTest {
                 .andExpect(jsonPath("$.error.code").value("rate_limited"))
                 .andExpect(header().exists("Retry-After"))
                 .andExpect(header().string("RateLimit-Remaining", "0"));
+    }
+
+    @Test
+    void a_lookup_is_counted_as_a_read_however_its_path_is_written() throws Exception {
+        // standard: 20 reads/s and 5 writes/s per key.
+        for (String sent : List.of(
+                OpenApiPaths.BASE + "/exams/search",
+                OpenApiPaths.BASE + "/exams/%73earch", // one character of the last part
+                "/%61ssessment-service/open/evaluation/v1/exams/search", // one character of the service prefix
+                OpenApiPaths.BASE + "/exams/searc%68",
+                OpenApiPaths.BASE + "/exa%6ds/%73earch", // lower-case hex
+                OpenApiPaths.BASE + "/exa%6Ds/%73earch")) { // upper-case hex
+            mvc.perform(post(java.net.URI.create(sent)).header("X-API-Key", KEY))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("RateLimit-Limit", "20"));
+        }
+        // Any other POST is still a write.
+        mvc.perform(post(OpenApiPaths.BASE + "/exams").header("X-API-Key", KEY))
+                .andExpect(status().isOk())
+                .andExpect(header().string("RateLimit-Limit", "5"));
+    }
+
+    /** Stands in for the POST routes of the partner API: a lookup, and one that changes something. */
+    @org.springframework.web.bind.annotation.RestController
+    static class PostStub {
+        @org.springframework.web.bind.annotation.PostMapping(OpenApiPaths.BASE + "/exams/search")
+        String search() {
+            return "ok";
+        }
+
+        @org.springframework.web.bind.annotation.PostMapping(OpenApiPaths.BASE + "/exams")
+        String create() {
+            return "ok";
+        }
     }
 
     /** Stands in for a dashboard controller outside the partner base path. */

@@ -2,6 +2,7 @@ package vacademy.io.assessment_service.features.open_evaluation.idempotency;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -11,16 +12,22 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.core.namedparam.SqlParameterSource;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
+import vacademy.io.assessment_service.features.open_evaluation.OpenApiPaths;
+import vacademy.io.assessment_service.features.open_evaluation.candidate.ApiCandidateService;
+import vacademy.io.assessment_service.features.open_evaluation.controller.OpenCandidateController;
 import vacademy.io.assessment_service.features.open_evaluation.error.OpenApiException;
 import vacademy.io.assessment_service.features.open_evaluation.error.OpenEvaluationExceptionHandler;
+import vacademy.io.common.auth.apikey.ApiKeyAuthentication;
 import vacademy.io.common.auth.apikey.ApiKeyPrincipal;
 
+import java.net.URI;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
@@ -35,6 +42,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -60,6 +69,7 @@ class IdempotencyReplayStackTest {
 
     private final Map<String, Object[]> table = new HashMap<>();
     private final AtomicInteger runs = new AtomicInteger();
+    private ApiCandidateService candidates;
     private MockMvc mvc;
 
     @BeforeEach
@@ -101,9 +111,15 @@ class IdempotencyReplayStackTest {
                     (Integer) row[2], (String) row[3], (Boolean) row[4], null, (Timestamp) row[5]));
         });
         IdempotencyService idempotency = new IdempotencyService(jdbc, new ObjectMapper(), Clock.fixed(NOW, ZoneOffset.UTC));
-        mvc = MockMvcBuilders.standaloneSetup(new Stub(idempotency, runs))
+        candidates = mock(ApiCandidateService.class);
+        mvc = MockMvcBuilders.standaloneSetup(new Stub(idempotency, runs), new OpenCandidateController(candidates, idempotency))
                 .setControllerAdvice(new OpenEvaluationExceptionHandler())
                 .build();
+    }
+
+    @AfterEach
+    void clear() {
+        SecurityContextHolder.clearContext();
     }
 
     @Test
@@ -144,6 +160,37 @@ class IdempotencyReplayStackTest {
                     .andExpect(jsonPath("$.error.details.submission_id").value("sub-1"));
         }
         assertThat(runs).hasValue(2);
+    }
+
+    @Test
+    void a_retry_is_the_same_request_however_its_path_is_written() throws Exception {
+        SecurityContextHolder.getContext().setAuthentication(new ApiKeyAuthentication(KEY));
+        when(candidates.register(any(), any(), any(), any()))
+                .thenReturn(new ApiCandidateService.Registration(1, 0, List.of(Map.of("id", "c-1"))));
+        String body = "{\"candidate_ids\":[\"c-1\"]}";
+
+        mvc.perform(post(OpenApiPaths.BASE + "/exams/exam-1/candidates").header("Idempotency-Key", "k-4")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(header().doesNotExist("Idempotent-Replayed"));
+        for (String sent : List.of(
+                OpenApiPaths.BASE + "/exams/exam-%31/candidates", // one character of the exam id
+                "/%61ssessment-service/open/evaluation/v1/exams/exam-1/candidates", // one character of the service prefix
+                OpenApiPaths.BASE + "/exams/exam-1/ca%6edidates", // lower-case hex
+                OpenApiPaths.BASE + "/exams/exam-1/ca%6Edidates")) { // upper-case hex
+            mvc.perform(post(URI.create(sent)).header("Idempotency-Key", "k-4")
+                            .contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Idempotent-Replayed", "true"))
+                    .andExpect(jsonPath("$.registered").value(1));
+        }
+        verify(candidates, times(1)).register(any(), any(), any(), any());
+
+        // Another exam under the same key is still another request.
+        mvc.perform(post(OpenApiPaths.BASE + "/exams/exam-2/candidates").header("Idempotency-Key", "k-4")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error.code").value("idempotency_key_reused"));
     }
 
     @RestController

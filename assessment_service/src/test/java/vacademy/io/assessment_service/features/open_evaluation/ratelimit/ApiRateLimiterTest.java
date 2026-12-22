@@ -2,8 +2,10 @@ package vacademy.io.assessment_service.features.open_evaluation.ratelimit;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.util.UriUtils;
 import vacademy.io.common.auth.apikey.ApiKeyPrincipal;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -151,17 +153,45 @@ class ApiRateLimiterTest {
         assertThat(d.resetSeconds()).isEqualTo(1);
     }
 
+    /** A request as the container hands it over: the path as it was sent, and decoded as the servlet path. */
+    private static MockHttpServletRequest request(String method, String sent) {
+        MockHttpServletRequest request = new MockHttpServletRequest(method, sent);
+        request.setServletPath(UriUtils.decode(sent, StandardCharsets.UTF_8));
+        return request;
+    }
+
     @Test
     void interceptor_classifies_reads_and_writes() {
-        assertThat(OpenApiRateLimitInterceptor.kindOf(new MockHttpServletRequest("GET", "/x/exams")))
+        assertThat(OpenApiRateLimitInterceptor.kindOf(request("GET", "/x/exams")))
                 .isEqualTo(ApiRateLimiter.Kind.READ);
-        assertThat(OpenApiRateLimitInterceptor.kindOf(new MockHttpServletRequest("POST", "/x/candidates/search")))
+        assertThat(OpenApiRateLimitInterceptor.kindOf(request("POST", "/x/candidates/search")))
                 .isEqualTo(ApiRateLimiter.Kind.READ);
-        assertThat(OpenApiRateLimitInterceptor.kindOf(new MockHttpServletRequest("POST", "/x/credits/quote")))
+        assertThat(OpenApiRateLimitInterceptor.kindOf(request("POST", "/x/credits/quote")))
                 .isEqualTo(ApiRateLimiter.Kind.READ);
-        assertThat(OpenApiRateLimitInterceptor.kindOf(new MockHttpServletRequest("POST", "/x/exams")))
+        assertThat(OpenApiRateLimitInterceptor.kindOf(request("POST", "/x/exams")))
                 .isEqualTo(ApiRateLimiter.Kind.WRITE);
-        assertThat(OpenApiRateLimitInterceptor.kindOf(new MockHttpServletRequest("PATCH", "/x/exams/1")))
+        assertThat(OpenApiRateLimitInterceptor.kindOf(request("PATCH", "/x/exams/1")))
                 .isEqualTo(ApiRateLimiter.Kind.WRITE);
+    }
+
+    @Test
+    void interceptor_classifies_a_lookup_the_same_however_its_path_is_written() {
+        for (String sent : List.of(
+                "/x/exams/search",
+                "/x/exams/%73earch", // one character of the last part
+                "/x/exams/searc%68",
+                "/%78/exams/search", // one character of the prefix
+                "/x/credits/quote",
+                "/x/cred%69ts/quote",
+                "/x/credits/qu%6fte", // lower-case hex
+                "/x/credits/qu%6Fte")) { // upper-case hex
+            assertThat(OpenApiRateLimitInterceptor.kindOf(request("POST", sent))).as(sent)
+                    .isEqualTo(ApiRateLimiter.Kind.READ);
+        }
+        // Any other POST is still a write.
+        for (String other : List.of("/x/exams", "/x/exams/research", "/x/exams/search/1", "/x/quote")) {
+            assertThat(OpenApiRateLimitInterceptor.kindOf(request("POST", other))).as(other)
+                    .isEqualTo(ApiRateLimiter.Kind.WRITE);
+        }
     }
 }

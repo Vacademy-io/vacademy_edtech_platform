@@ -86,7 +86,7 @@ public class OpenExamController {
             @RequestHeader(value = IdempotencyService.HEADER, required = false) String idemKey,
             HttpServletRequest request) {
         ApiKeyPrincipal key = OpenApiCaller.require();
-        return idempotency.execute(key, idemKey, "POST", request.getRequestURI(), body, false, OpenExamController::idOf,
+        return idempotency.execute(key, idemKey, "POST", OpenApiPaths.routedPath(request), body, false, OpenExamController::idOf,
                 null, () -> {
                     OpenExamService.CreateResult created = exams.createExam(key, body);
                     ExamViews.RubricSummary rubric = ExamViews.RubricSummary.builder()
@@ -119,7 +119,7 @@ public class OpenExamController {
             @RequestHeader(value = IdempotencyService.HEADER, required = false) String idemKey,
             HttpServletRequest request) {
         ApiKeyPrincipal key = OpenApiCaller.require();
-        return idempotency.execute(key, idemKey, "POST", request.getRequestURI(), body, false, OpenExamController::idOf,
+        return idempotency.execute(key, idemKey, "POST", OpenApiPaths.routedPath(request), body, false, OpenExamController::idOf,
                 null, () -> {
                     PaperReadService.Started started = paperReads.start(key, body);
                     ExamViews.Exam view = exams.render(key, started.examId(),
@@ -196,7 +196,7 @@ public class OpenExamController {
             @RequestHeader(value = IdempotencyService.HEADER, required = false) String idemKey,
             HttpServletRequest request) {
         ApiKeyPrincipal key = OpenApiCaller.require();
-        return idempotency.execute(key, idemKey, "POST", request.getRequestURI(), null, false, OpenExamController::idOf,
+        return idempotency.execute(key, idemKey, "POST", OpenApiPaths.routedPath(request), null, false, OpenExamController::idOf,
                 null, () -> {
                     List<ExamViews.Warning> warnings = exams.open(key, examId);
                     ExamViews.Exam view = exams.render(key, examId,
@@ -232,7 +232,7 @@ public class OpenExamController {
             @RequestHeader(value = IdempotencyService.HEADER, required = false) String idemKey,
             HttpServletRequest request) {
         ApiKeyPrincipal key = OpenApiCaller.require();
-        return idempotency.execute(key, idemKey, "POST", request.getRequestURI(), body, false, r -> examId, null, () -> {
+        return idempotency.execute(key, idemKey, "POST", OpenApiPaths.routedPath(request), body, false, r -> examId, null, () -> {
             OpenQuestionService.Written written = questions.addQuestions(key, examId, body);
             Map<String, Object> out = new LinkedHashMap<>();
             out.put("questions", written.questions());

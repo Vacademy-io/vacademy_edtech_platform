@@ -61,6 +61,13 @@ public class AssessmentJwtAuthFilter extends OncePerRequestFilter {
         return false;
     }
 
+    /** The path in its decoded form, as the container gives it: the form the handler mapping uses. */
+    private static String routedPath(HttpServletRequest request) {
+        String servletPath = request.getServletPath() == null ? "" : request.getServletPath();
+        String pathInfo = request.getPathInfo();
+        return pathInfo == null ? servletPath : servletPath + pathInfo;
+    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
@@ -121,7 +128,7 @@ public class AssessmentJwtAuthFilter extends OncePerRequestFilter {
                 // Track authentication attempt
                 long startTime = System.currentTimeMillis();
 
-                String requestUri = request.getRequestURI();
+                String requestUri = routedPath(request);
 
                 CustomUserDetails userDetails = null;
 

@@ -57,6 +57,16 @@ public final class OpenApiPaths {
         return original instanceof String uri && isOpenEvaluationUri(uri);
     }
 
+    /**
+     * The request path in its decoded form, as the container gives it (servlet path plus path
+     * info): the form the handler mapping uses, so every way of writing one path reads the same.
+     */
+    public static String routedPath(HttpServletRequest request) {
+        String servletPath = request.getServletPath() == null ? "" : request.getServletPath();
+        String pathInfo = request.getPathInfo();
+        return pathInfo == null ? servletPath : servletPath + pathInfo;
+    }
+
     private static boolean isOpenEvaluationUri(String raw) {
         if (raw == null) {
             return false;
