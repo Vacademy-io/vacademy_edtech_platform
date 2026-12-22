@@ -200,7 +200,8 @@ export type StudentSideViewTabId =
     | 'onboarding'
     | 'liveSession'
     | 'academicActivity'
-    | 'syllabus';
+    | 'syllabus'
+    | 'loginSessions';
 
 export interface StudentSideViewSettings {
     overviewTab: boolean;
@@ -240,6 +241,9 @@ export interface StudentSideViewSettings {
     academicActivityTab?: boolean;
     // Syllabus tab: status, catch-up list and return check. Shown only while syllabus tracking is on.
     syllabusTab?: boolean;
+    // Login Sessions tab: IP, device, place and last-active time of each login.
+    // Optional for settings saved before it existed; off for every role until turned on.
+    loginSessionsTab?: boolean;
     /**
      * The Resend control on each outbound row of the Notifications tab, which
      * sends that message to the learner a second time. Not a tab toggle — the
@@ -324,7 +328,8 @@ export type StudentSideViewVisibilityKey =
     | 'onboardingTab'
     | 'liveSessionTab'
     | 'academicActivityTab'
-    | 'syllabusTab';
+    | 'syllabusTab'
+    | 'loginSessionsTab';
 
 export interface LearnerManagementSettings {
     allowPortalAccess: boolean;

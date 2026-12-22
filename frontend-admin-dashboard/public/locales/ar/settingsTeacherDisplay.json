@@ -184,7 +184,8 @@
         "parentTab": "علامة تبويب ولي الأمر",
         "onboardingTab": "علامة تبويب التهيئة",
         "liveSessionTab": "علامة تبويب الجلسات المباشرة",
-        "academicActivityTab": "علامة تبويب النشاط الأكاديمي"
+        "academicActivityTab": "علامة تبويب النشاط الأكاديمي",
+        "loginSessionsTab": "علامة تبويب جلسات تسجيل الدخول"
     },
     "learnerManagementOptions": {
         "allowPortalAccess": "السماح بالوصول إلى بوابة المتعلم",

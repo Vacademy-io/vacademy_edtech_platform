@@ -184,7 +184,8 @@
         "parentTab": "Pestaña Tutor legal",
         "onboardingTab": "Pestaña Incorporación",
         "liveSessionTab": "Pestaña Sesiones en vivo",
-        "academicActivityTab": "Pestaña Actividad académica"
+        "academicActivityTab": "Pestaña Actividad académica",
+        "loginSessionsTab": "Pestaña de sesiones de inicio de sesión"
     },
     "learnerManagementOptions": {
         "allowPortalAccess": "Permitir acceso al portal del estudiante",

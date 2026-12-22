@@ -29,6 +29,7 @@ export const VISIBILITY_KEY_TO_TAB_ID: Record<StudentSideViewVisibilityKey, Stud
         liveSessionTab: 'liveSession',
         academicActivityTab: 'academicActivity',
         syllabusTab: 'syllabus',
+        loginSessionsTab: 'loginSessions',
     };
 
 // Reverse lookup: tab id → visibility flag.
@@ -65,4 +66,5 @@ export const STUDENT_SIDE_VIEW_TAB_LABELS: Record<StudentSideViewTabId, string> 
     liveSession: 'Live Sessions',
     academicActivity: 'Academic Activity',
     syllabus: 'Syllabus',
+    loginSessions: 'Login Sessions',
 };

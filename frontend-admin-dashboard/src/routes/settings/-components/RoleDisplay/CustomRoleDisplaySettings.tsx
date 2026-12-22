@@ -122,6 +122,7 @@ const STUDENT_SIDE_VIEW_DEFAULTS: StudentSideViewSettings = {
     liveSessionTab: false,
     syllabusTab: false,
     academicActivityTab: false,
+    loginSessionsTab: false,
     onboardingTab: false,
 };
 
@@ -248,6 +249,11 @@ const buildStudentSideViewOptions = (
         key: 'academicActivityTab',
         label: t('studentSideView.academicActivityTab'),
         defaultValue: STUDENT_SIDE_VIEW_DEFAULTS.academicActivityTab ?? false,
+    },
+    {
+        key: 'loginSessionsTab',
+        label: t('studentSideView.loginSessionsTab'),
+        defaultValue: STUDENT_SIDE_VIEW_DEFAULTS.loginSessionsTab ?? false,
     },
 ];
 
