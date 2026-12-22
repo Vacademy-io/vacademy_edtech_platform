@@ -3,6 +3,8 @@ package vacademy.io.admin_core_service.features.whatsapp_account_alert.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Element;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.HtmlUtils;
@@ -10,6 +12,7 @@ import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.admin_core_service.features.institute.entity.Template;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.institute.repository.TemplateRepository;
+import vacademy.io.admin_core_service.features.institute.service.InstituteTimezoneService;
 import vacademy.io.admin_core_service.features.notification_service.service.NotificationService;
 import vacademy.io.admin_core_service.features.whatsapp_account_alert.dto.WhatsAppAccountAlertRequest;
 import vacademy.io.common.auth.dto.UserDTO;
@@ -18,6 +21,7 @@ import vacademy.io.common.institute.entity.Institute;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -26,86 +30,40 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Tells every ADMIN of an institute that the WhatsApp provider is rejecting ALL messages of their
- * account (payment problem, restricted account, broken number registration) — the kind of failure
- * only the institute can fix, and which is otherwise invisible: the send API keeps answering
- * "sent", and users just never get their login OTP.
+ * Tells an institute's chosen people that the WhatsApp provider is rejecting ALL messages of
+ * their account (payment problem, restricted account, number registration). Only the institute
+ * can fix these, and they are otherwise invisible: the send API keeps answering "sent" and users
+ * simply never get their login OTP.
  *
- * <ul>
- *   <li><b>System alert</b> — the bell of every ADMIN.</li>
- *   <li><b>Email</b> — every ADMIN gets the "WhatsApp Account Problem - Admin Notification" template
- *       (DEFAULT row seeded by V858; an institute's own EMAIL template of that name wins). Email, not
- *       WhatsApp, because WhatsApp is the channel that is down.</li>
- * </ul>
+ * <p><b>Who</b> comes from {@link WhatsAppAccountAlertSetting} (Settings, WhatsApp): roles,
+ * specific team members and extra email addresses; every ADMIN when the institute never set it,
+ * nobody when it is switched off. Team members get a bell alert and an email; extra addresses
+ * get the email.
  *
- * notification_service throttles the call to once per institute, error code and day.
+ * <p><b>What</b> comes from templates, so no wording lives here. Each error code maps to a
+ * template name; an institute's own EMAIL template of that name wins over the DEFAULT row seeded
+ * by V858, and an unknown code uses the general template. The bell title is the rendered subject,
+ * the bell text the element with {@code id="summary"} in the rendered body.
+ *
+ * <p>notification_service throttles the call to once per institute, error code and day.
  */
 @Slf4j
 @Service
 public class WhatsAppAccountAlertService {
 
-    static final String TEMPLATE_NAME = "WhatsApp Account Problem - Admin Notification";
+    static final String GENERAL_TEMPLATE = "WhatsApp Account Problem - Admin Notification";
+    static final Map<String, String> TEMPLATE_BY_CODE = Map.of(
+            "131042", "WhatsApp Account Problem - Payment - Admin Notification",
+            "131031", "WhatsApp Account Problem - Account Restricted - Admin Notification",
+            "131045", "WhatsApp Account Problem - Phone Number - Admin Notification");
+
     private static final String DEFAULT_INSTITUTE_ID = "DEFAULT";
     private static final String EMAIL_TYPE = "UTILITY_EMAIL";
+    private static final String STUDENT_ROLE = "STUDENT";
     private static final String NEUTRAL_THEME_COLOR = "#333333";
-    private static final String META_BUSINESS_URL = "https://business.facebook.com/";
-    private static final ZoneId DISPLAY_ZONE = ZoneId.of("Asia/Kolkata");
-    private static final DateTimeFormatter DISPLAY_TIME = DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a 'IST'", Locale.ENGLISH);
-
-    /** Plain-language description of one account-level failure, for people who are not technical. */
-    record Problem(String title, String bellBody, String explanation, List<String> steps) {
-    }
-
-    private static final Map<String, Problem> PROBLEMS = Map.of(
-            "131042", new Problem(
-                    "WhatsApp messages are not being delivered: payment problem on your Meta account",
-                    "Meta is rejecting every WhatsApp message from your number because of a payment problem on "
-                            + "your Meta account. Login OTPs and all other WhatsApp messages are not reaching users. "
-                            + "Update the payment method in WhatsApp Manager, Billing & payments.",
-                    "Meta (WhatsApp) is rejecting every message sent from your WhatsApp Business number because "
-                            + "there is a problem with the payment method on your Meta account. Until it is fixed, "
-                            + "no WhatsApp message from your institute reaches anyone, including login OTPs, so "
-                            + "users who log in with WhatsApp will not receive their code.",
-                    List.of(
-                            "Open Meta Business Suite (business.facebook.com) with an account that is an admin of "
-                                    + "your WhatsApp Business account.",
-                            "Go to WhatsApp Manager, then Billing &amp; payments (Payment settings).",
-                            "Add a valid card, or update the card that failed or expired, and clear any unpaid balance.",
-                            "Messages start getting delivered again a few minutes after the payment method is fixed.")),
-            "131031", new Problem(
-                    "WhatsApp messages are not being delivered: your WhatsApp account is restricted",
-                    "Meta has restricted or locked your WhatsApp Business account, so every WhatsApp message, "
-                            + "including login OTPs, is being rejected. Check Account quality in WhatsApp Manager.",
-                    "Meta (WhatsApp) has restricted or locked your WhatsApp Business account, so every message "
-                            + "sent from your number is rejected. Until it is resolved, no WhatsApp message from "
-                            + "your institute reaches anyone, including login OTPs.",
-                    List.of(
-                            "Open Meta Business Suite (business.facebook.com) and go to WhatsApp Manager.",
-                            "Open Account quality and read the reason Meta gives for the restriction.",
-                            "Follow the steps Meta asks for, or request a review if you think it is a mistake.")),
-            "131045", new Problem(
-                    "WhatsApp messages are not being delivered: problem with your WhatsApp number",
-                    "Meta is rejecting WhatsApp messages because your sending number is not properly registered. "
-                            + "Login OTPs and all other WhatsApp messages are not reaching users. Check the number "
-                            + "in WhatsApp Manager, Phone numbers.",
-                    "Meta (WhatsApp) is rejecting every message because your WhatsApp Business phone number is not "
-                            + "properly registered or its certificate is invalid. Until it is fixed, no WhatsApp "
-                            + "message from your institute reaches anyone, including login OTPs.",
-                    List.of(
-                            "Open Meta Business Suite (business.facebook.com) and go to WhatsApp Manager.",
-                            "Open Phone numbers and check the status of your sending number.",
-                            "If it shows as pending, offline or not registered, complete the registration Meta asks for.")));
-
-    private static final Problem GENERIC_PROBLEM = new Problem(
-            "WhatsApp messages are not being delivered",
-            "Meta is rejecting every WhatsApp message from your number because of a problem with your WhatsApp "
-                    + "Business account. Login OTPs and all other WhatsApp messages are not reaching users.",
-            "Meta (WhatsApp) is rejecting every message sent from your WhatsApp Business number because of a "
-                    + "problem with your account. Until it is fixed, no WhatsApp message from your institute "
-                    + "reaches anyone, including login OTPs.",
-            List.of(
-                    "Open Meta Business Suite (business.facebook.com) and go to WhatsApp Manager.",
-                    "Check Account quality, Phone numbers and Billing &amp; payments for any warning, and fix it."));
+    private static final int BELL_TEXT_CHARS = 400;
+    private static final DateTimeFormatter DISPLAY_TIME =
+            DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a z", Locale.ENGLISH);
 
     @Autowired
     private AuthService authService;
@@ -119,43 +77,166 @@ public class WhatsAppAccountAlertService {
     @Autowired
     private InstituteRepository instituteRepository;
 
+    @Autowired
+    private InstituteTimezoneService instituteTimezoneService;
+
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    /** Returns how many admins got the bell alert and how many emails went out. */
+    /** Returns how many people got the bell alert and how many emails went out. */
     public Map<String, Integer> notifyAdmins(WhatsAppAccountAlertRequest request) {
         Map<String, Integer> result = new LinkedHashMap<>();
-        result.put("admins", 0);
+        result.put("bell_recipients", 0);
         result.put("emails_sent", 0);
         if (request == null || isBlank(request.getInstituteId())) return result;
         String instituteId = request.getInstituteId();
 
-        List<UserDTO> admins = authService.requireUsersByInstituteAndRoles(instituteId, List.of("ADMIN"));
-        List<String> adminIds = admins.stream().map(UserDTO::getId).filter(id -> !isBlank(id)).distinct().toList();
-        if (adminIds.isEmpty()) {
-            log.warn("WhatsApp account alert: institute {} has no admins to tell", instituteId);
+        Institute institute = instituteRepository.findById(instituteId).orElse(null);
+        WhatsAppAccountAlertSetting setting = setting(institute);
+        if (!setting.enabled()) {
+            log.info("WhatsApp account alert ({}) for institute {}: switched off by the institute",
+                    request.getErrorCode(), instituteId);
             return result;
         }
-        result.put("admins", adminIds.size());
 
-        Institute institute = instituteRepository.findById(instituteId).orElse(null);
+        Optional<Template> template = template(instituteId, request.getErrorCode());
+        if (template.isEmpty()) {
+            log.warn("WhatsApp account alert: no template for code {}; nothing sent", request.getErrorCode());
+            return result;
+        }
+
+        List<UserDTO> users = recipients(instituteId, setting);
         String instituteName = institute == null || institute.getInstituteName() == null ? "" : institute.getInstituteName();
-        Problem problem = problemFor(request.getErrorCode());
+        Map<String, String> values = placeholders(request, instituteName, themeColor(institute), zone(instituteId));
 
-        sendSystemAlert(instituteId, adminIds, instituteName, problem, request.getErrorCode());
-        result.put("emails_sent", sendEmails(request, admins, institute, instituteName, problem));
-        log.info("WhatsApp account alert ({}) for institute {}: {} admins, {} emails",
-                request.getErrorCode(), instituteId, result.get("admins"), result.get("emails_sent"));
+        // Bell: rendered subject + the summary element of the rendered body.
+        List<String> userIds = users.stream().map(UserDTO::getId).filter(id -> !isBlank(id)).distinct().toList();
+        if (!userIds.isEmpty()) {
+            Map<String, String> generic = new HashMap<>(values);
+            generic.put("recipient_name", "");
+            String title = apply(template.get().getSubject(), generic).trim();
+            String body = bellText(apply(template.get().getContent(), generic), title);
+            sendSystemAlert(instituteId, userIds, instituteName, title, body, request.getErrorCode());
+            result.put("bell_recipients", userIds.size());
+        }
+
+        result.put("emails_sent", sendEmails(instituteId, template.get(), values, users,
+                setting.recipientEmails(), institute, instituteName));
+        log.info("WhatsApp account alert ({}) for institute {}: {} bell, {} emails",
+                request.getErrorCode(), instituteId, result.get("bell_recipients"), result.get("emails_sent"));
         return result;
     }
 
-    static Problem problemFor(String errorCode) {
-        return errorCode == null ? GENERIC_PROBLEM : PROBLEMS.getOrDefault(errorCode.trim(), GENERIC_PROBLEM);
+    /* ── who ─────────────────────────────────────────────────────────── */
+
+    WhatsAppAccountAlertSetting setting(Institute institute) {
+        if (institute == null || isBlank(institute.getSetting())) return WhatsAppAccountAlertSetting.defaults();
+        try {
+            JsonNode key = objectMapper.readTree(institute.getSetting()).path("setting")
+                    .path(WhatsAppAccountAlertSetting.SETTING_KEY);
+            return key.isMissingNode() ? WhatsAppAccountAlertSetting.defaults()
+                    : WhatsAppAccountAlertSetting.from(key.path("data"));
+        } catch (Exception e) {
+            return WhatsAppAccountAlertSetting.defaults();
+        }
     }
 
-    /* ── bell ────────────────────────────────────────────────────────── */
+    /**
+     * Users of the chosen roles plus the chosen members. A member counts only while they hold a
+     * non-learner role at THIS institute, so a stale or foreign id never receives anything.
+     * Throws when auth_service cannot answer: the caller then releases its daily claim and retries.
+     */
+    List<UserDTO> recipients(String instituteId, WhatsAppAccountAlertSetting setting) {
+        Map<String, UserDTO> byId = new LinkedHashMap<>();
+        if (!setting.recipientRoles().isEmpty()) {
+            for (UserDTO u : authService.requireUsersByInstituteAndRoles(instituteId, setting.recipientRoles())) {
+                if (u != null && !isBlank(u.getId())) byId.putIfAbsent(u.getId(), u);
+            }
+        }
+        List<String> wanted = setting.recipientUserIds().stream().filter(id -> !byId.containsKey(id)).toList();
+        if (!wanted.isEmpty()) {
+            Map<String, List<String>> roles = authService.getActiveInstituteRolesOrNull(instituteId, wanted);
+            if (roles == null) throw new IllegalStateException("auth_service could not confirm team members");
+            List<String> staff = new ArrayList<>();
+            for (String id : wanted) {
+                List<String> r = roles.get(id);
+                if (r != null && r.stream().anyMatch(role -> !STUDENT_ROLE.equalsIgnoreCase(role))) staff.add(id);
+            }
+            if (!staff.isEmpty()) {
+                for (UserDTO u : authService.getUsersFromAuthServiceByUserIds(staff)) {
+                    if (u != null && !isBlank(u.getId())) byId.putIfAbsent(u.getId(), u);
+                }
+            }
+        }
+        return new ArrayList<>(byId.values());
+    }
 
-    private void sendSystemAlert(String instituteId, List<String> adminIds, String instituteName,
-                                 Problem problem, String errorCode) {
+    /* ── what ────────────────────────────────────────────────────────── */
+
+    Optional<Template> template(String instituteId, String errorCode) {
+        String coded = errorCode == null ? null : TEMPLATE_BY_CODE.get(errorCode.trim());
+        Optional<Template> t = Optional.empty();
+        if (coded != null) t = find(instituteId, coded);
+        return t.isPresent() ? t : find(instituteId, GENERAL_TEMPLATE);
+    }
+
+    private Optional<Template> find(String instituteId, String name) {
+        return templateRepository.findByInstituteIdAndNameAndType(instituteId, name, "EMAIL")
+                .or(() -> templateRepository.findByInstituteIdAndNameAndType(DEFAULT_INSTITUTE_ID, name, "EMAIL"));
+    }
+
+    /** Every value is HTML-escaped; the wording itself lives in the template. */
+    static Map<String, String> placeholders(WhatsAppAccountAlertRequest r, String instituteName, String themeColor,
+                                            ZoneId zone) {
+        Map<String, String> v = new HashMap<>();
+        v.put("institute_name", esc(instituteName));
+        v.put("institute_theme_color", esc(themeColor));
+        v.put("whatsapp_number", esc(formatNumber(r.getBusinessPhoneNumber())));
+        v.put("failed_at", esc(formatTime(r.getFailedAt(), zone)));
+        v.put("error_code", esc(nz(r.getErrorCode()).trim()));
+        v.put("error_message", esc(nz(r.getErrorMessage())));
+        return v;
+    }
+
+    /** Text of the element with id="summary"; the subject when the template has none. */
+    static String bellText(String renderedHtml, String fallback) {
+        try {
+            Element summary = Jsoup.parse(nz(renderedHtml)).getElementById("summary");
+            String text = summary == null ? "" : summary.text().trim();
+            if (text.isEmpty()) return fallback;
+            return text.length() > BELL_TEXT_CHARS ? text.substring(0, BELL_TEXT_CHARS).trim() + "…" : text;
+        } catch (Exception e) {
+            return fallback;
+        }
+    }
+
+    static String formatNumber(String digits) {
+        if (isBlank(digits)) return "";
+        String d = digits.trim();
+        return d.startsWith("+") ? d : "+" + d;
+    }
+
+    static String formatTime(String isoInstant, ZoneId zone) {
+        Instant at;
+        try {
+            at = Instant.parse(isoInstant);
+        } catch (Exception e) {
+            at = Instant.now();
+        }
+        return DISPLAY_TIME.format(at.atZone(zone));
+    }
+
+    private ZoneId zone(String instituteId) {
+        try {
+            return instituteTimezoneService.getZone(instituteId);
+        } catch (Exception e) {
+            return InstituteTimezoneService.DEFAULT_ZONE;
+        }
+    }
+
+    /* ── send ────────────────────────────────────────────────────────── */
+
+    private void sendSystemAlert(String instituteId, List<String> userIds, String instituteName,
+                                 String title, String body, String errorCode) {
         try {
             Map<String, Object> settings = new HashMap<>();
             settings.put("priority", 3);
@@ -163,7 +244,7 @@ public class WhatsAppAccountAlertService {
             settings.put("showBadge", true);
             settings.put("isActive", true);
             notificationService.createSystemAlertAnnouncement(
-                    instituteId, adminIds, problem.title(), problem.bellBody(), "system",
+                    instituteId, userIds, title, body, "system",
                     instituteName.isEmpty() ? "System" : instituteName, "ADMIN", settings,
                     "WHATSAPP_ACCOUNT", errorCode);
         } catch (Exception e) {
@@ -171,72 +252,34 @@ public class WhatsAppAccountAlertService {
         }
     }
 
-    /* ── email ───────────────────────────────────────────────────────── */
-
-    private int sendEmails(WhatsAppAccountAlertRequest request, List<UserDTO> admins, Institute institute,
-                           String instituteName, Problem problem) {
-        String instituteId = request.getInstituteId();
-        Optional<Template> template = templateRepository
-                .findByInstituteIdAndNameAndType(instituteId, TEMPLATE_NAME, "EMAIL")
-                .or(() -> templateRepository.findByInstituteIdAndNameAndType(DEFAULT_INSTITUTE_ID, TEMPLATE_NAME, "EMAIL"));
-        if (template.isEmpty()) {
-            log.warn("WhatsApp account alert: no '{}' email template; email skipped", TEMPLATE_NAME);
-            return 0;
+    private int sendEmails(String instituteId, Template template, Map<String, String> values, List<UserDTO> users,
+                           List<String> extraEmails, Institute institute, String instituteName) {
+        // address → greeting name; team members first so their name wins over a typed address.
+        Map<String, String> to = new LinkedHashMap<>();
+        for (UserDTO u : users) {
+            if (u == null || isBlank(u.getEmail())) continue;
+            to.putIfAbsent(u.getEmail().trim().toLowerCase(Locale.ROOT),
+                    isBlank(u.getFullName()) ? "" : u.getFullName().trim());
         }
-        Map<String, String> values = placeholders(request, instituteName, themeColor(institute), problem);
+        for (String e : extraEmails) to.putIfAbsent(e, "");
+
         // Null lets the send path use the institute's own sender; never a platform address.
         String fromEmail = utilityFromEmail(institute).orElse(null);
         String fromName = instituteName.isEmpty() ? null : instituteName;
         int sent = 0;
-        for (UserDTO admin : admins) {
-            if (admin == null || isBlank(admin.getEmail())) continue;
-            Map<String, String> perAdmin = new HashMap<>(values);
-            perAdmin.put("recipient_name", esc(isBlank(admin.getFullName()) ? "there" : admin.getFullName()));
+        for (Map.Entry<String, String> r : to.entrySet()) {
+            Map<String, String> perRecipient = new HashMap<>(values);
+            perRecipient.put("recipient_name", esc(r.getValue()));
             try {
-                notificationService.sendHtmlEmailViaUnified(admin.getEmail(),
-                        apply(template.get().getSubject(), perAdmin), apply(template.get().getContent(), perAdmin),
+                notificationService.sendHtmlEmailViaUnified(r.getKey(),
+                        apply(template.getSubject(), perRecipient), apply(template.getContent(), perRecipient),
                         instituteId, fromEmail, fromName, EMAIL_TYPE, "WHATSAPP_ACCOUNT_ALERT");
                 sent++;
             } catch (Exception e) {
-                log.warn("WhatsApp account alert: email to {} failed: {}", admin.getEmail(), e.getMessage());
+                log.warn("WhatsApp account alert: email to {} failed: {}", r.getKey(), e.getMessage());
             }
         }
         return sent;
-    }
-
-    /** Values are HTML-escaped except the steps list and explanation, which are built here. */
-    static Map<String, String> placeholders(WhatsAppAccountAlertRequest r, String instituteName, String themeColor,
-                                            Problem problem) {
-        Map<String, String> v = new HashMap<>();
-        v.put("institute_name", esc(instituteName));
-        v.put("institute_theme_color", esc(themeColor));
-        v.put("problem_title", esc(problem.title()));
-        v.put("problem_explanation", esc(problem.explanation()));
-        StringBuilder steps = new StringBuilder("<ol style=\"margin:0;padding-left:20px;\">");
-        // Steps are fixed text above; "&amp;" in them is already an entity.
-        problem.steps().forEach(step -> steps.append("<li style=\"margin:0 0 6px;\">").append(step).append("</li>"));
-        steps.append("</ol>");
-        v.put("fix_steps_html", steps.toString());
-        v.put("whatsapp_number", esc(formatNumber(r.getBusinessPhoneNumber())));
-        v.put("failed_at", esc(formatTime(r.getFailedAt())));
-        v.put("error_code", esc(nz(r.getErrorCode())));
-        v.put("error_message", esc(nz(r.getErrorMessage())));
-        v.put("meta_business_url", META_BUSINESS_URL);
-        return v;
-    }
-
-    static String formatNumber(String digits) {
-        if (isBlank(digits)) return "your WhatsApp Business number";
-        String d = digits.trim();
-        return d.startsWith("+") ? d : "+" + d;
-    }
-
-    static String formatTime(String isoInstant) {
-        try {
-            return DISPLAY_TIME.format(Instant.parse(isoInstant).atZone(DISPLAY_ZONE));
-        } catch (Exception e) {
-            return DISPLAY_TIME.format(Instant.now().atZone(DISPLAY_ZONE));
-        }
     }
 
     private String themeColor(Institute institute) {

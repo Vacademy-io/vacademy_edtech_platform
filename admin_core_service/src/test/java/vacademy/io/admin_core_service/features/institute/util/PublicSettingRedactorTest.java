@@ -47,4 +47,20 @@ class PublicSettingRedactorTest {
         assertEquals("", PublicSettingRedactor.redact(""));
         assertNull(PublicSettingRedactor.redact("{not json \"password\":\"x\""));
     }
+
+    @Test
+    void publicOutputDropsTheWhatsAppAlertRecipients() throws Exception {
+        String json = "{\"setting\":{\"WHATSAPP_ACCOUNT_ALERT_SETTING\":{\"data\":{\"recipient_emails\":"
+                + "[\"a@x.io\"]}},\"NAMING_SETTING\":{\"data\":{\"x\":1}}},"
+                + "\"WHATSAPP_ACCOUNT_ALERT_SETTING\":{\"data\":{}}}";
+
+        JsonNode out = new ObjectMapper().readTree(PublicSettingRedactor.redactForPublic(json));
+
+        assertFalse(out.has("WHATSAPP_ACCOUNT_ALERT_SETTING"));
+        assertFalse(out.path("setting").has("WHATSAPP_ACCOUNT_ALERT_SETTING"));
+        assertEquals(1, out.path("setting").path("NAMING_SETTING").path("data").path("x").asInt());
+        // The settings-history view keeps the key: it only blanks credentials.
+        assertTrue(PublicSettingRedactor.redact(json).contains("WHATSAPP_ACCOUNT_ALERT_SETTING"));
+        assertNull(PublicSettingRedactor.redactForPublic(null));
+    }
 }

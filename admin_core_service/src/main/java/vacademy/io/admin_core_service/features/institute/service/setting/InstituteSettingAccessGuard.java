@@ -87,6 +87,9 @@ public class InstituteSettingAccessGuard {
             // Who gets classroom panel alert emails and when; recipients are also limited to
             // ADMINs at send time.
             "CLASSROOM_NOTIFY_SETTING",
+            // Who is told when the WhatsApp provider rejects the whole account (roles, members,
+            // extra email addresses): the institute decides.
+            "WHATSAPP_ACCOUNT_ALERT_SETTING",
             // What centre staff may see and do with fees, and whether staff are limited to
             // the lectures of their own batches: the institute decides, not the staff it limits.
             "CENTRE_SETTING",
@@ -161,6 +164,8 @@ public class InstituteSettingAccessGuard {
      */
     static final Set<String> SECRET_KEYS = Set.of(
             "WHATSAPP_SETTING",
+            // Not a credential, but it lists staff email addresses: staff-only reads.
+            "WHATSAPP_ACCOUNT_ALERT_SETTING",
             "EMAIL_SETTING",
             "LMS_SETTING",
             "MOODLE_SETTING");
