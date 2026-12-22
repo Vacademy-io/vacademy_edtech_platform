@@ -337,7 +337,7 @@ async def run_once(agent: Dict[str, Any], *, by: Optional[str] = None) -> Option
             brief_ctx, ctx_id = got
             run["context_id"] = ctx_id
         res = await finder.research(agent, [], step, cost=cost, prefer=MIX_GROUPS[group], context=brief_ctx,
-                                    mode=s.context_mode)
+                                    mode=s.context_mode, context_id=run.get("context_id"))
         top = res["top"]
         if not top:
             run.update(status="skipped", reason="No new topic was found today.")
