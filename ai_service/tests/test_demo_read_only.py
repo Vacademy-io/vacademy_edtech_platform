@@ -153,6 +153,33 @@ def test_unreadable_paths_are_refused_rather_than_waved_through():
     assert gate.is_refused("GET", "/ai-service/tts%2Fv1/speak")
 
 
+def test_a_path_ending_in_one_line_feed_is_judged_as_the_route_it_reaches():
+    # The router takes such a path for the same route when the route ends in fixed text.
+    for path in ("/ai-service/ai/lecture/generate-plan", "/ai-service/ai/lecture/generate-feedback",
+                 "/ai-service/ai/chat-with-pdf/get-response", "/ai-service/assistant/session/s-1/stream",
+                 "/ai-service/chat-agent/session/s-1/updates", "/ai-service/tts/v1/speak"):
+        assert gate.is_refused("GET", path + "\n"), path
+        assert gate.is_refused("HEAD", path + "\n"), path
+    # Reads the demo user may make stay allowed, in that form too.
+    for path in ("/ai-service/assistant/sessions", "/ai-service/ai/lecture/generate-planner",
+                 "/ai-service/ai/chat-with-pdf/get-chat", "/ai-service/assistant/session/s-1/streams"):
+        assert not gate.is_refused("GET", path), path
+        assert not gate.is_refused("GET", path + "\n"), path
+
+
+def test_a_write_on_the_allow_list_must_match_it_exactly(monkeypatch):
+    monkeypatch.setattr(gate, "READS", [("POST", "/reports/search")])
+    monkeypatch.setattr(gate, "BLOCKED_GETS", ["/reports/search"])
+    assert not gate.is_refused("POST", "/ai-service/reports/search")
+    for path in ("/ai-service/reports/search\n", "/ai-service/reports/search/", "/ai-service//reports/search",
+                 "/ai-service/reports/search;x=1", "/ai-service/reports/search/more", "/ai-service/reports/searches"):
+        assert gate.is_refused("POST", path), path
+    assert gate.is_refused("PUT", "/ai-service/reports/search")
+    # The same pattern as a refused GET takes the path that ends in one line feed.
+    assert gate.is_refused("GET", "/ai-service/reports/search\n")
+    assert not gate.is_refused("GET", "/ai-service/reports/searches")
+
+
 def test_no_post_is_on_the_allow_list_today():
     assert gate.READS == []
 
@@ -236,6 +263,44 @@ def test_users_without_the_role_see_no_change():
     assert len(app.state.hits) == 20
 
 
+def test_middleware_gives_every_form_the_router_takes_for_a_route_the_same_answer():
+    app = _app()
+    hits = app.state.hits
+
+    @app.get("/ai-service/ai/lecture/generate-plan")
+    def plan():
+        hits.append("GET plan")
+        return {"ok": True}
+
+    @app.get("/ai-service/assistant/session/{session_id}/stream")
+    def stream(session_id: str):
+        hits.append("GET stream")
+        return {"ok": True}
+
+    client = TestClient(app)
+    # Plain; one character of the route, of an id and of the service prefix written as a
+    # percent-escape, in lower-case and upper-case hex; and ending in one line feed.
+    refused = (
+        "/ai-service/ai/lecture/generate-plan", "/ai-service/ai/lecture/generate-pla%6e",
+        "/ai-service/ai/lecture/generate-pla%6E", "/ai%2dservice/ai/lecture/generate-plan",
+        "/ai%2Dservice/ai/lecture/generate-plan", "/%61i-service/ai/lecture/generate-plan",
+        "/ai-service/ai/lecture/generate-plan%0A", "/ai-service/ai/lecture/generate-plan%0a",
+        "/ai-service/assistant/session/s-1/stream", "/ai-service/assistant/session/s-%31/stream",
+        "/ai-service/assistant/session/s-1/strea%6d", "/ai-service/assistant/session/s-1/strea%6D",
+        "/ai-service/assistant/session/s-1/stream%0A",
+        "/ai-service/tts/v1/speak", "/ai-service/tts/v1/spea%6b", "/ai-service/tts/v1/speak%0A",
+    )
+    for path in refused:
+        _assert_refused(client.get(path, headers=_bearer(DEMO)))
+    assert hits == []
+    # A read stays open for the demo user in every form, and other users see no change.
+    for path in ("/ai-service/things", "/ai-service/thing%73", "/%61i-service/things", "/ai-service/things%0A"):
+        assert client.get(path, headers=_bearer(DEMO)).status_code == 200, path
+    for path in refused:
+        assert client.get(path, headers=_bearer(ADMIN)).status_code == 200, path
+    assert len(hits) == 4 + len(refused)
+
+
 # ── the auth dependencies ───────────────────────────────────────────────────
 
 def _request(method, path):
@@ -291,6 +356,40 @@ def test_dependency_refusal_becomes_the_same_403_without_the_middleware():
         raise HTTPException(status_code=500, detail="must not run")
 
     _assert_refused(TestClient(app).post("/ai-service/secured", headers=_bearer(DEMO)))
+
+
+def test_dependency_judges_the_path_the_router_matched(monkeypatch):
+    async def fake_verify(auth_header, client_id, settings, **kwargs):
+        return security.CustomUserDetails(username="demo@example.com", user_id="u-demo")
+
+    monkeypatch.setattr(security, "_verify_and_fetch_user", fake_verify)
+    app = FastAPI()
+    app.add_exception_handler(gate.DemoReadOnlyRefused, gate.refused_handler)
+    ran = []
+
+    @app.get("/ai-service/assistant/session/{session_id}/stream")
+    async def stream(session_id: str, user=Depends(security.get_current_user)):
+        ran.append(session_id)
+        return {"ok": True}
+
+    @app.get("/ai-service/assistant/sessions")
+    async def sessions(user=Depends(security.get_current_user)):
+        ran.append("sessions")
+        return {"ok": True}
+
+    client = TestClient(app)
+    # A session id can hold any character but a slash.
+    for path in ("/ai-service/assistant/session/s-1/stream", "/ai-service/assistant/session/s-%31/stream",
+                 "/ai-service/assistant/session/s-1%3Fx/stream", "/ai-service/assistant/session/s-1%23x/stream",
+                 "/ai-service/assistant/session/s-1/stream%0A"):
+        _assert_refused(client.get(path, headers=_bearer(DEMO)))
+    # The path is the one the router matched, not the URL rebuilt from the Host header.
+    _assert_refused(client.get("/ai-service/assistant/session/s-1/stream",
+                               headers={**_bearer(DEMO), "Host": "demo.example/ai-service/assistant/sessions?"}))
+    assert ran == []
+    assert client.get("/ai-service/assistant/sessions", headers=_bearer(DEMO)).status_code == 200
+    assert client.get("/ai-service/assistant/session/s-1/stream", headers=_bearer(ADMIN)).status_code == 200
+    assert ran == ["sessions", "s-1"]
 
 
 # ── callers with no HTTP request to judge ───────────────────────────────────

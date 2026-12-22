@@ -128,7 +128,11 @@ def _matches(pattern: str, segments: List[str]) -> bool:
             return False
     elif len(segments) != len(want):
         return False
-    return all(w == "*" or w == s for w, s in zip(want, segments))
+    # The router takes a path that ends in one line feed for the same route, so the last
+    # segment of the path is also compared without it.
+    last = len(segments) - 1
+    return all(w == "*" or w == s or (i == last and w + "\n" == s)
+               for i, (w, s) in enumerate(zip(want, segments)))
 
 
 def _relative(path: str, base_path: str) -> str:
@@ -159,7 +163,7 @@ def is_refused(method: Optional[str], path: Optional[str], base_path: str = "/ai
         if any(s in (".", "..") for s in segments):
             return True
         return any(_matches(pattern, segments) for pattern in BLOCKED_GETS)
-    if "//" in relative or relative.endswith("/") or any(c in relative for c in ";\\%"):
+    if "//" in relative or relative.endswith("/") or any(c in relative for c in ";\\%\n"):
         return True
     segments = _segments(relative)
     if any(s in (".", "..") for s in segments):
@@ -183,8 +187,13 @@ def enforce_request(request: Any, authorization: Optional[str]) -> None:
     if not authorization_holds_role(authorization):
         return
     method = getattr(request, "method", None)
-    url = getattr(request, "url", None)
-    path = getattr(url, "path", None)
+    # The path the router matched. `request.url` is rebuilt from the Host header and split
+    # again, so it is read only when the caller has no ASGI scope.
+    scope = getattr(request, "scope", None)
+    if isinstance(scope, dict):
+        path = scope.get("path")
+    else:
+        path = getattr(getattr(request, "url", None), "path", None)
     if is_refused(method, path, _base_path()):
         raise DemoReadOnlyRefused()
 
