@@ -272,6 +272,16 @@ export const TELEPHONY_CALL_RECORDING = (callLogId: string, instituteId: string)
 export const TELEPHONY_CALL_EVENTS = (callLogId: string) =>
     `${BASE_URL}/admin-core-service/v1/telephony/calls/${encodeURIComponent(callLogId)}/events`;
 
+// ── Login Sessions tab (learner side view) ──
+//
+// Same idea as LIVE_ACTIVITY_BASE below: set VITE_LOGIN_SESSIONS_BASE_URL in .env.local
+// (gitignored) to e.g. http://localhost:8071 to try the tab against a locally-run
+// auth-service while everything else stays on the normal backend. Unset, it is BASE_URL.
+const LOGIN_SESSIONS_BASE =
+    (import.meta.env as unknown as Record<string, string | undefined>)
+        .VITE_LOGIN_SESSIONS_BASE_URL || BASE_URL;
+export const GET_LOGIN_SESSIONS = `${LOGIN_SESSIONS_BASE}/auth-service/v1/login-sessions`;
+
 // ── Live activity feed (User Live Events) ──
 //
 // These point at their own base so the feature can be exercised against a locally-run

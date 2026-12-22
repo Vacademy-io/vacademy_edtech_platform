@@ -33,6 +33,7 @@ import { StudentApplication } from './student-application/student-application';
 import { StudentLeadProfile } from './student-lead-profile/student-lead-profile';
 import { StudentFullHistory } from './student-full-history/student-full-history';
 import { StudentWorkflows } from './student-workflows/student-workflows';
+import { StudentLoginSessions } from './student-login-sessions/student-login-sessions';
 import { StudentLiveSessions } from './student-live-sessions/student-live-sessions';
 import { StudentAcademicActivity } from './student-academic-activity/student-academic-activity';
 import { StudentParentProfile } from './student-parent/student-parent-profile';
@@ -108,6 +109,7 @@ function orderedVisibleTabIds(settings: StudentSideViewSettings): StudentSideVie
         'liveSession',
         'syllabus',
         'academicActivity',
+        'loginSessions',
     ];
     const orders = settings.tabOrders ?? {};
     return all
@@ -932,6 +934,16 @@ export const StudentSidebar = ({
                             selectedStudent?.user_id &&
                             currentInstituteId && (
                                 <StudentWorkflows
+                                    userId={selectedStudent.user_id}
+                                    instituteId={currentInstituteId}
+                                />
+                            )}
+                        {category === 'loginSessions' &&
+                            tabSettings?.loginSessionsTab &&
+                            !isEnrollRequestStudentList &&
+                            selectedStudent?.user_id &&
+                            currentInstituteId && (
+                                <StudentLoginSessions
                                     userId={selectedStudent.user_id}
                                     instituteId={currentInstituteId}
                                 />

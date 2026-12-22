@@ -22,6 +22,7 @@
         "fullHistory": "Historial completo",
         "workflows": "Flujos de trabajo",
         "liveSession": "Sesiones en vivo",
-        "academicActivity": "Actividad académica"
+        "academicActivity": "Actividad académica",
+        "loginSessions": "Sesiones de inicio"
     }
 }
