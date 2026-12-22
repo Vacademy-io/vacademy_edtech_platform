@@ -86,11 +86,12 @@ class SubmissionReviewLoggingTest {
         IllegalStateException boom = new IllegalStateException("db down");
         ProceedingJoinPoint jp = throwing(boom);
         assertThatThrownBy(() -> aspect.logServiceMethods(jp)).isSameAs(boom);
+        // The registry is served by the health page: it keeps the kind of error, not its text.
         verify(registry).record(eq("SubmissionReviewService.editOne"), eq("service"), anyLong(), eq("error"),
-                eq("db down"));
+                eq("IllegalStateException"));
         SubmissionReviewException server = new SubmissionReviewException(HttpStatus.INTERNAL_SERVER_ERROR, "X", "y");
         assertThatThrownBy(() -> aspect.logServiceMethods(throwing(server))).isSameAs(server);
         verify(registry).record(eq("SubmissionReviewService.editOne"), eq("service"), anyLong(), eq("error"),
-                eq("y"));
+                eq("SubmissionReviewException"));
     }
 }
