@@ -204,8 +204,8 @@
         <dependency>
             <groupId>commons-io</groupId>
             <artifactId>commons-io</artifactId>
-            <!-- poi-ooxml 5.2.5 needs 2.15.0 or newer (UnsynchronizedByteArrayOutputStream.builder). -->
-            <version>2.15.1</version>
+            <!-- poi-ooxml 5.4.x is built against 2.18.0. -->
+            <version>2.18.0</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -265,7 +265,7 @@
         <dependency>
             <groupId>org.json</groupId>
             <artifactId>json</artifactId>
-            <version>20231013</version>
+            <version>20260719</version>
         </dependency>
 
         <!-- HTML sanitising for the public Catalogue API's rich-text fields -->
@@ -279,7 +279,7 @@
         <dependency>
             <groupId>org.apache.poi</groupId>
             <artifactId>poi-ooxml</artifactId>
-            <version>5.2.5</version>
+            <version>5.4.1</version>
         </dependency>
 
         <!-- Regional pricing: reads the free DB-IP country database (MaxMind DB format) to
