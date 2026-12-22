@@ -130,34 +130,39 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
     const closeRef = useRef<HTMLButtonElement | null>(null);
     const { setActiveItem } = useContentStore();
 
-    // Add watch subscription to automatically update store when form changes
+    // The `activeItem` prop is the copy this editor was opened with. A rename from the
+    // header (or a refetch) replaces the store's copy, so read the store whenever we
+    // build a payload or write back; otherwise an old title or old settings go out.
+    const latestItem = (): typeof activeItem => {
+        const current = useContentStore.getState().activeItem;
+        return current && current.id === activeItem.id ? (current as typeof activeItem) : activeItem;
+    };
+
+    // Keep the store's questions in step with the form. Settings are NOT written here:
+    // they only change when the admin clicks Save (syncToStore). Writing them from the
+    // settings state let a question edit (or the first load, before that state is
+    // initialised) put defaults into the store, and the next rename saved those
+    // defaults, wiping the time limit, pass mark and attempt limit.
     useEffect(() => {
         const subscription = form.watch((_, { name }) => {
             if (name?.startsWith('questions')) {
                 const currentQuestions = form.getValues('questions');
-
-                // Update the store with the new questions data
-                // IMPORTANT: preserve quiz settings so they are not wiped on every question edit
+                const base = latestItem();
                 setActiveItem({
-                    ...activeItem,
-                    title: activeItem.title || 'Quiz',
-                    source_id: activeItem.source_id || '',
-                    source_type: activeItem.source_type || 'QUIZ',
-                    image_file_id: activeItem.image_file_id || '',
+                    ...base,
+                    title: base.title || 'Quiz',
+                    source_id: base.source_id || '',
+                    source_type: base.source_type || 'QUIZ',
+                    image_file_id: base.image_file_id || '',
                     quiz_slide: {
-                        id: activeItem.quiz_slide?.id || '',
-                        title: activeItem.quiz_slide?.title || '',
-                        description: activeItem.quiz_slide?.description || {
+                        ...base.quiz_slide,
+                        id: base.quiz_slide?.id || '',
+                        title: base.quiz_slide?.title || '',
+                        description: base.quiz_slide?.description || {
                             id: '',
                             content: '',
                             type: 'TEXT',
                         },
-                        time_limit_in_minutes: quizSettings.timeLimitEnabled ? quizSettings.timeLimitMinutes : null,
-                        marks_per_question: quizSettings.marksPerQuestion,
-                        negative_marking: quizSettings.negativeMarkingEnabled ? quizSettings.negativeMarking : 0,
-                        partial_marking: quizSettings.partialMarking,
-                        pass_percentage: quizSettings.passPercentageEnabled ? quizSettings.passPercentage : null,
-                        show_answer_after_each_question: quizSettings.showAnswerAfterEachQuestion,
                         questions: currentQuestions,
                     },
                 });
@@ -165,7 +170,8 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
         });
 
         return () => subscription.unsubscribe(); // cleanup
-    }, [form, activeItem, setActiveItem, quizSettings]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [form, activeItem.id, setActiveItem]);
 
     // Only re-populate the form when navigating to a different slide (id change).
     // Depending on the questions reference causes a circular loop:
@@ -245,21 +251,23 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
 
     const syncToStore = () => {
         const currentQuestions = form.getValues('questions');
+        const base = latestItem();
         setActiveItem({
-            ...activeItem,
-            title: activeItem.title || 'Quiz',
-            source_id: activeItem.source_id || '',
-            source_type: activeItem.source_type || 'QUIZ',
-            image_file_id: activeItem.image_file_id || '',
+            ...base,
+            title: base.title || 'Quiz',
+            source_id: base.source_id || '',
+            source_type: base.source_type || 'QUIZ',
+            image_file_id: base.image_file_id || '',
             quiz_slide: {
-                id: activeItem.quiz_slide?.id || '',
-                title: activeItem.quiz_slide?.title || '',
-                description: activeItem.quiz_slide?.description || {
+                ...base.quiz_slide,
+                id: base.quiz_slide?.id || '',
+                title: base.quiz_slide?.title || '',
+                description: base.quiz_slide?.description || {
                     id: '',
                     content: '',
                     type: 'TEXT',
                 },
-                // Use quizSettings state (reliable) instead of activeItem.quiz_slide (may be stale)
+                // Just saved from quizSettings, so the store must match it exactly.
                 time_limit_in_minutes: quizSettings.timeLimitEnabled ? quizSettings.timeLimitMinutes : null,
                 marks_per_question: quizSettings.marksPerQuestion,
                 negative_marking: quizSettings.negativeMarkingEnabled ? quizSettings.negativeMarking : 0,
@@ -348,7 +356,7 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
         setIsSavingSettings(true);
         try {
             const currentQuestions = form.getValues('questions');
-            const payload = createQuizSlidePayload(currentQuestions, activeItem, buildSettingsPayload(quizSettings));
+            const payload = createQuizSlidePayload(currentQuestions, latestItem(), buildSettingsPayload(quizSettings));
             await addUpdateQuizSlide(payload);
             syncToStore();
             toast.success(t('studyLibraryQuizPreview:toast.settingsSaved'));
@@ -394,7 +402,7 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
             append(questionsWithIds);
 
             const allQuestions = form.getValues('questions');
-            const payload = createQuizSlidePayload(allQuestions, activeItem, buildSettingsPayload(quizSettings));
+            const payload = createQuizSlidePayload(allQuestions, latestItem(), buildSettingsPayload(quizSettings));
             await addUpdateQuizSlide(payload);
             syncToStore();
             setIsPreviewDialogOpen(false);
@@ -485,7 +493,7 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
                 const currentQuestions = form.getValues('questions');
 
                 // Create payload for API call
-                const payload = createQuizSlidePayload(currentQuestions, activeItem, buildSettingsPayload(quizSettings));
+                const payload = createQuizSlidePayload(currentQuestions, latestItem(), buildSettingsPayload(quizSettings));
 
                 // Call the API to update the quiz slide
                 await addUpdateQuizSlide(payload);
@@ -542,7 +550,7 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
                 const currentQuestions = form.getValues('questions');
 
                 // Create payload for API call
-                const payload = createQuizSlidePayload(currentQuestions, activeItem, buildSettingsPayload(quizSettings));
+                const payload = createQuizSlidePayload(currentQuestions, latestItem(), buildSettingsPayload(quizSettings));
 
                 // Call the API to update the quiz slide
                 await addUpdateQuizSlide(payload);
@@ -590,7 +598,7 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
                 replace(updatedQuestions);
 
                 // Create payload for API call with the updated questions
-                const payload = createQuizSlidePayload(updatedQuestions, activeItem, buildSettingsPayload(quizSettings));
+                const payload = createQuizSlidePayload(updatedQuestions, latestItem(), buildSettingsPayload(quizSettings));
 
                 // Call the API to update the quiz slide
                 await addUpdateQuizSlide(payload);
