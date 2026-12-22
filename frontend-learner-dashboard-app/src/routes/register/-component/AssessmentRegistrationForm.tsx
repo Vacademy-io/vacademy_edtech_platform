@@ -1220,6 +1220,10 @@ const AssessmentRegistrationForm = () => {
                               </label>
                               <FormControl>
                                 <CustomFieldRenderer
+                                  formId={
+                                    data?.assessment_public_dto?.assessment_id ||
+                                    undefined
+                                  }
                                   type={renderType as FieldRenderType}
                                   name={value.name}
                                   value={formField.value || ""}

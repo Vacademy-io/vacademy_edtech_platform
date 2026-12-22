@@ -1,5 +1,7 @@
 import { GET_SIGNED_URL_PUBLIC, SIGNUP_URL } from '@/constants/urls';
 import { isNullOrEmptyOrUndefined } from '@/lib/utils';
+import { TokenKey } from '@/constants/auth/tokens';
+import { getTokenFromCookie, isTokenExpired } from '@/lib/auth/sessionUtility';
 import axios from 'axios';
 import { convertedSignupData } from '../-utils/helper';
 import {
@@ -10,11 +12,21 @@ import i18n from '@/i18n';
 
 const NAMESPACE = 'signupServices';
 
+/** The public sign-up form's id, sent with its signed-out uploads. */
+export const SIGNUP_FORM_ID = 'institute-signup';
+
+/**
+ * Upload through media-service POST /public/get-signed-url.
+ *
+ * A signed-out form passes its `formId` so the upload link is tied to that form.
+ * Staff screens pass none and send their sign-in instead.
+ */
 export const UploadFileInS3Public = async (
     file: File,
     setIsUploadingFile: React.Dispatch<React.SetStateAction<boolean>> = () => false,
     source?: string,
-    sourceId?: string
+    sourceId?: string,
+    formId?: string
 ) => {
     setIsUploadingFile(true);
     const effectiveSource = source || 'FLOOR_DOCUMENTS';
@@ -30,7 +42,8 @@ export const UploadFileInS3Public = async (
                 file.name.toLowerCase().replace(/\s+/g, '_'),
                 file.type,
                 effectiveSource,
-                effectiveSourceId
+                effectiveSourceId,
+                formId
             );
 
             await axios({
@@ -58,19 +71,30 @@ export const UploadFileInS3Public = async (
     }
 };
 
-const getSignedURLPublic = async (
+/** The current sign-in, when there is one that has not expired. */
+const liveSignInHeaders = (): Record<string, string> => {
+    const token = getTokenFromCookie(TokenKey.accessToken);
+    return token && !isTokenExpired(token) ? { Authorization: `Bearer ${token}` } : {};
+};
+
+export const getSignedURLPublic = async (
     file_name: string,
     file_type: string,
     source: string,
-    source_id: string
+    source_id: string,
+    form_id?: string
 ) => {
     const requestBody = {
         file_name,
         file_type,
         source,
         source_id,
+        ...(form_id ? { form_id } : {}),
     };
-    const response = await axios.post(GET_SIGNED_URL_PUBLIC, requestBody);
+    // A form page names its form; a staff screen sends its sign-in instead.
+    const response = await axios.post(GET_SIGNED_URL_PUBLIC, requestBody, {
+        headers: form_id ? {} : liveSignInHeaders(),
+    });
     return response.data;
 };
 

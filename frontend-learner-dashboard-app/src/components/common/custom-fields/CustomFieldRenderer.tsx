@@ -46,7 +46,10 @@ interface CustomFieldRendererProps {
   placeholder?: string;
   /**
    * The public form this field belongs to (lead form audience id, live-class
-   * session id). A signed-out file upload asks for a link tied to this form.
+   * session id, enrol invite id, assessment id, product page id, booking page
+   * slug, "sub-org-registration"). A signed-out file upload asks for a link
+   * tied to this form. The id becomes part of the file's address, so never pass
+   * anything secret.
    */
   formId?: string;
 }

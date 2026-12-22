@@ -14,6 +14,8 @@ interface BookingCustomFieldsProps {
   formFields: AssessmentCustomFieldOpenRegistration[];
   // eslint-disable-next-line
   control: Control<any>;
+  /** The booking page's slug: signed-out file uploads ask for a link tied to this page. */
+  formId?: string;
 }
 
 /**
@@ -26,6 +28,7 @@ interface BookingCustomFieldsProps {
 const BookingCustomFields = ({
   formFields,
   control,
+  formId,
 }: BookingCustomFieldsProps) => {
   const { t } = useTranslation("liveClassGuest");
 
@@ -79,6 +82,7 @@ const BookingCustomFields = ({
                   </label>
                   <FormControl>
                     <CustomFieldRenderer
+                      formId={formId}
                       type={renderType}
                       name={field.field_name}
                       value={formField.value || ""}

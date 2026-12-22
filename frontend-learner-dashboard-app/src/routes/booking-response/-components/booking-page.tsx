@@ -606,6 +606,7 @@ const BookingPage = ({ pageData, instituteId, slug, authed }: BookingPageProps) 
                     {formFields.length > 0 && (
                       <BookingCustomFields
                         formFields={formFields}
+                        formId={slug || undefined}
                         control={form.control}
                       />
                     )}

@@ -738,6 +738,7 @@ const RegistrationStep = ({
                             )}
                             <FormControl>
                               <CustomFieldRenderer
+                                formId={inviteData?.id || undefined}
                                 type={renderType}
                                 name={value.name}
                                 value={formField.value || ""}

@@ -297,6 +297,7 @@ export const MultiEnrollForm = ({ pageData, settings, primaryColor = '#2563eb', 
                                         )}
                                     </label>
                                     <CustomFieldRenderer
+                                        formId={pageData.id || undefined}
                                         type={renderType}
                                         name={cf.fieldKey}
                                         placeholder={t('multiEnrollForm.enterPlaceholder', { fieldName: cf.fieldName.toLowerCase() })}

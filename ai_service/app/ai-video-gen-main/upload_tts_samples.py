@@ -3,6 +3,7 @@
 Upload TTS voice samples to S3 via the Vacademy media service.
 
 Usage:
+    export VACADEMY_ADMIN_TOKEN=<admin access token>   # optional, sent as the sign-in
     python upload_tts_samples.py --base-url https://backend-stage.vacademy.io --samples-dir ./tts-samples
 
 Flow per file:
@@ -21,6 +22,12 @@ from pathlib import Path
 import httpx
 
 
+def _sign_in_headers() -> dict[str, str]:
+    """The admin sign-in from VACADEMY_ADMIN_TOKEN, when set (not sent to the storage PUT)."""
+    token = os.environ.get("VACADEMY_ADMIN_TOKEN", "").strip()
+    return {"Authorization": f"Bearer {token}"} if token else {}
+
+
 def upload_sample(
     client: httpx.Client,
     base_url: str,
@@ -37,6 +44,7 @@ def upload_sample(
     try:
         resp = client.post(
             f"{base_url}/media-service/public/get-signed-url",
+            headers=_sign_in_headers(),
             json={
                 "file_name": file_name,
                 "file_type": file_type,

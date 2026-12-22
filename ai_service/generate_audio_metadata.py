@@ -41,7 +41,8 @@ def get_audio_duration(file_path):
 
 def get_signed_url(file_name, file_type):
     headers = COMMON_HEADERS.copy()
-    headers.update({"content-type": "application/json"})
+    # Signed in: this open route serves staff uploads without a form id.
+    headers.update({"content-type": "application/json", "authorization": f"Bearer {TOKEN}"})
     payload = {
         "file_name": file_name,
         "file_type": file_type,

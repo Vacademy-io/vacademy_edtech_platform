@@ -11,7 +11,7 @@ import { InstituteType } from '@/constants/dummy-data';
 import { MyButton } from '@/components/design-system/button';
 import { PencilSimpleLine } from '@phosphor-icons/react';
 import { FileUploadComponent } from '@/components/design-system/file-upload';
-import { UploadFileInS3Public } from '../../-services/signup-services';
+import { SIGNUP_FORM_ID, UploadFileInS3Public } from '../../-services/signup-services';
 import useOrganizationStore from '../-zustand-store/step1OrganizationZustand';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useTranslation } from 'react-i18next';
@@ -66,7 +66,8 @@ const Step1OrganizationSetup: React.FC<OrganizationOnboardingProps> = ({
                 file,
                 setIsUploading,
                 INSTITUTE_ID,
-                'STUDENTS'
+                'STUDENTS',
+                SIGNUP_FORM_ID
             );
             const imageUrl = URL.createObjectURL(file);
             form.setValue('profilePictureUrl', imageUrl);
@@ -82,7 +83,8 @@ const Step1OrganizationSetup: React.FC<OrganizationOnboardingProps> = ({
         <FormProvider {...form}>
             <form>
                 <div className="flex flex-col items-center justify-center gap-4 lg:gap-8">
-                    <h1 className="text-xl lg:text-[1.6rem]">{t('heading')}</h1>
+                    {/* prettier-ignore */}
+                    <h1 className="text-xl lg:text-[1.6rem]">{t('heading')}</h1>{/* design-lint-ignore: existing size */}
                     <div className="relative">
                         {form.getValues('profilePictureUrl') ? (
                             <img

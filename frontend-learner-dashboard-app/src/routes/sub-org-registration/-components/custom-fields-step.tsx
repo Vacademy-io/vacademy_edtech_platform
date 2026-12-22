@@ -78,6 +78,8 @@ interface CustomFieldsStepProps {
    * values so nothing typed so far is lost on back-navigation.
    */
   onBack?: (values: CustomFieldValuePayload[]) => void;
+  /** This form's id: signed-out file uploads ask for a link tied to it. */
+  formId?: string;
 }
 
 /** Step 3 — template-configured additional information (custom fields). */
@@ -88,6 +90,7 @@ const CustomFieldsStep = ({
   isSubmitting,
   onContinue,
   onBack,
+  formId,
 }: CustomFieldsStepProps) => {
   const { t } = useTranslation("registrationB");
   const formFields = useMemo(
@@ -295,6 +298,7 @@ const CustomFieldsStep = ({
                         </label>
                         <FormControl>
                           <CustomFieldRenderer
+                            formId={formId}
                             type={renderType}
                             name={field.field_name}
                             value={formField.value || ""}

@@ -51,6 +51,12 @@ interface RegistrationWizardProps {
 }
 
 /**
+ * Sent with this form's signed-out uploads. A fixed id, not the link's code: the id becomes part
+ * of the file's address, and a logo's address is public.
+ */
+const REGISTRATION_FORM_ID = "sub-org-registration";
+
+/**
  * Public sub-org self-registration wizard, driven by the template's `steps`:
  * DETAILS → OTP verify → CUSTOM_FIELDS (if present) → TNC (if present) →
  * KYC (if present; DigiLocker identity verification) → PAYMENT (paid
@@ -677,6 +683,7 @@ const RegistrationWizard = ({
           {/* Step content */}
           {phase === "DETAILS" && (
             <DetailsStep
+              formId={REGISTRATION_FORM_ID}
               initialValues={detailsValues}
               onSubmit={handleDetailsSubmit}
               isSubmitting={isStarting}
@@ -704,6 +711,7 @@ const RegistrationWizard = ({
 
           {phase === "CUSTOM_FIELDS" && (
             <CustomFieldsStep
+              formId={REGISTRATION_FORM_ID}
               customFields={template.custom_fields ?? []}
               initialValues={customFieldValueMap}
               isFinalStep={isFinalPostOtpStep("CUSTOM_FIELDS")}

@@ -103,6 +103,8 @@ interface DetailsStepProps {
   isResuming?: boolean;
   /** /resume failure surfaced inside the panel (not a toast). */
   resumeError?: string | null;
+  /** This form's id: the signed-out logo upload asks for a link tied to it. */
+  formId?: string;
 }
 
 /** Step 1 — organization + admin details, POSTs /start (or /update-details) on continue. */
@@ -117,6 +119,7 @@ const DetailsStep = ({
   onResume,
   isResuming = false,
   resumeError = null,
+  formId,
 }: DetailsStepProps) => {
   const { t } = useTranslation("registrationB");
   const admin = getTerminology(RoleTerms.Admin, SystemTerms.Admin);
@@ -215,6 +218,7 @@ const DetailsStep = ({
         file,
         source: "SUB_ORG_REGISTRATION",
         sourceId: "ORG_LOGO",
+        formId,
       });
       if (fileId) {
         setLogoFileId(fileId);
