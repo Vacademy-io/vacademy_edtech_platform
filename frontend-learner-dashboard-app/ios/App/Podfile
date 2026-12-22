@@ -131,6 +131,10 @@ target 'M1' do
   capacitor_pods
 end
 
+target 'Gen Alpha Academy' do
+  capacitor_pods
+end
+
 post_install do |installer|
   assertDeploymentTarget(installer)
 end
