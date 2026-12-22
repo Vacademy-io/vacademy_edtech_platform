@@ -67,11 +67,16 @@ describe('WebsiteConnectionCard', () => {
 
         expect(screen.getByText('Send the setup to your developer')).toBeTruthy();
         expect(screen.getByText('Copy instructions for your developer')).toBeTruthy();
-        expect(screen.getByText('https://api.example.com/admin-core-service/public/catalogue-blog/v1/feed/d1')).toBeTruthy();
-        // the code is there for the developer, folded away from the owner
+        // no hosting setting to add: only the deploy hook
+        expect(screen.getByText("Create a deploy hook in the website's hosting")).toBeTruthy();
+        expect(screen.queryByText(/BLOG_FEED_URL/)).toBeNull();
+        // the code is there for the developer, folded away from the owner, with the feed already in it
         expect(screen.queryByText('scripts/fetch-blog-feed.mjs')).toBeNull();
         fireEvent.click(screen.getByText('For your developer: the files'));
         expect(screen.getByText('scripts/fetch-blog-feed.mjs')).toBeTruthy();
+        expect(document.body.textContent).toContain(
+            'const FEED_URL = "https://api.example.com/admin-core-service/public/catalogue-blog/v1/feed/d1";'
+        );
         expect(screen.getByText('app/blog/[slug]/page.tsx')).toBeTruthy();
     });
 

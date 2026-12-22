@@ -32,6 +32,11 @@ describe('buildWebsiteSetup', () => {
         expect(s.files.find((f) => f.id === 'sitemap')!.code).toContain('from "./resources/articles/blog-feed"');
     });
 
+    it('writes this website\'s feed into the download script, so the hosting needs no setting', () => {
+        expect(file('fetch').code).toContain(`const FEED_URL = "${FEED}";`);
+        expect(file('fetch').code).not.toContain('__FEED_URL__');
+    });
+
     it('keeps the safety rules of the tested code', () => {
         // a feed that cannot be read stops the build; an empty feed still builds
         expect(file('fetch').code).toContain('process.exit(1)');
@@ -43,9 +48,9 @@ describe('buildWebsiteSetup', () => {
 
     it('gives the developer one message with every file, the feed and the deploy hook steps', () => {
         for (const f of setup.files) expect(setup.developerBrief).toContain(`### ${f.path}`);
-        expect(setup.developerBrief).toContain(`BLOG_FEED_URL = ${FEED}`);
+        expect(setup.developerBrief).toContain('No environment variable is needed');
         expect(setup.developerBrief).toContain('Cloudflare Pages: Settings, Builds, Deploy hooks');
-        expect(setup.developerBrief).toContain(`BLOG_FEED_URL=${FEED} npm run build`);
+        expect(setup.developerBrief).toContain('npm run build');
     });
 
     it('fits sites built like ours: list at another address, own header and footer, next-sitemap', () => {

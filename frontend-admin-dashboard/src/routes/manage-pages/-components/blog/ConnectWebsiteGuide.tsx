@@ -88,24 +88,10 @@ export const ConnectWebsiteGuide = ({ websiteName, blogUrl, feedUrl, hasHook, on
                 <Step n={2} title="Add the setup to the website" who="Your developer">
                     <p>They add a few files, check it on their computer and publish the website once. Nothing changes on the website yet.</p>
                 </Step>
-                <Step n={3} title="Two settings in the website's hosting" who="Whoever has the hosting login">
+                <Step n={3} title="Create a deploy hook in the website's hosting" who="Whoever has the hosting login">
                     <p>
-                        Add a setting named <code className="rounded bg-neutral-100 px-1">{setup.envName}</code> with this value:
-                    </p>
-                    <div className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2">
-                        <code className="min-w-0 flex-1 truncate text-xs text-neutral-700">{feedUrl}</code>
-                        <button
-                            type="button"
-                            aria-label="Copy the feed address"
-                            className="rounded p-1 text-neutral-500 hover:bg-neutral-100"
-                            onClick={() => copy(feedUrl, 'Feed address')}
-                        >
-                            <Copy className="size-4" />
-                        </button>
-                    </div>
-                    <p>
-                        Then create a <span className="font-medium">deploy hook</span> for the main branch: a private link
-                        that tells the website to update itself. Where to find it:
+                        A <span className="font-medium">deploy hook</span> is a private link that tells the website to update
+                        itself. Create one for the main branch and send it to you:
                     </p>
                     <ul className="list-disc pl-5 text-xs text-neutral-500">
                         <li>Cloudflare Pages: Settings, Builds, Deploy hooks</li>
@@ -133,6 +119,10 @@ export const ConnectWebsiteGuide = ({ websiteName, blogUrl, feedUrl, hasHook, on
                             {blogUrl}
                         </a>
                         . Your published posts are there, and the posts it already had are still there too.
+                    </p>
+                    <p className="text-xs text-neutral-500">
+                        A post you took down still showing? The website&apos;s hosting is keeping an old copy (a page cache).
+                        Ask whoever has the hosting login to clear it and turn off long page caching for the blog.
                     </p>
                 </Step>
             </ol>
