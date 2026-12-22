@@ -39,7 +39,37 @@ public final class PublicSettingRedactor {
             "password", "passwd", "secret", "apikey", "token", "privatekey", "credential",
             "credentials", "authkey");
 
+    /**
+     * Setting keys that never leave through the public endpoint at all: they hold personal data
+     * (email addresses, user ids), not credentials, so the name-based blanking above misses them.
+     */
+    private static final List<String> PRIVATE_SETTING_KEYS = List.of("WHATSAPP_ACCOUNT_ALERT_SETTING");
+
     private PublicSettingRedactor() {
+    }
+
+    /**
+     * {@link #redact} plus the {@link #PRIVATE_SETTING_KEYS} removed, for the PUBLIC (no login)
+     * institute details. The settings-history view keeps using {@link #redact}.
+     */
+    public static String redactForPublic(String settingJson) {
+        String redacted = redact(settingJson);
+        if (!StringUtils.hasText(redacted)) {
+            return redacted;
+        }
+        try {
+            JsonNode root = MAPPER.readTree(redacted);
+            if (root instanceof ObjectNode rootObject) {
+                rootObject.remove(PRIVATE_SETTING_KEYS);
+                if (rootObject.get("setting") instanceof ObjectNode settings) {
+                    settings.remove(PRIVATE_SETTING_KEYS);
+                }
+            }
+            return MAPPER.writeValueAsString(root);
+        } catch (Exception e) {
+            log.warn("Could not drop private setting keys for public output: {}", e.getMessage());
+            return null;
+        }
     }
 
     /** The setting JSON with credential values blanked; null when it is blank or unreadable. */

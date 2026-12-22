@@ -1676,4 +1676,30 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
     java.util.List<AnnouncementRecipientEmailRow> findAnnouncementEmailsForUsers(
             @Param("announcementId") String announcementId,
             @Param("userIds") String[] userIds);
+
+    /**
+     * Claim the once-a-day admin alert for a WhatsApp account-level failure. The id is built from
+     * institute, error code and day, so the primary key makes the claim atomic across pods: the
+     * first insert returns 1, every later one that day returns 0. Only the PK index is touched.
+     * channel_id, user_id and sender_business_channel_id stay NULL on purpose: the queries that
+     * read this table without a notification_type filter all key on one of those, so the claim
+     * never shows up in an inbox, a timeline or a per-address lookup.
+     */
+    @Modifying
+    @Transactional
+    @Query(value = """
+            INSERT INTO notification_log
+                (id, notification_type, body, source, source_id, institute_id,
+                 notification_date, created_at, updated_at)
+            VALUES
+                (:id, :notificationType, :body, :source, :sourceId, :instituteId,
+                 now(), now(), now())
+            ON CONFLICT (id) DO NOTHING
+            """, nativeQuery = true)
+    int insertAlertClaimIfAbsent(@Param("id") String id,
+                                 @Param("notificationType") String notificationType,
+                                 @Param("body") String body,
+                                 @Param("source") String source,
+                                 @Param("sourceId") String sourceId,
+                                 @Param("instituteId") String instituteId);
 }

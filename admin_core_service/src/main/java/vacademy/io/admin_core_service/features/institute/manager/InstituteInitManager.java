@@ -161,10 +161,11 @@ public class InstituteInitManager {
                 dto.setCoverImageFileId(institute.getCoverImageFileId());
                 dto.setCoverTextJson(institute.getCoverTextJson());
                 // The public (no login) details carry no credentials: the blob holds the
-                // SMTP password, WhatsApp apiKey and LMS tokens alongside display settings.
+                // SMTP password, WhatsApp apiKey and LMS tokens alongside display settings,
+                // and private keys such as the WhatsApp alert recipients are dropped.
                 dto.setSetting(includePrivateFields
                                 ? institute.getSetting()
-                                : PublicSettingRedactor.redact(institute.getSetting()));
+                                : PublicSettingRedactor.redactForPublic(institute.getSetting()));
 
                 // School-specific fields
                 dto.setBoard(institute.getBoard());

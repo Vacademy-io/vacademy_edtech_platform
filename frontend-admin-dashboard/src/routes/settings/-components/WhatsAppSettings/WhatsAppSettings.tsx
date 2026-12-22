@@ -20,6 +20,7 @@ import {
 } from '@/services/whatsapp-provider-service';
 import { WebhookSetup } from './WebhookSetup';
 import { SetupGuideCard } from './SetupGuideCard';
+import { AccountAlertsCard } from './AccountAlertsCard';
 import { noAutofillProps } from '@/lib/no-autofill';
 
 type Props = { isTab?: boolean };
@@ -411,6 +412,9 @@ export default function WhatsAppSettings({ isTab = false }: Props) {
 
             {/* Webhook Setup */}
             <WebhookSetup activeProvider={activeProvider} providers={providers} />
+
+            {/* Who is told when Meta rejects the whole account (payment, restriction, number) */}
+            <AccountAlertsCard />
 
             {/* Info Card */}
             <Card className="rounded-lg border-gray-200 bg-gray-50">
