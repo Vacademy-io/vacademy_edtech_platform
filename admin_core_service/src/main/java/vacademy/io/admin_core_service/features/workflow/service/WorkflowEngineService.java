@@ -197,7 +197,7 @@ public class WorkflowEngineService {
 
                 String effectiveConfig = mergeConfig(tmpl.getConfigJson(), current.getOverrideConfig());
                 String nodeType = tmpl.getNodeType();
-                log.info("Node type: {}, effective config: {}", nodeType, effectiveConfig);
+                log.info("Node type: {}, node: {}", nodeType, current.getNodeTemplateId());
 
                 // Prevent duplicate notification sends in diamond DAG patterns:
                 // If multiple paths converge on the same SEND_EMAIL or SEND_WHATSAPP node,
@@ -404,8 +404,6 @@ public class WorkflowEngineService {
             JsonNode routing = root.path("routing");
 
             log.info("=== ROUTING EVALUATION START ===");
-            log.info("Evaluating routing for config: {}", configJson);
-            log.info("Routing node: {}", routing);
             log.info("Context keys: {}", ctx.keySet());
 
             if (routing.isMissingNode() || !routing.isArray()) {

@@ -135,8 +135,8 @@ public class WorkflowExecutionJob implements Job {
                     schedule.getWorkflowId(),
                     initialContext);
 
-            log.info("Workflow execution completed for schedule: {}. Result: {}",
-                    schedule.getId(), workflowResult);
+            log.info("Workflow execution completed for schedule: {}. Result fields: {}",
+                    schedule.getId(), workflowResult == null ? null : workflowResult.keySet());
 
             Map<String, Object> result = new HashMap<>();
             result.put("status", "success");

@@ -285,11 +285,11 @@ public class IteratorProcessorStrategy implements DataProcessorStrategy {
         if (Boolean.TRUE.equals(loopContext.get("dryRun"))
                 && vacademy.io.admin_core_service.features.workflow.engine.MutatingQueryKeys.isMutating(prebuiltKey)) {
             log.info("[DRY RUN] Skipping mutating QUERY '{}' inside iterator (params: {})", prebuiltKey,
-                    processedParams);
+                    processedParams.keySet());
             return Map.of("status", "dry_run_skipped", "prebuiltKey", prebuiltKey);
         }
 
-        log.info("Executing QUERY: {} with params: {}", prebuiltKey, processedParams);
+        log.info("Executing QUERY: {} with params: {}", prebuiltKey, processedParams.keySet());
         Map<String, Object> queryResult = queryService.execute(prebuiltKey, processedParams);
 
         // Safely update the item if it's a Map
@@ -328,7 +328,7 @@ public class IteratorProcessorStrategy implements DataProcessorStrategy {
                 entry.setValue(evaluatedValue);
             }
         }
-        log.info("Finished in-place parsing. Item is now: {}", mapToUpdate);
+        log.debug("Finished in-place parsing of fields {}", mapToUpdate.keySet());
         return mapToUpdate;
     }
 
@@ -392,7 +392,7 @@ public class IteratorProcessorStrategy implements DataProcessorStrategy {
 
             String mobileNumber = extractMobileNumber(userDetails);
             if (mobileNumber == null) {
-                log.warn("No mobile number found for user: {}", userDetails);
+                log.warn("No mobile number found for one item");
                 return null;
             }
 

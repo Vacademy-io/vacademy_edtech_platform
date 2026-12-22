@@ -99,7 +99,7 @@ public class QueryServiceImpl implements QueryNodeHandler.QueryService {
 
     @Override
     public Map<String, Object> execute(String prebuiltKey, Map<String, Object> params) {
-        log.info("Executing query with key: {}, params: {}", prebuiltKey, params);
+        log.info("Executing query with key: {}, params: {}", prebuiltKey, params == null ? null : params.keySet());
 
         switch (prebuiltKey) {
             case "fetch_ssigm_by_package":
@@ -963,7 +963,7 @@ public class QueryServiceImpl implements QueryNodeHandler.QueryService {
      */
     private Map<String, Object> createLiveSession(Map<String, Object> params) {
         try {
-            log.info("Creating live session with params: {}", params);
+            log.info("Creating live session with params: {}", params.keySet());
 
             // Extract and validate required parameters
             String instituteId = (String) params.get("instituteId");

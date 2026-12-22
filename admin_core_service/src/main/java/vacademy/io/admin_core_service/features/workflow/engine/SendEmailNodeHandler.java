@@ -683,7 +683,7 @@ public class SendEmailNodeHandler implements NodeHandler {
             // Per-item failure: collected into failedEmails and reported ONCE in
             // aggregate after the forEach (see handle()). Capturing per item here
             // fanned a single batch outage into thousands of identical Sentry events.
-            log.error("Error processing regular email forEach operation for item: {}", item, e);
+            log.error("Error processing regular email forEach operation for one item", e);
             failedEmails.add(EmailExecutionDetails.FailedEmail.builder()
                     .itemData(item)
                     .errorMessage(e.getMessage())
@@ -727,7 +727,7 @@ public class SendEmailNodeHandler implements NodeHandler {
             return Collections.emptyList();
         } catch (Exception e) {
             // Per-item failure: aggregated after the forEach, not captured per item.
-            log.error("Error processing attachment email forEach operation for item: {}", item, e);
+            log.error("Error processing attachment email forEach operation for one item", e);
             failedEmails.add(EmailExecutionDetails.FailedEmail.builder()
                     .itemData(item)
                     .errorMessage(e.getMessage())
@@ -763,7 +763,7 @@ public class SendEmailNodeHandler implements NodeHandler {
             // A switch operation implies a regular email
             return processEmailDataAndCreateRequests(selectedCase, itemContext, "REGULAR", failedEmails, item);
         } catch (Exception e) {
-            log.error("Error processing SWITCH operation for item: {}", item, e);
+            log.error("Error processing SWITCH operation for one item", e);
             failedEmails.add(EmailExecutionDetails.FailedEmail.builder()
                     .itemData(item)
                     .errorMessage(e.getMessage())
@@ -924,7 +924,7 @@ public class SendEmailNodeHandler implements NodeHandler {
             String recipientField = (String) itemContext.get("_recipientField");
             String emailAddress = extractEmailAddress(userDetails, itemContext.get("item"), recipientField);
             if (emailAddress == null || emailAddress.isBlank()) {
-                log.warn("No email address found for user: {}", userDetailsObj);
+                log.warn("No email address found for one item (field {})", recipientField);
                 failedEmails.add(EmailExecutionDetails.FailedEmail.builder()
                         .itemData(originalItem)
                         .errorMessage("No email address found for user")

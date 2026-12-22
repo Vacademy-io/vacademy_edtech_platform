@@ -142,11 +142,7 @@ public class EmailNotificationService implements INotificationService {
     private void sendEmailNotification(EnrolmentContext context, UserDTO userDTO,
             String recipientEmail, String subject, String body, String instituteId,
             Map<String, String> placeholders) {
-        log.info("--- SENDING EMAIL ---");
-        log.info("TO: {}", recipientEmail);
-        log.info("SUBJECT: {}", subject);
-        log.info("BODY: {}", body);
-        log.info("--- END EMAIL ---");
+        log.info("Sending enrolment email: user={} institute={}", userDTO != null ? userDTO.getId() : null, instituteId);
 
         NotificationDTO notificationDTO = new NotificationDTO();
         notificationDTO.setNotificationType(NotificationType.EMAIL.name());

@@ -105,7 +105,7 @@ class WorkflowHttpRequestTargetsTest {
     // ------------------------------------------------------------ EXTERNAL
 
     private ExternalHttpRequestStrategy external(boolean block) {
-        ExternalHttpRequestStrategy s = new ExternalHttpRequestStrategy(helper, objectMapper);
+        ExternalHttpRequestStrategy s = new ExternalHttpRequestStrategy(helper);
         ReflectionTestUtils.setField(s, "blockPrivateTargets", block);
         return s;
     }
@@ -145,7 +145,8 @@ class WorkflowHttpRequestTargetsTest {
         server.verify();
         assertEquals(200, result.get("statusCode"));
         String logged = allLogs();
-        assertTrue(logged.contains("Authorization: <redacted>"), logged);
+        assertTrue(logged.contains("GET → " + PUBLIC_IP + "/users"), logged);
+        assertFalse(logged.contains("Authorization"), logged);
         assertFalse(logged.contains(java.util.Base64.getEncoder().encodeToString(BASIC_SECRET.getBytes())), logged);
         assertFalse(logged.contains("lms-secret-value"), logged);
     }

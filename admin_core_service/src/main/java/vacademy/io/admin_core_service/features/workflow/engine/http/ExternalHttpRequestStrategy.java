@@ -2,7 +2,6 @@ package vacademy.io.admin_core_service.features.workflow.engine.http;
 
 import vacademy.io.admin_core_service.core.external.ExternalCallLog;
 import vacademy.io.admin_core_service.core.external.OutboundUrlGuard;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,7 +27,6 @@ import java.util.Map;
 public class ExternalHttpRequestStrategy implements HttpRequestStrategy {
 
     private final HttpHelperUtils httpHelperUtils;
-    private final ObjectMapper objectMapper;
 
     /** Same limit HttpURLConnection applies when it follows redirects itself (http.maxRedirects). */
     static final int MAX_REDIRECTS = 20;
@@ -123,13 +121,10 @@ public class ExternalHttpRequestStrategy implements HttpRequestStrategy {
 
             // Passed to RestTemplate as a URI, not a String, so it is not encoded a second time.
             URI finalUri = uriBuilder.encode().buildAndExpand(queryVars).toUri();
-            String finalUrl = finalUri.toString();
             HttpEntity<?> entity = new HttpEntity<>(requestBody, headers);
 
-            logCurl(method, finalUrl, entity);
-
-            log.info("Executing EXTERNAL HTTP {} → {}", method, finalUrl);
-            if (requestBody != null) log.debug("Request body: {}", requestBody);
+            // The query, headers and body can carry learners' details and API keys: only the address is logged.
+            log.info("Executing EXTERNAL HTTP {} → {}{}", method, finalUri.getHost(), finalUri.getPath());
 
             Object workflowId = context != null ? context.get("workflowId") : null;
             if (!targetAllowed(finalUri, workflowId)) {
@@ -201,40 +196,6 @@ public class ExternalHttpRequestStrategy implements HttpRequestStrategy {
             } catch (Exception ignored) {
                 return null;
             }
-        }
-    }
-
-    private static final java.util.Set<String> SECRET_HEADERS = java.util.Set.of(
-            "authorization", "proxy-authorization", "cookie", "set-cookie");
-
-    private void logCurl(HttpMethod method, String finalUrl, HttpEntity<?> entity) {
-        try {
-            StringBuilder curlBuilder = new StringBuilder("curl --location");
-            curlBuilder.append(" -X ").append(method.name());
-            curlBuilder.append(" '").append(finalUrl).append("'");
-
-            entity.getHeaders().forEach((key, values) -> {
-                if (!key.equalsIgnoreCase(HttpHeaders.CONTENT_LENGTH)) {
-                    values.forEach(value -> {
-                        if (SECRET_HEADERS.contains(key.toLowerCase(java.util.Locale.ROOT))) {
-                            value = "<redacted>";
-                        }
-                        String escapedValue = value.replace("'", "'\\''");
-                        curlBuilder.append(" -H '").append(key).append(": ").append(escapedValue).append("'");
-                    });
-                }
-            });
-
-            if (entity.getBody() != null) {
-                String bodyJson = objectMapper.writeValueAsString(entity.getBody());
-                bodyJson = bodyJson.replace("'", "'\\''");
-                curlBuilder.append(" -d '").append(bodyJson).append("'");
-            }
-
-            log.info("Equivalent cURL: {}", curlBuilder.toString());
-
-        } catch (Exception e) {
-            log.warn("Failed to generate cURL command for logging: {}", e.getMessage());
         }
     }
 }
