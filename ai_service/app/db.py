@@ -63,6 +63,7 @@ def _create_engine() -> Engine:
         pool_recycle=settings.db_pool_recycle_seconds,
         pool_pre_ping=True,  # Test connections before use to detect stale connections
         future=True,
+        hide_parameters=True,  # An error names the statement, not the values sent with it
     )
 
     _listen_for_search_path(settings.db_schema)

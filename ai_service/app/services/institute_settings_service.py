@@ -3,19 +3,76 @@ Service for fetching and parsing institute AI settings.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
-from typing import Optional, Dict, Any
-
-from sqlalchemy import select, text, update
-from sqlalchemy.orm import Session
-
+import re
 import secrets
 import string
-from datetime import datetime
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
 from uuid import uuid4
 
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from ..config import get_settings
+
 logger = logging.getLogger(__name__)
+
+_KEY_PREFIX = "vac_live_"
+_KEY_SHAPE = re.compile(re.escape(_KEY_PREFIX) + r"[A-Za-z0-9]{16,64}")
+
+
+def _fingerprint(api_key: str) -> str:
+    return hashlib.sha256(api_key.encode("utf-8")).hexdigest()
+
+
+def _hint(api_key: str) -> str:
+    """The start and the end of a key: enough to tell two keys apart, not to use one."""
+    return f"{api_key[:12]}...{api_key[-4:]}" if len(api_key) > 16 else ""
+
+
+def _without_key(entry: Dict[str, Any]) -> Dict[str, Any]:
+    """A stored entry with the key itself replaced by its fingerprint and hint."""
+    api_key = entry.get("key")
+    if not api_key:
+        return entry
+    kept = {name: value for name, value in entry.items() if name != "key"}
+    return {**kept, "key_hash": _fingerprint(api_key), "key_hint": _hint(api_key)}
+
+
+def _works(entry: Dict[str, Any]) -> bool:
+    """Active, and made on or after the cut-off date when there is one."""
+    if entry.get("status") != "active":
+        return False
+    valid_from = get_settings().video_keys_valid_from
+    if valid_from is None:
+        return True
+    try:
+        return _utc(datetime.fromisoformat(str(entry.get("created_at")))) >= _utc(valid_from)
+    except ValueError:
+        return False
+
+
+def _utc(moment: datetime) -> datetime:
+    """Stored times carry no zone and are in UTC."""
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
+def _parsed(setting_json: Any) -> Dict[str, Any]:
+    settings = json.loads(setting_json) if isinstance(setting_json, str) and setting_json else setting_json
+    return settings or {}
+
+
+def _stored_keys(settings: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The key entries, whichever of the shapes used so far holds them."""
+    stored = ((settings or {}).get("setting") or {}).get("VIDEO_API_KEYS") or {}
+    if isinstance(stored, dict) and "data" in stored:
+        stored = stored["data"]
+    if isinstance(stored, dict):
+        stored = stored.get("keys")
+    return [k for k in stored or [] if isinstance(k, dict)]
 
 
 class InstituteSettingsService:
@@ -261,237 +318,125 @@ Follow these rules strictly at all times.
             raise
 
 
+    # ── AI video keys ────────────────────────────────────────────────────────
+    # A key is shown once, when it is made. The settings keep its fingerprint and a hint to tell
+    # keys apart by, never the key. Entries made before that hold the key itself; they work until
+    # the cut-off date (video_keys_valid_from) and lose the key at the next change to the list.
+
     def generate_api_key(self, institute_id: str, name: str = "Default API Key") -> Dict[str, Any]:
         """
-        Generate a new API key for the institute and store it in setting_json.
-        
-        Args:
-            institute_id: ID of the institute
-            name: Friendly name for the key
-            
-        Returns:
-            Dictionary containing the new key and its details
+        Make a key for the institute's calls to the AI video API.
+
+        Returns the stored details plus the key itself, which cannot be read again.
         """
+        alphabet = string.ascii_letters + string.digits
+        api_key = _KEY_PREFIX + "".join(secrets.choice(alphabet) for _ in range(32))
+        entry = {
+            "id": str(uuid4()),
+            "name": name,
+            "key_hash": _fingerprint(api_key),
+            "key_hint": _hint(api_key),
+            "created_at": datetime.utcnow().isoformat(),
+            "last_used_at": None,
+            "status": "active",
+        }
         try:
-            # Generate a secure random key
-            # Format: vac_live_<32_random_chars>
-            alphabet = string.ascii_letters + string.digits
-            random_chars = ''.join(secrets.choice(alphabet) for _ in range(32))
-            api_key = f"vac_live_{random_chars}"
-            
-            created_at = datetime.utcnow().isoformat()
-            
-            # Get current settings
-            stmt = text("SELECT setting_json FROM institutes WHERE id = :institute_id")
-            result = self.db.execute(stmt, {"institute_id": institute_id})
-            row = result.fetchone()
-            
-            if not row:
-                raise ValueError(f"Institute {institute_id} not found")
-            
-            current_settings = {}
-            if row[0]:
-                current_settings = json.loads(row[0]) if isinstance(row[0], str) else row[0]
-            
-            # Initialize settings structure if needed
-            if "setting" not in current_settings:
-                current_settings["setting"] = {}
-                
-            # Get existing keys list (handle SettingDto wrapper format)
-            video_api_keys_raw = current_settings["setting"].get("VIDEO_API_KEYS", {})
-            if isinstance(video_api_keys_raw, dict) and isinstance(video_api_keys_raw.get("data"), dict):
-                video_api_keys_data = video_api_keys_raw["data"]
-            else:
-                video_api_keys_data = video_api_keys_raw
-            api_keys = []
-
-            if isinstance(video_api_keys_data, list):
-                api_keys = video_api_keys_data
-            else:
-                api_keys = video_api_keys_data.get("keys", [])
-            
-            # Add new key
-            new_key_entry = {
-                "id": str(uuid4()),
-                "name": name,
-                "key": api_key,  # In a real prod environment, we should hash this!
-                "created_at": created_at,
-                "last_used_at": None,
-                "status": "active"
-            }
-            api_keys.append(new_key_entry)
-
-            # Use SettingDto wrapper format compatible with Java's InstituteSettingDto
-            current_settings["setting"]["VIDEO_API_KEYS"] = {
-                "key": "VIDEO_API_KEYS",
-                "name": "Video API Keys",
-                "data": {"keys": api_keys}
-            }
-            
-            # Update DB
-            update_stmt = text("""
-                UPDATE institutes
-                SET setting_json = :setting_json
-                WHERE id = :institute_id
-            """)
-            
-            self.db.execute(update_stmt, {
-                "setting_json": json.dumps(current_settings),
-                "institute_id": institute_id
-            })
-            self.db.commit()
-            
-            return new_key_entry
-            
+            settings = self._settings_for_update(institute_id)
+            if settings is None:
+                raise ValueError("Institute not found")
+            self._save_keys(institute_id, settings, _stored_keys(settings) + [entry])
         except Exception as e:
             self.db.rollback()
-            logger.error(f"Error generating API key for institute {institute_id}: {e}")
+            logger.error("Could not make a video key for institute %s: %s", institute_id, type(e).__name__)
             raise
+        return {**entry, "key": api_key}
 
     def get_api_keys(self, institute_id: str) -> List[Dict[str, Any]]:
-        """
-        Get all active API keys for an institute (masking the actual key).
-        """
+        """The institute's keys that still work, each with its hint in place of the key."""
         try:
-            stmt = text("SELECT setting_json FROM institutes WHERE id = :institute_id")
-            result = self.db.execute(stmt, {"institute_id": institute_id})
-            row = result.fetchone()
-            
-            if not row or not row[0]:
-                return []
-                
-            settings = json.loads(row[0]) if isinstance(row[0], str) else row[0]
-            video_api_keys_raw = settings.get("setting", {}).get("VIDEO_API_KEYS", {})
-            # Handle SettingDto wrapper format
-            if isinstance(video_api_keys_raw, dict) and isinstance(video_api_keys_raw.get("data"), dict):
-                video_api_keys_data = video_api_keys_raw["data"]
-            else:
-                video_api_keys_data = video_api_keys_raw
-
-            if isinstance(video_api_keys_data, list):
-                api_keys = video_api_keys_data
-            else:
-                api_keys = video_api_keys_data.get("keys", [])
-
-            # Mask keys for display
-            masked_keys = []
-            for k in api_keys:
-                if k.get("status") == "active":
-                    masked_key = k.copy()
-                    # Keep first 12 chars (vac_live_...) and last 4
-                    full_key = k.get("key", "")
-                    if len(full_key) > 16:
-                        masked_key["key"] = f"{full_key[:12]}...{full_key[-4:]}"
-                    masked_keys.append(masked_key)
-            
-            return masked_keys
-            
+            row = self.db.execute(
+                text("SELECT setting_json FROM institutes WHERE id = :institute_id"),
+                {"institute_id": institute_id},
+            ).fetchone()
+            keys = _stored_keys(_parsed(row[0])) if row else []
         except Exception as e:
-            logger.error(f"Error fetching API keys for institute {institute_id}: {e}")
+            logger.error("Could not read the video keys of institute %s: %s", institute_id, type(e).__name__)
             return []
+        return [
+            {
+                "id": k.get("id"),
+                "name": k.get("name"),
+                "key": k.get("key_hint") or _hint(k.get("key") or ""),
+                "created_at": k.get("created_at"),
+                "last_used_at": k.get("last_used_at"),
+                "status": k.get("status"),
+            }
+            for k in keys
+            if _works(k)
+        ]
 
     def revoke_api_key(self, institute_id: str, key_id: str) -> bool:
-        """
-        Revoke/Delete an API key.
-        """
+        """Remove a key; False when the institute has no such key."""
         try:
-            stmt = text("SELECT setting_json FROM institutes WHERE id = :institute_id")
-            result = self.db.execute(stmt, {"institute_id": institute_id})
-            row = result.fetchone()
-            
-            if not row or not row[0]:
+            settings = self._settings_for_update(institute_id)
+            keys = _stored_keys(settings)
+            kept = [k for k in keys if k.get("id") != key_id]
+            if len(kept) == len(keys):
+                self.db.rollback()
                 return False
-                
-            current_settings = json.loads(row[0]) if isinstance(row[0], str) else row[0]
-            video_api_keys_raw = current_settings.get("setting", {}).get("VIDEO_API_KEYS", {})
-            # Handle SettingDto wrapper format
-            if isinstance(video_api_keys_raw, dict) and isinstance(video_api_keys_raw.get("data"), dict):
-                video_api_keys_data = video_api_keys_raw["data"]
-            else:
-                video_api_keys_data = video_api_keys_raw
-
-            if isinstance(video_api_keys_data, list):
-                api_keys = video_api_keys_data
-            else:
-                api_keys = video_api_keys_data.get("keys", [])
-
-            # Filter out the key to delete
-            original_count = len(api_keys)
-            api_keys = [k for k in api_keys if k.get("id") != key_id]
-            
-            if len(api_keys) == original_count:
-                return False  # Key not found
-
-            # Use SettingDto wrapper format compatible with Java's InstituteSettingDto
-            current_settings["setting"]["VIDEO_API_KEYS"] = {
-                "key": "VIDEO_API_KEYS",
-                "name": "Video API Keys",
-                "data": {"keys": api_keys}
-            }
-            
-            update_stmt = text("""
-                UPDATE institutes
-                SET setting_json = :setting_json
-                WHERE id = :institute_id
-            """)
-            
-            self.db.execute(update_stmt, {
-                "setting_json": json.dumps(current_settings),
-                "institute_id": institute_id
-            })
-            self.db.commit()
+            self._save_keys(institute_id, settings, kept)
             return True
-            
         except Exception as e:
             self.db.rollback()
-            logger.error(f"Error revoking API key for institute {institute_id}: {e}")
+            logger.error("Could not remove a video key of institute %s: %s", institute_id, type(e).__name__)
             return False
 
     def validate_api_key(self, api_key: str) -> Optional[str]:
-        """
-        Validate an API key and return the associated institute_id.
-        Note: This is an expensive operation (scan) given the JSON storage structure.
-        Ideally, keys should be in a separate indexed table. 
-        For now, we query institutes where setting_json contains the key substring.
-        """
-        # Security check: basic format
-        if not api_key.startswith("vac_live_") or len(api_key) < 20:
+        """The institute a key belongs to, or None when it is unknown, removed or replaced."""
+        if not api_key or not _KEY_SHAPE.fullmatch(api_key):
             return None
-            
+        fingerprint = _fingerprint(api_key)
         try:
-            # We use a LIKE query to find potential matches, then parse JSON to verify.
-            # Postgres supports JSONB containment, but we'll stick to text search for compatibility/simplicity
-            # assuming setting_json is TEXT or JSON type.
-            stmt = text("SELECT id, setting_json FROM institutes WHERE setting_json LIKE :key_pattern")
-            # We search for the key string inside the JSON
-            result = self.db.execute(stmt, {"key_pattern": f"%{api_key}%"})
-            
-            rows = result.fetchall()
-            for row in rows:
-                inst_id, settings_raw = row
-                settings = json.loads(settings_raw) if isinstance(settings_raw, str) else settings_raw
-                
-                keys_raw = settings.get("setting", {}).get("VIDEO_API_KEYS", {})
-                # Handle SettingDto wrapper format
-                if isinstance(keys_raw, dict) and isinstance(keys_raw.get("data"), dict):
-                    keys_data = keys_raw["data"]
-                else:
-                    keys_data = keys_raw
-                if isinstance(keys_data, list):
-                    keys = keys_data
-                else:
-                    keys = keys_data.get("keys", [])
-                for k in keys:
-                    if k.get("key") == api_key and k.get("status") == "active":
-                        # Valid key found!
-                        # TODO: Update last_used_at (async/background preferred to avoid write-lock latency)
-                        return str(inst_id)
-            
+            # A text search finds the row; the entry itself decides.
+            rows = self.db.execute(
+                text(
+                    "SELECT id, setting_json FROM institutes "
+                    "WHERE setting_json LIKE :fingerprint OR setting_json LIKE :key"
+                ),
+                {"fingerprint": f"%{fingerprint}%", "key": f"%{api_key}%"},
+            ).fetchall()
+            for institute_id, settings in rows:
+                for entry in _stored_keys(_parsed(settings)):
+                    if (entry.get("key_hash") or _fingerprint(entry.get("key") or "")) != fingerprint:
+                        continue
+                    if _works(entry):
+                        return str(institute_id)
+                    logger.warning("VIDEO_KEY_REFUSED institute=%s key_id=%s", institute_id, entry.get("id"))
             return None
-            
         except Exception as e:
-            logger.error(f"Error validating API key: {e}")
+            logger.error("Could not check a video key: %s", type(e).__name__)
             return None
+
+    def _settings_for_update(self, institute_id: str) -> Optional[Dict[str, Any]]:
+        """The institute's settings, held until the save so that another save at the same time is not lost."""
+        row = self.db.execute(
+            text("SELECT setting_json FROM institutes WHERE id = :institute_id FOR UPDATE"),
+            {"institute_id": institute_id},
+        ).fetchone()
+        return _parsed(row[0]) if row else None
+
+    def _save_keys(self, institute_id: str, settings: Dict[str, Any], keys: List[Dict[str, Any]]) -> None:
+        # The wrapper {key, name, data} is the one Java's InstituteSettingDto reads.
+        settings.setdefault("setting", {})["VIDEO_API_KEYS"] = {
+            "key": "VIDEO_API_KEYS",
+            "name": "Video API Keys",
+            "data": {"keys": [_without_key(k) for k in keys]},
+        }
+        self.db.execute(
+            text("UPDATE institutes SET setting_json = :setting_json WHERE id = :institute_id"),
+            {"setting_json": json.dumps(settings), "institute_id": institute_id},
+        )
+        self.db.commit()
 
     def get_video_branding(self, institute_id: str) -> Dict[str, Any]:
         """

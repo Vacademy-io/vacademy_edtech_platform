@@ -33,8 +33,8 @@ def generate_api_key(
     service = InstituteSettingsService(db)
     try:
         return service.generate_api_key(payload.institute_id, payload.name)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception:
+        raise HTTPException(status_code=500, detail="The key could not be made. Please try again.")
 
 @router.get("/{institute_id}", response_model=List[ApiKeyResponse])
 def get_api_keys(

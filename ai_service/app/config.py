@@ -2,6 +2,7 @@ import hashlib
 import logging
 import os
 import secrets
+from datetime import datetime
 from functools import lru_cache
 from typing import Optional
 
@@ -353,6 +354,10 @@ class Settings(BaseSettings):
     # can be renamed by its owner (and case-varied), an id cannot. Same people as
     # the health-check portal's PORTAL_ALLOWED_USERS. Unset = nobody (fail closed).
     super_admin_user_ids: Optional[str] = os.getenv("SUPER_ADMIN_USER_IDS")
+
+    # AI video keys (X-Institute-Key) made before this moment are refused, and the portal makes a
+    # new one in their place. ISO date and time, UTC when it names no zone. Unset = no cut-off.
+    video_keys_valid_from: Optional[datetime] = None
 
     # ── MCP server (Model Context Protocol) ────────────────────────────────
     # ON by default. The real access control is per-institute
