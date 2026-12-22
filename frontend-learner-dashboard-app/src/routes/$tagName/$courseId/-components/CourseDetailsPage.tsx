@@ -35,6 +35,7 @@ import { bestFirstLesson } from "../../-components/free-preview/FreeTag";
 import { sendCatalogueEvent } from "../../-utils/catalogue-tracking";
 import { lazyNamed } from "@/lib/lazy-named";
 import { EnrollmentPaymentDialog } from "../../-components/EnrollmentPaymentDialog";
+import type { EnrollFormSettings } from "../../-components/enroll-form-fields";
 import { AudienceFormModal } from "../../-components/AudienceFormModal";
 import {
   type ComingSoonInfo,
@@ -3035,6 +3036,10 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
           }}
           instituteId={instituteId}
           chargeFirstInstallment={!!courseModes}
+          enrollForm={
+            (catalogueData?.globalSettings as { enrollForm?: EnrollFormSettings } | undefined)
+              ?.enrollForm
+          }
           courseData={{
             id: courseData.id,
             title: courseData.title,

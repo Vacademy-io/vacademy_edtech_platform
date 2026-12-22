@@ -178,6 +178,26 @@ export interface GlobalSettings {
      * ai_service and the learner widget. Missing keys = the engine defaults.
      */
     siteAssistant?: SiteAssistantSettings;
+    /**
+     * The "Enroll" popup a course page opens before payment. Edited under
+     * Global Settings → Enrollment form; read by the learner's
+     * EnrollmentPaymentDialog. Absent = email OTP and no extra fields, as before.
+     */
+    enrollForm?: EnrollFormSettings;
+}
+
+/**
+ * How a visitor proves who they are in the Enroll popup: email OTP, phone
+ * (WhatsApp) OTP, or either one, picked by the visitor.
+ */
+export type EnrollVerification = 'email' | 'phone' | 'either';
+
+/** globalSettings.enrollForm — public by nature (served with the site). */
+export interface EnrollFormSettings {
+    /** Absent = 'email'. */
+    verification?: EnrollVerification;
+    /** Ask the institute's default custom fields (Settings → Custom Fields). Absent = off. */
+    askDefaultFields?: boolean;
 }
 
 export type SiteAssistantPersona = 'warm' | 'formal' | 'friendly' | 'concise';
