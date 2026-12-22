@@ -136,7 +136,8 @@ public final class PublicSettingRedactor {
         return STAFF_SETTING_KEYS.contains(name) || name.startsWith(CUSTOM_ROLE_DISPLAY_PREFIX);
     }
 
-    static boolean isSecretFieldName(String fieldName) {
+    /** Whether a field of this name holds a password, a key or a token. */
+    public static boolean isSecretFieldName(String fieldName) {
         if (fieldName == null) {
             return false;
         }

@@ -1,0 +1,139 @@
+package vacademy.io.admin_core_service.features.institute.service.setting;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import vacademy.io.admin_core_service.features.admin_activity_logs.service.PayloadRedactor;
+import vacademy.io.admin_core_service.features.institute.controller.InstituteWhatsAppSettingController;
+import vacademy.io.admin_core_service.features.institute.dto.settings.WhatsAppProviderCredentialsRequest;
+import vacademy.io.admin_core_service.features.institute.dto.settings.WhatsAppProviderStatusResponse;
+import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
+import vacademy.io.admin_core_service.features.institute.setting_history.InstituteSettingWriter;
+import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.common.exceptions.VacademyException;
+import vacademy.io.common.institute.entity.Institute;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/** The provider keys are shown to the institute's admins only, and a form that leaves one blank keeps it. */
+class WhatsAppSettingServiceTest {
+
+    private static final String INSTITUTE = "inst-1";
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final String STORED = """
+            {"setting":{"WHATSAPP_SETTING":{"data":{"UTILITY_WHATSAPP":{"provider":"WATI",
+              "wati":{"apiKey":"stored-key","apiUrl":"https://live-1.wati.io","whatsappNumber":"919800000001"},
+              "meta":{"access_token":"stored-token","app_secret":"stored-secret","app_id":"77","phoneNumberId":"55"}
+            }}}}}""";
+
+    private final InstituteRepository institutes = mock(InstituteRepository.class);
+    private final InstituteSettingWriter writer = mock(InstituteSettingWriter.class);
+    private final WhatsAppSettingService service = new WhatsAppSettingService(institutes, MAPPER, writer);
+
+    @BeforeEach
+    void anInstituteWithTwoProviders() {
+        Institute institute = new Institute();
+        institute.setSetting(STORED);
+        when(institutes.findById(INSTITUTE)).thenReturn(Optional.of(institute));
+    }
+
+    private static Map<String, String> credentials(WhatsAppProviderStatusResponse status, String provider) {
+        return status.getProviders().stream().filter(p -> provider.equals(p.getName())).findFirst().orElseThrow()
+                .getCredentials();
+    }
+
+    private void save(String provider, Map<String, String> credentials) {
+        WhatsAppProviderCredentialsRequest request = new WhatsAppProviderCredentialsRequest();
+        request.setProviderName(provider);
+        request.setCredentials(credentials);
+        service.updateCredentials(INSTITUTE, request);
+    }
+
+    private JsonNode saved(String provider) throws Exception {
+        ArgumentCaptor<String> json = ArgumentCaptor.forClass(String.class);
+        verify(writer).save(any(Institute.class), json.capture());
+        return MAPPER.readTree(json.getValue()).at("/setting/WHATSAPP_SETTING/data/UTILITY_WHATSAPP/" + provider);
+    }
+
+    @Test
+    void theStatusLeavesTheKeysBlankAndKeepsTheRest() {
+        WhatsAppProviderStatusResponse status = service.getProviderStatus(INSTITUTE);
+        assertEquals(Map.of("apiKey", "", "apiUrl", "https://live-1.wati.io", "whatsappNumber", "919800000001"),
+                credentials(status, "WATI"));
+        assertEquals(Map.of("access_token", "", "app_secret", "", "app_id", "77", "phoneNumberId", "55"),
+                credentials(status, "META"));
+        assertTrue(status.getProviders().stream().filter(p -> "WATI".equals(p.getName())).findFirst().orElseThrow()
+                .isConfigured(), "a blank key still counts as set up");
+        assertEquals("stored-key", credentials(service.getProviderStatusWithKeys(INSTITUTE), "WATI").get("apiKey"));
+    }
+
+    @Test
+    void onlyAnAdminIsAnsweredWithTheKeys() {
+        InstituteSettingAccessGuard guard = mock(InstituteSettingAccessGuard.class);
+        InstituteWhatsAppSettingController controller = new InstituteWhatsAppSettingController(service, guard);
+        CustomUserDetails staff = new CustomUserDetails();
+        CustomUserDetails admin = new CustomUserDetails();
+        when(guard.canSeeProviderKeys(any(), anyString())).thenAnswer(call -> call.getArgument(0) == admin);
+
+        assertEquals("", credentials(controller.getProviderStatus(staff, INSTITUTE).getBody(), "WATI").get("apiKey"));
+        assertEquals("stored-key",
+                credentials(controller.getProviderStatus(admin, INSTITUTE).getBody(), "WATI").get("apiKey"));
+        verify(guard).requireCanReadKey(staff, INSTITUTE, "WHATSAPP_SETTING");
+    }
+
+    @Test
+    void aKeyLeftBlankIsKept() throws Exception {
+        Map<String, String> sent = new HashMap<>();
+        sent.put("access_token", "");
+        sent.put("app_secret", null);
+        sent.put("app_id", "77");
+        sent.put("phoneNumberId", "66");
+        save("META", sent);
+        JsonNode meta = saved("meta");
+        assertEquals("stored-token", meta.path("access_token").asText());
+        assertEquals("stored-secret", meta.path("app_secret").asText());
+        assertEquals("66", meta.path("phoneNumberId").asText());
+    }
+
+    @Test
+    void aNewKeyReplacesTheStoredOne() throws Exception {
+        save("wati", Map.of("apiKey", "new-key", "apiUrl", "https://live-2.wati.io", "whatsappNumber", "919800000001"));
+        JsonNode wati = saved("wati");
+        assertEquals("new-key", wati.path("apiKey").asText());
+        assertEquals("https://live-2.wati.io", wati.path("apiUrl").asText());
+    }
+
+    @Test
+    void aNewAddressNeedsTheKeyAgain() {
+        assertThrows(VacademyException.class,
+                () -> save("wati", Map.of("apiKey", "", "apiUrl", "https://other.example.com")));
+        assertThrows(VacademyException.class, () -> save("wati", Map.of("apiUrl", "https://other.example.com")));
+        verify(writer, never()).save(any(Institute.class), anyString());
+
+        save("wati", Map.of("apiKey", "", "apiUrl", "https://live-1.wati.io ", "whatsappNumber", "919800000002"));
+        verify(writer).save(any(Institute.class), anyString());
+    }
+
+    @Test
+    void theActivityLogBlanksProviderSecrets() {
+        PayloadRedactor redactor = new PayloadRedactor();
+        assertEquals(Map.of("app_secret", "***", "access_token", "***", "phoneNumberId", "55"), redactor.redact(
+                Map.of("app_secret", "stored-secret", "access_token", "stored-token", "phoneNumberId", "55")));
+        assertFalse(redactor.isSensitive("app_id"));
+    }
+}

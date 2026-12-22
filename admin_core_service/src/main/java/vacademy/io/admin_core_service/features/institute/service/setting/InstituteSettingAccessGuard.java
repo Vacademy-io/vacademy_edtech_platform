@@ -192,6 +192,11 @@ public class InstituteSettingAccessGuard {
         instituteAccessValidator.requireInstituteStaff(user, instituteId);
     }
 
+    /** Whether {@code user} may see the provider keys themselves: an ADMIN of the institute, or a super-admin. */
+    public boolean canSeeProviderKeys(CustomUserDetails user, String instituteId) {
+        return isSuperAdmin(user) || InstituteAccessValidator.isAdminPrincipalOf(user, instituteId);
+    }
+
     public static boolean isSecretKey(String settingKey) {
         return settingKey != null && SECRET_KEYS.contains(settingKey.trim().toUpperCase(Locale.ROOT));
     }

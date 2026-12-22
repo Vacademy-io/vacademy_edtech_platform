@@ -20,10 +20,10 @@ public class InstituteWhatsAppSettingController {
 
     private final WhatsAppSettingService whatsappSettingService;
 
-    // The status response carries the provider credentials unmasked, and the writes replace
-    // them: institute staff of instituteId only (the same level the generic save-setting
-    // applies to WHATSAPP_SETTING). Callers: admin dashboard WhatsApp settings, webhook setup
-    // and template list, all with clientId == instituteId.
+    // Institute staff of instituteId only (the same level the generic save-setting applies to
+    // WHATSAPP_SETTING). The status response shows the provider keys to the institute's admins
+    // and leaves them blank for other staff. Callers: admin dashboard WhatsApp settings, webhook
+    // setup and template list, all with clientId == instituteId.
     private final InstituteSettingAccessGuard instituteSettingAccessGuard;
 
     private static final String WHATSAPP_SETTING_KEY = "WHATSAPP_SETTING";
@@ -37,7 +37,9 @@ public class InstituteWhatsAppSettingController {
             @RequestParam("instituteId") String instituteId) {
         instituteSettingAccessGuard.requireCanReadKey(userDetails, instituteId, WHATSAPP_SETTING_KEY);
         log.info("Fetching WhatsApp status for instituteId: {}", instituteId);
-        WhatsAppProviderStatusResponse status = whatsappSettingService.getProviderStatus(instituteId);
+        WhatsAppProviderStatusResponse status = instituteSettingAccessGuard.canSeeProviderKeys(userDetails, instituteId)
+                ? whatsappSettingService.getProviderStatusWithKeys(instituteId)
+                : whatsappSettingService.getProviderStatus(instituteId);
         return ResponseEntity.ok(status);
     }
 

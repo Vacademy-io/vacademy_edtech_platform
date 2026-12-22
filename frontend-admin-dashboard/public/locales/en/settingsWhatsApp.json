@@ -51,7 +51,8 @@
         "updateDescription": "Update your provider credentials below.",
         "enterDescription": "Enter your provider credentials to configure this provider.",
         "cancel": "Cancel",
-        "saveCredentials": "Save Credentials"
+        "saveCredentials": "Save Credentials",
+        "keepSavedKey": "Saved. Leave blank to keep it."
     },
     "info": {
         "note": "<0>Note:</0> Switching the active provider instantly routes all outgoing WhatsApp messages through the selected provider. Make sure the same message templates exist on the new provider before switching. Inbound messages (user replies) are handled automatically via the smart fallback system."

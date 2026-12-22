@@ -51,7 +51,8 @@
         "updateDescription": "Actualiza las credenciales de tu proveedor a continuación.",
         "enterDescription": "Ingresa las credenciales de tu proveedor para configurarlo.",
         "cancel": "Cancelar",
-        "saveCredentials": "Guardar credenciales"
+        "saveCredentials": "Guardar credenciales",
+        "keepSavedKey": "Guardado. Déjelo en blanco para conservarlo."
     },
     "info": {
         "note": "<0>Nota:</0> Al cambiar el proveedor activo, todos los mensajes de WhatsApp salientes se enrutan al instante a través del proveedor seleccionado. Asegúrate de que las mismas plantillas de mensajes existan en el nuevo proveedor antes de cambiar. Los mensajes entrantes (respuestas de los usuarios) se gestionan automáticamente mediante el sistema de respaldo inteligente."

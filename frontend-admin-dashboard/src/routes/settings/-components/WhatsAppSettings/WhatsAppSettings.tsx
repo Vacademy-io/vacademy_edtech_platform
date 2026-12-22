@@ -97,9 +97,17 @@ export default function WhatsAppSettings({ isTab = false }: Props) {
         }
     };
 
+    const isSaved = (providerName: string) => {
+        const provider = providers.find((p) => p.name === providerName);
+        return Boolean(provider?.configured ?? provider?.isConfigured);
+    };
+
     const handleSaveCredentials = async (providerName: string) => {
         const fields = PROVIDER_CREDENTIAL_FIELDS[providerName] || [];
-        const hasEmpty = fields.some((f) => !credentials[f.key]?.trim());
+        // A saved key comes back blank unless you are an admin; left blank, the server keeps it.
+        const hasEmpty = fields.some(
+            (f) => !credentials[f.key]?.trim() && !(f.type === 'password' && isSaved(providerName))
+        );
         if (hasEmpty) {
             toast.error(t('errors.fillAllFields'));
             return;
@@ -364,7 +372,12 @@ export default function WhatsAppSettings({ isTab = false }: Props) {
                                                         id={`${providerName}-${field.key}`}
                                                         type="text"
                                                         {...noAutofillProps('text')}
-                                                        placeholder={field.placeholder}
+                                                        placeholder={
+                                                            field.type === 'password' &&
+                                                            isSaved(providerName)
+                                                                ? t('editMode.keepSavedKey')
+                                                                : field.placeholder
+                                                        }
                                                         value={
                                                             credentials[field.key] || ''
                                                         }
