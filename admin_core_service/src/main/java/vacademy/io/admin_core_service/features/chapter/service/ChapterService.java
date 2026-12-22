@@ -42,6 +42,7 @@ public class ChapterService {
     private final LearnerTrackingAsyncService learnerTrackingAsyncService;
     private final AssessmentSlideBatchRegistrationService assessmentSlideBatchRegistrationService;
     private final ContentScopeGuard contentScopeGuard;
+    private final ChapterManager chapterManager;
 
     public ChapterDTO addChapter(ChapterDTO chapterDTO, String moduleId, String subjectId,
             String commaSeparatedPackageSessionIds, CustomUserDetails user) {
@@ -477,6 +478,16 @@ public class ChapterService {
     }
 
     public String copyChapter(String packageSessionId, String moduleId, String chapterId, CustomUserDetails user) {
+        return copyChapter(packageSessionId, moduleId, chapterId, false, user);
+    }
+
+    /**
+     * @param independent false: link the SAME chapter (and its slides) into the target, so
+     *                    edits show in both places. true: copy it into new rows that can be
+     *                    edited on their own.
+     */
+    public String copyChapter(String packageSessionId, String moduleId, String chapterId, boolean independent,
+            CustomUserDetails user) {
         // Branch lectures: copying links the SAME chapter to another batch, so it must be an own
         // chapter and the target batch one of the caller's.
         contentScopeGuard.requireChapterWrite(user, List.of(chapterId), List.of(packageSessionId));
@@ -486,11 +497,16 @@ public class ChapterService {
                 .orElseThrow(() -> new VacademyException("Chapter not found"));
         Module module = moduleRepository.findById(moduleId)
                 .orElseThrow(() -> new VacademyException("Module not found"));
-        ModuleChapterMapping moduleChapterMapping = new ModuleChapterMapping(chapter, module);
-        moduleChapterMappingRepository.save(moduleChapterMapping);
         Integer maxOrder = chapterPackageSessionMappingRepository
                 .findMaxChapterOrderByPackageSessionId(packageSessionId);
         Integer newOrder = (maxOrder == null) ? 1 : maxOrder + 1;
+        if (independent) {
+            chapterManager.copyChapterIndependently(chapter, module, packageSession, newOrder,
+                    user != null ? user.getUserId() : null);
+            return "Chapter copied successfully";
+        }
+        ModuleChapterMapping moduleChapterMapping = new ModuleChapterMapping(chapter, module);
+        moduleChapterMappingRepository.save(moduleChapterMapping);
 
         ChapterPackageSessionMapping chapterPackageSessionMapping = new ChapterPackageSessionMapping(chapter,
                 packageSession, newOrder);

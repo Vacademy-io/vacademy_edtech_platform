@@ -10,14 +10,17 @@ export const useCopyChapter = () => {
             packageSessionId,
             moduleId,
             chapterId,
+            independent = false,
         }: {
             packageSessionId: string;
             moduleId: string;
             chapterId: string;
+            /** true: new chapter + slide rows that can be edited on their own. false: linked to the original. */
+            independent?: boolean;
         }) => {
             try {
                 const response = await authenticatedAxiosInstance.post(
-                    `${COPY_CHAPTER}?packageSessionId=${packageSessionId}&moduleId=${moduleId}&chapterId=${chapterId}`
+                    `${COPY_CHAPTER}?packageSessionId=${packageSessionId}&moduleId=${moduleId}&chapterId=${chapterId}&independent=${independent}`
                 );
                 return response.data;
             } catch (error) {

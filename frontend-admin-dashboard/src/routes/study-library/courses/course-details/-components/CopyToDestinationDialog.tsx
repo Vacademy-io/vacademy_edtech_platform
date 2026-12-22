@@ -3,6 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { MyDialog } from '@/components/design-system/dialog';
 import {
+    CopyModeChoice,
+    DEFAULT_CHAPTER_COPY_MODE,
+    type ChapterCopyMode,
+} from '@/components/common/study-library/copy-move/copy-mode-choice';
+import {
     CopyMoveDestinationPicker,
     type CopyMoveDestination,
 } from '@/components/common/study-library/copy-move/copy-move-destination-picker';
@@ -22,13 +27,15 @@ interface Props {
 
 /**
  * "Copy to" for a chapter or a whole module. Both end up as chapter copies into
- * a destination module in another course/batch: the backend links the same
- * chapter (and its slides) to the destination, it does not duplicate the videos.
+ * a destination module in another course/batch, either:
+ *  - separate: new chapter and slide rows, edited on their own (the default), or
+ *  - linked: the SAME chapter (and its slides), so a change shows in both places.
  */
 export const CopyToDestinationDialog = ({ target, onClose }: Props) => {
     const { t } = useTranslation('courseStructure');
     const copyChapter = useCopyChapter();
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [mode, setMode] = useState<ChapterCopyMode>(DEFAULT_CHAPTER_COPY_MODE);
 
     const handleSubmit = async (destinations: CopyMoveDestination[]) => {
         if (!target || target.chapterIds.length === 0) {
@@ -46,6 +53,7 @@ export const CopyToDestinationDialog = ({ target, onClose }: Props) => {
                         packageSessionId: destination.packageSessionId,
                         moduleId: destination.moduleId,
                         chapterId,
+                        independent: mode === 'separate',
                     });
                 }
             } catch {
@@ -84,15 +92,18 @@ export const CopyToDestinationDialog = ({ target, onClose }: Props) => {
             dialogWidth="max-w-2xl"
             open={!!target}
             onOpenChange={(open) => {
-                if (!open) onClose();
+                if (!open) {
+                    setMode(DEFAULT_CHAPTER_COPY_MODE);
+                    onClose();
+                }
             }}
         >
+            <CopyModeChoice value={mode} onChange={setMode} disabled={isSubmitting} />
             <CopyMoveDestinationPicker
                 leaf="module"
                 submitLabel={t('copyDialog.submit')}
                 busyLabel={t('copyDialog.busy')}
                 isSubmitting={isSubmitting}
-                note={t('copyDialog.linkedHint')}
                 onSubmit={handleSubmit}
             />
         </MyDialog>
