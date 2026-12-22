@@ -51,6 +51,7 @@ export function PhoneLoginForm({
     onSwitchToSignup,
     allowUsernamePasswordAuth,
     allowEmailOtpAuth,
+    allowSignup = false,
 }: {
     onSwitchToUsername?: () => void;
     onSwitchToEmail?: () => void;
@@ -59,6 +60,7 @@ export function PhoneLoginForm({
     onSwitchToSignup?: () => void;
     allowUsernamePasswordAuth?: boolean;
     allowEmailOtpAuth?: boolean;
+    allowSignup?: boolean;
 }) {
     const { t } = useTranslation("loginPhoneLoginForm");
     const [isOtpSent, setIsOtpSent] = useState(false);
@@ -615,19 +617,21 @@ export function PhoneLoginForm({
                     )}
                 </div>
 
-                <div className="text-sm text-gray-600 pt-2">
-                    {t("noAccount")}{" "}
-                    <motion.button
-                        type="button"
-                        whileHover={{ scale: 1.02 }}
-                        onClick={
-                            onSwitchToSignup || (() => navigate({ to: "/signup" }))
-                        }
-                        className="text-gray-800 hover:text-gray-900 font-medium underline cursor-pointer"
-                    >
-                        {t("signUpHere")}
-                    </motion.button>
-                </div>
+                {allowSignup && (
+                    <div className="text-sm text-gray-600 pt-2">
+                        {t("noAccount")}{" "}
+                        <motion.button
+                            type="button"
+                            whileHover={{ scale: 1.02 }}
+                            onClick={
+                                onSwitchToSignup || (() => navigate({ to: "/signup" }))
+                            }
+                            className="text-gray-800 hover:text-gray-900 font-medium underline cursor-pointer"
+                        >
+                            {t("signUpHere")}
+                        </motion.button>
+                    </div>
+                )}
             </motion.div>
         </div>
     );
