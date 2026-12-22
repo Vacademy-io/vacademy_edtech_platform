@@ -214,35 +214,7 @@ public class SSEController {
             return ResponseEntity.status(503).body(health);
         }
     }
-    
-    /**
-     * Test endpoint to send a test event to a specific user (for debugging)
-     * This endpoint should be removed or secured in production
-     */
-    @PostMapping("/test/{userId}")
-    public ResponseEntity<String> sendTestEvent(@PathVariable @NotBlank String userId,
-                                              @RequestBody Map<String, Object> testData) {
-        log.info("Sending test event to user: {}", userId);
-        
-        try {
-            // Create a test event
-            // AnnouncementEvent testEvent = AnnouncementEvent.builder()
-            //         .type(EventType.SYSTEM_ALERT)
-            //         .data(testData)
-            //         .priority("LOW")
-            //         .persistent(false)
-            //         .build();
-            
-            // eventService.sendToUser(userId, testEvent);
-            
-            return ResponseEntity.ok("Test event sent to user: " + userId);
-            
-        } catch (Exception e) {
-            log.error("Error sending test event to user: {}", userId, e);
-            return ResponseEntity.internalServerError().body("Failed to send test event: " + e.getMessage());
-        }
-    }
-    
+
     /**
      * Validate if the provided mode type is valid
      */

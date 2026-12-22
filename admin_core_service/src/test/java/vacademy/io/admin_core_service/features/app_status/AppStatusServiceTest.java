@@ -10,6 +10,7 @@ import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import vacademy.io.admin_core_service.features.app_status.client.CommunityAppRegistryClient;
 import vacademy.io.admin_core_service.features.app_status.dto.AppStatusResponse;
@@ -18,6 +19,7 @@ import vacademy.io.admin_core_service.features.institute.repository.InstituteRep
 import vacademy.io.admin_core_service.features.ota_update.entity.OtaBundleVersion;
 import vacademy.io.admin_core_service.features.ota_update.service.OtaUpdateService;
 import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 import vacademy.io.admin_core_service.features.live_session.client.InstituteRoleUserClient;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.institute.entity.Institute;
@@ -33,7 +35,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -111,12 +115,16 @@ class AppStatusServiceTest {
     }
 
     @Test
-    @DisplayName("a root user may read any institute")
-    void rootUserPasses() {
-        when(user.isRootUser()).thenReturn(true);
+    @DisplayName("a platform admin may read any institute")
+    void platformAdminPasses() {
+        when(user.getUserId()).thenReturn("platform-admin");
         when(communityAppRegistryClient.fetchByInstitute("inst-1")).thenReturn(List.of(json(ONE_APP)));
 
-        AppStatusResponse response = service.getStatus(user, "inst-1");
+        AppStatusResponse response;
+        try (MockedStatic<SuperAdminAuthUtil> platform = mockStatic(SuperAdminAuthUtil.class)) {
+            platform.when(() -> SuperAdminAuthUtil.isSuperAdminUserId("platform-admin")).thenReturn(true);
+            response = service.getStatus(user, "inst-1");
+        }
 
         assertEquals("inst-1", response.getInstituteId());
         assertEquals(1, response.getApps().size());
@@ -124,9 +132,26 @@ class AppStatusServiceTest {
     }
 
     @Test
+    @DisplayName("the root flag on an account is not a pass")
+    void rootFlagAloneIsRefused() {
+        lenient().when(user.isRootUser()).thenReturn(true);
+        when(user.getUserId()).thenReturn("u1");
+        when(instituteRoleUserClient.findRolesOfUser("inst-1", "u1")).thenReturn(Optional.of(Set.of("STUDENT")));
+        when(instituteRepository.findInstitutesByUserId("u1")).thenReturn(List.of());
+
+        assertThrows(VacademyException.class, () -> service.getStatus(user, "inst-1"));
+
+        verifyNoInteractions(communityAppRegistryClient);
+    }
+
+    private void asAdminOf(String instituteId) {
+        when(user.getUserId()).thenReturn("u1");
+        when(instituteRoleUserClient.findRolesOfUser(instituteId, "u1")).thenReturn(Optional.of(Set.of("ADMIN")));
+    }
+
+    @Test
     @DisplayName("an ADMIN of that institute may read it")
     void instituteAdminPasses() {
-        when(user.isRootUser()).thenReturn(false);
         when(user.getUserId()).thenReturn("u1");
         when(instituteRoleUserClient.findRolesOfUser("inst-1", "u1"))
                 .thenReturn(Optional.of(Set.of("ADMIN")));
@@ -138,7 +163,6 @@ class AppStatusServiceTest {
     @Test
     @DisplayName("staff on the legacy institute table may read it, even without an ADMIN role row")
     void legacyStaffPasses() {
-        when(user.isRootUser()).thenReturn(false);
         when(user.getUserId()).thenReturn("u1");
         when(instituteRoleUserClient.findRolesOfUser(anyString(), anyString()))
                 .thenReturn(Optional.of(Set.of()));
@@ -152,7 +176,6 @@ class AppStatusServiceTest {
     @Test
     @DisplayName("an admin of a different institute is refused, and never sees the other's apps")
     void otherInstitutesAdminIsRefused() {
-        when(user.isRootUser()).thenReturn(false);
         when(user.getUserId()).thenReturn("u1");
         when(instituteRoleUserClient.findRolesOfUser(anyString(), anyString()))
                 .thenReturn(Optional.of(Set.of()));
@@ -170,7 +193,7 @@ class AppStatusServiceTest {
         // The client swallows its own failures and returns an empty list — see its javadoc. What
         // matters here is that the settings page still renders instead of 500-ing on a sibling
         // service being down.
-        when(user.isRootUser()).thenReturn(true);
+        asAdminOf("inst-1");
         when(communityAppRegistryClient.fetchByInstitute("inst-1")).thenReturn(List.of());
 
         AppStatusResponse response = service.getStatus(user, "inst-1");
@@ -182,7 +205,7 @@ class AppStatusServiceTest {
     @Test
     @DisplayName("a record that is not an object is skipped rather than mapped into a blank app")
     void junkRecordsAreSkipped() {
-        when(user.isRootUser()).thenReturn(true);
+        asAdminOf("inst-1");
         when(communityAppRegistryClient.fetchByInstitute("inst-1"))
                 .thenReturn(java.util.Arrays.asList(null, json("\"a string\""), json("[]"), json(ONE_APP)));
 
@@ -212,7 +235,7 @@ class AppStatusServiceTest {
     @Test
     @DisplayName("the OTA bundle is looked up under the platform's own store id, not the record's package name")
     void otaIsResolvedPerPlatformId() {
-        when(user.isRootUser()).thenReturn(true);
+        asAdminOf("inst-1");
         when(communityAppRegistryClient.fetchByInstitute("inst-1"))
                 .thenReturn(List.of(json(APP_WITH_BUNDLE_ID)));
         when(otaUpdateService.resolveServedBundle("IOS", "io.hcca.app"))
@@ -230,7 +253,7 @@ class AppStatusServiceTest {
     @Test
     @DisplayName("a bundle targeting nobody in particular is reported as shared — that is how a white-label app ends up on another app's JS")
     void untargetedBundleIsFlaggedShared() {
-        when(user.isRootUser()).thenReturn(true);
+        asAdminOf("inst-1");
         when(communityAppRegistryClient.fetchByInstitute("inst-1"))
                 .thenReturn(List.of(json(APP_WITH_BUNDLE_ID)));
         when(otaUpdateService.resolveServedBundle("IOS", "io.hcca.app"))
@@ -245,7 +268,7 @@ class AppStatusServiceTest {
     @Test
     @DisplayName("an app no bundle serves reports no OTA at all, rather than an invented one")
     void noBundleMeansNoOtaBlock() {
-        when(user.isRootUser()).thenReturn(true);
+        asAdminOf("inst-1");
         when(communityAppRegistryClient.fetchByInstitute("inst-1"))
                 .thenReturn(List.of(json(APP_WITH_BUNDLE_ID)));
         when(otaUpdateService.resolveServedBundle("IOS", "io.hcca.app")).thenReturn(Optional.empty());
@@ -259,7 +282,7 @@ class AppStatusServiceTest {
     @Test
     @DisplayName("an OTA lookup that blows up costs the OTA line, not the whole settings page")
     void otaFailureDoesNotSinkTheResponse() {
-        when(user.isRootUser()).thenReturn(true);
+        asAdminOf("inst-1");
         when(communityAppRegistryClient.fetchByInstitute("inst-1"))
                 .thenReturn(List.of(json(APP_WITH_BUNDLE_ID)));
         when(otaUpdateService.resolveServedBundle("IOS", "io.hcca.app"))
@@ -284,7 +307,7 @@ class AppStatusServiceTest {
         // The learner app's updater returns "no update" on anything that is not android or ios, so
         // an untargeted bundle would never reach the Windows or macOS build. Showing one — and
         // worse, warning that it is a "shared bundle" — describes something that cannot happen.
-        when(user.isRootUser()).thenReturn(true);
+        asAdminOf("inst-1");
         when(communityAppRegistryClient.fetchByInstitute("inst-1")).thenReturn(List.of(json(DESKTOP_APP)));
 
         List<AppStatusResponse.PlatformStatus> platforms =
@@ -298,7 +321,7 @@ class AppStatusServiceTest {
     @Test
     @DisplayName("the institute asked for is the institute fetched — never one off the payload")
     void fetchesExactlyTheRequestedInstitute() {
-        when(user.isRootUser()).thenReturn(true);
+        asAdminOf("inst-1");
         when(communityAppRegistryClient.fetchByInstitute("inst-1")).thenReturn(List.of(json(ONE_APP)));
 
         service.getStatus(user, "inst-1");

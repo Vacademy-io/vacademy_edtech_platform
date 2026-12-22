@@ -36,7 +36,7 @@ public class ExternalHttpRequestStrategy implements HttpRequestStrategy {
      * cluster-internal names) is refused. When false (default) the request is sent as before and
      * the would-be refusal is logged.
      */
-    @Value("${workflow.http.block-private-targets:false}")
+    @Value("${workflow.http.block-private-targets:true}")
     private boolean blockPrivateTargets;
 
     private static RestTemplate createRestTemplateWithTimeout() {

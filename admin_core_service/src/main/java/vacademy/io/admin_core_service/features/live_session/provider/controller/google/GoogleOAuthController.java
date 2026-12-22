@@ -20,6 +20,7 @@ import vacademy.io.admin_core_service.features.booking.service.UserGoogleAccount
 import vacademy.io.admin_core_service.features.mentorship.repository.MentorRepository;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
+import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 
 import java.net.URI;
 import java.net.URLEncoder;
@@ -156,11 +157,7 @@ public class GoogleOAuthController {
     }
 
     private void requireAdminRole(CustomUserDetails user) {
-        if (user.isRootUser()) {
-            vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logRootFlagOnly("googleOAuth.adminRole", user,
-                    user.getAuthorities() != null && user.getAuthorities().stream()
-                            .anyMatch(a -> a.getAuthority() != null
-                                    && ADMIN_ROLES.contains(a.getAuthority().toUpperCase())));
+        if (SuperAdminAuthUtil.isSuperAdminUserId(user.getUserId())) {
             return;
         }
         boolean hasAdmin = user.getAuthorities() != null && user.getAuthorities().stream()

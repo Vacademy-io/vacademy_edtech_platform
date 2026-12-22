@@ -20,6 +20,7 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.admin_core_service.features.live_session.client.InstituteRoleUserClient;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.institute.entity.Institute;
+import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -88,7 +89,7 @@ public class WhiteLabelService {
      * the institute (or a legacy staff-table member) or a platform super admin on the
      * allowlist. Switch on after confirming no operations account relies on the root flag.
      */
-    @Value("${white-label.domain-access.require-membership:false}")
+    @Value("${white-label.domain-access.require-membership:true}")
     private boolean requireMembershipForDomains;
 
     @Autowired
@@ -576,15 +577,13 @@ public class WhiteLabelService {
     @Transactional
     public void deleteDomain(CustomUserDetails user, String instituteId, String routingId) {
         // Stricter than setup: deleting a portal's row is not undone by saving
-        // again, so only the institute's admins (or root) may do it.
-        boolean admin = user != null && (user.isRootUser()
+        // again, so only the institute's admins (or a platform admin) may do it.
+        boolean admin = user != null && (SuperAdminAuthUtil.isSuperAdminUserId(user.getUserId())
                 || instituteRoleUserClient.findRolesOfUser(instituteId, user.getUserId())
                         .map(roles -> roles.contains(ROLE_NAME_ADMIN)).orElse(false));
         if (!admin) {
             throw new VacademyException("Only an admin of this institute can remove a domain");
         }
-        vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logRootFlagOnly("whiteLabel.deleteDomain", user,
-                vacademy.io.admin_core_service.core.security.InstituteAccessValidator.isAdminPrincipalOf(user, instituteId));
         InstituteDomainRouting row = routingRepository.findById(routingId)
                 .filter(r -> r.getInstituteId() != null && instituteId.equals(r.getInstituteId().trim()))
                 .orElseThrow(() -> new VacademyException("Domain not found for this institute"));
@@ -624,11 +623,9 @@ public class WhiteLabelService {
             return false;
         }
 
-        // 1) With white-label.domain-access.require-membership off (the default), root
-        // users bypass all institute membership checks, matching the convention used
-        // elsewhere (e.g. StudentListManager#applyFacultyAccessFilter). With it on, the
-        // root flag is not consulted; platform super admins on the SUPER_ADMIN_USER_IDS
-        // allowlist pass instead, and everyone else needs steps 2 or 3.
+        // 1) Platform super admins (SUPER_ADMIN_USER_IDS) pass; everyone else needs steps 2
+        // or 3. With white-label.domain-access.require-membership off, the root flag of the
+        // account is accepted instead.
         if (requireMembershipForDomains) {
             if (instituteAccessValidator != null && instituteAccessValidator.isPlatformSuperAdmin(user)) {
                 return true;

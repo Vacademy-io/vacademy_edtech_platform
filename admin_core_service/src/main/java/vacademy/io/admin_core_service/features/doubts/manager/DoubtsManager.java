@@ -42,6 +42,7 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.core.standard_classes.ListService;
 import vacademy.io.common.exceptions.ForbiddenException;
 import vacademy.io.common.exceptions.VacademyException;
+import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -301,8 +302,7 @@ public class DoubtsManager {
     private boolean isStaffViewer(CustomUserDetails user) {
         if (user == null) return false;
         if (hasRole(user, "ADMIN") || hasRole(user, "TEACHER")) return true;
-        if (user.isRootUser()) {
-            vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logRootFlagOnly("doubts.staffViewer", user, !hasRole(user, "STUDENT"));
+        if (SuperAdminAuthUtil.isSuperAdminUserId(user.getUserId())) {
             return true;
         }
         return !hasRole(user, "STUDENT");

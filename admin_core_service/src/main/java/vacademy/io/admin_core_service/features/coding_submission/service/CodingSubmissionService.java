@@ -19,6 +19,7 @@ import vacademy.io.admin_core_service.features.coding_submission.repository.Codi
 import vacademy.io.admin_core_service.features.learner_tracking.service.LearnerTrackingAsyncService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
+import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 
 import java.util.Date;
 
@@ -216,9 +217,7 @@ public class CodingSubmissionService {
 
     private static boolean isPrivileged(CustomUserDetails user) {
         if (user == null) return false;
-        if (user.isRootUser()) {
-            vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logRootFlagOnly("codingSubmissions.privileged", user,
-                    vacademy.io.admin_core_service.core.security.InstituteAccessValidator.hasAnyAuthority(user, "ADMIN", "TEACHER"));
+        if (SuperAdminAuthUtil.isSuperAdminUserId(user.getUserId())) {
             return true;
         }
         if (user.getAuthorities() == null) return false;

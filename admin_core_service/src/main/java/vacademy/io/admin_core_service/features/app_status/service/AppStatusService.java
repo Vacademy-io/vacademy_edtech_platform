@@ -12,6 +12,7 @@ import vacademy.io.admin_core_service.features.ota_update.service.OtaUpdateServi
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.admin_core_service.features.live_session.client.InstituteRoleUserClient;
 import vacademy.io.common.exceptions.VacademyException;
+import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -109,19 +110,17 @@ public class AppStatusService {
     }
 
     /**
-     * Same three-tier check as WhiteLabelService#assertInstituteAccess (root bypass → auth_service
+     * Same three-tier check as WhiteLabelService#assertInstituteAccess (platform admin → auth_service
      * ADMIN role → legacy staff-table fallback) — duplicated rather than shared because
      * WhiteLabelService keeps it private, and this endpoint has the identical authorization
-     * requirement: only that institute's admins (or a root user) may read its data.
+     * requirement: only that institute's admins (or a platform admin) may read its data.
      */
     private void assertInstituteAccess(CustomUserDetails user, String instituteId) {
         if (user == null) {
             throw new VacademyException("Access denied: no authenticated user");
         }
 
-        if (user.isRootUser()) {
-            vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logRootFlagOnly("appStatus.instituteAccess", user,
-                    vacademy.io.admin_core_service.core.security.InstituteAccessValidator.isAdminPrincipalOf(user, instituteId));
+        if (SuperAdminAuthUtil.isSuperAdminUserId(user.getUserId())) {
             return;
         }
 

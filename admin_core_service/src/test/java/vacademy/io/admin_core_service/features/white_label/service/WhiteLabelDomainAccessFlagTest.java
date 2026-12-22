@@ -66,7 +66,7 @@ class WhiteLabelDomainAccessFlagTest {
     }
 
     @Test
-    @DisplayName("flag off (default): a root-flag account passes as before")
+    @DisplayName("flag off: a root-flag account passes")
     void flagOffKeepsRootShortcut() {
         assertTrue(hasAccess(principal("u-1", true)));
         assertFalse(hasAccess(principal("u-2", false)));

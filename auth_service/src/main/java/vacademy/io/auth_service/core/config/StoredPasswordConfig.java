@@ -6,11 +6,13 @@ import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
+import org.springframework.util.StringUtils;
 import vacademy.io.common.auth.crypto.StoredPasswordCipher;
 
 /**
  * Installs the key for {@code users.password_hash} before any other bean exists, so nothing can
  * read a user without it. A bad key stops the start-up and the previous copy keeps serving.
+ * With a key set, new values are encrypted unless {@code auth.stored-password.encrypt-writes} says no.
  */
 @Configuration
 public class StoredPasswordConfig {
@@ -20,9 +22,10 @@ public class StoredPasswordConfig {
     @Bean
     static BeanFactoryPostProcessor storedPasswordCipherInstaller(Environment env) {
         return beans -> {
-            StoredPasswordCipher cipher = StoredPasswordCipher.of(
-                    env.getProperty("auth.stored-password.key", ""),
-                    Boolean.parseBoolean(env.getProperty("auth.stored-password.encrypt-writes", "false").trim()));
+            String key = env.getProperty("auth.stored-password.key", "");
+            String encryptWrites = env.getProperty("auth.stored-password.encrypt-writes", "").trim();
+            StoredPasswordCipher cipher = StoredPasswordCipher.of(key,
+                    encryptWrites.isEmpty() ? StringUtils.hasText(key) : Boolean.parseBoolean(encryptWrites));
             StoredPasswordCipher.install(cipher);
             log.info("STORED_PASSWORD_CIPHER key={} encryptWrites={}", cipher.hasKey(), cipher.writesEncrypted());
         };

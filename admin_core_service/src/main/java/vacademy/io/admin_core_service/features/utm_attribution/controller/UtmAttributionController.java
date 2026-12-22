@@ -96,10 +96,6 @@ public class UtmAttributionController {
                 .map(a -> a.getAuthority())
                 .filter(a -> a != null)
                 .allMatch(a -> LEARNER_ROLES.contains(a.toUpperCase(Locale.ROOT)));
-        if (user.isRootUser()) {
-            vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logRootFlagOnly("utmAttribution.staffOnly", user, !learnerOnly);
-            return false;
-        }
         return learnerOnly;
     }
 

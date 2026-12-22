@@ -24,8 +24,8 @@ import java.util.function.Predicate;
  * portal's host, or on a host in institute_domain_routing (the same lookup portals use for their
  * branding). https on loopback is allowed (installed apps). Plain http on loopback (a local dev
  * server) is staged by {@code security.oauth.http-loopback} (env SECURITY_OAUTH_HTTP_LOOPBACK):
- * {@code log} (default) allows it and logs OAUTH_RETURN_WOULD_REFUSE, {@code allow} is the local
- * development setting, {@code refuse} turns it off.
+ * {@code log} allows it and logs OAUTH_RETURN_WOULD_REFUSE, {@code allow} is the local
+ * development setting, {@code refuse} (default) turns it off.
  *
  * <p>A host admin-core cannot answer for is refused unless it was known a moment ago, so a brief
  * admin-core outage does not stop logins on portals already seen.
@@ -61,7 +61,7 @@ public class OAuthReturnUrlPolicy {
             @Value("${admin.core.service.base_url:}") String adminCoreBaseUrl,
             @Value("${teacher.portal.client.url:https://dash.vacademy.io}") String adminPortalUrl,
             @Value("${auth.oauth.platform-return-domains:vacademy.io,vimotion.ai}") String platformDomains,
-            @Value("${security.oauth.http-loopback:log}") String httpLoopback) {
+            @Value("${security.oauth.http-loopback:refuse}") String httpLoopback) {
         String mode = httpLoopback == null ? "" : httpLoopback.trim().toLowerCase(Locale.ROOT);
         this.httpLoopback = mode.equals("allow") || mode.equals("refuse") ? mode : "log";
         this.adminCoreBaseUrl = adminCoreBaseUrl;

@@ -12,6 +12,7 @@ import vacademy.io.admin_core_service.features.live_session.provider.dto.google.
 import vacademy.io.admin_core_service.features.live_session.provider.service.google.GoogleAccountService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
+import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 
 import java.util.List;
 
@@ -96,11 +97,7 @@ public class GoogleMeetAccountController {
     }
 
     private void requireAdminRole(CustomUserDetails user) {
-        if (user.isRootUser()) {
-            vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logRootFlagOnly("googleMeetAccounts.adminRole", user,
-                    user.getAuthorities() != null && user.getAuthorities().stream()
-                            .anyMatch(a -> a.getAuthority() != null
-                                    && ADMIN_ROLES.contains(a.getAuthority().toUpperCase())));
+        if (SuperAdminAuthUtil.isSuperAdminUserId(user.getUserId())) {
             return;
         }
         boolean hasAdmin = user.getAuthorities() != null && user.getAuthorities().stream()

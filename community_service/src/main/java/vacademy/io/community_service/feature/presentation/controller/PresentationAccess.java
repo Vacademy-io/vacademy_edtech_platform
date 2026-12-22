@@ -19,8 +19,8 @@ import java.util.Set;
  * Presentations are made and listed by an institute's staff, for that institute. The caller's
  * roles are those of the institute in the {@code clientId} header.
  *
- * <p>{@code security.presentations.mode}: {@code log} (default) writes
- * {@code PRESENTATION_WOULD_REFUSE}, {@code enforce} answers 403, {@code off} skips the check.
+ * <p>{@code security.presentations.mode}: {@code log} writes
+ * {@code PRESENTATION_WOULD_REFUSE}, {@code enforce} (default) answers 403, {@code off} skips the check.
  */
 @Slf4j
 @Component
@@ -32,7 +32,7 @@ public class PresentationAccess {
     private final String mode;
 
     public PresentationAccess(PresentationRepository presentations,
-                              @Value("${security.presentations.mode:log}") String mode) {
+                              @Value("${security.presentations.mode:enforce}") String mode) {
         this.presentations = presentations;
         this.mode = mode == null ? "log" : mode.trim().toLowerCase(Locale.ROOT);
     }
