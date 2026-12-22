@@ -62,7 +62,7 @@ def test_existing_site_posts_reads_the_sitemap_and_drops_our_own(monkeypatch):
 
     monkeypatch.setattr(site_posts.providers, "fetch_text", fetch_text)
     monkeypatch.setattr(site_posts.btdb, "session", session)
-    monkeypatch.setattr(site_posts.store, "destination_sites", lambda db, i: [SITE])
+    monkeypatch.setattr(site_posts.store, "destination_sites", lambda db, i, d=None: [SITE])
     site_posts._cache.clear()
 
     rows = asyncio.run(site_posts.existing_site_posts("inst-1", {"our-engine-post"}))
@@ -83,7 +83,7 @@ def test_an_unreadable_website_gives_no_posts(monkeypatch):
 
     monkeypatch.setattr(site_posts.providers, "fetch_text", fetch_text)
     monkeypatch.setattr(site_posts.btdb, "session", session)
-    monkeypatch.setattr(site_posts.store, "destination_sites", lambda db, i: [SITE])
+    monkeypatch.setattr(site_posts.store, "destination_sites", lambda db, i, d=None: [SITE])
     site_posts._cache.clear()
     assert asyncio.run(site_posts.existing_site_posts("inst-2")) == []
 

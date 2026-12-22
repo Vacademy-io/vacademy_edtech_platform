@@ -71,9 +71,12 @@ def _db(fn, *a, **kw):
         return fn(db, *a, **kw)
 
 
-async def _agent_or_404(s: Staff) -> Dict[str, Any]:
-    agent = await asyncio.to_thread(_db, store.get_agent, s.institute_id)
+async def _agent_or_404(s: Staff, engine_id: Optional[str] = None) -> Dict[str, Any]:
+    """The institute's own engine, or with engine_id one of its website engines."""
+    agent = await asyncio.to_thread(_db, store.get_agent, s.institute_id, engine_id)
     if agent is None:
+        if engine_id:
+            raise _err(status.HTTP_404_NOT_FOUND, "no_engine", "No such blog engine.")
         raise _err(status.HTTP_404_NOT_FOUND, "no_agent", "The researcher is not set up for this institute.")
     return agent
 
@@ -82,6 +85,7 @@ def _public_agent(agent: Dict[str, Any]) -> Dict[str, Any]:
     cursor = agent.get("cursor_json") or {}
     return {
         "id": agent["id"], "status": agent["status"], "brief": agent.get("brief_json"),
+        "destination_id": agent.get("destination_id"), "name": agent.get("name"),
         "brief_source": agent.get("brief_source"), "brief_built_at": agent.get("brief_built_at"),
         "settings": agent.get("settings_json") or {}, "monthly_usd_cap": agent.get("monthly_usd_cap"),
         "last_tick_at": agent.get("last_tick_at"), "last_error": agent.get("last_error"),
@@ -99,6 +103,13 @@ class FindIn(BaseModel):
     # it to what the institute sells
     context_id: Optional[str] = Field(None, max_length=64)
     mode: Literal["WITH_INSTITUTE", "ONLY"] = "WITH_INSTITUTE"
+    # a website's engine (Blog engine page); none = the institute's own
+    engine_id: Optional[str] = Field(None, max_length=64)
+
+
+class EngineIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    destination_id: str = Field(min_length=1, max_length=64)
 
 
 class RejectIn(BaseModel):
@@ -120,8 +131,8 @@ class WrittenIn(BaseModel):
 # agent
 # ----------------------------------------------------------------------
 @router.get("/agent")
-async def get_agent(s: Staff = Depends(staff)):
-    agent = await asyncio.to_thread(_db, store.get_agent, s.institute_id)
+async def get_agent(engine_id: Optional[str] = Query(None, max_length=64), s: Staff = Depends(staff)):
+    agent = await asyncio.to_thread(_db, store.get_agent, s.institute_id, engine_id)
     if agent is None:
         return {"agent": None}
     today = date.today()
@@ -137,10 +148,10 @@ async def get_agent(s: Staff = Depends(staff)):
 
 
 @router.put("/agent/brief")
-async def edit_brief(body: Dict[str, Any], s: Staff = Depends(admin)):
+async def edit_brief(body: Dict[str, Any], engine_id: Optional[str] = Query(None, max_length=64), s: Staff = Depends(admin)):
     """An admin's brief (audience, offer, country, languages, seeds, buyer_queries, competitors, avoid).
     Fields left out keep their value. Stored as EDITED: never rebuilt on its own afterwards."""
-    agent = await _agent_or_404(s)
+    agent = await _agent_or_404(s, engine_id)
     try:
         brief = await asyncio.to_thread(brief_mod.apply_edit, agent, body)
     except ValidationError as exc:
@@ -149,8 +160,8 @@ async def edit_brief(body: Dict[str, Any], s: Staff = Depends(admin)):
 
 
 @router.get("/agent/stats")
-async def stats(days: int = Query(30, ge=1, le=120), s: Staff = Depends(staff)):
-    agent = await _agent_or_404(s)
+async def stats(days: int = Query(30, ge=1, le=120), engine_id: Optional[str] = Query(None, max_length=64), s: Staff = Depends(staff)):
+    agent = await _agent_or_404(s, engine_id)
     rows = await asyncio.to_thread(_db, store.day_stats, agent["id"], date.today() - timedelta(days=days))
     return {"days": rows}
 
@@ -177,10 +188,15 @@ async def find(body: Optional[FindIn] = None, s: Staff = Depends(staff)):
 
     def prepare():
         with btdb.session() as db:
-            agent = store.get_agent(db, s.institute_id) or store.create_agent(db, s.institute_id, s.user_id)
-            spent = store.month_cost(db, agent["id"], date.today().replace(day=1))
+            if body.engine_id:
+                agent = store.get_agent(db, s.institute_id, body.engine_id)
+            else:
+                agent = store.get_agent(db, s.institute_id) or store.create_agent(db, s.institute_id, s.user_id)
+            spent = store.month_cost(db, agent["id"], date.today().replace(day=1)) if agent else 0
             return agent, spent
     agent, spent = await asyncio.to_thread(prepare)
+    if agent is None:
+        raise _err(404, "no_engine", "No such blog engine.")
     cap = float(agent.get("monthly_usd_cap") or 0)
     if cap and spent >= cap:
         raise _err(status.HTTP_429_TOO_MANY_REQUESTS, "monthly_cap",
@@ -195,10 +211,10 @@ async def find(body: Optional[FindIn] = None, s: Staff = Depends(staff)):
 
 
 @router.get("/find/{job_id}")
-async def find_status(job_id: str, s: Staff = Depends(staff)):
+async def find_status(job_id: str, engine_id: Optional[str] = Query(None, max_length=64), s: Staff = Depends(staff)):
     def load():
         with btdb.session() as db:
-            agent = store.get_agent(db, s.institute_id)
+            agent = store.get_agent(db, s.institute_id, engine_id)
             return agent, (store.get_find(db, agent["id"]) if agent else None)
     agent, job = await asyncio.to_thread(load)
     if not agent or not job or job.get("id") != job_id:
@@ -218,10 +234,10 @@ async def context_estimate(body: context_mod.ContextIn, s: Staff = Depends(staff
 
 
 @router.post("/context", status_code=202)
-async def read_context(body: context_mod.ContextIn, s: Staff = Depends(staff)):
+async def read_context(body: context_mod.ContextIn, engine_id: Optional[str] = Query(None, max_length=64), s: Staff = Depends(staff)):
     """Read the sources and make the context brief; poll GET /context/{job_id}. Its id then goes to
     POST /find (context_id) and to the writer (context_id in the write options)."""
-    agent = await _ready_agent(s)
+    agent = await _ready_agent(s, engine_id)
     est = await asyncio.to_thread(context_mod.estimate, body)
     await _afford_credits(s, agent, est["total_credits"], "read this context")
     job = await context_mod.start(agent, s.user_id, body)
@@ -229,10 +245,10 @@ async def read_context(body: context_mod.ContextIn, s: Staff = Depends(staff)):
 
 
 @router.get("/context/{job_id}")
-async def context_status(job_id: str, s: Staff = Depends(staff)):
+async def context_status(job_id: str, engine_id: Optional[str] = Query(None, max_length=64), s: Staff = Depends(staff)):
     def load():
         with btdb.session() as db:
-            agent = store.get_agent(db, s.institute_id)
+            agent = store.get_agent(db, s.institute_id, engine_id)
             return store.get_job(db, agent["id"], "context") if agent else None
     job = await asyncio.to_thread(load)
     if not job or job.get("id") != job_id:
@@ -243,11 +259,23 @@ async def context_status(job_id: str, s: Staff = Depends(staff)):
 # ----------------------------------------------------------------------
 # Use this topic: write the post (Blog -> New post)
 # ----------------------------------------------------------------------
-async def _ready_agent(s: Staff) -> Dict[str, Any]:
+async def _ready_agent(s: Staff, engine_id: Optional[str] = None) -> Dict[str, Any]:
+    """The engine to work with: a website's (engine_id), else the institute's own, made on first use."""
+    if engine_id:
+        return await _agent_or_404(s, engine_id)
+
     def prepare():
         with btdb.session() as db:
             return store.get_agent(db, s.institute_id) or store.create_agent(db, s.institute_id, s.user_id)
     return await asyncio.to_thread(prepare)
+
+
+async def _topic_agent(s: Staff, topic: Dict[str, Any]) -> Dict[str, Any]:
+    """The engine that found this topic: it is written from that engine's brief and website."""
+    agent = await asyncio.to_thread(_db, store.get_agent_by_id, topic["agent_id"])
+    if agent and agent.get("institute_id") == s.institute_id:
+        return agent
+    return await _ready_agent(s)
 
 
 async def _afford_credits(s: Staff, agent: Dict[str, Any], credits: float, what: str) -> None:
@@ -291,8 +319,8 @@ def _topic_length(agent: Dict[str, Any], topic: Dict[str, Any]) -> str:
 async def write_estimate(topic_id: str, body: Optional[writer.WriteOptions] = None, s: Staff = Depends(staff)):
     """What writing this topic with these options will cost in AI credits (shown before writing), and the
     institute's balance."""
-    agent = await _ready_agent(s)
     topic = await _topic_or_404(s, topic_id)
+    agent = await _topic_agent(s, topic)
     est = await asyncio.to_thread(writer.estimate, body or writer.WriteOptions(), _topic_length(agent, topic))
     est["balance"] = float(await asyncio.to_thread(finder.balance, s.institute_id))
     return est
@@ -302,8 +330,8 @@ async def write_estimate(topic_id: str, body: Optional[writer.WriteOptions] = No
 async def write_post(topic_id: str, body: Optional[writer.WriteOptions] = None, s: Staff = Depends(staff)):
     """Write the post for this topic with these options (length, cover and images inside); poll
     GET /write/{job_id}. A write already going for the institute is returned as is."""
-    agent = await _ready_agent(s)
     topic = await _topic_or_404(s, topic_id)
+    agent = await _topic_agent(s, topic)
     options = body or writer.WriteOptions()
     est = await asyncio.to_thread(writer.estimate, options, _topic_length(agent, topic))
     await _afford_credits(s, agent, est["total_credits"], "write this post")
@@ -312,10 +340,10 @@ async def write_post(topic_id: str, body: Optional[writer.WriteOptions] = None, 
 
 
 @router.get("/write/{job_id}")
-async def write_status(job_id: str, s: Staff = Depends(staff)):
+async def write_status(job_id: str, engine_id: Optional[str] = Query(None, max_length=64), s: Staff = Depends(staff)):
     def load():
         with btdb.session() as db:
-            agent = store.get_agent(db, s.institute_id)
+            agent = store.get_agent(db, s.institute_id, engine_id)
             return store.get_job(db, agent["id"], "write") if agent else None
     job = await asyncio.to_thread(load)
     if not job or job.get("id") != job_id:
@@ -342,33 +370,33 @@ def _engine_view(agent: Dict[str, Any], job: Optional[Dict[str, Any]]) -> Dict[s
             "tz": (agent.get("settings_json") or {}).get("tz") or "Asia/Kolkata"}
 
 
-async def _engine_state(s: Staff) -> Dict[str, Any]:
-    agent = await _ready_agent(s)
+async def _engine_state(s: Staff, engine_id: Optional[str] = None) -> Dict[str, Any]:
+    agent = await _ready_agent(s, engine_id)
     job = await asyncio.to_thread(_db, store.get_job, agent["id"], "engine_run")
-    return _engine_view(agent, job)
+    return {**_engine_view(agent, job), "engine": _engine_summary(agent)}
 
 
 @router.get("/engine")
-async def get_engine(s: Staff = Depends(staff)):
-    return await _engine_state(s)
+async def get_engine(engine_id: Optional[str] = Query(None, max_length=64), s: Staff = Depends(staff)):
+    return await _engine_state(s, engine_id)
 
 
 @router.put("/engine")
-async def put_engine(body: engine.EngineSettings, s: Staff = Depends(admin)):
+async def put_engine(body: engine.EngineSettings, engine_id: Optional[str] = Query(None, max_length=64), s: Staff = Depends(admin)):
     """Save the engine's settings. Turning it on schedules the next run at the chosen hour."""
-    agent = await _ready_agent(s)
+    agent = await _ready_agent(s, engine_id)
     sched = body.schedule
     if not sched.start_date:  # anchors "every 2 weeks" and custom repeats on the day it is set up
         sched = sched.model_copy(update={"start_date": engine.local_now(agent).date().isoformat()})
     settings = body.model_copy(update={"updated_by": s.user_id, "schedule": sched}).model_dump()
     await asyncio.to_thread(_db, store.update_agent, agent["id"], status="ACTIVE", settings={"engine": settings})
-    return await _engine_state(s)
+    return await _engine_state(s, engine_id)
 
 
 @router.post("/engine/run", status_code=202)
-async def run_engine(s: Staff = Depends(admin)):
+async def run_engine(engine_id: Optional[str] = Query(None, max_length=64), s: Staff = Depends(admin)):
     """Run the engine now (find, write, save a draft), whatever the schedule. 409 when a run is going."""
-    agent = await _ready_agent(s)
+    agent = await _ready_agent(s, engine_id)
     job = await asyncio.to_thread(_db, store.get_job, agent["id"], "engine_run")
     if job and job.get("status") == "running":
         raise _err(409, "running", "The blog engine is already writing a post.")
@@ -380,6 +408,59 @@ async def run_engine(s: Staff = Depends(admin)):
     await _afford_credits(s, agent, need, "run the blog engine")
     engine.start_now(agent, s.user_id)
     return {"queued": True}
+
+
+# ----------------------------------------------------------------------
+# engines: the institute's own and one per website (Blog -> Websites)
+# ----------------------------------------------------------------------
+def _engine_summary(agent: Dict[str, Any], site: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    settings = engine.settings_of(agent)
+    runs = engine.state_of(agent).get("runs") or []
+    nxt = engine.next_run(agent) if settings.enabled else None
+    return {"id": agent["id"], "name": agent.get("name"), "destination_id": agent.get("destination_id"),
+            "website": ({"name": site.get("name"), "blog_url": site.get("blog_url")} if site else None),
+            "enabled": settings.enabled, "approval": settings.approval,
+            "next_run_at": nxt.isoformat() if nxt else None, "last_run": runs[0] if runs else None}
+
+
+@router.get("/engines")
+async def list_engines(s: Staff = Depends(staff)):
+    """The institute's engines: its own (always listed, made on first use) and one per website."""
+    def load():
+        with btdb.session() as db:
+            if store.get_agent(db, s.institute_id) is None:
+                store.create_agent(db, s.institute_id, s.user_id)
+            agents = store.list_agents(db, s.institute_id)
+            sites = {x["id"]: x for x in store.destination_sites(db, s.institute_id, active_only=False)}
+            return agents, sites
+    agents, sites = await asyncio.to_thread(load)
+    return {"engines": [_engine_summary(a, sites.get(a.get("destination_id") or "")) for a in agents]}
+
+
+@router.post("/engines")
+async def add_engine(body: EngineIn, s: Staff = Depends(admin)):
+    """An engine for one website: it writes about that website's product, from its own pages and
+    context, and its posts go to that website only. Returns the existing one when there is one."""
+    def make():
+        with btdb.session() as db:
+            site = store.destination_sites(db, s.institute_id, body.destination_id, active_only=False)
+            if not site:
+                return None, None
+            name = site[0].get("name") or site[0]["host"]
+            return store.create_site_agent(db, s.institute_id, site[0]["id"], name, s.user_id), site[0]
+    agent, site = await asyncio.to_thread(make)
+    if agent is None:
+        raise _err(404, "no_website", "No such website. Add it under Blog, Websites first.")
+    return {"engine": _engine_summary(agent, site)}
+
+
+@router.delete("/engines/{engine_id}")
+async def remove_engine(engine_id: str, s: Staff = Depends(admin)):
+    """Removes a website's engine. Its posts stay; the institute's own engine cannot be removed."""
+    done = await asyncio.to_thread(_db, store.archive_site_agent, engine_id, s.institute_id)
+    if not done:
+        raise _err(404, "no_engine", "No such website engine.")
+    return {"removed": True}
 
 
 # ----------------------------------------------------------------------
@@ -407,8 +488,8 @@ def _public_topic(t: Dict[str, Any]) -> Dict[str, Any]:
 async def list_topics(status_: str = Query("SUGGESTED,ACCEPTED", alias="status"),
                       kind: Optional[Literal["NEW", "REFRESH"]] = None,
                       limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0),
-                      s: Staff = Depends(staff)):
-    agent = await _agent_or_404(s)
+                      engine_id: Optional[str] = Query(None, max_length=64), s: Staff = Depends(staff)):
+    agent = await _agent_or_404(s, engine_id)
     statuses = [x.strip().upper() for x in status_.split(",") if x.strip().upper() in TOPIC_STATUSES]
     if not statuses:
         raise _err(422, "bad_status", f"status must be among {', '.join(TOPIC_STATUSES)}.")
@@ -419,10 +500,10 @@ async def list_topics(status_: str = Query("SUGGESTED,ACCEPTED", alias="status")
 
 @router.get("/suggestions")
 async def suggestions(limit: int = Query(20, ge=1, le=50), kind: Optional[Literal["NEW", "REFRESH"]] = None,
-                      s: Staff = Depends(staff)):
+                      engine_id: Optional[str] = Query(None, max_length=64), s: Staff = Depends(staff)):
     """The Create blog form's "Find topics" list: the best open topics, each with `form` filled in.
     A topic someone already pressed Generate on (IN_DRAFT) is not offered again."""
-    agent = await _agent_or_404(s)
+    agent = await _agent_or_404(s, engine_id)
     rows = await asyncio.to_thread(_db, store.list_topics, agent["id"], statuses=["SUGGESTED", "ACCEPTED"], kind=kind,
                                    limit=limit, offset=0)
     brief, settings = agent.get("brief_json") or {}, agent.get("settings_json") or {}
@@ -449,7 +530,7 @@ async def get_topic(topic_id: str, s: Staff = Depends(staff)):
     t, signals = await asyncio.to_thread(load)
     if t is None:
         raise _err(404, "not_found", "No such topic.")
-    agent = await _agent_or_404(s)
+    agent = await _topic_agent(s, t)
     return {"topic": _public_topic(t), "signals": signals,
             "form": form.prefill(t, agent.get("brief_json"), agent.get("settings_json"))}
 

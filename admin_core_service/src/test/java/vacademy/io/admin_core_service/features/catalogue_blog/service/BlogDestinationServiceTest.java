@@ -70,7 +70,7 @@ class BlogDestinationServiceTest {
     @Test
     void feedKeepsOnlyTheDestinationCategoriesAndGivesCanonicalUrls() {
         when(destinations.findById("dest-1")).thenReturn(Optional.of(destination("[\"AI calling\"]", 0)));
-        when(posts.findPublished(eq("inst-1"), isNull(), any(), any()))
+        when(posts.findPublishedForDestination(eq("inst-1"), eq("dest-1"), anyBoolean(), any(), any()))
                 .thenReturn(new PageImpl<>(List.of(post("hindi-agent", "AI calling"), post("exam-tips", "Exams"),
                         post("no-category", null))));
 
@@ -85,7 +85,7 @@ class BlogDestinationServiceTest {
     @Test
     void feedWithoutCategoriesHasEveryPublishedPost() {
         when(destinations.findById("dest-1")).thenReturn(Optional.of(destination(null, 0)));
-        when(posts.findPublished(eq("inst-1"), isNull(), any(), any()))
+        when(posts.findPublishedForDestination(eq("inst-1"), eq("dest-1"), anyBoolean(), any(), any()))
                 .thenReturn(new PageImpl<>(List.of(post("a", "X"), post("b", null))));
 
         assertEquals(2, service.feed("dest-1").orElseThrow().getCount());
@@ -152,5 +152,44 @@ class BlogDestinationServiceTest {
     void localHookIsBlockedWithoutACall() {
         var result = new BlogDeployHookClient().call("https://localhost/hook", null, "{}");
         assertEquals("BLOCKED", result.outcome());
+    }
+
+    @Test
+    void aPostForEveryWebsiteMarksEveryWebsite() {
+        service.postsChanged("inst-1", java.util.Arrays.asList((String) null));
+        verify(destinations).markPending(eq("inst-1"), any());
+        verify(destinations, never()).markPendingOne(any(), any(), any());
+    }
+
+    @Test
+    void aPostForSomeWebsitesMarksOnlyThose() {
+        service.postsChanged("inst-1", java.util.Arrays.asList("a", "b", "a"));
+        verify(destinations).markPendingOne(eq("a"), eq("inst-1"), any());
+        verify(destinations).markPendingOne(eq("b"), eq("inst-1"), any());
+        verify(destinations, never()).markPending(any(), any());
+    }
+
+    @Test
+    void aPostMayNameOnlyAWebsiteOfItsInstitute() {
+        when(destinations.findByIdAndInstituteId("dest-1", "inst-1")).thenReturn(Optional.of(destination(null, 0)));
+        when(destinations.findByIdAndInstituteId("other", "inst-1")).thenReturn(Optional.empty());
+        assertEquals("dest-1", service.ownDestination("inst-1", "dest-1"));
+        assertNull(service.ownDestination("inst-1", " "));
+        assertThrows(VacademyException.class, () -> service.ownDestination("inst-1", "other"));
+    }
+
+    @Test
+    void aWebsiteWithItsOwnEngineGetsOnlyItsOwnPosts() {
+        when(destinations.findById("dest-1")).thenReturn(Optional.of(destination(null, 0)));
+        when(posts.findPublishedForDestination(any(), any(), anyBoolean(), any(), any()))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        when(posts.hasOwnEngine("dest-1")).thenReturn(true);
+        service.feed("dest-1");
+        verify(posts).findPublishedForDestination(eq("inst-1"), eq("dest-1"), eq(false), any(), any());
+
+        when(posts.hasOwnEngine("dest-1")).thenReturn(false);
+        service.feed("dest-1");
+        verify(posts).findPublishedForDestination(eq("inst-1"), eq("dest-1"), eq(true), any(), any());
     }
 }

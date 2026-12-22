@@ -92,7 +92,7 @@ def _fake_web(monkeypatch):
         return f"<p>page {url}</p>"
     monkeypatch.setattr(providers, "serper", lambda: FakeSerper())
     monkeypatch.setattr(providers, "fetch_text", fetch_text)
-    monkeypatch.setattr(store, "institute_posts", lambda db, i, limit=80: [])
+    monkeypatch.setattr(store, "institute_posts", lambda db, i, limit=80, destination_id=None: [])
     monkeypatch.setattr(writer, "_sanitize", lambda html: html)
 
     class _S:

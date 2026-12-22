@@ -334,7 +334,9 @@ async def write(agent: Dict[str, Any], topic: Dict[str, Any], *, cost: RunCost,
     rivals = (agent.get("cursor_json") or {}).get("rivals") or []
     f = form_mod.prefill(topic, brief, agent.get("settings_json") or {})
     words = WORDS.get(options.length or f.get("length") or "STANDARD", 1500)
-    if econ is None:
+    if econ is None and agent.get("destination_id"):
+        econ = {}  # a website's engine sells that website's product, not the institute's courses
+    elif econ is None:
         from . import strategy
         econ = strategy.economics(await asyncio.to_thread(strategy.snapshot, institute_id))
     course = (econ or {}).get((topic.get("plan_json") or {}).get("course_id") or "")
@@ -348,10 +350,13 @@ async def write(agent: Dict[str, Any], topic: Dict[str, Any], *, cost: RunCost,
 
     def posts():
         with btdb.session() as db:
-            return [p for p in store.institute_posts(db, institute_id, limit=80) if p.get("status") == "PUBLISHED"]
+            return [p for p in store.institute_posts(db, institute_id, limit=80,
+                                                     destination_id=agent.get("destination_id"))
+                    if p.get("status") == "PUBLISHED"]
     own_posts = await asyncio.to_thread(posts)
     # Articles already on the institute's websites: linked like its own posts, and their slugs taken.
-    on_site = await site_posts.existing_site_posts(institute_id, {p["slug"] for p in own_posts})
+    on_site = await site_posts.existing_site_posts(institute_id, {p["slug"] for p in own_posts},
+                                                   destination_id=agent.get("destination_id"))
     own_posts = own_posts + on_site
     ctx_text = _context(topic, brief, research, course, own_posts)
 

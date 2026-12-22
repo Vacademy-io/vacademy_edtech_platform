@@ -64,6 +64,7 @@ import {
     type WrittenPost,
 } from '../../-services/blog-topics-api';
 import { WritePostPanel } from './WritePostPanel';
+import { listBlogDestinations } from '../../-services/blog-destinations-service';
 import { AddContextDialog, type ChosenContext } from './AddContextDialog';
 import {
     BLOG_MAX_RECOMMENDED_COURSES,
@@ -112,6 +113,8 @@ interface FormState {
     template: BlogPostTemplate;
     /** Course (package) ids, in display order; '' is a row not yet picked. */
     recommendedCourseIds: string[];
+    /** The website the post is for (Blog → Websites); '' = your sites and every website. */
+    destinationId: string;
 }
 
 const toLocalInput = (iso?: string | null) => {
@@ -143,6 +146,7 @@ const emptyForm = (author: string): FormState => ({
     seoDescription: '',
     template: 'CLASSIC',
     recommendedCourseIds: [],
+    destinationId: '',
 });
 
 const formFromPost = (p: BlogPost): FormState => ({
@@ -162,6 +166,7 @@ const formFromPost = (p: BlogPost): FormState => ({
         ? (p.template as BlogPostTemplate)
         : 'CLASSIC',
     recommendedCourseIds: (p.recommended_course_ids || []).slice(0, BLOG_MAX_RECOMMENDED_COURSES),
+    destinationId: p.destination_id || '',
 });
 
 const TEMPLATES: Array<{ key: BlogPostTemplate; name: string; hint: string }> = [
@@ -575,6 +580,14 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
         }
     }, [instituteDetails, setInstituteDetails]);
 
+    // Websites outside the platform (Blog → Websites): a post may be for one of them only.
+    const { data: websites } = useQuery({
+        queryKey: ['catalogue-blog-destinations', instituteId],
+        queryFn: () => listBlogDestinations(instituteId!),
+        enabled: !!instituteId,
+    });
+    const websiteList = Array.isArray(websites) ? websites : [];
+
     const { data: post, isLoading } = useQuery({
         queryKey: ['catalogue-blog-post', instituteId, postId],
         queryFn: () => getBlogPost(instituteId!, postId),
@@ -679,6 +692,7 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
         seo_description: form.seoDescription,
         template: form.template,
         recommended_course_ids: form.recommendedCourseIds.filter(Boolean),
+        destination_id: form.destinationId,
     });
 
     // Preview: the unsaved draft on the real site (BlogPreviewDialog).
@@ -1141,6 +1155,27 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
 
                 {/* Meta */}
                 <aside className="flex flex-col gap-5">
+                    {websiteList.length > 0 && (
+                        <section className="space-y-2 rounded-xl border border-neutral-200 bg-white p-4">
+                            <Label htmlFor="blog-show-on">Show on</Label>
+                            <select
+                                id="blog-show-on"
+                                className="w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm"
+                                value={form.destinationId}
+                                onChange={(e) => set('destinationId', e.target.value)}
+                            >
+                                <option value="">Your own sites</option>
+                                {websiteList.map((w) => (
+                                    <option key={w.id} value={w.id}>
+                                        {w.name} only
+                                    </option>
+                                ))}
+                            </select>
+                            <p className="text-xs text-neutral-500">
+                                A post for one website goes to that website only. A post for your own sites also shows on websites that have no blog engine of their own.
+                            </p>
+                        </section>
+                    )}
                     <section className="space-y-4 rounded-xl border border-neutral-200 bg-white p-4">
                         <h3 className="text-sm font-semibold text-neutral-800">Card & listing</h3>
                         <ImageUploadField slot="blogCover" label="Cover image" value={form.coverImageUrl} onChange={(url) => set('coverImageUrl', url)} />

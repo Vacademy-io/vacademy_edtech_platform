@@ -98,15 +98,18 @@ async def _read_site(site: Dict[str, Any]) -> List[Dict[str, Any]]:
     return from_urls(urls, site["host"], site["path"], site["blog_url"])
 
 
-async def existing_site_posts(institute_id: str, own_slugs: Optional[Set[str]] = None) -> List[Dict[str, Any]]:
-    """Posts on the institute's external websites that are not ours (by slug). Cached per institute."""
-    hit = _cache.get(institute_id)
+async def existing_site_posts(institute_id: str, own_slugs: Optional[Set[str]] = None,
+                              destination_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Posts on the institute's external websites that are not ours (by slug); with destination_id, on
+    that website only (a website's own engine). Cached per institute and website."""
+    key = f"{institute_id}:{destination_id or '*'}"
+    hit = _cache.get(key)
     if hit and hit[0] > time.monotonic():
         rows = hit[1]
     else:
         def sites():
             with btdb.session() as db:
-                return store.destination_sites(db, institute_id)
+                return store.destination_sites(db, institute_id, destination_id)
         try:
             found = await asyncio.to_thread(sites)
         except Exception as e:
@@ -115,7 +118,7 @@ async def existing_site_posts(institute_id: str, own_slugs: Optional[Set[str]] =
         rows = []
         for chunk in await asyncio.gather(*(_read_site(s) for s in found)):
             rows += chunk
-        _cache[institute_id] = (time.monotonic() + CACHE_SECONDS, rows)
+        _cache[key] = (time.monotonic() + CACHE_SECONDS, rows)
     own = own_slugs or set()
     return [r for r in rows if r["slug"] not in own]
 

@@ -102,9 +102,13 @@ interface BlogEnginePanelProps {
     /** Shows a "← Blog" link when set. */
     onBack?: () => void;
     onOpenPost: (postId: string) => void;
+    /** A website's engine; none = the institute's own. */
+    engineId?: string | null;
+    /** The website this engine writes for (shown in the description). */
+    websiteName?: string | null;
 }
 
-export const BlogEnginePanel = ({ onBack, onOpenPost }: BlogEnginePanelProps) => {
+export const BlogEnginePanel = ({ onBack, onOpenPost, engineId = null, websiteName = null }: BlogEnginePanelProps) => {
     const { toast } = useToast();
     const queryClient = useQueryClient();
     const canManage = isAdminForInstitute(getInstituteId());
@@ -123,8 +127,8 @@ export const BlogEnginePanel = ({ onBack, onOpenPost }: BlogEnginePanelProps) =>
     const [contextError, setContextError] = useState<string | null>(null);
 
     const engine = useQuery({
-        queryKey: ['blog-engine'],
-        queryFn: getEngine,
+        queryKey: ['blog-engine', engineId ?? 'own'],
+        queryFn: () => getEngine(engineId),
         refetchInterval: (q) => (q.state.data?.running ? 4000 : false),
     });
 
@@ -136,9 +140,10 @@ export const BlogEnginePanel = ({ onBack, onOpenPost }: BlogEnginePanelProps) =>
     }, [engine.data, draft]);
 
     const save = useMutation({
-        mutationFn: (s: EngineSettings) => saveEngine(s),
+        mutationFn: (s: EngineSettings) => saveEngine(s, engineId),
         onSuccess: (state) => {
-            queryClient.setQueryData(['blog-engine'], state);
+            queryClient.setQueryData(['blog-engine', engineId ?? 'own'], state);
+            queryClient.invalidateQueries({ queryKey: ['blog-engines'] });
             setDraft(state.settings);
             toast({
                 title: 'Saved',
@@ -156,13 +161,13 @@ export const BlogEnginePanel = ({ onBack, onOpenPost }: BlogEnginePanelProps) =>
     });
 
     const run = useMutation({
-        mutationFn: runEngine,
+        mutationFn: () => runEngine(engineId),
         onSuccess: () => {
             toast({
                 title: 'Running',
                 description: 'Finding a topic and writing the post. It takes a few minutes.',
             });
-            setTimeout(() => queryClient.invalidateQueries({ queryKey: ['blog-engine'] }), 1500);
+            setTimeout(() => queryClient.invalidateQueries({ queryKey: ['blog-engine', engineId ?? 'own'] }), 1500);
         },
         onError: (err) =>
             toast({
@@ -240,9 +245,9 @@ export const BlogEnginePanel = ({ onBack, onOpenPost }: BlogEnginePanelProps) =>
                         </span>
                     </h1>
                     <p className="mt-0.5 max-w-2xl text-sm text-neutral-500">
-                        On a schedule it finds the topic most likely to bring you paying students,
-                        writes the post and saves it as a draft for you to approve. Each post uses
-                        AI credits.
+                        {engineId
+                            ? `For ${websiteName || 'this website'}: on a schedule it finds what this website's buyers search for, writes an SEO post about its product from the website's own pages and the context below, and the post goes to this website only. Each post uses AI credits.`
+                            : 'On a schedule it finds the topic most likely to bring you paying students, writes the post and saves it as a draft for you to approve. Each post uses AI credits.'}
                     </p>
                 </div>
                 {canManage && (

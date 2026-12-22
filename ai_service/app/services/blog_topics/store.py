@@ -21,7 +21,8 @@ CACHE_DAYS = {"autocomplete": 7, "serp": 7, "news": 1, "planner": 30, "ideas": 3
               "places": 14}
 DAY_COUNTERS = ("signals", "topics_new", "searches", "paid_calls", "llm_calls", "cost_usd")
 AGENT_COLS = ("id, institute_id, status, brief_json, brief_source, brief_hash, brief_built_at, settings_json, "
-              "cursor_json, monthly_usd_cap, last_tick_at, last_error, created_by, created_at, updated_at")
+              "cursor_json, monthly_usd_cap, last_tick_at, last_error, created_by, created_at, updated_at, "
+              "destination_id, name")
 TOPIC_COLS = ("id, agent_id, institute_id, kind, status, title, primary_keyword, keyword_norm, secondary_keywords, "
               "questions_json, format, intent, buyer_fit, language, why_now, target_post_id, plan_json, post_id, "
               "evidence_json, "
@@ -64,11 +65,50 @@ def text_hash(s: str) -> str:
 # ----------------------------------------------------------------------
 # agents
 # ----------------------------------------------------------------------
-def get_agent(db: Session, institute_id: str) -> Optional[Dict[str, Any]]:
+def get_agent(db: Session, institute_id: str, agent_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """The institute's own engine (no website), or with agent_id one of its engines (a website's)."""
+    if agent_id:
+        return _row(db.execute(text(f"""
+            SELECT {AGENT_COLS} FROM blog_topic_agent
+             WHERE id = :a AND institute_id = :i AND status <> 'ARCHIVED'
+        """), {"a": agent_id, "i": institute_id}).mappings().first())
     return _row(db.execute(text(f"""
         SELECT {AGENT_COLS} FROM blog_topic_agent
-         WHERE institute_id = :i AND status <> 'ARCHIVED' ORDER BY created_at DESC LIMIT 1
+         WHERE institute_id = :i AND status <> 'ARCHIVED' AND destination_id IS NULL
+         ORDER BY created_at DESC LIMIT 1
     """), {"i": institute_id}).mappings().first())
+
+
+def list_agents(db: Session, institute_id: str) -> List[Dict[str, Any]]:
+    """Every live engine of the institute: its own first, then one per website (oldest first)."""
+    return _rows(db.execute(text(f"""
+        SELECT {AGENT_COLS} FROM blog_topic_agent
+         WHERE institute_id = :i AND status <> 'ARCHIVED'
+         ORDER BY (destination_id IS NOT NULL), created_at
+    """), {"i": institute_id}).mappings())
+
+
+def create_site_agent(db: Session, institute_id: str, destination_id: str, name: str,
+                      created_by: Optional[str]) -> Dict[str, Any]:
+    """The engine of one website; creates it when the website has none (one per website)."""
+    db.execute(text("""
+        INSERT INTO blog_topic_agent (institute_id, destination_id, name, created_by, settings_json, monthly_usd_cap)
+        VALUES (:i, :d, :n, :u, CAST(:s AS jsonb), 30)
+        ON CONFLICT (destination_id) WHERE status <> 'ARCHIVED' AND destination_id IS NOT NULL DO NOTHING
+    """), {"i": institute_id, "d": destination_id, "n": name[:120], "u": created_by, "s": _j(DEFAULT_SETTINGS)})
+    return _row(db.execute(text(f"""
+        SELECT {AGENT_COLS} FROM blog_topic_agent
+         WHERE destination_id = :d AND institute_id = :i AND status <> 'ARCHIVED'
+    """), {"d": destination_id, "i": institute_id}).mappings().first())  # type: ignore[return-value]
+
+
+def archive_site_agent(db: Session, agent_id: str, institute_id: str) -> bool:
+    """Removes a website's engine (the institute's own engine cannot be removed). Its topics stay."""
+    return db.execute(text("""
+        UPDATE blog_topic_agent SET status = 'ARCHIVED', updated_at = now()
+         WHERE id = :a AND institute_id = :i AND destination_id IS NOT NULL AND status <> 'ARCHIVED'
+         RETURNING id
+    """), {"a": agent_id, "i": institute_id}).first() is not None
 
 
 def get_agent_by_id(db: Session, agent_id: str) -> Optional[Dict[str, Any]]:
@@ -83,7 +123,7 @@ def create_agent(db: Session, institute_id: str, created_by: Optional[str],
     db.execute(text("""
         INSERT INTO blog_topic_agent (institute_id, created_by, settings_json, monthly_usd_cap)
         VALUES (:i, :u, CAST(:s AS jsonb), COALESCE(CAST(:c AS numeric), 30))
-        ON CONFLICT (institute_id) WHERE status <> 'ARCHIVED' DO NOTHING
+        ON CONFLICT (institute_id) WHERE status <> 'ARCHIVED' AND destination_id IS NULL DO NOTHING
     """), {"i": institute_id, "u": created_by, "s": _j({**DEFAULT_SETTINGS, **(settings or {})}),
            "c": monthly_usd_cap})
     return get_agent(db, institute_id)  # type: ignore[return-value]
@@ -768,14 +808,18 @@ def institute_courses(db: Session, institute_id: str, limit: int = 40) -> List[D
     """), {"i": institute_id, "n": int(limit)}).mappings())
 
 
-def institute_posts(db: Session, institute_id: str, limit: int = 300) -> List[Dict[str, Any]]:
-    """Existing catalogue blog posts (not archived): coverage check and REFRESH targets."""
-    return _rows(db.execute(text("""
+def institute_posts(db: Session, institute_id: str, limit: int = 300,
+                    destination_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Existing catalogue blog posts (not archived): coverage check and REFRESH targets. For a website's
+    engine (destination_id) the posts written for that website; for the institute's own engine the posts
+    that are not for one website."""
+    where = "destination_id = :d" if destination_id else "destination_id IS NULL"
+    return _rows(db.execute(text(f"""
         SELECT id, slug, title, category, status, seo_title, LEFT(COALESCE(excerpt, ''), 200) AS excerpt,
                published_at, updated_at
-          FROM catalogue_blog_post WHERE institute_id = :i AND status <> 'ARCHIVED'
+          FROM catalogue_blog_post WHERE institute_id = :i AND status <> 'ARCHIVED' AND {where}
          ORDER BY COALESCE(published_at, updated_at) DESC NULLS LAST LIMIT :n
-    """), {"i": institute_id, "n": int(limit)}).mappings())
+    """), {"i": institute_id, "n": int(limit), "d": destination_id}).mappings())
 
 
 def institute_hosts(db: Session, institute_id: str) -> List[str]:
@@ -791,24 +835,27 @@ def institute_hosts(db: Session, institute_id: str) -> List[str]:
     return list(dict.fromkeys(external + [r[0] for r in rows if r[0]]))
 
 
-def destination_sites(db: Session, institute_id: str) -> List[Dict[str, Any]]:
-    """Active external blog websites of the institute: [{id, blog_url, host, path}], path without a
-    trailing slash ('' when the blog is the site root). Empty until admin_core's V856 has run."""
+def destination_sites(db: Session, institute_id: str, destination_id: Optional[str] = None,
+                      active_only: bool = True) -> List[Dict[str, Any]]:
+    """External blog websites of the institute (one with destination_id): [{id, name, blog_url, host,
+    path, root}], path without a trailing slash ('' when the blog is the site root). Empty until admin_core's
+    V856 has run."""
     if not db.execute(text("SELECT to_regclass('catalogue_blog_destination') IS NOT NULL")).scalar():
         return []
-    rows = _rows(db.execute(text("""
-        SELECT id, blog_url FROM catalogue_blog_destination
-         WHERE institute_id = :i AND status = 'ACTIVE'
+    rows = _rows(db.execute(text(f"""
+        SELECT id, name, blog_url FROM catalogue_blog_destination
+         WHERE institute_id = :i {"AND status = 'ACTIVE'" if active_only else ""}
+           {"AND id = :d" if destination_id else ""}
          ORDER BY created_at
-    """), {"i": institute_id}).mappings())
+    """), {"i": institute_id, "d": destination_id}).mappings())
     out: List[Dict[str, Any]] = []
     for r in rows:
         u = urlparse(r["blog_url"] or "")
         if u.scheme in ("http", "https") and u.hostname:
             host = u.hostname.lower()
-            out.append({"id": r["id"], "blog_url": r["blog_url"].rstrip("/"),
+            out.append({"id": r["id"], "name": r.get("name"), "blog_url": r["blog_url"].rstrip("/"),
                         "host": host[4:] if host.startswith("www.") else host,
-                        "path": u.path.rstrip("/")})
+                        "path": u.path.rstrip("/"), "root": f"{u.scheme}://{u.netloc}"})
     return out
 
 

@@ -39,6 +39,8 @@ public class BlogPostResponse {
     private String template;
     private List<String> recommendedCourseIds;
     private Integer likeCount;
+    /** The website the post is for; null = the institute's own sites and every website. */
+    private String destinationId;
     private String createdBy;
     private String updatedBy;
     private String createdAt;

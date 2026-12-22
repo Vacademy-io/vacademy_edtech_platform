@@ -140,6 +140,19 @@ def website_text(raw_jsons: List[str], limit: int = WEBSITE_TEXT_CHARS) -> str:
     return "\n".join(seen)[:limit]
 
 
+SITE_SYSTEM = (
+    "You plan content research for the blog of one business website (a product or a service), run from "
+    "an institute's account that may own several such websites. Write the niche brief only from this "
+    "website: its own text, what it says about itself and its existing articles. Nothing else the account "
+    "does belongs in it. Seeds are what this website's buyers type into Google about the problems the "
+    "product solves, the jobs it does, alternatives and prices, not the product's own feature names. "
+    "Buyer queries are full questions a buyer asks before choosing a product like this one. The brand is "
+    "the product's name. Selling points must be facts from the input only. Competitors are real, "
+    "well-known products or sites competing for the same buyers. Local areas only if the site is clearly "
+    "local; otherwise leave them empty."
+)
+
+
 def _safe(fn, *a, **kw):
     """A reader whose table may be missing or empty on this database never stops the brief."""
     try:
@@ -162,6 +175,38 @@ def _inputs(institute_id: str) -> Dict[str, Any]:
     out["lead_cities"] = _safe(store.lead_cities, institute_id)
     out["objections"] = [redact_text(o) for o in _safe(store.call_objections, institute_id)][:60]
     return out
+
+
+async def _site_inputs(agent: Dict[str, Any]) -> Dict[str, Any]:
+    """A website's engine: the brief comes from that website (its home page, what its context says,
+    its articles), never from the institute's courses, leads or calls."""
+    from . import providers, site_posts
+    from .writer import page_text
+
+    institute_id, destination_id = agent["institute_id"], agent["destination_id"]
+
+    def load():
+        with btdb.session() as db:
+            sites = store.destination_sites(db, institute_id, destination_id, active_only=False)
+            posts = [p["title"] for p in store.institute_posts(db, institute_id, limit=60,
+                                                                destination_id=destination_id)]
+            return (sites[0] if sites else None), posts
+
+    site, posts = await asyncio.to_thread(load)
+    if not site:
+        raise ValueError("The website of this blog engine was removed")
+    home = await providers.fetch_text(site["root"] + "/")
+    on_site = await site_posts.existing_site_posts(institute_id, set(), destination_id=destination_id)
+    summary = ((agent.get("cursor_json") or {}).get("engine") or {}).get("context_summary")
+    return {
+        "kind": "site",
+        "institute": {"name": agent.get("name") or site.get("name") or site["host"], "type": "website",
+                      "website_url": site["root"], "description": summary},
+        "courses": [],
+        "posts": (posts + [p["title"] for p in on_site])[:60],
+        "hosts": [site["host"]],
+        "website": page_text(home, WEBSITE_TEXT_CHARS),
+    }
 
 
 def redact_text(s: str) -> str:
@@ -192,7 +237,10 @@ def needs_rebuild(agent: Dict[str, Any], current_hash: str) -> bool:
 
 
 async def ensure_brief(agent: Dict[str, Any], *, ctx: llm.CallContext, force: bool = False) -> Dict[str, Any]:
-    inputs = await asyncio.to_thread(_inputs, agent["institute_id"])
+    if agent.get("destination_id"):
+        inputs = await _site_inputs(agent)
+    else:
+        inputs = await asyncio.to_thread(_inputs, agent["institute_id"])
     h = inputs_hash(inputs)
     if not force and not needs_rebuild(agent, h):
         return agent["brief_json"]
@@ -209,6 +257,8 @@ async def ensure_brief(agent: Dict[str, Any], *, ctx: llm.CallContext, force: bo
 
 
 async def build(inputs: Dict[str, Any], *, ctx: Optional[llm.CallContext] = None) -> Dict[str, Any]:
+    if inputs.get("kind") == "site":
+        return await build_site(inputs, ctx=ctx)
     inst = inputs.get("institute") or {}
     courses = inputs.get("courses") or []
     lines = [f"Institute: {inst.get('name') or '?'} (type: {inst.get('type') or '?'}); "
@@ -247,6 +297,20 @@ async def build(inputs: Dict[str, Any], *, ctx: Optional[llm.CallContext] = None
     if inputs.get("posts"):
         lines += ["", "Existing blog posts:"] + [f"- {t}" for t in inputs["posts"][:40]]
     out = await llm.ask(SYSTEM, "\n".join(lines), Brief, purpose="brief", ctx=ctx, max_tokens=4000)
+    return normalize(out.model_dump())
+
+
+async def build_site(inputs: Dict[str, Any], *, ctx: Optional[llm.CallContext] = None) -> Dict[str, Any]:
+    """The brief of one website's engine: the product the website sells, from the website alone."""
+    site = inputs.get("institute") or {}
+    lines = [f"Website: {site.get('name') or '?'} ({site.get('website_url') or '?'})"]
+    if site.get("description"):
+        lines.append(f"What it says about itself: {' '.join(str(site['description']).split())[:1500]}")
+    if inputs.get("website"):
+        lines += ["", "Text on its home page:", inputs["website"]]
+    if inputs.get("posts"):
+        lines += ["", "Existing articles on its blog:"] + [f"- {t}" for t in inputs["posts"][:40]]
+    out = await llm.ask(SITE_SYSTEM, "\n".join(lines), Brief, purpose="brief", ctx=ctx, max_tokens=4000)
     return normalize(out.model_dump())
 
 

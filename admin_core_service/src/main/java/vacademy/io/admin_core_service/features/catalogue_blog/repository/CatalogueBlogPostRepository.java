@@ -48,7 +48,9 @@ public interface CatalogueBlogPostRepository extends JpaRepository<CatalogueBlog
 
     /**
      * Public list: PUBLISHED, already past its publish time, newest first. The
-     * `now` bound is what makes a scheduled post invisible until its time.
+     * `now` bound is what makes a scheduled post invisible until its time. A
+     * post written for one external website is never on the institute's own
+     * catalogue sites.
      */
     @Query(value = """
             SELECT p FROM CatalogueBlogPost p
@@ -56,6 +58,7 @@ public interface CatalogueBlogPostRepository extends JpaRepository<CatalogueBlog
                AND p.status = 'PUBLISHED'
                AND p.publishedAt IS NOT NULL AND p.publishedAt <= :now
                AND (:category IS NULL OR p.category = :category)
+               AND p.destinationId IS NULL
              ORDER BY p.publishedAt DESC
             """)
     Page<CatalogueBlogPost> findPublished(@Param("instituteId") String instituteId,
@@ -75,6 +78,7 @@ public interface CatalogueBlogPostRepository extends JpaRepository<CatalogueBlog
                AND p.publishedAt IS NOT NULL AND p.publishedAt <= :now
                AND (:category IS NULL OR p.category = :category)
                AND (p.category IS NULL OR p.category NOT IN :excluded)
+               AND p.destinationId IS NULL
              ORDER BY p.publishedAt DESC
             """)
     Page<CatalogueBlogPost> findPublishedExcluding(@Param("instituteId") String instituteId,
@@ -83,12 +87,41 @@ public interface CatalogueBlogPostRepository extends JpaRepository<CatalogueBlog
                                                    @Param("now") Timestamp now,
                                                    Pageable pageable);
 
+    /**
+     * One external website feed, newest first: published posts for that website, plus posts for every
+     * website when withShared (a website without its own blog engine).
+     */
+    @Query(value = """
+            SELECT p FROM CatalogueBlogPost p
+             WHERE p.instituteId = :instituteId
+               AND p.status = 'PUBLISHED'
+               AND p.publishedAt IS NOT NULL AND p.publishedAt <= :now
+               AND (p.destinationId = :destinationId OR (:withShared = TRUE AND p.destinationId IS NULL))
+             ORDER BY p.publishedAt DESC
+            """)
+    Page<CatalogueBlogPost> findPublishedForDestination(@Param("instituteId") String instituteId,
+                                                        @Param("destinationId") String destinationId,
+                                                        @Param("withShared") boolean withShared,
+                                                        @Param("now") Timestamp now,
+                                                        Pageable pageable);
+
+    /**
+     * Whether a website has its own blog engine (ai_service blog_topic_agent, same database). Such a
+     * website shows only the posts written for it, never the institute posts meant for every website.
+     */
+    @Query(value = """
+            SELECT EXISTS (SELECT 1 FROM blog_topic_agent a
+                            WHERE a.destination_id = :destinationId AND a.status <> 'ARCHIVED')
+            """, nativeQuery = true)
+    boolean hasOwnEngine(@Param("destinationId") String destinationId);
+
     /** Categories in use, for the section editor's filter picker and the public filter chips. */
     @Query(value = """
             SELECT DISTINCT p.category FROM CatalogueBlogPost p
              WHERE p.instituteId = :instituteId
                AND p.category IS NOT NULL AND p.category <> ''
-               AND (:publishedOnly = FALSE OR (p.status = 'PUBLISHED' AND p.publishedAt <= :now))
+               AND (:publishedOnly = FALSE OR (p.status = 'PUBLISHED' AND p.publishedAt <= :now
+                                               AND p.destinationId IS NULL))
              ORDER BY p.category
             """)
     List<String> distinctCategories(@Param("instituteId") String instituteId,

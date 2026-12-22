@@ -411,22 +411,61 @@ export interface EngineState {
     tz: string;
 }
 
-export const getEngine = async (): Promise<EngineState> => {
-    const res = await authenticatedAxiosInstance.get(`${BLOG_TOPICS_BASE}/engine`);
+/** engine_id query param: a website's engine; none = the institute's own. */
+const engineParams = (engineId?: string | null) => (engineId ? { params: { engine_id: engineId } } : {});
+
+export const getEngine = async (engineId?: string | null): Promise<EngineState> => {
+    const res = await authenticatedAxiosInstance.get(`${BLOG_TOPICS_BASE}/engine`, engineParams(engineId));
     return res.data;
 };
 
-export const saveEngine = async (settings: EngineSettings): Promise<EngineState> => {
-    const res = await authenticatedAxiosInstance.put(`${BLOG_TOPICS_BASE}/engine`, settings);
+export const saveEngine = async (settings: EngineSettings, engineId?: string | null): Promise<EngineState> => {
+    const res = await authenticatedAxiosInstance.put(
+        `${BLOG_TOPICS_BASE}/engine`,
+        settings,
+        engineParams(engineId)
+    );
     return res.data;
 };
 
 /** Run now: find a topic, write it and save a draft. 409 `running`, 402 `no_credits`. */
-export const runEngine = async (): Promise<void> => {
-    await authenticatedAxiosInstance.post(`${BLOG_TOPICS_BASE}/engine/run`, {});
+export const runEngine = async (engineId?: string | null): Promise<void> => {
+    await authenticatedAxiosInstance.post(`${BLOG_TOPICS_BASE}/engine/run`, {}, engineParams(engineId));
 };
 
 /** The API error code (`no_credits`, `monthly_cap`, `not_available`, ...) and its message. */
+/**
+ * One blog engine of the institute. destination_id null = the institute's own engine (writes about the
+ * institute, posts on its own sites); set = a website's engine (writes about that website's product,
+ * posts go to that website only).
+ */
+export interface BlogEngineSummary {
+    id: string;
+    name: string | null;
+    destination_id: string | null;
+    website: { name: string | null; blog_url: string } | null;
+    enabled: boolean;
+    approval: 'REVIEW' | 'AUTO_PUBLISH';
+    next_run_at: string | null;
+    last_run: EngineRun | null;
+}
+
+export const listEngines = async (): Promise<BlogEngineSummary[]> => {
+    const res = await authenticatedAxiosInstance.get(`${BLOG_TOPICS_BASE}/engines`);
+    return res.data.engines;
+};
+
+export const addEngine = async (destinationId: string): Promise<BlogEngineSummary> => {
+    const res = await authenticatedAxiosInstance.post(`${BLOG_TOPICS_BASE}/engines`, {
+        destination_id: destinationId,
+    });
+    return res.data.engine;
+};
+
+export const removeEngine = async (engineId: string): Promise<void> => {
+    await authenticatedAxiosInstance.delete(`${BLOG_TOPICS_BASE}/engines/${engineId}`);
+};
+
 export const apiError = (err: unknown): { code?: string; message?: string } =>
     (err as { response?: { data?: { detail?: { code?: string; message?: string } } } })?.response
         ?.data?.detail ?? {};

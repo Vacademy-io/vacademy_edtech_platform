@@ -159,10 +159,14 @@ async def _collect(agent: Dict[str, Any], brief: Dict[str, Any], cursor: Dict[st
     if not only_context:  # around a context only, the institute's own sources would pull topics away from it
         jobs += [
             guarded("competitors", competitors_capped()),
-            guarded("internal", collectors.internal(agent, cursor)),
             guarded("planner_ideas", collectors.planner_ideas(brief, counter)),
-            guarded("local_and_rivals", collectors.local_and_rivals(brief, cursor, counter)),
         ]
+        # The institute's leads, calls, city and local rivals: not a website engine's market.
+        if not agent.get("destination_id"):
+            jobs += [
+                guarded("internal", collectors.internal(agent, cursor)),
+                guarded("local_and_rivals", collectors.local_and_rivals(brief, cursor, counter)),
+            ]
     results = await asyncio.gather(*jobs)
     signals: List[Dict[str, Any]] = []
     found: Dict[str, int] = {}

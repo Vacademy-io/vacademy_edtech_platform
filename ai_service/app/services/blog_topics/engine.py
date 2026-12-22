@@ -254,7 +254,13 @@ async def _admin_core(method: str, path: str, *, params: Dict[str, Any], body: O
     return resp.json()
 
 
-def post_body(post: Dict[str, Any], author: Optional[str]) -> Dict[str, Any]:
+def post_body(post: Dict[str, Any], author: Optional[str], destination_id: Optional[str] = None) -> Dict[str, Any]:
+    """The admin_core create payload. A website's engine names its website, so the post goes to that
+    website only (its feed), never to the institute's own sites or its other websites."""
+    return {**_post_body(post, author), "destination_id": destination_id}
+
+
+def _post_body(post: Dict[str, Any], author: Optional[str]) -> Dict[str, Any]:
     return {"title": post["title"], "slug": post.get("slug"), "excerpt": post.get("excerpt"),
             "cover_image_url": post.get("cover_image_url"),
             "content_html": post.get("content_html"), "category": post.get("category"), "tags": post.get("tags"),
@@ -287,7 +293,9 @@ async def _notify(agent: Dict[str, Any], s: EngineSettings, run: Dict[str, Any])
     from ..staff_notify import email, system_alert
 
     published = run["status"] == "published"
-    title = ("New blog post published: " if published else "New blog draft to review: ") + run["post_title"]
+    # several engines (one per website) may tell the same people: say which website it is for
+    where = f" ({agent['name']})" if agent.get("destination_id") and agent.get("name") else ""
+    title = ("New blog post published" if published else "New blog draft to review") + where + ": " + run["post_title"]
     base = _admin_url(agent["institute_id"])
     link = f"{base.rstrip('/')}/manage-pages?blog={run['post_id']}" if base else None
     body = (f"The blog engine wrote \"{run['post_title']}\" on {run['topic_title']}."
@@ -348,7 +356,7 @@ async def run_once(agent: Dict[str, Any], *, by: Optional[str] = None) -> Option
         post = await writer.write(fresh, top, cost=cost, step=step, econ=res["econ"],
                                   options=s.write_options(ctx_id), user_id=s.updated_by)
         await step("save")
-        saved = await _admin_core("POST", "/post", body=post_body(post, s.author_name),
+        saved = await _admin_core("POST", "/post", body=post_body(post, s.author_name, agent.get("destination_id")),
                                   params={"instituteId": agent["institute_id"], "actorUserId": s.updated_by})
         run.update(post_id=saved["id"], post_title=saved.get("title") or post["title"],
                    needs_review=post["needs_review"], status="drafted")

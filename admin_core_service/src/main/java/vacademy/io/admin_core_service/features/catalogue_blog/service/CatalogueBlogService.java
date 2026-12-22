@@ -137,12 +137,13 @@ public class CatalogueBlogService {
                 .readingMinutes(readingMinutes(req.getContentHtml()))
                 .template(normaliseTemplate(req.getTemplate()))
                 .recommendedCourseIds(writeCourseIds(req.getRecommendedCourseIds()))
+                .destinationId(destinationService.ownDestination(instituteId, req.getDestinationId()))
                 .createdBy(actorUserId)
                 .updatedBy(actorUserId)
                 .build();
         CatalogueBlogPost saved = repository.save(post);
         if (isPublished(saved.getStatus())) {
-            destinationService.postsChanged(instituteId);
+            destinationService.postsChanged(instituteId, websites(saved.getDestinationId()));
         }
         return toResponse(saved, true);
     }
@@ -155,6 +156,10 @@ public class CatalogueBlogService {
             return toResponse(post, true);
         }
         boolean wasPublished = isPublished(post.getStatus());
+        String wasFor = post.getDestinationId();
+        if (req.getDestinationId() != null) {
+            post.setDestinationId(destinationService.ownDestination(instituteId, req.getDestinationId()));
+        }
         if (req.getTitle() != null) {
             if (blank(req.getTitle())) throw new VacademyException("Title cannot be empty");
             post.setTitle(req.getTitle().trim());
@@ -187,7 +192,7 @@ public class CatalogueBlogService {
         post.setUpdatedBy(user.getUserId());
         CatalogueBlogPost saved = repository.save(post);
         if (wasPublished || isPublished(saved.getStatus())) {
-            destinationService.postsChanged(instituteId);
+            destinationService.postsChanged(instituteId, websites(wasFor, saved.getDestinationId()));
         }
         return toResponse(saved, true);
     }
@@ -208,7 +213,7 @@ public class CatalogueBlogService {
         post.setUpdatedBy(actorUserId);
         CatalogueBlogPost saved = repository.save(post);
         if (wasPublished || isPublished(saved.getStatus())) {
-            destinationService.postsChanged(instituteId);
+            destinationService.postsChanged(instituteId, websites(saved.getDestinationId()));
         }
         return toResponse(saved, true);
     }
@@ -219,7 +224,7 @@ public class CatalogueBlogService {
         CatalogueBlogPost post = require(instituteId, postId);
         repository.delete(post);
         if (isPublished(post.getStatus())) {
-            destinationService.postsChanged(instituteId);
+            destinationService.postsChanged(instituteId, websites(post.getDestinationId()));
         }
     }
 
@@ -259,6 +264,7 @@ public class CatalogueBlogService {
         if (blank(instituteId) || blank(slug)) return Optional.empty();
         return repository.findByInstituteIdAndSlug(instituteId, slug.trim().toLowerCase(Locale.ROOT))
                 .filter(this::isPublic)
+                .filter(p -> p.getDestinationId() == null) // a post for an external website stays off our sites
                 .map(p -> toResponse(p, true));
     }
 
@@ -288,6 +294,11 @@ public class CatalogueBlogService {
     }
 
     /* ── helpers ───────────────────────────────────────────────────────── */
+
+    /** The websites a post change concerns: a null entry means every website. */
+    private static List<String> websites(String... destinationIds) {
+        return java.util.Arrays.asList(destinationIds);
+    }
 
     private static boolean isPublished(String status) {
         return BlogPostStatus.PUBLISHED.name().equals(status);
@@ -454,6 +465,7 @@ public class CatalogueBlogService {
                 .template(blank(p.getTemplate()) ? DEFAULT_TEMPLATE : p.getTemplate())
                 .recommendedCourseIds(readTags(p.getRecommendedCourseIds()))
                 .likeCount(p.getLikeCount() == null ? 0 : p.getLikeCount())
+                .destinationId(p.getDestinationId())
                 .createdBy(p.getCreatedBy())
                 .updatedBy(p.getUpdatedBy())
                 .createdAt(iso(p.getCreatedAt()))
