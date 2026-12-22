@@ -9,7 +9,8 @@
  * tested files and regenerate, or test again on a blank site.
  *
  * Tokens filled per website: __BLOG_DIR__ (folder of the blog under app/, e.g. "blog"),
- * __BLOG_PATH__ ("/blog") and __SITE__ ("https://yourdomain.com").
+ * __BLOG_PATH__ ("/blog"), __SITE__ ("https://yourdomain.com") and __FEED_URL__ (this website's feed,
+ * written into the download script: it holds only published posts, so the hosting needs no setting).
  */
 
 export interface DeveloperFile {
@@ -21,6 +22,8 @@ export interface DeveloperFile {
     code: string;
     /** Only an edit to a file the website already has. */
     edit?: boolean;
+    /** When this step applies (e.g. "If your website uses next-sitemap"); absent = always. */
+    when?: string;
 }
 
 export interface WebsiteSetup {
@@ -36,7 +39,7 @@ export interface WebsiteSetup {
 
 export const FEED_ENV_NAME = 'BLOG_FEED_URL';
 
-const FETCH_SCRIPT = "// Downloads the posts published from your dashboard, before every build, into blog-feed.json\n// (at the root of the project). The blog pages read that file.\n//\n// BLOG_FEED_URL is set in your hosting's environment variables (Cloudflare Pages, Vercel, Netlify).\n// Without it (a laptop) the file becomes an empty list and the site builds with its own posts only.\n// If it is set but cannot be read, the build STOPS, so your hosting keeps the last good version live\n// instead of publishing the site with posts missing.\nimport { writeFileSync } from \"node:fs\";\n\nconst OUT = new URL(\"../blog-feed.json\", import.meta.url);\nconst url = (process.env.BLOG_FEED_URL || process.env.VACADEMY_BLOG_FEED_URL || \"\").trim();\n\nif (!url) {\n  writeFileSync(OUT, \"[]\\n\");\n  console.log(\"blog feed: BLOG_FEED_URL not set, no posts from the dashboard\");\n  process.exit(0);\n}\n\nlet feed;\nfor (let attempt = 1; attempt <= 3; attempt++) {\n  try {\n    const res = await fetch(url, { headers: { accept: \"application/json\" }, signal: AbortSignal.timeout(30_000) });\n    if (!res.ok) throw new Error(`answered ${res.status}`);\n    feed = await res.json();\n    break;\n  } catch (err) {\n    console.error(`blog feed: attempt ${attempt} failed: ${err.message}`);\n    if (attempt === 3) {\n      console.error(\"blog feed: could not read the feed, stopping the build so the live site stays as it is\");\n      process.exit(1);\n    }\n    await new Promise((r) => setTimeout(r, 3000 * attempt));\n  }\n}\n\nif (!feed || !Array.isArray(feed.posts)) {\n  console.error(\"blog feed: unexpected answer (no posts list), stopping the build\");\n  process.exit(1);\n}\n\nconst keep = [\n  \"id\", \"slug\", \"url\", \"title\", \"excerpt\", \"content_html\", \"cover_image_url\", \"author_name\", \"category\", \"tags\",\n  \"published_at\", \"updated_at\", \"seo_title\", \"seo_description\", \"reading_minutes\",\n];\nconst posts = feed.posts\n  .filter((p) => p && typeof p.slug === \"string\" && /^[a-z0-9][a-z0-9-]*$/.test(p.slug) && p.title)\n  .map((p) => Object.fromEntries(keep.map((k) => [k, p[k] ?? null])));\n\nwriteFileSync(OUT, JSON.stringify(posts, null, 2) + \"\\n\");\nconsole.log(`blog feed: ${posts.length} post(s) from the dashboard`);\n";
+const FETCH_SCRIPT = "// Downloads the posts published from your dashboard, before every build, into blog-feed.json\n// (at the root of the project). The blog pages read that file.\n//\n// FEED_URL is this website's feed: only posts already published, nothing secret, so it lives here\n// and needs no setting in your hosting. (To use another feed, set BLOG_FEED_URL.)\n// If the feed cannot be read, the build STOPS, so your hosting keeps the last good version live\n// instead of publishing the site with posts missing.\nimport { writeFileSync } from \"node:fs\";\n\nconst FEED_URL = \"__FEED_URL__\";\n\nconst OUT = new URL(\"../blog-feed.json\", import.meta.url);\nconst url = (process.env.BLOG_FEED_URL || process.env.VACADEMY_BLOG_FEED_URL || FEED_URL).trim();\n\nlet feed;\nfor (let attempt = 1; attempt <= 3; attempt++) {\n  try {\n    const res = await fetch(url, { headers: { accept: \"application/json\" }, signal: AbortSignal.timeout(30_000) });\n    if (!res.ok) throw new Error(`answered ${res.status}`);\n    feed = await res.json();\n    break;\n  } catch (err) {\n    console.error(`blog feed: attempt ${attempt} failed: ${err.message}`);\n    if (attempt === 3) {\n      console.error(\"blog feed: could not read the feed, stopping the build so the live site stays as it is\");\n      process.exit(1);\n    }\n    await new Promise((r) => setTimeout(r, 3000 * attempt));\n  }\n}\n\nif (!feed || !Array.isArray(feed.posts)) {\n  console.error(\"blog feed: unexpected answer (no posts list), stopping the build\");\n  process.exit(1);\n}\n\nconst keep = [\n  \"id\", \"slug\", \"url\", \"title\", \"excerpt\", \"content_html\", \"cover_image_url\", \"author_name\", \"category\", \"tags\",\n  \"published_at\", \"updated_at\", \"seo_title\", \"seo_description\", \"reading_minutes\",\n];\nconst posts = feed.posts\n  .filter((p) => p && typeof p.slug === \"string\" && /^[a-z0-9][a-z0-9-]*$/.test(p.slug) && p.title)\n  .map((p) => Object.fromEntries(keep.map((k) => [k, p[k] ?? null])));\n\nwriteFileSync(OUT, JSON.stringify(posts, null, 2) + \"\\n\");\nconsole.log(`blog feed: ${posts.length} post(s) from the dashboard`);\n";
 
 const FEED_HELPER = "// The posts published from your dashboard (downloaded before each build by\n// scripts/fetch-blog-feed.mjs), and a ready-made list of them for your blog page.\nimport fs from \"node:fs\";\nimport path from \"node:path\";\nimport Link from \"next/link\";\n\nexport type FeedPost = {\n  id: string;\n  slug: string;\n  /** The post's address on your website. */\n  url: string | null;\n  title: string;\n  excerpt: string | null;\n  /** The article body, as HTML. */\n  content_html: string | null;\n  cover_image_url: string | null;\n  author_name: string | null;\n  category: string | null;\n  tags: string[] | null;\n  published_at: string | null;\n  updated_at: string | null;\n  seo_title: string | null;\n  seo_description: string | null;\n  reading_minutes: number | null;\n};\n\n/** Where your blog lives on your website. */\nexport const BLOG_PATH = \"__BLOG_PATH__\";\n\nlet cache: FeedPost[] | null = null;\n\n/** A page your website already has at BLOG_PATH/<slug> (in app/ or src/app/): it always wins. */\nfunction hasOwnPage(slug: string): boolean {\n  const parts = BLOG_PATH.split(\"/\").filter(Boolean);\n  return [path.join(process.cwd(), \"app\", ...parts, slug), path.join(process.cwd(), \"src\", \"app\", ...parts, slug)]\n    .some((dir) => fs.existsSync(dir));\n}\n\n/** Every published post, newest first. An empty list before the first download. */\nexport function getFeedPosts(): FeedPost[] {\n  if (cache) return cache;\n  try {\n    const raw = fs.readFileSync(path.join(process.cwd(), \"blog-feed.json\"), \"utf8\");\n    cache = (JSON.parse(raw) as FeedPost[])\n      .filter((p) => p.slug !== \"[slug]\" && !hasOwnPage(p.slug))\n      .sort((a, b) => (b.published_at ?? \"\").localeCompare(a.published_at ?? \"\"));\n  } catch {\n    cache = [];\n  }\n  return cache;\n}\n\nexport function getFeedPost(slug: string): FeedPost | null {\n  return getFeedPosts().find((p) => p.slug === slug) ?? null;\n}\n\n/** The post's own address on this website (with a trailing slash when next.config.js asks for one). */\nexport function feedPostPath(slug: string): string {\n  return `${BLOG_PATH}/${slug}${process.env.__NEXT_TRAILING_SLASH ? \"/\" : \"\"}`;\n}\n\nexport function formatFeedDate(iso: string | null): string {\n  if (!iso) return \"\";\n  const d = new Date(iso);\n  return Number.isNaN(d.getTime())\n    ? \"\"\n    : d.toLocaleDateString(\"en-IN\", { day: \"numeric\", month: \"long\", year: \"numeric\", timeZone: \"UTC\" });\n}\n\n/** The posts as cards. Put <BlogFeedList /> on your blog page where they should appear. */\nexport function BlogFeedList() {\n  const posts = getFeedPosts();\n  if (posts.length === 0) return null;\n  return (\n    <section className=\"blog-feed-list\" style={{ display: \"grid\", gap: \"1.5rem\", gridTemplateColumns: \"repeat(auto-fill, minmax(280px, 1fr))\" }}>\n      {posts.map((p) => (\n        <article key={p.id} className=\"blog-feed-card\" style={{ border: \"1px solid #e5e7eb\", borderRadius: 16, overflow: \"hidden\", background: \"#fff\" }}>\n          <Link href={feedPostPath(p.slug)} style={{ color: \"inherit\", textDecoration: \"none\", display: \"block\" }}>\n            {p.cover_image_url && (\n              // eslint-disable-next-line @next/next/no-img-element\n              <img src={p.cover_image_url} alt=\"\" loading=\"lazy\" style={{ width: \"100%\", aspectRatio: \"16 / 9\", objectFit: \"cover\", display: \"block\" }} />\n            )}\n            <div style={{ padding: \"1.25rem\" }}>\n              <p style={{ margin: 0, fontSize: 13, color: \"#6b7280\" }}>{formatFeedDate(p.published_at)}</p>\n              <h2 style={{ margin: \"0.4rem 0 0\", fontSize: 20, lineHeight: 1.3 }}>{p.title}</h2>\n              {p.excerpt && <p style={{ margin: \"0.6rem 0 0\", color: \"#4b5563\", lineHeight: 1.6 }}>{p.excerpt}</p>}\n            </div>\n          </Link>\n        </article>\n      ))}\n    </section>\n  );\n}\n";
 
@@ -55,8 +58,31 @@ export const parseBlogAddress = (blogUrl: string): { site: string; blogPath: str
     }
 };
 
-const fill = (text: string, v: { site: string; blogPath: string; blogDir: string }) =>
-    text.split('__BLOG_DIR__').join(v.blogDir).split('__BLOG_PATH__').join(v.blogPath).split('__SITE__').join(v.site);
+// Optional: the website's own header and footer around the dashboard posts, without editing the
+// post page. Built and checked on the blank site like the files above.
+const POST_LAYOUT = `// Optional: your website's own header and footer around the posts from your dashboard.
+// Put the components your other blog posts use where the two comments are, with their imports.
+export default function FeedPostLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      {/* <YourHeader /> */}
+      {children}
+      {/* <YourFooter /> */}
+    </>
+  );
+}
+`;
+
+const fill = (text: string, v: { site: string; blogPath: string; blogDir: string; feedUrl?: string }) =>
+    text
+        .split('__BLOG_DIR__')
+        .join(v.blogDir)
+        .split('__BLOG_PATH__')
+        .join(v.blogPath)
+        .split('__SITE__')
+        .join(v.site)
+        .split('__FEED_URL__')
+        .join(v.feedUrl ?? '');
 
 const fence = (lang: string, code: string) => '```' + lang + '\n' + code.replace(/\n$/, '') + '\n```';
 
@@ -67,8 +93,8 @@ export const buildWebsiteSetup = (feedUrl: string, blogUrl: string, websiteName?
         {
             id: 'fetch',
             path: 'scripts/fetch-blog-feed.mjs',
-            note: 'New file. Downloads the published posts before every build.',
-            code: fill(FETCH_SCRIPT, v),
+            note: 'New file. Downloads the published posts before every build. This website\'s feed address is already in it.',
+            code: fill(FETCH_SCRIPT, { ...v, feedUrl }),
         },
         {
             id: 'helper',
@@ -83,9 +109,16 @@ export const buildWebsiteSetup = (feedUrl: string, blogUrl: string, websiteName?
             code: fill(POST_PAGE, v),
         },
         {
+            id: 'layout',
+            path: `app/${dir}/[slug]/layout.tsx`,
+            note: 'Optional, new file. Shows your website\'s own header and footer around these posts.',
+            code: POST_LAYOUT,
+            when: 'If your blog posts show a header and footer',
+        },
+        {
             id: 'list',
             path: `app/${dir}/page.tsx`,
-            note: 'Your blog page: add these two lines where the posts should appear.',
+            note: `The page that lists your posts: add these two lines where they should appear. If your list is at another address (e.g. app/${dir}s/page.tsx), import from "../${dir}/blog-feed" instead. The page must be a server component (the default); if it starts with "use client", put <BlogFeedList /> in a server component around it.`,
             code: 'import { BlogFeedList } from "./blog-feed";\n\n// inside the page, where the posts should appear:\n<BlogFeedList />\n',
             edit: true,
         },
@@ -94,11 +127,20 @@ export const buildWebsiteSetup = (feedUrl: string, blogUrl: string, websiteName?
             path: 'app/sitemap.ts',
             note: 'New file, or add the two marked lines to your sitemap if you already have one.',
             code: fill(SITEMAP, v),
+            when: 'If your website does not use next-sitemap',
+        },
+        {
+            id: 'next-sitemap',
+            path: 'next-sitemap.config.js',
+            note: 'next-sitemap picks up the new posts on its own. Add these two lines to its exclude list, so the hidden "no posts yet" page is never listed.',
+            code: `"${v.blogPath}/_no-posts",\n"${v.blogPath}/_no-posts/",\n`,
+            edit: true,
+            when: 'If your website uses next-sitemap',
         },
         {
             id: 'build',
             path: 'package.json',
-            note: 'Your build command: run the download first.',
+            note: 'Your build command: put the download in front of it. Keep anything your command already has (e.g. next build --turbopack).',
             code: '"build": "node scripts/fetch-blog-feed.mjs && next build"\n',
             edit: true,
         },
@@ -126,19 +168,21 @@ export const buildWebsiteSetup = (feedUrl: string, blogUrl: string, websiteName?
         '## Needs',
         '- Next.js 15 or newer with the App Router (app/ or src/app/). Static export (Cloudflare Pages) or server hosting both work.',
         `- The blog in its own folder (app/${dir}). If app/${dir}/[slug] already exists (e.g. a markdown blog), merge the post page below into it.`,
+        '- The App Router (not the older pages/ folder). The blog page must be a server component (the default, no "use client" at the top).',
+        '- No extra page caching that outlives a deploy (e.g. a Cloudflare Cache Rule with a long Edge TTL on blog pages): otherwise a post taken down or edited keeps showing until that cache expires.',
         '',
         '## Files (paths are inside your app folder: app/ or src/app/)',
-        ...files.flatMap((f) => ['', `### ${f.path}`, f.note, '', fence(f.path.endsWith('.json') ? 'json' : f.path.endsWith('.mjs') ? 'js' : f.path.startsWith('.git') ? '' : 'tsx', f.code)]),
+        ...files.flatMap((f) => ['', `### ${f.path}${f.when ? ` (${f.when.toLowerCase()})` : ''}`, f.note, '', fence(f.path.endsWith('.json') ? 'json' : f.path.endsWith('.mjs') ? 'js' : f.path.startsWith('.git') ? '' : 'tsx', f.code)]),
         '',
-        '## Hosting settings',
-        `1. Add the environment variable ${FEED_ENV_NAME} = ${feedUrl} (Production).`,
-        '2. Create a deploy hook for the main branch and send it to us:',
+        '## Hosting: one thing',
+        'No environment variable is needed: the feed address is in scripts/fetch-blog-feed.mjs.',
+        'Create a deploy hook for the main branch and send it to us:',
         '   - Cloudflare Pages: Settings, Builds, Deploy hooks, Add deploy hook',
         '   - Vercel: Settings, Git, Deploy Hooks',
         '   - Netlify: Site configuration, Build & deploy, Build hooks',
         '',
         '## Check it on your computer',
-        fence('bash', `${FEED_ENV_NAME}=${feedUrl} npm run build`),
+        fence('bash', 'npm run build'),
         `The build prints "blog feed: N post(s) from the dashboard" and makes a page per post under ${v.blogPath}/.`,
     ].join('\n');
     return { ...v, feedUrl, envName: FEED_ENV_NAME, files, developerBrief };
