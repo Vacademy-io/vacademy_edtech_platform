@@ -10,6 +10,7 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
 import vacademy.io.common.exceptions.AccessRevokedException;
 import vacademy.io.common.auth.filter.JwtAuthFilter;
+import vacademy.io.common.auth.filter.PathFormFirewall;
 
 import java.io.IOException;
 
@@ -27,6 +28,11 @@ import java.io.IOException;
  * The status code is deliberately left at 403 so no existing client branches
  * change behaviour; only the body is added. When {@link JwtAuthFilter} knows
  * why authentication did not stick, its reason is passed through.
+ *
+ * <p>
+ * A request that {@link PathFormFirewall} refused is answered with error 400,
+ * and the container's error page for it comes here like any other. That answer
+ * keeps status 400, with the same body.
  */
 @Component
 public class JsonAuthEntryPoint implements AuthenticationEntryPoint, AccessDeniedHandler {
@@ -72,7 +78,9 @@ public class JsonAuthEntryPoint implements AuthenticationEntryPoint, AccessDenie
             message = "The presented token does not grant access to this endpoint.";
         }
 
-        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        response.setStatus(request.getAttribute(PathFormFirewall.REFUSED_ATTRIBUTE) != null
+                ? HttpServletResponse.SC_BAD_REQUEST
+                : HttpServletResponse.SC_FORBIDDEN);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
         response.getWriter().write(String.format(

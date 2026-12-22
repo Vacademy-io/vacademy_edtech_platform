@@ -11,20 +11,27 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.support.StaticApplicationContext;
 import org.springframework.security.web.FilterChainProxy;
 import org.springframework.security.web.firewall.FirewalledRequest;
 import org.springframework.security.web.firewall.HttpFirewall;
 import org.springframework.security.web.firewall.RequestRejectedException;
 import org.springframework.security.web.firewall.StrictHttpFirewall;
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import vacademy.io.common.testsupport.ServletFakes.FakeRequest;
 import vacademy.io.common.testsupport.ServletFakes.FakeResponse;
 import vacademy.io.common.testsupport.ServletFakes.RecordingChain;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -43,7 +50,7 @@ class PathFormFirewallTest {
     private static final List<String> ESCAPED_FORMS =
             List.of(ESCAPED_ID_DIGIT, ESCAPED_PREFIX_LETTER, ESCAPED_LOWER_HEX, ESCAPED_UPPER_HEX);
 
-    /** Requests Spring Security's default firewall refuses by itself. */
+    /** Requests Spring Security's default firewall refuses by itself; the rule matches none of them. */
     private static final List<String> REFUSED_BY_DEFAULT = List.of(
             "/admin-core-service/v1/items/5;x=1",
             "/admin-core-service//v1/items/5",
@@ -53,9 +60,16 @@ class PathFormFirewallTest {
             "/admin-core-service/v1/items/%2535",
             "/admin-core-service/v1/x/../items/5",
             "/admin-core-service/./v1/items/5",
-            "/admin-core-service/v1/items/a%2Eb",
             "/admin-core-service/v1/items/a%00b",
             "/admin-core-service/v1/items/a%0Ab");
+
+    /** Requests the rule matches that the default firewall refuses as well. */
+    private static final List<String> MATCHED_AND_REFUSED_BY_DEFAULT = List.of(
+            "/admin-core-service/v1/items/a%2Eb",
+            "/admin-core-service/v1/items/a%2eb",
+            "/admin-core-service/v1/items/%35;x=1",
+            "/%61dmin-core-service//v1/items/5",
+            "/admin-core-service/v1/ite%6Ds/a%2Fb");
 
     private ListAppender<ILoggingEvent> appender;
     private Logger logbackLogger;
@@ -84,6 +98,31 @@ class PathFormFirewallTest {
 
     private static HttpServletRequest get(String path) {
         return new FakeRequest("GET", path).proxy();
+    }
+
+    /** A context that holds a handler mapping with these mapped paths, as the context of a service does. */
+    private static ApplicationContext contextWithRoutes(String... mappedPaths) {
+        RequestMappingHandlerMapping mapping = new RequestMappingHandlerMapping();
+        Object handler = new Object();
+        try {
+            for (String mappedPath : mappedPaths) {
+                mapping.registerMapping(RequestMappingInfo.paths(mappedPath).build(), handler,
+                        Object.class.getMethod("hashCode"));
+            }
+        } catch (NoSuchMethodException e) {
+            throw new IllegalStateException(e);
+        }
+        StaticApplicationContext context = new StaticApplicationContext();
+        context.getBeanFactory().registerSingleton("requestMappingHandlerMapping", mapping);
+        context.refresh();
+        return context;
+    }
+
+    /** The firewall as it is inside a service whose routes are those of {@link #PLAIN}. */
+    private static PathFormFirewall firewall(String mode) {
+        PathFormFirewall firewall = new PathFormFirewall(mode);
+        firewall.setApplicationContext(contextWithRoutes("/admin-core-service/v1/items/{id}"));
+        return firewall;
     }
 
     // ---- which paths the rule matches ----
@@ -145,7 +184,7 @@ class PathFormFirewallTest {
     void escapesInTheQueryStringAreNotLookedAt() {
         FakeRequest request = new FakeRequest("GET", PLAIN);
         request.queryString = "name=%61%2E%35&next=%2Dx%5F";
-        PathFormFirewall firewall = new PathFormFirewall("enforce");
+        PathFormFirewall firewall = firewall("enforce");
 
         assertNotNull(firewall.getFirewalledRequest(request.proxy()));
         assertEquals(List.of(), markerLines());
@@ -155,7 +194,7 @@ class PathFormFirewallTest {
 
     @Test
     void logModeWritesOneLineAndLetsTheRequestGoOn() {
-        PathFormFirewall firewall = new PathFormFirewall("log");
+        PathFormFirewall firewall = firewall("log");
         assertFalse(firewall.isEnforcing());
 
         for (String path : ESCAPED_FORMS) {
@@ -173,7 +212,7 @@ class PathFormFirewallTest {
 
     @Test
     void enforceModeRefusesEveryEscapedFormAndLetsThePlainPathGoOn() {
-        PathFormFirewall firewall = new PathFormFirewall("enforce");
+        PathFormFirewall firewall = firewall("enforce");
         assertTrue(firewall.isEnforcing());
 
         for (String path : ESCAPED_FORMS) {
@@ -202,7 +241,7 @@ class PathFormFirewallTest {
 
     @Test
     void aRequestThatPassesTheFirewallAgainIsLoggedOnce() {
-        PathFormFirewall firewall = new PathFormFirewall("log");
+        PathFormFirewall firewall = firewall("log");
         HttpServletRequest request = get(ESCAPED_ID_DIGIT);
 
         firewall.getFirewalledRequest(request);
@@ -219,19 +258,54 @@ class PathFormFirewallTest {
     void whatTheDefaultFirewallRefusesStaysRefusedInBothModes() {
         StrictHttpFirewall defaultFirewall = new StrictHttpFirewall();
         for (String mode : List.of("log", "enforce")) {
-            PathFormFirewall firewall = new PathFormFirewall(mode);
+            PathFormFirewall firewall = firewall(mode);
             for (String path : REFUSED_BY_DEFAULT) {
                 String byDefault = assertThrows(RequestRejectedException.class,
                         () -> defaultFirewall.getFirewalledRequest(get(path)), path).getMessage();
+                HttpServletRequest request = get(path);
                 String here = assertThrows(RequestRejectedException.class,
-                        () -> firewall.getFirewalledRequest(get(path)), mode + " " + path).getMessage();
+                        () -> firewall.getFirewalledRequest(request), mode + " " + path).getMessage();
                 assertEquals(byDefault, here, mode + " " + path);
+                assertNull(request.getAttribute(PathFormFirewall.REFUSED_ATTRIBUTE), mode + " " + path);
             }
             assertThrows(RequestRejectedException.class,
                     () -> firewall.getFirewalledRequest(new FakeRequest("TRACE", PLAIN).proxy()), mode);
         }
-        // The default firewall is asked first: its refusals are not this rule's, so no line.
+        // These refusals are the default firewall's, not this rule's: no line.
         assertEquals(List.of(), markerLines());
+    }
+
+    @Test
+    void theRuleIsReadBeforeTheDefaultFirewallIsAsked() {
+        StrictHttpFirewall defaultFirewall = new StrictHttpFirewall();
+        PathFormFirewall logging = firewall("log");
+        PathFormFirewall enforcing = firewall("enforce");
+        String refusalOfTheRule = assertThrows(RequestRejectedException.class,
+                () -> enforcing.getFirewalledRequest(get(ESCAPED_ID_DIGIT))).getMessage();
+        appender.list.clear();
+
+        for (String path : MATCHED_AND_REFUSED_BY_DEFAULT) {
+            String byDefault = assertThrows(RequestRejectedException.class,
+                    () -> defaultFirewall.getFirewalledRequest(get(path)), path).getMessage();
+            assertNotEquals(refusalOfTheRule, byDefault, path);
+
+            // log: the line is written, and the default firewall refuses the request as before
+            HttpServletRequest logged = get(path);
+            assertEquals(byDefault, assertThrows(RequestRejectedException.class,
+                    () -> logging.getFirewalledRequest(logged), path).getMessage(), path);
+            assertNull(logged.getAttribute(PathFormFirewall.REFUSED_ATTRIBUTE), path);
+
+            // enforce: the refusal is this rule's, as for every other escaped form
+            HttpServletRequest refused = get(path);
+            assertEquals(refusalOfTheRule, assertThrows(RequestRejectedException.class,
+                    () -> enforcing.getFirewalledRequest(refused), path).getMessage(), path);
+            assertNotNull(refused.getAttribute(PathFormFirewall.REFUSED_ATTRIBUTE), path);
+        }
+        assertEquals(2 * MATCHED_AND_REFUSED_BY_DEFAULT.size(), markerLines().size());
+        assertEquals(List.of(
+                "PATH_FORM_ESCAPED_PLAIN_CHAR mode=log method=GET path=/admin-core-service/v1/items/{id}",
+                "PATH_FORM_ESCAPED_PLAIN_CHAR mode=enforce method=GET path=/admin-core-service/v1/items/{id}"),
+                markerLines().subList(0, 2));
     }
 
     @Test
@@ -262,7 +336,7 @@ class PathFormFirewallTest {
 
     private static Outcome throughTheSecurityFilter(String mode, String path) throws Exception {
         FilterChainProxy securityFilter = new FilterChainProxy(List.of());
-        securityFilter.setFirewall(new PathFormFirewall(mode));
+        securityFilter.setFirewall(firewall(mode));
         int[] errorSent = { 0 };
         HttpServletResponse response = new HttpServletResponseWrapper(new FakeResponse().proxy()) {
             @Override
@@ -298,44 +372,113 @@ class PathFormFirewallTest {
     // ---- what is written to the log ----
 
     @Test
-    void theLoggedPathKeepsRouteWordsAndReplacesIdLikeParts() {
+    void theLoggedPathKeepsTheWordsOfTheRoutesAndReplacesEveryOtherPart() {
+        Set<String> words = Set.of("admin-core-service", "auth-service", "v1", "v2", "items", "users", "notes",
+                "by-name", "student-360", "form16", "export.csv");
+        // ids, numbers, addresses, text that cannot be decoded
         assertEquals("/admin-core-service/v1/items/{id}",
-                PathFormFirewall.loggedPath("/admin-core-service/v1/items/3f2b8c1e-7d44-4a09-9b1e-5c2d7e8f9a10"));
+                PathFormFirewall.loggedPath("/admin-core-service/v1/items/3f2b8c1e-7d44-4a09-9b1e-5c2d7e8f9a10", words));
         assertEquals("/admin-core-service/v1/items/{id}/notes",
-                PathFormFirewall.loggedPath("/admin-core-service/v1/items/48213/notes"));
+                PathFormFirewall.loggedPath("/admin-core-service/v1/items/48213/notes", words));
         assertEquals("/auth-service/v1/users/{id}",
-                PathFormFirewall.loggedPath("/auth-service/v1/users/someone@example.com"));
+                PathFormFirewall.loggedPath("/auth-service/v1/users/someone@example.com", words));
         assertEquals("/auth-service/v1/users/{id}",
-                PathFormFirewall.loggedPath("/auth-service/v1/users/someone%40ex%61mple.com"));
+                PathFormFirewall.loggedPath("/auth-service/v1/users/someone%40ex%61mple.com", words));
         assertEquals("/auth-service/v1/users/{id}",
-                PathFormFirewall.loggedPath("/auth-service/v1/users/first%20last"));
-        assertEquals("/auth-service/v1/users/{id}", PathFormFirewall.loggedPath("/auth-service/v1/users/a1b2c3d4"));
-        assertEquals("/auth-service/v1/users/{id}", PathFormFirewall.loggedPath("/auth-service/v1/users/%C3%A9t%65"));
-        assertEquals("/auth-service/v1/users/{id}", PathFormFirewall.loggedPath("/auth-service/v1/users/a%zz"));
-        // route words: letters, at most three digits, short runs
+                PathFormFirewall.loggedPath("/auth-service/v1/users/first%20last", words));
+        assertEquals("/auth-service/v1/users/{id}", PathFormFirewall.loggedPath("/auth-service/v1/users/a1b2c3d4", words));
+        assertEquals("/auth-service/v1/users/{id}", PathFormFirewall.loggedPath("/auth-service/v1/users/%C3%A9t%65", words));
+        assertEquals("/auth-service/v1/users/{id}", PathFormFirewall.loggedPath("/auth-service/v1/users/a%zz", words));
+        // a name, a short code: they read like words, and are not words of the routes
+        assertEquals("/auth-service/v1/users/by-name/{id}",
+                PathFormFirewall.loggedPath("/auth-service/v1/users/by-name/john.smith", words));
+        assertEquals("/auth-service/v1/users/by-name/{id}",
+                PathFormFirewall.loggedPath("/auth-service/v1/users/by-name/j%6Fhn", words));
+        assertEquals("/auth-service/v1/users/{id}", PathFormFirewall.loggedPath("/auth-service/v1/users/ABCDEF", words));
+        // a word of other routes, and a route word in another letter case
+        assertEquals("/{id}/v1/{id}", PathFormFirewall.loggedPath("/media-service/v1/files", words));
+        assertEquals("/auth-service/v1/{id}", PathFormFirewall.loggedPath("/auth-service/v1/Users", words));
+        // route words with digits and a dot
         assertEquals("/admin-core-service/student-360/v2/form16/export.csv",
-                PathFormFirewall.loggedPath("/admin-core-service/student-360/v2/form16/export.csv"));
-        assertEquals("/admin-core-service/get-all-learners-of-a-package-session-for-export",
-                PathFormFirewall.loggedPath("/admin-core-service/get-all-learners-of-a-package-session-for-export"));
-        // a part that reads as a route word once decoded is written as it was sent
+                PathFormFirewall.loggedPath("/admin-core-service/student-360/v2/form16/export.csv", words));
+        // a part that is a route word once decoded is written as it was sent
         assertEquals("/%61dmin-core-service/v1/ite%6Ds/{id}",
-                PathFormFirewall.loggedPath("/%61dmin-core-service/v1/ite%6Ds/%35"));
-        assertEquals("/", PathFormFirewall.loggedPath("/"));
-        assertEquals("/admin-core-service/", PathFormFirewall.loggedPath("/admin-core-service/"));
-        assertEquals("-", PathFormFirewall.loggedPath(null));
+                PathFormFirewall.loggedPath("/%61dmin-core-service/v1/ite%6Ds/%35", words));
+        // a part that holds a character that is neither plain nor an escape is never written,
+        // whatever the decoding makes of it
+        assertEquals("/admin-core-service/v1/{id}/{id}",
+                PathFormFirewall.loggedPath("/admin-core-service/v1/it\u0165m%73/5", words));
+        assertEquals("/admin-core-service/v1/{id}/{id}",
+                PathFormFirewall.loggedPath("/admin-core-service/v1/item%73\u202E/5", words));
+        assertEquals("/admin-core-service/v1/{id}", PathFormFirewall.loggedPath("/admin-core-service/v1/item%73+", words));
+        assertEquals("/", PathFormFirewall.loggedPath("/", words));
+        assertEquals("/admin-core-service/", PathFormFirewall.loggedPath("/admin-core-service/", words));
+        assertEquals("-", PathFormFirewall.loggedPath(null, words));
+        // without the routes no part is written
+        assertEquals("/{id}/{id}/{id}/{id}", PathFormFirewall.loggedPath("/admin-core-service/v1/items/%35", Set.of()));
     }
 
     @Test
-    void aRunOfMoreThanTwentyFourLettersAndDigitsIsReplaced() {
-        assertEquals("/media-service/" + "a".repeat(24), PathFormFirewall.loggedPath("/media-service/" + "a".repeat(24)));
-        assertEquals("/media-service/{id}", PathFormFirewall.loggedPath("/media-service/" + "a".repeat(25)));
-        assertEquals("/media-service/{id}/view",
-                PathFormFirewall.loggedPath("/media-service/prefix-" + "Ab".repeat(13) + "/view"));
+    void aPartOfMoreThanTwentyFourCharactersIsReplaced() {
+        String longWord = "get-all-learners-of-a-package-session-for-export";
+        Set<String> words = Set.of("media-service", "view", "a".repeat(24), "a".repeat(25), longWord);
+
+        assertEquals("/media-service/" + "a".repeat(24), PathFormFirewall.loggedPath("/media-service/" + "a".repeat(24), words));
+        assertEquals("/media-service/{id}", PathFormFirewall.loggedPath("/media-service/" + "a".repeat(25), words));
+        assertEquals("/media-service/{id}/view", PathFormFirewall.loggedPath("/media-service/" + longWord + "/view", words));
+        // the length is that of the part as it was sent
+        assertEquals("/media-service/{id}", PathFormFirewall.loggedPath("/media-service/" + "a".repeat(23) + "%61", words));
+        assertEquals("/media-service/" + "a".repeat(21) + "%61",
+                PathFormFirewall.loggedPath("/media-service/" + "a".repeat(21) + "%61", Set.of("media-service", "a".repeat(22))));
+    }
+
+    @Test
+    void theWordsOfTheRoutesAreThePlainPartsOfTheMappedPaths() {
+        assertTrue(PathFormFirewall.isRouteWord("admin-core-service"));
+        assertTrue(PathFormFirewall.isRouteWord("v2"));
+        assertTrue(PathFormFirewall.isRouteWord("student-360"));
+        assertTrue(PathFormFirewall.isRouteWord("export.csv"));
+        assertTrue(PathFormFirewall.isRouteWord("institute_learner"));
+        assertTrue(PathFormFirewall.isRouteWord("a".repeat(24)));
+        for (String part : List.of("", "{id}", "{name}.pdf", "*", "**", "{code:[a-z]+}", "12345", "a1b2c3d4", "a b",
+                "caf\u00e9", "a".repeat(25))) {
+            assertFalse(PathFormFirewall.isRouteWord(part), part);
+        }
+
+        PathFormFirewall firewall = new PathFormFirewall("log");
+        firewall.setApplicationContext(contextWithRoutes(
+                "/admin-core-service/v1/items/{id}",
+                "/admin-core-service/v1/files/{name}.pdf",
+                "/admin-core-service/v1/reports/*/export.csv",
+                "/admin-core-service/open/**",
+                "/admin-core-service/v1/codes/{code:[a-z]+}/12345/" + "b".repeat(25) + "/list"));
+
+        firewall.getFirewalledRequest(get("/admin-core-service/v1/files/x%35.pdf"));
+        firewall.getFirewalledRequest(get("/admin-core-service/v1/reports/%61/export.csv"));
+        firewall.getFirewalledRequest(get("/admin-core-service/open/%61/items"));
+        firewall.getFirewalledRequest(get("/admin-core-service/v1/codes/%61bc/12345/" + "b".repeat(25) + "/list"));
+        firewall.getFirewalledRequest(get("/admin-core-service/v1/items/name.pdf/%7Bid%7D/%35"));
+
+        assertEquals(List.of(
+                "PATH_FORM_ESCAPED_PLAIN_CHAR mode=log method=GET path=/admin-core-service/v1/files/{id}",
+                "PATH_FORM_ESCAPED_PLAIN_CHAR mode=log method=GET path=/admin-core-service/v1/reports/{id}/export.csv",
+                "PATH_FORM_ESCAPED_PLAIN_CHAR mode=log method=GET path=/admin-core-service/open/{id}/items",
+                "PATH_FORM_ESCAPED_PLAIN_CHAR mode=log method=GET path=/admin-core-service/v1/codes/{id}/{id}/{id}/list",
+                "PATH_FORM_ESCAPED_PLAIN_CHAR mode=log method=GET path=/admin-core-service/v1/items/{id}/{id}/{id}"),
+                markerLines());
+    }
+
+    @Test
+    void outsideAServiceNoPartOfThePathIsWritten() {
+        new PathFormFirewall("log").getFirewalledRequest(get(ESCAPED_ID_DIGIT));
+
+        assertEquals(List.of("PATH_FORM_ESCAPED_PLAIN_CHAR mode=log method=GET path=/{id}/{id}/{id}/{id}"), markerLines());
     }
 
     @Test
     void theLoggedPathIsBoundedAndTheLineHoldsNoQueryString() {
-        String logged = PathFormFirewall.loggedPath("/admin-core-service" + "/items".repeat(60));
+        String logged = PathFormFirewall.loggedPath("/admin-core-service" + "/items".repeat(60),
+                Set.of("admin-core-service", "items"));
         assertEquals(203, logged.length());
         assertTrue(logged.startsWith("/admin-core-service/items/items/"), logged);
         assertTrue(logged.endsWith("/items/..."), logged);
@@ -343,7 +486,7 @@ class PathFormFirewallTest {
         FakeRequest request = new FakeRequest("DELETE", ESCAPED_ID_DIGIT);
         request.queryString = "token=abc123&name=someone";
         request.header("Authorization", "Bearer abc.def.ghi");
-        new PathFormFirewall("log").getFirewalledRequest(request.proxy());
+        firewall("log").getFirewalledRequest(request.proxy());
 
         assertEquals(List.of("PATH_FORM_ESCAPED_PLAIN_CHAR mode=log method=DELETE path=/admin-core-service/v1/items/{id}"),
                 markerLines());

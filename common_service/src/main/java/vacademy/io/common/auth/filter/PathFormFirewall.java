@@ -6,16 +6,22 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.ApplicationContextAware;
 import org.springframework.security.web.firewall.FirewalledRequest;
 import org.springframework.security.web.firewall.HttpFirewall;
 import org.springframework.security.web.firewall.RequestRejectedException;
 import org.springframework.security.web.firewall.StrictHttpFirewall;
 import org.springframework.stereotype.Component;
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
+import org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMapping;
 import org.springframework.web.util.UriUtils;
 
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * The request firewall of every service: Spring Security's default one, plus one rule on how
@@ -33,17 +39,27 @@ import java.util.Objects;
  *       path, and the request goes on as before.</li>
  *   <li>{@code enforce}: the line is written and the request is refused with a
  *       RequestRejectedException. It is answered by the chain's RequestRejectedHandler, the
- *       same one that answers the default firewall's refusals (Spring Security's own sends
- *       error 400).</li>
+ *       same one that answers the default firewall's refusals. Spring Security's own sends
+ *       error 400, and the service answers that error with its error page. Where that page
+ *       is behind sign-in, {@code JsonAuthEntryPoint} writes the body it writes for every
+ *       refused request and keeps status 400 for a request this rule refused
+ *       ({@link #REFUSED_ATTRIBUTE}).</li>
  * </ul>
- * The default firewall is asked first, so what it refuses stays refused in both modes.
+ * The rule is read before the default firewall is asked, so it answers for every path it
+ * matches, an escaped dot included. A request the rule does not refuse goes to the default
+ * firewall, so what that one refuses stays refused in both modes.
+ *
+ * <p>The line holds the method and the path, never the query string or a header. Of the path
+ * it holds the words of the service's own routes, as they were sent. Every other part (an
+ * id, a name, a code, a token) and every part of more than 24 characters is written as
+ * {@value #PLACEHOLDER}.
  *
  * <p>Spring Security uses a firewall bean only when it finds exactly one, or one marked
  * primary. A service that needs other firewall settings does not add a second firewall next
  * to this one: it defines this class as its primary bean, around its own firewall.
  */
 @Component
-public class PathFormFirewall implements HttpFirewall {
+public class PathFormFirewall implements HttpFirewall, ApplicationContextAware {
 
     private static final Logger log = LoggerFactory.getLogger(PathFormFirewall.class);
 
@@ -52,8 +68,11 @@ public class PathFormFirewall implements HttpFirewall {
 
     public static final String MARKER = "PATH_FORM_ESCAPED_PLAIN_CHAR";
 
-    /** Stands in the logged path for a part that is an id or other data, not a route word. */
+    /** Stands in the logged path for a part that is not a word of the service's routes, or a long one. */
     static final String PLACEHOLDER = "{id}";
+
+    /** Set on a request this rule refuses: what answers the refusal can tell it from other refusals. */
+    public static final String REFUSED_ATTRIBUTE = PathFormFirewall.class.getName() + ".refused";
 
     /** Set once the line for a request is written: a request can pass the firewall more than once. */
     private static final String LOGGED_ATTRIBUTE = PathFormFirewall.class.getName() + ".logged";
@@ -61,20 +80,22 @@ public class PathFormFirewall implements HttpFirewall {
     private static final String REFUSAL =
             "The request was rejected because its path writes a letter, a digit, \"-\", \".\" or \"_\" as a percent-escape.";
 
-    private static final int MAX_RUN_LENGTH = 24;
+    private static final int MAX_PART_LENGTH = 24;
     private static final int MAX_ROUTE_WORD_DIGITS = 3;
     private static final int MAX_LOGGED_LENGTH = 200;
     private static final int MAX_METHOD_LENGTH = 16;
 
     private final HttpFirewall defaultFirewall;
     private final boolean enforce;
+    private ApplicationContext applicationContext;
+    private volatile Set<String> routeWords;
 
     @Autowired
     public PathFormFirewall(@Value("${" + MODE_PROPERTY + ":log}") String mode) {
         this(mode, new StrictHttpFirewall());
     }
 
-    /** For a service with firewall settings of its own: the rule is applied after {@code defaultFirewall}. */
+    /** For a service with firewall settings of its own: {@code defaultFirewall} is asked after the rule. */
     public PathFormFirewall(String mode, HttpFirewall defaultFirewall) {
         this.defaultFirewall = Objects.requireNonNull(defaultFirewall, "defaultFirewall");
         this.enforce = enforces(mode);
@@ -83,6 +104,12 @@ public class PathFormFirewall implements HttpFirewall {
 
     public boolean isEnforcing() {
         return enforce;
+    }
+
+    /** The context whose handler mappings hold the routes of the service. */
+    @Override
+    public void setApplicationContext(ApplicationContext applicationContext) {
+        this.applicationContext = applicationContext;
     }
 
     /** Parses log|enforce (any case, spaces around allowed); blank or unknown is {@code log}. */
@@ -96,20 +123,19 @@ public class PathFormFirewall implements HttpFirewall {
 
     @Override
     public FirewalledRequest getFirewalledRequest(HttpServletRequest request) throws RequestRejectedException {
-        FirewalledRequest firewalled = defaultFirewall.getFirewalledRequest(request);
         String path = request.getRequestURI();
-        if (!hasEscapedPlainCharacter(path)) {
-            return firewalled;
+        if (hasEscapedPlainCharacter(path)) {
+            if (request.getAttribute(LOGGED_ATTRIBUTE) == null) {
+                request.setAttribute(LOGGED_ATTRIBUTE, Boolean.TRUE);
+                log.info("{} mode={} method={} path={}", MARKER, enforce ? "enforce" : "log",
+                        loggedMethod(request.getMethod()), loggedPath(path, routeWords()));
+            }
+            if (enforce) {
+                request.setAttribute(REFUSED_ATTRIBUTE, Boolean.TRUE);
+                throw new RequestRejectedException(REFUSAL);
+            }
         }
-        if (request.getAttribute(LOGGED_ATTRIBUTE) == null) {
-            request.setAttribute(LOGGED_ATTRIBUTE, Boolean.TRUE);
-            log.info("{} mode={} method={} path={}", MARKER, enforce ? "enforce" : "log",
-                    loggedMethod(request.getMethod()), loggedPath(path));
-        }
-        if (enforce) {
-            throw new RequestRejectedException(REFUSAL);
-        }
-        return firewalled;
+        return defaultFirewall.getFirewalledRequest(request);
     }
 
     @Override
@@ -163,11 +189,50 @@ public class PathFormFirewall implements HttpFirewall {
     }
 
     /**
-     * The path as it is written to the log: each part between slashes as it was sent when it
-     * reads like a route word, and {@value #PLACEHOLDER} in its place when it is id-like or
-     * holds a run of more than 24 letters and digits. One line, bounded in length.
+     * The words of the service's own routes: the parts of its mapped paths that are words, not
+     * variables or patterns. Read when the first line is written, by when every route is
+     * registered, and kept. Without a context or its routes there are none.
      */
-    static String loggedPath(String path) {
+    private Set<String> routeWords() {
+        Set<String> words = routeWords;
+        if (words == null) {
+            try {
+                words = readRouteWords(applicationContext);
+            } catch (RuntimeException e) {
+                log.warn("The routes could not be read for the {} line: {}", MARKER, e.toString());
+                words = Set.of();
+            }
+            routeWords = words;
+        }
+        return words;
+    }
+
+    private static Set<String> readRouteWords(ApplicationContext context) {
+        Set<String> words = new HashSet<>();
+        if (context == null) {
+            return words;
+        }
+        for (RequestMappingInfoHandlerMapping mapping
+                : context.getBeansOfType(RequestMappingInfoHandlerMapping.class, false, false).values()) {
+            for (RequestMappingInfo route : mapping.getHandlerMethods().keySet()) {
+                for (String pattern : route.getPatternValues()) {
+                    for (String part : pattern.split("/")) {
+                        if (isRouteWord(part)) {
+                            words.add(part);
+                        }
+                    }
+                }
+            }
+        }
+        return words;
+    }
+
+    /**
+     * The path as it is written to the log: a part between slashes is written as it was sent
+     * when it is at most 24 characters and, decoded, one of {@code routeWords}. Every other
+     * part is written as {@value #PLACEHOLDER}. One line, bounded in length.
+     */
+    static String loggedPath(String path, Set<String> routeWords) {
         if (path == null) {
             return "-";
         }
@@ -176,7 +241,7 @@ public class PathFormFirewall implements HttpFirewall {
         while (out.length() <= MAX_LOGGED_LENGTH) {
             int slash = path.indexOf('/', start);
             String part = path.substring(start, slash < 0 ? path.length() : slash);
-            out.append(part.isEmpty() || isRouteWord(part) ? part : PLACEHOLDER);
+            out.append(part.isEmpty() || isWrittenAsSent(part, routeWords) ? part : PLACEHOLDER);
             if (slash < 0) {
                 return out.length() > MAX_LOGGED_LENGTH ? out.substring(0, MAX_LOGGED_LENGTH) + "..." : out.toString();
             }
@@ -200,34 +265,47 @@ public class PathFormFirewall implements HttpFirewall {
     }
 
     /**
-     * A route word is made of ASCII letters, digits, {@code -}, {@code _} and {@code .}, has a
-     * letter, at most three digits ({@code v2}, {@code student-360}) and no run of more than 24
-     * letters and digits. Anything else (an id, a number, a token, an address) is not one.
-     * The part is read decoded; one that cannot be decoded is not a route word.
+     * A part is read decoded. One that holds anything but plain characters and escapes, or that
+     * cannot be decoded, is not written.
      */
-    private static boolean isRouteWord(String part) {
-        String text = part;
-        if (part.indexOf('%') >= 0) {
-            try {
-                text = UriUtils.decode(part, StandardCharsets.UTF_8);
-            } catch (IllegalArgumentException malformedEscape) {
+    private static boolean isWrittenAsSent(String part, Set<String> routeWords) {
+        if (part.length() > MAX_PART_LENGTH) {
+            return false;
+        }
+        if (part.indexOf('%') < 0) {
+            return routeWords.contains(part);
+        }
+        for (int i = 0; i < part.length(); i++) {
+            char c = part.charAt(i);
+            if (c != '%' && !isPlain(c)) {
                 return false;
             }
         }
+        try {
+            return routeWords.contains(UriUtils.decode(part, StandardCharsets.UTF_8));
+        } catch (IllegalArgumentException malformedEscape) {
+            return false;
+        }
+    }
+
+    /**
+     * A route word is made of ASCII letters, digits, {@code -}, {@code _} and {@code .}, has a
+     * letter, at most three digits ({@code v2}, {@code student-360}) and at most 24 characters.
+     * A variable, a pattern or a number in a mapped path is not one.
+     */
+    static boolean isRouteWord(String part) {
+        if (part.length() > MAX_PART_LENGTH) {
+            return false;
+        }
         int letters = 0;
         int digits = 0;
-        int run = 0;
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            if (isLetter(c) || isDigit(c)) {
-                letters += isLetter(c) ? 1 : 0;
-                digits += isDigit(c) ? 1 : 0;
-                if (++run > MAX_RUN_LENGTH) {
-                    return false;
-                }
-            } else if (c == '-' || c == '_' || c == '.') {
-                run = 0;
-            } else {
+        for (int i = 0; i < part.length(); i++) {
+            char c = part.charAt(i);
+            if (isLetter(c)) {
+                letters++;
+            } else if (isDigit(c)) {
+                digits++;
+            } else if (c != '-' && c != '_' && c != '.') {
                 return false;
             }
         }
