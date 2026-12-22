@@ -227,6 +227,14 @@ def view(job: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
+def added_at(agent: Dict[str, Any], context_id: Optional[str]) -> Optional[str]:
+    """When the kept context with this id was added (ISO), or None."""
+    for c in (agent.get("cursor_json") or {}).get("contexts") or []:
+        if context_id and c.get("id") == context_id:
+            return c.get("at")
+    return None
+
+
 def load(agent: Dict[str, Any], context_id: Optional[str]) -> Optional[Dict[str, Any]]:
     """A kept brief by id (from the agent row already read), or None."""
     if not context_id:

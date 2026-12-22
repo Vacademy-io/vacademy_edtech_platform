@@ -203,6 +203,25 @@ def context_brief(brief: Dict[str, Any], ctx: Dict[str, Any], only: bool) -> Dic
     return {**brief, "seeds": seeds or list(brief.get("seeds") or [])}
 
 
+def about_context(pool: List[Dict[str, Any]], started: datetime, context_id: Optional[str],
+                  context_at: Optional[str]) -> List[Dict[str, Any]]:
+    """The topics of a Find around a context only: tagged with that context or touched by this run. A
+    repeat Find the same day usually brings no new signal (search results are cached for the day), so
+    the run alone touches nothing; the tag keeps its earlier topics. Topics grouped before tags existed
+    fall back to those seen since the context was added."""
+    mine = [t for t in pool if (context_id and (t.get("plan_json") or {}).get("context_id") == context_id)
+            or _since(t, started)]
+    if mine or not context_at:
+        return mine
+    try:
+        added = datetime.fromisoformat(str(context_at))
+    except ValueError:
+        return mine
+    if added.tzinfo is None:
+        added = added.replace(tzinfo=timezone.utc)
+    return [t for t in pool if _since(t, added)]
+
+
 def _since(t: Dict[str, Any], start: datetime) -> bool:
     try:
         seen = datetime.fromisoformat(str(t.get("last_seen_at")))
@@ -215,7 +234,8 @@ def _since(t: Dict[str, Any], start: datetime) -> bool:
 
 async def research(agent: Dict[str, Any], exclude: Sequence[str], step, *, cost: RunCost,
                    prefer: Optional[Sequence[str]] = None, context: Optional[Dict[str, Any]] = None,
-                   mode: str = "WITH_INSTITUTE") -> Dict[str, Any]:
+                   mode: str = "WITH_INSTITUTE", context_id: Optional[str] = None,
+                   context_at: Optional[str] = None) -> Dict[str, Any]:
     """The research of one Find, without its job: {"top", "why", "brief", "econ", "rivals", "found"} (top
     None when nothing new). `step(name)` is awaited at each stage. Used by Find and by the blog engine."""
     agent_id, institute_id = agent["id"], agent["institute_id"]
@@ -249,7 +269,8 @@ async def research(agent: Dict[str, Any], exclude: Sequence[str], step, *, cost:
     await step("group")
     try:
         await clustering.run(agent, run_brief, ctx=ctx, max_batches=GROUP_BATCHES, rivals=rivals,
-                             plan=biz["plan"], courses=econ, context=context, context_only=only)
+                             plan=biz["plan"], courses=econ, context=context, context_only=only,
+                             context_id=context_id)
     except (llm.LLMUnavailable, llm.InvalidOutput) as exc:
         logger.warning("blog topics: grouping failed for %s: %s", agent_id, exc)
 
@@ -261,8 +282,8 @@ async def research(agent: Dict[str, Any], exclude: Sequence[str], step, *, cost:
     await step("rank")
     await asyncio.to_thread(scoring.rescore_all, agent_id, brief, rivals, econ)
     pool = await asyncio.to_thread(candidates, agent_id, exclude, brief, rivals, econ)
-    if only:  # around the context only: topics this run found (from its terms and signals)
-        pool = [t for t in pool if _since(t, started)]
+    if only:  # around the context only: its own topics (tagged), or what this run found
+        pool = about_context(pool, started, context_id, context_at)
     pool = _pick(pool, prefer)
     out = {"top": None, "why": None, "brief": brief, "econ": econ, "rivals": rivals, "found": found}
     if pool:
@@ -283,8 +304,9 @@ async def run(agent: Dict[str, Any], job_id: str, user_id: Optional[str], exclud
         await asyncio.to_thread(_db, store.set_find, agent_id, job_id, {"step": name})
 
     try:
-        from .context import load
-        res = await research(agent, exclude, step, cost=cost, context=load(agent, context_id), mode=mode)
+        from .context import added_at, load
+        res = await research(agent, exclude, step, cost=cost, context=load(agent, context_id), mode=mode,
+                             context_id=context_id, context_at=added_at(agent, context_id))
         credits = await asyncio.to_thread(charge, institute_id, user_id, job_id, cost)
         top = res["top"]
         await asyncio.to_thread(_db, store.set_find, agent_id, job_id, {
@@ -317,7 +339,10 @@ async def start(agent: Dict[str, Any], user_id: Optional[str], exclude: Sequence
 def view(agent_id: str, job: Dict[str, Any], institute_id: str) -> Dict[str, Any]:
     """What the dialog shows: progress, or the topic and why."""
     out = {"id": job.get("id"), "status": job.get("status"), "step": job.get("step"), "steps": list(STEPS),
-           "started_at": job.get("started_at"), "error": job.get("error"), "credits": job.get("credits")}
+           "started_at": job.get("started_at"), "error": job.get("error"), "credits": job.get("credits"),
+           # How many topics were already shown in this sitting: an empty result with none shown is
+           # "nothing found", not "everything was shown".
+           "shown": len(job.get("exclude") or [])}
     if job.get("status") == "running":
         try:
             started = datetime.fromisoformat(str(job.get("started_at")))

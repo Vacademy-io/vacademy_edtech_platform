@@ -195,8 +195,11 @@ async def run(agent: Dict[str, Any], brief: Dict[str, Any], *, ctx: llm.CallCont
               max_batches: int = MAX_BATCHES, rivals: Optional[List[Dict[str, Any]]] = None,
               plan: Optional[Dict[str, Any]] = None,
               courses: Optional[Dict[str, Dict[str, Any]]] = None,
-              context: Optional[Dict[str, Any]] = None, context_only: bool = False) -> Dict[str, int]:
-    """Clusters up to max_batches batches of new signals. Returns {"batches", "topics_new", "topics_seen"}."""
+              context: Optional[Dict[str, Any]] = None, context_only: bool = False,
+              context_id: Optional[str] = None) -> Dict[str, int]:
+    """Clusters up to max_batches batches of new signals. Returns {"batches", "topics_new", "topics_seen"}.
+    A topic grouped around a context only is tagged with it (plan.context_id), so a later Find around the
+    same context still finds it when that run brings no new signals."""
     stats = {"batches": 0, "topics_new": 0, "topics_seen": 0}
     for _ in range(max_batches):
         def load():
@@ -208,6 +211,9 @@ async def run(agent: Dict[str, Any], brief: Dict[str, Any], *, ctx: llm.CallCont
             break
         out = await llm.ask(SYSTEM, _prompt(brief, signals, topics, posts, rivals, plan, courses, context, context_only), ClusterOut, purpose="cluster", ctx=ctx)
         rows = to_rows(out, signals, topics, posts, course_ids=set(courses or {}))
+        if context_only and context_id:
+            for r in rows:
+                r["plan"]["context_id"] = context_id
 
         def save():
             new = 0
