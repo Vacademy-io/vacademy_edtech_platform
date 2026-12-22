@@ -70,4 +70,68 @@ class PlatformOwnedSettingFieldsTest {
 
         assertEquals(6000, ((Map<?, ?>) req.getSettingData()).get("maxCallsPerDay"));
     }
+
+    // ---- mail senders ----------------------------------------------------------------------
+
+    private static Map<String, Object> sender(String from, String host, String username, String password) {
+        return new LinkedHashMap<>(Map.of("from", from, "host", host, "port", 587, "username", username,
+                "password", password));
+    }
+
+    @Test
+    void staffChangeTheAddressOfASenderAndItsMailServerStays() {
+        Map<String, Object> stored = Map.of("UTILITY_EMAIL", sender("a@example.com", "mail.example.com", "u", "p"));
+        Map<String, Object> sent = sender("b@example.com", "other.example.net", "x", "y");
+        sent.put("max_per_day", 100);
+
+        Map<?, ?> out = (Map<?, ?>) PlatformOwnedSettingFields
+                .withStoredMailServers("inst-1", Map.of("UTILITY_EMAIL", sent), stored).get("UTILITY_EMAIL");
+
+        assertEquals("b@example.com", out.get("from"));
+        assertEquals(100, out.get("max_per_day"));
+        assertEquals("mail.example.com", out.get("host"));
+        assertEquals("u", out.get("username"));
+        assertEquals("p", out.get("password"));
+    }
+
+    @Test
+    void aSaveWithoutTheServerFieldsKeepsThem() {
+        Map<String, Object> stored = Map.of("UTILITY_EMAIL", sender("a@example.com", "mail.example.com", "u", "p"));
+
+        Map<?, ?> out = (Map<?, ?>) PlatformOwnedSettingFields.withStoredMailServers("inst-1",
+                Map.of("UTILITY_EMAIL", Map.of("from", "a@example.com", "password", "")), stored).get("UTILITY_EMAIL");
+
+        assertEquals(stored.get("UTILITY_EMAIL"), out);
+    }
+
+    @Test
+    void aNewSenderGoesOutThroughThePlatformsServer() {
+        Map<String, Object> sent = Map.of("REPORTS_EMAIL", sender("r@example.com", "other.example.net", "x", "y"));
+
+        for (Object stored : new Object[] {null, Map.of(), "not an object"}) {
+            Map<?, ?> out = (Map<?, ?>) PlatformOwnedSettingFields
+                    .withStoredMailServers("inst-1", sent, stored).get("REPORTS_EMAIL");
+            assertEquals("r@example.com", out.get("from"));
+            PlatformOwnedSettingFields.PLATFORM_MAIL_SERVER.forEach((field, value) -> assertEquals(value, out.get(field)));
+        }
+    }
+
+    @Test
+    void theMailSettingIsRewrittenFromTheStoredOneAndARemovedSenderStaysRemoved() {
+        InstituteRepository institutes = mock(InstituteRepository.class);
+        InstituteSettingService settings = mock(InstituteSettingService.class);
+        Institute inst = new Institute();
+        when(institutes.findById("inst-1")).thenReturn(Optional.of(inst));
+        when(settings.getSettingData(inst, "EMAIL_SETTING")).thenReturn(Map.of(
+                "UTILITY_EMAIL", sender("a@example.com", "mail.example.com", "u", "p"),
+                "OLD_EMAIL", sender("o@example.com", "mail.example.com", "u", "p")));
+        GenericSettingRequest req = new GenericSettingRequest("Email", Map.of(
+                "UTILITY_EMAIL", sender("a@example.com", "other.example.net", "x", "y")));
+
+        new PlatformOwnedSettingFields(institutes, settings).keepStoredValues("inst-1", "email_setting", req);
+
+        Map<?, ?> saved = (Map<?, ?>) req.getSettingData();
+        assertEquals(Set.of("UTILITY_EMAIL"), saved.keySet());
+        assertEquals("mail.example.com", ((Map<?, ?>) saved.get("UTILITY_EMAIL")).get("host"));
+    }
 }
