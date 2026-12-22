@@ -7137,9 +7137,14 @@ def _render_with_pen(pdf_bytes: bytes, layout_map: dict[str, Any], verdicts: lis
     from . import remarks
     verdicts = copy.deepcopy(verdicts)
     rows = set(_target_index(layout_map))
+    # Every line of writing in reading order, so a reason that names no row is
+    # written beside the line it quotes.
+    in_order = [(str(line.get("line_id")), str(line.get("text") or ""))
+                for page in layout_map.get("pages") or []
+                for line in page.get("lines") or [] if line.get("line_id")]
     for v in verdicts:
         if isinstance(v, dict):
-            remarks.add_cut_remarks(v, rows)
+            remarks.add_cut_remarks(v, rows, in_order)
     # Those remarks need somewhere to go. On a copy written close to the edge
     # they are written into each page's blank paper. Not with the paper's
     # printed evaluation table: that is filled by the page's geometry. A copy

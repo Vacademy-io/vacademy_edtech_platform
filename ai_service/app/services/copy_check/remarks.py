@@ -186,7 +186,8 @@ def _only_one_cut(verdict: dict[str, Any]) -> bool:
     return lost == 1
 
 
-def add_cut_remarks(verdict: dict[str, Any], valid_rows: Iterable[str]) -> int:
+def add_cut_remarks(verdict: dict[str, Any], valid_rows: Iterable[str],
+                    rows_in_order: Optional[list[tuple[str, str]]] = None) -> int:
     """Add a `deduction_reason` annotation for every rubric line that lost
     marks; returns how many were added.
 
@@ -195,7 +196,12 @@ def add_cut_remarks(verdict: dict[str, Any], valid_rows: Iterable[str]) -> int:
     sometimes praise ("You earned credit for ..."). A verdict that already
     carries deduction reasons (a deduction-scheme copy) is left alone, and so is
     a row the grader could not read for sure (review.unclear_reads): a remark
-    saying the answer is wrong is exactly what a misread must not produce."""
+    saying the answer is wrong is exactly what a misread must not produce.
+
+    `rows_in_order` (row id, text) in reading order: a reason that names no row
+    goes on the row of this answer whose words and figures it quotes, not on the
+    answer's last row, where every such remark used to pile up and get pushed
+    off to other pages."""
     if str(verdict.get("status") or "").upper() == "FAILED":
         return 0
     anns = verdict.get("annotations")
@@ -207,8 +213,10 @@ def add_cut_remarks(verdict: dict[str, Any], valid_rows: Iterable[str]) -> int:
     unsure = {str(r.get("row")) for r in verdict.get("unclear_reads") or []
               if isinstance(r, dict) and r.get("row")}
     anchor = _anchor(verdict, valid)
+    own_rows = _answer_span(verdict, rows_in_order or [], valid)
 
     remarks: list[tuple[str, str]] = []           # (row, text)
+    at_anchor: list[str] = []                     # remarks that found no row of their own
     seen: set[str] = set()
     missing_lost = 0.0
     missing_parts: list[str] = []
@@ -233,7 +241,7 @@ def add_cut_remarks(verdict: dict[str, Any], valid_rows: Iterable[str]) -> int:
         rows = [r for r in _ROW.findall(reason) if r in valid]
         if any(r in unsure for r in _ROW.findall(reason)):
             continue
-        row = rows[0] if rows else anchor
+        row = rows[0] if rows else (_quoted_row(reason, own_rows) or anchor)
         text = _short(reason)
         if _needs_cut(reason):
             # One cut line, a reason too long for the margin: the grader's own whole note beats
@@ -243,9 +251,20 @@ def add_cut_remarks(verdict: dict[str, Any], valid_rows: Iterable[str]) -> int:
         if not row or not text or text.lower() in seen:
             continue
         seen.add(text.lower())
+        if row == anchor and not rows:
+            at_anchor.append(f"{text} (-{_fmt(lost)})")
+            continue
         remarks.append((row, f"{text} (-{_fmt(lost)})"))
 
     remarks = remarks[:MAX_REMARKS]
+    if anchor:
+        # What still has no row of its own goes at the end of the answer, joined
+        # into as few remarks as fit one margin note: four separate notes on one
+        # row were pushed away one by one, some onto the next page.
+        for text in _joined(at_anchor):
+            if len(remarks) >= MAX_REMARKS:
+                break
+            remarks.append((anchor, text))
     if missing_lost > 0 and anchor:
         if missing_reasons and all(_mostly_devanagari(reason_text(r)) for r in missing_reasons):
             # A Hindi copy gets the grader's own Hindi words ("भावार्थ लिखा ही
@@ -269,3 +288,77 @@ def add_cut_remarks(verdict: dict[str, Any], valid_rows: Iterable[str]) -> int:
     for row, text in remarks:
         verdict["annotations"].append({"style": "deduction_reason", "target": row, "text": text})
     return len(remarks)
+
+
+# The longest remark the copy writes whole (annotator._MAX_NOTE_CHARS).
+MAX_JOINED_CHARS = 110
+_NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+_WORD = re.compile(r"[^\W\d_]{4,}")
+# What follows these is the right value, which is not on the copy.
+_RIGHT_VALUE = re.compile(r"\b(?:instead of|should be|rather than|in place of|correct(?:\s+\w+)?\s+is|key|not)\b", re.I)
+_COMMON = frozenset("""
+deducted because mark marks given written wrong wrongly correct correctly answer answers missing shown
+stated instead should value values step steps only which with from that this were have been does into
+than their there they them when where while what also both each part parts final taken used using
+found gives giving given worked working work student question method""".split())
+# A span longer than this is not one answer.
+_MAX_SPAN_ROWS = 60
+
+
+def _tokens(text: str) -> tuple[set[str], set[str]]:
+    numbers = {n.replace(",", "") for n in _NUMBER.findall(text)}
+    words = {w.lower() for w in _WORD.findall(text)} - _COMMON
+    return numbers, words
+
+
+def _answer_span(verdict: dict[str, Any], rows_in_order: list[tuple[str, str]],
+                 valid: set[str]) -> list[tuple[str, str]]:
+    """This answer's rows, in reading order: from the first row the grader marked
+    or named as the answer to the last."""
+    if not rows_in_order:
+        return []
+    position = {rid: i for i, (rid, _t) in enumerate(rows_in_order)}
+    marked = [str(a.get("target")) for a in verdict.get("annotations") or []
+              if isinstance(a, dict) and str(a.get("target")) in valid]
+    marked += [str(r) for r in verdict.get("answer_rows") or [] if str(r) in valid]
+    spots = sorted(position[r] for r in marked if r in position)
+    if not spots or spots[-1] - spots[0] > _MAX_SPAN_ROWS:
+        return []
+    return rows_in_order[spots[0]:spots[-1] + 1]
+
+
+def _quoted_row(reason: str, rows: list[tuple[str, str]]) -> Optional[str]:
+    """The row of the answer this reason quotes: its figures first, then its
+    words. Only what the student wrote counts - "taken as 5 instead of 30"
+    looks for 5, never 30. None when nothing is quoted plainly enough."""
+    if not rows:
+        return None
+    said = _MARKS_LEAD.sub("", _ROW_REF.sub("", _RECHECK_LEAD.sub("", " ".join(str(reason or "").split()))), count=1)
+    head = _RIGHT_VALUE.split(said, maxsplit=1)[0]
+    numbers, words = _tokens(head)
+    if not numbers and not words:
+        numbers, words = _tokens(said)
+    best: Optional[tuple[int, str]] = None
+    for rid, text in rows:
+        row_numbers, row_words = _tokens(str(text or ""))
+        common = numbers & row_numbers
+        # "3078" on one row says where the slip is; a lone "5" is on many rows.
+        hits_n = sum(1 for n in common if len(n.replace(".", "")) > 1)
+        hits_w = len(words & row_words) + (len(common) - hits_n)
+        if not hits_n and hits_w < 2:
+            continue
+        score = 3 * hits_n + hits_w
+        if best is None or score > best[0]:
+            best = (score, rid)
+    return best[1] if best else None
+
+
+def _joined(texts: list[str]) -> list[str]:
+    """Remarks joined with "; " while they fit one margin note."""
+    out: list[str] = []
+    for text in texts:
+        if out and len(out[-1]) + 2 + len(text) <= MAX_JOINED_CHARS:
+            out[-1] = f"{out[-1]}; {text}"
+        else:
+            out.append(text)
+    return out

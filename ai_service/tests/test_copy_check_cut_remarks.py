@@ -187,3 +187,50 @@ def test_with_two_cut_lines_the_graders_note_is_not_borrowed_for_either():
     v["criteria_breakdown"].append({"criteria_name": "Figure", "marks": 0.0, "max": 1.0,
                                     "reason": "1 mark deducted because the figure is not drawn (p5_r4)"})
     assert all("Supplementary" not in t for t in _remark(v))
+
+
+# A real Grade 6 maths copy: reasons that named no row all went to the answer's
+# last row, piled up there and were pushed off one by one, some onto the next page.
+ORDER = [("p1_r1", "22. 4932 = 9432"), ("p1_r2", "-2349  -3078  -2556"), ("p1_r3", "7083  5652  3996"),
+         ("p1_r4", "1 unit = 5 books"), ("p1_r5", "= 8 steps")]
+ORDER_IDS = {r for r, _t in ORDER}
+
+
+def _q22(lines):
+    return _verdict(lines, annotations=[{"style": "tick", "target": "p1_r1"},
+                                        {"style": "score", "target": "p1_r5", "text": "1/2"}])
+
+
+def test_a_reason_without_a_row_goes_on_the_line_it_quotes():
+    v = _q22([_line(0.0, "0.5 mark deducted because round 2 uses 3078 instead of 0378, giving 5652 not 8352", 0.5)])
+    R.add_cut_remarks(v, ORDER_IDS, ORDER)
+    assert _remarks(v) == [("p1_r2", "Round 2 uses 3078 instead of 0378, giving 5652 not 8352 (-0.5)")]
+
+
+def test_the_right_value_is_not_looked_for():
+    # 0378 and 8352 are what it should have been: not on the copy.
+    v = _q22([_line(0.0, "0.5 mark deducted because 0378 should be used, giving 8352", 0.5)])
+    R.add_cut_remarks(v, ORDER_IDS, ORDER)
+    assert _remarks(v)[0][0] == "p1_r5"
+
+
+def test_a_lone_digit_does_not_place_a_remark():
+    v = _q22([_line(0.0, "0.5 mark deducted because scale taken as 5 instead of HCF 30", 0.5)])
+    R.add_cut_remarks(v, ORDER_IDS, ORDER)
+    assert _remarks(v)[0][0] == "p1_r5"
+
+
+def test_remarks_left_at_the_end_are_joined_while_they_fit():
+    v = _q22([_line(0.0, "0.5 mark deducted because scale is not the largest", 0.5),
+              _line(0.0, "1 mark deducted because heights of the bars not given"),
+              _line(0.0, "1 mark deducted because " + "a very long reason that has to stay on its own " * 2)])
+    R.add_cut_remarks(v, ORDER_IDS, ORDER)
+    got = _remarks(v)
+    assert got[0] == ("p1_r5", "Scale is not the largest (-0.5); Heights of the bars not given (-1)")
+    assert len(got) == 2 and all(len(t) <= R.MAX_JOINED_CHARS for _r, t in got)
+
+
+def test_no_reading_order_keeps_the_answer_end():
+    v = _q22([_line(0.0, "0.5 mark deducted because round 2 uses 3078 instead of 0378", 0.5)])
+    R.add_cut_remarks(v, ORDER_IDS)
+    assert _remarks(v)[0][0] == "p1_r5"
