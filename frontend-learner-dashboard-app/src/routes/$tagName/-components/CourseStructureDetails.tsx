@@ -29,6 +29,7 @@ import { getAuthoredChapterDescription } from "@/constants/chapter-description";
 import { getPublicUrlWithoutLogin } from "@/services/upload_file";
 import type { FreeLesson } from "./free-preview/free-preview-api";
 import { FreeTag, freeLessonLimitText } from "./free-preview/FreeTag";
+import { mapWithConcurrency } from "../-utils/map-with-concurrency";
 import { SubjectTileGrid, ContentDrillCrumb } from "./SubjectTileGrid";
 
 interface SubjectType {
@@ -122,6 +123,9 @@ export interface FreePreviewRows {
   lessons: FreeLesson[];
   onOpen: (slideId: string) => void;
 }
+
+// Chapters whose slides load at the same time while the outline loads.
+const SLIDE_FETCH_CONCURRENCY = 6;
 
 const ROW = "flex items-center gap-2 p-2 border border-catalogue-border rounded-catalogue-md hover:bg-catalogue-bg-subtle overflow-hidden";
 
@@ -322,8 +326,9 @@ export const CourseStructureDetails: React.FC<CourseStructureDetailsProps> = ({
     }
   };
 
-  // Step 3: Fetch slides for a chapter
-  const fetchSlidesForChapter = async (chapterId: string) => {
+  // Step 3: Fetch slides for a chapter. null = the request failed (the chapter
+  // is then fetched again when opened), [] = the chapter really has none.
+  const fetchSlidesForChapter = async (chapterId: string): Promise<Slide[] | null> => {
     if (!chapterId || chapterId === null || chapterId === undefined) {
       return [];
     }
@@ -345,7 +350,7 @@ export const CourseStructureDetails: React.FC<CourseStructureDetailsProps> = ({
 
       const slides = await response.json();
 
-      return slides || [];
+      return Array.isArray(slides) ? slides : [];
     } catch (error) {
       console.error(
         "[CourseStructureDetails] Error fetching slides for chapter",
@@ -353,7 +358,7 @@ export const CourseStructureDetails: React.FC<CourseStructureDetailsProps> = ({
         ":",
         error
       );
-      return [];
+      return null;
     }
   };
 
@@ -427,6 +432,9 @@ export const CourseStructureDetails: React.FC<CourseStructureDetailsProps> = ({
 
         // Step 2: Fetch modules for each subject
         const modulesMap: SubjectModulesMap = {};
+        // Every chapter's slides fetched below, kept so opening a chapter (or
+        // Expand All) shows them at once instead of fetching them again.
+        const loadedSlides: Record<string, Slide[]> = {};
 
         if (subjects.length === 0) {
           // No subjects found - API calls will not proceed
@@ -441,16 +449,16 @@ export const CourseStructureDetails: React.FC<CourseStructureDetailsProps> = ({
               const moduleData = moduleItem.module;
               const chapters = moduleItem.chapters || [];
 
-              // Fetch slides for each chapter
-              const chaptersWithSlides = [];
-              for (const chapter of chapters) {
-                const slides = await fetchSlidesForChapter(chapter.id);
-
-                chaptersWithSlides.push({
-                  ...chapter,
-                  slides: slides || [],
-                });
-              }
+              // Slides for every chapter, a few requests at a time (one after
+              // another kept the skeleton up for ~150 ms per chapter).
+              const chapterSlides = await mapWithConcurrency(chapters, SLIDE_FETCH_CONCURRENCY, (chapter: any) =>
+                fetchSlidesForChapter(chapter.id),
+              );
+              const chaptersWithSlides = chapters.map((chapter: any, i: number) => {
+                const slides = chapterSlides[i];
+                if (slides) loadedSlides[chapter.id] = slides;
+                return { ...chapter, slides: slides || [] };
+              });
 
               modulesWithChapters.push({
                 module: moduleData, // Use the actual module data, not the wrapper
@@ -474,50 +482,9 @@ export const CourseStructureDetails: React.FC<CourseStructureDetailsProps> = ({
           });
         });
 
-        // Step 3: Set up open states based on course depth
-        if (courseDepth === 2) {
-          // Depth 2: Only show slides - preload ALL slides immediately
-          const newSlidesMap: Record<string, Slide[]> = {};
-          const slideLoadPromises: Promise<void>[] = [];
-
-          Object.values(modulesMap).forEach((modules) => {
-            modules.forEach((mod) => {
-              mod.chapters.forEach((ch) => {
-                // Fetch slides directly and store in newSlidesMap
-                const slidePromise = fetchSlidesForChapter(ch.id).then(
-                  (slides) => {
-                    newSlidesMap[ch.id] = slides;
-                  }
-                );
-                slideLoadPromises.push(slidePromise);
-              });
-            });
-          });
-
-          // Wait for all slides to load before updating state
-          await Promise.all(slideLoadPromises);
-          setSlidesMap(newSlidesMap);
-        } else if (courseDepth === 3) {
-          // Depth 3: Show chapters and slides - preload slides same as depth 2
-          const newSlidesMap: Record<string, Slide[]> = {};
-          const slideLoadPromises: Promise<void>[] = [];
-
-          Object.values(modulesMap).forEach((modules) => {
-            modules.forEach((mod) => {
-              mod.chapters.forEach((ch) => {
-                const slidePromise = fetchSlidesForChapter(ch.id).then(
-                  (slides) => {
-                    newSlidesMap[ch.id] = slides;
-                  }
-                );
-                slideLoadPromises.push(slidePromise);
-              });
-            });
-          });
-
-          await Promise.all(slideLoadPromises);
-          setSlidesMap(newSlidesMap);
-        }
+        // Step 3: the slides are already loaded (every depth); a chapter whose
+        // request failed is left out and fetched when opened.
+        setSlidesMap((prev) => ({ ...loadedSlides, ...prev }));
       } catch (error) {
         console.error("[CourseStructureDetails] Error loading data:", error);
       } finally {
