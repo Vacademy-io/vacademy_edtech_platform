@@ -271,6 +271,8 @@ export interface WriteEstimate {
     max_generated_images: number;
     total_credits: number;
     balance?: number;
+    /** Blog engine: credits for one run (posts per run x one post). */
+    per_run_credits?: number;
 }
 
 /** The post the writer produced, ready for the editor's fields. */
@@ -365,6 +367,21 @@ export interface EngineSettings {
     context_mode: ContextMode;
     monthly_credit_limit: number | null;
     author_name: string | null;
+    /** Posts written each time the engine runs (1 to 3), each on its own topic. */
+    posts_per_run?: number;
+}
+
+/** What the engine researched and checked before picking a topic (runs from 22 Dec 2026 on). */
+export interface ResearchTrail {
+    sources: Array<{ key: string; label: string; count: number }>;
+    new_signals: number;
+    considered: number;
+    posts_checked: number;
+    score: number;
+    checks: Array<{ key: string; label: string; result: string | null; points: number; max: number }>;
+    top_results: Array<{ title: string | null; domain: string | null; position: number | null }>;
+    keyword: string | null;
+    questions: string[];
 }
 
 export interface EngineRun {
@@ -379,6 +396,11 @@ export interface EngineRun {
     topic_keyword?: string;
     /** Why the topic was picked (runs from 22 Dec 2026 on). */
     why?: FindWhy | null;
+    /** What was researched and checked before picking it. */
+    research?: ResearchTrail | null;
+    /** With several posts per run: this post's number and how many the run wrote. */
+    post_no?: number;
+    posts?: number;
     post_id?: string;
     post_title?: string;
     needs_review?: boolean;
@@ -415,6 +437,9 @@ export interface EngineState {
     running_step: string | null;
     /** When the running post started (for the time it has taken). */
     running_since?: string | null;
+    /** With several posts per run: which post is being written, of how many. */
+    running_post?: number | null;
+    running_posts?: number | null;
     /** A run's steps in order. */
     steps?: string[];
     credits_this_month: number;
