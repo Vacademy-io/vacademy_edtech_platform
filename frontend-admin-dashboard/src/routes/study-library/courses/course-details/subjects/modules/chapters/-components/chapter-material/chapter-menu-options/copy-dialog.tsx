@@ -3,6 +3,11 @@ import {
     CopyMoveDestinationPicker,
     type CopyMoveDestination,
 } from '@/components/common/study-library/copy-move/copy-move-destination-picker';
+import {
+    CopyModeChoice,
+    DEFAULT_CHAPTER_COPY_MODE,
+    type ChapterCopyMode,
+} from '@/components/common/study-library/copy-move/copy-mode-choice';
 import { useCopyChapter } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/-services/copy-move-chapter';
 import { ChapterWithSlides } from '@/stores/study-library/use-modules-with-chapters-store';
 import { Dispatch, SetStateAction, useState } from 'react';
@@ -19,6 +24,7 @@ export const CopyToDialog = ({ openDialog, setOpenDialog, chapter }: CopyTo) => 
     const { t } = useTranslation('studyLibraryCopyDialog');
     const copyChapterMutation = useCopyChapter();
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [mode, setMode] = useState<ChapterCopyMode>(DEFAULT_CHAPTER_COPY_MODE);
 
     const handleCopyChapter = async (destinations: CopyMoveDestination[]) => {
         setIsSubmitting(true);
@@ -29,6 +35,7 @@ export const CopyToDialog = ({ openDialog, setOpenDialog, chapter }: CopyTo) => 
                     packageSessionId: destination.packageSessionId,
                     moduleId: destination.moduleId,
                     chapterId: chapter.chapter.id,
+                    independent: mode === 'separate',
                 });
             } catch {
                 failed.push(destination);
@@ -62,8 +69,12 @@ export const CopyToDialog = ({ openDialog, setOpenDialog, chapter }: CopyTo) => 
             heading={t('copyTo')}
             dialogWidth="max-w-2xl"
             open={openDialog == 'copy'}
-            onOpenChange={() => setOpenDialog(null)}
+            onOpenChange={() => {
+                setMode(DEFAULT_CHAPTER_COPY_MODE);
+                setOpenDialog(null);
+            }}
         >
+            <CopyModeChoice value={mode} onChange={setMode} disabled={isSubmitting} />
             <CopyMoveDestinationPicker
                 leaf="module"
                 submitLabel={t('copy')}

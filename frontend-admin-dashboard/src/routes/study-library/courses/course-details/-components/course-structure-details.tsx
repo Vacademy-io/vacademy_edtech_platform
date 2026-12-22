@@ -161,6 +161,7 @@ import { BatchChatPanel } from '@/components/chat/BatchChatPanel';
 import { getNotificationSettings } from '@/services/notification-settings';
 import { useOfflineAccessEnabled } from '@/routes/settings/-hooks/use-offline-access-enabled';
 import { useCourseKnowledgeStatus } from '@/services/course-knowledge-settings';
+import { applyOpenOverrides, readOpenOverrides, writeOpenOverrides } from './outline-open-state';
 
 // Map between DisplaySettings ids and UI tab values
 const mapDisplayIdToUiValue = (id: CourseDetailsTabId): string => {
@@ -1061,9 +1062,11 @@ export const CourseStructureDetails = ({
                                 allChapterIds.add(chapWithMeta.chapter.id);
                             });
                         });
-                    setOpenSubjects(allSubjectIds);
-                    setOpenModules(allModuleIds);
-                    setOpenChapters(allChapterIds);
+                    // Keep what the admin closed or opened before a reload or refetch.
+                    const overrides = readOpenOverrides(courseId);
+                    setOpenSubjects(applyOpenOverrides(allSubjectIds, overrides));
+                    setOpenModules(applyOpenOverrides(allModuleIds, overrides));
+                    setOpenChapters(applyOpenOverrides(allChapterIds, overrides));
                 } catch (error) {
                     console.error('Failed to fetch modules:', error);
                     setSubjectModulesMap({});
@@ -1110,11 +1113,13 @@ export const CourseStructureDetails = ({
         }
 
         const defaultState = courseSettings?.outlineSettings?.defaultState;
+        // The default only decides for items the admin never opened or closed.
+        const overrides = readOpenOverrides(courseId);
         if (defaultState === 'expanded' && selectedTab === TabType.OUTLINE) {
             // Expand subjects (always applicable)
             if (subjects && subjects.length > 0) {
                 const allSubjectIds = new Set(subjects.map((subject) => subject.id));
-                setOpenSubjects(allSubjectIds);
+                setOpenSubjects(applyOpenOverrides(allSubjectIds, overrides));
             }
 
             // Expand modules and chapters if they exist
@@ -1126,7 +1131,7 @@ export const CourseStructureDetails = ({
                         allModuleIds.add(moduleData.module.id);
                     });
                 });
-                setOpenModules(allModuleIds);
+                setOpenModules(applyOpenOverrides(allModuleIds, overrides));
 
                 // Expand all chapters
                 const allChapterIds = new Set<string>();
@@ -1137,13 +1142,13 @@ export const CourseStructureDetails = ({
                         });
                     });
                 });
-                setOpenChapters(allChapterIds);
+                setOpenChapters(applyOpenOverrides(allChapterIds, overrides));
             }
         } else if (defaultState === 'collapsed') {
-            // Ensure everything is collapsed
-            setOpenSubjects(new Set());
-            setOpenModules(new Set());
-            setOpenChapters(new Set());
+            // Collapse everything except what the admin chose to keep open
+            setOpenSubjects(applyOpenOverrides(new Set(), overrides));
+            setOpenModules(applyOpenOverrides(new Set(), overrides));
+            setOpenChapters(applyOpenOverrides(new Set(), overrides));
         }
     }, [
         settingsLoading,
@@ -1621,7 +1626,9 @@ export const CourseStructureDetails = ({
     ) => {
         setter((prev) => {
             const u = new Set(prev);
-            u.has(id) ? u.delete(id) : u.add(id);
+            const open = !u.has(id);
+            open ? u.add(id) : u.delete(id);
+            writeOpenOverrides(courseId, [id], open);
             return u;
         });
     };
@@ -1643,12 +1650,23 @@ export const CourseStructureDetails = ({
                 });
             });
 
+        writeOpenOverrides(courseId, [...allSubjectIds, ...allModuleIds, ...allChapterIds], true);
         setOpenSubjects(allSubjectIds);
         setOpenModules(allModuleIds);
         setOpenChapters(allChapterIds);
     };
 
     const collapseAll = () => {
+        writeOpenOverrides(
+            courseId,
+            [
+                ...subjects.map((s) => s.id),
+                ...Object.values(subjectModulesMap)
+                    .flat()
+                    .flatMap((m) => [m.module.id, ...m.chapters.map((c) => c.chapter.id)]),
+            ],
+            false
+        );
         setOpenSubjects(new Set());
         setOpenModules(new Set());
         setOpenChapters(new Set());

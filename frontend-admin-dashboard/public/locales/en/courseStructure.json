@@ -43,7 +43,11 @@
     "copyDialog": {
         "chapterHeading": "Copy \"{{name}}\" to",
         "moduleHeading": "Copy all chapters of \"{{name}}\" to",
-        "linkedHint": "The copy stays linked to the original, so changes to its videos show in both courses.",
+        "linkedHint": "The same chapters, shared by both courses. Any change (titles, slides, videos) shows in both.",
+        "modeLabel": "Type of copy",
+        "modeSeparate": "Separate copy",
+        "modeSeparateHint": "New chapters and slides. Edit them without changing the original.",
+        "modeLinked": "Linked copy",
         "submit": "Copy",
         "busy": "Copying…",
         "success": "Copied successfully",

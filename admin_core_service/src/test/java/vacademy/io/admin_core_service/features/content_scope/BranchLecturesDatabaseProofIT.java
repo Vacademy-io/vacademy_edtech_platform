@@ -548,7 +548,7 @@ class BranchLecturesDatabaseProofIT {
         all.add(write("chapter.copy shared to own batch", () -> new Object[] { adminChapter(myBatch, otherBatch) },
                 (u, c) -> {
                     as(u);
-                    chapters.copyChapter(myBatch2, module, s(c, 0), u);
+                    chapters.copyChapter(myBatch2, module, s(c, 0), false, u);
                 }));
         all.add(write("chapter.move shared between own batches (service; see note on the controller)",
                 () -> new Object[] { adminChapter(myBatch, otherBatch) },
@@ -910,7 +910,7 @@ class BranchLecturesDatabaseProofIT {
                 String.class, ownChapter));
         reorderChapter(branchTeacher, ownChapter, myBatch, 2);
         as(branchTeacher);
-        chapters.copyChapter(myBatch2, module, ownChapter, branchTeacher);
+        chapters.copyChapter(myBatch2, module, ownChapter, false, branchTeacher);
         assertEquals(2, liveBatchesOf(ownChapter).size());
         updateChapter(branchTeacher, ownChapter, "Branch revision (renamed)", myBatch);
         assertEquals(List.of(myBatch), liveBatchesOf(ownChapter));
@@ -928,7 +928,7 @@ class BranchLecturesDatabaseProofIT {
                 () -> updateChapter(branchTeacher, ownChapter, "Leak", myBatch, otherBatch));
         assertRefused(ContentScopeGuard.BATCH_NOT_GRANTED, () -> {
             as(branchTeacher);
-            chapters.copyChapter(otherBatch, module, ownChapter, branchTeacher);
+            chapters.copyChapter(otherBatch, module, ownChapter, false, branchTeacher);
         });
         assertRefused(ContentScopeGuard.BATCH_NOT_GRANTED, () -> {
             as(branchTeacher);
