@@ -47,7 +47,7 @@ class UserAccountAccessGuardTest {
 
     private final UserInstituteRoleRepository repo = mock(UserInstituteRoleRepository.class);
     private final UserInstituteLinkClient links = mock(UserInstituteLinkClient.class);
-    private final UserAccountAccessGuard guard = new UserAccountAccessGuard(repo, links);
+    private final UserAccountAccessGuard guard = new UserAccountAccessGuard(repo, links, null);
     private final Map<String, List<InstituteRoleRow>> rows = new HashMap<>();
     private final Map<String, UserRoleRow> rowsById = new HashMap<>();
 

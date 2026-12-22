@@ -5,8 +5,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import vacademy.io.auth_service.feature.admin_core_service.service.InstitutePolicyService;
 import vacademy.io.auth_service.feature.admin_core_service.service.UserInstituteLinkClient;
 import vacademy.io.auth_service.feature.auth.constants.AuthConstants;
+import vacademy.io.auth_service.feature.auth.service.PublicSignupRoles;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository.InstituteRoleRow;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository.UserRoleRow;
@@ -27,6 +29,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -79,10 +82,24 @@ public class UserAccountAccessGuard {
 
     private final UserInstituteLinkClient userInstituteLinkClient;
 
+    /**
+     * {@code security.signup-teacher.mode} (env SECURITY_SIGNUP_TEACHER_MODE): where an institute
+     * lets learners create courses, public sign-up gives a learner TEACHER besides STUDENT. Such a
+     * person is a learner, also for the member list, the user search and other users' details
+     * ({@link Memberships#signupTeacherIn}). {@code log} (default) answers as before and writes
+     * {@code SIGNUP_TEACHER_NOT_STAFF} when the rule would have refused; {@code enforce} applies it.
+     */
+    @Value("${security.signup-teacher.mode:log}")
+    private String signupTeacherMode = "log";
+
+    private final InstitutePolicyService institutePolicyService;
+
     public UserAccountAccessGuard(UserInstituteRoleRepository userInstituteRoleRepository,
-                                  UserInstituteLinkClient userInstituteLinkClient) {
+                                  UserInstituteLinkClient userInstituteLinkClient,
+                                  InstitutePolicyService institutePolicyService) {
         this.userInstituteRoleRepository = userInstituteRoleRepository;
         this.userInstituteLinkClient = userInstituteLinkClient;
+        this.institutePolicyService = institutePolicyService;
     }
 
     /**
@@ -391,6 +408,7 @@ public class UserAccountAccessGuard {
                     callerRoles.worksAnywhere());
             throw forbidden("Only staff of this institute can list its members");
         }
+        noteSignupTeacher("listMembers", caller, callerRoles, byRule -> byRule.worksIn(instituteId));
     }
 
     /**
@@ -486,6 +504,8 @@ public class UserAccountAccessGuard {
         if (!callerRoles.worksIn(instituteId)) {
             refuseOrLog("searchUsers", caller, instituteId, "You do not work in this institute");
         }
+        noteSignupTeacher("searchUsers", caller, callerRoles, byRule -> byRule.worksAnywhere()
+                && (!sameInstituteReadsEnforced || byRule.worksIn(instituteId)));
     }
 
     /**
@@ -507,6 +527,8 @@ public class UserAccountAccessGuard {
         if (!sharesInstitute(callerRoles, target, targetUserId)) {
             refuseOrLog("readUser", caller, String.join(",", target.belongs), "This user is not in your institute");
         }
+        noteSignupTeacher("readUser", caller, callerRoles, byRule -> byRule.worksAnywhere()
+                && (!sameInstituteReadsEnforced || sharesInstitute(byRule, target, targetUserId)));
     }
 
     /**
@@ -522,8 +544,18 @@ public class UserAccountAccessGuard {
             return ids;
         }
         Memberships callerRoles = callerMemberships(caller);
-        return ids.stream().filter(id -> id.equals(caller.getUserId()) || (callerRoles.worksAnywhere()
-                && sharesInstitute(callerRoles, targetMemberships(rows(id)), id))).toList();
+        Map<String, Memberships> targets = new HashMap<>();
+        List<String> allowed = ids.stream().filter(id -> mayRead(caller, callerRoles, id, targets)).toList();
+        noteSignupTeacher("readUsers", caller, callerRoles,
+                byRule -> allowed.stream().allMatch(id -> mayRead(caller, byRule, id, targets)));
+        return allowed;
+    }
+
+    /** {@code targets} keeps each target's roles, so they are read once however often this is asked. */
+    private boolean mayRead(CustomUserDetails caller, Memberships callerRoles, String id,
+                            Map<String, Memberships> targets) {
+        return id.equals(caller.getUserId()) || (callerRoles.worksAnywhere()
+                && sharesInstitute(callerRoles, targets.computeIfAbsent(id, i -> targetMemberships(rows(i))), id));
     }
 
     /** Someone with no role row (a lead) is shared by everyone. */
@@ -537,6 +569,53 @@ public class UserAccountAccessGuard {
             throw forbidden(message);
         }
         log.warn("USER_READ_WOULD_REFUSE route={} user={} institute={}", route, caller.getUserId(), institute);
+    }
+
+    /**
+     * {@code security.signup-teacher.mode=log}, once a request has been answered as before: writes
+     * {@code SIGNUP_TEACHER_NOT_STAFF} when {@code allowed} says no for the caller as
+     * {@link Memberships#signupTeacherIn} sees them; {@code institute} names where the caller is
+     * such a learner. Nothing is asked or written for a caller the rule does not concern, and the
+     * answer already given stays whatever happens here. With {@code enforce} the rule has already
+     * decided.
+     */
+    private void noteSignupTeacher(String route, CustomUserDetails caller, Memberships callerRoles,
+                                   Predicate<Memberships> allowed) {
+        if (callerRoles.signupTeacherIsLearner) {
+            return;
+        }
+        try {
+            Memberships byRule = callerRoles.withSignupTeacherAsLearner();
+            List<String> institutes = byRule.callerRoleNames.keySet().stream().filter(byRule::signupTeacherIn).toList();
+            if (!institutes.isEmpty() && !allowed.test(byRule)) {
+                log.warn("SIGNUP_TEACHER_NOT_STAFF route={} user={} institute={}", route, caller.getUserId(),
+                        String.join(",", institutes));
+            }
+        } catch (RuntimeException e) {
+            log.warn("Could not tell whether user {} is a learner who also holds TEACHER: {}", caller.getUserId(),
+                    e.getClass().getSimpleName());
+        }
+    }
+
+    /**
+     * Whether the institute lets learners create courses, which is when public sign-up gives a
+     * learner TEACHER as well. When admin-core cannot say, the answer is no: the person keeps what
+     * a teacher has.
+     */
+    private boolean learnersMayCreateCourses(String instituteId) {
+        String reason = "no answer";
+        try {
+            InstitutePolicyService.SignupPolicyAnswer answer =
+                    institutePolicyService.fetchSignupPolicyAnswerCached(instituteId);
+            if (answer != null && answer.answered()) {
+                return answer.policy() != null && answer.policy().isAllowLearnersToCreateCourses();
+            }
+        } catch (RuntimeException e) {
+            reason = e.getClass().getSimpleName();
+        }
+        log.warn("Course settings of institute {} could not be read ({}): a learner who also holds TEACHER "
+                + "there counts as working there", instituteId, reason);
+        return false;
     }
 
     /** Staff of an institute the target belongs to, and ADMIN wherever the target is staff. */
@@ -598,6 +677,8 @@ public class UserAccountAccessGuard {
             }
             m.callerRoleNames.computeIfAbsent(row.getInstituteId(), k -> new HashSet<>()).add(row.getRoleName());
         }
+        m.learnersMayCreateCourses = this::learnersMayCreateCourses;
+        m.signupTeacherIsLearner = "enforce".equalsIgnoreCase(signupTeacherMode == null ? "" : signupTeacherMode.trim());
         return m;
     }
 
@@ -642,16 +723,52 @@ public class UserAccountAccessGuard {
         final Set<String> admin = new HashSet<>();
         final Set<String> staff = new HashSet<>();
         final Set<String> commerce = new HashSet<>();
+        /** Caller side: asks whether an institute lets learners create courses. */
+        Predicate<String> learnersMayCreateCourses = instituteId -> false;
+        /** Caller side: the answers of {@link #signupTeacherIn}, so each institute is asked once. */
+        final Map<String, Boolean> signupTeacher = new HashMap<>();
+        /** Caller side: whether {@link #worksIn} follows {@link #signupTeacherIn}. */
+        boolean signupTeacherIsLearner;
 
         boolean isAdmin(String instituteId) {
             Set<String> names = callerRoleNames.get(instituteId);
             return names != null && names.stream().anyMatch(ADMIN_ROLE_ROWS::contains);
         }
 
-        /** Holds a role in this institute that is not a learner role; learner roles held besides it are ignored. */
+        /**
+         * Holds a role in this institute that is not a learner role; learner roles held besides it are
+         * ignored. With {@link #signupTeacherIsLearner}, a learner {@link #signupTeacherIn} describes
+         * does not work there.
+         */
         boolean worksIn(String instituteId) {
             return callerRoleNames.getOrDefault(instituteId, Set.of()).stream()
-                    .anyMatch(n -> !LEARNER_ROLES.contains(n.toUpperCase(Locale.ROOT)));
+                    .anyMatch(n -> !LEARNER_ROLES.contains(n.toUpperCase(Locale.ROOT)))
+                    && !(signupTeacherIsLearner && signupTeacherIn(instituteId));
+        }
+
+        /**
+         * A learner of this institute whose only other role is TEACHER, where the institute lets
+         * learners create courses: public sign-up gives that pair, so the person is a learner there
+         * (same rule as admin_core's {@code InstituteAccessValidator}). Not someone who also holds
+         * ADMIN, COUNSELLOR or any other role, and not where the institute has no such setting:
+         * that is a teacher who is also enrolled. The institute is asked only for that pair of roles.
+         */
+        boolean signupTeacherIn(String instituteId) {
+            return signupTeacher.computeIfAbsent(instituteId, institute -> {
+                Set<String> names = callerRoleNames.getOrDefault(institute, Set.of()).stream()
+                        .map(n -> n.toUpperCase(Locale.ROOT)).collect(Collectors.toCollection(HashSet::new));
+                return names.remove(PublicSignupRoles.TEACHER) && !names.isEmpty()
+                        && LEARNER_ROLES.containsAll(names) && learnersMayCreateCourses.test(institute);
+            });
+        }
+
+        /** The same caller with {@link #worksIn} following {@link #signupTeacherIn}, whatever the mode. */
+        Memberships withSignupTeacherAsLearner() {
+            Memberships m = new Memberships();
+            m.callerRoleNames.putAll(callerRoleNames);
+            m.learnersMayCreateCourses = learnersMayCreateCourses;
+            m.signupTeacherIsLearner = true;
+            return m;
         }
 
         List<String> institutesWorkedIn() {

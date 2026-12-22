@@ -25,7 +25,7 @@ class UserRoleStatusGuardTest {
     private static final String B = "inst-b";
 
     private final UserInstituteRoleRepository repo = mock(UserInstituteRoleRepository.class);
-    private final UserAccountAccessGuard guard = new UserAccountAccessGuard(repo, null);
+    private final UserAccountAccessGuard guard = new UserAccountAccessGuard(repo, null, null);
     private final Map<String, List<InstituteRoleRow>> rows = new HashMap<>();
 
     UserRoleStatusGuardTest() {

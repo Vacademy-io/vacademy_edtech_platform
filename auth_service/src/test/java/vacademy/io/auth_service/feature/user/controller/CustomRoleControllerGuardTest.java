@@ -47,7 +47,7 @@ class CustomRoleControllerGuardTest {
         when(repo.findInstituteRolesByUserId(anyString()))
                 .thenAnswer(inv -> rows.getOrDefault(inv.getArgument(0, String.class), List.of()));
         ReflectionTestUtils.setField(controller, "customRoleService", service);
-        ReflectionTestUtils.setField(controller, "userAccountAccessGuard", new UserAccountAccessGuard(repo, null));
+        ReflectionTestUtils.setField(controller, "userAccountAccessGuard", new UserAccountAccessGuard(repo, null, null));
     }
 
     private void role(String userId, String institute, String roleName, String status) {
