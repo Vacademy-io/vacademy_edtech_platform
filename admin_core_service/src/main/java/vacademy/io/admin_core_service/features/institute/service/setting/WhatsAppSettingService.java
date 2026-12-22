@@ -67,18 +67,21 @@ public class WhatsAppSettingService {
                                 .isConfigured(hasCombot)
                                 .isActive("COMBOT".equals(activeProvider))
                                 .credentials(extractCredentials(utilityWhatsapp, "combot", withKeys))
+                                .savedKeys(savedKeys(utilityWhatsapp.path("combot")))
                                 .build(),
                         WhatsAppProviderStatusResponse.ProviderDetails.builder()
                                 .name("WATI")
                                 .isConfigured(hasWati)
                                 .isActive("WATI".equals(activeProvider))
                                 .credentials(extractCredentials(utilityWhatsapp, "wati", withKeys))
+                                .savedKeys(savedKeys(utilityWhatsapp.path("wati")))
                                 .build(),
                         WhatsAppProviderStatusResponse.ProviderDetails.builder()
                                 .name("META")
                                 .isConfigured(hasMeta)
                                 .isActive("META".equals(activeProvider))
                                 .credentials(extractCredentials(utilityWhatsapp, "meta", withKeys))
+                                .savedKeys(savedKeys(utilityWhatsapp.path("meta")))
                                 .build()))
                 .build();
     }
@@ -262,7 +265,10 @@ public class WhatsAppSettingService {
         }
     }
 
-    /** A stored key is only ever used with the address it was saved for. */
+    /**
+     * A stored key is only ever used with the address it was saved for. The webhook's own secret is not
+     * sent to that address, and the form does not show it, so it is kept without being asked for.
+     */
     private static void requireKeysForNewAddress(JsonNode providerNode, Map<String, String> sent) {
         boolean newAddress = PROVIDER_ADDRESS_FIELDS.stream().anyMatch(field -> !isBlank(sent.get(field))
                 && !sent.get(field).trim().equals(providerNode.path(field).asText("").trim()));
@@ -270,11 +276,22 @@ public class WhatsAppSettingService {
             return;
         }
         providerNode.fieldNames().forEachRemaining(field -> {
-            if (holdsKey(providerNode, field) && isBlank(sent.get(field))) {
+            boolean sentToAddress = !field.toLowerCase(Locale.ROOT).startsWith("webhook");
+            if (sentToAddress && holdsKey(providerNode, field) && isBlank(sent.get(field))) {
                 throw new VacademyException(HttpStatus.BAD_REQUEST,
                         "Enter the API key again when you change the API URL");
             }
         });
+    }
+
+    private static List<String> savedKeys(JsonNode providerNode) {
+        List<String> names = new ArrayList<>();
+        providerNode.fieldNames().forEachRemaining(field -> {
+            if (holdsKey(providerNode, field)) {
+                names.add(field);
+            }
+        });
+        return names;
     }
 
     private static boolean holdsKey(JsonNode providerNode, String field) {

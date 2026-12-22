@@ -26,5 +26,7 @@ public class WhatsAppProviderStatusResponse {
         private boolean isConfigured;
         private boolean isActive;
         private Map<String, String> credentials;
+        /** The keys that are stored, by field name; their values may be blank in {@link #credentials}. */
+        private List<String> savedKeys;
     }
 }

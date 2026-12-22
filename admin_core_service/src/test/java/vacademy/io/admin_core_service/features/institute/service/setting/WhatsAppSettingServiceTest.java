@@ -16,6 +16,7 @@ import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.institute.entity.Institute;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -83,6 +84,18 @@ class WhatsAppSettingServiceTest {
     }
 
     @Test
+    void theStatusNamesTheKeysThatAreStored() {
+        Institute institute = new Institute();
+        institute.setSetting(STORED.replace("stored-secret", ""));
+        when(institutes.findById(INSTITUTE)).thenReturn(Optional.of(institute));
+        WhatsAppProviderStatusResponse status = service.getProviderStatus(INSTITUTE);
+        assertEquals(List.of("access_token"), status.getProviders().stream()
+                .filter(p -> "META".equals(p.getName())).findFirst().orElseThrow().getSavedKeys());
+        assertEquals(List.of(), status.getProviders().stream()
+                .filter(p -> "COMBOT".equals(p.getName())).findFirst().orElseThrow().getSavedKeys());
+    }
+
+    @Test
     void onlyAnAdminIsAnsweredWithTheKeys() {
         InstituteSettingAccessGuard guard = mock(InstituteSettingAccessGuard.class);
         InstituteWhatsAppSettingController controller = new InstituteWhatsAppSettingController(service, guard);
@@ -127,6 +140,16 @@ class WhatsAppSettingServiceTest {
 
         save("wati", Map.of("apiKey", "", "apiUrl", "https://live-1.wati.io ", "whatsappNumber", "919800000002"));
         verify(writer).save(any(Institute.class), anyString());
+    }
+
+    @Test
+    void theWebhookSecretIsKeptWhenTheAddressChanges() throws Exception {
+        Institute institute = new Institute();
+        institute.setSetting(STORED.replace("\"whatsappNumber\"", "\"webhook_secret\":\"hook\",\"whatsappNumber\""));
+        when(institutes.findById(INSTITUTE)).thenReturn(Optional.of(institute));
+        save("wati", Map.of("apiKey", "new-key", "apiUrl", "https://live-2.wati.io", "webhook_secret", ""));
+        assertEquals("new-key", saved("wati").path("apiKey").asText());
+        assertEquals("hook", saved("wati").path("webhook_secret").asText());
     }
 
     @Test

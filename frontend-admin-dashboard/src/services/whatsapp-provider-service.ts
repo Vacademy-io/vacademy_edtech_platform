@@ -11,6 +11,8 @@ export interface ProviderDetails {
     /** The server's JSON spells `isConfigured` as `configured`. */
     configured?: boolean;
     credentials: Record<string, string> | null;
+    /** Names of the keys that are stored; their values come back blank unless you are an admin. */
+    savedKeys?: string[];
 }
 
 export interface WhatsAppProviderStatusResponse {

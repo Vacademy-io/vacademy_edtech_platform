@@ -90,23 +90,23 @@ export default function WhatsAppSettings({ isTab = false }: Props) {
             await loadStatus();
         } catch (e: any) {
             const msg =
-                e?.response?.data?.message || e?.message || t('errors.switchProvider');
+                e?.response?.data?.ex || e?.response?.data?.message || e?.message || t('errors.switchProvider');
             toast.error(msg);
         } finally {
             setSwitching(null);
         }
     };
 
-    const isSaved = (providerName: string) => {
+    const isSaved = (providerName: string, field: CredentialField) => {
         const provider = providers.find((p) => p.name === providerName);
-        return Boolean(provider?.configured ?? provider?.isConfigured);
+        return field.type === 'password' && Boolean(provider?.savedKeys?.includes(field.key));
     };
 
     const handleSaveCredentials = async (providerName: string) => {
         const fields = PROVIDER_CREDENTIAL_FIELDS[providerName] || [];
         // A saved key comes back blank unless you are an admin; left blank, the server keeps it.
         const hasEmpty = fields.some(
-            (f) => !credentials[f.key]?.trim() && !(f.type === 'password' && isSaved(providerName))
+            (f) => !credentials[f.key]?.trim() && !isSaved(providerName, f)
         );
         if (hasEmpty) {
             toast.error(t('errors.fillAllFields'));
@@ -130,7 +130,7 @@ export default function WhatsAppSettings({ isTab = false }: Props) {
             await loadStatus();
         } catch (e: any) {
             const msg =
-                e?.response?.data?.message || e?.message || t('errors.saveCredentials');
+                e?.response?.data?.ex || e?.response?.data?.message || e?.message || t('errors.saveCredentials');
             toast.error(msg);
         } finally {
             setSaving(false);
@@ -373,8 +373,7 @@ export default function WhatsAppSettings({ isTab = false }: Props) {
                                                         type="text"
                                                         {...noAutofillProps('text')}
                                                         placeholder={
-                                                            field.type === 'password' &&
-                                                            isSaved(providerName)
+                                                            isSaved(providerName, field)
                                                                 ? t('editMode.keepSavedKey')
                                                                 : field.placeholder
                                                         }
