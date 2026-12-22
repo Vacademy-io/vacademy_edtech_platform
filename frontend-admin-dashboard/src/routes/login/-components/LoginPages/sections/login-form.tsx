@@ -1,4 +1,5 @@
 import { hostProduct, loginLogo } from '@/lib/product-host';
+import { cn } from '@/lib/utils';
 import { fetchSignupConfig, startGoogleSignup } from '@/routes/signup/-services/self-signup';
 import { getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
 import { getInstituteId } from '@/constants/helper';
@@ -101,6 +102,9 @@ export function LoginForm() {
         ReturnType<typeof getCachedInstituteBranding>
     >(() => getCachedInstituteBranding());
     const instituteName = cachedBranding?.instituteName;
+    const hasCustomLogoDims =
+        typeof cachedBranding?.logoWidthPx === 'number' ||
+        typeof cachedBranding?.logoHeightPx === 'number';
     const portalRoleLabel = getPortalType(cachedBranding?.role) === 'TEACHER' ? 'Teacher' : 'Admin';
     const portalInstitute = instituteName || 'Vacademy';
     const [authMethod, setAuthMethod] = useState<'EMAIL' | 'USERNAME' | 'PHONE'>('USERNAME');
@@ -674,7 +678,25 @@ export function LoginForm() {
                                 <img
                                     src={instituteLogo}
                                     alt={t('instituteLogoAlt')}
-                                    className="mb-4 max-h-16 max-w-40 object-contain sm:mb-6 sm:max-h-20 sm:max-w-52"
+                                    className={cn(
+                                        'object-contain',
+                                        hasCustomLogoDims
+                                            ? 'max-w-full'
+                                            : // Name hidden: the logo is the only branding, so it takes the room.
+                                              cachedBranding?.hideInstituteName === true
+                                              ? 'max-h-24 max-w-56 sm:max-h-32 sm:max-w-72'
+                                              : 'mb-4 max-h-16 max-w-40 sm:mb-6 sm:max-h-20 sm:max-w-52'
+                                    )}
+                                    // White Label logo width/height (px) win over the defaults,
+                                    // same as the sidebar and the learner login page.
+                                    style={
+                                        hasCustomLogoDims
+                                            ? {
+                                                  width: cachedBranding?.logoWidthPx ?? undefined,
+                                                  height: cachedBranding?.logoHeightPx ?? undefined,
+                                              }
+                                            : undefined
+                                    }
                                 />
                             ) : null}
                             {instituteName && cachedBranding?.hideInstituteName !== true ? (
