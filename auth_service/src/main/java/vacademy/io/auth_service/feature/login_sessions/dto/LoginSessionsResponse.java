@@ -63,6 +63,11 @@ public class LoginSessionsResponse {
         private String region;
         private String country;
         private String countryCode;
+        /** Approximate centre of the place (from the IP, not the device), for a map link. */
+        private Double latitude;
+        private Double longitude;
+        /** Internet provider, e.g. "Reliance Jio", "Vodafone Idea". */
+        private String network;
         private String loginTime;
         private String lastActivityTime;
         private String logoutTime;

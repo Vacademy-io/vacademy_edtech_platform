@@ -19,9 +19,12 @@ import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -43,8 +46,18 @@ public class IpLocationLookup {
 
     public enum Status { READY, LOADING, UNAVAILABLE }
 
-    public record Location(String city, String region, String country, String countryCode) {
+    /**
+     * Place of an IP. latitude / longitude are the approximate centre of that place (not the
+     * device); network is the internet provider ("Reliance Jio"), when the provider file loaded.
+     */
+    public record Location(String city, String region, String country, String countryCode,
+                           Double latitude, Double longitude, String network) {
     }
+
+    /** Legal-form words dropped from the end of a provider name: "Bharti Airtel Ltd." -> "Bharti Airtel". */
+    private static final Set<String> NETWORK_SUFFIXES = Set.of(
+            "limited", "ltd", "ltd.", "pvt", "pvt.", "private", "inc", "inc.", "llc", "llp", "co", "co.",
+            "infocomm", "corporation", "corp", "corp.");
 
     /** Off switch (env LOGIN_SESSIONS_GEOIP_ENABLED=false): the tab then shows IPs without places. */
     @Value("${login-sessions.geoip.enabled:true}")
@@ -59,10 +72,18 @@ public class IpLocationLookup {
     @Value("${login-sessions.geoip.max-age-days:35}")
     private int maxAgeDays;
 
+    /** Internet provider of an IP: the free DB-IP "IP to ASN Lite" file (CC BY 4.0), about 10 MB. */
+    @Value("${login-sessions.geoip.asn-url:https://download.db-ip.com/free/dbip-asn-lite-%s.mmdb.gz}")
+    private String asnUrlTemplate;
+
+    @Value("${login-sessions.geoip.asn-path:${java.io.tmpdir}/vacademy-geoip/dbip-asn-lite.mmdb}")
+    private String asnPath;
+
     /** After a failed download, wait this long before trying again (it is a large file). */
     private static final Duration RETRY_AFTER_FAILURE = Duration.ofHours(1);
 
     private volatile Reader reader;
+    private volatile Reader asnReader;
     private volatile boolean failed;
     private volatile Instant failedAt;
     private final AtomicBoolean loading = new AtomicBoolean(false);
@@ -103,14 +124,50 @@ public class IpLocationLookup {
             Object country = record.get("country");
             String countryName = englishName(country);
             String iso = country instanceof Map<?, ?> m && m.get("iso_code") instanceof String s ? s : null;
-            if (city == null && region == null && countryName == null) {
+            Double latitude = null;
+            Double longitude = null;
+            if (record.get("location") instanceof Map<?, ?> loc
+                    && loc.get("latitude") instanceof Number lat && loc.get("longitude") instanceof Number lon) {
+                latitude = lat.doubleValue();
+                longitude = lon.doubleValue();
+            }
+            String network = networkOf(address);
+            if (city == null && region == null && countryName == null && network == null) {
                 return Optional.empty();
             }
-            return Optional.of(new Location(city, region, countryName, iso));
+            return Optional.of(new Location(city, region, countryName, iso, latitude, longitude, network));
         } catch (Exception e) {
             log.debug("[GeoIP-city] lookup failed for an address: {}", e.getMessage());
             return Optional.empty();
         }
+    }
+
+    /** Provider name for an address, or null (file not loaded, or no entry). */
+    private String networkOf(InetAddress address) {
+        Reader current = asnReader;
+        if (current == null) {
+            return null;
+        }
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> record = current.get(address, Map.class);
+            return record != null && record.get("autonomous_system_organization") instanceof String org
+                    ? cleanNetworkName(org) : null;
+        } catch (Exception e) {
+            log.debug("[GeoIP-asn] lookup failed for an address: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    /** "Reliance Jio Infocomm Limited" -> "Reliance Jio", "Vodafone Idea Ltd. (VIL)" -> "Vodafone Idea". */
+    static String cleanNetworkName(String org) {
+        String name = org.trim().replaceAll("\\s*\\([^)]*\\)\\s*$", "").replaceAll("[,\\s]+$", "");
+        List<String> words = new ArrayList<>(List.of(name.split("\\s+")));
+        while (words.size() > 1 && NETWORK_SUFFIXES.contains(words.get(words.size() - 1).toLowerCase(Locale.ROOT))) {
+            words.remove(words.size() - 1);
+        }
+        String cleaned = String.join(" ", words).replaceAll("[,\\s]+$", "");
+        return cleaned.isEmpty() ? org.trim() : cleaned;
     }
 
     private static String englishName(Object node) {
@@ -154,21 +211,40 @@ public class IpLocationLookup {
     }
 
     private void openOrDownload() throws IOException {
+        // The small provider file first: it is optional, so a failure here only leaves it out.
+        try {
+            Path asnFile = Path.of(asnPath);
+            if (!Files.exists(asnFile) || isStale(asnFile)) {
+                download(asnFile, asnUrlTemplate, "dbip-asn-");
+            }
+            Reader freshAsn = new Reader(asnFile.toFile());
+            Reader oldAsn = asnReader;
+            asnReader = freshAsn;
+            closeQuietly(oldAsn);
+            log.info("[GeoIP-asn] provider database loaded from {}", asnFile);
+        } catch (IOException e) {
+            log.warn("[GeoIP-asn] provider database unavailable, login sessions show no provider: {}", e.getMessage());
+        }
+
         Path file = Path.of(path);
         if (!Files.exists(file) || isStale(file)) {
-            download(file);
+            download(file, urlTemplate, "dbip-city-");
         }
         Reader fresh = new Reader(file.toFile());
         Reader old = reader;
         reader = fresh;
-        if (old != null) {
+        closeQuietly(old);
+        log.info("[GeoIP-city] city database loaded from {}", file);
+    }
+
+    private static void closeQuietly(Reader r) {
+        if (r != null) {
             try {
-                old.close();
+                r.close();
             } catch (IOException ignored) {
-                // the old reader is no longer used
+                // no longer used
             }
         }
-        log.info("[GeoIP-city] city database loaded from {}", file);
     }
 
     private boolean isStale(Path file) {
@@ -181,12 +257,12 @@ public class IpLocationLookup {
     }
 
     /** This month's file, or last month's while this month's is not published yet. */
-    private void download(Path file) throws IOException {
+    private void download(Path file, String template, String tmpPrefix) throws IOException {
         Files.createDirectories(file.getParent());
         IOException last = null;
         for (YearMonth month : new YearMonth[]{YearMonth.now(), YearMonth.now().minusMonths(1)}) {
-            String url = String.format(urlTemplate, month);
-            Path tmp = Files.createTempFile(file.getParent(), "dbip-city-", ".tmp");
+            String url = String.format(template, month);
+            Path tmp = Files.createTempFile(file.getParent(), tmpPrefix, ".tmp");
             try {
                 HttpURLConnection conn = (HttpURLConnection) URI.create(url).toURL().openConnection();
                 conn.setConnectTimeout(15_000);
@@ -198,26 +274,20 @@ public class IpLocationLookup {
                     Files.copy(in, tmp, StandardCopyOption.REPLACE_EXISTING);
                 }
                 Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-                log.info("[GeoIP-city] downloaded {} ({} bytes)", url, Files.size(file));
+                log.info("[GeoIP] downloaded {} ({} bytes)", url, Files.size(file));
                 return;
             } catch (IOException e) {
                 last = e;
                 Files.deleteIfExists(tmp);
             }
         }
-        throw last != null ? last : new IOException("city database download failed");
+        throw last != null ? last : new IOException("database download failed");
     }
 
     @PreDestroy
     void close() {
         loader.shutdownNow();
-        Reader current = reader;
-        if (current != null) {
-            try {
-                current.close();
-            } catch (IOException ignored) {
-                // shutting down
-            }
-        }
+        closeQuietly(reader);
+        closeQuietly(asnReader);
     }
 }

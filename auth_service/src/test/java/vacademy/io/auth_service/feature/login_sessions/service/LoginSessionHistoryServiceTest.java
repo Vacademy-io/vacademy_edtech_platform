@@ -39,7 +39,8 @@ class LoginSessionHistoryServiceTest {
         UserSession live = session("s1", "49.36.112.4", CHROME_MAC, true, now.minusMinutes(1));
         when(lookup.status()).thenReturn(IpLocationLookup.Status.READY);
         when(lookup.locate("49.36.112.4"))
-                .thenReturn(Optional.of(new IpLocationLookup.Location("Indore", "Madhya Pradesh", "India", "IN")));
+                .thenReturn(Optional.of(new IpLocationLookup.Location("Indore", "Madhya Pradesh", "India", "IN",
+                        22.72, 75.86, "Reliance Jio")));
         when(repo.findActive(eq("u1"), eq("i1"), any())).thenReturn(List.of(live));
         when(repo.findPage(eq("u1"), eq("i1"), any(), any(), anyInt(), anyInt())).thenReturn(List.of(live));
         when(repo.countInRange(eq("u1"), eq("i1"), any(), any())).thenReturn(1L);
@@ -59,6 +60,8 @@ class LoginSessionHistoryServiceTest {
         assertThat(s.getBrowser()).isEqualTo("Chrome 131");
         assertThat(s.getCity()).isEqualTo("Indore");
         assertThat(s.getRegion()).isEqualTo("Madhya Pradesh");
+        assertThat(s.getNetwork()).isEqualTo("Reliance Jio");
+        assertThat(s.getLatitude()).isEqualTo(22.72);
         assertThat(s.isActive()).isTrue();
         assertThat(s.getDurationMinutes()).isEqualTo(30L);
         assertThat(s.getLoginTime()).endsWith("Z");
