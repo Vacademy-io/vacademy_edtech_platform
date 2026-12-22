@@ -89,6 +89,18 @@ class LoginSessionHistoryServiceTest {
     }
 
     @Test
+    void onlineFollowsActivityThroughTheRelayedTokenToo() {
+        // The relayed-token row is not listed as a login, but its activity is the learner's.
+        when(lookup.status()).thenReturn(IpLocationLookup.Status.READY);
+        when(repo.findActive(eq("u1"), eq("i1"), any())).thenReturn(List.of());
+        when(repo.findPage(eq("u1"), eq("i1"), any(), any(), anyInt(), anyInt())).thenReturn(List.of());
+        when(repo.findDistinctClients(eq("u1"), eq("i1"), any(), any())).thenReturn(List.of());
+        when(repo.findLastActivity("u1", "i1")).thenReturn(LocalDateTime.now().minusMinutes(2));
+
+        assertThat(service.sessionsOf("u1", "i1", null, null, 0, 20).getSummary().isOnline()).isTrue();
+    }
+
+    @Test
     void notOnlineWhenTheOpenLoginWentQuiet() {
         LocalDateTime now = LocalDateTime.now();
         UserSession quiet = session("s3", "49.36.112.4", CHROME_MAC, true, now.minusMinutes(20));
