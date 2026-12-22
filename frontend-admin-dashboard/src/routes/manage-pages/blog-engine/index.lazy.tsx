@@ -44,6 +44,7 @@ const BlogEnginePage = () => {
                 key={engine?.id ?? 'own'}
                 engineId={engine?.id ?? null}
                 websiteName={engine ? engineLabel(engine) : null}
+                websiteUrl={engine?.website?.blog_url ?? null}
                 onOpenPost={(postId) => navigate({ to: '/manage-pages', search: { blog: postId } })}
             />
         </>

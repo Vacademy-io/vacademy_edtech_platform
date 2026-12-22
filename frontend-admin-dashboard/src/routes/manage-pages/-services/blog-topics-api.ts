@@ -334,7 +334,20 @@ export const getWrite = async (jobId: string): Promise<WriteJob> => {
     return res.data;
 };
 
-export type EngineGroup = 'compare' | 'lists' | 'guides';
+/** One share per article type; 'best' = a run that took the best topic whatever its type. Runs saved
+ * before one share per type say compare / lists / guides. */
+export type EngineGroup =
+    | 'comparison'
+    | 'alternatives'
+    | 'best_list'
+    | 'how_to'
+    | 'trend'
+    | 'case_study'
+    | 'best'
+    | 'compare'
+    | 'lists'
+    | 'guides';
+export type EngineMixKey = 'comparison' | 'alternatives' | 'best_list' | 'how_to' | 'trend' | 'case_study';
 
 export type EngineRepeat = 'DAILY' | 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY' | 'CUSTOM';
 
@@ -359,7 +372,9 @@ export interface EngineSettings {
     schedule: EngineSchedule;
     length: PostLength | null;
     images: ImageOptions;
-    mix: Record<EngineGroup, number>;
+    mix: Record<EngineMixKey, number>;
+    /** MIX: follow the shares; BEST: always the best topic, whatever its type. */
+    mix_mode?: 'MIX' | 'BEST';
     approval: 'REVIEW' | 'AUTO_PUBLISH';
     reviewer_emails: string[];
     /** What the posts should be about beyond the courses; read once, again when they change. */

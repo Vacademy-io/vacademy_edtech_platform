@@ -21,7 +21,7 @@ import {
     isNotAvailable,
     runEngine,
     saveEngine,
-    type EngineGroup,
+    type EngineMixKey,
     type EngineRepeat,
     type EngineSchedule,
     type EngineSettings,
@@ -35,19 +35,27 @@ import {
  * AI credits; a monthly limit stops it. Admins change the settings.
  */
 
-const GROUPS: Array<{ key: EngineGroup; label: string; hint: string }> = [
-    {
-        key: 'compare',
-        label: 'Comparisons and alternatives',
-        hint: 'Readers choosing between options',
-    },
-    { key: 'lists', label: 'Best-of lists', hint: '“Best … for …” shortlists' },
-    {
-        key: 'guides',
-        label: 'Guides, trends and case studies',
-        hint: 'How-to, news reactions, results',
-    },
+/** Most posts one run may write (the engine's own limit). */
+const MAX_POSTS_PER_RUN = 10;
+
+const GROUPS: Array<{ key: EngineMixKey; label: string; hint: string }> = [
+    { key: 'comparison', label: 'Comparisons', hint: '“X vs Y”: readers choosing between two options' },
+    { key: 'alternatives', label: 'Alternatives', hint: '“Alternatives to X”: readers ready to switch' },
+    { key: 'best_list', label: 'Best-of lists', hint: '“Best … for …” shortlists' },
+    { key: 'how_to', label: 'How-to guides', hint: 'Step by step: solving a problem your buyers have' },
+    { key: 'trend', label: 'Trends and news', hint: 'What changed this month and what it means' },
+    { key: 'case_study', label: 'Case studies', hint: 'Results from real customers or real numbers' },
 ];
+
+/** The label of the type a run (or the next post) was for, including runs from before six types. */
+const groupLabel = (g?: string | null) =>
+    g === 'best'
+        ? 'the best topic, any type'
+        : (GROUPS.find((x) => x.key === g)?.label ??
+          { compare: 'Comparisons and alternatives', lists: 'Best-of lists', guides: 'Guides, trends and case studies' }[
+              g ?? ''
+          ] ??
+          '').toLowerCase();
 const REPEATS: Array<{ key: EngineRepeat; label: string }> = [
     { key: 'DAILY', label: 'Daily' },
     { key: 'WEEKLY', label: 'Weekly' },
@@ -99,9 +107,18 @@ interface BlogEnginePanelProps {
     engineId?: string | null;
     /** The website this engine writes for (shown in the description). */
     websiteName?: string | null;
+    /** The website's blog address: its home page is offered as context. */
+    websiteUrl?: string | null;
 }
 
-export const BlogEnginePanel = ({ onBack, onOpenPost, engineId = null, websiteName = null }: BlogEnginePanelProps) => {
+export const BlogEnginePanel = ({
+    onBack,
+    onOpenPost,
+    engineId = null,
+    websiteName = null,
+    websiteUrl = null,
+}: BlogEnginePanelProps) => {
+    const [customPosts, setCustomPosts] = useState(false);
     const { toast } = useToast();
     const queryClient = useQueryClient();
     const canManage = isAdminForInstitute(getInstituteId());
@@ -186,6 +203,17 @@ export const BlogEnginePanel = ({ onBack, onOpenPost, engineId = null, websiteNa
     const set = <K extends keyof EngineSettings>(k: K, v: EngineSettings[K]) =>
         setDraft((d) => (d ? { ...d, [k]: v } : d));
     const sched = draft.schedule;
+    const postsPerRun = draft.posts_per_run ?? 1;
+    // "Custom" stays open once chosen, and opens on its own for a saved number above 3
+    const showCustom = customPosts || postsPerRun > 3;
+    // the website's home page (its blog address's origin), offered as the engine's context
+    const websiteHome = (() => {
+        try {
+            return websiteUrl ? new URL(websiteUrl).origin : null;
+        } catch {
+            return null;
+        }
+    })();
     const setSched = (patch: Partial<EngineSchedule>) => set('schedule', { ...sched, ...patch });
     const usesDays =
         sched.repeat === 'WEEKLY' ||
@@ -456,18 +484,21 @@ export const BlogEnginePanel = ({ onBack, onOpenPost, engineId = null, websiteNa
                     />
                     <div className="mt-4 flex flex-col gap-1.5">
                         <Label className="text-sm font-medium">Posts each time</Label>
-                        <div className="flex gap-2" role="radiogroup" aria-label="Posts each time">
+                        <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Posts each time">
                             {[1, 2, 3].map((n) => (
                                 <button
                                     key={n}
                                     type="button"
                                     role="radio"
-                                    aria-checked={(draft.posts_per_run ?? 1) === n}
+                                    aria-checked={!showCustom && postsPerRun === n}
                                     disabled={!canManage}
-                                    onClick={() => set('posts_per_run', n)}
+                                    onClick={() => {
+                                        setCustomPosts(false);
+                                        set('posts_per_run', n);
+                                    }}
                                     className={cn(
                                         'rounded-lg border px-4 py-1.5 text-sm',
-                                        (draft.posts_per_run ?? 1) === n
+                                        !showCustom && postsPerRun === n
                                             ? 'border-primary-500 bg-primary-50 text-primary-700'
                                             : 'border-neutral-200 text-neutral-700 hover:border-neutral-300'
                                     )}
@@ -475,24 +506,86 @@ export const BlogEnginePanel = ({ onBack, onOpenPost, engineId = null, websiteNa
                                     {n}
                                 </button>
                             ))}
+                            <button
+                                type="button"
+                                role="radio"
+                                aria-checked={showCustom}
+                                disabled={!canManage}
+                                onClick={() => {
+                                    setCustomPosts(true);
+                                    if (postsPerRun <= 3) set('posts_per_run', 4);
+                                }}
+                                className={cn(
+                                    'rounded-lg border px-4 py-1.5 text-sm',
+                                    showCustom
+                                        ? 'border-primary-500 bg-primary-50 text-primary-700'
+                                        : 'border-neutral-200 text-neutral-700 hover:border-neutral-300'
+                                )}
+                            >
+                                Custom number
+                            </button>
+                            {showCustom && (
+                                <Input
+                                    type="number"
+                                    min={1}
+                                    max={MAX_POSTS_PER_RUN}
+                                    className="w-20"
+                                    aria-label="Number of posts each time"
+                                    value={postsPerRun}
+                                    disabled={!canManage}
+                                    onChange={(e) =>
+                                        set(
+                                            'posts_per_run',
+                                            Math.max(1, Math.min(MAX_POSTS_PER_RUN, Math.round(Number(e.target.value) || 1)))
+                                        )
+                                    }
+                                />
+                            )}
                         </div>
                         <p className="text-xs text-neutral-500">
-                            Each post gets its own topic.
-                            {(draft.posts_per_run ?? 1) > 1
-                                ? ` In all, about ${Math.round(state.per_post.total_credits * (draft.posts_per_run ?? 1) * 10) / 10} AI credits each run.`
-                                : ''}{' '}
-                            Up to 3: a steady few good posts a week ranks better on Google than many at once,
-                            and topics would run out.
+                            Each post gets its own topic (up to {MAX_POSTS_PER_RUN}).
+                            {postsPerRun > 1
+                                ? ` In all, about ${Math.round(state.per_post.total_credits * postsPerRun * 10) / 10} AI credits each run.`
+                                : ''}
                         </p>
+                        {postsPerRun > 3 && (
+                            <p className="rounded-md bg-amber-50 px-2 py-1.5 text-xs text-amber-800">
+                                More than 3 at a time: a steady few good posts a week usually ranks better on Google
+                                than many at once, and when good topics run out the engine stops early instead of
+                                writing weak posts.
+                            </p>
+                        )}
                     </div>
                     <EstimateLine estimate={state.per_post} />
                 </Card>
 
                 <Card title="Context">
                     <p className="text-sm text-neutral-600">
-                        Optional: what the posts should be about beyond your courses — a page, a
-                        document, a video, your notes. Every post is found and written around it.
+                        {engineId
+                            ? `What ${websiteName || 'this website'}'s posts should be about: its pages, a document, a video, your notes. Every post is found and written around it.`
+                            : 'Optional: what the posts should be about beyond your courses — a page, a document, a video, your notes. Every post is found and written around it.'}
                     </p>
+                    {engineId && websiteHome && canManage && !draft.context_sources.some((c) => c.kind === 'URL' && c.value.replace(/\/+$/, '') === websiteHome) && (
+                        <button
+                            type="button"
+                            className="self-start rounded-lg border border-dashed border-primary-300 px-3 py-1.5 text-sm font-medium text-primary-600 hover:bg-primary-50"
+                            onClick={() =>
+                                setDraft((d) =>
+                                    d
+                                        ? {
+                                              ...d,
+                                              context_sources: [
+                                                  { kind: 'URL', value: `${websiteHome}/`, title: websiteName ?? undefined },
+                                                  ...d.context_sources,
+                                              ],
+                                          }
+                                        : d
+                                )
+                            }
+                        >
+                            + Use {websiteHome.replace(/^https?:\/\//, '')} as context
+                        </button>
+                    )}
                     <ContextSourcesEditor
                         sources={draft.context_sources}
                         onChange={(sources) =>
@@ -510,6 +603,7 @@ export const BlogEnginePanel = ({ onBack, onOpenPost, engineId = null, websiteNa
                             mode={draft.context_mode}
                             setMode={(m) => setDraft((d) => (d ? { ...d, context_mode: m } : d))}
                             disabled={!canManage}
+                            forWebsite={!!engineId}
                         />
                     )}
                     {contextUnchanged && state.context.set && state.context.read ? (
@@ -539,7 +633,33 @@ export const BlogEnginePanel = ({ onBack, onOpenPost, engineId = null, websiteNa
                 </Card>
 
                 <Card title="Topic mix">
-                    {GROUPS.map((g) => (
+                    <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="How topics are picked">
+                        {(
+                            [
+                                ['BEST', 'Let the engine decide', 'The best topic each time, whatever its type'],
+                                ['MIX', 'Choose the mix', 'Set a share for each type of article'],
+                            ] as const
+                        ).map(([key, label, hint]) => (
+                            <button
+                                key={key}
+                                type="button"
+                                role="radio"
+                                aria-checked={(draft.mix_mode ?? 'MIX') === key}
+                                disabled={!canManage}
+                                onClick={() => set('mix_mode', key)}
+                                className={cn(
+                                    'rounded-lg border p-2.5 text-left',
+                                    (draft.mix_mode ?? 'MIX') === key
+                                        ? 'border-primary-400 bg-primary-50'
+                                        : 'border-neutral-200 hover:bg-neutral-50'
+                                )}
+                            >
+                                <span className="block text-sm font-medium text-neutral-800">{label}</span>
+                                <span className="block text-xs text-neutral-500">{hint}</span>
+                            </button>
+                        ))}
+                    </div>
+                    {(draft.mix_mode ?? 'MIX') === 'MIX' && GROUPS.map((g) => (
                         <div key={g.key} className="flex items-center justify-between gap-4">
                             <div>
                                 <p className="text-sm text-neutral-800">{g.label}</p>
@@ -565,13 +685,18 @@ export const BlogEnginePanel = ({ onBack, onOpenPost, engineId = null, websiteNa
                             </div>
                         </div>
                     ))}
-                    <p
-                        className={`text-xs ${mixTotal === 100 ? 'text-neutral-500' : 'text-amber-700'}`}
-                    >
-                        Total {mixTotal}%
-                        {mixTotal === 100 ? '' : ' (shares are used in proportion)'}. Next post:{' '}
-                        {GROUPS.find((g) => g.key === state.next_group)?.label.toLowerCase()}.
-                    </p>
+                    {(draft.mix_mode ?? 'MIX') === 'MIX' ? (
+                        <p className={`text-xs ${mixTotal === 100 ? 'text-neutral-500' : 'text-amber-700'}`}>
+                            Total {mixTotal}%
+                            {mixTotal === 100 ? '' : ' (shares are used in proportion)'}. Next post:{' '}
+                            {groupLabel(state.next_group)}.
+                        </p>
+                    ) : (
+                        <p className="text-xs text-neutral-500">
+                            Every post takes the topic that scores best, whether it is a comparison, a list, a guide,
+                            news or a case study.
+                        </p>
+                    )}
                 </Card>
 
                 <Card title="Publishing">

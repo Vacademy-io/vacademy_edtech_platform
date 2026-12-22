@@ -36,12 +36,21 @@ from .cost import RunCost
 logger = logging.getLogger(__name__)
 
 TICK_S = 600
+# One share per article type the writer knows (form.TYPE_LABELS).
 MIX_GROUPS = {
-    "compare": ("COMPARISON", "ALTERNATIVES"),
-    "lists": ("BEST_LIST",),
-    "guides": ("HOW_TO", "TREND", "CASE_STUDY"),
+    "comparison": ("COMPARISON",),
+    "alternatives": ("ALTERNATIVES",),
+    "best_list": ("BEST_LIST",),
+    "how_to": ("HOW_TO",),
+    "trend": ("TREND",),
+    "case_study": ("CASE_STUDY",),
 }
-DEFAULT_MIX = {"compare": 40, "lists": 30, "guides": 30}
+DEFAULT_MIX = {"comparison": 20, "alternatives": 20, "best_list": 30, "how_to": 20, "trend": 5, "case_study": 5}
+# Settings and runs saved before the mix had one share per type: three groups.
+LEGACY_GROUPS = {"compare": ("comparison", "alternatives"), "lists": ("best_list",),
+                 "guides": ("how_to", "trend", "case_study")}
+# The engine picks the best topic whatever its type ("Let the engine decide").
+BEST_GROUP = "best"
 INTERNAL_BLOG = "/admin-core-service/internal/catalogue-blog/v1"
 
 
@@ -94,7 +103,19 @@ class Schedule(BaseModel):
             return None
 
 
-MAX_POSTS_PER_RUN = 3
+MAX_POSTS_PER_RUN = 10
+
+
+def split_legacy_mix(old: Dict[str, Any]) -> Dict[str, int]:
+    """A three-group mix (compare / lists / guides) as one share per type, each group's share split
+    evenly over its types (the remainder to the first), so the totals stay the same."""
+    out: Dict[str, int] = {}
+    for group, kinds in LEGACY_GROUPS.items():
+        share = max(0, int(old.get(group, 0) or 0))
+        each, rest = divmod(share, len(kinds))
+        for i, k in enumerate(kinds):
+            out[k] = each + (rest if i == 0 else 0)
+    return out
 
 
 class EngineSettings(BaseModel):
@@ -104,6 +125,8 @@ class EngineSettings(BaseModel):
     length: Optional[Literal["SHORT", "STANDARD", "LONG"]] = None
     images: ImageOptions = Field(default_factory=ImageOptions)
     mix: Dict[str, int] = Field(default_factory=lambda: dict(DEFAULT_MIX))
+    # MIX: follow the shares above; BEST: always the best topic, whatever its type
+    mix_mode: Literal["MIX", "BEST"] = "MIX"
     approval: Literal["REVIEW", "AUTO_PUBLISH"] = "REVIEW"
     reviewer_emails: List[str] = Field(default_factory=list, max_length=5)
     # what the posts should be about beyond the courses (as Add context on New post); read once, re-read
@@ -134,10 +157,13 @@ class EngineSettings(BaseModel):
             data = {**data, "schedule": sched}
         return data
 
-    @field_validator("mix")
+    @field_validator("mix", mode="before")
     @classmethod
-    def _mix(cls, v: Dict[str, int]) -> Dict[str, int]:
-        out = {k: max(0, min(100, int(v.get(k, 0)))) for k in MIX_GROUPS}
+    def _mix(cls, v: Any) -> Dict[str, int]:
+        v = dict(v or {})
+        if any(k in v for k in LEGACY_GROUPS) and not any(k in v for k in MIX_GROUPS):
+            v = split_legacy_mix(v)
+        out = {k: max(0, min(100, int(v.get(k, 0) or 0))) for k in MIX_GROUPS}
         return out if sum(out.values()) > 0 else dict(DEFAULT_MIX)
 
     @field_validator("reviewer_emails")
@@ -232,10 +258,17 @@ def month_runs(agent: Dict[str, Any], now: Optional[datetime] = None) -> List[Di
 
 def next_group(agent: Dict[str, Any], now: Optional[datetime] = None) -> str:
     """The blog-type group furthest below its share of this month's posts."""
-    mix = settings_of(agent).mix
+    s = settings_of(agent)
+    if s.mix_mode == "BEST":
+        return BEST_GROUP
+    mix = s.mix
     done = [r for r in month_runs(agent, now) if r.get("status") in ("drafted", "published")]
     total = len(done) + 1
-    counts = {g: sum(1 for r in done if r.get("group") == g) for g in MIX_GROUPS}
+
+    def kind_of(group: Optional[str]) -> Optional[str]:  # a run from before one share per type
+        return LEGACY_GROUPS[group][0] if group in LEGACY_GROUPS else group
+
+    counts = {g: sum(1 for r in done if kind_of(r.get("group")) == g) for g in MIX_GROUPS}
     want = {g: mix.get(g, 0) / max(1, sum(mix.values())) for g in MIX_GROUPS}
     return max(MIX_GROUPS, key=lambda g: (want[g] - counts[g] / total, want[g]))
 
@@ -468,7 +501,7 @@ async def _one_post(agent: Dict[str, Any], s: EngineSettings, job: Dict[str, Any
         if float(await asyncio.to_thread(finder.balance, agent["institute_id"])) < need:
             run.update(status="skipped", reason="Not enough AI credits.")
             return run
-        res = await finder.research(agent, exclude, step, cost=cost, prefer=MIX_GROUPS[group], context=brief_ctx,
+        res = await finder.research(agent, exclude, step, cost=cost, prefer=MIX_GROUPS.get(group), context=brief_ctx,
                                     mode=s.context_mode, context_id=ctx_id)
         top = res["top"]
         if not top:
