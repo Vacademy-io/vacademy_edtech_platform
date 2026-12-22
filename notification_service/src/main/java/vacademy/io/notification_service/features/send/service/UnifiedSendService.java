@@ -668,7 +668,10 @@ public class UnifiedSendService implements SendChannelRouter {
         // An explicit opts.cc overrides the institute config for this single send.
         List<String> copyRecipients = List.of();
         String copyMode = "BCC";
-        if (opts.getCc() != null && !opts.getCc().isEmpty()) {
+        final boolean confidential = Boolean.TRUE.equals(opts.getConfidential());
+        if (confidential) {
+            log.debug("Confidential email: no copies");
+        } else if (opts.getCc() != null && !opts.getCc().isEmpty()) {
             copyRecipients = opts.getCc();
             copyMode = "CC".equalsIgnoreCase(opts.getCcMode()) ? "CC" : "BCC";
         } else {
@@ -783,7 +786,11 @@ public class UnifiedSendService implements SendChannelRouter {
                 EmailService.SendOutcome outcome = EmailService.SendOutcome.SENT;
                 Map<String, byte[]> resentFiles = resentAttachmentsFor(resendAttachments, email,
                         request.getInstituteId());
-                if (r.getAttachments() != null && !r.getAttachments().isEmpty()) {
+                if (confidential) {
+                    outcome = emailService.sendConfidentialHtmlEmail(email, subject, plainLogSource, body,
+                            request.getInstituteId(), opts.getFromEmail(), opts.getFromName(), emailType,
+                            emailLogMeta);
+                } else if (r.getAttachments() != null && !r.getAttachments().isEmpty()) {
                     Map<String, byte[]> attachmentMap = new HashMap<>();
                     for (UnifiedSendRequest.Attachment att : r.getAttachments()) {
                         if (att.getFilename() != null && att.getContentBase64() != null) {

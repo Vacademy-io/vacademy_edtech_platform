@@ -263,8 +263,9 @@ public class OTPService {
     /**
      * An OTP email from a chosen sender and, optionally, in the institute's own template.
      * Same per-address limit and the same stored code as {@link #sendEmailOtp}, so the
-     * ordinary verify-email-otp checks it. Returns false when the limit is hit or the
-     * send fails, like the standard method.
+     * ordinary verify-email-otp checks it; it does not sign anyone in, because the institute
+     * writes the mail around it. Returns false when the limit is hit or the send fails, like
+     * the standard method.
      */
     public Boolean sendCustomEmailOtp(String to, String instituteId, String emailType, String subject,
             String htmlBody, String name, String service) {
@@ -276,7 +277,7 @@ public class OTPService {
                     MAX_OTP_EMAILS_PER_WINDOW, OTP_WINDOW_MINUTES);
             return false;
         }
-        EmailOtp otp = createNewOTP(to.trim(), service);
+        EmailOtp otp = createNewOTP(to.trim(), service, instituteId);
         try {
             emailService.sendEmailOtp(to.trim(), subject, service, name, otp.getOtp(), instituteId, null,
                     emailType, htmlBody);
@@ -293,7 +294,9 @@ public class OTPService {
 
     /** @param forLogin see {@link #checkCode} */
     public Boolean verifyEmailOtp(String otp, String email, boolean forLogin) {
-        Optional<EmailOtp> otpOptional = otpRepository.findTopByEmailOrderByCreatedAtDesc(email);
+        Optional<EmailOtp> otpOptional = forLogin
+                ? otpRepository.findTopByEmailAndCarrierIsNullOrderByCreatedAtDesc(email)
+                : otpRepository.findTopByEmailOrderByCreatedAtDesc(email);
 
         if (otpOptional.isPresent()) {
             EmailOtp emailOtp = otpOptional.get();
@@ -326,9 +329,15 @@ public class OTPService {
     }
 
     EmailOtp createNewOTP(String email, String service) {
+        return createNewOTP(email, service, null);
+    }
+
+    /** @param carrier see {@link EmailOtp#getCarrier()} */
+    EmailOtp createNewOTP(String email, String service, String carrier) {
         EmailOtp otp = EmailOtp.builder()
                 .email(email)
                 .service(service)
+                .carrier(StringUtils.hasText(carrier) ? carrier.trim() : null)
                 .otp(generateOTP(6))
                 .build();
         return otpRepository.save(otp);

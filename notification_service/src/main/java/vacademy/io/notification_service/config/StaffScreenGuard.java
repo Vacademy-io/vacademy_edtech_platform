@@ -42,6 +42,7 @@ public class StaffScreenGuard implements HandlerInterceptor {
             "/notification-service/v1/templates/**",
             "/notification-service/v1/whatsapp-templates/**",
             "/notification-service/v1/email-sending/**",
+            "/notification-service/v1/email-verification/**",
     };
 
     private static final Set<String> LEARNER_ROLE_NAMES = Set.of("STUDENT", "PARENT", "GUARDIAN");

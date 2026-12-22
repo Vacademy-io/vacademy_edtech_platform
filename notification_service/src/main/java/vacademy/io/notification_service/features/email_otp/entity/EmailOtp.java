@@ -43,6 +43,14 @@ public class EmailOtp {
     @Column(name = "type", length = 20)
     private String type = "EMAIL";
 
+    /**
+     * The institute whose own WhatsApp account or email template carried the code; null when the
+     * platform's did. Such a code can be read by that institute, so it opens only an account whose
+     * login the institute may handle.
+     */
+    @Column(name = "carrier")
+    private String carrier;
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private Date createdAt;
 

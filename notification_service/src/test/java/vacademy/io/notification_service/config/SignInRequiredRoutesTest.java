@@ -83,6 +83,8 @@ class SignInRequiredRoutesTest {
             "/v1/hub/overview",
             "/v1/hub/emails",
             "/push-notifications/send-test",
+            "/v1/send-email",
+            "/v1/tracking/log",
     };
 
     @Test
@@ -122,7 +124,6 @@ class SignInRequiredRoutesTest {
                 "/v1/sse/stream/u-1",
                 "/v1/message-replies/m-1",
                 "/v1/institute-settings/institute/inst-1",
-                "/v1/tracking/click",
                 "/v1/combot/send-template",
                 "/v1/combot/filter-inactive-phones",
                 "/push-notifications/register",

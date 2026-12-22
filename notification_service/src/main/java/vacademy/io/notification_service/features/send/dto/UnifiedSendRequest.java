@@ -159,6 +159,12 @@ public class UnifiedSendRequest {
          */
         private String billingClass;
 
+        /**
+         * EMAIL only: a mail only its reader should see, like a staff member's login details. No copies
+         * or attachments, and the stored log row keeps a note instead of the text.
+         */
+        private Boolean confidential;
+
         // General
         private String source;  // caller identifier for logging
         private String sourceId;

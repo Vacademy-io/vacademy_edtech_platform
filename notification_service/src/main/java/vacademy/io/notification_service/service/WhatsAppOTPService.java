@@ -19,6 +19,7 @@ import vacademy.io.notification_service.institute.InstituteInternalService;
 import vacademy.io.notification_service.institute.InstituteInfoDTO;
 import vacademy.io.notification_service.constants.NotificationConstants;
 
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -74,6 +75,7 @@ public class WhatsAppOTPService {
                     .otp(otp)
                     .service(NotificationConstants.OTP_SERVICE_WHATSAPP_AUTH)
                     .type(NotificationConstants.OTP_TYPE_WHATSAPP)
+                    .carrier(request.getInstituteId())
                     .build();
             otpRepository.save(emailOtp);
             log.info("OTP stored in database for phone: {}", maskPhoneNumber(request.getPhoneNumber()));
@@ -153,11 +155,14 @@ public class WhatsAppOTPService {
      * Verify WhatsApp OTP
      */
     public Boolean verifyWhatsAppOtp(String phoneNumber, String otp) {
-        return verifyWhatsAppOtp(phoneNumber, otp, false);
+        return verifyWhatsAppOtp(phoneNumber, otp, false, null);
     }
 
-    /** @param forLogin see {@link OTPService#checkCode} */
-    public Boolean verifyWhatsAppOtp(String phoneNumber, String otp, boolean forLogin) {
+    /**
+     * @param forLogin see {@link OTPService#checkCode}
+     * @param carriers see {@link vacademy.io.notification_service.dto.WhatsAppOTPVerifyRequest#getCarriers()}
+     */
+    public Boolean verifyWhatsAppOtp(String phoneNumber, String otp, boolean forLogin, List<String> carriers) {
         try {
             log.info("Verifying WhatsApp OTP for phone: {}", maskPhoneNumber(phoneNumber));
 
@@ -183,6 +188,11 @@ public class WhatsAppOTPService {
             if (differenceMs > 10 * 60 * 1000) {
                 log.warn("OTP expired for phone: {}, Age: {}min", maskPhoneNumber(phoneNumber), differenceMinutes);
                 throw new VacademyException("OTP has expired. Please request a new one.");
+            }
+
+            if (carriers != null && emailOtp.getCarrier() != null && !carriers.contains(emailOtp.getCarrier())) {
+                log.warn("OTP_CARRIER_REFUSED otp={} carrier={}", emailOtp.getId(), emailOtp.getCarrier());
+                return false;
             }
 
             // Validate OTP

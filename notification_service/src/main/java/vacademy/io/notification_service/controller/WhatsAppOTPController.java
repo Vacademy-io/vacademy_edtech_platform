@@ -51,7 +51,7 @@ public class WhatsAppOTPController {
     public ResponseEntity<Boolean> verifyWhatsAppOtp(@RequestBody WhatsAppOTPVerifyRequest request) {
         log.info("Received request to verify WhatsApp OTP for phone: {}", LogMask.phone(request.getPhoneNumber()));
         Boolean isValid = whatsAppOTPService.verifyWhatsAppOtp(request.getPhoneNumber(), request.getOtp(),
-                Boolean.TRUE.equals(request.getForLogin()));
+                Boolean.TRUE.equals(request.getForLogin()), request.getCarriers());
         return ResponseEntity.ok(isValid);
     }
 

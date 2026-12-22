@@ -30,7 +30,6 @@ public class WebSecurityConfig {
             "/notification-service/push-notifications/**",
             "/notification-service/v1/webhook/**",
             "/notification-service/v1/combot/**",
-            "/notification-service/v1/tracking/**",
             "/notification-service/whatsapp/v1/send-template-whatsapp",
             "/notification-service/whatsapp/v1/send-template-whatsapp/multiple",
             "/auth/**",
@@ -67,6 +66,9 @@ public class WebSecurityConfig {
             // Sends a WhatsApp message to the number given; the dashboard calls it signed in.
             "/notification-service/v1/admin-app/**",
             "/notification-service/v1/send-email",
+            // Records what a person watched, which can send them a WhatsApp message: signed in, and
+            // for themselves (the controller lets staff report for others).
+            "/notification-service/v1/tracking/**",
             // Unified send (email, WhatsApp, push) as the institute, plus its batch / delivery
             // status. Open, anyone could send as any institute through our SES and the
             // institute's WhatsApp number. The admin dashboard calls it with a JWT; services

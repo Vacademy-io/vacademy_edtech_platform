@@ -89,6 +89,17 @@ class StaffScreenRoutesTest {
     }
 
     @Test
+    void sendersAreVerifiedByStaffOfTheInstitute() throws Exception {
+        String verify = "/notification-service/v1/email-verification/INST_1/verify";
+        for (RequestPostProcessor other : List.of(signedIn("INST_1", "STUDENT"), signedIn("INST_2", "ADMIN"))) {
+            mockMvc.perform(post(verify).with(other).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                    .andExpect(status().isForbidden());
+        }
+        mockMvc.perform(get("/notification-service/v1/email-verification/enabled").with(signedIn("INST_1", "ADMIN")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void platformMigrationIsNotForInstituteStaff() throws Exception {
         mockMvc.perform(post("/notification-service/v1/chatbot-flow/migrate-legacy").with(signedIn("INST_1", "ADMIN")))
                 .andExpect(status().isForbidden());

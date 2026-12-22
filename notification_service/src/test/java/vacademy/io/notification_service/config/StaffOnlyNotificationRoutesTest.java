@@ -14,9 +14,11 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import vacademy.io.common.auth.dto.UserServiceDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.notification_service.features.analytics.service.DailyParticipationService;
+import vacademy.io.notification_service.features.combot.service.TrackingService;
 import vacademy.io.notification_service.features.communication_timeline.service.CommunicationTimelineService;
 import vacademy.io.notification_service.features.email_tracking.service.EmailTrackingService;
 import vacademy.io.notification_service.features.hub.service.NotificationHubService;
+import vacademy.io.notification_service.service.EmailService;
 
 import java.util.List;
 
@@ -45,6 +47,8 @@ class StaffOnlyNotificationRoutesTest {
     @MockBean private EmailTrackingService emailTrackingService;
     @MockBean private NotificationHubService hubService;
     @MockBean private DailyParticipationService dailyParticipationService;
+    @MockBean private TrackingService trackingService;
+    @MockBean private EmailService emailService;
 
     private static RequestPostProcessor signedIn(String userId, String clientId, String... roles) {
         UserServiceDTO dto = new UserServiceDTO();
@@ -131,6 +135,37 @@ class StaffOnlyNotificationRoutesTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"institute_id\":\"INST_2\"}"))
                 .andExpect(status().isForbidden());
         verifyNoInteractions(hubService, dailyParticipationService);
+    }
+
+    @Test
+    @DisplayName("a mail goes out as an institute only for its own staff")
+    void mailGoesOutForOwnStaffOnly() throws Exception {
+        String mail = "{\"to\":\"a@example.com\",\"subject\":\"s\",\"text\":\"t\"}";
+        RequestPostProcessor admin = signedIn("admin-1", "INST_1", "ADMIN");
+        for (RequestPostProcessor other : List.of(signedIn("learner-1", "INST_1", "STUDENT"),
+                signedIn("admin-2", "INST_2", "ADMIN"))) {
+            mockMvc.perform(post(NS + "/v1/send-email").param("instituteId", "INST_1").with(other)
+                    .contentType(MediaType.APPLICATION_JSON).content(mail)).andExpect(status().isForbidden());
+        }
+        mockMvc.perform(post(NS + "/v1/send-email").with(admin)
+                .contentType(MediaType.APPLICATION_JSON).content(mail)).andExpect(status().isForbidden());
+        verifyNoInteractions(emailService);
+        mockMvc.perform(post(NS + "/v1/send-email").param("instituteId", "INST_1").with(admin)
+                .contentType(MediaType.APPLICATION_JSON).content(mail)).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("activity is recorded for oneself, or by staff")
+    void activityIsRecordedForOneself() throws Exception {
+        String activity = "{\"user_id\":\"learner-1\",\"type\":\"VIDEO\"}";
+        mockMvc.perform(post(NS + "/v1/tracking/log").with(signedIn("learner-2", "INST_1", "STUDENT"))
+                .contentType(MediaType.APPLICATION_JSON).content(activity)).andExpect(status().isForbidden());
+        verifyNoInteractions(trackingService);
+        for (RequestPostProcessor allowed : List.of(signedIn("learner-1", "INST_1", "STUDENT"),
+                signedIn("teacher-1", "INST_1", "TEACHER"))) {
+            mockMvc.perform(post(NS + "/v1/tracking/log").with(allowed)
+                    .contentType(MediaType.APPLICATION_JSON).content(activity)).andExpect(status().isOk());
+        }
     }
 
     @Test

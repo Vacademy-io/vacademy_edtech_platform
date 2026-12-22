@@ -87,8 +87,10 @@ public class EmailSenderVerificationService {
         // interrupt sending: SES still accepts mail from an address whose own identity is
         // verified, so the send path stays on the custom sender while DNS propagates.
         boolean stillSendable = mode.equals(MODE_DOMAIN) && emailIdentityVerified(email);
-        persistSenderVerificationState(instituteId, type, email, name, mode, identity,
-                STATUS_PENDING, stillSendable, authToken);
+        if (!persistSenderVerificationState(instituteId, type, email, name, mode, identity,
+                STATUS_PENDING, stillSendable, authToken)) {
+            throw new IllegalStateException("The sender could not be saved. Please try again.");
+        }
 
         // 3) Keep inbound routing table in sync.
         upsertMapping(instituteId, email, type);
@@ -175,7 +177,8 @@ public class EmailSenderVerificationService {
 
     // ----------------------------------------------------------------------------------
 
-    private void persistSenderVerificationState(String instituteId, String type, String email, String name,
+    /** False when admin-core did not save it. */
+    private boolean persistSenderVerificationState(String instituteId, String type, String email, String name,
                                                 String mode, String identity, String status, boolean verified,
                                                 String authToken) {
         try {
@@ -235,6 +238,7 @@ public class EmailSenderVerificationService {
             if (!persisted) {
                 log.warn("Failed to persist sender verification state for institute {} type {}", instituteId, type);
             }
+            return persisted;
         } catch (IllegalArgumentException e) {
             throw e;
         } catch (Exception e) {

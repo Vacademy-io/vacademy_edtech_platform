@@ -85,6 +85,18 @@ public class EmailService {
     @Value("${app.ses.sender.smtp.password:}")
     private String verifiedSenderSmtpPassword;
 
+    private static final String DEFAULT_SENDER_HOSTS = "email-smtp.*.amazonaws.com";
+    private SenderHosts senderHosts = new SenderHosts(DEFAULT_SENDER_HOSTS);
+
+    @Value("${app.mail.sender-hosts:" + DEFAULT_SENDER_HOSTS + "}")
+    void setSenderHosts(String hosts) {
+        this.senderHosts = new SenderHosts(hosts);
+    }
+
+    /** What the log row of a confidential mail holds instead of its text. */
+    static final String CONFIDENTIAL_NOTE =
+            "<p>This email contained login details. Its text is not kept.</p>";
+
     @Value("${ses.configuration.set}")
     private String sesConfigurationSet;
 
@@ -528,6 +540,10 @@ public class EmailService {
                                 // Use default mail sender from Spring but override 'from' address from JSON
                                 mailSenderToUse = mailSender;
                             }
+                        } else if (!senderHosts.allows(emailConfig.path(NotificationConstants.HOST).asText(""))) {
+                            logger.warn("SENDER_HOST_REFUSED institute={} type={}: not one of our mail servers, "
+                                    + "using the platform sender", instituteId, emailTypeToUse);
+                            return new ResolvedSender(mailSender, from, emailConfig);
                         } else {
                             logger.info("Real SMTP credentials found in {}, using custom SMTP configuration",
                                     emailTypeToUse);
@@ -954,7 +970,19 @@ public class EmailService {
             String correlationId, String userId, List<String> cc, String ccMode, EmailBillingClass billingClass,
             Map<String, String> logMeta) {
         return doSendHtml(to, subject, service, body, instituteId, customFromEmail, customFromName, emailType,
-                correlationId, userId, cc, ccMode, false, null, billingClass, logMeta);
+                correlationId, userId, cc, ccMode, false, null, billingClass, logMeta, false);
+    }
+
+    /**
+     * A mail only its reader should see, like a staff member's login details. Its text is kept
+     * nowhere: no copies, {@link #CONFIDENTIAL_NOTE} in the log row, and never held for later (free
+     * of charge, and not stopped by the sender's daily cap).
+     */
+    public SendOutcome sendConfidentialHtmlEmail(String to, String subject, String service, String body,
+            String instituteId, String customFromEmail, String customFromName, String emailType,
+            Map<String, String> logMeta) {
+        return doSendHtml(to, subject, service, body, instituteId, customFromEmail, customFromName, emailType,
+                null, null, null, null, false, null, EmailBillingClass.FREE, logMeta, true);
     }
 
     /**
@@ -966,7 +994,7 @@ public class EmailService {
             String customFromEmail, String customFromName, String emailType,
             String correlationId, String userId, List<String> cc, String ccMode, String inReplyTo) {
         return doSendHtml(to, subject, service, body, instituteId, customFromEmail, customFromName, emailType,
-                correlationId, userId, cc, ccMode, false, inReplyTo, null, null);
+                correlationId, userId, cc, ccMode, false, inReplyTo, null, null, false);
     }
 
     /**
@@ -976,7 +1004,7 @@ public class EmailService {
     public SendOutcome sendDeferred(DeferredEmail d, List<String> cc) {
         return doSendHtml(d.getToEmail(), d.getSubject(), d.getService(), d.getBody(), d.getInstituteId(),
                 d.getCustomFromEmail(), d.getCustomFromName(), d.getEmailType(), d.getCorrelationId(), d.getUserId(),
-                cc, d.getCcMode(), true, null, null, null);
+                cc, d.getCcMode(), true, null, null, null, false);
     }
 
     /** True when this recipient opted out and the sender/type honours opt-outs. */
@@ -1035,7 +1063,8 @@ public class EmailService {
     private SendOutcome doSendHtml(String to, String subject, String service, String rawBody, String instituteId,
             String customFromEmail, String customFromName, String emailType,
             String correlationId, String userId, List<String> cc, String ccMode, boolean fromQueue,
-            String inReplyTo, EmailBillingClass requestedBillingClass, Map<String, String> logMeta) {
+            String inReplyTo, EmailBillingClass requestedBillingClass, Map<String, String> logMeta,
+            boolean confidential) {
         final String body = stampLoginLinks(instituteId, rawBody);
         try {
             // Check if email is blocked (domain blocklist or bounced email blocklist)
@@ -1089,7 +1118,7 @@ public class EmailService {
                 String senderKey = SenderPolicy.senderKey(instituteId, emailType, normalizeFromAddress(finalFromEmail));
                 boolean allowed = !policy.pausedToday()
                         && emailDailyQuotaService.tryReserve(senderKey, policy.today(), policy.maxPerDay());
-                if (!allowed) {
+                if (!allowed && !confidential) {
                     if (!fromQueue) {
                         deferredEmailService.defer(senderKey, policy.nextWindow(), instituteId, emailType, to, subject,
                                 body, service, customFromEmail, customFromName, correlationId, userId, cc, ccMode);
@@ -1145,7 +1174,9 @@ public class EmailService {
 
                     String messageId = null;
                     try { messageId = message.getMessageID(); } catch (Exception ignored) {}
-                    saveEmailNotificationLog(to, emailSubject, emailBody, service != null ? service : "HTML_EMAIL_SERVICE", messageId, userId, finalFromEmail, instituteId, correlationId, logMeta);
+                    saveEmailNotificationLog(to, emailSubject, confidential ? CONFIDENTIAL_NOTE : emailBody,
+                            service != null ? service : "HTML_EMAIL_SERVICE", messageId, userId, finalFromEmail,
+                            instituteId, correlationId, logMeta);
                     emailUsageStore.recordSent(instituteId, billingClass, billingUnits);
 
                 } catch (Exception e) {

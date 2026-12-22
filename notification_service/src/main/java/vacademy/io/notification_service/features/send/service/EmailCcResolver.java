@@ -14,6 +14,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Resolves the copy (CC/BCC) recipients for an outgoing email from the institute's
@@ -32,6 +33,9 @@ public class EmailCcResolver {
 
     private static final String SETTINGS_KEY = "emailCc";
     private static final String DEFAULT_MODE = "BCC";
+
+    /** Password reset, login details and one-time codes: never copied, whatever is configured. */
+    private static final Set<String> LOGIN_MAILS = Set.of("auth-service", "USER_CREDENTIALS", "OTP_SERVICE");
 
     private final InstituteAnnouncementSettingsRepository settingsRepository;
     private final ObjectMapper objectMapper;
@@ -57,7 +61,8 @@ public class EmailCcResolver {
      *                    stripped before matching.
      */
     public CopyRecipients resolve(String instituteId, String eventKey) {
-        if (!StringUtils.hasText(instituteId) || !StringUtils.hasText(eventKey)) {
+        if (!StringUtils.hasText(instituteId) || !StringUtils.hasText(eventKey)
+                || LOGIN_MAILS.contains(normalizeEventKey(eventKey))) {
             return CopyRecipients.none();
         }
         try {

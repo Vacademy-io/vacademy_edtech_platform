@@ -22,6 +22,9 @@ public interface OtpRepository extends JpaRepository<EmailOtp, String> {
 
     Optional<EmailOtp> findTopByEmailOrderByCreatedAtDesc(String email);
 
+    /** The newest code of this address that went out in the platform's own template. */
+    Optional<EmailOtp> findTopByEmailAndCarrierIsNullOrderByCreatedAtDesc(String email);
+
     Optional<EmailOtp> findTopByPhoneNumberAndTypeOrderByCreatedAtDesc(String phoneNumber, String type);
 
     /** OTP emails created for this address in the last {@code minutes} minutes (database clock). */

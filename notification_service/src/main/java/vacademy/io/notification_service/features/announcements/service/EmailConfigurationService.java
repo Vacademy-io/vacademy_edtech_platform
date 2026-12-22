@@ -27,6 +27,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class EmailConfigurationService {
 
+    static final String NOT_SAVED = "The sender could not be saved. Please try again.";
+
     private final InstituteInternalService instituteInternalService;
     private final ObjectMapper objectMapper;
     private final EmailAddressMappingRepository emailAddressMappingRepository;
@@ -284,11 +286,9 @@ public class EmailConfigurationService {
             boolean updated = instituteInternalService.updateInstituteSettings(instituteId, updatedSettings, authToken);
             
             if (!updated) {
-                log.warn("Failed to persist email configuration to database for institute: {}", instituteId);
-                log.info("Manual update required. Updated settings JSON:\n{}", updatedSettings);
-            } else {
-                log.info("Successfully added email configuration: {} for institute: {}", emailConfig.getType(), instituteId);
+                throw new IllegalStateException(NOT_SAVED);
             }
+            log.info("Successfully added email configuration: {} for institute: {}", emailConfig.getType(), instituteId);
 
             // Keep email_address_mapping in sync so inbound emails can be routed to this institute
             try {
@@ -497,12 +497,9 @@ public class EmailConfigurationService {
             boolean persisted = instituteInternalService.updateInstituteSettings(
                     instituteId, updatedSettings, authToken);
             if (!persisted) {
-                log.warn("Failed to persist updated email configuration for institute: {}, type: {}",
-                        instituteId, emailType);
-                log.info("Manual update required. Updated settings JSON:\n{}", updatedSettings);
-            } else {
-                log.info("Updated email configuration: type={}, institute={}", emailType, instituteId);
+                throw new IllegalStateException(NOT_SAVED);
             }
+            log.info("Updated email configuration: type={}, institute={}", emailType, instituteId);
 
             // Keep email_address_mapping in sync.
             try {
