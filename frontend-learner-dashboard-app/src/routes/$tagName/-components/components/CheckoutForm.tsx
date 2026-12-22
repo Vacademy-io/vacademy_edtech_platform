@@ -20,9 +20,9 @@ import {
     LIVE_SESSION_REQUEST_OTP,
     LIVE_SESSION_VERIFY_OTP,
     REQUEST_WHATSAPP_OTP,
-    VERIFY_WHATSAPP_OTP,
     INSTITUTE_ID,
 } from "@/constants/urls";
+import { checkVerificationCode } from "@/routes/product-pages/$productPageCode/-services/field-verification-service";
 import { getTerminology } from "@/components/common/layout-container/sidebar/utils";
 import { ContentTerms, RoleTerms, SystemTerms } from "@/types/naming-settings";
 import { getBooksPreferenceFieldId } from "../../-services/custom-fields-service";
@@ -379,17 +379,17 @@ export const CheckoutForm: React.FC<CheckoutFormProps> = ({
 
         setIsVerifyingPhoneOtp(true);
         try {
-            await axios.post(
-                VERIFY_WHATSAPP_OTP,
-                {
-                    phone_number: phone.replace(/\D/g, ""),
-                    otp: otp,
-                    institute_id: instituteId
-                },
-                {
-                    headers: { "Content-Type": "application/json" },
-                }
-            );
+            // The endpoint answers a wrong code with 200 `false`, so the reply
+            // has to be read: only `true` means the number is verified.
+            const matched = await checkVerificationCode({
+                channel: "WHATSAPP",
+                value: phone.replace(/\D/g, ""),
+                code: otp,
+            });
+            if (!matched) {
+                toast.error(t("checkoutForm.toast.otpInvalid"));
+                return;
+            }
 
             setIsPhoneVerified(true);
             setPhoneOtpSent(false);

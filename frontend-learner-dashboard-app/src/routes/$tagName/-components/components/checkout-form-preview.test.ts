@@ -13,7 +13,8 @@ const h = vi.hoisted(() => ({ post: vi.fn(), info: vi.fn() }));
 
 vi.mock("axios", () => ({ default: { post: h.post, get: vi.fn(async () => ({ data: {} })) } }));
 vi.mock("sonner", () => ({ toast: { info: h.info, error: vi.fn(), success: vi.fn() } }));
-vi.mock("react-i18next", () => ({
+vi.mock("react-i18next", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("react-i18next")>()),
   useTranslation: () => ({ t: (key: string) => key, i18n: undefined }),
 }));
 vi.mock("react-phone-input-2", async () => {
@@ -42,7 +43,8 @@ vi.mock("@/lib/auth/sessionUtility", () => ({
 vi.mock("@capacitor/preferences", () => ({
   Preferences: { get: async () => ({ value: null }), set: async () => {} },
 }));
-vi.mock("@/components/common/layout-container/sidebar/utils", () => ({
+vi.mock("@/components/common/layout-container/sidebar/utils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/common/layout-container/sidebar/utils")>()),
   getTerminology: (_term: string, fallback: string) => fallback,
 }));
 vi.mock("../../-services/custom-fields-service", () => ({ getBooksPreferenceFieldId: async () => null }));
