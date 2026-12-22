@@ -88,6 +88,11 @@ public class AuthManager {
             "WhatsApp OTP login is not set up for this institute yet. "
                     + "Please sign in with Email OTP or Username & Password, or contact your administrator.";
 
+    /** Shown when the OTP setup could not be read (admin-core slow or down), not when it is missing. */
+    private static final String WHATSAPP_OTP_TRY_AGAIN_MESSAGE =
+            "Could not send the WhatsApp code right now. Please try again in a minute, "
+                    + "or sign in with Email OTP or Username & Password.";
+
     @Autowired
     UserRepository userRepository;
 
@@ -795,9 +800,11 @@ public class AuthManager {
             // The raw error is a nested inter-service dump; the person on the login
             // screen gets a sentence they can act on, the log keeps the detail.
             if (requestedTemplate == null) {
-                log.error("WhatsApp OTP requested but OTP_REQUEST/WHATSAPP is not set up for institute {}: {}",
-                        authRequestDTO.getInstituteId(), e.getMessage());
-                throw new VacademyException(WHATSAPP_OTP_NOT_SET_UP_MESSAGE);
+                boolean notSetUp = e.getMessage() != null
+                        && e.getMessage().contains("Notification template configuration not found");
+                log.error("WhatsApp OTP for institute {} failed reading OTP_REQUEST/WHATSAPP ({}): {}",
+                        authRequestDTO.getInstituteId(), notSetUp ? "not set up" : "lookup error", e.getMessage());
+                throw new VacademyException(notSetUp ? WHATSAPP_OTP_NOT_SET_UP_MESSAGE : WHATSAPP_OTP_TRY_AGAIN_MESSAGE);
             }
             log.warn("No OTP_REQUEST config for institute {}; using the named template '{}' with "
                     + "standard authentication-template settings", authRequestDTO.getInstituteId(),
