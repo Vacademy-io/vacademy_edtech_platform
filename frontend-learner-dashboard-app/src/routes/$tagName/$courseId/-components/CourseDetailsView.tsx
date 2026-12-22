@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CaretDown, Play, X } from "@phosphor-icons/react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -35,6 +35,45 @@ import { useCourseReviews } from "../-hooks/use-course-reviews";
 const HERO_MEDIA = "w-full lg:w-[520px] lg:shrink-0 rounded-[24px]"; // design-lint-ignore: Figma course hero media 520, radius 24
 const TITLE = "text-3xl font-bold leading-tight text-palette-text sm:text-4xl lg:text-[40px] lg:leading-[48px]"; // design-lint-ignore: Figma course title 40/48
 const SUBTITLE = "text-base font-medium leading-7 text-palette-body sm:text-lg"; // Figma 18/28
+
+/**
+ * The hero subtitle, cut to a few lines with "View more / View less". A course
+ * whose description is a long syllabus used to fill the whole hero with text.
+ * The toggle shows only when the text is really cut (measured, also on resize).
+ */
+export const HeroSubtitle: React.FC<{ text: string; lines?: 3 | 4 }> = ({ text, lines = 4 }) => {
+  const { t } = useTranslation("coursePlayerB");
+  const [expanded, setExpanded] = useState(false);
+  const [clamped, setClamped] = useState(false);
+  const ref = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || expanded) return;
+    const measure = () => setClamped(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [text, expanded]);
+
+  return (
+    <div>
+      <p ref={ref} className={cn(SUBTITLE, !expanded && (lines === 3 ? "line-clamp-3" : "line-clamp-4"))}>
+        {text}
+      </p>
+      {(clamped || expanded) && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((v) => !v)}
+          className="mt-2 text-sm font-semibold text-primary-500 hover:underline focus:outline-none focus-visible:underline"
+        >
+          {expanded ? t("common.viewLess") : t("common.viewMore")}
+        </button>
+      )}
+    </div>
+  );
+};
 const EYEBROW = "text-xs font-bold uppercase leading-4 tracking-[1.3px] text-palette-gold"; // design-lint-ignore: Figma eyebrow tracking 1.3
 const LABEL_CAPS = "text-[11px] font-bold uppercase leading-4 tracking-[1.2px] text-palette-gold"; // design-lint-ignore: Figma section label 11, tracking 1.2
 const PILL = "rounded-xl border border-palette-border bg-white px-2.5 py-1 text-[11px] font-bold leading-[14px] text-palette-text"; // design-lint-ignore: Figma format pill 11/14
@@ -570,7 +609,7 @@ export const CourseDetailsView: React.FC<CourseDetailsViewProps> = (props) => {
                   </div>
                 )}
                 <h1 className={TITLE}>{title}</h1>
-                {subtitle && <p className={cn(SUBTITLE, purchaseCard && "line-clamp-3")}>{subtitle}</p>}
+                {subtitle && <HeroSubtitle text={subtitle} lines={purchaseCard ? 3 : 4} />}
                 {reviews && (
                   <button
                     type="button"
