@@ -64,5 +64,40 @@
         "linkCopied": "Enlace de la guía copiado",
         "copyFailed": "No se pudo copiar el enlace",
         "preview": "Vista previa"
+    },
+    "accountAlerts": {
+        "title": "Alertas de problemas de la cuenta",
+        "description": "Quién recibe una alerta y un correo cuando Meta rechaza todos los mensajes de WhatsApp de esta institución, por ejemplo por un problema de pago. Hasta que se solucione, los usuarios no reciben los OTP de inicio de sesión por WhatsApp.",
+        "enabledAria": "Enviar alertas de problemas de la cuenta",
+        "offHint": "Las alertas están desactivadas. Nadie recibe aviso cuando Meta rechaza tus mensajes de WhatsApp.",
+        "loadError": "No se pudo cargar la configuración de alertas.",
+        "retry": "Reintentar",
+        "roles": {
+            "label": "Roles",
+            "description": "Todas las personas con estos roles reciben una alerta y un correo.",
+            "placeholder": "Elegir roles"
+        },
+        "members": {
+            "label": "Miembros del equipo",
+            "description": "Personas concretas, además de los roles anteriores. Reciben una alerta y un correo.",
+            "placeholder": "Elegir miembros del equipo",
+            "loading": "Cargando miembros del equipo…",
+            "loadError": "No se pudieron cargar los miembros del equipo."
+        },
+        "emails": {
+            "label": "Otras direcciones de correo",
+            "description": "Personas sin acceso, como quien paga la factura de Meta. Solo reciben el correo.",
+            "placeholder": "nombre@ejemplo.com",
+            "add": "Añadir",
+            "invalid": "Introduce un correo válido.",
+            "limit": "Puedes añadir hasta {{count}} direcciones.",
+            "removeAria": "Quitar {{email}}"
+        },
+        "nobodyWarning": "No hay nadie seleccionado, así que nadie recibirá aviso. Elige un rol, un miembro o un correo, o desactiva las alertas.",
+        "templatesHint": "El texto de la alerta se puede editar en Plantillas: busca \"WhatsApp Account Problem\".",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "saved": "Destinatarios guardados",
+        "saveError": "No se pudo guardar. Inténtalo de nuevo."
     }
 }
