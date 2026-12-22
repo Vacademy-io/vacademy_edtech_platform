@@ -4,7 +4,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { getInstituteId } from '@/constants/helper';
-import { listApiKeys, getFirstAvailableFullKey, type ApiKey } from '../-services/api-keys';
+import { listUsableApiKeys, getFirstAvailableFullKey, type ApiKey } from '../-services/api-keys';
 import {
     listInputVideos,
     getInputVideoStatus,
@@ -77,7 +77,7 @@ export function InputVideosPage() {
     // Load API keys on mount
     useEffect(() => {
         if (!instituteId) return;
-        listApiKeys(instituteId)
+        listUsableApiKeys(instituteId)
             .then(setApiKeys)
             .catch(() => toast.error(t('toast.apiKeysLoadError')));
     }, [instituteId, t]);

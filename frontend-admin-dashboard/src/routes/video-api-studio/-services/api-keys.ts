@@ -48,6 +48,11 @@ export function removeStoredApiKey(keyId: string): void {
     localStorage.removeItem(`${STORED_KEY_PREFIX}${keyId}`);
 }
 
+/** What the service lists in place of a key: its start and its end. */
+export function keyHint(fullKey: string): string {
+    return `${fullKey.slice(0, 12)}...${fullKey.slice(-4)}`;
+}
+
 export function getFirstAvailableFullKey(keys: ApiKey[]): string | null {
     for (const key of keys) {
         if (key.status === 'active') {
@@ -89,4 +94,17 @@ export const revokeApiKey = async (
         `${AI_SERVICE_BASE_URL}/institute/api-keys/${instituteId}/${keyId}`
     );
     return response.data;
+};
+
+/**
+ * The institute's working keys, with one this browser can use among them: a new key is made when it
+ * holds none, or when the ones it holds are no longer listed.
+ */
+export const listUsableApiKeys = async (instituteId: string): Promise<ApiKey[]> => {
+    const keys = await listApiKeys(instituteId);
+    if (getFirstAvailableFullKey(keys)) return keys;
+    const today = new Date().toISOString().slice(0, 10);
+    const made = await generateApiKey(instituteId, `Console Key ${today}`);
+    storeFullApiKey(made.id, made.key);
+    return listApiKeys(instituteId);
 };
