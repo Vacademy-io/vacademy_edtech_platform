@@ -18,4 +18,10 @@ describe('buildSetupSteps', () => {
     it('keeps only the refresh route optional', () => {
         expect(steps.filter((s) => s.optional).map((s) => s.id)).toEqual(['refresh']);
     });
+
+    it('never leaves a static export with nothing to build (unpublishing the last post)', () => {
+        const post = steps.find((s) => s.id === 'post')!.code;
+        expect(post).toContain('export const dynamicParams = false;');
+        expect(post).toContain('return all.length ? all : [{ slug: EMPTY }];');
+    });
 });
