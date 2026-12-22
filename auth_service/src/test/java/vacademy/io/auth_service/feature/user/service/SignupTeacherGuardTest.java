@@ -6,6 +6,7 @@ import ch.qos.logback.core.read.ListAppender;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.test.util.ReflectionTestUtils;
 import vacademy.io.auth_service.feature.admin_core_service.dto.InstituteSignupPolicy;
 import vacademy.io.auth_service.feature.admin_core_service.service.InstitutePolicyService;
@@ -17,14 +18,17 @@ import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
 
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -47,6 +51,8 @@ class SignupTeacherGuardTest {
     private static final String A = "inst-a";
     /** Does not. */
     private static final String B = "inst-b";
+    /** Lets learners create courses, like A. */
+    private static final String C = "inst-c";
 
     private static final String MARKER = "SIGNUP_TEACHER_NOT_STAFF";
     private static final String NO_SETTINGS = "Course settings of institute";
@@ -65,6 +71,7 @@ class SignupTeacherGuardTest {
                 .thenAnswer(inv -> rows.getOrDefault(inv.getArgument(0, String.class), List.of()));
         when(settings.fetchSignupPolicyAnswerCached(A)).thenReturn(learnersCreateCourses(true));
         when(settings.fetchSignupPolicyAnswerCached(B)).thenReturn(learnersCreateCourses(false));
+        when(settings.fetchSignupPolicyAnswerCached(C)).thenReturn(learnersCreateCourses(true));
         logs.start();
         guardLog.addAppender(logs);
     }
@@ -338,5 +345,122 @@ class SignupTeacherGuardTest {
         // Each user's roles are read once, as before.
         verify(repo, times(asked.size() + 1)).findInstituteRolesByUserId(anyString());
         assertEquals(List.of(MARKER + " route=readUsers user=author institute=inst-a"), lines(MARKER));
+    }
+
+    // ---- the default mode asks no more than the request needs ----------------------
+
+    @Test
+    void aRequestAboutAnotherInstituteDoesNotAskTheOneWhereTheyAreSuchALearner() {
+        signedUpLearner();
+        role("author", B, "ADMIN");
+        role("pupil", B, "STUDENT");
+        // A cannot be asked at all: a request about B must neither wait for it nor mention it.
+        when(settings.fetchSignupPolicyAnswerCached(A)).thenThrow(new IllegalStateException("no connection"));
+
+        assertDoesNotThrow(() -> guard.requireWorksIn(caller("author"), B));
+        assertDoesNotThrow(() -> guard.requireCanSearchUsers(caller("author"), B));
+        assertDoesNotThrow(() -> guard.requireCanReadUser(caller("author"), "pupil"));
+        assertEquals(List.of("pupil"), guard.usersCallerMayRead(caller("author"), List.of("pupil")));
+
+        verify(settings, never()).fetchSignupPolicyAnswerCached(any());
+        assertEquals(List.of(), lines(MARKER));
+        assertEquals(List.of(), lines(NO_SETTINGS));
+        assertEquals(List.of(), lines("Could not tell"));
+    }
+
+    @Test
+    void theSameHoldsWhenTheRuleIsApplied() {
+        signedUpLearner();
+        role("author", B, "ADMIN");
+        role("pupil", B, "STUDENT");
+        mode("enforce");
+
+        assertDoesNotThrow(() -> guard.requireWorksIn(caller("author"), B));
+        assertDoesNotThrow(() -> guard.requireCanSearchUsers(caller("author"), B));
+        assertDoesNotThrow(() -> guard.requireCanReadUser(caller("author"), "pupil"));
+
+        verify(settings, never()).fetchSignupPolicyAnswerCached(any());
+    }
+
+    @Test
+    void theLineNamesOnlyTheInstituteTheRequestWasAbout() {
+        signedUpLearner();
+        role("author", C, "STUDENT");
+        role("author", C, "TEACHER");
+
+        assertDoesNotThrow(() -> guard.requireWorksIn(caller("author"), A));
+
+        assertEquals(List.of(MARKER + " route=listMembers user=author institute=inst-a"), lines(MARKER));
+        verify(settings, never()).fetchSignupPolicyAnswerCached(C);
+    }
+
+    @Test
+    void whereTheyAreSuchALearnerInTwoInstitutesBothAreNamedInOrder() {
+        signedUpLearner();
+        role("author", C, "STUDENT");
+        role("author", C, "TEACHER");
+
+        // The search asks whether they work anywhere, so both institutes decide the answer.
+        assertDoesNotThrow(() -> guard.requireCanSearchUsers(caller("author"), A));
+
+        assertEquals(List.of(MARKER + " route=searchUsers user=author institute=inst-a,inst-c"), lines(MARKER));
+    }
+
+    @Test
+    void readingOnlyTheirOwnDetailsAsksNothing() {
+        signedUpLearner();
+
+        assertEquals(List.of("author"), guard.usersCallerMayRead(caller("author"), List.of("author")));
+        assertDoesNotThrow(() -> guard.requireCanReadUser(caller("author"), "author"));
+
+        verify(settings, never()).fetchSignupPolicyAnswerCached(any());
+        assertEquals(List.of(), lines(MARKER));
+    }
+
+    @Test
+    void staffWithoutThatPairOfRolesCostNoExtraLookups() {
+        role("admin", B, "ADMIN");
+        List<String> leads = IntStream.range(0, 10).mapToObj(i -> "lead-" + i).toList();
+        // Their role rows are in another institute; B holds them as leads.
+        leads.forEach(id -> role(id, A, "STUDENT"));
+        when(links.isHeldByAny(anyString(), any())).thenReturn(true);
+
+        assertEquals(leads, guard.usersCallerMayRead(caller("admin"), leads));
+
+        verify(links, times(leads.size())).isHeldByAny(anyString(), any());
+        verify(settings, never()).fetchSignupPolicyAnswerCached(any());
+        assertEquals(List.of(), lines(MARKER));
+    }
+
+    @Test
+    void forACallerTheRuleConcernsTheNoteLooksAtEachUserOnceMore() {
+        signedUpLearner();
+        role("author", B, "TEACHER");
+        List<String> leads = IntStream.range(0, 5).mapToObj(i -> "lead-" + i).toList();
+        leads.forEach(id -> role(id, C, "STUDENT"));
+        when(links.isHeldByAny(anyString(), any())).thenReturn(true);
+
+        assertEquals(leads, guard.usersCallerMayRead(caller("author"), leads));
+
+        // Once for the answer and once for the note: B still holds them, so the rule agrees.
+        verify(links, times(2 * leads.size())).isHeldByAny(anyString(), any());
+        assertEquals(List.of(), lines(MARKER));
+    }
+
+    // ---- what ships ----------------------------------------------------------------
+
+    @Test
+    void theShippedDefaultIsLog() throws Exception {
+        Value onField = UserAccountAccessGuard.class.getDeclaredField("signupTeacherMode").getAnnotation(Value.class);
+        assertNotNull(onField);
+        assertEquals("${security.signup-teacher.mode:log}", onField.value());
+        assertEquals("log", ReflectionTestUtils.getField(guard, "signupTeacherMode"));
+
+        Properties shipped = new Properties();
+        try (InputStream in = getClass().getResourceAsStream("/application.properties")) {
+            assertNotNull(in);
+            shipped.load(in);
+        }
+        assertEquals("${SECURITY_SIGNUP_TEACHER_MODE:log}", shipped.getProperty("security.signup-teacher.mode"));
     }
 }

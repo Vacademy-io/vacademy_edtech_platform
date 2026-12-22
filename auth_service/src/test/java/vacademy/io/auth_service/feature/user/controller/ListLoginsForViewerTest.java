@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.slf4j.LoggerFactory;
 import org.springframework.test.util.ReflectionTestUtils;
+import vacademy.io.auth_service.feature.admin_core_service.service.InstitutePolicyService;
 import vacademy.io.auth_service.feature.admin_core_service.service.UserInstituteLinkClient;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository.UserRoleRow;
@@ -69,7 +70,8 @@ class ListLoginsForViewerTest {
                 .collect(Collectors.toList()));
         ReflectionTestUtils.setField(controller, "userService", userService);
         ReflectionTestUtils.setField(controller, "userAccountAccessGuard",
-                new UserAccountAccessGuard(roles, mock(UserInstituteLinkClient.class)));
+                new UserAccountAccessGuard(roles, mock(UserInstituteLinkClient.class),
+                        mock(InstitutePolicyService.class)));
 
         logs = new ListAppender<>();
         logs.start();

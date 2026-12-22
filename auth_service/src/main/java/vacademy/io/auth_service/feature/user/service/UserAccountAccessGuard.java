@@ -396,7 +396,10 @@ public class UserAccountAccessGuard {
 
     /**
      * POST /user-roles/users-of-status and GET /user-roles/user-roles-count: the institute's member
-     * list, for someone who works there. Being a learner there as well does not take it away.
+     * list, for someone who works there. Being a learner there as well does not take it away, with
+     * one exception when {@code security.signup-teacher.mode} is {@code enforce}: a learner whose
+     * only other role there is TEACHER, where the institute lets learners create courses, is a
+     * learner ({@link Memberships#signupTeacherIn}).
      */
     public void requireWorksIn(CustomUserDetails caller, String instituteId) {
         if (isSuperAdmin(caller)) {
@@ -490,8 +493,11 @@ public class UserAccountAccessGuard {
 
     /**
      * GET /user/autosuggest-users: someone who works in an institute, not a learner-only account.
-     * Holding a learner role as well does not take the search away. That they work in
-     * {@code instituteId} itself is the staged part.
+     * Holding a learner role as well does not take the search away, with one exception when
+     * {@code security.signup-teacher.mode} is {@code enforce}: a learner whose only other role is
+     * TEACHER, where the institute lets learners create courses, is a learner
+     * ({@link Memberships#signupTeacherIn}). That they work in {@code instituteId} itself is the
+     * staged part.
      */
     public void requireCanSearchUsers(CustomUserDetails caller, String instituteId) {
         if (isSuperAdmin(caller)) {
@@ -560,7 +566,7 @@ public class UserAccountAccessGuard {
 
     /** Someone with no role row (a lead) is shared by everyone. */
     private boolean sharesInstitute(Memberships callerRoles, Memberships target, String targetUserId) {
-        return target.belongs.isEmpty() || target.belongs.stream().anyMatch(callerRoles::worksIn)
+        return target.belongs.isEmpty() || callerRoles.worksInAny(target.belongs)
                 || userInstituteLinkClient.isHeldByAny(targetUserId, callerRoles.institutesWorkedIn());
     }
 
@@ -572,22 +578,28 @@ public class UserAccountAccessGuard {
     }
 
     /**
-     * {@code security.signup-teacher.mode=log}, once a request has been answered as before: writes
-     * {@code SIGNUP_TEACHER_NOT_STAFF} when {@code allowed} says no for the caller as
-     * {@link Memberships#signupTeacherIn} sees them; {@code institute} names where the caller is
-     * such a learner. Nothing is asked or written for a caller the rule does not concern, and the
-     * answer already given stays whatever happens here. With {@code enforce} the rule has already
-     * decided.
+     * {@code security.signup-teacher.mode=log}, after the guard has let a request through as
+     * before and before the route does its work: writes {@code SIGNUP_TEACHER_NOT_STAFF} when
+     * {@code allowed} says no for the caller as {@link Memberships#signupTeacherIn} sees them.
+     * {@code institute} names the institutes this request depended on where the caller is such a
+     * learner. A caller who holds a learner role plus TEACHER and nothing else in no institute is
+     * not looked at at all, and for the others an institute is asked only when the request's
+     * answer depends on it; that question is put before the answer is sent. The answer stays as
+     * the guard gave it whatever happens here. With {@code enforce} the rule has already decided.
      */
     private void noteSignupTeacher(String route, CustomUserDetails caller, Memberships callerRoles,
                                    Predicate<Memberships> allowed) {
-        if (callerRoles.signupTeacherIsLearner) {
+        if (callerRoles.signupTeacherIsLearner || !callerRoles.holdsLearnerRoleAndTeacherOnlySomewhere()) {
             return;
         }
         try {
             Memberships byRule = callerRoles.withSignupTeacherAsLearner();
-            List<String> institutes = byRule.callerRoleNames.keySet().stream().filter(byRule::signupTeacherIn).toList();
-            if (!institutes.isEmpty() && !allowed.test(byRule)) {
+            if (allowed.test(byRule)) {
+                return;
+            }
+            List<String> institutes = byRule.signupTeacher.entrySet().stream()
+                    .filter(Map.Entry::getValue).map(Map.Entry::getKey).sorted().toList();
+            if (!institutes.isEmpty()) {
                 log.warn("SIGNUP_TEACHER_NOT_STAFF route={} user={} institute={}", route, caller.getUserId(),
                         String.join(",", institutes));
             }
@@ -754,12 +766,19 @@ public class UserAccountAccessGuard {
          * that is a teacher who is also enrolled. The institute is asked only for that pair of roles.
          */
         boolean signupTeacherIn(String instituteId) {
-            return signupTeacher.computeIfAbsent(instituteId, institute -> {
-                Set<String> names = callerRoleNames.getOrDefault(institute, Set.of()).stream()
-                        .map(n -> n.toUpperCase(Locale.ROOT)).collect(Collectors.toCollection(HashSet::new));
-                return names.remove(PublicSignupRoles.TEACHER) && !names.isEmpty()
-                        && LEARNER_ROLES.containsAll(names) && learnersMayCreateCourses.test(institute);
-            });
+            return signupTeacher.computeIfAbsent(instituteId,
+                    institute -> holdsLearnerRoleAndTeacherOnly(institute) && learnersMayCreateCourses.test(institute));
+        }
+
+        /** A learner role plus TEACHER and no other role there. The institute is not asked. */
+        boolean holdsLearnerRoleAndTeacherOnly(String instituteId) {
+            Set<String> names = callerRoleNames.getOrDefault(instituteId, Set.of()).stream()
+                    .map(n -> n.toUpperCase(Locale.ROOT)).collect(Collectors.toCollection(HashSet::new));
+            return names.remove(PublicSignupRoles.TEACHER) && !names.isEmpty() && LEARNER_ROLES.containsAll(names);
+        }
+
+        boolean holdsLearnerRoleAndTeacherOnlySomewhere() {
+            return callerRoleNames.keySet().stream().anyMatch(this::holdsLearnerRoleAndTeacherOnly);
         }
 
         /** The same caller with {@link #worksIn} following {@link #signupTeacherIn}, whatever the mode. */
@@ -776,7 +795,17 @@ public class UserAccountAccessGuard {
         }
 
         boolean worksAnywhere() {
-            return callerRoleNames.keySet().stream().anyMatch(this::worksIn);
+            return worksInAny(callerRoleNames.keySet());
+        }
+
+        /**
+         * Works in one of {@code institutes}. Those that need no question are looked at first, so
+         * an institute is asked whether it lets learners create courses only when the answer
+         * depends on it.
+         */
+        boolean worksInAny(Collection<String> institutes) {
+            return institutes.stream().anyMatch(i -> !holdsLearnerRoleAndTeacherOnly(i) && worksIn(i))
+                    || institutes.stream().anyMatch(i -> holdsLearnerRoleAndTeacherOnly(i) && worksIn(i));
         }
 
         boolean isStaff(String instituteId) {
