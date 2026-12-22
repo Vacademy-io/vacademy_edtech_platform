@@ -182,6 +182,30 @@
                 }
             }
         },
+        "easebuzz": {
+            "label": "Easebuzz",
+            "description": "بوابة الدفع Easebuzz للهند (UPI، البطاقات، الخدمات المصرفية عبر الإنترنت، المحافظ). يدفع المتعلم في صفحة Easebuzz ثم يعود. بالروبية الهندية INR فقط.",
+            "setupSteps": {
+                "step1": "سجّل الدخول إلى لوحة Easebuzz (dashboard.easebuzz.in). للمدفوعات التجريبية استخدم لوحة البيئة التجريبية (testdashboard.easebuzz.in).",
+                "step2": "انسخ Merchant Key و Salt الخاصين بمنتج Payment Gateway والصقهما أدناه. ترسلهما Easebuzz أيضًا بالبريد الإلكتروني عند تفعيل الحساب.",
+                "step3": "اكتب prod في حقل Environment للمدفوعات الحقيقية، أو test أثناء التجربة بمفاتيح البيئة التجريبية.",
+                "step4": "في Easebuzz افتح Account Settings ← Webhooks والصق رابط الويب هوك المعروض هنا كويب هوك Transaction. بدونه يتم تأكيد الدفع أيضًا، لكن قد يستغرق ذلك بضع دقائق."
+            },
+            "fields": {
+                "merchantKey": {
+                    "label": "Merchant Key",
+                    "placeholder": "المفتاح من لوحة Easebuzz"
+                },
+                "saltKey": {
+                    "label": "Salt"
+                },
+                "environment": {
+                    "label": "البيئة",
+                    "placeholder": "prod",
+                    "helper": "prod للمدفوعات الحقيقية و test لبيئة Easebuzz التجريبية. مفاتيح إحداهما لا تعمل في الأخرى."
+                }
+            }
+        },
         "eway": {
             "label": "Eway",
             "description": "مدفوعات Eway (أستراليا / نيوزيلندا).",

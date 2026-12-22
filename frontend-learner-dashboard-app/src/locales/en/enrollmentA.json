@@ -157,6 +157,13 @@
       "descriptionWithAmount": "You'll be securely redirected to PhonePe to complete your payment of {{currency}} {{amount}}. After paying, you'll be brought back here automatically.",
       "clickPrefix": "Click",
       "clickSuffix": "below to continue."
+    },
+    "easebuzz": {
+      "title": "Pay with Easebuzz",
+      "description": "You'll be securely redirected to Easebuzz to complete your payment. After paying, you'll be brought back here automatically.",
+      "descriptionWithAmount": "You'll be securely redirected to Easebuzz to complete your payment of {{currency}} {{amount}}. After paying, you'll be brought back here automatically.",
+      "clickPrefix": "Click",
+      "clickSuffix": "below to continue."
     }
   },
   "paymentPending": {

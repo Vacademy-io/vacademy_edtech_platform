@@ -1,5 +1,6 @@
 import axios from "axios";
 import { getCashfreeReturnUrl } from "@/services/cashfree-payment";
+import { getEasebuzzReturnUrl } from "@/services/easebuzz-payment";
 import authenticatedAxiosInstance from "@/lib/auth/axiosInstance";
 import { getUserId } from "@/utils/study-library/get-list-from-stores/getPackageSessionId";
 import {
@@ -1101,6 +1102,7 @@ export const handlePaymentForEnrollment = async (params: {
     const isEway = resolvedVendor === "EWAY";
     const isCashfree = resolvedVendor === "CASHFREE";
     const isPhonePe = resolvedVendor === "PHONEPE";
+    const isEasebuzz = resolvedVendor === "EASEBUZZ";
 
     // Stripe-only: extract the publishable key and build a real payment method
     // from the card. Every other vendor either creates its order/session
@@ -1246,6 +1248,14 @@ export const handlePaymentForEnrollment = async (params: {
                     contact: contact || userData?.mobile_number || "",
                     email: sanitizedReceiptEmail,
                     redirect_url: phonePeRedirectUrl || "",
+                  }
+                : {},
+              // Easebuzz: hosted-page redirect; the backend adds orderId +
+              // instituteId + vendor to return_url.
+              easebuzz_request: isEasebuzz
+                ? {
+                    return_url: getEasebuzzReturnUrl(),
+                    contact: contact || userData?.mobile_number || "",
                   }
                 : {},
               // Eway: client-side eCrypt-encrypted card fields (au).

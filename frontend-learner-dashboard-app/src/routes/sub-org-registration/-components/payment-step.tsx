@@ -110,7 +110,7 @@ interface PaymentStepProps {
  * owns the single POST /complete call (with plan_id + payment_initiation_request);
  * earlier wizard steps only collect state. For STRIPE/EWAY the gateway result
  * comes back synchronously; RAZORPAY opens its modal and then polls (the
- * webhook is authoritative); CASHFREE/PHONEPE redirect to hosted pages and the
+ * webhook is authoritative); CASHFREE/PHONEPE/EASEBUZZ redirect to hosted pages and the
  * /payment-result page takes over. Credentials always arrive by email.
  *
  * Retry path (resumed PENDING_PAYMENT registrations, or "Complete payment"
@@ -182,7 +182,7 @@ const PaymentStep = ({
     ? getSelectedPaymentPrice(selectedPayment)
     : (retryDisplayPlan?.actual_price ?? 0);
 
-  // Hosted-page vendors (Cashfree/PhonePe) return to the sub-org result page,
+  // Hosted-page vendors (Cashfree/PhonePe/Easebuzz) return to the sub-org result page,
   // which polls the registration status and renders the completion panel.
   const returnUrl = useMemo(() => {
     const params = new URLSearchParams({ instituteId, code });
@@ -459,7 +459,7 @@ const PaymentStep = ({
     void initCashfreeSession();
   }, [vendor, phase, cashfreeSession, cashfreeInitLoading, initCashfreeSession]);
 
-  // ─── Confirm & Pay (STRIPE / EWAY / RAZORPAY / PHONEPE) ────────────────────
+  // ─── Confirm & Pay (STRIPE / EWAY / RAZORPAY / PHONEPE / EASEBUZZ) ────────────────────
 
   const handleConfirmAndPay = async () => {
     // Retry re-initiations have no client-side plan selection (locked server-side).
@@ -572,7 +572,8 @@ const PaymentStep = ({
         return;
       }
 
-      if (vendor === "PHONEPE") {
+      if (vendor === "PHONEPE" || vendor === "EASEBUZZ") {
+        const isEasebuzz = vendor === "EASEBUZZ";
         const response =
           completeResponseRef.current ??
           (await createPaymentOrder(
@@ -595,21 +596,29 @@ const PaymentStep = ({
             responseData.redirect_url) ||
           "";
         if (!redirectUrl) {
-          throw new Error(t("subOrgRegistration.payment.phonepeFailed"));
+          throw new Error(
+            t(
+              isEasebuzz
+                ? "subOrgRegistration.payment.easebuzzFailed"
+                : "subOrgRegistration.payment.phonepeFailed"
+            )
+          );
         }
         const ordId = response.payment_response?.order_id ?? "";
         if (ordId) {
           stashReturnContext(ordId);
-          try {
-            localStorage.setItem(
-              "phonepe_pending_order",
-              JSON.stringify({ orderId: ordId, instituteId })
-            );
-          } catch {
-            // Storage unavailable — /payment-result falls back to URL params.
+          if (!isEasebuzz) {
+            try {
+              localStorage.setItem(
+                "phonepe_pending_order",
+                JSON.stringify({ orderId: ordId, instituteId })
+              );
+            } catch {
+              // Storage unavailable — /payment-result falls back to URL params.
+            }
           }
         }
-        // Hand off to PhonePe's hosted checkout (full-page redirect); keep the
+        // Hand off to the gateway's hosted checkout (full-page redirect); keep the
         // button in its processing state while the browser navigates away.
         redirecting = true;
         window.location.href = redirectUrl;

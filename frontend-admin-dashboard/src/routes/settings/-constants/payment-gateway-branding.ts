@@ -39,6 +39,11 @@ export const GATEWAY_BRANDING: Record<string, GatewayBranding> = {
         mark: 'C',
         badgeClass: 'border-emerald-200 bg-emerald-50 text-emerald-700',
     },
+    EASEBUZZ: {
+        label: 'Easebuzz',
+        mark: 'E',
+        badgeClass: 'border-teal-200 bg-teal-50 text-teal-700',
+    },
     EWAY: { label: 'Eway', mark: 'E', badgeClass: 'border-amber-200 bg-amber-50 text-amber-700' },
     PAYU: { label: 'PayU', mark: 'P', badgeClass: 'border-lime-200 bg-lime-50 text-lime-700' },
     PAYPAL: { label: 'PayPal', mark: 'P', badgeClass: 'border-sky-200 bg-sky-50 text-sky-700' },

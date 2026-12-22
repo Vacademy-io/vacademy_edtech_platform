@@ -182,6 +182,30 @@
                 }
             }
         },
+        "easebuzz": {
+            "label": "Easebuzz",
+            "description": "Үндістанға арналған Easebuzz төлем шлюзі (UPI, карталар, интернет-банкинг, әмияндар). Оқушы Easebuzz бетінде төлеп, кері оралады. Тек INR.",
+            "setupSteps": {
+                "step1": "Easebuzz панеліне кіріңіз (dashboard.easebuzz.in). Сынақ төлемдері үшін сынақ панелін пайдаланыңыз (testdashboard.easebuzz.in).",
+                "step2": "Payment Gateway өнімінің Merchant Key мен Salt мәндерін көшіріп, төменге қойыңыз. Аккаунт іске қосылғанда Easebuzz оларды поштамен де жібереді.",
+                "step3": "Нақты төлемдер үшін Environment өрісіне prod, ал сынақ кілттерімен тексеріп жатқанда test деп жазыңыз.",
+                "step4": "Easebuzz ішінде Account Settings → Webhooks бөлімін ашып, осында көрсетілген вебхук URL мекенжайын Transaction вебхугі ретінде қойыңыз. Онсыз да төлем расталады, бірақ бірнеше минут кетуі мүмкін."
+            },
+            "fields": {
+                "merchantKey": {
+                    "label": "Merchant Key",
+                    "placeholder": "Easebuzz панеліндегі кілт"
+                },
+                "saltKey": {
+                    "label": "Salt"
+                },
+                "environment": {
+                    "label": "Орта",
+                    "placeholder": "prod",
+                    "helper": "Нақты төлемдер үшін prod, Easebuzz сынақ ортасы үшін test. Бір ортаның кілттері екіншісінде жұмыс істемейді."
+                }
+            }
+        },
         "eway": {
             "label": "Eway",
             "description": "Eway Payments (AU / NZ).",

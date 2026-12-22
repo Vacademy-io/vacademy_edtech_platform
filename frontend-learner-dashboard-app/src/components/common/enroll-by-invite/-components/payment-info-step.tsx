@@ -349,10 +349,40 @@ const PaymentInfoStep = ({
         </div>
       )}
 
+      {vendor === "EASEBUZZ" && (
+        <div className="w-full max-w-md mx-auto">
+          <div className="bg-white rounded-md border border-gray-200 p-6 text-center">
+            <h2 className="text-xl font-bold text-gray-800 mb-2">
+              {t("paymentInfoStep.easebuzz.title")}
+            </h2>
+            <p className="text-gray-600 mb-4">
+              {typeof amount === "number" && amount > 0
+                ? t("paymentInfoStep.easebuzz.descriptionWithAmount", {
+                    currency: currency || "INR",
+                    amount,
+                  })
+                : t("paymentInfoStep.easebuzz.description")}
+            </p>
+            <p className="text-sm text-gray-500">
+              {t("paymentInfoStep.easebuzz.clickPrefix")}{" "}
+              <span className="font-semibold">{t("navigationButtons.confirmAndPay")}</span>{" "}
+              {t("paymentInfoStep.easebuzz.clickSuffix")}
+            </p>
+            {error && (
+              <div className="mt-5 p-4 bg-red-50 border border-red-200 rounded-lg text-start">
+                <strong className="text-red-800">{t("common.error")}</strong>
+                <p className="text-red-700 text-sm mt-1">{error}</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {vendor !== "STRIPE" &&
         vendor !== "EWAY" &&
         vendor !== "RAZORPAY" &&
         vendor !== "CASHFREE" &&
+        vendor !== "EASEBUZZ" &&
         vendor !== "PHONEPE" && (
         <div className="w-full max-w-md mx-auto">
           <div className="bg-yellow-50 border border-yellow-200 rounded-md p-6 text-center space-y-2">

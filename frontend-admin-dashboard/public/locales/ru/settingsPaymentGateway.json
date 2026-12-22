@@ -182,6 +182,30 @@
                 }
             }
         },
+        "easebuzz": {
+            "label": "Easebuzz",
+            "description": "Платёжный шлюз Easebuzz для Индии (UPI, карты, интернет-банк, кошельки). Учащийся платит на странице Easebuzz и возвращается. Только INR.",
+            "setupSteps": {
+                "step1": "Войдите в панель Easebuzz (dashboard.easebuzz.in). Для тестовых платежей используйте панель песочницы (testdashboard.easebuzz.in).",
+                "step2": "Скопируйте Merchant Key и Salt продукта Payment Gateway и вставьте их ниже. Easebuzz также присылает их по почте при активации аккаунта.",
+                "step3": "Укажите в поле Environment значение prod для реальных платежей или test, пока проверяете с ключами песочницы.",
+                "step4": "В Easebuzz откройте Account Settings → Webhooks и вставьте показанный здесь URL вебхука как вебхук Transaction. Без него платёж тоже подтвердится, но это может занять несколько минут."
+            },
+            "fields": {
+                "merchantKey": {
+                    "label": "Merchant Key",
+                    "placeholder": "Ключ из панели Easebuzz"
+                },
+                "saltKey": {
+                    "label": "Salt"
+                },
+                "environment": {
+                    "label": "Среда",
+                    "placeholder": "prod",
+                    "helper": "prod для реальных платежей, test для песочницы Easebuzz. Ключи одной среды не работают в другой."
+                }
+            }
+        },
         "eway": {
             "label": "Eway",
             "description": "Eway Payments (Австралия / Новая Зеландия).",

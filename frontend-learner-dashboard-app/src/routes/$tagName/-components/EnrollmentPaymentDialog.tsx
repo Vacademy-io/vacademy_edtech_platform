@@ -34,6 +34,10 @@ import {
 } from "@/constants/urls";
 import { CashfreeCheckoutForm } from "@/components/common/enroll-by-invite/-components/cashfree-checkout-form";
 import { getCashfreeReturnUrl } from "@/services/cashfree-payment";
+import {
+  extractEasebuzzRedirectUrl,
+  getEasebuzzReturnUrl,
+} from "@/services/easebuzz-payment";
 import { cachedGet } from "@/lib/http/clientCache";
 import { getCurrencySymbol } from "@/utils/currency";
 import axios from "axios";
@@ -421,10 +425,8 @@ export const EnrollmentPaymentDialog: React.FC<
           // Extract vendor and fetch payment gateway details
           const vendor = data.vendor || "STRIPE";
           setVendor(vendor);
-          if (vendor !== "CASHFREE") {
-            fetchStripeKey(vendor);
-          }
-          if (vendor !== "CASHFREE") {
+          // Cashfree and Easebuzz pay on their own pages: no key to load here.
+          if (vendor !== "CASHFREE" && vendor !== "EASEBUZZ") {
             fetchStripeKey(vendor);
           }
 
@@ -1095,6 +1097,22 @@ export const EnrollmentPaymentDialog: React.FC<
                           onBack={handleBack}
                           appliedCouponCode={couponCtx.state.appliedCode}
                         />
+                      ) : vendor === "EASEBUZZ" ? (
+                        <EasebuzzPaymentForm
+                          amount={effectiveAmount}
+                          currency={currency}
+                          email={email}
+                          fullName={fullName}
+                          phone={isBlankPhone(phone) ? "" : phone}
+                          instituteId={instituteId}
+                          courseData={courseData}
+                          enrollmentData={enrollmentData}
+                          selectedPaymentPlan={selectedPaymentPlan}
+                          onSuccess={handlePaymentSuccess}
+                          onError={handlePaymentError}
+                          onBack={handleBack}
+                          appliedCouponCode={couponCtx.state.appliedCode}
+                        />
                       ) : vendor === "RAZORPAY" ? (
                         <PaymentForm
                           amount={effectiveAmount}
@@ -1419,6 +1437,173 @@ const CashfreePaymentForm: React.FC<CashfreePaymentFormProps> = ({
 };
 
 // Payment Form Component
+/**
+ * Easebuzz: the payment happens on Easebuzz's own page. Pressing Pay creates the
+ * enrolment and its order, then sends the browser there; Easebuzz brings the
+ * learner back to /payment-result, which confirms the payment and signs them in.
+ */
+const EasebuzzPaymentForm: React.FC<CashfreePaymentFormProps> = ({
+  amount,
+  currency,
+  email,
+  fullName,
+  phone,
+  instituteId,
+  courseData,
+  enrollmentData,
+  selectedPaymentPlan,
+  onError,
+  onBack,
+  appliedCouponCode,
+}) => {
+  const { t } = useTranslation("coursePlayerA");
+  const [isRedirecting, setIsRedirecting] = useState(false);
+
+  const handlePay = async () => {
+    if (isRedirecting || !selectedPaymentPlan) return;
+    setIsRedirecting(true);
+    let leaving = false;
+    try {
+      // The invite entry for the version being bought (not blindly [0]).
+      const paymentEntry = invitePaymentEntryFor(enrollmentData, courseData.packageSessionId);
+      const finalEnrollInviteId =
+        paymentEntry?.enroll_invite_id ||
+        enrollmentData?.enroll_invite_id ||
+        enrollmentData?.id ||
+        courseData.enrollInviteId;
+
+      const enrollPayload = {
+        user: {
+          email,
+          full_name: fullName,
+          address_line: "",
+          city: "",
+          region: "",
+          pin_code: "",
+          mobile_number: phone,
+          date_of_birth: "",
+          gender: "",
+          password: "",
+          profile_pic_file_id: "",
+          roles: ["STUDENT"],
+          root_user: true,
+        },
+        institute_id: instituteId,
+        subject_id: "",
+        vendor_id: "EASEBUZZ",
+        learner_package_session_enroll: {
+          package_session_ids: [
+            paymentEntry?.package_session_id || courseData.packageSessionId,
+          ],
+          plan_id: selectedPaymentPlan.id,
+          payment_option_id: paymentEntry?.payment_option?.id || "",
+          enroll_invite_id: finalEnrollInviteId,
+          refer_request: null,
+          coupon_code: appliedCouponCode || null,
+          payment_initiation_request: {
+            vendor: "EASEBUZZ",
+            amount,
+            currency: currency || "INR",
+            description: t("enrollmentPaymentDialog.enrollmentDescription", { course: enrollmentData?.name || courseData.title }),
+            charge_automatically: true,
+            institute_id: instituteId,
+            stripe_request: {},
+            razorpay_request: {},
+            pay_pal_request: {},
+            eway_request: {},
+            easebuzz_request: {
+              return_url: getEasebuzzReturnUrl(),
+              contact: phone || "",
+            },
+            include_pending_items: true,
+          },
+          custom_field_values: [],
+        },
+      };
+
+      const response = await axios({
+        method: "POST",
+        url: ENROLL_USER_INVITE_PAYMENT_URL,
+        data: enrollPayload,
+      });
+
+      const paymentResponse = response.data;
+      const redirectUrl = extractEasebuzzRedirectUrl(paymentResponse);
+      if (!redirectUrl) {
+        throw new Error(t("enrollmentPaymentDialog.easebuzzInitFailed"));
+      }
+
+      // The order id is the payment log id: /payment-result reads the login
+      // details back under it once the payment is confirmed.
+      const responseData = paymentResponse?.payment_response?.response_data;
+      const ordId =
+        paymentResponse?.orderId ??
+        paymentResponse?.payment_response?.order_id ??
+        responseData?.orderId ??
+        responseData?.order_id ??
+        "";
+      const username =
+        paymentResponse?.user?.username ?? paymentResponse?.user?.email;
+      const userPassword = paymentResponse?.user?.password;
+      if (ordId && username && userPassword) {
+        try {
+          sessionStorage.setItem(
+            `enroll_payment_creds_${ordId}`,
+            JSON.stringify({ username, password: userPassword })
+          );
+        } catch {
+          /* ignore */
+        }
+      }
+
+      leaving = true;
+      window.location.href = redirectUrl;
+    } catch (err: any) {
+      const errorMsg =
+        err?.response?.data?.ex ||
+        err?.response?.data?.message ||
+        (err instanceof Error ? err.message : t("enrollmentPaymentDialog.paymentInitFailed"));
+      onError(errorMsg);
+    } finally {
+      // Stay in the busy state while the browser leaves for Easebuzz.
+      if (!leaving) setIsRedirecting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-gray-600">
+        {t("enrollmentPaymentDialog.easebuzzDescription")}
+      </p>
+      <MyButton
+        buttonType="primary"
+        scale="medium"
+        layoutVariant="default"
+        className="h-11 w-full text-base"
+        onClick={handlePay}
+        disabled={isRedirecting}
+      >
+        {isRedirecting ? (
+          <>
+            <SpinnerGap size={18} className="me-2 animate-spin" />
+            {t("enrollmentPaymentDialog.easebuzzRedirecting")}
+          </>
+        ) : (
+          t("enrollmentPaymentDialog.proceedToPay")
+        )}
+      </MyButton>
+      <button
+        type="button"
+        className="text-sm font-medium text-gray-600 hover:text-gray-800"
+        onClick={onBack}
+        disabled={isRedirecting}
+      >
+        {t("common.back")}
+      </button>
+    </div>
+  );
+};
+
 interface PaymentFormProps {
   amount: number;
   currency: string;

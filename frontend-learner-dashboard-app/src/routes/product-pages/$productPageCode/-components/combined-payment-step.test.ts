@@ -450,6 +450,30 @@ describe('answers that already worked keep working exactly as before', () => {
         expect(onSuccess).not.toHaveBeenCalled();
     });
 
+    it('an Easebuzz page says where to come back to', async () => {
+        mocks.enroll.mockResolvedValueOnce(
+            answer({ status: 'PAYMENT_PENDING', payment_url: 'http://localhost:3000/#easebuzz', payment_log_id: 'log-7' })
+        );
+        await mount('EASEBUZZ', ['opt-a']);
+
+        await pay();
+
+        const sent = mocks.enroll.mock.calls[0]![0].paymentInitiationRequest;
+        expect(sent.vendor).toBe('EASEBUZZ');
+        expect(sent.easebuzz_request.return_url).toBe(`${window.location.origin}/payment-result`);
+        expect(window.location.hash).toBe('#easebuzz');
+        expect(onSuccess).not.toHaveBeenCalled();
+    });
+
+    it('no other hosted gateway is sent the Easebuzz part', async () => {
+        mocks.enroll.mockResolvedValueOnce(
+            answer({ status: 'PAYMENT_PENDING', payment_url: 'http://localhost:3000/#gateway', payment_log_id: 'log-8' })
+        );
+        await mount('CASHFREE', ['opt-a']);
+        await pay();
+        expect(mocks.enroll.mock.calls[0]![0].paymentInitiationRequest).not.toHaveProperty('easebuzz_request');
+    });
+
     it('the Razorpay page opens its own checkout for its order', async () => {
         mocks.enroll.mockResolvedValueOnce(RAZORPAY_ORDER);
         await mount('RAZORPAY', ['opt-a']);

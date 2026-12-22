@@ -5,6 +5,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.features.payments.entity.WebHook;
 import vacademy.io.admin_core_service.features.payments.service.CashfreeWebHookService;
+import vacademy.io.admin_core_service.features.payments.service.EasebuzzWebHookService;
 import vacademy.io.admin_core_service.features.payments.service.EwayPoolingService;
 import vacademy.io.admin_core_service.features.payments.service.PhonePeWebHookService;
 import vacademy.io.admin_core_service.features.payments.service.RazorpayWebHookService;
@@ -33,6 +34,9 @@ public class WebHookController {
 
     @Autowired
     private CashfreeWebHookService cashfreeWebHookService;
+
+    @Autowired
+    private EasebuzzWebHookService easebuzzWebHookService;
 
     @Autowired
     private WebHookService webHookService;
@@ -70,6 +74,25 @@ public class WebHookController {
             @RequestParam(value = "instituteId", required = false) String instituteId) {
 
         return cashfreeWebHookService.processWebHook(payload, signature, timestamp, instituteId);
+    }
+
+    /**
+     * Easebuzz transaction webhook: form-urlencoded, one URL per merchant account, set in the
+     * Easebuzz dashboard (Account Settings, Webhooks). The institute is taken from the payment
+     * log of the transaction, so the URL carries no institute.
+     */
+    @PostMapping("/webhook/callback/easebuzz")
+    public ResponseEntity<String> handleEasebuzzWebhook(@RequestParam java.util.Map<String, String> form) {
+        return easebuzzWebHookService.processWebHook(form);
+    }
+
+    /**
+     * Where Easebuzz sends the browser after its payment page (surl and furl, a form POST). It
+     * only forwards the browser to the learner's payment-result page.
+     */
+    @RequestMapping(value = "/webhook/callback/easebuzz/return", method = { RequestMethod.POST, RequestMethod.GET })
+    public ResponseEntity<Void> handleEasebuzzReturn(@RequestParam java.util.Map<String, String> params) {
+        return easebuzzWebHookService.handleReturn(params);
     }
 
     /**
@@ -113,6 +136,9 @@ public class WebHookController {
         }
         if (PaymentGateway.CASHFREE.name().equals(normalized)) {
             return cashfreeWebHookService.reprocessWebhook(webhookId);
+        }
+        if (PaymentGateway.EASEBUZZ.name().equals(normalized)) {
+            return easebuzzWebHookService.reprocessWebhook(webhookId);
         }
         return ResponseEntity.status(400)
                 .body("Reprocess not supported for vendor: " + vendor);

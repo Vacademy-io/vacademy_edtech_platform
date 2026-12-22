@@ -380,6 +380,9 @@ export const CASHFREE_PAYMENT_STATUS_URL = `${ENROLL_API_BASE}/admin-core-servic
 // Path: /admin-core-service/open/payments/PHONEPE/status/{orderId}?instituteId={instituteId}
 export const PHONEPE_PAYMENT_STATUS_URL = `${BASE_URL}/admin-core-service/open/payments/PHONEPE/status`;
 
+// Easebuzz payment status (no auth required) – asks Easebuzz while the order is unpaid.
+export const EASEBUZZ_PAYMENT_STATUS_URL = `${BASE_URL}/admin-core-service/open/payments/EASEBUZZ/status`;
+
 // Server time
 export const GET_SERVER_TIME = `${BASE_URL}/auth-service/v1/server-time/utc`;
 

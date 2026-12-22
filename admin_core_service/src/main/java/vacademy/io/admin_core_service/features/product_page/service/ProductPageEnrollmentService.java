@@ -54,6 +54,7 @@ import org.springframework.util.StringUtils;
 import vacademy.io.common.payment.dto.PaymentInitiationRequestDTO;
 import vacademy.io.common.payment.dto.PaymentResponseDTO;
 import vacademy.io.common.payment.dto.RazorpayRequestDTO;
+import vacademy.io.common.payment.enums.PaymentGateway;
 import vacademy.io.common.payment.enums.PaymentStatusEnum;
 
 import javax.crypto.Mac;
@@ -700,6 +701,13 @@ public class ProductPageEnrollmentService {
                 Object urlObj = gatewayResponse.getResponseData().get("paymentUrl");
                 if (urlObj instanceof String)
                     paymentUrl = (String) urlObj;
+                // Easebuzz names its hosted payment page redirectUrl. Only Easebuzz is read
+                // this way here, so no other gateway's checkout changes.
+                if (paymentUrl == null && PaymentGateway.EASEBUZZ.name().equalsIgnoreCase(payReq.getVendor())
+                        && gatewayResponse.getResponseData().get("redirectUrl") instanceof String hostedPage
+                        && StringUtils.hasText(hostedPage)) {
+                    paymentUrl = hostedPage;
+                }
                 // Detect synchronous PAID (Stripe charge_automatically, Eway, etc.)
                 Object statusObj = gatewayResponse.getResponseData().get("paymentStatus");
                 if (PaymentStatusEnum.PAID.name().equals(statusObj)) {
@@ -1587,6 +1595,7 @@ public class ProductPageEnrollmentService {
         clone.setEwayRequest(source.getEwayRequest());
         clone.setCashfreeRequest(source.getCashfreeRequest());
         clone.setPhonePeRequest(source.getPhonePeRequest());
+        clone.setEasebuzzRequest(source.getEasebuzzRequest());
         clone.setChargeAutomatically(source.isChargeAutomatically());
         clone.setIncludePendingItems(source.isIncludePendingItems());
         return clone;

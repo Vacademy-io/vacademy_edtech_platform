@@ -19,6 +19,7 @@ public final class GatewayCurrencySupport {
     private static final Map<String, Set<String>> RESTRICTED = Map.of(
             "PHONEPE", Set.of("INR"),
             "CASHFREE", Set.of("INR"),
+            "EASEBUZZ", Set.of("INR"),
             "EWAY", Set.of("AUD", "NZD"));
 
     public static boolean supports(String vendor, String currency) {

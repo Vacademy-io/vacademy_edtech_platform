@@ -930,6 +930,7 @@ public class MultiPackageLearnerEnrollService {
             newInit.setOrderId(orig.getOrderId()); // Sync the shared orderId
             newInit.setInstituteId(request.getInstituteId());
             newInit.setPhonePeRequest(orig.getPhonePeRequest()); // IMPORTANT
+            newInit.setEasebuzzRequest(orig.getEasebuzzRequest());
             // Add other fields as necessary
 
             enrollDTO.setPaymentInitiationRequest(newInit);

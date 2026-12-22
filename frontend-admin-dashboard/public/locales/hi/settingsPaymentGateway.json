@@ -182,6 +182,30 @@
                 }
             }
         },
+        "easebuzz": {
+            "label": "Easebuzz",
+            "description": "भारत के लिए Easebuzz पेमेंट गेटवे (UPI, कार्ड, नेट बैंकिंग, वॉलेट)। लर्नर Easebuzz के पेज पर भुगतान करके वापस आते हैं। केवल INR।",
+            "setupSteps": {
+                "step1": "Easebuzz डैशबोर्ड (dashboard.easebuzz.in) में साइन इन करें। टेस्ट भुगतान के लिए सैंडबॉक्स डैशबोर्ड (testdashboard.easebuzz.in) का उपयोग करें।",
+                "step2": "Payment Gateway प्रोडक्ट की Merchant Key और Salt कॉपी करके नीचे पेस्ट करें। खाता चालू होने पर Easebuzz इन्हें ईमेल भी करता है।",
+                "step3": "असली भुगतान के लिए Environment में prod लिखें, या सैंडबॉक्स की से आज़माते समय test।",
+                "step4": "Easebuzz में Account Settings → Webhooks खोलें और यहाँ दिखाया गया Webhook URL, Transaction webhook के रूप में पेस्ट करें। इसके बिना भी भुगतान की पुष्टि होती है, पर कुछ मिनट लग सकते हैं।"
+            },
+            "fields": {
+                "merchantKey": {
+                    "label": "Merchant Key",
+                    "placeholder": "Easebuzz डैशबोर्ड से मिली Key"
+                },
+                "saltKey": {
+                    "label": "Salt"
+                },
+                "environment": {
+                    "label": "Environment",
+                    "placeholder": "prod",
+                    "helper": "लाइव भुगतान के लिए prod, Easebuzz सैंडबॉक्स के लिए test। एक की Key दूसरे में काम नहीं करती।"
+                }
+            }
+        },
         "eway": {
             "label": "Eway",
             "description": "Eway Payments (AU / NZ)।",

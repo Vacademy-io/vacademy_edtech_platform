@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getPaymentCompletionStatus } from "@/components/common/enroll-by-invite/-services/enroll-invite-services";
 import { getCashfreePaymentStatus } from "@/services/cashfree-payment";
 import { getPhonePePaymentStatus } from "@/services/phonepe-payment";
+import { getEasebuzzPaymentStatus } from "@/services/easebuzz-payment";
 import { performFullAuthCycle } from "@/services/auth-cycle-service";
 import { loginEnrolledUser } from "@/services/signup-api";
 import { getAccessToken } from "@/lib/auth/sessionUtility";
@@ -58,7 +59,7 @@ const paymentResultSearchSchema = z.object({
   institute_id: z.string().optional(), // snake_case fallback
   status: z.enum(["success", "failed", "cancelled"]).optional(),
   source: z.string().optional(), // "invoice" skips gateway-specific status polling
-  vendor: z.string().optional(), // "PHONEPE" routes to the PhonePe status endpoint
+  vendor: z.string().optional(), // "PHONEPE" / "EASEBUZZ" route to that gateway's status endpoint
   redirect: z.string().optional(), // in-app path to continue to after a successful payment
 });
 
@@ -92,6 +93,7 @@ function PaymentResultPage() {
       : undefined;
 
   const isPhonePeFlow = (vendorParam ?? "").toUpperCase() === "PHONEPE";
+  const isEasebuzzVendor = (vendorParam ?? "").toUpperCase() === "EASEBUZZ";
 
   // PhonePe redirects can land here without the query params (some return modes
   // drop them). Recover the order id + institute id we stashed before handing off
@@ -116,8 +118,15 @@ function PaymentResultPage() {
   const validInstituteId = isValidInstituteId(instituteId) ? instituteId : undefined;
   // Invoice payments must not use the Cashfree user-plan status endpoint
   const isInvoicePayment = source === "invoice";
+  // Easebuzz returns here through the backend with vendor=EASEBUZZ on the URL.
+  const isEasebuzzFlow =
+    isEasebuzzVendor && !!orderId && !!validInstituteId && !isInvoicePayment;
   const isCashfreeFlow =
-    !isPhonePeFlow && !!orderId && !!validInstituteId && !isInvoicePayment;
+    !isPhonePeFlow &&
+    !isEasebuzzVendor &&
+    !!orderId &&
+    !!validInstituteId &&
+    !isInvoicePayment;
   const hasRedirectedRef = useRef(false);
 
   // Extract status from various backend response shapes (payment_status, status, paymentStatus, nested)
@@ -142,15 +151,19 @@ function PaymentResultPage() {
   const { data: paymentStatus, isLoading } = useQuery({
     queryKey: isPhonePeFlow
       ? ["PHONEPE_PAYMENT_STATUS", orderId, validInstituteId]
-      : isCashfreeFlow
-        ? ["CASHFREE_PAYMENT_STATUS", orderId, validInstituteId]
-        : ["GET_PAYMENT_COMPLETION_STATUS", orderId],
+      : isEasebuzzFlow
+        ? ["EASEBUZZ_PAYMENT_STATUS", orderId, validInstituteId]
+        : isCashfreeFlow
+          ? ["CASHFREE_PAYMENT_STATUS", orderId, validInstituteId]
+          : ["GET_PAYMENT_COMPLETION_STATUS", orderId],
     queryFn: () =>
       isPhonePeFlow && orderId && validInstituteId
         ? getPhonePePaymentStatus(orderId, validInstituteId)
-        : isCashfreeFlow && orderId && validInstituteId
-          ? getCashfreePaymentStatus(orderId, validInstituteId)
-          : getPaymentCompletionStatus({ paymentLogId: orderId || "" }),
+        : isEasebuzzFlow && orderId && validInstituteId
+          ? getEasebuzzPaymentStatus(orderId, validInstituteId)
+          : isCashfreeFlow && orderId && validInstituteId
+            ? getCashfreePaymentStatus(orderId, validInstituteId)
+            : getPaymentCompletionStatus({ paymentLogId: orderId || "" }),
     enabled: !!orderId,
     refetchInterval: (query) => {
       const ps = getStatusFromResponse(query.state.data);
@@ -232,7 +245,13 @@ function PaymentResultPage() {
       pageType: isInvoicePayment ? "invoice_payment" : "payment_result",
       entityId: orderId,
     });
-    const vendor = isPhonePeFlow ? "PHONEPE" : isCashfreeFlow ? "CASHFREE" : undefined;
+    const vendor = isPhonePeFlow
+      ? "PHONEPE"
+      : isEasebuzzFlow
+        ? "EASEBUZZ"
+        : isCashfreeFlow
+          ? "CASHFREE"
+          : undefined;
     if (isPaid) {
       const { value, currency } = amountOf(paymentStatus);
       trackPurchase({
@@ -253,6 +272,7 @@ function PaymentResultPage() {
     validInstituteId,
     isInvoicePayment,
     isPhonePeFlow,
+    isEasebuzzFlow,
     isCashfreeFlow,
   ]);
 

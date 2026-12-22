@@ -94,6 +94,8 @@ public class InstitutePaymentGatewayMappingService {
                 return phonePePaymentGatewayOpenDetails(paymentGatewaySpecificData);
             case CASHFREE:
                 return cashfreePaymentGatewayOpenDetails(paymentGatewaySpecificData);
+            case EASEBUZZ:
+                return easebuzzPaymentGatewayOpenDetails(paymentGatewaySpecificData);
             default:
                 throw new IllegalArgumentException("Unsupported payment gateway: " + vendor);
         }
@@ -112,6 +114,18 @@ public class InstitutePaymentGatewayMappingService {
         Object baseUrl = paymentGatewaySpecificData == null ? null : paymentGatewaySpecificData.get("baseUrl");
         boolean sandbox = baseUrl != null && baseUrl.toString().toLowerCase().contains("sandbox");
         return Map.of("environment", sandbox ? "sandbox" : "production");
+    }
+
+    /**
+     * Easebuzz checkout is a redirect to its hosted page, so the browser needs no key; only
+     * the environment is returned ("test" or "prod"). No credential is returned.
+     */
+    static Map<String, Object> easebuzzPaymentGatewayOpenDetails(Map<String, Object> paymentGatewaySpecificData) {
+        Object environment = paymentGatewaySpecificData == null ? null
+                : paymentGatewaySpecificData.get("environment");
+        return Map.of("environment",
+                vacademy.io.admin_core_service.features.payments.manager.EasebuzzPaymentManager
+                        .isTestEnvironment(environment) ? "test" : "prod");
     }
 
     private Map<String, Object> stripePaymentGatewayOpenDetails(Map<String, Object> paymentGatewaySpecificData) {

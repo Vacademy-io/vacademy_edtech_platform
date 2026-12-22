@@ -161,6 +161,13 @@
       "descriptionWithAmount": "ستتم إعادة توجيهك بأمان إلى PhonePe لإتمام دفعة بقيمة {{currency}} {{amount}}. بعد الدفع، ستعود إلى هنا تلقائيًا.",
       "clickPrefix": "انقر",
       "clickSuffix": "أدناه للمتابعة."
+    },
+    "easebuzz": {
+      "title": "الدفع عبر Easebuzz",
+      "description": "ستتم إعادة توجيهك بأمان إلى Easebuzz لإتمام دفعتك. بعد الدفع، ستعود إلى هنا تلقائيًا.",
+      "descriptionWithAmount": "ستتم إعادة توجيهك بأمان إلى Easebuzz لإتمام دفعة بقيمة {{currency}} {{amount}}. بعد الدفع، ستعود إلى هنا تلقائيًا.",
+      "clickPrefix": "انقر",
+      "clickSuffix": "أدناه للمتابعة."
     }
   },
   "paymentPending": {

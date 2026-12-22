@@ -159,6 +159,13 @@
       "descriptionWithAmount": "Вы будете безопасно перенаправлены в PhonePe для оплаты {{currency}} {{amount}}. После оплаты вы автоматически вернётесь сюда.",
       "clickPrefix": "Нажмите",
       "clickSuffix": "ниже, чтобы продолжить."
+    },
+    "easebuzz": {
+      "title": "Оплата через Easebuzz",
+      "description": "Вы будете безопасно перенаправлены в Easebuzz для завершения платежа. После оплаты вы автоматически вернётесь сюда.",
+      "descriptionWithAmount": "Вы будете безопасно перенаправлены в Easebuzz для оплаты {{currency}} {{amount}}. После оплаты вы автоматически вернётесь сюда.",
+      "clickPrefix": "Нажмите",
+      "clickSuffix": "ниже, чтобы продолжить."
     }
   },
   "paymentPending": {

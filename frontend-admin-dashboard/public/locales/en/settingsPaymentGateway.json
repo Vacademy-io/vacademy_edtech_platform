@@ -182,6 +182,30 @@
                 }
             }
         },
+        "easebuzz": {
+            "label": "Easebuzz",
+            "description": "Easebuzz payment gateway for India (UPI, cards, net banking, wallets). Learners pay on Easebuzz's page and come back. INR only.",
+            "setupSteps": {
+                "step1": "Sign in to the Easebuzz dashboard (dashboard.easebuzz.in). For test payments use the sandbox dashboard (testdashboard.easebuzz.in).",
+                "step2": "Copy the Merchant Key and Salt of the Payment Gateway product and paste them below. Easebuzz also emails them when the account is activated.",
+                "step3": "Set Environment to prod for real payments, or test while you are trying it with sandbox keys.",
+                "step4": "In Easebuzz, open Account Settings → Webhooks and paste the Webhook URL shown here as the Transaction webhook. Without it a payment is still confirmed, but it can take a few minutes."
+            },
+            "fields": {
+                "merchantKey": {
+                    "label": "Merchant Key",
+                    "placeholder": "Key from the Easebuzz dashboard"
+                },
+                "saltKey": {
+                    "label": "Salt"
+                },
+                "environment": {
+                    "label": "Environment",
+                    "placeholder": "prod",
+                    "helper": "prod for live payments, test for the Easebuzz sandbox. Keys of one do not work in the other."
+                }
+            }
+        },
         "eway": {
             "label": "Eway",
             "description": "Eway Payments (AU / NZ).",
