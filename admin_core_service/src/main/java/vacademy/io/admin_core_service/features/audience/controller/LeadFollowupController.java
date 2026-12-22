@@ -35,7 +35,9 @@ public class LeadFollowupController {
                     + "+ @crmAuditNarrator.leadFor(#request?.audienceResponseId)")
     public ResponseEntity<LeadFollowupDto> create(@RequestBody CreateLeadFollowupRequest request,
                                                    @RequestAttribute("user") CustomUserDetails user) {
-        return ResponseEntity.ok(leadFollowupService.create(request, user));
+        // Someone logging a follow-up replaces the enquiry's earlier open ones, where the
+        // institute turned on followUpFields.replaceEarlierFollowUps.
+        return ResponseEntity.ok(leadFollowupService.create(request, user, true));
     }
 
     @GetMapping("/{audienceResponseId}")
@@ -49,13 +51,17 @@ public class LeadFollowupController {
      * With {@code instituteId}: hierarchy-scoped callers get the manager view
      * (own + counsellor-role reports'); pure admins get the institute, and
      * {@code counsellorUserId} narrows to one user (scope-validated).
+     * {@code reminderInstituteId} (legacy shape only): the institute the reminder popup is
+     * open in, so its reminder switches apply; absent = as before.
      */
     @GetMapping("/my-pending")
     public ResponseEntity<List<LeadFollowupDto>> myPending(
             @RequestParam(value = "instituteId", required = false) String instituteId,
             @RequestParam(value = "counsellorUserId", required = false) String counsellorUserId,
+            @RequestParam(value = "reminderInstituteId", required = false) String reminderInstituteId,
             @RequestAttribute("user") CustomUserDetails user) {
-        return ResponseEntity.ok(leadFollowupService.myPending(user, instituteId, counsellorUserId));
+        return ResponseEntity.ok(leadFollowupService.myPending(user, instituteId, counsellorUserId,
+                reminderInstituteId));
     }
 
     /**

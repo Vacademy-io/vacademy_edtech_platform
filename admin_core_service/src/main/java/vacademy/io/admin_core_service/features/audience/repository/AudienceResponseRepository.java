@@ -3157,6 +3157,25 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
         List<String> findClosedLeadIds(@Param("ids") java.util.Collection<String> ids);
 
         /**
+         * Of the given audience_response ids, the ones whose PERSON is lost or converted
+         * (profile conversion_status), whatever the enquiry itself says. Catches what
+         * {@link #findClosedLeadIds} lets through: an enrolment pins the profile to CONVERTED
+         * while the enquiry keeps the stage the counsellor last picked, and discarding one
+         * enquiry marks the profile LOST while a sibling enquiry stays on its stage. Used only
+         * where the institute turned on followUpFields.hideRemindersForClosedPeople.
+         */
+        @Query(value = """
+                            SELECT ar.id
+                            FROM audience_response ar
+                            JOIN audience a ON a.id = ar.audience_id
+                            JOIN user_lead_profile ulp
+                                ON ulp.user_id = ar.user_id AND ulp.institute_id = a.institute_id
+                            WHERE ar.id IN (:ids)
+                              AND ulp.conversion_status IN ('LOST', 'CONVERTED')
+                        """, nativeQuery = true)
+        List<String> findLeadIdsClosedByPerson(@Param("ids") java.util.Collection<String> ids);
+
+        /**
          * All open, assigned, not-lost, unconverted leads for an institute, with the resolved counselor and the
          * timestamp of the last response event on the lead (the RESPONSE EVENT definition on
          * {@link #findCounselorActionsByResponseIds}; null = never responded, i.e. still on the TAT

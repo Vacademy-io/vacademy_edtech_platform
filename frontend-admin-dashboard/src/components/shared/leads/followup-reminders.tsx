@@ -4,7 +4,10 @@
  * Data: GET /admin-core-service/v1/lead-followup/my-pending WITHOUT instituteId,
  * which the backend scopes to the caller's own open follow-ups (created_by =
  * caller) — so every counsellor (and admin) is only nagged about their own
- * commitments. Polled every minute.
+ * commitments. Polled every minute. Where the institute turned on a reminder
+ * switch (Lead settings → Follow-up fields: remindAssignedCounsellor,
+ * hideRemindersForClosedPeople) the call names the institute so the backend
+ * applies it; otherwise the request is exactly as before.
  *
  * Two consumers:
  *   1. `FollowUpReminderDialog` — a global CENTERED modal mounted in __root.tsx
@@ -47,6 +50,7 @@ import { MY_PENDING_LEAD_FOLLOWUPS, UPDATE_LEAD_FOLLOWUP } from '@/constants/url
 import { CompleteFollowUpPopover } from './complete-followup-popover';
 import { useFollowUpFeatures } from './follow-up-fields';
 import { getUserId } from '@/utils/userDetails';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { cn, parseHtmlToString } from '@/lib/utils';
 
 // ── Types + fetch ──────────────────────────────────────────────────────
@@ -67,8 +71,12 @@ export interface PendingFollowup {
     lead_user_id: string | null;
 }
 
-async function fetchMyPendingFollowups(): Promise<PendingFollowup[]> {
-    const { data } = await authenticatedAxiosInstance.get(MY_PENDING_LEAD_FOLLOWUPS);
+/** `reminderInstituteId` only when one of the institute's reminder switches is on. */
+async function fetchMyPendingFollowups(reminderInstituteId?: string): Promise<PendingFollowup[]> {
+    const { data } = await authenticatedAxiosInstance.get(
+        MY_PENDING_LEAD_FOLLOWUPS,
+        reminderInstituteId ? { params: { reminderInstituteId } } : undefined
+    );
     return Array.isArray(data) ? data : [];
 }
 
@@ -125,10 +133,15 @@ export function useDueFollowupReminders(): DueFollowupReminders {
     const accessToken = getTokenFromCookie(TokenKey.accessToken);
     const userId = getUserId();
     const [tick, setTick] = useState(0);
+    const { remindAssignedCounsellor, hideRemindersForClosedPeople } = useFollowUpFeatures();
+    const reminderInstituteId =
+        remindAssignedCounsellor || hideRemindersForClosedPeople
+            ? getCurrentInstituteId()
+            : undefined;
 
     const query = useQuery({
-        queryKey: ['my-pending-followups', userId],
-        queryFn: fetchMyPendingFollowups,
+        queryKey: ['my-pending-followups', userId, reminderInstituteId ?? null],
+        queryFn: () => fetchMyPendingFollowups(reminderInstituteId),
         enabled: !!accessToken && !!userId,
         refetchInterval: POLL_MS,
         staleTime: 30_000,
@@ -230,7 +243,7 @@ export function FollowUpReminderDialog() {
     const [open, setOpen] = useState(false);
     // Bump to re-read localStorage snoozes after we write them.
     const [, setSnoozeVersion] = useState(0);
-    const { overdueByDate } = useFollowUpFeatures();
+    const { overdueByDate, remindAssignedCounsellor } = useFollowUpFeatures();
     const navigate = useNavigate();
     const queryClient = useQueryClient();
 
@@ -292,9 +305,13 @@ export function FollowUpReminderDialog() {
                         Follow-up reminder{visible.length > 1 ? 's' : ''}
                     </DialogTitle>
                     <DialogDescription className="text-xs text-neutral-600">
-                        {visible.length === 1
-                            ? 'A follow-up you scheduled is due — don’t let this lead slip.'
-                            : `${visible.length} follow-ups you scheduled are due — don’t let these leads slip.`}
+                        {remindAssignedCounsellor
+                            ? visible.length === 1
+                                ? 'A follow-up on your lead is due — don’t let this lead slip.'
+                                : `${visible.length} follow-ups on your leads are due — don’t let these leads slip.`
+                            : visible.length === 1
+                              ? 'A follow-up you scheduled is due — don’t let this lead slip.'
+                              : `${visible.length} follow-ups you scheduled are due — don’t let these leads slip.`}
                     </DialogDescription>
                 </DialogHeader>
 

@@ -93,6 +93,9 @@ describe('follow-up fields config', () => {
             markDoneLeadStatusAndTier: false,
             syncInterestToLead: false,
             overdueByDate: false,
+            replaceEarlierFollowUps: false,
+            hideRemindersForClosedPeople: false,
+            remindAssignedCounsellor: false,
         });
     });
 

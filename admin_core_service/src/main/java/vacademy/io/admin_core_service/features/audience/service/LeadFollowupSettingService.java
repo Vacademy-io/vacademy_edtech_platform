@@ -53,6 +53,32 @@ public class LeadFollowupSettingService {
     }
 
     /**
+     * Does logging a follow-up close the enquiry's other open follow-ups? On: the newer one
+     * replaces them, so they stop showing as due in the reminders. Off: they stay open until
+     * someone marks each one done, as before.
+     */
+    public boolean replaceEarlierFollowUps(String instituteId) {
+        return flag(instituteId, "replaceEarlierFollowUps");
+    }
+
+    /**
+     * Are reminders dropped for people who are lost or converted overall, even when this
+     * enquiry still sits on another stage? Off: only the enquiry's own status counts, as before.
+     */
+    public boolean hideRemindersForClosedPeople(String instituteId) {
+        return flag(instituteId, "hideRemindersForClosedPeople");
+    }
+
+    /**
+     * Do reminders follow the lead's current counsellor? On: a user is reminded about open
+     * follow-ups on leads assigned to them, plus the ones they scheduled on unassigned leads.
+     * Off: about the follow-ups they scheduled themselves, as before.
+     */
+    public boolean remindAssignedCounsellor(String instituteId) {
+        return flag(instituteId, "remindAssignedCounsellor");
+    }
+
+    /**
      * When a person converts, are their other enquiries in the institute closed with them (open
      * follow-ups closed, live enquiries moved to Converted)? Unlike the switches above this one
      * is ON unless the institute turned it off:
