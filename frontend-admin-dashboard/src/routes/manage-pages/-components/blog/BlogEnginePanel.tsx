@@ -264,6 +264,8 @@ export const BlogEnginePanel = ({ onBack, onOpenPost, engineId = null, websiteNa
             {state.running && (
                 <RunProgress
                     steps={state.steps ?? []}
+                    post={state.running_post}
+                    posts={state.running_posts}
                     current={state.running_step}
                     since={state.running_since}
                     hasContext={state.settings.context_sources.length > 0}
@@ -452,6 +454,37 @@ export const BlogEnginePanel = ({ onBack, onOpenPost, engineId = null, websiteNa
                         disabled={!canManage}
                         idPrefix="engine"
                     />
+                    <div className="mt-4 flex flex-col gap-1.5">
+                        <Label className="text-sm font-medium">Posts each time</Label>
+                        <div className="flex gap-2" role="radiogroup" aria-label="Posts each time">
+                            {[1, 2, 3].map((n) => (
+                                <button
+                                    key={n}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={(draft.posts_per_run ?? 1) === n}
+                                    disabled={!canManage}
+                                    onClick={() => set('posts_per_run', n)}
+                                    className={cn(
+                                        'rounded-lg border px-4 py-1.5 text-sm',
+                                        (draft.posts_per_run ?? 1) === n
+                                            ? 'border-primary-500 bg-primary-50 text-primary-700'
+                                            : 'border-neutral-200 text-neutral-700 hover:border-neutral-300'
+                                    )}
+                                >
+                                    {n}
+                                </button>
+                            ))}
+                        </div>
+                        <p className="text-xs text-neutral-500">
+                            Each post gets its own topic.
+                            {(draft.posts_per_run ?? 1) > 1
+                                ? ` In all, about ${Math.round(state.per_post.total_credits * (draft.posts_per_run ?? 1) * 10) / 10} AI credits each run.`
+                                : ''}{' '}
+                            Up to 3: a steady few good posts a week ranks better on Google than many at once,
+                            and topics would run out.
+                        </p>
+                    </div>
                     <EstimateLine estimate={state.per_post} />
                 </Card>
 

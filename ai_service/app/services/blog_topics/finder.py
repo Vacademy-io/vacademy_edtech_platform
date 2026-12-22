@@ -289,7 +289,9 @@ async def research(agent: Dict[str, Any], exclude: Sequence[str], step, *, cost:
     if only:  # around the context only: its own topics (tagged), or what this run found
         pool = about_context(pool, started, context_id, context_at)
     pool = _pick(pool, prefer)
-    out = {"top": None, "why": None, "brief": brief, "econ": econ, "rivals": rivals, "found": found}
+    # considered = the open topics in the running for this pick (after the ones already shown or used)
+    out = {"top": None, "why": None, "brief": brief, "econ": econ, "rivals": rivals, "found": found,
+           "considered": len(pool)}
     if pool:
         out["top"] = pool[0]
         out["why"] = scoring.explain(pool[0], pool[1:4], brief, rivals)

@@ -366,12 +366,16 @@ def _engine_view(agent: Dict[str, Any], job: Optional[Dict[str, Any]],
     nxt = engine.next_run(agent)
     per_post = writer.estimate(settings.write_options())
     per_post["total_credits"] = round(per_post["total_credits"] + float(finder.estimate_credits(finder.EST_USD)), 2)
+    per_post["per_run_credits"] = round(per_post["total_credits"] * settings.posts_per_run, 2)
     return {"settings": settings.model_dump(), "runs": runs if runs is not None else (st.get("runs") or []),
             "context": engine.context_view(agent), "steps": list(ENGINE_STEPS),
             "running_since": job.get("started_at") if running else None,
             "next_run_at": nxt.isoformat() if nxt else None, "per_post": per_post,
             "last_run_day": st.get("last_run_day"), "running": running,
             "running_step": job.get("step") if running else None,
+            # which post of the run is being written (posts per run)
+            "running_post": job.get("post") if running else None,
+            "running_posts": job.get("posts") if running else None,
             "credits_this_month": round(engine.credits_this_month(agent), 2),
             "next_group": engine.next_group(agent), "groups": {k: list(v) for k, v in engine.MIX_GROUPS.items()},
             "tz": (agent.get("settings_json") or {}).get("tz") or "Asia/Kolkata"}
@@ -417,6 +421,7 @@ async def run_engine(engine_id: Optional[str] = Query(None, max_length=64), s: S
     if job and job.get("status") == "running":
         raise _err(409, "running", "The blog engine is already writing a post.")
     est = await asyncio.to_thread(writer.estimate, engine.settings_of(agent).write_options())
+    # enough for the first post: each next post checks the balance again and stops the run when short
     need = est["total_credits"] + float(await asyncio.to_thread(finder.estimate_credits, finder.EST_USD))
     ctx_view = await asyncio.to_thread(engine.context_view, agent)
     if ctx_view.get("set") and not ctx_view.get("read"):

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowSquareOut, CaretDown, CaretUp, CheckCircle, Circle, CircleNotch } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { cn } from '@/lib/utils';
-import type { EngineRun } from '../../-services/blog-topics-api';
+import type { EngineRun, ResearchTrail } from '../../-services/blog-topics-api';
 import { TopicWhy } from './TopicWhy';
 
 /**
@@ -43,13 +43,16 @@ const elapsed = (since?: string | null, now = Date.now()) => {
 
 interface RunProgressProps {
     steps: string[];
+    /** With several posts per run: which post, of how many. */
+    post?: number | null;
+    posts?: number | null;
     current: string | null;
     since?: string | null;
     hasContext: boolean;
     isWebsite: boolean;
 }
 
-export const RunProgress = ({ steps, current, since, hasContext, isWebsite }: RunProgressProps) => {
+export const RunProgress = ({ steps, post, posts, current, since, hasContext, isWebsite }: RunProgressProps) => {
     const [now, setNow] = useState(Date.now());
     useEffect(() => {
         const t = setInterval(() => setNow(Date.now()), 1000);
@@ -60,7 +63,9 @@ export const RunProgress = ({ steps, current, since, hasContext, isWebsite }: Ru
     return (
         <section className="rounded-xl border border-primary-200 bg-primary-50/40 p-4" aria-live="polite">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-sm font-semibold text-neutral-800">Writing a post now</p>
+                <p className="text-sm font-semibold text-neutral-800">
+                    {posts && posts > 1 ? `Writing post ${post ?? 1} of ${posts}` : 'Writing a post now'}
+                </p>
                 <p className="text-xs text-neutral-500">
                     {elapsed(since, now) ? `${elapsed(since, now)} so far · ` : ''}usually 3 to 8 minutes. You can leave
                     this page: you get an email when the draft is ready.
@@ -91,6 +96,80 @@ export const RunProgress = ({ steps, current, since, hasContext, isWebsite }: Ru
                 })}
             </ol>
         </section>
+    );
+};
+
+/** What was researched, how many topics were in the running and every check the topic passed. */
+export const ResearchTrailView = ({ trail }: { trail: ResearchTrail }) => {
+    const found = trail.sources.reduce((n, src) => n + src.count, 0);
+    return (
+        <div className="space-y-4">
+            <div>
+                <p className="text-sm font-medium text-neutral-800">What it researched</p>
+                <ul className="mt-1.5 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                    {trail.sources.map((src) => (
+                        <li key={src.key} className="flex justify-between gap-3 text-neutral-700">
+                            <span>{src.label}</span>
+                            <span className={src.count ? 'text-neutral-800' : 'text-neutral-400'}>{src.count}</span>
+                        </li>
+                    ))}
+                </ul>
+                <p className="mt-1.5 text-xs text-neutral-500">
+                    {found} searches and questions read, {trail.new_signals} of them new. {trail.considered} topic
+                    {trail.considered === 1 ? '' : 's'} in the running. Checked against {trail.posts_checked} existing post
+                    {trail.posts_checked === 1 ? '' : 's'} so it is not a repeat.
+                </p>
+            </div>
+            <div>
+                <p className="text-sm font-medium text-neutral-800">
+                    What it checked <span className="font-normal text-neutral-500">· score {Math.round(trail.score)} of 100</span>
+                </p>
+                <ul className="mt-1.5 space-y-1.5">
+                    {trail.checks.map((c) => (
+                        <li key={c.key} className="grid grid-cols-[minmax(0,1fr)_6rem] items-center gap-3 text-sm">
+                            <span className="min-w-0 text-neutral-700">
+                                {c.label}
+                                {c.result && <span className="text-neutral-500"> · {c.result}</span>}
+                            </span>
+                            <span className="flex items-center gap-2" aria-label={`${c.points} of ${c.max}`}>
+                                <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-neutral-100">
+                                    <span
+                                        className="block h-full rounded-full bg-primary-400"
+                                        style={{ width: `${c.max ? Math.min(100, (c.points / c.max) * 100) : 0}%` }}
+                                    />
+                                </span>
+                                <span className="w-10 text-right text-xs text-neutral-500">
+                                    {c.points}/{c.max}
+                                </span>
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            </div>
+            {trail.top_results.length > 0 && (
+                <div>
+                    <p className="text-sm font-medium text-neutral-800">On Google today for “{trail.keyword}”</p>
+                    <ol className="mt-1.5 space-y-1 text-sm text-neutral-700">
+                        {trail.top_results.map((t, i) => (
+                            <li key={i}>
+                                <span className="text-neutral-500">#{t.position ?? i + 1}</span> {t.title || t.domain}
+                                {t.domain && t.title ? <span className="text-neutral-500"> · {t.domain}</span> : null}
+                            </li>
+                        ))}
+                    </ol>
+                </div>
+            )}
+            {trail.questions.length > 0 && (
+                <div>
+                    <p className="text-sm font-medium text-neutral-800">Questions people ask</p>
+                    <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-sm text-neutral-700">
+                        {trail.questions.map((q) => (
+                            <li key={q}>{q}</li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+        </div>
     );
 };
 
@@ -133,6 +212,7 @@ export const RunRow = ({ run: r, onOpenPost }: RunRowProps) => {
                     <p className="truncate text-sm font-medium text-neutral-800">{r.post_title || r.topic_title || 'No post'}</p>
                     <p className="text-xs text-neutral-500">
                         {when(r.at)} · {r.by === 'schedule' ? 'on schedule' : 'run now'}
+                        {r.posts && r.posts > 1 ? ` · post ${r.post_no} of ${r.posts}` : ''}
                         {r.credits ? ` · ${r.credits} credits` : ''}
                         {r.reason ? ` · ${r.reason}` : ''}
                         {r.needs_review && r.post_status !== 'published' ? ' · the fact check flagged a few things' : ''}
@@ -165,7 +245,7 @@ export const RunRow = ({ run: r, onOpenPost }: RunRowProps) => {
                         aria-expanded={open}
                         onClick={() => setOpen((v) => !v)}
                     >
-                        Why this topic {open ? <CaretUp className="size-3" /> : <CaretDown className="size-3" />}
+                        How this topic was chosen {open ? <CaretUp className="size-3" /> : <CaretDown className="size-3" />}
                     </button>
                     {open && (
                         <div className="mt-3 space-y-3">
@@ -173,10 +253,13 @@ export const RunRow = ({ run: r, onOpenPost }: RunRowProps) => {
                                 <span className="font-medium text-neutral-800">Topic:</span> {r.topic_title}
                                 {r.topic_keyword ? <span className="text-neutral-500"> · keyword “{r.topic_keyword}”</span> : null}
                             </p>
+                            {r.research && <ResearchTrailView trail={r.research} />}
                             {r.why ? (
                                 <TopicWhy why={r.why} />
                             ) : (
-                                <p className="text-xs text-neutral-500">The reasons were not saved for this run.</p>
+                                !r.research && (
+                                    <p className="text-xs text-neutral-500">The research was not saved for this run.</p>
+                                )
                             )}
                         </div>
                     )}

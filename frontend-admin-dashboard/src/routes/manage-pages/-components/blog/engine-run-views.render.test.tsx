@@ -39,7 +39,7 @@ describe('why this topic', () => {
                 onOpenPost={vi.fn()}
             />
         );
-        fireEvent.click(screen.getByText('Why this topic'));
+        fireEvent.click(screen.getByText('How this topic was chosen'));
         expect(screen.getByText('1,900 searches a month in India')).toBeTruthy();
         expect(screen.getByText('AI calling cost')).toBeTruthy();
         expect(screen.getByText(/keyword/)).toBeTruthy();
@@ -47,8 +47,8 @@ describe('why this topic', () => {
 
     it('says so when an older run has no reasons saved', () => {
         render(<RunRow run={run({ why: null })} onOpenPost={vi.fn()} />);
-        fireEvent.click(screen.getByText('Why this topic'));
-        expect(screen.getByText('The reasons were not saved for this run.')).toBeTruthy();
+        fireEvent.click(screen.getByText('How this topic was chosen'));
+        expect(screen.getByText('The research was not saved for this run.')).toBeTruthy();
     });
 });
 
@@ -66,5 +66,42 @@ describe('progress', () => {
         expect(visibleSteps(STEPS, false, false)).not.toContain('context');
         expect(visibleSteps(STEPS, false, false)).not.toContain('find');
         expect(visibleSteps(STEPS, true, true)).not.toContain('plan');
+    });
+});
+
+describe('how the topic was chosen', () => {
+    it('shows what was researched, how many topics were considered and every check', () => {
+        render(
+            <RunRow
+                run={run({
+                    posts: 3, post_no: 2,
+                    research: {
+                        sources: [{ key: 'autocomplete', label: 'Google search suggestions', count: 12 },
+                                  { key: 'news', label: 'News', count: 0 }],
+                        new_signals: 5, considered: 14, posts_checked: 42, score: 71.4,
+                        checks: [{ key: 'volume', label: 'How many people search for it', result: '1,900 searches a month', points: 7, max: 10 },
+                                 { key: 'winnability', label: 'Chance to rank on Google', result: 'Difficulty 30/100 (easy)', points: 10, max: 15 }],
+                        top_results: [{ title: 'A rival guide', domain: 'rival.com', position: 1 }],
+                        keyword: 'multilingual voice ai india', questions: ['Which languages work?'],
+                    },
+                })}
+                onOpenPost={vi.fn()}
+            />
+        );
+        expect(screen.getByText(/post 2 of 3/)).toBeTruthy();
+        fireEvent.click(screen.getByText('How this topic was chosen'));
+        expect(screen.getByText('Google search suggestions')).toBeTruthy();
+        expect(screen.getByText(/14 topics in the running/)).toBeTruthy();
+        expect(screen.getByText(/Checked against 42 existing posts/)).toBeTruthy();
+        expect(screen.getByText(/1,900 searches a month/)).toBeTruthy();
+        expect(screen.getByLabelText('10 of 15')).toBeTruthy();
+        expect(screen.getByText(/score 71 of 100/)).toBeTruthy();
+        expect(screen.getByText('A rival guide')).toBeTruthy();
+        expect(screen.getByText('Which languages work?')).toBeTruthy();
+    });
+
+    it('shows which post of the run is being written', () => {
+        render(<RunProgress steps={STEPS} post={2} posts={3} current="rank" hasContext={false} isWebsite={false} />);
+        expect(screen.getByText('Writing post 2 of 3')).toBeTruthy();
     });
 });

@@ -29,7 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from . import db as btdb
 from . import context as context_mod
-from . import finder, llm, store, writer
+from . import finder, llm, scoring, store, writer
 from .images import ImageOptions
 from .cost import RunCost
 
@@ -94,6 +94,9 @@ class Schedule(BaseModel):
             return None
 
 
+MAX_POSTS_PER_RUN = 3
+
+
 class EngineSettings(BaseModel):
     model_config = ConfigDict(extra="ignore")
     enabled: bool = False
@@ -108,6 +111,9 @@ class EngineSettings(BaseModel):
     context_sources: List[context_mod.ContextSource] = Field(default_factory=list, max_length=context_mod.MAX_SOURCES)
     context_mode: Literal["WITH_INSTITUTE", "ONLY"] = "WITH_INSTITUTE"
     monthly_credit_limit: Optional[float] = Field(None, ge=0)
+    # posts written each time the engine runs, each on its own topic (more would force weak topics and
+    # look like mass-produced content to Google)
+    posts_per_run: int = Field(1, ge=1, le=MAX_POSTS_PER_RUN)
     author_name: Optional[str] = Field(None, max_length=120)
     updated_by: Optional[str] = None
 
@@ -348,21 +354,110 @@ def run_why(why: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
     }
 
 
-async def run_once(agent: Dict[str, Any], *, by: Optional[str] = None) -> Optional[Dict[str, Any]]:
-    """One engine run for this institute; None when another run is going. Returns the recorded run."""
-    s = settings_of(agent)
+PART_CHECKS = (
+    ("fit", "Fits what you sell"),
+    ("buyer", "Searcher is close to buying"),
+    ("value", "Worth to you"),
+    ("volume", "How many people search for it"),
+    ("winnability", "Chance to rank on Google"),
+    ("momentum", "Searches are rising"),
+    ("evidence", "Backed by real questions"),
+)
+SOURCE_LABELS = {
+    "autocomplete": "Google search suggestions", "serp": "Google results and People also ask",
+    "forums": "Forums and Q&A sites", "news": "News", "competitors": "Competitors' new posts",
+    "internal": "Your leads' and calls' questions", "planner_ideas": "Google keyword ideas",
+    "local_and_rivals": "Local searches and rivals",
+}
+
+
+def _check_result(key: str, topic: Dict[str, Any]) -> Optional[str]:
+    """What was found for one check, in words (None when the check had nothing to measure)."""
+    m = topic.get("metrics_json") or {}
+    if key == "volume":
+        v = m.get("volume_total") or m.get("volume")
+        return f"{int(v):,} searches a month" if v else "No search volume data yet"
+    if key == "winnability":
+        d = m.get("difficulty")
+        if d is None:
+            return None
+        ease = "easy" if d < 35 else "medium" if d < 65 else "hard"
+        rank = f"; you already rank #{m['own_rank']}" if m.get("own_rank") else ""
+        return f"Difficulty {int(d)}/100 ({ease}){rank}"
+    if key == "buyer":
+        stage = (topic.get("plan_json") or {}).get("stage")
+        return {"BUYING": "Ready to buy", "CONSIDERING": "Comparing options", "LEARNING": "Still learning"}.get(
+            stage or "", topic.get("intent", "").title() or None)
+    if key == "evidence":
+        src = (topic.get("evidence_json") or {}).get("sources") or {}
+        n = sum(int(v or 0) for v in src.values())
+        return f"Seen {n} time{'s' if n != 1 else ''} in {len(src)} source{'s' if len(src) != 1 else ''}" if n else None
+    if key == "value":
+        v = (topic.get("score_json") or {}).get("value")
+        return "Estimated from your enquiries and prices" if v else None
+    if key == "momentum":
+        mom = m.get("momentum")
+        return None if mom is None else ("Rising" if float(mom) > 0.55 else "Steady" if float(mom) > 0.4 else "Falling")
+    if key == "fit":
+        fit = int(topic.get("buyer_fit") or 0)
+        return {3: "Directly about what you sell", 2: "Close to what you sell", 1: "Loosely related"}.get(fit, "Weak link")
+    return None
+
+
+def research_trail(res: Dict[str, Any], top: Dict[str, Any], posts_checked: int) -> Dict[str, Any]:
+    """What the Blog engine page shows under "How it was chosen": what was researched (each source and
+    what it brought), how many topics were in the running, every check the topic was scored on, what
+    Google shows for it today, and that existing posts were checked so it is not a repeat."""
+    parts = (top.get("score_json") or {}).get("parts") or {}
+    m = top.get("metrics_json") or {}
+    found = res.get("found") or {}
+    return {
+        "sources": [{"key": k, "label": SOURCE_LABELS.get(k, k), "count": int(v or 0)}
+                    for k, v in found.items() if k != "new"],
+        "new_signals": int(found.get("new") or 0),
+        "considered": int(res.get("considered") or 0),
+        "posts_checked": posts_checked,
+        "score": float(top.get("score") or 0),
+        "checks": [{"key": k, "label": label, "result": _check_result(k, top),
+                    "points": round(float((parts.get(k) or {}).get("points") or 0), 1), "max": scoring.WEIGHTS[k]}
+                   for k, label in PART_CHECKS if k in scoring.WEIGHTS],
+        "top_results": [{"title": r.get("title"), "domain": r.get("domain") or r.get("host"), "position": r.get("position")}
+                        for r in (m.get("top_results") or [])[:5] if isinstance(r, dict)],
+        "keyword": top.get("primary_keyword"),
+        "questions": list(top.get("questions_json") or [])[:5],
+    }
+
+
+async def _posts_checked(agent: Dict[str, Any]) -> int:
+    """How many existing posts the topic was checked against (its own and the website's)."""
+    from . import site_posts
+
+    def own():
+        with btdb.session() as db:
+            return len(store.institute_posts(db, agent["institute_id"], limit=300,
+                                             destination_id=agent.get("destination_id")))
+    try:
+        mine = await asyncio.to_thread(own)
+        on_site = await site_posts.existing_site_posts(agent["institute_id"], destination_id=agent.get("destination_id"))
+        return mine + len(on_site)
+    except Exception:  # noqa: BLE001 - only a number on the page
+        return 0
+
+
+async def _one_post(agent: Dict[str, Any], s: EngineSettings, job: Dict[str, Any], step, *, by: Optional[str],
+                    exclude: List[str], brief_ctx: Optional[Dict[str, Any]], ctx_id: Optional[str],
+                    extra_cost: Optional[RunCost] = None, n: int = 1, total: int = 1) -> Dict[str, Any]:
+    """Find a topic (not one in exclude), write the post, save it, publish it with auto-publish. Each post
+    is its own run on the page and its own AI-credit charge."""
     now = datetime.now(timezone.utc)
-    job = {"id": str(uuid.uuid4()), "status": "running", "step": "find", "started_at": now.isoformat(), "by": by}
-    if await asyncio.to_thread(_db, store.claim_job, agent["id"], "engine_run", job) is not None:
-        return None
     group = next_group(agent)
-    run: Dict[str, Any] = {"id": job["id"], "day": local_now(agent, now).date().isoformat(), "at": now.isoformat(),
+    run: Dict[str, Any] = {"id": str(uuid.uuid4()), "day": local_now(agent, now).date().isoformat(), "at": now.isoformat(),
                            "by": by or "schedule", "group": group, "status": "failed", "credits": 0}
-    cost = RunCost()
-
-    async def step(name: str) -> None:
-        await asyncio.to_thread(_db, store.set_job, agent["id"], "engine_run", job["id"], {"step": name})
-
+    if total > 1:
+        run.update(post_no=n, posts=total)
+    if ctx_id:
+        run["context_id"] = ctx_id
+    cost = extra_cost or RunCost()
     try:
         limit = s.monthly_credit_limit
         if limit is not None and credits_this_month(agent) >= limit:
@@ -373,23 +468,15 @@ async def run_once(agent: Dict[str, Any], *, by: Optional[str] = None) -> Option
         if float(await asyncio.to_thread(finder.balance, agent["institute_id"])) < need:
             run.update(status="skipped", reason="Not enough AI credits.")
             return run
-        brief_ctx, ctx_id = None, None
-        if s.context_sources:
-            await step("context")
-            got = await engine_context(agent, s, cost)
-            if got is None:
-                run.update(status="skipped", reason="The engine's context could not be read; check its sources.")
-                return run
-            brief_ctx, ctx_id = got
-            run["context_id"] = ctx_id
-        res = await finder.research(agent, [], step, cost=cost, prefer=MIX_GROUPS[group], context=brief_ctx,
-                                    mode=s.context_mode, context_id=run.get("context_id"))
+        res = await finder.research(agent, exclude, step, cost=cost, prefer=MIX_GROUPS[group], context=brief_ctx,
+                                    mode=s.context_mode, context_id=ctx_id)
         top = res["top"]
         if not top:
             run.update(status="skipped", reason="No new topic was found today.")
             return run
+        exclude.append(top["id"])
         run.update(topic_id=top["id"], topic_title=top["title"], topic_keyword=top.get("primary_keyword"),
-                   why=run_why(res.get("why")))
+                   why=run_why(res.get("why")), research=research_trail(res, top, await _posts_checked(agent)))
         fresh = await asyncio.to_thread(_db, store.get_agent_by_id, agent["id"]) or agent
         await step("write")
         post = await writer.write(fresh, top, cost=cost, step=step, econ=res["econ"],
@@ -412,16 +499,60 @@ async def run_once(agent: Dict[str, Any], *, by: Optional[str] = None) -> Option
             logger.warning("blog engine: notify failed for %s", agent["id"], exc_info=True)
         return run
     except Exception as exc:  # noqa: BLE001
-        logger.exception("blog engine: run failed for %s", agent["id"])
+        logger.exception("blog engine: post failed for %s", agent["id"])
         run.update(status="failed", reason=f"{type(exc).__name__}: something went wrong; it tries again next time.")
         return run
     finally:
-        run["credits"] = await asyncio.to_thread(finder.charge, agent["institute_id"], by or s.updated_by, job["id"],
+        run["credits"] = await asyncio.to_thread(finder.charge, agent["institute_id"], by or s.updated_by, run["id"],
                                                  cost, kind="engine", description="Blog engine: a post")
         await asyncio.to_thread(_db, store.add_engine_run, agent["id"], run)
+
+
+async def run_once(agent: Dict[str, Any], *, by: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """One engine run: posts_per_run posts, each on its own topic (never the same one twice in a run).
+    None when another run is going. Returns the last recorded post run."""
+    s = settings_of(agent)
+    now = datetime.now(timezone.utc)
+    total = s.posts_per_run
+    job = {"id": str(uuid.uuid4()), "status": "running", "step": "find", "started_at": now.isoformat(), "by": by,
+           "post": 1, "posts": total}
+    if await asyncio.to_thread(_db, store.claim_job, agent["id"], "engine_run", job) is not None:
+        return None
+
+    async def step(name: str) -> None:
+        await asyncio.to_thread(_db, store.set_job, agent["id"], "engine_run", job["id"], {"step": name})
+
+    last: Optional[Dict[str, Any]] = None
+    try:
+        brief_ctx, ctx_id, ctx_cost = None, None, RunCost()
+        if s.context_sources:
+            await step("context")
+            got = await engine_context(agent, s, ctx_cost)
+            if got is None:
+                last = {"id": str(uuid.uuid4()), "day": local_now(agent, now).date().isoformat(), "at": now.isoformat(),
+                        "by": by or "schedule", "group": next_group(agent), "status": "skipped", "credits": 0,
+                        "reason": "The engine's context could not be read; check its sources."}
+                last["credits"] = await asyncio.to_thread(finder.charge, agent["institute_id"], by or s.updated_by,
+                                                          last["id"], ctx_cost, kind="engine",
+                                                          description="Blog engine: reading its context")
+                await asyncio.to_thread(_db, store.add_engine_run, agent["id"], last)
+                return last
+            brief_ctx, ctx_id = got
+        used: List[str] = []
+        for n in range(1, total + 1):
+            if n > 1:
+                await asyncio.to_thread(_db, store.set_job, agent["id"], "engine_run", job["id"],
+                                        {"post": n, "step": "find"})
+                agent = await asyncio.to_thread(_db, store.get_agent_by_id, agent["id"]) or agent
+            last = await _one_post(agent, s, job, step, by=by, exclude=used, brief_ctx=brief_ctx, ctx_id=ctx_id,
+                                   extra_cost=ctx_cost if n == 1 else None, n=n, total=total)
+            if last["status"] in ("skipped", "failed"):
+                break  # out of credits, no topic left or an error: the next posts would fail the same way
+        return last
+    finally:
         await asyncio.to_thread(_db, store.set_job, agent["id"], "engine_run", job["id"],
                                 {"status": "done", "finished_at": datetime.now(timezone.utc).isoformat(),
-                                 "run_status": run["status"]})
+                                 "run_status": (last or {}).get("status")})
 
 
 async def engine_context(agent: Dict[str, Any], s: EngineSettings,
