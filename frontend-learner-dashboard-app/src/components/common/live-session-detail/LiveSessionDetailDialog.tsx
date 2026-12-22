@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { FitImage } from "@/components/common/fit-image/FitImage";
 import { sanitizeBlogHtml } from "@/routes/$tagName/-utils/blog-html";
 import {
   formatDuration,
@@ -31,6 +32,16 @@ interface Props {
   registerLabel?: string;
   isPreviewMode?: boolean;
 }
+
+/** A live class saved without a subject stores the placeholder "NONE": never show that. */
+const shownSubject = (subject?: string | null): string | null => {
+  const v = (subject ?? "").trim();
+  return v && !["none", "null", "undefined", "-"].includes(v.toLowerCase()) ? v : null;
+};
+
+/** The dialog's close button sits on the cover image: a solid chip, readable on any picture. */
+const CLOSE_ON_IMAGE =
+  "[&>button:last-child]:z-10 [&>button:last-child]:rounded-full [&>button:last-child]:!bg-white/95 [&>button:last-child]:p-1.5 [&>button:last-child]:!text-slate-900 [&>button:last-child]:opacity-100 [&>button:last-child]:shadow-md";
 
 const MetaTile = ({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) => (
   <div className="flex items-start gap-3 rounded-xl border border-black/10 bg-black/[0.03] p-3 dark:border-white/10 dark:bg-white/5">
@@ -70,7 +81,7 @@ export const LiveSessionDetailDialog = ({
 
   return (
     <Dialog open={!!sessionId} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[92vh] max-w-3xl gap-0 overflow-y-auto p-0">
+      <DialogContent className={`max-h-[92vh] max-w-3xl gap-0 overflow-y-auto p-0 ${CLOSE_ON_IMAGE}`}>
         {isLoading ? (
           <div className="p-8 text-sm opacity-70">{t("liveSessions.loading", "Loading…")}</div>
         ) : isError || !s ? (
@@ -80,36 +91,37 @@ export const LiveSessionDetailDialog = ({
           </div>
         ) : (
           <>
-            <div className="relative aspect-[21/9] w-full overflow-hidden bg-gradient-to-br from-slate-800 via-slate-700 to-slate-900">
+            {/* The cover is usually a poster with text all over it: show it whole (a
+                blurred copy fills the sides), never cropped or darkened. */}
+            <div className="relative aspect-video w-full overflow-hidden bg-gradient-to-br from-slate-800 via-slate-700 to-slate-900">
               {s.image_url ? (
-                <img src={s.image_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                <FitImage src={s.image_url} alt="" fit="contain" className="absolute inset-0 size-full" />
               ) : (
                 <div className="absolute inset-0 flex items-center justify-center text-white/30">
                   <Broadcast size={72} weight="duotone" />
                 </div>
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-              <div className="absolute bottom-3 left-4 flex flex-wrap items-center gap-2">
+            </div>
+
+            <div className="flex flex-col gap-5 p-5 sm:p-7">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1 rounded-full bg-red-600 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white">
                   <span className="size-1.5 animate-pulse rounded-full bg-white" />
                   {t("liveSessions.liveBadge", "Live class")}
                 </span>
-                <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-slate-900">
+                <span className="rounded-full border border-black/10 bg-black/[0.04] px-2.5 py-1 text-[11px] font-semibold dark:border-white/10 dark:bg-white/10">
                   {s.is_paid ? formatSessionPrice(s) : t("liveSessions.free", "Free")}
                 </span>
                 {s.recorded && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-slate-900">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-black/10 bg-black/[0.04] px-2.5 py-1 text-[11px] font-semibold dark:border-white/10 dark:bg-white/10">
                     <VideoCamera size={12} weight="fill" />
                     {t("liveSessions.recorded", "Recorded")}
                   </span>
                 )}
               </div>
-            </div>
-
-            <div className="flex flex-col gap-5 p-5 sm:p-7">
-              <DialogHeader className="space-y-1.5 text-start">
-                {s.subject && (
-                  <p className="text-xs font-semibold uppercase tracking-wide opacity-60">{s.subject}</p>
+              <DialogHeader className="-mt-2 space-y-1.5 text-start">
+                {shownSubject(s.subject) && (
+                  <p className="text-xs font-semibold uppercase tracking-wide opacity-60">{shownSubject(s.subject)}</p>
                 )}
                 <DialogTitle className="text-2xl font-bold leading-tight">{s.title}</DialogTitle>
                 <DialogDescription className="sr-only">{s.title}</DialogDescription>
