@@ -40,6 +40,7 @@ import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.institute.entity.Institute;
 import vacademy.io.common.notification.dto.GenericEmailRequest;
 
+import java.security.SecureRandom;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.*;
@@ -744,7 +745,7 @@ public class AdmissionService {
 
         if (applicant == null) {
             // CREATE NEW applicant
-            String trackingId = "ADM-" + String.format("%06d", new Random().nextInt(999999));
+            String trackingId = "ADM-" + String.format("%06d", new SecureRandom().nextInt(999999));
             applicant = new Applicant();
             applicant.setWorkflowType("ADMISSION");
             applicant.setTrackingId(trackingId);

@@ -72,6 +72,7 @@ import vacademy.io.admin_core_service.features.notification.enums.NotificationTe
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.timeline.service.TimelineEventService;
 
+import java.security.SecureRandom;
 import java.util.*;
 
 @Service
@@ -1340,7 +1341,7 @@ public class ApplicantService {
         private String generateCustomTrackingId() {
                 String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
                 StringBuilder sb = new StringBuilder();
-                Random random = new Random();
+                SecureRandom random = new SecureRandom();
                 for (int i = 0; i < 5; i++) {
                         sb.append(chars.charAt(random.nextInt(chars.length())));
                 }

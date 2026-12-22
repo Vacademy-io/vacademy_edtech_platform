@@ -47,6 +47,7 @@ import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.institute.entity.Institute;
 import vacademy.io.common.institute.entity.session.PackageSession;
 
+import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -1355,7 +1356,7 @@ public class StudentRegistrationManager {
     }
 
     private String generatePassword() {
-        return RandomStringUtils.randomAlphanumeric(8);
+        return RandomStringUtils.random(8, 0, 0, true, true, null, new SecureRandom());
     }
 
     private String generateEnrollmentId() {
