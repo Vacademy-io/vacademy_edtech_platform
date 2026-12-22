@@ -162,3 +162,73 @@ describe("useLiveTestController submit", () => {
     expect(toast.success).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("useLiveTestController leaving the test", () => {
+  let hidden = false;
+  let focused = true;
+
+  const settle = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+  const blurAway = () => act(() => {
+    focused = false;
+    window.dispatchEvent(new Event("blur"));
+  });
+  const hide = () => act(() => {
+    hidden = true;
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  const tabSwitches = () => useAssessmentStore.getState().tabSwitchCount;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    hidden = false;
+    focused = true;
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+    vi.spyOn(document, "hasFocus").mockImplementation(() => focused);
+  });
+
+  afterEach(() => {
+    act(() => useAssessmentStore.setState({ proctoringEnabled: false }));
+  });
+
+  it("unproctored: still counts only a hidden tab, not focus lost to another window", () => {
+    blurAway();
+    settle(2000);
+    expect(tabSwitches()).toBe(0);
+    hide();
+    expect(tabSwitches()).toBe(1);
+    expect(controller.needsFullscreen).toBe(false);
+  });
+
+  it("proctored: counts focus lost to another window, and a tab switch once", () => {
+    act(() => useAssessmentStore.setState({ proctoringEnabled: true }));
+    settle(2000); // past the start grace
+
+    blurAway();
+    settle(1000);
+    expect(tabSwitches()).toBe(1);
+    expect(controller.showWarningModal).toBe(true);
+
+    act(() => {
+      focused = true;
+      window.dispatchEvent(new Event("focus"));
+    });
+    settle(2000);
+    hide(); // the old hidden-tab counter must stand down: one departure, one strike
+    blurAway();
+    settle(1000);
+    expect(tabSwitches()).toBe(2);
+  });
+
+  it("proctored: nothing counts while the paper is going in", async () => {
+    act(() => useAssessmentStore.setState({ proctoringEnabled: true }));
+    settle(2000);
+    const answer = heldSend();
+    const submit = controller.handleSubmit();
+    hide();
+    blurAway();
+    settle(1000);
+    expect(tabSwitches()).toBe(0);
+    answer();
+    await submit;
+  });
+});

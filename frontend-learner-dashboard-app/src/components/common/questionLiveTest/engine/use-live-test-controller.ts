@@ -28,6 +28,7 @@ import {
   shouldAutoSubmitOnViolation,
 } from "./clock-logic";
 import { opensResultOnSubmit, waitForReleasedResult } from "./instant-result";
+import { useExamFocusGuard } from "./use-exam-focus-guard";
 
 const SUBMIT_MAX_ATTEMPTS = 3;
 const SUBMIT_RETRY_STEP_MS = 3000;
@@ -68,6 +69,12 @@ export interface LiveTestController {
   setShowExitWarningModal: (open: boolean) => void;
   /** Tab-switch warning action: back to full screen, then close the warning. */
   returnToTest: () => void;
+  /**
+   * Proctored test out of fullscreen: the engine covers the questions until
+   * the learner goes back with `enterFullscreen` (must run from a click).
+   */
+  needsFullscreen: boolean;
+  enterFullscreen: () => void;
 }
 
 /**
@@ -101,6 +108,7 @@ export function useLiveTestController({
   );
   const entireTestTimer = useAssessmentStore((s) => s.entireTestTimer);
   const pdfFile = useAssessmentStore((s) => s.pdfFile);
+  const proctoringEnabled = useAssessmentStore((s) => s.proctoringEnabled);
 
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [showTimesUpModal, setShowTimesUpModal] = useState(false);
@@ -125,6 +133,20 @@ export function useLiveTestController({
     preventContextMenu: true,
     preventUserSelection: true,
     preventCopy: true,
+  });
+
+  // Proctored tests also count focus lost to another window and leaving
+  // fullscreen, each as one tab switch toward the same 3-strike limit.
+  // Off once submit starts: the submit itself leaves fullscreen and resets
+  // the store, and neither may count as the learner leaving.
+  const focusGuard = useExamFocusGuard({
+    enabled: proctoringEnabled && !isSubmitted && Boolean(assessment),
+    onViolation: () => {
+      if (submittedRef.current || submitInFlightRef.current) return false;
+      useAssessmentStore.getState().incrementTabSwitchCount();
+      setShowWarningModal(true);
+      return true;
+    },
   });
 
   const sendFormattedData = async () => {
@@ -358,6 +380,9 @@ export function useLiveTestController({
     };
 
     const handleVisibilityChange = () => {
+      // A proctored test counts this in useExamFocusGuard, with focus loss
+      // and fullscreen exits, so one departure is one strike.
+      if (useAssessmentStore.getState().proctoringEnabled) return;
       if (document.hidden) {
         useAssessmentStore.getState().incrementTabSwitchCount();
         setShowWarningModal(true);
@@ -396,6 +421,7 @@ export function useLiveTestController({
     window.setTimeout(() => void submitLatest(), 0);
   }, [entireTestTimer, evaluationType, isSubmitted, assessment, playMode, submitLatest]);
 
+  const { needsFullscreen, enterFullscreen } = focusGuard;
   const returnToTest = useCallback(() => {
     fullScreen.trigger();
     setTimeout(() => {
@@ -414,5 +440,7 @@ export function useLiveTestController({
     showExitWarningModal,
     setShowExitWarningModal,
     returnToTest,
+    needsFullscreen,
+    enterFullscreen,
   };
 }

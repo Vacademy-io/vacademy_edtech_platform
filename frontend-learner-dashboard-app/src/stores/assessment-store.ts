@@ -285,6 +285,14 @@ interface AssessmentStore {
   /** Set once by the proctoring layer when the admin's violation ceiling is hit; the navbar submits. */
   proctorAutoSubmitRequested: boolean;
   requestProctorAutoSubmit: () => void;
+  /**
+   * The proctoring layer has switched on for this attempt. The exam then
+   * counts focus loss and fullscreen exits, not just hidden tabs. Owned by
+   * the layer alone (set while mounted, cleared on unmount); not saved, and
+   * not touched by resetAssessment.
+   */
+  proctoringEnabled: boolean;
+  setProctoringEnabled: (enabled: boolean) => void;
   saveState: () => Promise<void>;
   loadState: () => Promise<void>;
   clearPersistedState: () => Promise<void>;
@@ -874,6 +882,9 @@ export const useAssessmentStore = create<AssessmentStore>((set, get) => ({
 
   proctorAutoSubmitRequested: false,
   requestProctorAutoSubmit: () => set({ proctorAutoSubmitRequested: true }),
+
+  proctoringEnabled: false,
+  setProctoringEnabled: (enabled) => set({ proctoringEnabled: enabled }),
 
   entireTestTimer: 0,
   setEntireTestTimer: (time) => set({ entireTestTimer: time }),
