@@ -86,6 +86,7 @@
     "nextImage": "Image suivante",
     "stepOfTotal": "Étape 1 sur {{total}}",
     "progress": "Progression",
+    "enterField": "Saisissez {{field}}",
     "goToImage": "Aller à l'image {{index}}",
     "ifAlreadyRegistered": "Si vous êtes déjà inscrit"
   },
@@ -162,6 +163,8 @@
     "continue": "Continuer",
     "continueToPayment": "Continuer vers le paiement",
     "pleaseVerifyEmailToContinue": "Veuillez vérifier votre adresse e-mail pour continuer",
+    "enterField": "Saisissez {{fieldName}}",
+    "fieldRequired": "{{fieldName}} est obligatoire",
     "phoneRequiredForOtp": "Saisissez un numéro de téléphone valide pour recevoir le code",
     "otpSentWhatsapp": "Code envoyé sur WhatsApp",
     "phoneVerified": "Numéro de téléphone vérifié",

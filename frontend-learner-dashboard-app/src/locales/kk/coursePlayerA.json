@@ -86,6 +86,7 @@
         "nextImage": "Келесі сурет",
         "stepOfTotal": "1-қадам, барлығы {{total}}",
         "progress": "Прогресс",
+        "enterField": "{{field}} енгізіңіз",
         "goToImage": "{{index}}-суретке өту",
         "ifAlreadyRegistered": "Егер бұрын тіркелген болсаңыз"
     },
@@ -161,6 +162,8 @@
         "continue": "Жалғастыру",
         "continueToPayment": "Төлемге өту",
         "pleaseVerifyEmailToContinue": "Жалғастыру үшін электрондық пошта мекенжайыңызды растаңыз",
+        "enterField": "{{fieldName}} енгізіңіз",
+        "fieldRequired": "«{{fieldName}}» өрісі міндетті",
         "phoneRequiredForOtp": "Кодты алу үшін дұрыс телефон нөмірін енгізіңіз",
         "otpSentWhatsapp": "Код WhatsApp арқылы жіберілді",
         "phoneVerified": "Телефон нөмірі расталды",

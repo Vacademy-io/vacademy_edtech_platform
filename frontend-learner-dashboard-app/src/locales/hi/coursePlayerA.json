@@ -86,6 +86,7 @@
     "nextImage": "अगली छवि",
     "stepOfTotal": "चरण 1 (कुल {{total}})",
     "progress": "प्रगति",
+    "enterField": "{{field}} दर्ज करें",
     "goToImage": "छवि {{index}} पर जाएं",
     "ifAlreadyRegistered": "यदि पहले से पंजीकृत हैं"
   },
@@ -161,6 +162,8 @@
     "continue": "जारी रखें",
     "continueToPayment": "भुगतान पर जारी रखें",
     "pleaseVerifyEmailToContinue": "जारी रखने के लिए कृपया ईमेल सत्यापित करें",
+    "enterField": "{{fieldName}} दर्ज करें",
+    "fieldRequired": "{{fieldName}} आवश्यक है",
     "phoneRequiredForOtp": "OTP पाने के लिए सही फ़ोन नंबर दर्ज करें",
     "otpSentWhatsapp": "WhatsApp पर OTP भेजा गया",
     "phoneVerified": "फ़ोन नंबर सत्यापित",

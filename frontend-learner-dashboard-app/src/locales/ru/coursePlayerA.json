@@ -86,6 +86,7 @@
         "nextImage": "Следующее изображение",
         "stepOfTotal": "Шаг 1 из {{total}}",
         "progress": "Прогресс",
+        "enterField": "Введите: {{field}}",
         "goToImage": "Перейти к изображению {{index}}",
         "ifAlreadyRegistered": "Если вы уже зарегистрированы"
     },
@@ -163,6 +164,8 @@
         "continue": "Продолжить",
         "continueToPayment": "Перейти к оплате",
         "pleaseVerifyEmailToContinue": "Подтвердите адрес электронной почты, чтобы продолжить",
+        "enterField": "Введите {{fieldName}}",
+        "fieldRequired": "Поле «{{fieldName}}» обязательно",
         "phoneRequiredForOtp": "Введите корректный номер телефона, чтобы получить код",
         "otpSentWhatsapp": "Код отправлен в WhatsApp",
         "phoneVerified": "Номер телефона подтверждён",

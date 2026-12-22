@@ -86,6 +86,7 @@
     "nextImage": "الصورة التالية",
     "stepOfTotal": "الخطوة 1 من {{total}}",
     "progress": "التقدم",
+    "enterField": "أدخل {{field}}",
     "goToImage": "الانتقال إلى الصورة {{index}}",
     "ifAlreadyRegistered": "إذا كنت مسجلاً بالفعل"
   },
@@ -165,6 +166,8 @@
     "continue": "متابعة",
     "continueToPayment": "المتابعة إلى الدفع",
     "pleaseVerifyEmailToContinue": "يرجى التحقق من بريدك الإلكتروني للمتابعة",
+    "enterField": "أدخل {{fieldName}}",
+    "fieldRequired": "{{fieldName}} مطلوب",
     "phoneRequiredForOtp": "أدخل رقم هاتف صحيحًا لتلقي رمز التحقق",
     "otpSentWhatsapp": "تم إرسال رمز التحقق عبر واتساب",
     "phoneVerified": "تم التحقق من رقم الهاتف",

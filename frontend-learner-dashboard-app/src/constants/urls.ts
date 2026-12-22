@@ -387,6 +387,8 @@ export const EASEBUZZ_PAYMENT_STATUS_URL = `${BASE_URL}/admin-core-service/open/
 export const GET_SERVER_TIME = `${BASE_URL}/auth-service/v1/server-time/utc`;
 
 export const GET_CUSTOM_FIELDS = `${BASE_URL}/admin-core-service/open/common/custom-fields/setup`;
+// Institute-wide default fields (no hidden ones), for public enrol forms.
+export const GET_PUBLIC_DEFAULT_CUSTOM_FIELDS = `${BASE_URL}/admin-core-service/open/common/custom-fields/defaults`;
 // Audience campaign API endpoint
 export const GET_AUDIENCE_CAMPAIGN = `${BASE_URL}/admin-core-service/open/v1/audience/campaign`;
 export const SUBMIT_AUDIENCE_LEAD = `${BASE_URL}/admin-core-service/open/v1/audience/lead/submit`;

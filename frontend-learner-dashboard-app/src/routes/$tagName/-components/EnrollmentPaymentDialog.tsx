@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 import { BASE_URL } from "@/constants/urls";
@@ -52,7 +52,16 @@ import { invitePaymentEntryFor } from "../-services/course-levels-service";
 import { fetchCpoSchedule } from "@/components/common/enroll-by-invite/-services/enroll-invite-services";
 import { formatDueDate, installmentPlanOf, type InstallmentPlan } from "../-utils/course-modes";
 import { checkVerificationCode } from "@/routes/product-pages/$productPageCode/-services/field-verification-service";
-import { enrollVerificationOf, type EnrollFormSettings } from "./enroll-form-fields";
+import {
+  EnrollCustomFieldValuesContext,
+  EnrollDefaultFields,
+  enrollVerificationOf,
+  toCustomFieldValues,
+  useEnrollCustomFieldValues,
+  useEnrollDefaultFields,
+  validateDefaultFields,
+  type EnrollFormSettings,
+} from "./enroll-form-fields";
 import {
   isExistingAccountWithoutSession,
   sendExistingAccountToSignIn,
@@ -81,7 +90,8 @@ interface EnrollmentPaymentDialogProps {
   chargeFirstInstallment?: boolean;
   /**
    * The site's Enroll-form settings (website builder → Global Settings →
-   * Enrollment form): email / phone / either OTP. Absent = email OTP, as before.
+   * Enrollment form): email / phone / either OTP, and the institute's default
+   * custom fields. Absent = email OTP and no extra fields, as before.
    */
   enrollForm?: EnrollFormSettings;
 }
@@ -232,6 +242,23 @@ export const EnrollmentPaymentDialog: React.FC<
       : verified.value === phoneDigits);
   const phoneIsRequired = activeChannel === "phone";
 
+  // The institute's default custom fields (e.g. Roll Number), when the site asks for them.
+  const askDefaultFields = enrollForm?.askDefaultFields === true;
+  const defaultFieldsQuery = useEnrollDefaultFields(instituteId, open && askDefaultFields);
+  const defaultFields = useMemo(
+    () => (askDefaultFields ? defaultFieldsQuery.data ?? [] : []),
+    [askDefaultFields, defaultFieldsQuery.data],
+  );
+  const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const customFieldValues = useMemo(
+    () => toCustomFieldValues(defaultFields, fieldValues),
+    [defaultFields, fieldValues],
+  );
+  // Continue waits for the field list: going on before it arrives would skip
+  // mandatory fields. A failed load shows no fields and does not block.
+  const defaultFieldsPending =
+    askDefaultFields && !!instituteId && defaultFieldsQuery.isPending;
 
   // What this phone field starts on: the institute's configured preferred
   // countries, or — when it configured none, or the portal is on GEO_FIRST —
@@ -301,7 +328,13 @@ export const EnrollmentPaymentDialog: React.FC<
         hasErrors = true;
       }
 
-      if (!isContactVerified) hasErrors = true;
+      const nextFieldErrors = validateDefaultFields(defaultFields, fieldValues, (fieldName) =>
+        t("enrollmentPaymentDialog.fieldRequired", { fieldName }),
+      );
+      setFieldErrors(nextFieldErrors);
+      if (Object.keys(nextFieldErrors).length > 0) hasErrors = true;
+
+      if (!isContactVerified || defaultFieldsPending) hasErrors = true;
 
       if (hasErrors) {
         return;
@@ -594,6 +627,8 @@ export const EnrollmentPaymentDialog: React.FC<
         setIsVerifyingOtp(false);
         setVerified(null);
         setVerifyChannel(initialChannel);
+        setFieldValues({});
+        setFieldErrors({});
       }, 100);
 
       return () => {
@@ -660,6 +695,7 @@ export const EnrollmentPaymentDialog: React.FC<
   };
 
   return (
+    <EnrollCustomFieldValuesContext.Provider value={customFieldValues}>
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/60" />
@@ -800,6 +836,27 @@ export const EnrollmentPaymentDialog: React.FC<
                       Include country code (e.g., +91 9876543210)
                     </p> } */}
                   </div>
+
+                  {defaultFieldsPending && (
+                    <div className="flex items-center gap-2 text-sm text-gray-500">
+                      <SpinnerGap size={16} className="animate-spin" />
+                      {t("common.loading")}
+                    </div>
+                  )}
+                  {defaultFields.length > 0 && (
+                    <EnrollDefaultFields
+                      fields={defaultFields}
+                      values={fieldValues}
+                      errors={fieldErrors}
+                      formId={courseData.enrollInviteId || undefined}
+                      onChange={(fieldId, value) => {
+                        setFieldValues((prev) => ({ ...prev, [fieldId]: value }));
+                        if (fieldErrors[fieldId]) {
+                          setFieldErrors((prev) => ({ ...prev, [fieldId]: "" }));
+                        }
+                      }}
+                    />
+                  )}
 
                   {validationError && (
                     <div className="text-red-600 text-sm">
@@ -1311,7 +1368,7 @@ export const EnrollmentPaymentDialog: React.FC<
                     layoutVariant="default"
                     className="w-full h-11 text-base"
                     onClick={handleContinue}
-                    disabled={loading || !isContactVerified}
+                    disabled={loading || !isContactVerified || defaultFieldsPending}
                   >
                     {loading ? (
                       <>
@@ -1341,6 +1398,7 @@ export const EnrollmentPaymentDialog: React.FC<
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
+    </EnrollCustomFieldValuesContext.Provider>
   );
 };
 
@@ -1382,6 +1440,8 @@ const CashfreePaymentForm: React.FC<CashfreePaymentFormProps> = ({
   onBack,
   appliedCouponCode,
 }) => {
+  // The popup's custom-field answers (e.g. Roll Number), saved on the learner at enroll.
+  const customFieldValues = useEnrollCustomFieldValues();
   const { t } = useTranslation("coursePlayerA");
   const [cashfreeSessionData, setCashfreeSessionData] = useState<{
     paymentSessionId: string;
@@ -1460,7 +1520,7 @@ const CashfreePaymentForm: React.FC<CashfreePaymentFormProps> = ({
               },
               include_pending_items: true,
             },
-            custom_field_values: [],
+            custom_field_values: customFieldValues,
           },
         };
 
@@ -1591,6 +1651,8 @@ const EasebuzzPaymentForm: React.FC<CashfreePaymentFormProps> = ({
   onBack,
   appliedCouponCode,
 }) => {
+  // The popup's custom-field answers (e.g. Roll Number), saved on the learner at enroll.
+  const customFieldValues = useEnrollCustomFieldValues();
   const { t } = useTranslation("coursePlayerA");
   const [isRedirecting, setIsRedirecting] = useState(false);
 
@@ -1652,7 +1714,7 @@ const EasebuzzPaymentForm: React.FC<CashfreePaymentFormProps> = ({
             },
             include_pending_items: true,
           },
-          custom_field_values: [],
+          custom_field_values: customFieldValues,
         },
       };
 
@@ -1788,6 +1850,8 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
   vendor: vendorProp,
   appliedCouponCode,
 }) => {
+  // The popup's custom-field answers (e.g. Roll Number), saved on the learner at enroll.
+  const customFieldValues = useEnrollCustomFieldValues();
   const { t } = useTranslation("coursePlayerA");
   const course = getTerminology(ContentTerms.Course, SystemTerms.Course);
   // const stripe = useStripe(); // Removed
@@ -1924,7 +1988,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
             eway_request: {},
             include_pending_items: true,
           },
-          custom_field_values: [],
+          custom_field_values: customFieldValues,
         },
       };
 
@@ -2082,7 +2146,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
               pay_pal_request: {},
               include_pending_items: true,
             },
-            custom_field_values: [],
+            custom_field_values: customFieldValues,
           },
         });
 
@@ -2178,7 +2242,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
               eway_request: {},
               include_pending_items: true,
             },
-            custom_field_values: [],
+            custom_field_values: customFieldValues,
           },
         };
 
@@ -2335,7 +2399,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
             pay_pal_request: {},
             include_pending_items: true,
           },
-          custom_field_values: [],
+          custom_field_values: customFieldValues,
         },
       });
 
