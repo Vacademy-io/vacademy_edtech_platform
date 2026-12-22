@@ -1142,7 +1142,8 @@ def get_bbb_meetings():
 
         if root.find('returncode').text != 'SUCCESS':
             return {'meeting_count': 0, 'participant_count': 0, 'listener_count': 0,
-                    'voice_count': 0, 'video_count': 0, 'meetings': []}
+                    'voice_count': 0, 'video_count': 0, 'meetings': [],
+                    'error': f"BBB API: {root.findtext('messageKey') or 'FAILED'}"}
 
         meetings = []
         total_participants = 0
