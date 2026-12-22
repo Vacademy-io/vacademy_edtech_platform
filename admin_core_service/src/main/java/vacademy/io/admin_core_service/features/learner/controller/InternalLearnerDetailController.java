@@ -17,6 +17,8 @@ import vacademy.io.admin_core_service.features.institute_learner.dto.batch_enrol
 import vacademy.io.admin_core_service.features.institute_learner.dto.batch_enrollment.EnrolledLearnersRequest;
 import vacademy.io.admin_core_service.features.institute_learner.dto.batch_enrollment.EnrollmentNumberRowDto;
 import vacademy.io.admin_core_service.features.institute_learner.dto.batch_enrollment.EnrollmentNumbersRequest;
+import vacademy.io.admin_core_service.features.institute_learner.dto.batch_enrollment.EnrolmentsOfUserRequest;
+import vacademy.io.admin_core_service.features.institute_learner.dto.batch_enrollment.UserEnrolmentDto;
 import vacademy.io.admin_core_service.features.institute_learner.repository.StudentSessionInstituteGroupMappingRepository;
 import vacademy.io.common.auth.dto.UserDTO;
 
@@ -127,6 +129,35 @@ public class InternalLearnerDetailController {
                 : request.getStatuses();
         return ResponseEntity.ok(studentSessionRepository.findEnrollmentRowsByPackageSessions(
                 request.getPackageSessionIds(), request.getInstituteId(), statuses));
+    }
+
+    /**
+     * The enrolment rows of one learner in the given batches at an institute: one item per
+     * row, every status, the status text as stored. assessment_service asks when a learner
+     * opens a test that is assigned to a batch, and decides itself what counts as active.
+     * Same batch ceiling as the endpoints above. A request that names no learner, no
+     * institute or no batch has no rows.
+     */
+    @PostMapping("/enrolments-of-user")
+    public ResponseEntity<List<UserEnrolmentDto>> getEnrolmentsOfUser(
+            @RequestBody EnrolmentsOfUserRequest request) {
+        if (request == null || request.getUserId() == null || request.getUserId().isBlank()
+                || request.getInstituteId() == null || request.getInstituteId().isBlank()
+                || request.getPackageSessionIds() == null || request.getPackageSessionIds().isEmpty()) {
+            return ResponseEntity.ok(List.of());
+        }
+        if (request.getPackageSessionIds().size() > MAX_PACKAGE_SESSIONS) {
+            return ResponseEntity.badRequest().build();
+        }
+        List<String> packageSessionIds = request.getPackageSessionIds().stream()
+                .filter(id -> id != null && !id.isBlank())
+                .distinct()
+                .toList();
+        if (packageSessionIds.isEmpty()) {
+            return ResponseEntity.ok(List.of());
+        }
+        return ResponseEntity.ok(studentSessionRepository.findEnrolmentsOfUser(
+                request.getUserId(), packageSessionIds, request.getInstituteId()));
     }
 
     /** OMR sheets cap a paper at one A4 page per student; no real class needs more. */

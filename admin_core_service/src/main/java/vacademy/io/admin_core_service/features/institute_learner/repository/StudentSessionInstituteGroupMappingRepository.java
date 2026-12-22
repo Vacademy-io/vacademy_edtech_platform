@@ -78,6 +78,30 @@ public interface StudentSessionInstituteGroupMappingRepository
                                             @Param("statuses") List<String> statuses);
 
   /**
+   * The enrolment rows of one learner in the given batches at an institute: one row per
+   * mapping row, with the status as stored. Used by assessment_service when a learner
+   * opens a test that is assigned to a batch.
+   *
+   * <p>There is no status filter and no DISTINCT: the caller reads every status and decides
+   * what counts as active. The three filter columns and the two columns read are the
+   * columns of {@code idx_ssigm_composite_lookup (user_id, package_session_id,
+   * institute_id, status)}, so no other table or column is needed.
+   */
+  @Query(value = """
+      SELECT ssigm.package_session_id AS packageSessionId,
+             ssigm.status AS status
+      FROM student_session_institute_group_mapping ssigm
+      WHERE ssigm.user_id = :userId
+        AND ssigm.package_session_id IN (:psIds)
+        AND ssigm.institute_id = :instituteId
+      ORDER BY ssigm.package_session_id, ssigm.status
+      """, nativeQuery = true)
+  List<vacademy.io.admin_core_service.features.institute_learner.dto.batch_enrollment.UserEnrolmentDto>
+      findEnrolmentsOfUser(@Param("userId") String userId,
+                           @Param("psIds") List<String> psIds,
+                           @Param("instituteId") String instituteId);
+
+  /**
    * Every (learner, batch) enrolment in the given batches: one row per pair, so a
    * learner in two of the batches comes back twice. Used by assessment_service's
    * Assessment Dashboard to build each assessment's audience from its assigned batches.
