@@ -534,6 +534,12 @@ export interface CourseCatalogProps {
   badges?: BadgeRules;
   /** Below lg, filters open in a bottom sheet behind a "Filters (n)" button. */
   mobileFilterSheet?: boolean;
+  /**
+   * Upcoming public live classes published to the catalogue, listed in the grid
+   * as cards carrying `tags` (so a category / format whose tag matches lists them).
+   * A card opens the class's registration page. Absent or disabled = courses only.
+   */
+  liveSessions?: { enabled?: boolean; tags?: string; days?: number; limit?: number };
 
   /* ── Figma-fidelity opt-ins (absent = the grid above, byte-identical) ──
    * One field per feature; each feature owns its type file and only edits
