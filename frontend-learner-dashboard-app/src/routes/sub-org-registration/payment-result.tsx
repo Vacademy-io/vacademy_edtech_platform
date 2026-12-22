@@ -9,6 +9,8 @@ import {
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { ModernCard } from "@/components/design-system/modern-card";
+import { MyButton } from "@/components/design-system/button";
+import { getEasebuzzPaymentStatus } from "@/services/easebuzz-payment";
 import {
   getTerminology,
 } from "@/components/common/layout-container/sidebar/utils";
@@ -17,6 +19,8 @@ import CompletionPanel from "./-components/completion-panel";
 import { getSubOrgRegistrationStatus } from "./-services/sub-org-registration-services";
 
 const POLL_INTERVAL_MS = 5000;
+/** How often Easebuzz is asked about the payment while it is unconfirmed. */
+const EASEBUZZ_POLL_INTERVAL_MS = 12000;
 /** After ~3 minutes of polling, reassure the user that email is the fallback. */
 const REASSURANCE_AFTER_MS = 3 * 60 * 1000;
 
@@ -41,6 +45,8 @@ const paymentResultSearchSchema = z.object({
   orderId: firstString,
   /** Cashfree may append its own order id under this key. */
   order_id: firstString,
+  /** "EASEBUZZ" when the backend brought the user back from Easebuzz. */
+  vendor: firstString,
 });
 
 export const Route = createFileRoute("/sub-org-registration/payment-result")({
@@ -66,10 +72,13 @@ const readStashedContext = (key: string): StashedReturnContext | null => {
 };
 
 /**
- * Return page for hosted-checkout vendors (Cashfree/PhonePe) in the sub-org
- * registration flow. Polls the public registration status every ~5s until the
- * webhook completes the registration, then renders the shared completion
- * panel (redirect / custom message / default admin-portal CTA).
+ * Return page for hosted-checkout vendors (Cashfree/PhonePe/Easebuzz) in the
+ * sub-org registration flow. Polls the public registration status every ~5s
+ * until the webhook completes the registration, then renders the shared
+ * completion panel (redirect / custom message / default admin-portal CTA).
+ * For Easebuzz it also asks the payment status route, which reads the payment
+ * back from Easebuzz, so a missed webhook does not hold the registration up
+ * and a failed payment is shown as failed.
  */
 function PaymentResultPage() {
   const { t } = useTranslation("registrationB");
@@ -101,6 +110,25 @@ function PaymentResultPage() {
 
   const isCompleted = status?.status === "COMPLETED";
 
+  const easebuzzOrderId = search.orderId ?? search.order_id;
+  const isEasebuzz = (search.vendor ?? "").toUpperCase() === "EASEBUZZ";
+  const { data: easebuzzStatus } = useQuery({
+    queryKey: ["SUB_ORG_EASEBUZZ_STATUS", easebuzzOrderId, search.instituteId],
+    queryFn: () =>
+      getEasebuzzPaymentStatus(easebuzzOrderId ?? "", search.instituteId ?? ""),
+    enabled: isEasebuzz && !!easebuzzOrderId && !isCompleted,
+    retry: false,
+    refetchInterval: (query) => {
+      const state = (query.state.data?.status ?? "").toUpperCase();
+      return state === "PAID" || state === "FAILED"
+        ? false
+        : EASEBUZZ_POLL_INTERVAL_MS;
+    },
+  });
+  const paymentFailed =
+    !isCompleted && (easebuzzStatus?.status ?? "").toUpperCase() === "FAILED";
+  const canRetry = !!search.instituteId && !!search.code;
+
   const [showReassurance, setShowReassurance] = useState(false);
   useEffect(() => {
     if (isCompleted) return;
@@ -125,6 +153,45 @@ function PaymentResultPage() {
             completionButtonUrl={status.completion_button_url}
             completionRedirectUrl={status.completion_redirect_url}
           />
+        ) : paymentFailed ? (
+          // Easebuzz reports the payment as failed or cancelled: nothing was
+          // charged, and the registration page resumes at the payment step.
+          <ModernCard
+            variant="glass"
+            padding="lg"
+            rounded="lg"
+            className="border border-white/40 bg-white/90 shadow-lg backdrop-blur-md"
+          >
+            <div className="space-y-4 py-6 text-center">
+              <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-danger-50">
+                <WarningCircle className="size-8 text-danger-600" />
+              </div>
+              <h1 className="text-xl font-semibold text-neutral-700">
+                {t("subOrgRegistration.paymentResult.failedTitle")}
+              </h1>
+              <p className="mx-auto max-w-md text-sm text-neutral-500">
+                {t("subOrgRegistration.paymentResult.failedDescription")}
+              </p>
+              {canRetry && (
+                <MyButton
+                  buttonType="primary"
+                  scale="medium"
+                  layoutVariant="default"
+                  onClick={() => {
+                    const params = new URLSearchParams({
+                      instituteId: search.instituteId ?? "",
+                      code: search.code ?? "",
+                    });
+                    window.location.assign(
+                      `/sub-org-registration?${params.toString()}`
+                    );
+                  }}
+                >
+                  {t("subOrgRegistration.paymentResult.tryAgain")}
+                </MyButton>
+              )}
+            </div>
+          </ModernCard>
         ) : !registrationId ? (
           // Irrecoverable — no params and no stashed context (e.g. a different
           // browser). The payment itself is safe: completion emails credentials.

@@ -182,6 +182,30 @@
                 }
             }
         },
+        "easebuzz": {
+            "label": "Easebuzz",
+            "description": "Passerelle de paiement Easebuzz pour l'Inde (UPI, cartes, banque en ligne, portefeuilles). L'apprenant paie sur la page d'Easebuzz puis revient. INR uniquement.",
+            "setupSteps": {
+                "step1": "Connectez-vous au tableau de bord Easebuzz (dashboard.easebuzz.in). Pour les paiements de test, utilisez le tableau de bord sandbox (testdashboard.easebuzz.in).",
+                "step2": "Copiez le Merchant Key et le Salt du produit Payment Gateway et collez-les ci-dessous. Easebuzz les envoie aussi par e-mail à l'activation du compte.",
+                "step3": "Mettez Environment sur prod pour les paiements réels, ou sur test pendant vos essais avec les clés sandbox.",
+                "step4": "Dans Easebuzz, ouvrez Account Settings → Webhooks et collez l'URL de webhook affichée ici comme webhook Transaction. Sans elle, le paiement est tout de même confirmé, mais cela peut prendre quelques minutes."
+            },
+            "fields": {
+                "merchantKey": {
+                    "label": "Merchant Key",
+                    "placeholder": "Clé du tableau de bord Easebuzz"
+                },
+                "saltKey": {
+                    "label": "Salt"
+                },
+                "environment": {
+                    "label": "Environnement",
+                    "placeholder": "prod",
+                    "helper": "prod pour les paiements réels, test pour le sandbox Easebuzz. Les clés de l'un ne fonctionnent pas dans l'autre."
+                }
+            }
+        },
         "eway": {
             "label": "Eway",
             "description": "Eway Payments (AU / NZ).",

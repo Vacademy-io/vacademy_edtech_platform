@@ -6766,6 +6766,7 @@ public class InvoiceService {
             paymentRequest.setRazorpayRequest(clientData.getRazorpayRequest());
             paymentRequest.setCashfreeRequest(clientData.getCashfreeRequest());
             paymentRequest.setPhonePeRequest(clientData.getPhonePeRequest());
+            paymentRequest.setEasebuzzRequest(clientData.getEasebuzzRequest());
             paymentRequest.setPayPalRequest(clientData.getPayPalRequest());
         }
 
@@ -6886,6 +6887,7 @@ public class InvoiceService {
             paymentRequest.setRazorpayRequest(clientData.getRazorpayRequest());
             paymentRequest.setCashfreeRequest(clientData.getCashfreeRequest());
             paymentRequest.setPhonePeRequest(clientData.getPhonePeRequest());
+            paymentRequest.setEasebuzzRequest(clientData.getEasebuzzRequest());
             paymentRequest.setPayPalRequest(clientData.getPayPalRequest());
         }
 

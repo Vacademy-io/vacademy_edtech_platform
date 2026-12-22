@@ -262,6 +262,41 @@ const VENDOR_SCHEMAS: VendorSchema[] = [
             `${WEBHOOK_BASE}/cashfree?instituteId=${instituteId}`,
     },
     {
+        vendor: 'EASEBUZZ',
+        label: 'vendors.easebuzz.label',
+        description: 'vendors.easebuzz.description',
+        docsUrl: 'https://dashboard.easebuzz.in/',
+        setupSteps: [
+            'vendors.easebuzz.setupSteps.step1',
+            'vendors.easebuzz.setupSteps.step2',
+            'vendors.easebuzz.setupSteps.step3',
+            'vendors.easebuzz.setupSteps.step4',
+        ],
+        fields: [
+            {
+                key: 'merchantKey',
+                label: 'vendors.easebuzz.fields.merchantKey.label',
+                placeholder: 'vendors.easebuzz.fields.merchantKey.placeholder',
+                required: true,
+            },
+            {
+                key: 'saltKey',
+                label: 'vendors.easebuzz.fields.saltKey.label',
+                secret: true,
+                required: true,
+            },
+            {
+                key: 'environment',
+                label: 'vendors.easebuzz.fields.environment.label',
+                placeholder: 'vendors.easebuzz.fields.environment.placeholder',
+                helper: 'vendors.easebuzz.fields.environment.helper',
+                required: true,
+            },
+        ],
+        // One URL per Easebuzz account: the backend finds the institute from the payment itself.
+        webhookUrl: () => `${WEBHOOK_BASE}/easebuzz`,
+    },
+    {
         vendor: 'EWAY',
         label: 'vendors.eway.label',
         description: 'vendors.eway.description',

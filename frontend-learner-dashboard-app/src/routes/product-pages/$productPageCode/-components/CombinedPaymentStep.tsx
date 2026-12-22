@@ -22,6 +22,7 @@ import type {
 } from '../-types/product-page-types';
 import { resolveLearnerIdentity } from '../-utils/learner-identity';
 import { useCheckoutTax } from '@/components/common/checkout-tax/use-checkout-tax';
+import { getEasebuzzReturnUrl } from '@/services/easebuzz-payment';
 import { taxBreakup } from '@/components/common/checkout-tax/checkout-tax';
 import {
     clearPurchasedFromSiteCart,
@@ -277,6 +278,19 @@ export const CombinedPaymentStep = ({
         });
     };
 
+    /**
+     * The request for a gateway whose payment happens on its own page. Easebuzz
+     * is also told where to bring the learner back and which phone to prefill.
+     */
+    const hostedGatewayRequest = (): Record<string, unknown> => ({
+        vendor,
+        amount: payable,
+        currency,
+        ...(vendor === 'EASEBUZZ'
+            ? { easebuzz_request: { return_url: getEasebuzzReturnUrl(), contact: userPhone || '' } }
+            : {}),
+    });
+
     const handleFreeEnroll = () => {
         doEnroll({ vendor: 'FREE', amount: 0, currency });
     };
@@ -411,7 +425,7 @@ export const CombinedPaymentStep = ({
                         <button
                             type="button"
                             disabled={isProcessing}
-                            onClick={() => doEnroll({ vendor, amount: payable, currency })}
+                            onClick={() => doEnroll(hostedGatewayRequest())}
                             className="flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
                             style={{ backgroundColor: primaryColor }}
                         >

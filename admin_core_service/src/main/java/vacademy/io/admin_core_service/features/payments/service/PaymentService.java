@@ -86,6 +86,10 @@ public class PaymentService {
 
         @Autowired
         @org.springframework.context.annotation.Lazy
+        private EasebuzzActiveStatusCheck easebuzzActiveStatusCheck;
+
+        @Autowired
+        @org.springframework.context.annotation.Lazy
         private PaymentWebhookVerifier paymentWebhookVerifier;
 
         /**
@@ -757,6 +761,36 @@ public class PaymentService {
                         }
                         Map<String, Object> responseMap = new HashMap<>();
                         responseMap.put("status", paymentStatus);
+                        responseMap.put("details", Map.of(
+                                        "orderId", orderId,
+                                        "paymentStatus", paymentStatus));
+                        return responseMap;
+                }
+
+                if (PaymentGateway.EASEBUZZ.name().equalsIgnoreCase(vendor)) {
+                        // Easebuzz: the webhook normally confirms the payment. While our log is
+                        // not PAID, ask Easebuzz as well (only a paid answer changes the log;
+                        // see EasebuzzActiveStatusCheck). A transaction Easebuzz reports failed
+                        // or cancelled is shown as FAILED to the learner without touching the log.
+                        var logDto = paymentLogService.getPaymentLog(orderId);
+                        String paymentStatus = logDto.getPaymentStatus() != null
+                                        ? logDto.getPaymentStatus()
+                                        : PaymentStatusEnum.PAYMENT_PENDING.name();
+                        String shown = paymentStatus;
+                        if (!PaymentStatusEnum.PAID.name().equals(paymentStatus)) {
+                                EasebuzzActiveStatusCheck.Result checked = easebuzzActiveStatusCheck
+                                                .check(orderId, "status");
+                                if (checked != null && StringUtils.hasText(checked.paymentStatus())) {
+                                        paymentStatus = checked.paymentStatus();
+                                        shown = paymentStatus;
+                                }
+                                if (checked != null && !PaymentStatusEnum.PAID.name().equals(paymentStatus)
+                                                && EasebuzzPaymentVerifier.isFailed(checked.easebuzzStatus())) {
+                                        shown = PaymentStatusEnum.FAILED.name();
+                                }
+                        }
+                        Map<String, Object> responseMap = new HashMap<>();
+                        responseMap.put("status", shown);
                         responseMap.put("details", Map.of(
                                         "orderId", orderId,
                                         "paymentStatus", paymentStatus));

@@ -11,6 +11,7 @@ export type PaymentVendor =
     | 'RAZORPAY'
     | 'PHONEPE'
     | 'CASHFREE'
+    | 'EASEBUZZ'
     | 'EWAY';
 
 export interface PaymentGatewayMapping {

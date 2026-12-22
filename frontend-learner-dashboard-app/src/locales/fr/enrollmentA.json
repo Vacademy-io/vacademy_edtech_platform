@@ -158,6 +158,13 @@
             "descriptionWithAmount": "Vous serez redirigé en toute sécurité vers PhonePe pour finaliser votre paiement de {{amount}} {{currency}}. Une fois le paiement effectué, vous reviendrez ici automatiquement.",
             "clickPrefix": "Cliquez sur",
             "clickSuffix": "ci-dessous pour continuer."
+        },
+        "easebuzz": {
+            "title": "Payer avec Easebuzz",
+            "description": "Vous serez redirigé en toute sécurité vers Easebuzz pour finaliser votre paiement. Une fois le paiement effectué, vous reviendrez ici automatiquement.",
+            "descriptionWithAmount": "Vous serez redirigé en toute sécurité vers Easebuzz pour finaliser votre paiement de {{amount}} {{currency}}. Une fois le paiement effectué, vous reviendrez ici automatiquement.",
+            "clickPrefix": "Cliquez sur",
+            "clickSuffix": "ci-dessous pour continuer."
         }
     },
     "paymentPending": {

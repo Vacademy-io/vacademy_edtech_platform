@@ -1869,16 +1869,19 @@ const EnrollByInvite = ({
       return;
     }
 
-    // For PHONEPE payments — Standard Checkout full-page redirect flow.
+    // For PHONEPE and EASEBUZZ payments — full-page redirect flow.
     // Enrollment (user + user plan, payment pending) is created, then the learner
-    // is sent to PhonePe's hosted page; the payment-result page polls status and
-    // logs them in once PhonePe confirms the payment.
-    if (vendor === "PHONEPE") {
+    // is sent to the gateway's hosted page; the payment-result page polls status
+    // and logs them in once the gateway confirms the payment.
+    if (vendor === "PHONEPE" || vendor === "EASEBUZZ") {
+      const isEasebuzz = vendor === "EASEBUZZ";
       setLoading(true);
       setError(null);
 
       try {
-        const phonePeRedirectUrl = getPhonePeReturnUrl(instituteId);
+        const phonePeRedirectUrl = isEasebuzz
+          ? undefined
+          : getPhonePeReturnUrl(instituteId);
         const paymentResponse = await handleEnrollLearnerForPayment({
           registrationData: form.getValues(),
           enrollmentData: enrollmentData,
@@ -1894,7 +1897,7 @@ const EnrollByInvite = ({
           referRequest: referRequest,
           couponCode: appliedCouponCode,
           couponDiscount,
-          paymentVendor: "PHONEPE",
+          paymentVendor: vendor,
           phonePeRedirectUrl,
           isUsingInstituteCustomFields: isUsingInstituteCustomFields,
           billingContact: collectBillingContact ? billingContact : undefined,
@@ -1910,7 +1913,9 @@ const EnrollByInvite = ({
 
         if (!redirectUrl) {
           throw new Error(
-            t("errors.phonepeCheckoutFailed"),
+            isEasebuzz
+              ? t("errors.easebuzzCheckoutFailed")
+              : t("errors.phonepeCheckoutFailed"),
           );
         }
 
@@ -1935,7 +1940,9 @@ const EnrollByInvite = ({
             /* ignore */
           }
         }
-        if (ordId) {
+        // Easebuzz always comes back with the order in the URL (the backend
+        // builds it), so only PhonePe needs the stashed copy.
+        if (ordId && !isEasebuzz) {
           try {
             localStorage.setItem(
               "phonepe_pending_order",
@@ -1946,7 +1953,7 @@ const EnrollByInvite = ({
           }
         }
 
-        // Hand off to PhonePe's hosted checkout page (full-page redirect).
+        // Hand off to the gateway's hosted checkout page (full-page redirect).
         window.location.href = redirectUrl;
         return;
       } catch (err) {
@@ -1968,17 +1975,19 @@ const EnrollByInvite = ({
         const phonePeErrorMsg =
           errorData?.ex ||
           (err instanceof Error ? err.message : null) ||
-          t("errors.failedToInitiatePhonepePayment");
+          (isEasebuzz
+            ? t("errors.failedToInitiateEasebuzzPayment")
+            : t("errors.failedToInitiatePhonepePayment"));
         setError(phonePeErrorMsg);
         if (trackFunnel) {
           pushPaymentFailed({
             courseName: courseData.course || "",
-            vendor: "PHONEPE",
+            vendor,
             errorMessage: phonePeErrorMsg,
             utmParams,
           });
         }
-        console.error("PhonePe enrollment error:", err);
+        console.error(`${vendor} enrollment error:`, err);
         setLoading(false);
       }
       return;

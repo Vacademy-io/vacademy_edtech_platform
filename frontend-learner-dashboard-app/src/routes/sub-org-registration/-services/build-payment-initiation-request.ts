@@ -27,6 +27,7 @@ export interface PaymentInitiationRequest {
   razorpay_request: Record<string, unknown>;
   cashfree_request: Record<string, unknown>;
   phonepe_request: Record<string, unknown>;
+  easebuzz_request: Record<string, unknown>;
   pay_pal_request: Record<string, unknown>;
   eway_request: Record<string, unknown>;
   include_pending_items: boolean;
@@ -42,7 +43,7 @@ interface BuildPaymentInitiationRequestParams {
   contact?: string | null;
   /** STRIPE only — payment method id produced by Stripe Elements. */
   paymentMethodId?: string;
-  /** STRIPE/CASHFREE return_url / PHONEPE redirect_url, depending on the vendor. */
+  /** STRIPE/CASHFREE/EASEBUZZ return_url / PHONEPE redirect_url, depending on the vendor. */
   returnUrl?: string;
   /** EWAY only — client-side encrypted card data from the Eway card form. */
   ewayPaymentData?: EwayEncryptedCardData | null;
@@ -115,6 +116,13 @@ export const buildPaymentInitiationRequest = ({
         }
       : {};
 
+  // Easebuzz hosted checkout: return_url is the page the backend sends the
+  // user back to after Easebuzz, with orderId + vendor=EASEBUZZ added.
+  const easebuzz_request =
+    vendor === "EASEBUZZ"
+      ? { contact: contact || "", return_url: returnUrl || "" }
+      : {};
+
   return {
     vendor,
     amount: Math.max(0, amount),
@@ -126,6 +134,7 @@ export const buildPaymentInitiationRequest = ({
     razorpay_request,
     cashfree_request,
     phonepe_request,
+    easebuzz_request,
     pay_pal_request: {},
     eway_request,
     include_pending_items: true,

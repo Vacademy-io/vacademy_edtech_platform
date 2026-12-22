@@ -176,6 +176,7 @@ const GATEWAY_LABELS: Record<string, string> = {
     RAZORPAY: 'Razorpay',
     STRIPE: 'Stripe',
     CASHFREE: 'Cashfree',
+    EASEBUZZ: 'Easebuzz',
     PHONEPE: 'PhonePe',
     EWAY: 'eWAY',
     PAYPAL: 'PayPal',

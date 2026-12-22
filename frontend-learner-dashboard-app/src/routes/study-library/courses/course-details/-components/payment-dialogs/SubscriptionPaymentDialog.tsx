@@ -28,6 +28,7 @@ import EwayCardForm from "@/components/common/enroll-by-invite/-components/eway-
 import { EwayProvider } from "@/components/common/enroll-by-invite/-contexts/eway-context";
 import {
   runPhonePeCheckout,
+  runEasebuzzCheckout,
   runCashfreeCheckout,
   runEwayCheckout,
   type EwayEncryptedData,
@@ -119,10 +120,11 @@ export const SubscriptionPaymentDialog: React.FC<PaymentDialogProps> = ({
   const isEway = vendor === "EWAY";
   const isCashfree = vendor === "CASHFREE";
   const isPhonePe = vendor === "PHONEPE";
+  const isEasebuzz = vendor === "EASEBUZZ";
   // Vendors this in-course dialog can take payment for. Anything else (PAYPAL,
   // MANUAL, …) shows a clear notice instead of a dead Stripe card form.
   const isSupportedVendor =
-    isStripe || isRazorpay || isEway || isCashfree || isPhonePe;
+    isStripe || isRazorpay || isEway || isCashfree || isPhonePe || isEasebuzz;
   const razorpayRef = useRef<RazorpayCheckoutFormRef>(null);
   // Eway: eCrypt keys (fetched for EWAY institutes) + the encrypted card payload.
   const [ewayKeys, setEwayKeys] = useState<{
@@ -596,6 +598,10 @@ export const SubscriptionPaymentDialog: React.FC<PaymentDialogProps> = ({
         await runPhonePeCheckout(baseParams);
         return;
       }
+      if (isEasebuzz) {
+        await runEasebuzzCheckout(baseParams);
+        return;
+      }
     } catch (error) {
       console.error("Subscription alt-vendor payment error:", error);
       if (
@@ -622,7 +628,7 @@ export const SubscriptionPaymentDialog: React.FC<PaymentDialogProps> = ({
 
     // Eway (encrypted card) + Cashfree / PhonePe (redirect) have their own flows
     // and don't rely on the Stripe-only paymentGatewayData being present.
-    if (isEway || isCashfree || isPhonePe) {
+    if (isEway || isCashfree || isPhonePe || isEasebuzz) {
       await handleAltVendorSubscription();
       return;
     }
@@ -1340,12 +1346,12 @@ export const SubscriptionPaymentDialog: React.FC<PaymentDialogProps> = ({
                         Loading secure card form...
                       </div>
                     )
-                  ) : isCashfree || isPhonePe ? (
+                  ) : isCashfree || isPhonePe || isEasebuzz ? (
                     /* Cashfree / PhonePe are full-page redirect flows — no inline
                        card; the button hands off to the hosted checkout page. */
                     <div className="border border-blue-200 bg-blue-50 rounded p-4 text-sm text-blue-700">
                       You'll be securely redirected to{" "}
-                      {isCashfree ? "Cashfree" : "PhonePe"} to complete your
+                      {isCashfree ? "Cashfree" : isEasebuzz ? "Easebuzz" : "PhonePe"} to complete your
                       payment, then brought back to your {getTerminology(ContentTerms.Course, SystemTerms.Course).toLocaleLowerCase()}.
                     </div>
                   ) : (

@@ -15,6 +15,7 @@ import {
 } from "@/constants/urls";
 import { isNullOrEmptyOrUndefined } from "@/lib/utils";
 import { getCashfreeReturnUrl } from "@/services/cashfree-payment";
+import { getEasebuzzReturnUrl } from "@/services/easebuzz-payment";
 import axios from "axios";
 import {
   FieldRenderType,
@@ -148,7 +149,13 @@ interface EnrollLearnerForPaymentProps {
     razorpay_signature: string;
   };
   // Payment vendor (STRIPE, EWAY, RAZORPAY, CASHFREE, or PHONEPE)
-  paymentVendor?: "STRIPE" | "EWAY" | "RAZORPAY" | "CASHFREE" | "PHONEPE";
+  paymentVendor?:
+    | "STRIPE"
+    | "EWAY"
+    | "RAZORPAY"
+    | "CASHFREE"
+    | "PHONEPE"
+    | "EASEBUZZ";
   // PhonePe redirect (return) URL — where PhonePe sends the learner back after
   // the hosted checkout. The backend stamps orderId + instituteId onto it.
   phonePeRedirectUrl?: string;
@@ -539,6 +546,16 @@ export const handleEnrollLearnerForPayment = async ({
       }
       : {};
 
+  // For Easebuzz: hosted-page redirect. return_url is the learner page to come
+  // back to; the backend adds orderId + instituteId + vendor to it.
+  const easebuzz_request =
+    paymentVendor === "EASEBUZZ"
+      ? {
+        return_url: getEasebuzzReturnUrl(),
+        contact: phoneNumber,
+      }
+      : {};
+
   const convertedData = {
     user: {
       email: email,
@@ -595,6 +612,7 @@ export const handleEnrollLearnerForPayment = async ({
         razorpay_request,
         cashfree_request,
         phonepe_request,
+        easebuzz_request,
         pay_pal_request: {},
         eway_request,
         include_pending_items: true,

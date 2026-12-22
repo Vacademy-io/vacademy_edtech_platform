@@ -69,6 +69,10 @@ export const PaymentGatewayWrapper = ({
       // or publishable key is loaded in the browser, so no provider is needed.
       return <>{children}</>;
 
+    case "EASEBUZZ":
+      // Easebuzz hosted checkout is a full-page redirect: nothing to load here.
+      return <>{children}</>;
+
     case "FREE":
       // FREE invites don't need any payment gateway
       return <>{children}</>;

@@ -46,6 +46,7 @@ INTEGRATED_VENDORS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
     ("Aavtaar", ("aavtaar.ai",)),
     ("Razorpay", ("api.razorpay.com",)),
     ("Cashfree", ("api.cashfree.com", "sandbox.cashfree.com")),
+    ("Easebuzz", ("easebuzz.in",)),
     ("Stripe", ("api.stripe.com",)),
     ("PhonePe", ("api.phonepe.com", "api-preprod.phonepe.com")),
     ("PayPal", ("api.paypal.com", "api-m.paypal.com", "api.sandbox.paypal.com", "api-m.sandbox.paypal.com")),
