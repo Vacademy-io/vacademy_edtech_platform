@@ -148,7 +148,7 @@
                 if (window.opener) {
                     if (window.DEBUG) console.log('[OAuth Popup][DEBUG] Sending postMessage to opener', payload);
                     openerMessageAttempted = true;
-                    window.opener.postMessage(payload, '*');
+                    window.opener.postMessage(payload, window.location.origin);
                 }
             } catch (e) { openerMessageFailed = true; }
 

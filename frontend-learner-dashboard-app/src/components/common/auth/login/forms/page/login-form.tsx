@@ -397,7 +397,6 @@ export function LoginForm({
     console.log("[LoginForm] 🔍 POPUP DETECTION:", {
       isPopupWindow,
       hasTokens: !!(accessToken && refreshToken),
-      accessToken: accessToken?.substring(0, 50) + "...",
     });
 
     if (isPopupWindow && accessToken && refreshToken) {
@@ -413,7 +412,7 @@ export function LoginForm({
                 data: { accessToken, refreshToken },
                 isModalLogin: true,
               },
-              "*",
+              window.location.origin,
             );
           }
         } catch (e) {
@@ -515,7 +514,7 @@ export function LoginForm({
                   needsSignup: true,
                   signupData: signupPayload,
                 },
-                "*",
+                window.location.origin,
               );
             }
           } catch (e) {
@@ -573,7 +572,7 @@ export function LoginForm({
                   success: false,
                   error: errorMessage,
                 },
-                "*",
+                window.location.origin,
               );
             }
           } catch (e) {
@@ -663,7 +662,7 @@ export function LoginForm({
               data: { accessToken, refreshToken },
               isModalLogin: true,
             },
-            "*",
+            window.location.origin,
           );
         } catch {
           /* ignore */

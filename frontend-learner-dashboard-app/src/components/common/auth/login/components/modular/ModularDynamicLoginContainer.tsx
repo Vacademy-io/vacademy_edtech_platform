@@ -35,6 +35,7 @@ import {
   isNativeOAuthRequired,
   openOAuthInSystemBrowser,
 } from "@/lib/auth/nativeOAuth";
+import { isFromThisSite, pageToOpen } from "@/lib/auth/popup-result";
 
 interface ModularDynamicLoginContainerProps {
   instituteId?: string;
@@ -249,14 +250,8 @@ export function ModularDynamicLoginContainer({
 
     // Listen for OAuth completion messages from popup
     const messageHandler = async (event: MessageEvent) => {
+      if (!isFromThisSite(event)) return;
       const data = event.data;
-
-      // DEBUG: Log all received messages for debugging
-      console.log('[OAuth Parent][DEBUG] Received message:', {
-        origin: event.origin,
-        data: data,
-        source: event.source
-      });
 
       // Legacy/custom path: action-based message
       if (data && data.action === 'oauth_complete') {
@@ -266,7 +261,7 @@ export function ModularDynamicLoginContainer({
             processed = true;
             if (onLoginSuccess) onLoginSuccess();
             setTimeout(() => {
-              const target = redirectTo && typeof redirectTo === 'string' ? redirectTo : '/dashboard';
+              const target = pageToOpen(redirectTo);
               if (/^https?:\/\//.test(target)) {
                 window.location.assign(target);
               } else {
@@ -325,13 +320,6 @@ export function ModularDynamicLoginContainer({
 
     // Fallback: storage event when COOP blocks postMessage
     const storageHandler = async (e: StorageEvent) => {
-      console.log('[OAuth Parent][DEBUG] Storage event received:', {
-        key: e.key,
-        newValue: e.newValue,
-        oldValue: e.oldValue,
-        url: e.url
-      });
-
       if (!e) return;
       if (e.key === 'OAUTH_RESULT' && e.newValue) {
         try {

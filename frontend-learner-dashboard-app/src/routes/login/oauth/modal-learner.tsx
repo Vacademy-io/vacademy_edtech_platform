@@ -46,7 +46,7 @@ function sendOAuthErrorToParent(message: string) {
           success: false,
           error: message,
         },
-        '*'
+        window.location.origin
       );
     }
   } catch {
@@ -165,7 +165,7 @@ const handleModalOAuthCallback = async (
             success: false,
             needsSignup: true,
             signupData: signupPayload,
-          }, '*');
+          }, window.location.origin);
         }
       } catch (e) {
         console.log('[modal-learner] ❌ Signup postMessage failed:', e);
@@ -232,7 +232,7 @@ const handleModalOAuthCallback = async (
         } catch { /* ignore */ }
         try {
           if (window.opener && !window.opener.closed) {
-            window.opener.postMessage({ type: 'oauth_success', data: { accessToken, refreshToken }, isModalLogin: true }, '*');
+            window.opener.postMessage({ type: 'oauth_success', data: { accessToken, refreshToken }, isModalLogin: true }, window.location.origin);
           }
         } catch { /* ignore */ }
         setTimeout(() => { try { window.close(); } catch { /* ignore */ } }, 1000);
@@ -384,7 +384,7 @@ const handleDynamicRedirection = async (
         redirectTo: finalRedirectRoute,
         backendRoute: studentSettings?.postLoginRedirectRoute,
         currentUrl: _currentUrl
-      }, '*');
+      }, window.location.origin);
     }
     
     // Also persist success for storage/BroadcastChannel-based listeners

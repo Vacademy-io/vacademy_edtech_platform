@@ -45,6 +45,7 @@ import {
   isNativeOAuthRequired,
   openOAuthInSystemBrowser,
 } from "@/lib/auth/nativeOAuth";
+import { isFromThisSite } from "@/lib/auth/popup-result";
 
 interface ModularDynamicSignupContainerProps {
   instituteId?: string;
@@ -478,7 +479,8 @@ export function ModularDynamicSignupContainer({
       };
 
       const onMessage = async (event: MessageEvent) => {
-        // Only handle messages we expect
+        // Only handle messages we expect, from our own popup
+        if (!isFromThisSite(event)) return;
         if (!event?.data || typeof event.data !== "object") return;
 
         if (event.data.type === "oauth_success") {

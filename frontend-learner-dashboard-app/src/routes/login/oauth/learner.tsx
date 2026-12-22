@@ -96,7 +96,7 @@ function sendOAuthSuccessToParent(accessToken: string, refreshToken: string) {
     if (window.opener && !window.opener.closed) {
       window.opener.postMessage(
         { type: 'oauth_success', data: { accessToken, refreshToken }, isModalLogin: true },
-        '*'
+        window.location.origin
       );
     }
   } catch {
@@ -128,7 +128,7 @@ function sendOAuthErrorToParent(message: string) {
     if (window.opener && !window.opener.closed) {
       window.opener.postMessage(
         { type: 'oauth_error', data: { message } },
-        '*'
+        window.location.origin
       );
     }
   } catch {
