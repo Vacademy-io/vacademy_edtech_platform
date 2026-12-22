@@ -44,7 +44,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlparse, parse_qs
 from threading import Lock
 
-BBB_SECRET = os.environ.get('VACADEMY_BBB_SECRET', '') or os.environ.get('BBB_SECRET', '')
+BBB_SECRET = os.environ.get('VACADEMY_BBB_SECRET', '') or os.environ.get('BBB_SECRET', '')  # fallback; see bbb_secret()
 PORT = int(os.environ.get('BBB_HEAL_PORT', '9091'))
 LOG_FILE = '/var/log/bigbluebutton/vacademy-heal-service.log'
 RAW_DIR = '/var/bigbluebutton/recording/raw'
@@ -161,13 +161,26 @@ def trigger_republish(record_id):
         return (False, str(e))
 
 
+def bbb_secret():
+    """BBB's secret, read fresh from bbb-web's config so a secret change needs no restart."""
+    try:
+        with open('/etc/bigbluebutton/bbb-web.properties') as f:
+            for line in f:
+                if line.startswith('securitySalt='):
+                    return line.split('=', 1)[1].strip()
+    except OSError:
+        pass
+    return BBB_SECRET
+
+
 class HealHandler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         log(f"{self.address_string()} {format % args}")
 
     def _auth_ok(self):
         secret = self.headers.get('X-BBB-Secret', '')
-        return BBB_SECRET and hmac.compare_digest(secret, BBB_SECRET)
+        expected = bbb_secret()
+        return bool(expected) and hmac.compare_digest(secret, expected)
 
     def _respond(self, code, body):
         payload = json.dumps(body).encode()
@@ -306,7 +319,7 @@ class HealHandler(BaseHTTPRequestHandler):
 
 
 def main():
-    if not BBB_SECRET:
+    if not bbb_secret():
         log("ERROR: BBB_SECRET not set in environment")
         raise SystemExit("BBB_SECRET not set (expected VACADEMY_BBB_SECRET or BBB_SECRET)")
     log(f"Starting BBB heal service on 127.0.0.1:{PORT}")
