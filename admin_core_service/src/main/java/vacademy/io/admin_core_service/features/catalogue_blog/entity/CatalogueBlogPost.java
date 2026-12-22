@@ -107,6 +107,13 @@ public class CatalogueBlogPost {
     @Builder.Default
     private Integer likeCount = 0;
 
+    /**
+     * The external website (catalogue_blog_destination) the post is for: in that website's feed only and
+     * never on the institute's own catalogue sites. Null = the institute's own sites and every website.
+     */
+    @Column(name = "destination_id", length = 36)
+    private String destinationId;
+
     @Column(name = "created_by", length = 36)
     private String createdBy;
 

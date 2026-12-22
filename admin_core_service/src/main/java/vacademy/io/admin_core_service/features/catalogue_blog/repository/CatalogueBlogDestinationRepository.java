@@ -45,6 +45,19 @@ public interface CatalogueBlogDestinationRepository extends JpaRepository<Catalo
             """)
     int markPending(@Param("instituteId") String instituteId, @Param("now") Timestamp now);
 
+    /** One website of the institute, for a post written for that website only. */
+    @Modifying
+    @Transactional
+    @Query("""
+            UPDATE CatalogueBlogDestination d
+               SET d.pendingSince = COALESCE(d.pendingSince, :now)
+             WHERE d.id = :id
+               AND d.instituteId = :instituteId
+               AND d.status = 'ACTIVE'
+               AND d.hookUrl IS NOT NULL
+            """)
+    int markPendingOne(@Param("id") String id, @Param("instituteId") String instituteId, @Param("now") Timestamp now);
+
     /**
      * Destinations to rebuild now: a change waiting since before the cutoff,
      * or a scheduled post whose publish time has passed since the last rebuild.

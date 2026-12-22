@@ -24,6 +24,7 @@ import java.net.URI;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -132,10 +133,35 @@ public class BlogDestinationService {
 
     /* ── post changes and the hook ─────────────────────────────────────── */
 
-    /** A post of the institute went live, changed while live, or came down. */
+    /** A post of the institute went live, changed while live, or came down: every website. */
     public void postsChanged(String instituteId) {
         if (blank(instituteId)) return;
         destinations.markPending(instituteId, now());
+    }
+
+    /**
+     * Same, for a post that names its website(s): a null entry (a post for every website) or no entry
+     * at all marks every website; otherwise only those. A post moved from one website to another names
+     * both, so the old one drops it and the new one gains it.
+     */
+    public void postsChanged(String instituteId, Collection<String> destinationIds) {
+        if (blank(instituteId)) return;
+        if (destinationIds == null || destinationIds.isEmpty() || destinationIds.stream().anyMatch(BlogDestinationService::blank)) {
+            destinations.markPending(instituteId, now());
+            return;
+        }
+        Timestamp now = now();
+        for (String id : new LinkedHashSet<>(destinationIds)) {
+            destinations.markPendingOne(id, instituteId, now);
+        }
+    }
+
+    /** The website id a post may name: blank = none (every website); otherwise one of the institute's. */
+    public String ownDestination(String instituteId, String destinationId) {
+        if (blank(destinationId)) return null;
+        return destinations.findByIdAndInstituteId(destinationId.trim(), instituteId)
+                .map(CatalogueBlogDestination::getId)
+                .orElseThrow(() -> new VacademyException("Website not found"));
     }
 
     /** Destinations whose rebuild is due, for the sync job. */
@@ -187,8 +213,10 @@ public class BlogDestinationService {
         if (blank(destinationId)) return Optional.empty();
         return destinations.findById(destinationId.trim()).map(d -> {
             Set<String> only = new LinkedHashSet<>(readCategories(d.getCategories()));
-            List<CatalogueBlogPost> rows = posts.findPublished(
-                    d.getInstituteId(), null, now(), PageRequest.of(0, MAX_FEED_POSTS)).getContent();
+            // A website run by its own blog engine shows only its own posts.
+            boolean withShared = !posts.hasOwnEngine(d.getId());
+            List<CatalogueBlogPost> rows = posts.findPublishedForDestination(
+                    d.getInstituteId(), d.getId(), withShared, now(), PageRequest.of(0, MAX_FEED_POSTS)).getContent();
             List<BlogFeedResponse.Post> out = new ArrayList<>();
             for (CatalogueBlogPost p : rows) {
                 if (only.isEmpty() || (p.getCategory() != null && only.contains(p.getCategory()))) {

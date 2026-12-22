@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { SearchableSelect } from '@/components/design-system/searchable-select';
 import { buildTimezoneOptions } from '@/routes/study-library/live-session/schedule/-constants/options';
 import { EstimateLine, WriteOptionsFields } from './WriteOptionsFields';
+import { ContextModePicker, ContextSourcesEditor } from './ContextSourcesEditor';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CircleNotch, Robot } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
@@ -101,9 +102,13 @@ interface BlogEnginePanelProps {
     /** Shows a "← Blog" link when set. */
     onBack?: () => void;
     onOpenPost: (postId: string) => void;
+    /** A website's engine; none = the institute's own. */
+    engineId?: string | null;
+    /** The website this engine writes for (shown in the description). */
+    websiteName?: string | null;
 }
 
-export const BlogEnginePanel = ({ onBack, onOpenPost }: BlogEnginePanelProps) => {
+export const BlogEnginePanel = ({ onBack, onOpenPost, engineId = null, websiteName = null }: BlogEnginePanelProps) => {
     const { toast } = useToast();
     const queryClient = useQueryClient();
     const canManage = isAdminForInstitute(getInstituteId());
@@ -119,10 +124,11 @@ export const BlogEnginePanel = ({ onBack, onOpenPost }: BlogEnginePanelProps) =>
     );
     const [draft, setDraft] = useState<EngineSettings | null>(null);
     const [emails, setEmails] = useState('');
+    const [contextError, setContextError] = useState<string | null>(null);
 
     const engine = useQuery({
-        queryKey: ['blog-engine'],
-        queryFn: getEngine,
+        queryKey: ['blog-engine', engineId ?? 'own'],
+        queryFn: () => getEngine(engineId),
         refetchInterval: (q) => (q.state.data?.running ? 4000 : false),
     });
 
@@ -134,9 +140,10 @@ export const BlogEnginePanel = ({ onBack, onOpenPost }: BlogEnginePanelProps) =>
     }, [engine.data, draft]);
 
     const save = useMutation({
-        mutationFn: (s: EngineSettings) => saveEngine(s),
+        mutationFn: (s: EngineSettings) => saveEngine(s, engineId),
         onSuccess: (state) => {
-            queryClient.setQueryData(['blog-engine'], state);
+            queryClient.setQueryData(['blog-engine', engineId ?? 'own'], state);
+            queryClient.invalidateQueries({ queryKey: ['blog-engines'] });
             setDraft(state.settings);
             toast({
                 title: 'Saved',
@@ -154,13 +161,13 @@ export const BlogEnginePanel = ({ onBack, onOpenPost }: BlogEnginePanelProps) =>
     });
 
     const run = useMutation({
-        mutationFn: runEngine,
+        mutationFn: () => runEngine(engineId),
         onSuccess: () => {
             toast({
                 title: 'Running',
                 description: 'Finding a topic and writing the post. It takes a few minutes.',
             });
-            setTimeout(() => queryClient.invalidateQueries({ queryKey: ['blog-engine'] }), 1500);
+            setTimeout(() => queryClient.invalidateQueries({ queryKey: ['blog-engine', engineId ?? 'own'] }), 1500);
         },
         onError: (err) =>
             toast({
@@ -198,6 +205,11 @@ export const BlogEnginePanel = ({ onBack, onOpenPost }: BlogEnginePanelProps) =>
                 : [...sched.weekdays, d].sort((a, b) => a - b),
         });
     const mixTotal = GROUPS.reduce((sum, g) => sum + (draft.mix[g.key] || 0), 0);
+    // what was read belongs to the saved sources; once they are edited it no longer applies
+    const sourceKey = (list: EngineSettings['context_sources']) =>
+        JSON.stringify(list.map((c) => [c.kind, c.value]));
+    const contextUnchanged =
+        sourceKey(draft.context_sources) === sourceKey(state.settings.context_sources);
     const onSave = () =>
         save.mutate({
             ...draft,
@@ -233,9 +245,9 @@ export const BlogEnginePanel = ({ onBack, onOpenPost }: BlogEnginePanelProps) =>
                         </span>
                     </h1>
                     <p className="mt-0.5 max-w-2xl text-sm text-neutral-500">
-                        On a schedule it finds the topic most likely to bring you paying students,
-                        writes the post and saves it as a draft for you to approve. Each post uses
-                        AI credits.
+                        {engineId
+                            ? `For ${websiteName || 'this website'}: on a schedule it finds what this website's buyers search for, writes an SEO post about its product from the website's own pages and the context below, and the post goes to this website only. Each post uses AI credits.`
+                            : 'On a schedule it finds the topic most likely to bring you paying students, writes the post and saves it as a draft for you to approve. Each post uses AI credits.'}
                     </p>
                 </div>
                 {canManage && (
@@ -438,6 +450,56 @@ export const BlogEnginePanel = ({ onBack, onOpenPost }: BlogEnginePanelProps) =>
                         idPrefix="engine"
                     />
                     <EstimateLine estimate={state.per_post} />
+                </Card>
+
+                <Card title="Context">
+                    <p className="text-sm text-neutral-600">
+                        Optional: what the posts should be about beyond your courses — a page, a
+                        document, a video, your notes. Every post is found and written around it.
+                    </p>
+                    <ContextSourcesEditor
+                        sources={draft.context_sources}
+                        onChange={(sources) =>
+                            setDraft((d) => (d ? { ...d, context_sources: sources } : d))
+                        }
+                        results={
+                            contextUnchanged && state.context.set ? state.context.sources : null
+                        }
+                        editable={canManage}
+                        onError={setContextError}
+                    />
+                    {contextError && <p className="text-sm text-rose-600">{contextError}</p>}
+                    {draft.context_sources.length > 0 && (
+                        <ContextModePicker
+                            mode={draft.context_mode}
+                            setMode={(m) => setDraft((d) => (d ? { ...d, context_mode: m } : d))}
+                            disabled={!canManage}
+                        />
+                    )}
+                    {contextUnchanged && state.context.set && state.context.read ? (
+                        <div className="rounded-lg bg-neutral-50 p-3 text-sm text-neutral-700">
+                            <p className="font-medium text-neutral-800">
+                                What we read
+                                {state.context.read_at && (
+                                    <span className="font-normal text-neutral-500">
+                                        {' '}
+                                        · {when(state.context.read_at)}
+                                    </span>
+                                )}
+                            </p>
+                            {state.context.summary && (
+                                <p className="mt-1">{state.context.summary}</p>
+                            )}
+                        </div>
+                    ) : (
+                        draft.context_sources.length > 0 && (
+                            <p className="text-xs text-neutral-500">
+                                {contextUnchanged && state.context.set
+                                    ? `Read on the next post, about ${state.context.read_credits} AI credits, then reused until you change the sources.`
+                                    : 'Save to see what reading these sources costs. They are read once, on the next post, and reused until you change them.'}
+                            </p>
+                        )
+                    )}
                 </Card>
 
                 <Card title="Topic mix">

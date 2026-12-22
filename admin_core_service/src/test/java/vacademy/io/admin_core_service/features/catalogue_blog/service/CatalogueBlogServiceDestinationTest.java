@@ -47,43 +47,73 @@ class CatalogueBlogServiceDestinationTest {
     @Test
     void publishingRebuilds() {
         service.setStatusFor("inst-1", "p1", BlogPostStatus.PUBLISHED, "u1");
-        verify(destinationService).postsChanged("inst-1");
+        verify(destinationService).postsChanged(eq("inst-1"), anyList());
     }
 
     @Test
     void unpublishingRebuilds() {
         post.setStatus("PUBLISHED");
         service.setStatusFor("inst-1", "p1", BlogPostStatus.DRAFT, "u1");
-        verify(destinationService).postsChanged("inst-1");
+        verify(destinationService).postsChanged(eq("inst-1"), anyList());
     }
 
     @Test
     void editingALivePostRebuilds() {
         post.setStatus("PUBLISHED");
         service.update(user, "inst-1", "p1", BlogPostRequest.builder().title("New").build());
-        verify(destinationService).postsChanged("inst-1");
+        verify(destinationService).postsChanged(eq("inst-1"), anyList());
     }
 
     @Test
     void editingADraftDoesNot() {
         service.update(user, "inst-1", "p1", BlogPostRequest.builder().title("New").build());
         service.setStatusFor("inst-1", "p1", BlogPostStatus.ARCHIVED, "u1");
-        verify(destinationService, never()).postsChanged(any());
+        verify(destinationService, never()).postsChanged(any(), anyCollection());
     }
 
     @Test
     void deletingALivePostRebuildsButADraftDoesNot() {
         service.delete(user, "inst-1", "p1");
-        verify(destinationService, never()).postsChanged(any());
+        verify(destinationService, never()).postsChanged(any(), anyCollection());
 
         post.setStatus("PUBLISHED");
         service.delete(user, "inst-1", "p1");
-        verify(destinationService).postsChanged("inst-1");
+        verify(destinationService).postsChanged(eq("inst-1"), anyList());
     }
 
     @Test
     void engineCreatingAPublishedPostRebuilds() {
         service.createFor("inst-1", BlogPostRequest.builder().title("Auto").status("PUBLISHED").build(), null);
-        verify(destinationService).postsChanged("inst-1");
+        verify(destinationService).postsChanged(eq("inst-1"), anyList());
+    }
+
+    @Test
+    void movingALivePostToAnotherWebsiteRebuildsBoth() {
+        post.setStatus("PUBLISHED");
+        post.setDestinationId("site-a");
+        when(destinationService.ownDestination("inst-1", "site-b")).thenReturn("site-b");
+
+        service.update(user, "inst-1", "p1", BlogPostRequest.builder().destinationId("site-b").build());
+
+        verify(destinationService).postsChanged("inst-1", java.util.Arrays.asList("site-a", "site-b"));
+    }
+
+    @Test
+    void aPostForOneWebsiteRebuildsOnlyThatWebsite() {
+        post.setDestinationId("site-a");
+        service.setStatusFor("inst-1", "p1", BlogPostStatus.PUBLISHED, "u1");
+        verify(destinationService).postsChanged("inst-1", java.util.Arrays.asList("site-a"));
+    }
+
+    @Test
+    void aPostForAnExternalWebsiteIsNotOnTheInstituteSites() {
+        post.setStatus("PUBLISHED");
+        post.setPublishedAt(java.sql.Timestamp.from(java.time.Instant.now().minusSeconds(60)));
+        post.setDestinationId("site-a");
+        when(repository.findByInstituteIdAndSlug("inst-1", "s")).thenReturn(Optional.of(post));
+        org.junit.jupiter.api.Assertions.assertTrue(service.publicGet("inst-1", "s").isEmpty());
+
+        post.setDestinationId(null);
+        org.junit.jupiter.api.Assertions.assertTrue(service.publicGet("inst-1", "s").isPresent());
     }
 }

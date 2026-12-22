@@ -159,7 +159,10 @@ def needs_rebuild(brief: Dict[str, Any]) -> bool:
 async def ensure(agent: Dict[str, Any], brief: Dict[str, Any], rivals: List[Dict[str, Any]], *,
                  ctx: llm.CallContext) -> Dict[str, Any]:
     """The plan and the per-course economics. The economics are read every run (cheap); the AI plan is
-    rebuilt weekly. On an AI failure the last plan is kept, or an empty one is used."""
+    rebuilt weekly. On an AI failure the last plan is kept, or an empty one is used. A website's engine
+    has none: the institute's courses and revenue are not what that website sells."""
+    if agent.get("destination_id"):
+        return {"plan": {}, "economics": {}}
     snap = await asyncio.to_thread(snapshot, agent["institute_id"])
     econ = economics(snap)
     plan = dict(brief.get("strategy") or {})

@@ -204,7 +204,9 @@ reuses the Knowledge Base's readers (`kb.parsing`: scrape, PDF, YouTube) and the
 - Writer (`context_id` in the write options): the context's facts come first among the facts it cites,
   with their links in the Sources list, and the post is built on the context.
 - "Save to Knowledge Base" (the dashboard, on Use this context) adds the summary and facts as a note to
-  the institute's Knowledge Base. The Blog engine does not use context (yet).
+  the institute's Knowledge Base. The Blog engine has the same sources (see its Context below).
+- The source picker (`ContextSourcesEditor.tsx`, with the focus `ContextModePicker`) is shared by the
+  Add context dialog and the Blog engine page.
 
 ## Writer: "Use this topic" writes the post (`writer.py`)
 
@@ -247,7 +249,17 @@ on chosen weekdays / Every 2 weeks on chosen weekdays / Monthly on a day (31 = t
 institute's by default), with a start date anchoring every-2-weeks and custom repeats, and the next post
 shown (`next_run_at`); the post's length and images (as on Use this topic) with the cost per post; topic mix (comparisons & alternatives, best-of lists, guides/trends/case studies);
 approval (a person approves — default — or auto-publish, which still keeps posts that failed the check as
-drafts); reviewer emails; author name; monthly AI-credit limit.
+drafts); reviewer emails; author name; monthly AI-credit limit; **context** (optional, below).
+
+**Context** (`context_sources`, up to 5, and `context_mode`, the same sources and focus as Add context):
+what every post should be about beyond the courses. It is read once, on the first run after the sources
+are saved (charged to that run), and kept as a brief (`cursor_json.contexts`, id `engine-…`); its sources'
+hash, read time, summary and per-source results are in `cursor_json.engine` (`context_hash`, …), so later
+runs reuse the brief until the sources change. Each run passes it to `finder.research` (seeds, signals,
+`ONLY` / `WITH_INSTITUTE`) and to the writer (`context_id`). Nothing readable = the run is skipped with
+"The engine's context could not be read; check its sources." The page shows what was read (summary, ✓ per
+source) while the saved sources are unchanged, otherwise what reading them will cost (`context.read_credits`);
+Run now adds that cost to its credit check when the context is not read yet.
 
 The scheduler (`scheduler.py`, every 10 minutes) runs each due engine once a day (claimed as job
 `engine_run`, so replicas never double it). A run: credit limit and balance checks → `finder.research`

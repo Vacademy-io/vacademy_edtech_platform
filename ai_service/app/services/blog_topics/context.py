@@ -173,6 +173,20 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def sources_hash(sources: List[ContextSource]) -> str:
+    """Identifies a set of sources: the blog engine re-reads its context only when this changes."""
+    import hashlib
+    import json
+    raw = json.dumps([s.model_dump(include={"kind", "value"}) for s in sources], sort_keys=True)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+async def read_all(sources: List[ContextSource], *, cost: RunCost, ctx: llm.CallContext) -> Dict[str, Any]:
+    """Read and summarise in one go (the blog engine): {"brief", "sources"}; ValueError when none could be read."""
+    read = list(await asyncio.gather(*(read_source(s, cost) for s in sources)))
+    return {"brief": await digest(read, ctx=ctx), "sources": [public_source(r) for r in read]}
+
+
 def public_source(r: Dict[str, Any]) -> Dict[str, Any]:
     return {k: r.get(k) for k in ("kind", "title", "url", "ok", "error", "minutes")} | {"chars": len(r.get("text") or "")}
 

@@ -42,6 +42,8 @@ export interface BlogPost {
     template?: BlogPostTemplate | null;
     /** Course (package) ids shown as cards after the article, in order. */
     recommended_course_ids?: string[] | null;
+    /** The external website (Blog → Websites) the post is for; null = your sites and every website. */
+    destination_id?: string | null;
     reading_minutes?: number | null;
     created_at?: string | null;
     updated_at?: string | null;
@@ -73,6 +75,8 @@ export interface BlogPostInput {
     template?: BlogPostTemplate;
     /** In display order, at most 6; an empty array clears. */
     recommended_course_ids?: string[];
+    /** A website's id, or '' for your sites and every website. */
+    destination_id?: string;
 }
 
 export const listBlogPosts = async (

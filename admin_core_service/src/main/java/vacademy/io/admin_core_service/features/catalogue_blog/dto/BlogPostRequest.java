@@ -40,4 +40,9 @@ public class BlogPostRequest {
     private String template;
     /** Course (package) ids to recommend under the article, in order; an empty list clears them. */
     private List<String> recommendedCourseIds;
+    /**
+     * The external website (Blog, Websites) the post is for. Null on update = leave as is; empty = the
+     * institute's own sites and every website.
+     */
+    private String destinationId;
 }

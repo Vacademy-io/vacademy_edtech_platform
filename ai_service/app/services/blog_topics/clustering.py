@@ -206,12 +206,13 @@ async def run(agent: Dict[str, Any], brief: Dict[str, Any], *, ctx: llm.CallCont
     A topic grouped around a context only is tagged with it (plan.context_id), so a later Find around the
     same context still finds it when that run brings no new signals."""
     stats = {"batches": 0, "topics_new": 0, "topics_seen": 0}
-    on_site = await site_posts.existing_site_posts(agent["institute_id"])
+    on_site = await site_posts.existing_site_posts(agent["institute_id"], destination_id=agent.get("destination_id"))
     for _ in range(max_batches):
         def load():
             with btdb.session() as db:
                 return (store.unclustered(db, agent["id"], BATCH), store.topics_for_prompt(db, agent["id"]),
-                        store.institute_posts(db, agent["institute_id"], limit=150))
+                        store.institute_posts(db, agent["institute_id"], limit=150,
+                                              destination_id=agent.get("destination_id")))
         signals, topics, posts = await asyncio.to_thread(load)
         ours = {p["slug"] for p in posts}
         posts = posts + [p for p in on_site if p["slug"] not in ours]

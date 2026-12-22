@@ -138,3 +138,68 @@ def test_load_finds_a_kept_context_by_id():
     agent = {"cursor_json": {"contexts": [{"id": "c1", "brief": {"summary": "s"}}]}}
     assert context.load(agent, "c1") == {"summary": "s"}
     assert context.load(agent, "nope") is None and context.load(agent, None) is None
+
+
+# ----------------------------------------------------------------------
+# blog engine context
+# ----------------------------------------------------------------------
+from app.services.blog_topics import engine  # noqa: E402
+
+
+def _eagent(sources, state=None, contexts=None):
+    return {"id": "a1", "institute_id": "inst", "settings_json": {"engine": {
+        "enabled": True, "context_sources": sources, "context_mode": "ONLY"}},
+        "cursor_json": {"engine": state or {}, "contexts": contexts or []}}
+
+
+SRC = [{"kind": "NOTE", "value": "Weekend batch for working people"}]
+
+
+def test_engine_settings_keep_context_sources():
+    s = engine.EngineSettings.model_validate({"context_sources": SRC, "context_mode": "ONLY"})
+    assert s.context_sources[0].kind == "NOTE" and s.context_mode == "ONLY"
+    assert s.write_options("c1").context_id == "c1"
+    with pytest.raises(Exception):
+        engine.EngineSettings.model_validate({"context_sources": SRC * 6})
+
+
+def test_engine_reuses_its_context_until_the_sources_change(monkeypatch):
+    s = engine.EngineSettings.model_validate({"context_sources": SRC})
+    h = context.sources_hash(s.context_sources)
+    kept = [{"id": "engine-1", "brief": {"summary": "old"}}]
+    reads = []
+
+    async def read_all(sources, *, cost, ctx):
+        reads.append(len(sources))
+        return {"brief": {"summary": "new"}, "sources": [{"kind": "NOTE", "ok": True}]}
+    monkeypatch.setattr(context, "read_all", read_all)
+    saved = []
+    monkeypatch.setattr(engine, "_db", lambda fn, *a, **kw: saved.append((fn.__name__, a)))
+
+    same = _eagent(SRC, {"context_hash": h, "context_id": "engine-1"}, kept)
+    assert asyncio.run(engine.engine_context(same, s, RunCost())) == ({"summary": "old"}, "engine-1") and not reads
+
+    changed = _eagent(SRC, {"context_hash": "other", "context_id": "engine-1"}, kept)
+    brief, cid = asyncio.run(engine.engine_context(changed, s, RunCost()))
+    assert brief == {"summary": "new"} and cid.startswith("engine-") and reads == [1]
+    assert [n for n, _ in saved] == ["keep_context", "set_engine_state"]
+    assert saved[1][1][1]["context_hash"] == h and saved[1][1][1]["context_summary"] == "new"
+
+
+def test_engine_context_none_when_nothing_can_be_read(monkeypatch):
+    async def read_all(sources, *, cost, ctx):
+        raise ValueError("None of the sources could be read.")
+    monkeypatch.setattr(context, "read_all", read_all)
+    s = engine.EngineSettings.model_validate({"context_sources": SRC})
+    assert asyncio.run(engine.engine_context(_eagent(SRC), s, RunCost())) is None
+
+
+def test_context_view_says_when_it_must_be_read_again(monkeypatch):
+    monkeypatch.setattr(finder, "estimate_credits", lambda usd=0: __import__("decimal").Decimal("2"))
+    assert engine.context_view(_eagent([])) == {"set": False}
+    h = context.sources_hash([context.ContextSource(**SRC[0])])
+    fresh = engine.context_view(_eagent(SRC, {"context_hash": h, "context_id": "e1", "context_summary": "S",
+                                              "context_at": "2026-12-21T01:00:00+00:00"}))
+    assert fresh["read"] is True and fresh["summary"] == "S" and fresh["read_credits"] == 2
+    stale = engine.context_view(_eagent(SRC, {"context_hash": "x", "context_id": "e1", "context_summary": "S"}))
+    assert stale["read"] is False and stale["summary"] is None
