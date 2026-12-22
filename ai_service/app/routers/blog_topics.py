@@ -468,7 +468,14 @@ async def add_engine(body: EngineIn, s: Staff = Depends(admin)):
             if not site:
                 return None, None
             name = site[0].get("name") or site[0]["host"]
-            return store.create_site_agent(db, s.institute_id, site[0]["id"], name, s.user_id), site[0]
+            agent = store.create_site_agent(db, s.institute_id, site[0]["id"], name, s.user_id)
+            if agent and not (agent.get("settings_json") or {}).get("engine"):
+                # a new website engine starts from its own website as context
+                start = engine.EngineSettings(context_sources=[{"kind": "URL", "value": site[0]["root"] + "/",
+                                                                 "title": name}])
+                store.update_agent(db, agent["id"], settings={"engine": start.model_dump()})
+                agent = store.get_agent(db, s.institute_id, agent["id"])
+            return agent, site[0]
     agent, site = await asyncio.to_thread(make)
     if agent is None:
         raise _err(404, "no_website", "No such website. Add it under Blog, Websites first.")

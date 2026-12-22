@@ -30,7 +30,7 @@ const state = {
         },
         length: null,
         images: { cover: 'AI', inline: 1, source: 'LIBRARY_FIRST' },
-        mix: { compare: 40, lists: 30, guides: 30 },
+        mix: { comparison: 20, alternatives: 20, best_list: 30, how_to: 20, trend: 5, case_study: 5 },
         approval: 'REVIEW',
         reviewer_emails: ['a@b.in'],
         context_sources: [] as Array<{ kind: string; value: string; title?: string }>,
@@ -76,7 +76,7 @@ const state = {
     running: false,
     running_step: null,
     credits_this_month: 14,
-    next_group: 'lists',
+    next_group: 'best_list',
     tz: 'Asia/Kolkata',
 };
 let query: Record<string, unknown> = { data: state, isLoading: false, isError: false };
@@ -244,5 +244,46 @@ describe('BlogEnginePanel', () => {
         expect(
             screen.getByText('The blog engine is not available for your institute.')
         ).toBeTruthy();
+    });
+
+    it('offers the six article types, or lets the engine decide', () => {
+        render(<BlogEnginePanel onOpenPost={vi.fn()} />);
+        for (const label of ['Comparisons', 'Alternatives', 'Best-of lists', 'How-to guides', 'Trends and news', 'Case studies']) {
+            expect(screen.getByText(label)).toBeTruthy();
+        }
+        expect(screen.getByText(/Next post: best-of lists/)).toBeTruthy();
+        fireEvent.click(screen.getByText('Let the engine decide'));
+        expect(screen.queryByLabelText('How-to guides share')).toBeNull();
+        expect(screen.getByText(/the topic that scores best/)).toBeTruthy();
+        fireEvent.click(screen.getByText('Save settings'));
+        expect(saveEngine.mock.calls.at(-1)?.[0]).toMatchObject({ mix_mode: 'BEST' });
+    });
+
+    it('takes a custom number of posts each time, and warns above 3', () => {
+        render(<BlogEnginePanel onOpenPost={vi.fn()} />);
+        fireEvent.click(screen.getByText('Custom number'));
+        const n = screen.getByLabelText('Number of posts each time') as HTMLInputElement;
+        fireEvent.change(n, { target: { value: '6' } });
+        expect(screen.getByText(/More than 3 at a time/)).toBeTruthy();
+        fireEvent.change(n, { target: { value: '40' } });
+        expect(n.value).toBe('10');
+        fireEvent.click(screen.getByText('Save settings'));
+        expect(saveEngine.mock.calls.at(-1)?.[0]).toMatchObject({ posts_per_run: 10 });
+    });
+
+    it('a website engine offers its website as context, in website words', () => {
+        render(
+            <BlogEnginePanel
+                onOpenPost={vi.fn()}
+                engineId="e1"
+                websiteName="Brand A"
+                websiteUrl="https://yourdomain.com/blog"
+            />
+        );
+        expect(screen.getByText(/What Brand A's posts should be about/)).toBeTruthy();
+        fireEvent.click(screen.getByText('+ Use yourdomain.com as context'));
+        expect(screen.queryByText('+ Use yourdomain.com as context')).toBeNull();
+        expect(screen.getByText('About this website')).toBeTruthy();
+        expect(screen.queryByText('About this, for my institute')).toBeNull();
     });
 });

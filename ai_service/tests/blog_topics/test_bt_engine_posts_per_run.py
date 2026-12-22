@@ -129,5 +129,29 @@ def test_each_post_keeps_its_research_trail(fake):
 
 def test_posts_per_run_is_limited():
     with pytest.raises(Exception):
-        engine.EngineSettings.model_validate({"posts_per_run": 4})
+        engine.EngineSettings.model_validate({"posts_per_run": 11})
+    assert engine.EngineSettings.model_validate({"posts_per_run": 7}).posts_per_run == 7  # custom
     assert engine.EngineSettings.model_validate({}).posts_per_run == 1
+
+
+def test_six_article_types_and_let_the_engine_decide():
+    s = engine.EngineSettings.model_validate({"mix": {"comparison": 50, "how_to": 50}})
+    assert s.mix["comparison"] == 50 and s.mix["trend"] == 0 and set(s.mix) == set(engine.MIX_GROUPS)
+    best = _agent(1)
+    best["settings_json"]["engine"]["mix_mode"] = "BEST"
+    assert engine.next_group(best) == engine.BEST_GROUP
+    assert engine.MIX_GROUPS.get(engine.BEST_GROUP) is None  # no type preferred: the best topic wins
+
+
+def test_the_best_topic_mode_asks_research_for_no_type(fake, monkeypatch):
+    seen = {}
+    original = finder.research
+
+    async def research(agent, exclude, step, **kw):
+        seen["prefer"] = kw.get("prefer")
+        return await original(agent, exclude, step, **kw)
+    monkeypatch.setattr(finder, "research", research)
+    agent = _agent(1)
+    agent["settings_json"]["engine"]["mix_mode"] = "BEST"
+    asyncio.run(engine.run_once(agent, by="u1"))
+    assert seen["prefer"] is None and fake["runs"][0]["group"] == "best"

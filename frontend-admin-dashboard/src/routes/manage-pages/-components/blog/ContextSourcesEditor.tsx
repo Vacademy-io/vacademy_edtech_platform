@@ -336,20 +336,29 @@ export const CONTEXT_MODES = [
     ['ONLY', 'Only about this context', 'For posts that do not sell a course'],
 ] as const;
 
+/** The same choice for a website's engine, in its words. */
+export const WEBSITE_CONTEXT_MODES = [
+    ['WITH_INSTITUTE', 'About this website', 'Topics buyers of what it sells search for'],
+    ['ONLY', 'Only about these sources', 'Narrow topics to exactly what you added'],
+] as const;
+
 /** "Topics should be": connected to what the institute sells, or only the context. */
 export const ContextModePicker = ({
     mode,
     setMode,
     disabled,
+    forWebsite = false,
 }: {
     mode: ContextMode;
     setMode: (m: ContextMode) => void;
     disabled?: boolean;
+    /** A website's engine: website wording. */
+    forWebsite?: boolean;
 }) => (
     <div className="space-y-2">
         <span className="text-sm font-medium text-neutral-800">Topics should be</span>
         <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Focus">
-            {CONTEXT_MODES.map(([key, label, hint]) => (
+            {(forWebsite ? WEBSITE_CONTEXT_MODES : CONTEXT_MODES).map(([key, label, hint]) => (
                 <button
                     key={key}
                     type="button"

@@ -188,13 +188,17 @@ def test_engine_is_due_by_hour_days_and_once_a_day():
 
 
 def test_engine_mix_picks_the_group_furthest_behind_and_counts_credits():
+    # a mix saved as three groups becomes one share per type (40 -> 20 + 20, 30 -> 10 + 10 + 10)
     s = {"enabled": True, "mix": {"compare": 40, "lists": 30, "guides": 30}}
-    assert engine.next_group(_agent(s), IST_MON_3AM) == "compare"
+    assert engine.settings_of(_agent(s)).mix == {"comparison": 20, "alternatives": 20, "best_list": 30,
+                                                 "how_to": 10, "trend": 10, "case_study": 10}
+    assert engine.next_group(_agent(s), IST_MON_3AM) == "best_list"
     runs = [{"day": "2026-12-01", "group": "compare", "status": "drafted", "credits": 12.5},
             {"day": "2026-12-02", "group": "compare", "status": "published", "credits": 10},
             {"day": "2026-12-03", "group": "lists", "status": "failed", "credits": 1},
             {"day": "2026-11-30", "group": "guides", "status": "drafted", "credits": 99}]
-    assert engine.next_group(_agent(s, runs), IST_MON_3AM) == "lists"
+    # runs from before count as their group's first type: two comparisons done, best-of list is furthest behind
+    assert engine.next_group(_agent(s, runs), IST_MON_3AM) == "best_list"
     assert engine.credits_this_month(_agent(s, runs), IST_MON_3AM) == pytest.approx(23.5)
 
 

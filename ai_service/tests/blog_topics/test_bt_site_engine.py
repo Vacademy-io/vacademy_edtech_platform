@@ -147,3 +147,10 @@ def test_no_image_back_means_no_image_not_a_crash(monkeypatch):
 
     monkeypatch.setattr(image_service.ImageGenerationService, "_call_image_generation_llm", nothing)
     assert asyncio.run(images.generate("inst-1", "x")) is None
+
+
+def test_a_new_website_engine_starts_from_its_website_as_context():
+    start = engine.EngineSettings(context_sources=[{"kind": "URL", "value": "https://yourdomain.com/", "title": "Brand"}])
+    dumped = start.model_dump()
+    assert dumped["context_sources"][0]["kind"] == "URL" and dumped["context_sources"][0]["value"] == "https://yourdomain.com/"
+    assert dumped["enabled"] is False  # nothing runs until the person turns it on
