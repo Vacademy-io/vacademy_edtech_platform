@@ -7,7 +7,7 @@ import { DashboardLoader } from '@/components/core/dashboard-loader';
 import {
     downloadInvoicePdf,
     fetchInvoicePdfObjectUrl,
-    resolveInvoicePdfUrl,
+    storedInvoicePdfUrl,
     type InvoicePdfSource,
 } from '@/services/invoice-pdf';
 
@@ -24,13 +24,16 @@ interface InvoicePreviewDialogProps {
  * Renders the real PDF (not an HTML re-render), so what's shown is byte-identical to what
  * the customer receives. The PDF is fetched into a blob object URL rather than pointing
  * the iframe at the storage URL directly — see fetchInvoicePdfObjectUrl for why. If the
- * fetch is blocked (CORS), we surface a clear error plus an "Open in new tab" escape
- * hatch rather than showing an empty frame.
+ * fetch fails we surface a clear error rather than an empty frame, with a way on: "Open in
+ * new tab" for an invoice with a stored address, which needs no sign-in, and "Try again"
+ * for one served by our own API, which a new tab could not sign.
  */
 export function InvoicePreviewDialog({ invoice, onClose }: InvoicePreviewDialogProps) {
     const [objectUrl, setObjectUrl] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(false);
+    const [attempt, setAttempt] = useState(0);
+    const storedUrl = invoice ? storedInvoicePdfUrl(invoice) : null;
 
     useEffect(() => {
         if (!invoice) return;
@@ -63,7 +66,7 @@ export function InvoicePreviewDialog({ invoice, onClose }: InvoicePreviewDialogP
             cancelled = true;
             if (created) URL.revokeObjectURL(created);
         };
-    }, [invoice]);
+    }, [invoice, attempt]);
 
     const invoiceLabel = invoice
         ? invoice.invoice_number || invoice.invoiceNumber || invoice.id
@@ -82,20 +85,26 @@ export function InvoicePreviewDialog({ invoice, onClose }: InvoicePreviewDialogP
                         <p className="text-body text-danger-600">
                             Could not load the invoice PDF for preview.
                         </p>
-                        {invoice && (
+                        {storedUrl && (
                             <MyButton
                                 buttonType="secondary"
                                 scale="small"
                                 onClick={() =>
-                                    window.open(
-                                        resolveInvoicePdfUrl(invoice),
-                                        '_blank',
-                                        'noopener,noreferrer'
-                                    )
+                                    window.open(storedUrl, '_blank', 'noopener,noreferrer')
                                 }
                             >
                                 <ArrowsClockwise className="mr-1.5 size-4" />
                                 Open in new tab
+                            </MyButton>
+                        )}
+                        {invoice && !storedUrl && (
+                            <MyButton
+                                buttonType="secondary"
+                                scale="small"
+                                onClick={() => setAttempt((n) => n + 1)}
+                            >
+                                <ArrowsClockwise className="mr-1.5 size-4" />
+                                Try again
                             </MyButton>
                         )}
                     </div>

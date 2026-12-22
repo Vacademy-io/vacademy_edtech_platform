@@ -9,13 +9,13 @@ import { CpoInstallmentsEditor } from '@/routes/manage-students/students-list/-c
 // react-query imports consolidated below to avoid a duplicate-import lint.
 import {
     getInvoicesByUser,
-    downloadInvoicePdf,
-    buildInvoiceFilename,
     triggerInvoiceReminderForSfp,
     sendInvoiceReminder,
     type InvoiceSummary,
 } from '@/routes/manage-custom-teams/-services/custom-team-services';
 import { getInvoiceDownloadUrl } from '@/services/invoice-service';
+import { downloadInvoicePdf, storedInvoicePdfUrl } from '@/services/invoice-pdf';
+import { InvoicePreviewDialog } from '@/components/common/invoice/invoice-preview-dialog';
 import { isCallerSubOrgAdmin } from '@/lib/auth/facultyAccessUtils';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { CreateInvoiceDialog } from '@/routes/manage-students/students-list/-components/students-list/student-side-view/student-payment-history/create-invoice-dialog';
@@ -24,7 +24,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Bell, Copy, Plus } from '@phosphor-icons/react';
+import { Bell, Copy, Eye, Plus } from '@phosphor-icons/react';
 import { BookOpen, CircleCheck, Download, ExternalLink, FileText, Lock } from 'lucide-react';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
@@ -170,6 +170,10 @@ export function MemberHistoryDrawer({
     );
 }
 
+/** The look of a row's View action: one link or one button, whichever the invoice needs. */
+const viewActionClass =
+    'inline-flex items-center gap-1 rounded border px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground hover:bg-muted hover:text-foreground';
+
 function InvoicesSection({ userId, userName }: { userId: string; userName?: string | null }) {
     const { t } = useTranslation('manageCustomTeamsMemberHistoryDrawer');
     const queryClient = useQueryClient();
@@ -187,6 +191,9 @@ function InvoicesSection({ userId, userName }: { userId: string; userName?: stri
     //   - markPaidTarget → opens the MarkPaidDialog scoped to one invoice at a time
     const [copiedLinkId, setCopiedLinkId] = useState<string | null>(null);
     const [markPaidTarget, setMarkPaidTarget] = useState<{ id: string; number?: string } | null>(null);
+    // An invoice with no stored address is served by our API, which a plain link cannot
+    // sign: it is viewed in the shared preview, which can.
+    const [previewTarget, setPreviewTarget] = useState<InvoiceSummary | null>(null);
 
     const handleCopyLink = async (invoiceId: string, link: string) => {
         try {
@@ -284,6 +291,7 @@ function InvoicesSection({ userId, userName }: { userId: string; userName?: stri
                     const date = inv.invoice_date || inv.invoiceDate;
                     const amount = inv.total_amount ?? inv.totalAmount;
                     const url = resolveInvoiceUrl(inv);
+                    const storedUrl = storedInvoicePdfUrl(inv);
                     const status = String(inv.status || '').toUpperCase();
                     const isSfpRow = typeof inv.id === 'string' && inv.id.startsWith('sfp:');
                     const sfpId = isSfpRow ? inv.id.slice('sfp:'.length) : null;
@@ -375,21 +383,31 @@ function InvoicesSection({ userId, userName }: { userId: string; userName?: stri
                             )}
                             {url ? (
                                 <div className="flex shrink-0 items-center gap-1">
-                                    <a
-                                        href={url}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-1 rounded border px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground hover:bg-muted hover:text-foreground"
-                                        title={t('invoices.viewPdfTitle')}
-                                    >
-                                        <ExternalLink className="h-3 w-3" />
-                                        {t('invoices.view')}
-                                    </a>
+                                    {storedUrl ? (
+                                        <a
+                                            href={storedUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className={viewActionClass}
+                                            title={t('invoices.viewPdfTitle')}
+                                        >
+                                            <ExternalLink className="h-3 w-3" />
+                                            {t('invoices.view')}
+                                        </a>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            onClick={() => setPreviewTarget(inv)}
+                                            className={viewActionClass}
+                                            title={t('invoices.view')}
+                                        >
+                                            <Eye className="size-3" />
+                                            {t('invoices.view')}
+                                        </button>
+                                    )}
                                     <button
                                         type="button"
-                                        onClick={() =>
-                                            downloadInvoicePdf(url, buildInvoiceFilename(inv))
-                                        }
+                                        onClick={() => void downloadInvoicePdf(inv)}
                                         className="inline-flex items-center gap-1 rounded border px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground hover:bg-muted hover:text-foreground"
                                         title={t('invoices.downloadPdfTitle')}
                                     >
@@ -421,6 +439,7 @@ function InvoicesSection({ userId, userName }: { userId: string; userName?: stri
                     queryClient.invalidateQueries({ queryKey: ['member-invoices', userId] });
                 }}
             />
+            <InvoicePreviewDialog invoice={previewTarget} onClose={() => setPreviewTarget(null)} />
             {/* Per-row Mark Paid action. Opens only when the user clicks Mark Paid on a
                 PENDING_PAYMENT row — markPaidTarget carries both the id (for the API
                 call) and the human invoice number (for the dialog title + toast). */}
