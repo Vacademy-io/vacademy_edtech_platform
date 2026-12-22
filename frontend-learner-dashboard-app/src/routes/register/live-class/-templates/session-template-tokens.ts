@@ -107,6 +107,12 @@ export interface SessionTokenInput {
 
 const orEmpty = (v: string | null | undefined) => (v ?? "").trim();
 
+/** A live class saved without a subject stores the placeholder "NONE": treat it as no subject. */
+const realSubject = (v: string | null | undefined) => {
+  const s = orEmpty(v);
+  return ["none", "null", "undefined", "-"].includes(s.toLowerCase()) ? "" : s;
+};
+
 export const buildSessionTokens = (
   input: SessionTokenInput,
 ): Record<string, string> => {
@@ -115,7 +121,7 @@ export const buildSessionTokens = (
   const background = orEmpty(input.thumbnailUrl) || orEmpty(input.coverUrl);
   const tokens: Record<string, string> = {
     "session.title": orEmpty(input.title),
-    "session.subject": orEmpty(input.subject),
+    "session.subject": realSubject(input.subject),
     "session.date": when(input.format.date),
     "session.date_short": when(input.format.dateShort),
     "session.month": when(input.format.month),
