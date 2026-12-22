@@ -835,6 +835,19 @@ def institute_hosts(db: Session, institute_id: str) -> List[str]:
     return list(dict.fromkeys(external + [r[0] for r in rows if r[0]]))
 
 
+def post_states(db: Session, institute_id: str, post_ids: Sequence[str]) -> Dict[str, Dict[str, Any]]:
+    """Each post as it is NOW (a run records the status at the time it ran; the post may have been
+    published, taken down or deleted since): {post_id: {status, slug, published_at}}."""
+    ids = [p for p in dict.fromkeys(post_ids) if p]
+    if not ids:
+        return {}
+    rows = _rows(db.execute(text("""
+        SELECT id, status, slug, published_at FROM catalogue_blog_post
+         WHERE institute_id = :i AND id = ANY(CAST(:ids AS VARCHAR[]))
+    """), {"i": institute_id, "ids": ids}).mappings())
+    return {r["id"]: r for r in rows}
+
+
 def destination_sites(db: Session, institute_id: str, destination_id: Optional[str] = None,
                       active_only: bool = True) -> List[Dict[str, Any]]:
     """External blog websites of the institute (one with destination_id): [{id, name, blog_url, host,

@@ -5,6 +5,7 @@ import { SearchableSelect } from '@/components/design-system/searchable-select';
 import { buildTimezoneOptions } from '@/routes/study-library/live-session/schedule/-constants/options';
 import { EstimateLine, WriteOptionsFields } from './WriteOptionsFields';
 import { ContextModePicker, ContextSourcesEditor } from './ContextSourcesEditor';
+import { RunProgress, RunRow } from './EngineRunViews';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CircleNotch, Robot } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
@@ -23,7 +24,6 @@ import {
     type EngineGroup,
     type EngineRepeat,
     type EngineSchedule,
-    type EngineRun,
     type EngineSettings,
 } from '../../-services/blog-topics-api';
 
@@ -66,13 +66,6 @@ const TIME_OPTIONS = Array.from({ length: 48 }, (_, i) => {
 });
 const selectCls =
     'h-9 w-full rounded-md border border-neutral-200 bg-white px-2 text-sm disabled:opacity-60';
-
-const STATUS: Record<EngineRun['status'], { label: string; cls: string }> = {
-    drafted: { label: 'Draft to review', cls: 'bg-amber-50 text-amber-700' },
-    published: { label: 'Published', cls: 'bg-emerald-50 text-emerald-700' },
-    skipped: { label: 'Skipped', cls: 'bg-neutral-100 text-neutral-600' },
-    failed: { label: 'Failed', cls: 'bg-rose-50 text-rose-700' },
-};
 
 const ordinal = (n: number) =>
     n === 31
@@ -267,6 +260,16 @@ export const BlogEnginePanel = ({ onBack, onOpenPost, engineId = null, websiteNa
                     </MyButton>
                 )}
             </div>
+
+            {state.running && (
+                <RunProgress
+                    steps={state.steps ?? []}
+                    current={state.running_step}
+                    since={state.running_since}
+                    hasContext={state.settings.context_sources.length > 0}
+                    isWebsite={!!engineId}
+                />
+            )}
 
             <div className="grid gap-6 lg:grid-cols-2">
                 <Card title="Schedule">
@@ -645,41 +648,7 @@ export const BlogEnginePanel = ({ onBack, onOpenPost, engineId = null, websiteNa
                 ) : (
                     <div className="mt-3 space-y-2">
                         {state.runs.map((r) => (
-                            <div
-                                key={r.id}
-                                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white px-4 py-3"
-                            >
-                                <div className="min-w-0">
-                                    <p className="truncate text-sm font-medium text-neutral-800">
-                                        {r.post_title || r.topic_title || 'No post'}
-                                    </p>
-                                    <p className="text-xs text-neutral-500">
-                                        {when(r.at)} ·{' '}
-                                        {r.by === 'schedule' ? 'on schedule' : 'run now'}
-                                        {r.credits ? ` · ${r.credits} credits` : ''}
-                                        {r.reason ? ` · ${r.reason}` : ''}
-                                        {r.needs_review
-                                            ? ' · the fact check flagged a few things'
-                                            : ''}
-                                    </p>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <span
-                                        className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS[r.status].cls}`}
-                                    >
-                                        {STATUS[r.status].label}
-                                    </span>
-                                    {r.post_id && (
-                                        <MyButton
-                                            buttonType="secondary"
-                                            scale="small"
-                                            onClick={() => onOpenPost(r.post_id as string)}
-                                        >
-                                            Open
-                                        </MyButton>
-                                    )}
-                                </div>
-                            </div>
+                            <RunRow key={r.id} run={r} onOpenPost={onOpenPost} />
                         ))}
                     </div>
                 )}
