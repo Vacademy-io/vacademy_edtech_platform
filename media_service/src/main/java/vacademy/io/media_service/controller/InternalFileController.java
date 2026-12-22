@@ -1,5 +1,6 @@
 package vacademy.io.media_service.controller;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -15,6 +16,7 @@ import vacademy.io.media_service.service.FileService;
 import java.util.List;
 import java.util.Map;
 
+@Slf4j
 @RestController
 @RequestMapping("/media-service/internal")
 public class InternalFileController {
@@ -117,8 +119,10 @@ public class InternalFileController {
         try {
             return ResponseEntity.ok(fileService.uploadFile(file));
         } catch (Exception e) {
+            // The cause (storage errors, paths) goes to the log, not to the caller.
+            log.error("Internal file upload failed: {}", e.toString());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error uploading file: " + e.getMessage());
+                    .body("Error uploading file. Please try again.");
         }
     }
 
