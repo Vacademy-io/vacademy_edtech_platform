@@ -63,4 +63,50 @@ class PublicSettingRedactorTest {
         assertTrue(PublicSettingRedactor.redact(json).contains("WHATSAPP_ACCOUNT_ALERT_SETTING"));
         assertNull(PublicSettingRedactor.redactForPublic(null));
     }
+
+    @Test
+    void aLiveKeyIsBlankedUnderAnyFieldName() throws Exception {
+        String key = "vac_live_" + "0".repeat(32);
+        String json = "{\"setting\":{\"X\":{\"key\":\"X\",\"data\":{\"keys\":[{\"name\":\"default\",\"key\":\"" + key
+                + "\"}],\"list\":[\"" + key + "\",\"kept\"]}}}}";
+
+        JsonNode x = mapper.readTree(PublicSettingRedactor.redact(json)).at("/setting/X");
+
+        assertEquals("X", x.get("key").asText());
+        assertEquals("", x.at("/data/keys/0/key").asText());
+        assertEquals("default", x.at("/data/keys/0/name").asText());
+        assertEquals("", x.at("/data/list/0").asText());
+        assertEquals("kept", x.at("/data/list/1").asText());
+        assertEquals("", PublicSettingRedactor.redactValue(java.util.Map.of("key", key)).get("key").asText());
+    }
+
+    @Test
+    void eachReaderGetsItsOwnCopy() throws Exception {
+        String json = """
+                {"EMAIL_SETTING":{"data":{}},"setting":{
+                  "EMAIL_SETTING":{"data":{"UTILITY_EMAIL":{"password":"p"}}},
+                  "VIDEO_API_KEYS":{"data":{"keys":[]}},
+                  "LEAD_SETTING":{"data":{"a":1}},
+                  "CUSTOM_ROLE_DISPLAY_SETTINGS_r1":{"data":{"a":1}},
+                  "INVOICE_SETTING":{"data":{"addTaxAtCheckout":true}},
+                  "STUDENT_DISPLAY_SETTINGS":{"data":{"a":1}}
+                }}""";
+
+        JsonNode open = mapper.readTree(PublicSettingRedactor.redactForPublic(json));
+        JsonNode member = mapper.readTree(PublicSettingRedactor.redactForMembers(json));
+
+        assertEquals(java.util.List.of("INVOICE_SETTING", "STUDENT_DISPLAY_SETTINGS"), names(open.get("setting")));
+        assertEquals(java.util.List.of("LEAD_SETTING", "CUSTOM_ROLE_DISPLAY_SETTINGS_r1", "INVOICE_SETTING",
+                "STUDENT_DISPLAY_SETTINGS"), names(member.get("setting")));
+        assertFalse(open.has("EMAIL_SETTING"));
+        assertFalse(member.has("EMAIL_SETTING"));
+        assertNull(PublicSettingRedactor.redactForMembers("{not json"));
+        assertNull(PublicSettingRedactor.redactForPublic("{not json"));
+    }
+
+    private static java.util.List<String> names(JsonNode node) {
+        java.util.List<String> names = new java.util.ArrayList<>();
+        node.fieldNames().forEachRemaining(names::add);
+        return names;
+    }
 }

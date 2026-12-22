@@ -174,6 +174,13 @@ class InstituteSettingAccessGuardTest {
     }
 
     @Test
+    @DisplayName("VIDEO_API_KEYS are made and revoked by ai_service, never through the generic save")
+    void videoKeysOnlyThroughTheirOwnRoute() {
+        assertThrows(ForbiddenException.class, () -> guard.requireCanWrite(admin(), INSTITUTE, "VIDEO_API_KEYS"));
+        assertThrows(ForbiddenException.class, () -> guard.requireCanWrite(teacher(), INSTITUTE, " video_api_keys "));
+    }
+
+    @Test
     @DisplayName("COMMERCE_SETTING is written only through the commerce routes, never the generic save")
     void commerceSettingOnlyThroughItsOwnRoute() {
         assertEquals(InstituteSettingAccessGuard.Level.SUPER_ADMIN,
@@ -211,7 +218,8 @@ class InstituteSettingAccessGuardTest {
     @Test
     @DisplayName("keys holding provider credentials need staff to read; learners and other institutes refused")
     void secretKeyReads() {
-        for (String key : List.of("WHATSAPP_SETTING", "EMAIL_SETTING", "LMS_SETTING", "MOODLE_SETTING", " whatsapp_setting ")) {
+        for (String key : List.of("WHATSAPP_SETTING", "EMAIL_SETTING", "LMS_SETTING", "MOODLE_SETTING", "VIDEO_API_KEYS",
+                " whatsapp_setting ")) {
             assertDoesNotThrow(() -> guard.requireCanReadKey(admin(), INSTITUTE, key), key);
             assertDoesNotThrow(() -> guard.requireCanReadKey(teacher(), INSTITUTE, key), key);
             assertDoesNotThrow(() -> guard.requireCanReadKey(customRole(), INSTITUTE, key), key);

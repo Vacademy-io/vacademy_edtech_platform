@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 import org.springframework.transaction.annotation.Transactional;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
+import vacademy.io.admin_core_service.features.institute.util.PublicSettingRedactor;
 import vacademy.io.admin_core_service.features.institute.service.InstituteModuleService;
 import vacademy.io.admin_core_service.features.institute_learner.entity.StudentSessionInstituteGroupMapping;
 import vacademy.io.admin_core_service.features.institute_learner.entity.StudentSubOrg;
@@ -106,9 +107,9 @@ public class LearnerInstituteManager {
             instituteInfoDTO.setSubjects(new ArrayList<>());
         }
 
-        if (institute.get().getSetting() != null) {
-            instituteInfoDTO.setInstituteSettingsJson(institute.get().getSetting());
-        }
+        // Goes to the learner's browser or phone: display settings only, no login and no key.
+        instituteInfoDTO.setInstituteSettingsJson(
+                PublicSettingRedactor.redactForPublic(institute.get().getSetting()));
 
         // Populate sub-orgs for the user
         List<StudentSubOrg> userSubOrgs = studentSubOrgRepository.findByUserIdAndStatus(userId, "ACTIVE");

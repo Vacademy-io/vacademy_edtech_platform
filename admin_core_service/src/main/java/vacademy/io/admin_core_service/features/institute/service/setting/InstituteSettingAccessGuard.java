@@ -63,6 +63,8 @@ public class InstituteSettingAccessGuard {
             // LMS AI video limits (enabled, qualities, minutes, monthly credit cap, concurrency),
             // written by ai_service PUT /super-admin/v1/institutes/{id}/ai-video-policy.
             "AI_VIDEO_POLICY",
+            // The institute's AI video keys: made and revoked only by ai_service.
+            "VIDEO_API_KEYS",
             // Shop settings (buyer identity, OTP cap, cash on delivery, holds). Staff write them
             // only through the commerce routes (PUT /commerce/v1/checkout-settings), which check
             // the store-manager role and keep the keys they do not own.
@@ -160,7 +162,8 @@ public class InstituteSettingAccessGuard {
      * Keys whose stored blob holds third-party provider credentials:
      * WHATSAPP_SETTING (Meta access_token / app_secret, WATI and Combot apiKey), EMAIL_SETTING
      * (SMTP username / password), LMS_SETTING (LearnDash apiKey / apiSecret / credential-sync
-     * secret, Moodle token) and MOODLE_SETTING (Moodle token). Compared upper-cased.
+     * secret, Moodle token), MOODLE_SETTING (Moodle token) and VIDEO_API_KEYS (the institute's AI
+     * video keys). Compared upper-cased. The answers to staff have the credentials blanked too.
      */
     static final Set<String> SECRET_KEYS = Set.of(
             "WHATSAPP_SETTING",
@@ -168,7 +171,8 @@ public class InstituteSettingAccessGuard {
             "WHATSAPP_ACCOUNT_ALERT_SETTING",
             "EMAIL_SETTING",
             "LMS_SETTING",
-            "MOODLE_SETTING");
+            "MOODLE_SETTING",
+            "VIDEO_API_KEYS");
 
     /**
      * Per-key reads ({@code /get}, {@code /data}): open to any caller for ordinary keys — the
@@ -188,7 +192,7 @@ public class InstituteSettingAccessGuard {
         instituteAccessValidator.requireInstituteStaff(user, instituteId);
     }
 
-    static boolean isSecretKey(String settingKey) {
+    public static boolean isSecretKey(String settingKey) {
         return settingKey != null && SECRET_KEYS.contains(settingKey.trim().toUpperCase(Locale.ROOT));
     }
 

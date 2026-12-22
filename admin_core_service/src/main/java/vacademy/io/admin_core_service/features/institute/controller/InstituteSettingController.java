@@ -11,7 +11,11 @@ import vacademy.io.admin_core_service.features.institute.dto.settings.naming.Nam
 import vacademy.io.admin_core_service.features.institute.manager.InstituteSettingManager;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingAccessGuard;
 import vacademy.io.admin_core_service.features.institute.service.setting.PlatformOwnedSettingFields;
+import vacademy.io.admin_core_service.features.institute.util.PublicSettingRedactor;
 import vacademy.io.common.auth.model.CustomUserDetails;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/admin-core-service/institute/setting/v1")
@@ -23,7 +27,8 @@ public class InstituteSettingController {
     // Every write checks the caller against the institute and the key (see the guard for the
     // rule). The per-key reads (/get, /data) stay open for ordinary keys: learner surfaces and
     // ai_service read them with the caller's own token. Keys holding provider credentials
-    // (WhatsApp, SMTP, LMS) need staff to read. The whole-blob reads (/all, /raw) need staff.
+    // (WhatsApp, SMTP, LMS, AI video) need staff to read. The whole-blob reads (/all, /raw) need
+    // staff. None of these answers holds a login or a key: those are blanked.
     @Autowired
     InstituteSettingAccessGuard instituteSettingAccessGuard;
 
@@ -87,7 +92,13 @@ public class InstituteSettingController {
     public ResponseEntity<InstituteSettingDto> getAllSettings(@RequestAttribute("user")CustomUserDetails userDetails,
                                                              @RequestParam("instituteId") String instituteId){
         instituteSettingAccessGuard.requireCanReadAll(userDetails, instituteId);
-        return instituteSettingManager.getAllSettings(userDetails, instituteId);
+        InstituteSettingDto settings = instituteSettingManager.getAllSettings(userDetails, instituteId).getBody();
+        if (settings == null || settings.getSetting() == null) {
+            return ResponseEntity.ok(settings);
+        }
+        Map<String, SettingDto> shown = new LinkedHashMap<>();
+        settings.getSetting().forEach((key, setting) -> shown.put(key, withoutCredentials(key, setting)));
+        return ResponseEntity.ok(new InstituteSettingDto(settings.getInstituteId(), shown));
     }
 
     // Get a specific setting by key
@@ -96,7 +107,10 @@ public class InstituteSettingController {
                                                          @RequestParam("instituteId") String instituteId,
                                                          @RequestParam("settingKey") String settingKey){
         instituteSettingAccessGuard.requireCanReadKey(userDetails, instituteId, settingKey);
-        return instituteSettingManager.getSpecificSetting(userDetails, instituteId, settingKey);
+        ResponseEntity<SettingDto> setting = instituteSettingManager.getSpecificSetting(userDetails, instituteId, settingKey);
+        return InstituteSettingAccessGuard.isSecretKey(settingKey)
+                ? ResponseEntity.ok(withoutCredentials(settingKey, setting.getBody()))
+                : setting;
     }
 
     // Get only the data part of a specific setting
@@ -105,7 +119,10 @@ public class InstituteSettingController {
                                                  @RequestParam("instituteId") String instituteId,
                                                  @RequestParam("settingKey") String settingKey){
         instituteSettingAccessGuard.requireCanReadKey(userDetails, instituteId, settingKey);
-        return instituteSettingManager.getSettingData(userDetails, instituteId, settingKey);
+        ResponseEntity<Object> data = instituteSettingManager.getSettingData(userDetails, instituteId, settingKey);
+        return InstituteSettingAccessGuard.isSecretKey(settingKey)
+                ? ResponseEntity.ok(PublicSettingRedactor.redactValue(data.getBody()))
+                : data;
     }
 
     // Get raw JSON string (for backward compatibility)
@@ -113,7 +130,20 @@ public class InstituteSettingController {
     public ResponseEntity<String> getSettingsAsRawJson(@RequestAttribute("user")CustomUserDetails userDetails,
                                                        @RequestParam("instituteId") String instituteId){
         instituteSettingAccessGuard.requireCanReadAll(userDetails, instituteId);
-        return instituteSettingManager.getSettingsAsRawJson(userDetails, instituteId);
+        return ResponseEntity.ok(PublicSettingRedactor.redact(
+                instituteSettingManager.getSettingsAsRawJson(userDetails, instituteId).getBody()));
+    }
+
+    /** The setting as staff see it: a provider's login or key is blanked. */
+    private static SettingDto withoutCredentials(String settingKey, SettingDto setting) {
+        if (setting == null || !InstituteSettingAccessGuard.isSecretKey(settingKey)) {
+            return setting;
+        }
+        SettingDto shown = new SettingDto();
+        shown.setKey(setting.getKey());
+        shown.setName(setting.getName());
+        shown.setData(PublicSettingRedactor.redactValue(setting.getData()));
+        return shown;
     }
 
 }

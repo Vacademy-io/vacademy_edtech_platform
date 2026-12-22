@@ -1,8 +1,13 @@
 package vacademy.io.admin_core_service.features.institute.controller;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
 import vacademy.io.admin_core_service.features.institute.dto.settings.GenericSettingRequest;
+import vacademy.io.admin_core_service.features.institute.dto.settings.InstituteSettingDto;
+import vacademy.io.admin_core_service.features.institute.dto.settings.SettingDto;
 import vacademy.io.admin_core_service.features.institute.dto.settings.SwitchWhatsAppProviderRequest;
 import vacademy.io.admin_core_service.features.institute.dto.settings.WhatsAppProviderCredentialsRequest;
 import vacademy.io.admin_core_service.features.institute.service.setting.WhatsAppSettingService;
@@ -14,6 +19,11 @@ import vacademy.io.admin_core_service.features.institute.service.setting.Platfor
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.ForbiddenException;
 
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -107,6 +117,39 @@ class InstituteSettingControllerGuardTest {
         controller.getSpecificSetting(caller, INSTITUTE, "STUDENT_DISPLAY_SETTINGS");
         verify(guard).requireCanReadKey(caller, INSTITUTE, "STUDENT_DISPLAY_SETTINGS");
         verify(manager).getSpecificSetting(caller, INSTITUTE, "STUDENT_DISPLAY_SETTINGS");
+    }
+
+    @Test
+    void staffReadASettingWithoutItsCredentials() {
+        Map<String, Object> data = Map.of("UTILITY_EMAIL", Map.of("host", "mail.example.com", "password", "p-1"));
+        SettingDto email = setting("EMAIL_SETTING", data);
+        SettingDto course = setting("COURSE_SETTING", Map.of("token", "kept"));
+        when(manager.getSpecificSetting(caller, INSTITUTE, "EMAIL_SETTING")).thenReturn(ResponseEntity.ok(email));
+        when(manager.getSettingData(caller, INSTITUTE, "EMAIL_SETTING")).thenReturn(ResponseEntity.ok(data));
+        when(manager.getAllSettings(caller, INSTITUTE)).thenReturn(ResponseEntity.ok(new InstituteSettingDto(INSTITUTE,
+                Map.of("EMAIL_SETTING", email, "COURSE_SETTING", course))));
+        when(manager.getSettingsAsRawJson(caller, INSTITUTE)).thenReturn(ResponseEntity.ok(
+                "{\"setting\":{\"EMAIL_SETTING\":{\"data\":{\"UTILITY_EMAIL\":{\"password\":\"p-1\"}}}}}"));
+
+        JsonNode one = new ObjectMapper().valueToTree(controller.getSpecificSetting(caller, INSTITUTE, "EMAIL_SETTING").getBody());
+        JsonNode dataOnly = new ObjectMapper().valueToTree(controller.getSettingData(caller, INSTITUTE, "EMAIL_SETTING").getBody());
+        InstituteSettingDto all = controller.getAllSettings(caller, INSTITUTE).getBody();
+
+        assertEquals("", one.at("/data/UTILITY_EMAIL/password").asText("missing"));
+        assertEquals("mail.example.com", one.at("/data/UTILITY_EMAIL/host").asText());
+        assertEquals("", dataOnly.at("/UTILITY_EMAIL/password").asText("missing"));
+        assertFalse(new ObjectMapper().valueToTree(all.getSetting().get("EMAIL_SETTING")).toString().contains("p-1"));
+        assertSame(course, all.getSetting().get("COURSE_SETTING"));
+        assertFalse(controller.getSettingsAsRawJson(caller, INSTITUTE).getBody().contains("p-1"));
+        // The stored object is not touched: other code in the same request may still need it.
+        assertSame(data, email.getData());
+    }
+
+    private static SettingDto setting(String key, Object data) {
+        SettingDto setting = new SettingDto();
+        setting.setKey(key);
+        setting.setData(data);
+        return setting;
     }
 
     @Test
