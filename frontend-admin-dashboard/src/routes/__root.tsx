@@ -36,6 +36,7 @@ import { EVALEZY_HOME, evalezyPathFor, isEvalezyMode } from '@/lib/evalezy-mode'
 import { isNative, shouldForceVimShell } from '@/native';
 import { setDeepLinkListener } from '@/native/deepLinks';
 import { isDemoStage } from '@/lib/demo-stage/bridge';
+import { ScreenCaptureGuard } from '@/components/common/screen-capture/ScreenCaptureGuard';
 
 const TanStackRouterDevtools =
     process.env.NODE_ENV === 'production'
@@ -244,6 +245,7 @@ export const Route = createRootRouteWithContext<{
                 <>
                     <NativeDeepLinks />
                     <Outlet />
+                    <ScreenCaptureGuard pathname={pathname} />
                 </>
             );
         }
@@ -252,6 +254,8 @@ export const Route = createRootRouteWithContext<{
             <>
                 <NativeDeepLinks />
                 <Outlet />
+                {/* Settings → Content Protection: block screenshots / recordings for this role */}
+                <ScreenCaptureGuard pathname={pathname} />
                 <AssistDock />
                 <VacademyAssistant />
                 {/* One-click assistant button, bottom right; hides while a panel is open. */}
