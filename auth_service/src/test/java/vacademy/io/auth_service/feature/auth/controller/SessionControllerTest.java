@@ -225,11 +225,13 @@ class SessionControllerTest {
 
     private final UserSessionRepository sessionRows = mock(UserSessionRepository.class);
 
+    private final LoginCutoffService cutoff = mock(LoginCutoffService.class);
+
     /** The route with the real session service behind it, so the rows it ends can be seen. */
     private SessionController routeOverRows() {
         UserSessionService service = new UserSessionService();
         ReflectionTestUtils.setField(service, "sessionRepository", sessionRows);
-        ReflectionTestUtils.setField(service, "loginCutoffService", mock(LoginCutoffService.class));
+        ReflectionTestUtils.setField(service, "loginCutoffService", cutoff);
         SessionController route = new SessionController();
         ReflectionTestUtils.setField(route, "userSessionService", service);
         return route;
@@ -266,6 +268,7 @@ class SessionControllerTest {
         verify(sessionRows).endSessionById(eq("mine"), any());
         verify(sessionRows, never()).endSessionById(eq("theirs"), any());
         verify(sessionRows, never()).endSession(anyString(), any());
+        verify(cutoff).logOut(mine);
     }
 
     @Test
@@ -317,9 +320,11 @@ class SessionControllerTest {
         }
 
         verifyNoInteractions(sessionRows);
+        verifyNoInteractions(cutoff);
         assertEquals(namingNobody.size(), linesStarting("LOGOUT_CURRENT_UNVERIFIED_TOKEN reason=noUser").size());
     }
 
+    /** Called directly: in the service the request filter answers a token that ran out before this route. */
     @Test
     void aTokenThatRanOutStillEndsOnlyItsOwnPersonsSession() {
         String ranOut = signedHere(tokenOfLogin("s0123456789abcde", -MINUTE));
