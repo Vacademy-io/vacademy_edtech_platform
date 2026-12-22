@@ -216,6 +216,7 @@ def add_cut_remarks(verdict: dict[str, Any], valid_rows: Iterable[str],
     own_rows = _answer_span(verdict, rows_in_order or [], valid)
 
     remarks: list[tuple[str, str]] = []           # (row, text)
+    on_line: set[int] = set()                     # indexes of remarks about one line of the answer
     at_anchor: list[str] = []                     # remarks that found no row of their own
     seen: set[str] = set()
     missing_lost = 0.0
@@ -254,6 +255,7 @@ def add_cut_remarks(verdict: dict[str, Any], valid_rows: Iterable[str],
         if row == anchor and not rows:
             at_anchor.append(f"{text} (-{_fmt(lost)})")
             continue
+        on_line.add(len(remarks))
         remarks.append((row, f"{text} (-{_fmt(lost)})"))
 
     remarks = remarks[:MAX_REMARKS]
@@ -285,8 +287,13 @@ def add_cut_remarks(verdict: dict[str, Any], valid_rows: Iterable[str],
         return 0
     verdict["annotations"] = [a for a in anns
                               if not (isinstance(a, dict) and a.get("style") == "margin_note")]
-    for row, text in remarks:
-        verdict["annotations"].append({"style": "deduction_reason", "target": row, "text": text})
+    for i, (row, text) in enumerate(remarks):
+        ann = {"style": "deduction_reason", "target": row, "text": text}
+        if i in on_line and row != anchor:
+            # The renderer underlines this line when the remark has to be
+            # written away from it, so the student still sees which line it is.
+            ann["on_line"] = True
+        verdict["annotations"].append(ann)
     return len(remarks)
 
 

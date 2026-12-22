@@ -234,3 +234,12 @@ def test_no_reading_order_keeps_the_answer_end():
     v = _q22([_line(0.0, "0.5 mark deducted because round 2 uses 3078 instead of 0378", 0.5)])
     R.add_cut_remarks(v, ORDER_IDS)
     assert _remarks(v)[0][0] == "p1_r5"
+
+
+def test_a_remark_about_one_line_says_so_for_the_renderer():
+    v = _q22([_line(0.0, "0.5 mark deducted because round 2 uses 3078 instead of 0378", 0.5),
+              _line(0.0, "0.5 mark deducted because heights of the bars not given", 0.5)])
+    R.add_cut_remarks(v, ORDER_IDS, ORDER)
+    flags = {a["target"]: a.get("on_line") for a in v["annotations"] if a["style"] == "deduction_reason"}
+    # The quoted line is underlined if its remark is moved; the answer's end is not.
+    assert flags == {"p1_r2": True, "p1_r5": None}
