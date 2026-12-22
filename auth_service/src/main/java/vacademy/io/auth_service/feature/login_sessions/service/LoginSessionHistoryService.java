@@ -73,10 +73,9 @@ public class LoginSessionHistoryService {
         LocalDateTime lastActivity = repository.findLastActivity(userId, instituteId);
         LocalDateTime lastLogin = repository.findLastLogin(userId, instituteId);
 
-        Instant onlineSince = now.minus(ONLINE_WINDOW);
-        boolean online = active.stream()
-                .map(UserSession::getLastActivityTime)
-                .anyMatch(t -> t != null && !toInstant(t).isBefore(onlineSince));
+        // Every row of the member counts here, the relayed-token ones included: they are the
+        // member's own activity, even though they are not listed as logins.
+        boolean online = lastActivity != null && !toInstant(lastActivity).isBefore(now.minus(ONLINE_WINDOW));
 
         Set<String> devices = new HashSet<>();
         Set<String> places = new HashSet<>();
