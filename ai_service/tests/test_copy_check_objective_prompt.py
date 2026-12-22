@@ -76,3 +76,12 @@ def test_prompt_names_the_printed_number_and_section_not_the_uuid():
     # fallbacks: position, then id
     assert paper_label_for({"question_id": "x", "question_number": 7}) == "Q7"
     assert paper_label_for({"question_id": "x"}) == "x"
+
+
+def test_every_prompt_asks_to_check_the_students_values_before_a_cut():
+    # A real copy: l = 35, b = 15, area 525 for "length 5 m more than twice the
+    # breadth, perimeter 100" - all right - scored 0/2 with "correct area is 1125".
+    prompt = _prompt({"question_id": "q17", "question_type": "LONG_ANSWER", "max_marks": 2,
+                      "question_text": "The length is 5 m more than twice the breadth; perimeter 100 m."}, 2)
+    assert "put the student's values into every condition the question" in prompt
+    assert "row id of the line where the mistake is" in prompt

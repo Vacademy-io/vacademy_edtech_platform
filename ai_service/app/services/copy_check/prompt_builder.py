@@ -836,6 +836,12 @@ def build_grading_prompt(
 **Annotation regime for this question:**
 {_annotation_regime(question.get('question_type'), max_marks)}
 
+**Before you cut a value the student found:**
+- Check it against the question itself: put the student's values into every condition the question
+  states (a total, a perimeter, "5 m more than twice the breadth" ...). If they satisfy all of them,
+  the values are right - whatever your own working or a key you worked out gives - and that step
+  keeps its marks.
+
 **Handwriting you are unsure of:**
 - The transcript is a machine reading of handwriting. It can be wrong: a "not" or "no"
   added or dropped, a word written in the margin or above the line missed.
@@ -869,7 +875,7 @@ def build_grading_prompt(
   "feedback": "<2 sentences grounded in the rubric>",
   "confidence": <0..1>,
   "criteria_breakdown": [
-    {{"criteria_name": "<exact rubric name>", "marks": <float>, "reason": "<'<number> mark(s) deducted because ...' - write the number itself, e.g. '0.5 mark deducted because ...' - with a row id, or why full marks>"}}
+    {{"criteria_name": "<exact rubric name>", "marks": <float>, "reason": "<'<number> mark(s) deducted because ...' - write the number itself, e.g. '0.5 mark deducted because ...' - with the row id of the line where the mistake is (the answer's last row when a step is missing), or why full marks>"}}
   ],
   "student_label": "<the label the student wrote above this answer, e.g. 'Q8', or null>",
   "answer_rows": ["<first row id of the answer>", "<last row id>"],
@@ -960,6 +966,12 @@ answer never counts for another.
 **Annotation regime for each question:**
 Objective/short answer: `tick` or `cross` on the answer row, plus ONE `score`. Wrong answer also gets a `margin_note` naming the correct answer. No praise.
 
+**Before you cut a value the student found:**
+- Check it against the question itself: put the student's values into every condition the question
+  states (a total, a perimeter, "5 m more than twice the breadth" ...). If they satisfy all of them,
+  the values are right - whatever your own working or a key you worked out gives - and that step
+  keeps its marks.
+
 **Handwriting you are unsure of:**
 - The transcript is a machine reading of handwriting. It can be wrong: a "not" or "no"
   added or dropped, a word written in the margin or above the line missed.
@@ -993,7 +1005,7 @@ Objective/short answer: `tick` or `cross` on the answer row, plus ONE `score`. W
     "feedback": "<1-2 sentences grounded in the rubric>",
     "confidence": <0..1>,
     "criteria_breakdown": [
-      {{"criteria_name": "<exact rubric name>", "marks": <float>, "reason": "<'<number> mark(s) deducted because ...' - write the number itself, e.g. '0.5 mark deducted because ...' - with a row id, or why full marks>"}}
+      {{"criteria_name": "<exact rubric name>", "marks": <float>, "reason": "<'<number> mark(s) deducted because ...' - write the number itself, e.g. '0.5 mark deducted because ...' - with the row id of the line where the mistake is (the answer's last row when a step is missing), or why full marks>"}}
     ],
     "student_label": "<the label the student wrote above this answer, e.g. 'Q8', or null>",
     "answer_rows": ["<first row id of the answer>", "<last row id>"],
