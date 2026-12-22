@@ -57,6 +57,16 @@ TOKENS_ALLOWANCE = 30_000
 
 _ROW_NUMBER = re.compile(r"^\s*(?:[Qq](?:ue)?s?\.?\s*)?(\d{1,3})(?=$|[\s).:\-])[\s).:\-]*(.*)$", re.S)
 
+# A number that a sum carries on from is working, not a label: "2 × (36+12)",
+# "24 x 14", "12 18 24". Only when nothing but a space follows the number - "2. x"
+# and "2) 5 × 3" keep their label. On a real copy "2 × (36+12)" (question 4's
+# perimeter) was taken for question 2, and question 2 was then marked on
+# question 4's answer.
+_SUM_AFTER_NUMBER = re.compile(r"^\s+(?:[×*÷=+/^]|[xX]\s*[\d(]|\d)")
+# A number alone on its row with no "." or ")" or "Q" is the lower half of a
+# fraction the reader split ("8/10" read as "8" over "10"), not a label.
+_BARE_NUMBER = re.compile(r"^\s*\d{1,3}\s*$")
+
 # "Sec:- D" between two answers belongs to neither.
 _HEADING = re.compile(r"^\s*(?:q\.?\s*)?(?:sec(?:tion)?|part)\b", re.I)
 
@@ -111,8 +121,9 @@ def _numbered_starts(layout_map: dict[str, Any]) -> list[tuple[int, int]]:
     for i, (_pid, line) in enumerate(_rows(layout_map)):
         if line.get("printed"):
             continue
-        m = _ROW_NUMBER.match(str(line.get("text") or ""))
-        if m:
+        text = str(line.get("text") or "")
+        m = _ROW_NUMBER.match(text)
+        if m and not _SUM_AFTER_NUMBER.match(text[m.end(1):]) and not _BARE_NUMBER.match(text):
             found.append((int(m.group(1)), i))
     runs: list[list[tuple[int, int]]] = []
     current: list[tuple[int, int]] = []

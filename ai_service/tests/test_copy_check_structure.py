@@ -90,6 +90,23 @@ def test_numbering():
     check("a number in the writing is not a label", cs.numbered_answers(questions(3), worked).get("q2")
           == ["p1_r2", "p1_r3"])
 
+    # A real Grade 6 copy: question 4's working "2 × (36+12)" was read as the label
+    # "2" and question 2 was marked on question 4's answer.
+    sums = layout([row(1, "1. 25 cm"), row(2, "2. Ex: = 9 times"), row(3, "3. P = S x 4"), row(4, "4. A = 432"),
+                   row(5, "2 × (36+12)"), row(6, "= 48 × 2 = 96 m"), row(7, "24 x 14"), row(8, "12 18 24"),
+                   row(9, "5. X"), row(10, "6. 102")])
+    got = cs.numbered_answers(questions(6), sums)
+    check("a sum that starts with a number is not a label", got.get("q2") == ["p1_r2"]
+          and got.get("q4") == ["p1_r4", "p1_r5", "p1_r6", "p1_r7", "p1_r8"], str(got))
+    split = layout([row(i, f"{i}. (b)") for i in range(1, 7)]
+                   + [row(7, "7. height = 4.8 cm"), row(8, "8/10 of 15 = 12"), row(9, "10"), row(10, "= 72 units"),
+                      row(11, "8. students = 210"), row(12, "9. 1 unit = 25"), row(13, "10. LCM = 72")])
+    got = cs.numbered_answers(questions(10), split)
+    check("the lower half of a split fraction is not a label",
+          got.get("q10") == ["p1_r13"] and got.get("q7") == ["p1_r7", "p1_r8", "p1_r9", "p1_r10"], str(got))
+    check("a number then an option is still a label", cs.numbered_answers(
+        questions(3), layout([row(1, "1 A. x"), row(2, "2 B. y"), row(3, "3) 5 × 3 = 15")])).get("q3") == ["p1_r3"])
+
     # Real copies: section D answered first; the first answers left unnumbered.
     backwards = {"pages": [
         {"page_id": "p1", "lines": [row(1, "2188"), row(2, "Sec:- D"), row(3, "4. x (b)"), row(4, "5. y"),
