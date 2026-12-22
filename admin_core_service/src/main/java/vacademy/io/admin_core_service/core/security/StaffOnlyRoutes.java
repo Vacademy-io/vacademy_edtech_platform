@@ -34,6 +34,7 @@ public class StaffOnlyRoutes implements WebMvcConfigurer, HandlerInterceptor {
             "/admin-core-service/v1/coupon/**",
             "/admin-core-service/coupon/v1/update-status",
             "/admin-core-service/v1/invoices/**",
+            "/admin-core-service/live-sessions/provider/config",
     };
 
     static final String[] ALSO_FOR_LEARNERS = {

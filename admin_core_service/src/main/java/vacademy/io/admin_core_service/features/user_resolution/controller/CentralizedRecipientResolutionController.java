@@ -4,10 +4,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.core.security.OwnServiceCallGuard;
 import vacademy.io.admin_core_service.features.user_resolution.dto.CentralizedRecipientResolutionRequest;
 import vacademy.io.admin_core_service.features.user_resolution.dto.PaginatedUserIdResponse;
 import vacademy.io.admin_core_service.features.user_resolution.service.CentralizedRecipientResolutionService;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 @RestController
@@ -16,6 +18,7 @@ import jakarta.validation.Valid;
 @Slf4j
 public class CentralizedRecipientResolutionController {
 
+    private final OwnServiceCallGuard ownServiceCallGuard;
     private final CentralizedRecipientResolutionService centralizedRecipientResolutionService;
 
     /**
@@ -24,7 +27,8 @@ public class CentralizedRecipientResolutionController {
      */
     @PostMapping("/centralized")
     public ResponseEntity<PaginatedUserIdResponse> resolveRecipientsCentralized(
-            @Valid @RequestBody CentralizedRecipientResolutionRequest request) {
+            @Valid @RequestBody CentralizedRecipientResolutionRequest request, HttpServletRequest http) {
+        ownServiceCallGuard.require("recipient-resolution/centralized", http);
 
         log.info("Received centralized recipient resolution request for institute: {} with {} recipients",
                 request.getInstituteId(), request.getRecipients().size());

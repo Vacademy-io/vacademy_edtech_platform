@@ -55,8 +55,7 @@ public class AdminCoreServiceClient {
         try {
             String url = adminCoreServiceBaseUrl + "/admin-core-service/v1/faculty/by-package-sessions";
             
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpHeaders headers = signedJsonHeaders();
             
             Map<String, Object> requestBody = Map.of("packageSessionIds", packageSessionIds);
             HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
@@ -101,8 +100,7 @@ public class AdminCoreServiceClient {
             // never resolved into batch chats.)
             String url = adminCoreServiceBaseUrl + "/admin-core-service/v1/students/by-package-sessions";
 
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpHeaders headers = signedJsonHeaders();
 
             Map<String, Object> requestBody = Map.of("packageSessionIds", packageSessionIds);
             HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
@@ -143,8 +141,7 @@ public class AdminCoreServiceClient {
         try {
             String url = adminCoreServiceBaseUrl + "/admin-core-service/v1/package-sessions/names";
 
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpHeaders headers = signedJsonHeaders();
             Map<String, Object> requestBody = Map.of("packageSessionIds", packageSessionIds);
             HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
 
@@ -177,8 +174,7 @@ public class AdminCoreServiceClient {
         try {
             String url = adminCoreServiceBaseUrl + "/admin-core-service/v1/faculty/package-sessions";
 
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpHeaders headers = signedJsonHeaders();
             Map<String, Object> requestBody = new HashMap<>();
             requestBody.put("userId", userId);
             requestBody.put("instituteId", instituteId);
@@ -206,8 +202,7 @@ public class AdminCoreServiceClient {
         try {
             String url = adminCoreServiceBaseUrl + "/admin-core-service/v1/package-sessions/search";
 
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpHeaders headers = signedJsonHeaders();
             Map<String, Object> requestBody = new HashMap<>();
             requestBody.put("instituteId", instituteId);
             if (nameQuery != null && !nameQuery.isBlank()) {
@@ -392,13 +387,7 @@ public class AdminCoreServiceClient {
         try {
             String url = adminCoreServiceBaseUrl + "/admin-core-service/tag-management/institutes/" + instituteId + "/tags/users";
 
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            String secret = hmacUtils.retrieveSecretKeyFromDatabase(clientName);
-            if (secret != null) {
-                headers.set("clientName", clientName);
-                headers.set("Signature", secret);
-            }
+            HttpHeaders headers = signedJsonHeaders();
 
             HttpEntity<List<String>> entity = new HttpEntity<>(tagIds, headers);
 
@@ -493,8 +482,7 @@ public class AdminCoreServiceClient {
 
                 log.debug("Calling admin-core-service at URL: {} (baseUrl: {})", url, adminCoreServiceBaseUrl);
 
-                HttpHeaders headers = new HttpHeaders();
-                headers.setContentType(MediaType.APPLICATION_JSON);
+                HttpHeaders headers = signedJsonHeaders();
                 HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
 
                 ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
@@ -662,8 +650,7 @@ public class AdminCoreServiceClient {
         try {
             String url = adminCoreServiceBaseUrl + "/admin-core-service/v1/recipient-resolution/centralized";
 
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpHeaders headers = signedJsonHeaders();
             HttpEntity<vacademy.io.notification_service.features.announcements.dto.CentralizedRecipientResolutionRequest> entity =
                 new HttpEntity<>(request, headers);
 
@@ -689,5 +676,17 @@ public class AdminCoreServiceClient {
             log.error("Error calling centralized recipient resolution API for institute: {}", request.getInstituteId(), e);
             throw e;
         }
+    }
+
+    /** JSON headers with this service's clientName and Signature, which admin_core asks for. */
+    private HttpHeaders signedJsonHeaders() {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        String secret = hmacUtils.retrieveSecretKeyFromDatabase(clientName);
+        if (secret != null) {
+            headers.set("clientName", clientName);
+            headers.set("Signature", secret);
+        }
+        return headers;
     }
 }

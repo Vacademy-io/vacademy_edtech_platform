@@ -560,16 +560,11 @@ export const EnrollmentPaymentDialog: React.FC<
         const stripeInstance = loadStripe(publishableKey);
         setStripePromise(stripeInstance);
       } else {
-        // For testing: use a proper Stripe test key format
-        const testKey = "pk_test_51234567890abcdef"; // This will show as invalid but allows UI testing
-        const stripeInstance = loadStripe(testKey);
-        setStripePromise(stripeInstance);
+        // No key: the dialog says that the gateway is not available.
+        setStripePromise(null);
       }
-    } catch (error) {
-      // For testing: use a test Stripe key even when API fails
-      const testKey = "pk_test_51234567890abcdef"; // Test key for UI testing
-      const stripeInstance = loadStripe(testKey);
-      setStripePromise(stripeInstance);
+    } catch {
+      setStripePromise(null);
     }
   };
 
@@ -1502,7 +1497,6 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
   // Directly handle Razorpay completion - called after payment modal closes
   const completeRazorpayEnrollment = async (paymentData: any) => {
     console.log("=== completeRazorpayEnrollment CALLED ===");
-    console.log("razorpayCredentialsRef.current:", razorpayCredentialsRef.current);
 
     // Use a local variable to prevent multiple executions
     if (isProcessing) {
@@ -1511,20 +1505,15 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
 
     setIsProcessing(true);
     console.log("=== Razorpay payment completed, processing auto-login ===");
-    console.log("Payment Data:", paymentData);
 
     const credentials = razorpayCredentialsRef.current;
     console.log("Stored credentials available:", credentials ? "YES" : "NO");
-    if (credentials) {
-      console.log("Stored username:", credentials.username);
-    }
 
     try {
       // PRIORITY 1: If we have stored credentials from the Enroll API, 
       // call Login API directly - no need for another API call
       if (credentials?.username && credentials?.password) {
         console.log("=== Calling Login API with stored credentials ===");
-        console.log("Username:", credentials.username);
 
         const loginResponse = await fetch(LOGIN_URL, {
           method: "POST",
@@ -1539,7 +1528,6 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
         });
 
         const loginResult = await loginResponse.json();
-        console.log("Login API response:", loginResult);
 
         if (loginResponse.ok && loginResult.accessToken && loginResult.refreshToken) {
           console.log("Auto-login successful!");
@@ -1552,7 +1540,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
           });
           return;
         } else {
-          console.warn("Login API failed:", loginResult);
+          console.warn("Login API failed:", loginResponse.status);
           // Continue to fallback methods
         }
       }
@@ -1634,7 +1622,6 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
       );
 
       const paymentResponse = await response.json();
-      console.log("Register API response:", paymentResponse);
 
       if (!response.ok) {
         throw new Error(paymentResponse.message || paymentResponse.ex || t("enrollmentPaymentDialog.completeEnrollmentFailed"));
@@ -1665,7 +1652,6 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
         });
 
         const loginResult = await loginResponse.json();
-        console.log("Login API response:", loginResult);
 
         if (loginResponse.ok && loginResult.accessToken && loginResult.refreshToken) {
           console.log("Auto-login successful from register response!");
@@ -1885,7 +1871,6 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
         });
 
         const paymentResponse = response.data;
-        console.log("Enroll API Response:", JSON.stringify(paymentResponse, null, 2));
 
         // Extract and store username/password for auto-login after payment
         // Try multiple possible paths in the response
@@ -1897,8 +1882,6 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
           paymentResponse?.user?.password ||  // Actual path from API response
           paymentResponse?.user_details?.password ||
           paymentResponse?.password;
-
-        console.log("Extracted credentials - username:", enrollUsername, "password:", enrollPassword ? "***" : undefined);
 
         if (enrollUsername && enrollPassword) {
           console.log("✓ Storing credentials from Enroll API for auto-login after payment");
@@ -1917,7 +1900,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
         console.log("Order Details:", orderDetails);
 
         if (!orderDetails || !orderDetails.razorpayKeyId || !orderDetails.razorpayOrderId) {
-          console.error("Missing Razorpay keys. Full result:", paymentResponse);
+          console.error("Missing Razorpay keys in the enrolment response");
           throw new Error(t("enrollmentPaymentDialog.razorpayOrderFailed"));
         }
 
@@ -2054,28 +2037,17 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
           refreshToken: result.refresh_token,
         });
       } else if (result.success) {
-        // For testing: create mock tokens
-        onSuccess({
-          accessToken: "mock_access_token_" + Date.now(),
-          refreshToken: "mock_refresh_token_" + Date.now(),
-        });
+        // Enrolled without a session: the learner signs in with the account.
+        await sendExistingAccountToSignIn({ email, phone, redirect: AFTER_ENROLLMENT_ROUTE });
       } else {
         onError(result.message || t("enrollmentPaymentDialog.paymentProcessingFailed"));
       }
     } catch (error) {
-      // For testing: if payment fails, show success anyway with mock tokens
-      if (error instanceof Error && error.message.includes("test")) {
-        onSuccess({
-          accessToken: "test_access_token_" + Date.now(),
-          refreshToken: "test_refresh_token_" + Date.now(),
-        });
-      } else {
-        onError(
-          error instanceof Error
-            ? error.message
-            : t("enrollmentPaymentDialog.paymentFailedRetry")
-        );
-      }
+      onError(
+        error instanceof Error
+          ? error.message
+          : t("enrollmentPaymentDialog.paymentFailedRetry")
+      );
     } finally {
       setIsProcessing(false);
     }
@@ -2127,7 +2099,6 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
           courseName={enrollmentData?.name || courseData.title}
           onPaymentReady={(paymentData) => {
             console.log("=== onPaymentReady called ===");
-            console.log("Payment Data from Razorpay:", paymentData);
             completeRazorpayEnrollment(paymentData);
           }}
           onError={setCardError}
@@ -2236,7 +2207,6 @@ const processEnrollmentPayment = async (paymentData: any) => {
   try {
     const baseUrl = BASE_URL;
 
-    console.log("Register API Payload (Stripe/Free):", JSON.stringify(paymentData, null, 2));
 
     const response = await fetch(
       `${baseUrl}/auth-service/learner/v1/register`,
@@ -2250,7 +2220,6 @@ const processEnrollmentPayment = async (paymentData: any) => {
     );
 
     const result = await response.json();
-    console.log("Register API Response (Stripe/Free):", JSON.stringify(result, null, 2));
 
     if (!response.ok) {
       throw new Error(result.message || result.ex || i18n.t("coursePlayerA:enrollmentPaymentDialog.paymentFailedFallback"));

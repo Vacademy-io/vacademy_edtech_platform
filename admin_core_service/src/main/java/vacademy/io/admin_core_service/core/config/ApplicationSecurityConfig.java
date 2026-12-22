@@ -66,8 +66,7 @@ public class ApplicationSecurityConfig {
             // {instituteId},
             // so you must use a pattern with a wildcard instead.
             "/admin-core-service/tag-management/institutes/*/tags/users",
-            // User Resolution APIs for notification service - OPEN for internal
-            // communication
+            // Lookups for our own services: OwnServiceCallGuard asks for clientName + Signature.
             "/admin-core-service/v1/faculty/by-package-sessions",
             "/admin-core-service/v1/students/by-package-sessions",
             "/admin-core-service/v1/package-sessions/names",

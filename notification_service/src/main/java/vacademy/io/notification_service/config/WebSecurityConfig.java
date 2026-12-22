@@ -16,7 +16,6 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import org.springframework.web.cors.CorsConfigurationSource;
-import vacademy.io.common.auth.filter.HmacAuthFilter;
 import vacademy.io.common.auth.filter.JwtAuthFilter;
 import vacademy.io.common.auth.config.JsonAuthEntryPoint;
 import vacademy.io.common.auth.provider.ServiceAuthProvider;
@@ -109,8 +108,6 @@ public class WebSecurityConfig {
     // returned empty) with a JSON body naming the actual reason.
     @Autowired
     private JsonAuthEntryPoint jsonAuthEntryPoint;
-    @Autowired
-    private HmacAuthFilter hmacAuthFilter;
     @Autowired
     private CorsConfigurationSource corsConfigurationSource;
 

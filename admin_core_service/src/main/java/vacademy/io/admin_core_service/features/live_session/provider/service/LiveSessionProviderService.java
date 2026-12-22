@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientRequestException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import vacademy.io.admin_core_service.features.institute.util.PublicSettingRedactor;
 import vacademy.io.admin_core_service.features.live_session.entity.SessionSchedule;
 import vacademy.io.admin_core_service.features.live_session.provider.LiveSessionProviderFactory;
 import vacademy.io.admin_core_service.features.live_session.service.RecordingAutoLinkService;
@@ -125,7 +126,13 @@ public class LiveSessionProviderService {
         return configRepository.existsByInstituteIdAndProviderAndStatusIn(instituteId, normalizedProvider, ACTIVE);
     }
 
-    /** Returns config with secrets masked — safe for dashboard display */
+    /** Also the encrypted form of one, which is stored under the same name ending in "Enc". */
+    static boolean holdsSecret(String field) {
+        String name = field.endsWith("Enc") ? field.substring(0, field.length() - 3) : field;
+        return PublicSettingRedactor.isSecretFieldName(name) || field.endsWith("Enc");
+    }
+
+    /** The config for the dashboard, without any field that holds a secret, a key or a token. */
     public Optional<Map<String, Object>> getProviderConfigDisplay(String instituteId, String provider) {
         return configRepository
                 .findByInstituteIdAndProviderAndStatusIn(instituteId, provider, ACTIVE)
@@ -134,9 +141,7 @@ public class LiveSessionProviderService {
                         Map<String, Object> map = objectMapper.readValue(cfg.getConfigJson(),
                                 new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {
                                 });
-                        map.remove("clientSecret");
-                        map.remove("accessToken");
-                        map.remove("refreshToken");
+                        map.keySet().removeIf(LiveSessionProviderService::holdsSecret);
                         return map;
                     } catch (Exception e) {
                         throw new VacademyException("Failed to read provider config");

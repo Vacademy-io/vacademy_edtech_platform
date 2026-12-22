@@ -1,18 +1,22 @@
 package vacademy.io.auth_service.feature.analytics.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.auth_service.feature.analytics.dto.StudentLoginStatsDto;
 import vacademy.io.common.auth.repository.UserSessionRepository;
+import vacademy.io.common.auth.service.ClientAuthenticationService;
+import vacademy.io.common.exceptions.VacademyException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * Internal API for student analytics - used by admin_core_service
+ * Login statistics for admin_core_service, which signs its calls (clientName + Signature).
  */
 @Slf4j
 @RestController
@@ -21,6 +25,7 @@ import java.time.LocalDateTime;
 public class StudentAnalyticsInternalController {
 
         private final UserSessionRepository userSessionRepository;
+        private final ClientAuthenticationService clientAuthenticationService;
 
         /**
          * Get login statistics for a specific student within a date range
@@ -35,7 +40,12 @@ public class StudentAnalyticsInternalController {
         public ResponseEntity<StudentLoginStatsDto> getStudentLoginStats(
                         @RequestParam("userId") String userId,
                         @RequestParam("startDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
-                        @RequestParam("endDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+                        @RequestParam("endDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+                        HttpServletRequest request) {
+                if (!clientAuthenticationService.validateClient(request.getHeader("clientName"),
+                                request.getHeader("Signature"))) {
+                        throw new VacademyException(HttpStatus.UNAUTHORIZED, "Invalid client authentication");
+                }
 
                 log.info("[Student-Login-Stats] Fetching for userId: {}, from: {} to: {}", userId, startDate, endDate);
 
