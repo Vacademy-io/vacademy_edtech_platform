@@ -10,6 +10,9 @@ import {
     DeviceTablet,
     Globe,
     MapPin,
+    MapTrifold,
+    CellSignalFull,
+    CircleNotch,
     Question,
     ShieldCheck,
     SignIn,
@@ -96,12 +99,19 @@ const deviceTitle = (s: LoginSession) => {
 
 const placeOf = (s: LoginSession) => [s.city, s.region, s.country].filter(Boolean).join(', ');
 
+/** Google Maps at the approximate centre of the IP's place (not the device's exact spot). */
+const mapUrlOf = (s: LoginSession) =>
+    s.latitude != null && s.longitude != null
+        ? `https://www.google.com/maps?q=${s.latitude},${s.longitude}`
+        : null;
+
 // ── Session card ──────────────────────────────────────────────────────────────
 
-function SessionCard({ session }: { session: LoginSession }) {
+function SessionCard({ session, locating }: { session: LoginSession; locating: boolean }) {
     const Icon = DEVICE_ICON[session.device_type] ?? Question;
     const online = isOnline(session);
     const place = placeOf(session);
+    const mapUrl = mapUrlOf(session);
     const loggedIn = formatWhen(session.login_time);
     const lastActive = formatAgo(session.last_activity_time);
     const duration = formatDuration(session.duration_minutes);
@@ -164,13 +174,44 @@ function SessionCard({ session }: { session: LoginSession }) {
                             IP not recorded
                         </span>
                     )}
-                    {place && (
+                    {place ? (
                         <span className="inline-flex items-center gap-1">
                             <MapPin className="size-3.5" />
                             {place}
                         </span>
+                    ) : (
+                        session.ip_address &&
+                        locating && (
+                            <span className="inline-flex items-center gap-1 text-neutral-400">
+                                <CircleNotch className="size-3.5 animate-spin" />
+                                Finding location…
+                            </span>
+                        )
                     )}
                 </div>
+
+                {(session.network || mapUrl) && (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-neutral-600">
+                        {session.network && (
+                            <span className="inline-flex items-center gap-1" title="Internet provider">
+                                <CellSignalFull className="size-3.5" />
+                                {session.network}
+                            </span>
+                        )}
+                        {mapUrl && (
+                            <a
+                                href={mapUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-primary-500 hover:text-primary-600 hover:underline"
+                                title="Approximate area of this IP, not the exact location of the device"
+                            >
+                                <MapTrifold className="size-3.5" />
+                                View area on map
+                            </a>
+                        )}
+                    </div>
+                )}
 
                 <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-2xs text-neutral-500">
                     {loggedIn && <span>Logged in {loggedIn}</span>}
@@ -207,7 +248,7 @@ function LocationNote({ status }: { status: LoginSessionsResponse['location_stat
     return (
         <p className="rounded-md border border-info-200 bg-info-50 px-3 py-2 text-caption text-info-600">
             {status === 'LOADING'
-                ? 'Looking up the city for each IP. Refresh in a minute to see places.'
+                ? 'Finding the area and network for each IP. This updates by itself in a few seconds.'
                 : 'Places are not available right now. IP addresses and devices are shown.'}
         </p>
     );
@@ -245,7 +286,15 @@ export const StudentLoginSessions = ({ userId, instituteId }: StudentLoginSessio
         [userId, instituteId, windowEnd, range.ms, page]
     );
 
-    const { data, isLoading, isFetching, error, refetch } = useQuery(getLoginSessionsQuery(params));
+    const { data, isLoading, isFetching, error, refetch } = useQuery({
+        ...getLoginSessionsQuery(params),
+        // A pod that has not loaded the IP-location files yet answers LOADING; ask again every
+        // 10 s (for up to about 3 minutes) so places appear without pressing Refresh.
+        refetchInterval: (query) =>
+            query.state.data?.location_status === 'LOADING' && query.state.dataUpdateCount < 18
+                ? 10_000
+                : false,
+    });
 
     const pickRange = (id: RangeId) => {
         setRangeId(id);
@@ -350,7 +399,11 @@ export const StudentLoginSessions = ({ userId, instituteId }: StudentLoginSessio
                 <ProfileSectionCard icon={ShieldCheck} heading={`Active in the last 24 hours (${active.length})`}>
                     <ul className="flex flex-col gap-2">
                         {active.map((s) => (
-                            <SessionCard key={`active-${s.id}`} session={s} />
+                            <SessionCard
+                                key={`active-${s.id}`}
+                                session={s}
+                                locating={location_status === 'LOADING'}
+                            />
                         ))}
                     </ul>
                 </ProfileSectionCard>
@@ -367,7 +420,11 @@ export const StudentLoginSessions = ({ userId, instituteId }: StudentLoginSessio
                     <div className="flex flex-col gap-3">
                         <ul className="flex flex-col gap-2">
                             {sessions.map((s) => (
-                                <SessionCard key={s.id} session={s} />
+                                <SessionCard
+                                    key={s.id}
+                                    session={s}
+                                    locating={location_status === 'LOADING'}
+                                />
                             ))}
                         </ul>
                         {totalPages > 1 && (
@@ -386,7 +443,8 @@ export const StudentLoginSessions = ({ userId, instituteId }: StudentLoginSessio
 
             <p className="text-2xs text-neutral-400">
                 Places are approximate and come from the IP address (mobile data often shows the
-                operator&apos;s city). IP location by{' '}
+                operator&apos;s city), and the map shows the area, not the device. IP location and
+                network by{' '}
                 <a
                     href="https://db-ip.com"
                     target="_blank"

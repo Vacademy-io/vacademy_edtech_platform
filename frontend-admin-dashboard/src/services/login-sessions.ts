@@ -17,6 +17,11 @@ export interface LoginSession {
     region: string | null;
     country: string | null;
     country_code: string | null;
+    /** Approximate centre of the place (from the IP, not the device). */
+    latitude: number | null;
+    longitude: number | null;
+    /** Internet provider, e.g. "Reliance Jio", "Vodafone Idea". */
+    network: string | null;
     login_time: string | null;
     last_activity_time: string | null;
     logout_time: string | null;
