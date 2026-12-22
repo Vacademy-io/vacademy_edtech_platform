@@ -113,7 +113,8 @@ public class PublicFileController {
         expiryDays = Math.max(1, Math.min(expiryDays, MAX_PUBLIC_EXPIRY_DAYS));
         boolean readable = fileService.findMetadata(fileId)
                 .map(file -> readGuard.allow("public/get-details", file, httpRequest,
-                        () -> fileService.isInPublicBucket(file.getKey())))
+                        () -> fileService.isInPublicBucket(file.getKey()))
+                        && personFileCheck.allow("public/get-details", file, httpRequest))
                 .orElse(true);
         if (!readable) {
             throw new DatabaseException("File Not Found");
