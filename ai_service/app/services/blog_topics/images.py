@@ -14,7 +14,6 @@ competitor logos.
 """
 from __future__ import annotations
 
-import base64
 import logging
 import re
 import uuid
@@ -116,42 +115,35 @@ async def pick_from_library(slots: List[Dict[str, str]], lib: List[Dict[str, Any
 # ----------------------------------------------------------------------
 async def generate(institute_id: str, prompt: str, *, aspect: str = "16:9",
                    user_id: Optional[str] = None) -> Optional[str]:
-    """One generated image, stored on S3 and in the media library; its public URL, or None on failure."""
-    from ...routers.course_assist import _image_model, _openrouter_chat
+    """One generated image, stored on S3 and in the media library; its public URL, or None on failure.
+
+    Goes through the shared ImageGenerationService call, which uses whichever of OpenRouter's two image
+    APIs serves the model: chat models (Gemini, GPT image) on chat/completions with `modalities`,
+    dedicated image models (Qwen, FLUX, Seedream) on /api/v1/images. The course-assist image model is
+    qwen/qwen-image-2.1-turbo, a dedicated one: calling it on chat/completions was a 404, so every blog
+    post came out with no images."""
+    from ...routers.course_assist import _image_model
+    from ..image_service import ImageGenerationService
 
     model = _image_model()
     full = (f"{prompt.strip()}. Editorial blog illustration, high quality, clean composition, cohesive palette, "
             "no text, no letters, no logos, no watermarks.")
+    width, height = _ASPECT_PIXELS.get(aspect, _ASPECT_PIXELS["16:9"])
+    service = ImageGenerationService()
     try:
-        resp = await _openrouter_chat({"model": model, "messages": [{"role": "user", "content": full}],
-                                       "modalities": ["image"], "image_config": {"aspect_ratio": aspect}})
-        if resp.status_code != 200:
-            logger.warning("blog images: generation HTTP %s", resp.status_code)
-            return None
-        data = resp.json()
+        content, _usage = await service._call_image_generation_llm(full, width, height, model=model)
     except Exception as exc:  # noqa: BLE001
-        logger.warning("blog images: generation failed: %s", exc)
+        logger.warning("blog images: generation failed with %s: %s", model, exc)
+        content = None
+    finally:
+        try:
+            await service._http_client.aclose()
+        except Exception:  # noqa: BLE001
+            pass
+    if not content:
+        logger.warning("blog images: %s returned no image", model)
         return None
-    b64, mime = None, "image/png"
-    for choice in data.get("choices") or []:
-        for image in (choice.get("message") or {}).get("images") or []:
-            url = (image.get("image_url") or {}).get("url", "")
-            if url:
-                if "," in url:
-                    header, b64 = url.split(",", 1)
-                    m = re.match(r"^data:([^;]+);", header)
-                    mime = m.group(1) if m else mime
-                else:
-                    b64 = url
-                break
-        if b64:
-            break
-    if not b64:
-        return None
-    try:
-        content = base64.b64decode(re.sub(r"\s+", "", b64) + "==", validate=False)
-    except (ValueError, TypeError):
-        return None
+    mime = _sniff_mime(content)
     ext = {"image/jpeg": "jpg", "image/webp": "webp"}.get(mime, "png")
     try:
         from ..s3_service import S3Service
@@ -169,6 +161,18 @@ async def generate(institute_id: str, prompt: str, *, aspect: str = "16:9",
     except Exception as exc:  # noqa: BLE001 - the image is still used in the post
         logger.info("blog images: not saved to the media library: %s", exc)
     return url
+
+
+_ASPECT_PIXELS = {"16:9": (1600, 900), "4:3": (1200, 900), "1:1": (1024, 1024), "3:4": (900, 1200)}
+
+
+def _sniff_mime(content: bytes) -> str:
+    """The image type from its first bytes (the images API returns bare bytes, no data: header)."""
+    if content[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if content[:4] == b"RIFF" and content[8:12] == b"WEBP":
+        return "image/webp"
+    return "image/png"
 
 
 def figure(url: str, alt: str) -> str:

@@ -105,3 +105,45 @@ def test_a_website_engine_saves_its_posts_for_that_website():
     body = engine.post_body({"title": "T", "content_html": "<p>x</p>"}, "Team", "d-telleo")
     assert body["destination_id"] == "d-telleo" and body["status"] == "DRAFT"
     assert engine.post_body({"title": "T"}, None)["destination_id"] is None
+
+
+def test_blog_images_use_the_shared_image_service_that_picks_the_right_openrouter_api(monkeypatch):
+    """qwen/qwen-image-2.1-turbo (the course-assist image model) only answers on OpenRouter's images API;
+    the blog used to call chat/completions for it (404), so posts had no images. It now goes through
+    ImageGenerationService._call_image_generation_llm, which picks the API per model."""
+    from app.services.blog_topics import images
+    from app.services import image_service, s3_service
+
+    seen = {}
+
+    async def fake_call(self, prompt, width, height, gemini_key=None, model=None):
+        seen.update(prompt=prompt, width=width, height=height, model=model)
+        return b"\xff\xd8\xff\xe0fakejpeg", {}
+
+    class FakeS3:
+        def upload_file_content(self, content, name, s3_key=None, content_type=None):
+            seen.update(key=s3_key, type=content_type, size=len(content))
+            return "https://cdn.example.com/" + s3_key
+
+    monkeypatch.setattr(image_service.ImageGenerationService, "_call_image_generation_llm", fake_call)
+    monkeypatch.setattr(s3_service, "S3Service", FakeS3)
+    import app.routers.course_assist as course_assist
+    monkeypatch.setattr(course_assist, "_image_model", lambda: "qwen/qwen-image-2.1-turbo")
+
+    url = asyncio.run(images.generate("inst-1", "an AI agent calling a lead", aspect="16:9"))
+
+    assert seen["model"] == "qwen/qwen-image-2.1-turbo"
+    assert (seen["width"], seen["height"]) == (1600, 900)
+    assert seen["type"] == "image/jpeg" and seen["key"].startswith("blog-images/inst-1/") and seen["key"].endswith(".jpg")
+    assert url.startswith("https://cdn.example.com/blog-images/inst-1/")
+
+
+def test_no_image_back_means_no_image_not_a_crash(monkeypatch):
+    from app.services.blog_topics import images
+    from app.services import image_service
+
+    async def nothing(self, *a, **kw):
+        return None, {}
+
+    monkeypatch.setattr(image_service.ImageGenerationService, "_call_image_generation_llm", nothing)
+    assert asyncio.run(images.generate("inst-1", "x")) is None
