@@ -21,7 +21,7 @@ import re
 from typing import Any, Optional
 
 from ..chat_llm_client import ChatLLMClient
-from .prompt_builder import build_grading_prompt, comment_style_block, examiner_instructions_block, grading_system_for
+from .prompt_builder import build_grading_prompt, comment_style_block, examiner_instructions_block, grading_system_for, marking_rules_block
 from . import cbe_render
 from .typed_answers import build_typed_grading_prompt, cbe_grading_system, typed_grading_system
 from .validator import coerce_confidence
@@ -259,8 +259,9 @@ class CopyCheckGrader:
             system = typed_grading_system(subject, level)
         else:
             system = grading_system_for(subject, level)
-        # A board's remark style applies to partner API copies as well; the
-        # examiner's instructions below are a dashboard feature only.
+        # A board's marking rules and remark style apply to partner API copies
+        # as well; the examiner's instructions below are a dashboard feature only.
+        system += marking_rules_block(self.exam_context)
         system += comment_style_block(self.exam_context)
         if not self.grading_instructions:
             return system

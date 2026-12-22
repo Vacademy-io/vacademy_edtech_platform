@@ -6733,6 +6733,23 @@ def build_annotated_pdf(
             _LAST_TICK_BOX[0] = None
             _draw_mark(page, rect, style, paper.get(page_id),
                        has_note=placed is not None or queued)
+            if style == "deduction_reason" and ann.get("on_line") and note:
+                # The reason is about this line. Written beside it, the note is the
+                # mark. Pushed elsewhere (no room here, the blank-paper pass, the
+                # next page), the line itself gets the pen so the student sees
+                # which line lost the marks.
+                line_h = float(_LINE_H[0] or rect.height or 14.0)
+                beside = False
+                if placed is not None and not queued:
+                    try:
+                        beside = (placed.y0 <= rect.y1 + line_h * 0.6
+                                  and placed.y1 >= rect.y0 - line_h * 0.6)
+                    except AttributeError:
+                        beside = True
+                key = (page_no, round(rect.y0 / 9.0))
+                if not beside and key not in ruled:
+                    ruled.add(key)
+                    _draw_mark(page, rect, "underline", paper.get(page_id))
             if style == "tick" and _LAST_TICK_BOX[0] is not None:
                 tick_log.append((verdict, page_id, page_no, _LAST_TICK_BOX[0]))
             if note and placed is None and not queued and is_reason:
@@ -7137,9 +7154,14 @@ def _render_with_pen(pdf_bytes: bytes, layout_map: dict[str, Any], verdicts: lis
     from . import remarks
     verdicts = copy.deepcopy(verdicts)
     rows = set(_target_index(layout_map))
+    # Every line of writing in reading order, so a reason that names no row is
+    # written beside the line it quotes.
+    in_order = [(str(line.get("line_id")), str(line.get("text") or ""))
+                for page in layout_map.get("pages") or []
+                for line in page.get("lines") or [] if line.get("line_id")]
     for v in verdicts:
         if isinstance(v, dict):
-            remarks.add_cut_remarks(v, rows)
+            remarks.add_cut_remarks(v, rows, in_order)
     # Those remarks need somewhere to go. On a copy written close to the edge
     # they are written into each page's blank paper. Not with the paper's
     # printed evaluation table: that is filled by the page's geometry. A copy

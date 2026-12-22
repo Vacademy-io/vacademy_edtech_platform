@@ -25,6 +25,7 @@ MAX_REASON_CHARS = 240
 MAX_UNCLEAR_READS = 5
 
 _ROW_ID = re.compile(r"\b(p\d+)_r\d+\b")
+_KEY_DIFFERS = re.compile(r"\bkey differs\s*[:\-–]\s*", re.I)
 
 
 def unclear_reads(raw: dict[str, Any]) -> list[dict[str, str]]:
@@ -116,6 +117,14 @@ def flag(verdict: dict[str, Any], layout_map: dict[str, Any]) -> list[str]:
     for read in verdict.get("unclear_reads") or []:
         part = f" in {read['part']}" if read.get("part") else ""
         add_reason(verdict, f"Handwriting unclear{part}: {read.get('why')}")
+    for item in verdict.get("criteria_breakdown") or []:
+        # The student's values satisfy the question but the scheme says otherwise
+        # (prompt_builder): marks were given, and the teacher should fix the key.
+        reason = str(item.get("reason") or "") if isinstance(item, dict) else ""
+        found = _KEY_DIFFERS.search(reason)
+        if found:
+            add_reason(verdict, "The answer key looks wrong here; the student's answer was credited: "
+                                + reason[found.end():].strip())
     hard = {str(p.get("page_id")) for p in (layout_map or {}).get("pages") or []
             if isinstance(p, dict) and p.get("vision_legible") is False}
     for page_id in sorted(_cut_pages(verdict) & hard, key=lambda p: (len(p), p)):
