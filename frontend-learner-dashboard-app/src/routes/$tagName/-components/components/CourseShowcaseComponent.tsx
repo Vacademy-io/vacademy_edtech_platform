@@ -101,6 +101,8 @@ export interface CourseShowcaseProps {
     shellClassName?: string;
     /** Editorial cards per row on large screens (default 3). */
     columns?: 3 | 4;
+    /** Editorial cards on phones: one swipeable row instead of a stacked column (opt-in). */
+    mobileRail?: boolean;
     /** "editorial" = the catalogue's editorial course card (opt-in; absent = this strip's own card). */
     cardStyle?: "default" | "editorial";
     /** Editorial card options — same shape as courseCatalog render.card. */
@@ -168,6 +170,7 @@ export const CourseShowcaseComponent: React.FC<CourseShowcaseProps> = ({
     sectionClassName,
     shellClassName,
     columns,
+    mobileRail,
     cardStyle,
     card,
     streamsLibraryId,
@@ -282,6 +285,7 @@ export const CourseShowcaseComponent: React.FC<CourseShowcaseProps> = ({
     }, [courses, source, tag, courseIds, excludeCourseIds, excludeTitles]);
     const shown = useMemo(() => selected.slice(0, Math.max(1, limit)), [selected, limit]);
     const [editorialCount, setEditorialCount] = useState<number | null>(null);
+    const railHeading = editorial && mobileRail === true;
     const selectedIds = useMemo(() => selected.map((c) => c.id), [selected]);
 
     // A curated strip is often ONE or TWO courses. Left-aligning those in a
@@ -330,11 +334,24 @@ export const CourseShowcaseComponent: React.FC<CourseShowcaseProps> = ({
         >
             <div className={shellClassName ?? "catalogue-shell"}>
                 {header}
+                {/* A phone rail reads like an app shelf: the heading sits left, small, right above the cards. */}
                 {!header && title && (
-                    <h2 className="catalogue-h2 mb-2 text-center text-catalogue-text-primary">{title}</h2>
+                    <h2
+                        className={cn(
+                            "catalogue-h2 mb-2 text-center text-catalogue-text-primary",
+                            railHeading && "max-md:text-start max-md:text-h2",
+                        )}
+                    >
+                        {title}
+                    </h2>
                 )}
                 {!header && subtitle && (
-                    <p className="catalogue-lead catalogue-measure mx-auto mb-10 text-center text-catalogue-text-muted">
+                    <p
+                        className={cn(
+                            "catalogue-lead catalogue-measure mx-auto mb-10 text-center text-catalogue-text-muted",
+                            railHeading && "max-md:mb-4 max-md:text-start max-md:text-subtitle",
+                        )}
+                    >
                         {subtitle}
                     </p>
                 )}
@@ -348,6 +365,7 @@ export const CourseShowcaseComponent: React.FC<CourseShowcaseProps> = ({
                         excludeIds={excludeCourseIds}
                         onCardCount={setEditorialCount}
                         columns={columns}
+                        mobileRail={mobileRail === true}
                         card={card}
                         streamsLibraryId={streamsLibraryId}
                         globalSettings={globalSettings}

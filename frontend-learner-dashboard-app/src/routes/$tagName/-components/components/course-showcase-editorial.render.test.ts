@@ -220,4 +220,23 @@ describe("courseShowcase", () => {
     expect(cards()[0].textContent).not.toContain("₹99");
     expect([...cards()[0].querySelectorAll("span")].filter((s) => s.textContent === "Free")).toHaveLength(2);
   });
+
+  it("mobileRail: one swipeable row on phones, the same grid from md up", async () => {
+    h.rows = [h.row(1), h.row(2), h.row(4)];
+    await mount({ title: "FR", subtitle: "Three ways", source: "picked", courseIds: ["c1", "c2", "c4"], limit: 3, cardStyle: "editorial", mobileRail: true });
+    expect(cards()).toHaveLength(3);
+    const item = cards()[0].parentElement!;
+    expect(item.className).toBe("flex-none w-4/5 snap-start md:w-auto");
+    const rail = item.parentElement!;
+    expect(rail.className).toContain("flex gap-4 overflow-x-auto snap-x snap-mandatory");
+    expect(rail.className).toContain("md:grid md:grid-cols-2 lg:grid-cols-3");
+    expect(host.querySelector("h2")!.className).toContain("max-md:text-start");
+  });
+
+  it("without mobileRail: cards sit straight in the original grid", async () => {
+    h.rows = [h.row(1), h.row(2), h.row(4)];
+    await mount({ title: "FR", source: "picked", courseIds: ["c1", "c2", "c4"], limit: 3, cardStyle: "editorial" });
+    expect(cards()[0].parentElement!.className).toBe("grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-4");
+    expect(host.querySelector("h2")!.className).toBe("catalogue-h2 mb-2 text-center text-catalogue-text-primary");
+  });
 });

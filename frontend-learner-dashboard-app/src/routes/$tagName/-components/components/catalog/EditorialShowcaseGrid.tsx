@@ -55,6 +55,18 @@ interface ShowcaseRow extends CatalogRowLike {
 
 export const SHOWCASE_EDITORIAL_GRID_CLASS = "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-4";
 export const SHOWCASE_EDITORIAL_GRID_CLASS_4 = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6";
+/** mobileRail: one swipeable row on phones (cards snap, the next one peeks), the grid from md up. */
+export const SHOWCASE_EDITORIAL_RAIL_CLASS =
+  "flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-px-4 scrollbar-hide -mx-4 px-4 pb-2 md:mx-0 md:px-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-x-5 md:gap-y-4";
+export const SHOWCASE_EDITORIAL_RAIL_CLASS_4 =
+  "flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-px-4 scrollbar-hide -mx-4 px-4 pb-2 md:mx-0 md:px-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-2 lg:grid-cols-4 md:gap-6";
+/** A rail card: 80% of the phone width so the next card shows; a plain grid cell from md up. */
+export const SHOWCASE_EDITORIAL_RAIL_ITEM_CLASS = "flex-none w-4/5 snap-start md:w-auto";
+
+export const showcaseGridClass = (columns: 3 | 4 | undefined, mobileRail: boolean | undefined): string =>
+  mobileRail
+    ? columns === 4 ? SHOWCASE_EDITORIAL_RAIL_CLASS_4 : SHOWCASE_EDITORIAL_RAIL_CLASS
+    : columns === 4 ? SHOWCASE_EDITORIAL_GRID_CLASS_4 : SHOWCASE_EDITORIAL_GRID_CLASS;
 
 export interface EditorialShowcaseGridProps {
   /** Every course the showcase fetched (language versions fold across all of them). */
@@ -69,6 +81,8 @@ export interface EditorialShowcaseGridProps {
   onCardCount?: (count: number) => void;
   /** Cards per row on large screens (default 3). */
   columns?: 3 | 4;
+  /** Phones: one swipeable row instead of a stacked column. Absent = stacked (as before). */
+  mobileRail?: boolean;
   card?: CatalogEditorialCardConfig;
   streamsLibraryId?: string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -85,6 +99,7 @@ export const EditorialShowcaseGrid: React.FC<EditorialShowcaseGridProps> = ({
   excludeIds,
   onCardCount,
   columns,
+  mobileRail,
   card,
   streamsLibraryId,
   globalSettings,
@@ -160,10 +175,16 @@ export const EditorialShowcaseGrid: React.FC<EditorialShowcaseGridProps> = ({
 
   if (loading) {
     return (
-      <div className={columns === 4 ? SHOWCASE_EDITORIAL_GRID_CLASS_4 : SHOWCASE_EDITORIAL_GRID_CLASS}>
-        {Array.from({ length: Math.min(Math.max(1, limit), 6) }, (_, i) => (
-          <EditorialCardSkeleton key={i} />
-        ))}
+      <div className={showcaseGridClass(columns, mobileRail)}>
+        {Array.from({ length: Math.min(Math.max(1, limit), 6) }, (_, i) =>
+          mobileRail ? (
+            <div key={i} className={SHOWCASE_EDITORIAL_RAIL_ITEM_CLASS}>
+              <EditorialCardSkeleton />
+            </div>
+          ) : (
+            <EditorialCardSkeleton key={i} />
+          ),
+        )}
       </div>
     );
   }
@@ -186,14 +207,15 @@ export const EditorialShowcaseGrid: React.FC<EditorialShowcaseGridProps> = ({
   };
 
   return (
-    <div className={columns === 4 ? SHOWCASE_EDITORIAL_GRID_CLASS_4 : SHOWCASE_EDITORIAL_GRID_CLASS}>
+    <div className={showcaseGridClass(columns, mobileRail)}>
       {cards.map(({ card: c, priceRow }, index) => {
         const view = buildEditorialCardView(c, deps, { priceRow });
         const course = c.primary.course;
         const comingSoon = readComingSoon(c.primary.coming_soon);
-        return (
+        const key = splitVersions[c.courseId] ? `${c.courseId}-${c.primary.packageSessionId ?? c.primary.package_session_id ?? ""}` : c.courseId;
+        const cardEl = (
           <EditorialCourseCard
-            key={splitVersions[c.courseId] ? `${c.courseId}-${c.primary.packageSessionId ?? c.primary.package_session_id ?? ""}` : c.courseId}
+            key={key}
             view={view}
             index={index}
             onOpen={() => onOpen(course)}
@@ -205,6 +227,13 @@ export const EditorialShowcaseGrid: React.FC<EditorialShowcaseGridProps> = ({
                 : undefined
             }
           />
+        );
+        return mobileRail ? (
+          <div key={key} className={SHOWCASE_EDITORIAL_RAIL_ITEM_CLASS}>
+            {cardEl}
+          </div>
+        ) : (
+          cardEl
         );
       })}
     </div>
