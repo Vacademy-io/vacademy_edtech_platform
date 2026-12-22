@@ -69,6 +69,11 @@ import { getTerminology } from '@/components/common/layout-container/sidebar/uti
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { ADMIN_DISPLAY_SETTINGS_KEY, TEACHER_DISPLAY_SETTINGS_KEY, CUSTOM_ROLE_DISPLAY_SETTINGS_KEY } from '@/types/display-settings';
 import { getDisplaySettingsFromCache } from '@/services/display-settings';
+import {
+    applyOpenOverrides,
+    readOpenOverrides,
+    writeOpenOverrides,
+} from '../../-components/outline-open-state';
 
 // Interfaces (assuming these are unchanged)
 export interface Chapter {
@@ -191,12 +196,23 @@ export const SubjectMaterial = () => {
                 });
             });
 
+        writeOpenOverrides(courseId, [...allSubjectIds, ...allModuleIds, ...allChapterIds], true);
         setOpenSubjects(allSubjectIds);
         setOpenModules(allModuleIds);
         setOpenChapters(allChapterIds);
     };
 
     const collapseAll = () => {
+        writeOpenOverrides(
+            courseId,
+            [
+                ...subjects.map((s) => s.id),
+                ...Object.values(subjectModulesMap)
+                    .flat()
+                    .flatMap((m) => [m.module.id, ...m.chapters.map((c) => c.chapter.id)]),
+            ],
+            false
+        );
         setOpenSubjects(new Set());
         setOpenModules(new Set());
         setOpenChapters(new Set());
@@ -335,9 +351,11 @@ export const SubjectMaterial = () => {
                                 allChapterIds.add(chapWithMeta.chapter.id);
                             });
                         });
-                    setOpenSubjects(allSubjectIds);
-                    setOpenModules(allModuleIds);
-                    setOpenChapters(allChapterIds);
+                    // Keep what the admin closed or opened before a reload or refetch.
+                    const overrides = readOpenOverrides(courseId);
+                    setOpenSubjects(applyOpenOverrides(allSubjectIds, overrides));
+                    setOpenModules(applyOpenOverrides(allModuleIds, overrides));
+                    setOpenChapters(applyOpenOverrides(allChapterIds, overrides));
                 } catch (error) {
                     console.error('Failed to fetch modules:', error);
                     setSubjectModulesMap({});
@@ -459,7 +477,9 @@ export const SubjectMaterial = () => {
     ) => {
         setter((prev) => {
             const u = new Set(prev);
-            u.has(id) ? u.delete(id) : u.add(id);
+            const open = !u.has(id);
+            open ? u.add(id) : u.delete(id);
+            writeOpenOverrides(courseId, [id], open);
             return u;
         });
     };
