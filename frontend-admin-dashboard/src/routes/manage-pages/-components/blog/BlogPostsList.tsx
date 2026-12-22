@@ -32,7 +32,8 @@ import {
     type BlogPost,
     type BlogPostStatus,
 } from '../../-services/blog-service';
-import { BlogWebsitesDialog } from './BlogWebsitesDialog';
+import { Link } from '@tanstack/react-router';
+import { useBlogManagerStore } from '../../-stores/blog-manager-store';
 
 /**
  * Website Builder → Blog: every post of the institute, any status.
@@ -88,7 +89,6 @@ export const BlogPostsList = ({ onOpenPost }: BlogPostsListProps) => {
     const [debouncedQ, setDebouncedQ] = useState('');
     const [page, setPage] = useState(0);
     const [deleteTarget, setDeleteTarget] = useState<BlogPost | null>(null);
-    const [websitesOpen, setWebsitesOpen] = useState(false);
 
     useEffect(() => {
         const handle = setTimeout(() => setDebouncedQ(q.trim()), 300);
@@ -148,9 +148,13 @@ export const BlogPostsList = ({ onOpenPost }: BlogPostsListProps) => {
                 </div>
                 <div className="flex items-center gap-2">
                     {canPublish && (
-                        <MyButton buttonType="secondary" scale="medium" onClick={() => setWebsitesOpen(true)}>
-                            <Globe className="size-4" /> Websites
-                        </MyButton>
+                        <Link
+                            to="/manage-pages/blog-engine"
+                            onClick={() => useBlogManagerStore.getState().close()}
+                            className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-primary-600 hover:bg-primary-50"
+                        >
+                            <Globe className="size-4" /> Blog engine &amp; websites
+                        </Link>
                     )}
                     {canWrite && (
                         <MyButton
@@ -163,7 +167,6 @@ export const BlogPostsList = ({ onOpenPost }: BlogPostsListProps) => {
                     )}
                 </div>
             </div>
-            {websitesOpen && <BlogWebsitesDialog open onOpenChange={setWebsitesOpen} />}
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-wrap gap-1 rounded-lg border border-neutral-200 bg-white p-1">

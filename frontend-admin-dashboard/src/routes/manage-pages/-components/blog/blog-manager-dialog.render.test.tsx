@@ -12,6 +12,14 @@ import { useBlogManagerStore } from '../../-stores/blog-manager-store';
 
 vi.mock('@/lib/auth/instituteUtils', () => ({ getCurrentInstituteId: () => 'inst-1' }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+// The Blog list links to the Blog engine page; this test has no router.
+vi.mock('@tanstack/react-router', () => ({
+    Link: ({ children, to, onClick }: { children: React.ReactNode; to: string; onClick?: () => void }) => (
+        <a href={to} onClick={onClick}>
+            {children}
+        </a>
+    ),
+}));
 vi.mock('../../-hooks/use-catalogue-permissions', () => ({
     useCataloguePermissions: () => ({ canWrite: true, canPublish: true }),
 }));

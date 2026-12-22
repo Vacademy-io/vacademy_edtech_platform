@@ -1,225 +1,145 @@
 /**
- * The code a public website adds once so it shows this institute's blog posts:
- * read the feed when it builds, render the posts in its own layout, list them
- * in the sitemap. Written for Next.js (App Router), which is what our own
- * sites (telleo.ai, evalezy.com, vacademy.io) run; another framework needs the
- * same three things (fetch the feed at build, one page per post, sitemap).
+ * "Connect your website": the files a website developer adds once so the website shows the posts
+ * published from this dashboard. Written for Next.js 15+ (App Router); works with a static export
+ * (Cloudflare Pages) and with server hosting (Vercel, Netlify).
  *
- * Plain strings on purpose: the snippets contain JavaScript template literals
- * of their own, so they are built with concatenation, never a template literal.
+ * The file texts below are GENERATED from files that were built and checked on a blank Next.js 15.5
+ * site against a real feed (one post, an empty feed, a broken feed address, a post with the same name
+ * as an existing page, with and without trailingSlash). Do not hand-edit the code strings: change the
+ * tested files and regenerate, or test again on a blank site.
+ *
+ * Tokens filled per website: __BLOG_DIR__ (folder of the blog under app/, e.g. "blog"),
+ * __BLOG_PATH__ ("/blog") and __SITE__ ("https://yourdomain.com").
  */
 
-export interface SetupStep {
+export interface DeveloperFile {
     id: string;
-    title: string;
-    /** Where the snippet goes in the website's code. */
-    file: string;
-    description: string;
+    /** Where it goes in the website's code. */
+    path: string;
+    /** One line, for the developer. */
+    note: string;
     code: string;
-    /** Only needed in one hosting setup; shown after the required steps. */
-    optional?: boolean;
+    /** Only an edit to a file the website already has. */
+    edit?: boolean;
 }
 
-const lines = (...l: string[]) => l.join('\n');
+export interface WebsiteSetup {
+    site: string;
+    blogPath: string;
+    blogDir: string;
+    feedUrl: string;
+    envName: string;
+    files: DeveloperFile[];
+    /** Everything above as one message the person can paste to their developer. */
+    developerBrief: string;
+}
 
-export const buildSetupSteps = (feedUrl: string, blogUrl: string): SetupStep[] => {
-    const blogPath = (() => {
-        try {
-            return new URL(blogUrl).pathname.replace(/\/+$/, '') || '/blog';
-        } catch {
-            return '/blog';
-        }
-    })();
+export const FEED_ENV_NAME = 'BLOG_FEED_URL';
 
-    return [
+const FETCH_SCRIPT = "// Downloads the posts published from your dashboard, before every build, into blog-feed.json\n// (at the root of the project). The blog pages read that file.\n//\n// BLOG_FEED_URL is set in your hosting's environment variables (Cloudflare Pages, Vercel, Netlify).\n// Without it (a laptop) the file becomes an empty list and the site builds with its own posts only.\n// If it is set but cannot be read, the build STOPS, so your hosting keeps the last good version live\n// instead of publishing the site with posts missing.\nimport { writeFileSync } from \"node:fs\";\n\nconst OUT = new URL(\"../blog-feed.json\", import.meta.url);\nconst url = (process.env.BLOG_FEED_URL || process.env.VACADEMY_BLOG_FEED_URL || \"\").trim();\n\nif (!url) {\n  writeFileSync(OUT, \"[]\\n\");\n  console.log(\"blog feed: BLOG_FEED_URL not set, no posts from the dashboard\");\n  process.exit(0);\n}\n\nlet feed;\nfor (let attempt = 1; attempt <= 3; attempt++) {\n  try {\n    const res = await fetch(url, { headers: { accept: \"application/json\" }, signal: AbortSignal.timeout(30_000) });\n    if (!res.ok) throw new Error(`answered ${res.status}`);\n    feed = await res.json();\n    break;\n  } catch (err) {\n    console.error(`blog feed: attempt ${attempt} failed: ${err.message}`);\n    if (attempt === 3) {\n      console.error(\"blog feed: could not read the feed, stopping the build so the live site stays as it is\");\n      process.exit(1);\n    }\n    await new Promise((r) => setTimeout(r, 3000 * attempt));\n  }\n}\n\nif (!feed || !Array.isArray(feed.posts)) {\n  console.error(\"blog feed: unexpected answer (no posts list), stopping the build\");\n  process.exit(1);\n}\n\nconst keep = [\n  \"id\", \"slug\", \"url\", \"title\", \"excerpt\", \"content_html\", \"cover_image_url\", \"author_name\", \"category\", \"tags\",\n  \"published_at\", \"updated_at\", \"seo_title\", \"seo_description\", \"reading_minutes\",\n];\nconst posts = feed.posts\n  .filter((p) => p && typeof p.slug === \"string\" && /^[a-z0-9][a-z0-9-]*$/.test(p.slug) && p.title)\n  .map((p) => Object.fromEntries(keep.map((k) => [k, p[k] ?? null])));\n\nwriteFileSync(OUT, JSON.stringify(posts, null, 2) + \"\\n\");\nconsole.log(`blog feed: ${posts.length} post(s) from the dashboard`);\n";
+
+const FEED_HELPER = "// The posts published from your dashboard (downloaded before each build by\n// scripts/fetch-blog-feed.mjs), and a ready-made list of them for your blog page.\nimport fs from \"node:fs\";\nimport path from \"node:path\";\nimport Link from \"next/link\";\n\nexport type FeedPost = {\n  id: string;\n  slug: string;\n  /** The post's address on your website. */\n  url: string | null;\n  title: string;\n  excerpt: string | null;\n  /** The article body, as HTML. */\n  content_html: string | null;\n  cover_image_url: string | null;\n  author_name: string | null;\n  category: string | null;\n  tags: string[] | null;\n  published_at: string | null;\n  updated_at: string | null;\n  seo_title: string | null;\n  seo_description: string | null;\n  reading_minutes: number | null;\n};\n\n/** Where your blog lives on your website. */\nexport const BLOG_PATH = \"__BLOG_PATH__\";\n\nlet cache: FeedPost[] | null = null;\n\n/** A page your website already has at BLOG_PATH/<slug> (in app/ or src/app/): it always wins. */\nfunction hasOwnPage(slug: string): boolean {\n  const parts = BLOG_PATH.split(\"/\").filter(Boolean);\n  return [path.join(process.cwd(), \"app\", ...parts, slug), path.join(process.cwd(), \"src\", \"app\", ...parts, slug)]\n    .some((dir) => fs.existsSync(dir));\n}\n\n/** Every published post, newest first. An empty list before the first download. */\nexport function getFeedPosts(): FeedPost[] {\n  if (cache) return cache;\n  try {\n    const raw = fs.readFileSync(path.join(process.cwd(), \"blog-feed.json\"), \"utf8\");\n    cache = (JSON.parse(raw) as FeedPost[])\n      .filter((p) => p.slug !== \"[slug]\" && !hasOwnPage(p.slug))\n      .sort((a, b) => (b.published_at ?? \"\").localeCompare(a.published_at ?? \"\"));\n  } catch {\n    cache = [];\n  }\n  return cache;\n}\n\nexport function getFeedPost(slug: string): FeedPost | null {\n  return getFeedPosts().find((p) => p.slug === slug) ?? null;\n}\n\n/** The post's own address on this website (with a trailing slash when next.config.js asks for one). */\nexport function feedPostPath(slug: string): string {\n  return `${BLOG_PATH}/${slug}${process.env.__NEXT_TRAILING_SLASH ? \"/\" : \"\"}`;\n}\n\nexport function formatFeedDate(iso: string | null): string {\n  if (!iso) return \"\";\n  const d = new Date(iso);\n  return Number.isNaN(d.getTime())\n    ? \"\"\n    : d.toLocaleDateString(\"en-IN\", { day: \"numeric\", month: \"long\", year: \"numeric\", timeZone: \"UTC\" });\n}\n\n/** The posts as cards. Put <BlogFeedList /> on your blog page where they should appear. */\nexport function BlogFeedList() {\n  const posts = getFeedPosts();\n  if (posts.length === 0) return null;\n  return (\n    <section className=\"blog-feed-list\" style={{ display: \"grid\", gap: \"1.5rem\", gridTemplateColumns: \"repeat(auto-fill, minmax(280px, 1fr))\" }}>\n      {posts.map((p) => (\n        <article key={p.id} className=\"blog-feed-card\" style={{ border: \"1px solid #e5e7eb\", borderRadius: 16, overflow: \"hidden\", background: \"#fff\" }}>\n          <Link href={feedPostPath(p.slug)} style={{ color: \"inherit\", textDecoration: \"none\", display: \"block\" }}>\n            {p.cover_image_url && (\n              // eslint-disable-next-line @next/next/no-img-element\n              <img src={p.cover_image_url} alt=\"\" loading=\"lazy\" style={{ width: \"100%\", aspectRatio: \"16 / 9\", objectFit: \"cover\", display: \"block\" }} />\n            )}\n            <div style={{ padding: \"1.25rem\" }}>\n              <p style={{ margin: 0, fontSize: 13, color: \"#6b7280\" }}>{formatFeedDate(p.published_at)}</p>\n              <h2 style={{ margin: \"0.4rem 0 0\", fontSize: 20, lineHeight: 1.3 }}>{p.title}</h2>\n              {p.excerpt && <p style={{ margin: \"0.6rem 0 0\", color: \"#4b5563\", lineHeight: 1.6 }}>{p.excerpt}</p>}\n            </div>\n          </Link>\n        </article>\n      ))}\n    </section>\n  );\n}\n";
+
+const POST_PAGE = "// One page per post published from your dashboard, at __BLOG_PATH__/<post-name>.\nimport type { Metadata } from \"next\";\nimport { notFound } from \"next/navigation\";\nimport { feedPostPath, formatFeedDate, getFeedPost, getFeedPosts } from \"../blog-feed\";\n\n// Only the posts in the feed have pages (needed for a static export).\nexport const dynamicParams = false;\n\n// With no post at all, a static export refuses to build this page, which would also stop the\n// update that takes your last post down. So an empty feed builds one hidden \"not found\" page.\nconst EMPTY = \"_no-posts\";\n\nexport function generateStaticParams() {\n  const posts = getFeedPosts();\n  return posts.length ? posts.map((p) => ({ slug: p.slug })) : [{ slug: EMPTY }];\n}\n\ntype Props = { params: Promise<{ slug: string }> };\n\nexport async function generateMetadata({ params }: Props): Promise<Metadata> {\n  const post = getFeedPost((await params).slug);\n  if (!post) return { robots: { index: false } };\n  const title = post.seo_title || post.title;\n  const description = post.seo_description || post.excerpt || undefined;\n  const canonical = post.url ? new URL(feedPostPath(post.slug), post.url).toString() : undefined;\n  return {\n    title,\n    description,\n    keywords: post.tags ?? undefined,\n    alternates: canonical ? { canonical } : undefined,\n    openGraph: {\n      type: \"article\",\n      title,\n      description,\n      url: canonical,\n      images: post.cover_image_url ? [post.cover_image_url] : undefined,\n      publishedTime: post.published_at ?? undefined,\n      modifiedTime: post.updated_at ?? undefined,\n    },\n  };\n}\n\nexport default async function FeedPostPage({ params }: Props) {\n  const post = getFeedPost((await params).slug);\n  if (!post) notFound();\n  return (\n    <main className=\"blog-feed-post\" style={{ maxWidth: 760, margin: \"0 auto\", padding: \"3rem 1.25rem\" }}>\n      <style>{`\n        .blog-feed-article { font-size: 1.08rem; line-height: 1.75; color: #1f2937; }\n        .blog-feed-article h2 { font-size: 1.6rem; line-height: 1.3; margin: 2.2rem 0 0.8rem; }\n        .blog-feed-article h3 { font-size: 1.25rem; margin: 1.8rem 0 0.6rem; }\n        .blog-feed-article p, .blog-feed-article ul, .blog-feed-article ol { margin: 0 0 1.1rem; }\n        .blog-feed-article ul, .blog-feed-article ol { padding-left: 1.4rem; }\n        .blog-feed-article img { max-width: 100%; height: auto; border-radius: 12px; }\n        .blog-feed-article figure { margin: 1.8rem 0; }\n        .blog-feed-article table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; }\n        .blog-feed-article th, .blog-feed-article td { border: 1px solid #e5e7eb; padding: 0.6rem; text-align: left; }\n        .blog-feed-article a { color: #2563eb; text-decoration: underline; }\n        .blog-feed-article blockquote { border-left: 4px solid #e5e7eb; margin: 1.5rem 0; padding-left: 1rem; color: #4b5563; }\n      `}</style>\n      <p style={{ margin: 0, fontSize: 14, color: \"#6b7280\" }}>\n        {[post.category, formatFeedDate(post.published_at), post.reading_minutes ? `${post.reading_minutes} min read` : null]\n          .filter(Boolean)\n          .join(\" · \")}\n      </p>\n      <h1 style={{ fontSize: \"2.4rem\", lineHeight: 1.2, margin: \"0.6rem 0 1rem\" }}>{post.title}</h1>\n      {post.excerpt && <p style={{ fontSize: \"1.15rem\", color: \"#4b5563\", margin: \"0 0 2rem\" }}>{post.excerpt}</p>}\n      {post.cover_image_url && (\n        // eslint-disable-next-line @next/next/no-img-element\n        <img src={post.cover_image_url} alt=\"\" style={{ width: \"100%\", borderRadius: 16, margin: \"0 0 2rem\" }} />\n      )}\n      <article className=\"blog-feed-article\" dangerouslySetInnerHTML={{ __html: post.content_html ?? \"\" }} />\n    </main>\n  );\n}\n";
+
+const SITEMAP = "// Your sitemap, with the posts published from your dashboard in it.\n// If your website already has app/sitemap.ts, add only the two marked lines to it.\nimport type { MetadataRoute } from \"next\";\nimport { feedPostPath, getFeedPosts } from \"./__BLOG_DIR__/blog-feed\"; // 1. add this line\n\nexport const dynamic = \"force-static\";\n\nexport default function sitemap(): MetadataRoute.Sitemap {\n  const site = \"__SITE__\";\n  return [\n    { url: `${site}/` },\n    { url: `${site}__BLOG_PATH__` },\n    // 2. add this line inside your list:\n    ...getFeedPosts().map((p) => ({ url: `${site}${feedPostPath(p.slug)}`, lastModified: p.updated_at ?? p.published_at ?? undefined })),\n  ];\n}\n";
+
+/** The website's own address and blog path from its blog address, e.g. https://yourdomain.com/blog. */
+export const parseBlogAddress = (blogUrl: string): { site: string; blogPath: string; blogDir: string } => {
+    try {
+        const u = new URL(blogUrl);
+        const blogPath = u.pathname.replace(/\/+$/, '') || '/blog';
+        return { site: u.origin, blogPath, blogDir: blogPath.replace(/^\/+/, '') };
+    } catch {
+        return { site: 'https://yourdomain.com', blogPath: '/blog', blogDir: 'blog' };
+    }
+};
+
+const fill = (text: string, v: { site: string; blogPath: string; blogDir: string }) =>
+    text.split('__BLOG_DIR__').join(v.blogDir).split('__BLOG_PATH__').join(v.blogPath).split('__SITE__').join(v.site);
+
+const fence = (lang: string, code: string) => '```' + lang + '\n' + code.replace(/\n$/, '') + '\n```';
+
+export const buildWebsiteSetup = (feedUrl: string, blogUrl: string, websiteName?: string | null): WebsiteSetup => {
+    const v = parseBlogAddress(blogUrl);
+    const dir = v.blogDir;
+    const files: DeveloperFile[] = [
         {
-            id: 'env',
-            title: 'Add the feed address',
-            file: '.env (and the hosting settings: Cloudflare Pages / Vercel / Netlify environment variables)',
-            description:
-                'The website reads every published post from this address when it builds. It is public: only published posts are in it.',
-            code: lines('VACADEMY_BLOG_FEED_URL=' + feedUrl),
+            id: 'fetch',
+            path: 'scripts/fetch-blog-feed.mjs',
+            note: 'New file. Downloads the published posts before every build.',
+            code: fill(FETCH_SCRIPT, v),
         },
         {
-            id: 'lib',
-            title: 'Read the feed',
-            file: 'lib/vacademy-blog.ts (new file)',
-            description:
-                'One helper for the pages below. If the feed cannot be read the build stops, so a short outage never publishes the site with posts missing.',
-            code: lines(
-                'export type VacademyPost = {',
-                '  id: string;',
-                '  slug: string;',
-                '  url: string; // canonical address of the post on this site',
-                '  title: string;',
-                '  excerpt: string | null;',
-                '  content_html: string | null;',
-                '  cover_image_url: string | null;',
-                '  author_name: string | null;',
-                '  category: string | null;',
-                '  tags: string[];',
-                '  published_at: string;',
-                '  updated_at: string | null;',
-                '  seo_title: string | null;',
-                '  seo_description: string | null;',
-                '  reading_minutes: number | null;',
-                '};',
-                '',
-                'let cache: Promise<VacademyPost[]> | null = null;',
-                '',
-                '/** Every published post, newest first. Read once per build. */',
-                'export function getVacademyPosts(): Promise<VacademyPost[]> {',
-                '  const url = process.env.VACADEMY_BLOG_FEED_URL;',
-                '  if (!url) return Promise.resolve([]);',
-                '  cache ??= fetch(url, { cache: "no-store" }).then(async (res) => {',
-                '    if (!res.ok) throw new Error("Vacademy blog feed answered " + res.status);',
-                '    const feed = await res.json();',
-                '    return feed.posts as VacademyPost[];',
-                '  });',
-                '  return cache;',
-                '}',
-                '',
-                'export async function getVacademyPost(slug: string) {',
-                '  return (await getVacademyPosts()).find((p) => p.slug === slug) ?? null;',
-                '}'
-            ),
-        },
-        {
-            id: 'index',
-            title: 'List the posts on the blog page',
-            file: 'app' + blogPath + '/page.tsx',
-            description:
-                'Add the feed posts to the posts the page already shows. Keep your own card design: map a feed post to the fields your cards use.',
-            code: lines(
-                'import { getVacademyPosts } from "@/lib/vacademy-blog";',
-                '',
-                'export default async function BlogPage() {',
-                '  const existing = getExistingPosts(); // whatever the page uses today',
-                '  const fromVacademy = (await getVacademyPosts()).map((p) => ({',
-                '    slug: p.slug,',
-                '    title: p.title,',
-                '    excerpt: p.excerpt ?? "",',
-                '    image: p.cover_image_url,',
-                '    date: p.published_at,',
-                '    category: p.category,',
-                '  }));',
-                '  const taken = new Set(existing.map((p) => p.slug));',
-                '  const posts = [...existing, ...fromVacademy.filter((p) => !taken.has(p.slug))]',
-                '    .sort((a, b) => +new Date(b.date) - +new Date(a.date));',
-                '',
-                '  return <BlogList posts={posts} />; // your existing list component',
-                '}'
-            ),
+            id: 'helper',
+            path: `app/${dir}/blog-feed.tsx`,
+            note: 'New file. Reads the downloaded posts and has a ready-made list of them.',
+            code: fill(FEED_HELPER, v),
         },
         {
             id: 'post',
-            title: 'One page per post',
-            file: 'app' + blogPath + '/[slug]/page.tsx',
-            description:
-                'Build a page for every feed post next to your own posts, with the canonical address from the feed. content_html is the article body; wrap it in the class your articles already use. Keep the placeholder: a static export fails to build when this page has nothing to generate, which would leave the last unpublished post live.',
-            code: lines(
-                'import type { Metadata } from "next";',
-                'import { notFound } from "next/navigation";',
-                'import { getVacademyPost, getVacademyPosts } from "@/lib/vacademy-blog";',
-                '',
-                '// Only the pages listed below exist (needed for a static export).',
-                'export const dynamicParams = false;',
-                '',
-                '// With no post at all a static export refuses to build, so an empty list gets one',
-                '// placeholder page that renders your 404 (notFound) and is never in the sitemap.',
-                'const EMPTY = "_no-posts";',
-                '',
-                'export async function generateStaticParams() {',
-                '  const own = getExistingSlugs().map((slug) => ({ slug })); // keep what you have',
-                '  const feed = (await getVacademyPosts()).map((p) => ({ slug: p.slug }));',
-                '  const all = [...own, ...feed];',
-                '  return all.length ? all : [{ slug: EMPTY }];',
-                '}',
-                '',
-                'type Props = { params: Promise<{ slug: string }> };',
-                '',
-                'export async function generateMetadata({ params }: Props): Promise<Metadata> {',
-                '  const { slug } = await params;',
-                '  const post = await getVacademyPost(slug);',
-                '  if (!post) return existingMetadata(slug); // your own posts as today',
-                '  return {',
-                '    title: post.seo_title ?? post.title,',
-                '    description: post.seo_description ?? post.excerpt ?? undefined,',
-                '    alternates: { canonical: post.url },',
-                '    openGraph: {',
-                '      type: "article",',
-                '      url: post.url,',
-                '      title: post.seo_title ?? post.title,',
-                '      description: post.seo_description ?? post.excerpt ?? undefined,',
-                '      images: post.cover_image_url ? [post.cover_image_url] : undefined,',
-                '      publishedTime: post.published_at,',
-                '    },',
-                '  };',
-                '}',
-                '',
-                'export default async function PostPage({ params }: Props) {',
-                '  const { slug } = await params;',
-                '  const post = await getVacademyPost(slug);',
-                '  if (!post) return <ExistingPostPage slug={slug} />; // or notFound(), also for EMPTY',
-                '  return (',
-                '    <article>',
-                '      <h1>{post.title}</h1>',
-                '      {post.cover_image_url && <img src={post.cover_image_url} alt="" />}',
-                '      <div',
-                '        className="prose"',
-                '        dangerouslySetInnerHTML={{ __html: post.content_html ?? "" }}',
-                '      />',
-                '    </article>',
-                '  );',
-                '}'
-            ),
+            path: `app/${dir}/[slug]/page.tsx`,
+            note: 'New file. One page per post, with its title, description and canonical address for Google.',
+            code: fill(POST_PAGE, v),
+        },
+        {
+            id: 'list',
+            path: `app/${dir}/page.tsx`,
+            note: 'Your blog page: add these two lines where the posts should appear.',
+            code: 'import { BlogFeedList } from "./blog-feed";\n\n// inside the page, where the posts should appear:\n<BlogFeedList />\n',
+            edit: true,
         },
         {
             id: 'sitemap',
-            title: 'Add the posts to the sitemap',
-            file: 'app/sitemap.ts',
-            description: 'So search engines find new posts on their next visit.',
-            code: lines(
-                'import type { MetadataRoute } from "next";',
-                'import { getVacademyPosts } from "@/lib/vacademy-blog";',
-                '',
-                'export default async function sitemap(): Promise<MetadataRoute.Sitemap> {',
-                '  const existing = existingSitemapEntries(); // what the sitemap has today',
-                '  const posts = (await getVacademyPosts()).map((p) => ({',
-                '    url: p.url,',
-                '    lastModified: p.updated_at ?? p.published_at,',
-                '  }));',
-                '  return [...existing, ...posts];',
-                '}'
-            ),
+            path: 'app/sitemap.ts',
+            note: 'New file, or add the two marked lines to your sitemap if you already have one.',
+            code: fill(SITEMAP, v),
         },
         {
-            id: 'refresh',
-            title: 'Only if your hosting has no deploy hook: a refresh address',
-            file: 'app/api/vacademy-blog/route.ts (new file)',
-            description:
-                'For a site that renders on a server (no rebuild needed): paste https://<your site>/api/vacademy-blog as the deploy hook and set the same signing secret here and in VACADEMY_BLOG_SECRET.',
-            optional: true,
-            code: lines(
-                'import crypto from "node:crypto";',
-                'import { revalidatePath } from "next/cache";',
-                '',
-                'export async function POST(req: Request) {',
-                '  const body = await req.text();',
-                '  const secret = process.env.VACADEMY_BLOG_SECRET;',
-                '  if (!secret) return new Response("not configured", { status: 500 });',
-                '  const expected = "sha256=" + crypto.createHmac("sha256", secret).update(body).digest("hex");',
-                '  const got = req.headers.get("x-vacademy-signature") ?? "";',
-                '  const ok =',
-                '    got.length === expected.length &&',
-                '    crypto.timingSafeEqual(Buffer.from(got), Buffer.from(expected));',
-                '  if (!ok) return new Response("bad signature", { status: 401 });',
-                '',
-                '  revalidatePath("' + blogPath + '", "layout");',
-                '  revalidatePath("/sitemap.xml");',
-                '  return Response.json({ ok: true });',
-                '}'
-            ),
+            id: 'build',
+            path: 'package.json',
+            note: 'Your build command: run the download first.',
+            code: '"build": "node scripts/fetch-blog-feed.mjs && next build"\n',
+            edit: true,
+        },
+        {
+            id: 'ignore',
+            path: '.gitignore',
+            note: 'Add this line: the downloaded posts are made at build time, not saved in your code.',
+            code: 'blog-feed.json\n',
+            edit: true,
         },
     ];
+    const name = websiteName || 'our website';
+    const developerBrief = [
+        `# Show our dashboard blog posts on ${name}`,
+        '',
+        `Our blog posts are written and published from our dashboard. Please connect ${v.site}${v.blogPath} so it shows them, in the site's own design, next to the posts it already has. About an hour, once.`,
+        '',
+        '## What it does',
+        `- Before every build, the site downloads the published posts from a feed.`,
+        `- Each post gets its own page at ${v.blogPath}/<post-name>, with its title, description and canonical address, and is added to the blog page and the sitemap.`,
+        `- A page the site already has with the same name always wins.`,
+        `- If the feed cannot be read, the build stops, so the live site stays as it is.`,
+        `- When a post is published, edited or taken down, the dashboard calls the site's deploy hook and the site rebuilds (3 to 5 minutes).`,
+        '',
+        '## Needs',
+        '- Next.js 15 or newer with the App Router (app/ or src/app/). Static export (Cloudflare Pages) or server hosting both work.',
+        `- The blog in its own folder (app/${dir}). If app/${dir}/[slug] already exists (e.g. a markdown blog), merge the post page below into it.`,
+        '',
+        '## Files (paths are inside your app folder: app/ or src/app/)',
+        ...files.flatMap((f) => ['', `### ${f.path}`, f.note, '', fence(f.path.endsWith('.json') ? 'json' : f.path.endsWith('.mjs') ? 'js' : f.path.startsWith('.git') ? '' : 'tsx', f.code)]),
+        '',
+        '## Hosting settings',
+        `1. Add the environment variable ${FEED_ENV_NAME} = ${feedUrl} (Production).`,
+        '2. Create a deploy hook for the main branch and send it to us:',
+        '   - Cloudflare Pages: Settings, Builds, Deploy hooks, Add deploy hook',
+        '   - Vercel: Settings, Git, Deploy Hooks',
+        '   - Netlify: Site configuration, Build & deploy, Build hooks',
+        '',
+        '## Check it on your computer',
+        fence('bash', `${FEED_ENV_NAME}=${feedUrl} npm run build`),
+        `The build prints "blog feed: N post(s) from the dashboard" and makes a page per post under ${v.blogPath}/.`,
+    ].join('\n');
+    return { ...v, feedUrl, envName: FEED_ENV_NAME, files, developerBrief };
 };

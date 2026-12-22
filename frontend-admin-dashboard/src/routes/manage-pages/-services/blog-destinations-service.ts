@@ -7,7 +7,7 @@ import {
 } from '@/constants/urls';
 
 /**
- * External websites that show the institute's blog (telleo.ai, evalezy.com, a
+ * External websites that show the institute's blog (a product or brand site, a
  * client's own site). Each reads a feed of published posts when it builds and
  * is rebuilt through its deploy hook about a minute after a live post changes.
  * The hook and secret are write-only: the server returns only whether they are

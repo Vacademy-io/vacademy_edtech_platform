@@ -6,13 +6,13 @@ const data = vi.hoisted(() => ({
     engines: [
         { id: 'own', name: null, destination_id: null, website: null, enabled: false, approval: 'REVIEW',
           next_run_at: null, last_run: null },
-        { id: 'e-telleo', name: 'Telleo', destination_id: 'd-telleo',
-          website: { name: 'Telleo', blog_url: 'https://telleo.ai/blog' }, enabled: true,
+        { id: 'e-brand', name: 'Brand A', destination_id: 'd-brand',
+          website: { name: 'Brand A', blog_url: 'https://yourdomain.com/blog' }, enabled: true,
           approval: 'AUTO_PUBLISH', next_run_at: null, last_run: null },
     ],
     websites: [
-        { id: 'd-telleo', name: 'Telleo' },
-        { id: 'd-evalezy', name: 'Evalezy' },
+        { id: 'd-brand', name: 'Brand A' },
+        { id: 'd-old', name: 'Brand B' },
     ],
 }));
 const addEngine = vi.hoisted(() => vi.fn());
@@ -33,32 +33,34 @@ vi.mock('@tanstack/react-query', async (orig) => ({
 }));
 vi.mock('../../-services/blog-topics-api', () => ({
     addEngine: (id: string) => addEngine(id),
-    removeEngine: vi.fn(),
     listEngines: vi.fn(),
     apiError: () => ({}),
 }));
-vi.mock('../../-services/blog-destinations-service', () => ({ listBlogDestinations: vi.fn() }));
+vi.mock('../../-services/blog-destinations-service', () => ({
+    listBlogDestinations: vi.fn(),
+    createBlogDestination: vi.fn(),
+}));
 
 describe('BlogEnginesBar', () => {
-    it('lists the institute engine and one per website, and offers websites without one', () => {
+    it('has a tab per blog and opens a website tab', () => {
         const onSelect = vi.fn();
         render(<BlogEnginesBar selectedId={null} onSelect={onSelect} />);
 
-        expect(screen.getByText('Your institute')).toBeTruthy();
-        fireEvent.click(screen.getByText('Telleo'));
-        expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'e-telleo' }));
-
-        const add = screen.getByLabelText('Add an engine for a website') as HTMLSelectElement;
-        const options = Array.from(add.options).map((o) => o.textContent);
-        expect(options).toEqual(['Engine for a website…', 'Evalezy']);
-        fireEvent.change(add, { target: { value: 'd-evalezy' } });
-        expect(addEngine).toHaveBeenCalledWith('d-evalezy');
+        expect(screen.getByRole('tab', { name: /Your institute/ })).toBeTruthy();
+        fireEvent.click(screen.getByRole('tab', { name: /Brand A/ }));
+        expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'e-brand' }));
     });
 
-    it('a website engine can be removed, the institute one cannot', () => {
-        const { rerender } = render(<BlogEnginesBar selectedId={null} onSelect={vi.fn()} />);
-        expect(screen.queryByText('Remove engine')).toBeNull();
-        rerender(<BlogEnginesBar selectedId="e-telleo" onSelect={vi.fn()} />);
-        expect(screen.getByText('Remove engine')).toBeTruthy();
+    it('sets up a website added before it had an engine with one click', () => {
+        render(<BlogEnginesBar selectedId={null} onSelect={vi.fn()} />);
+        fireEvent.click(screen.getByText('Set up Brand B'));
+        expect(addEngine).toHaveBeenCalledWith('d-old');
+    });
+
+    it('offers Add website, which asks only for the name and blog address', () => {
+        render(<BlogEnginesBar selectedId={null} onSelect={vi.fn()} />);
+        fireEvent.click(screen.getByText('Add website'));
+        expect(screen.getByLabelText('Website name')).toBeTruthy();
+        expect((screen.getByLabelText('Blog address') as HTMLInputElement).placeholder).toBe('https://yourdomain.com/blog');
     });
 });
