@@ -117,56 +117,69 @@ public final class ClientDevice {
         if (userAgent == null || userAgent.isBlank() || isServiceAgent(userAgent)) {
             return new Parsed(UNKNOWN, null, null, null, false);
         }
-        String ua = userAgent;
-        String type;
-        String name;
-        String os;
-
-        Matcher android = ANDROID.matcher(ua);
-        if (ua.contains("iPad")) {
-            type = TABLET;
-            name = "iPad";
-            os = appleVersion("iPadOS", ua);
-        } else if (ua.contains("iPhone") || ua.contains("iPod")) {
-            type = MOBILE;
-            name = ua.contains("iPod") ? "iPod" : "iPhone";
-            os = appleVersion("iOS", ua);
-        } else if (android.find()) {
-            type = ua.contains("Mobile") ? MOBILE : TABLET;
-            String version = android.group(1);
-            os = version == null || version.isBlank() ? "Android" : "Android " + major(version);
-            name = androidModel(android.group(2));
-            if (name == null) {
-                name = MOBILE.equals(type) ? "Android phone" : "Android tablet";
-            }
-        } else if (ua.contains("CrOS")) {
-            type = DESKTOP;
-            name = "Chromebook";
-            os = "ChromeOS";
-        } else if (ua.contains("Windows")) {
-            type = DESKTOP;
-            name = "Windows PC";
-            os = windowsVersion(ua);
-        } else if (ua.contains("Macintosh") || ua.contains("Mac OS X")) {
-            type = DESKTOP;
-            name = "Mac";
-            os = "macOS";
-        } else if (ua.contains("Linux")) {
-            type = DESKTOP;
-            name = "Linux PC";
-            os = "Linux";
-        } else {
-            type = UNKNOWN;
-            name = null;
-            os = null;
-        }
-
-        boolean app = isInAppWebView(ua);
-        String browser = app ? "App" : browser(ua);
-        return new Parsed(type, name, os, browser, app);
+        Platform platform = platform(userAgent);
+        boolean app = isInAppWebView(userAgent);
+        return new Parsed(platform.type(), platform.name(), platform.os(), app ? "App" : browser(userAgent), app);
     }
 
     // ── internals ───────────────────────────────────────────────────────
+
+    /** Device type, name and OS, before the browser is looked at. */
+    private record Platform(String type, String name, String os) {
+    }
+
+    private static final Platform UNKNOWN_PLATFORM = new Platform(UNKNOWN, null, null);
+
+    /** Apple first (an iPhone User-Agent also says "Mac OS X"), then Android, then desktops. */
+    private static Platform platform(String ua) {
+        Platform apple = applePlatform(ua);
+        if (apple != null) {
+            return apple;
+        }
+        Matcher android = ANDROID.matcher(ua);
+        return android.find() ? androidPlatform(ua, android) : desktopPlatform(ua);
+    }
+
+    private static Platform applePlatform(String ua) {
+        if (ua.contains("iPad")) {
+            return new Platform(TABLET, "iPad", appleVersion("iPadOS", ua));
+        }
+        if (ua.contains("iPod")) {
+            return new Platform(MOBILE, "iPod", appleVersion("iOS", ua));
+        }
+        if (ua.contains("iPhone")) {
+            return new Platform(MOBILE, "iPhone", appleVersion("iOS", ua));
+        }
+        return null;
+    }
+
+    private static Platform androidPlatform(String ua, Matcher android) {
+        String type = ua.contains("Mobile") ? MOBILE : TABLET;
+        String version = android.group(1);
+        String os = version == null || version.isBlank() ? "Android" : "Android " + major(version);
+        String name = androidModel(android.group(2));
+        if (name == null) {
+            name = MOBILE.equals(type) ? "Android phone" : "Android tablet";
+        }
+        return new Platform(type, name, os);
+    }
+
+    private static Platform desktopPlatform(String ua) {
+        if (ua.contains("CrOS")) {
+            return new Platform(DESKTOP, "Chromebook", "ChromeOS");
+        }
+        if (ua.contains("Windows")) {
+            return new Platform(DESKTOP, "Windows PC", windowsVersion(ua));
+        }
+        if (ua.contains("Macintosh") || ua.contains("Mac OS X")) {
+            return new Platform(DESKTOP, "Mac", "macOS");
+        }
+        if (ua.contains("Linux")) {
+            return new Platform(DESKTOP, "Linux PC", "Linux");
+        }
+        return UNKNOWN_PLATFORM;
+    }
+
 
     /** Android WebView marks itself "; wv)"; an iOS WKWebView has Mobile/ but no Safari/ token. */
     private static boolean isInAppWebView(String ua) {

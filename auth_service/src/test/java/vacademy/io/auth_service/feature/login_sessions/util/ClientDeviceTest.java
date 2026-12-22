@@ -84,6 +84,22 @@ class ClientDeviceTest {
     }
 
     @Test
+    void otherPlatforms() {
+        assertThat(ClientDevice.parse("Mozilla/5.0 (iPod touch; CPU iPhone OS 15_8 like Mac OS X) AppleWebKit/605.1.15 "
+                + "(KHTML, like Gecko) Version/15.6 Mobile/15E148 Safari/604.1"))
+                .isEqualTo(new ClientDevice.Parsed(ClientDevice.MOBILE, "iPod", "iOS 15.8", "Safari 15", false));
+        assertThat(ClientDevice.parse("Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) "
+                + "Chrome/131.0.0.0 Safari/537.36"))
+                .isEqualTo(new ClientDevice.Parsed(ClientDevice.DESKTOP, "Chromebook", "ChromeOS", "Chrome 131", false));
+        assertThat(ClientDevice.parse("Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0"))
+                .isEqualTo(new ClientDevice.Parsed(ClientDevice.DESKTOP, "Linux PC", "Linux", "Firefox 133", false));
+        assertThat(ClientDevice.parse("Mozilla/5.0 (Linux; Android 13; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) "
+                + "Chrome/131.0.0.0 Safari/537.36"))
+                .isEqualTo(new ClientDevice.Parsed(ClientDevice.TABLET, "SM-X710", "Android 13", "Chrome 131", false));
+        assertThat(ClientDevice.parse("SomeTV/1.0").type()).isEqualTo(ClientDevice.UNKNOWN);
+    }
+
+    @Test
     void serviceCallsAndBlanksAreUnknown() {
         assertThat(ClientDevice.parse("Java/17.0.21.1").type()).isEqualTo(ClientDevice.UNKNOWN);
         assertThat(ClientDevice.parse(null).name()).isNull();
