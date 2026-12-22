@@ -14,6 +14,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import org.springframework.web.util.UrlPathHelper;
 import vacademy.io.common.auth.service.ClientAuthenticationService;
 import vacademy.io.common.exceptions.VacademyException;
 
@@ -80,8 +81,9 @@ public class MediaOpenRouteGuard implements WebMvcConfigurer, HandlerInterceptor
         if (signedIn() || isInternalClient(request)) {
             return true;
         }
-        String path = request.getRequestURI();
-        String route = routeName(path);
+        String route = routeName(request.getRequestURI());
+        // The path is compared in its decoded form, the form the handler mapping uses.
+        String path = decodedPath(request);
         if (path != null && path.startsWith(SIGNED_URL_ROUTE)) {
             if (!withinLimit(clientAddress(request), System.currentTimeMillis())) {
                 log.warn("MEDIA_OPEN_ROUTE_WOULD_REFUSE route={} reason=rate_limited", route);
@@ -144,6 +146,18 @@ public class MediaOpenRouteGuard implements WebMvcConfigurer, HandlerInterceptor
             return real.trim();
         }
         return request.getRemoteAddr();
+    }
+
+    /**
+     * The request path within the application in its decoded form, the form the handler mapping
+     * uses. Null when the path cannot be decoded.
+     */
+    static String decodedPath(HttpServletRequest request) {
+        try {
+            return UrlPathHelper.defaultInstance.getPathWithinApplication(request);
+        } catch (IllegalArgumentException undecodable) {
+            return null;
+        }
     }
 
     static String routeName(String path) {
