@@ -64,13 +64,20 @@ public class AccessTokenLimit {
         if (request == null) {
             return true;
         }
-        if (request.getRequestURI() != null && request.getRequestURI().startsWith("/login/oauth2")) {
+        if (routedPath(request).startsWith("/login/oauth2")) {
             return Boolean.TRUE.equals(request.getAttribute(RENEWS_ATTRIBUTE));
         }
         if (!StringUtils.hasText(origin) || "1".equals(request.getHeader(RENEWS_HEADER))) {
             return true;
         }
         return host != null && !isInstalledApp(origin, host);
+    }
+
+    /** The path in its decoded form, as the container gives it: the form the return of a sign-in is matched in. */
+    private static String routedPath(HttpServletRequest request) {
+        String servletPath = request.getServletPath() == null ? "" : request.getServletPath();
+        String pathInfo = request.getPathInfo();
+        return pathInfo == null ? servletPath : servletPath + pathInfo;
     }
 
     private static boolean isInstalledApp(String origin, String host) {
