@@ -121,6 +121,7 @@ export const HeaderComponent: React.FC<HeaderProps & {
   languageSwitcherStyle,
   cartDisplay,
   megaMenuStyle,
+  mobileAuthPlacement,
 }) => {
     const { t } = useTranslation("coursePlayerB");
     const siteT = useSiteT();
@@ -877,6 +878,19 @@ export const HeaderComponent: React.FC<HeaderProps & {
 
             {/* Right side actions */}
             <div className={chrome.editorialNav ? EDITORIAL_RIGHT_GROUP : "flex items-center gap-2 md:gap-3 flex-shrink-0"}>
+              {/* Phone auth buttons beside the menu toggle (mobileAuthPlacement
+                  "header"); the bottom MobileActionBar stands down for them. */}
+              {mobileAuthPlacement === 'header' && !isAuthenticated && !isCourseCatalogeTypeEnabled &&
+                visibleAuthEntries.map(({ link, base }, index) => (
+                  <button
+                    key={`phone-auth-${index}`}
+                    onClick={() => handleAuthLinkClick(link, base)}
+                    className={`${bp.phoneOnly} flex-shrink-0 whitespace-nowrap px-3 py-1.5 rounded-catalogue-sm text-sm font-semibold transition-colors duration-200 ${DESKTOP_AUTH_CLASSES[desktopAuthVariant(base.style ?? link.style, index)]}${hasHeaderExtras ? ' order-last lg:order-none' : ''}`}
+                  >
+                    {link.label}
+                  </button>
+                ))}
+
               {/* Mobile menu button - Right side when courseCatalogeType is disabled.
                   Gated on nav items OR auth links, matching what the menu below
                   actually renders: a header configured with only Login /
