@@ -10,15 +10,19 @@ import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.util.ReflectionTestUtils;
 import vacademy.io.auth_service.feature.auth.service.LoginCutoffService;
+import vacademy.io.auth_service.feature.auth.dto.ActiveSessionDTO;
 import vacademy.io.auth_service.feature.user.service.UserSessionService;
+import vacademy.io.common.auth.entity.Role;
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.entity.UserSession;
+import vacademy.io.common.auth.entity.UserRole;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.auth.repository.UserSessionRepository;
 import vacademy.io.common.auth.service.JwtService;
@@ -115,6 +119,59 @@ class SessionControllerTest {
         body.put("institute_id", "inst-a");
         body.put("access_token", token);
         return body;
+    }
+
+    private static UserRole roleIn(String instituteId, String roleName, String status) {
+        Role role = new Role();
+        role.setName(roleName);
+        UserRole userRole = new UserRole();
+        userRole.setRole(role);
+        userRole.setInstituteId(instituteId);
+        userRole.setStatus(status);
+        return userRole;
+    }
+
+    private static User me() {
+        User user = new User();
+        user.setId("me");
+        user.setUsername("me");
+        user.setFullName("me");
+        return user;
+    }
+
+    /** The token sign-in writes for an account with these roles. */
+    private static String tokenWithRoles(UserRole... roles) {
+        return new JwtService().generateToken(me(), List.of(roles), List.of());
+    }
+
+    /** Tokens of accounts that do not belong to inst-a. */
+    private static List<String> tokensOfOthers() {
+        return List.of(
+                // belongs to another institute only
+                tokenWithRoles(roleIn("inst-b", "STUDENT", "ACTIVE")),
+                // the role here was taken away
+                tokenWithRoles(roleIn("inst-a", "STUDENT", "DISABLED"), roleIn("inst-c", "STUDENT", "ACTIVE")),
+                tokenWithRoles(roleIn("inst-a", "TEACHER", "DELETED"), roleIn("inst-b", "TEACHER", "ACTIVE"),
+                        roleIn("inst-c", "STUDENT", "ACTIVE")),
+                // an account with no role anywhere
+                tokenWithRoles());
+    }
+
+    /** The lines written for {@link #tokensOfOthers()} choosing inst-a, in order. */
+    private static List<String> linesForOthers(boolean enforced) {
+        String line = "SESSION_INSTITUTE_NOT_MEMBER enforced=" + enforced + " user=me institute=inst-a listed=";
+        return List.of(line + 1, line + 1, line + 2, line + 0);
+    }
+
+    private void sessionInstituteMode(String mode) {
+        ReflectionTestUtils.setField(controller, "sessionInstituteMode", mode);
+    }
+
+    /** The tokens a session was opened with under inst-a, in order. */
+    private List<String> tokensOfSessionsOpened(int count) {
+        ArgumentCaptor<String> tokens = ArgumentCaptor.forClass(String.class);
+        verify(sessions, times(count)).createSession(eq("me"), eq("inst-a"), tokens.capture(), eq("WEB"));
+        return tokens.getAllValues();
     }
 
     @Test
@@ -314,6 +371,171 @@ class SessionControllerTest {
                 }
             }
         }
+    }
+
+    @Test
+    void anInstituteThePersonBelongsToOpensASession() {
+        when(sessions.checkSessionLimit("me", "inst-a")).thenReturn(Optional.empty());
+        List<String> members = List.of(
+                // what the learner app sends: a learner of two institutes picks one of them
+                tokenWithRoles(roleIn("inst-a", "STUDENT", "ACTIVE"), roleIn("inst-b", "STUDENT", "ACTIVE")),
+                new JwtService().generateLearnerPortalToken(me(),
+                        List.of(roleIn("inst-b", "STUDENT", "ACTIVE"), roleIn("inst-a", "PARENT", "ACTIVE")), List.of()),
+                // invited, first sign-in still to come
+                tokenWithRoles(roleIn("inst-a", "STUDENT", "INVITED"), roleIn("inst-c", "STUDENT", "ACTIVE")),
+                // staff here, learner elsewhere
+                tokenWithRoles(roleIn("inst-a", "TEACHER", "ACTIVE"), roleIn("inst-b", "STUDENT", "ACTIVE")),
+                // one role here taken away, another still held
+                tokenWithRoles(roleIn("inst-a", "TEACHER", "DISABLED"), roleIn("inst-a", "STUDENT", "ACTIVE")));
+
+        List<String> asked = new java.util.ArrayList<>();
+        for (String mode : new String[] {"log", "enforce"}) {
+            sessionInstituteMode(mode);
+            for (String token : members) {
+                assertEquals(false,
+                        controller.selectInstitute(select("me", token)).getBody().get("session_limit_exceeded"));
+                asked.add(token);
+            }
+        }
+
+        assertEquals(asked, tokensOfSessionsOpened(2 * members.size()));
+
+        // and the other of the two
+        when(sessions.checkSessionLimit("me", "inst-b")).thenReturn(Optional.empty());
+        Map<String, String> other = select("me", members.get(0));
+        other.put("institute_id", "inst-b");
+        assertEquals(false, controller.selectInstitute(other).getBody().get("session_limit_exceeded"));
+        verify(sessions).createSession("me", "inst-b", members.get(0), "WEB");
+
+        assertTrue(linesStarting("SESSION_INSTITUTE_NOT_MEMBER").isEmpty());
+    }
+
+    @Test
+    void byDefaultAnotherInstituteOpensASessionAndIsNoted() {
+        when(sessions.checkSessionLimit("me", "inst-a")).thenReturn(Optional.empty());
+        List<String> others = tokensOfOthers();
+
+        for (String token : others) {
+            assertEquals(false,
+                    controller.selectInstitute(select("me", token)).getBody().get("session_limit_exceeded"));
+        }
+
+        assertEquals(others, tokensOfSessionsOpened(others.size()));
+        assertEquals(linesForOthers(false), linesStarting("SESSION_INSTITUTE_NOT_MEMBER"));
+    }
+
+    @Test
+    void anotherInstituteIsRefusedWhenEnforced() {
+        sessionInstituteMode("enforce");
+        List<String> others = tokensOfOthers();
+
+        for (String token : others) {
+            VacademyException refused =
+                    assertThrows(VacademyException.class, () -> controller.selectInstitute(select("me", token)));
+            assertEquals(HttpStatus.FORBIDDEN, refused.getStatus());
+            assertEquals("This account is not registered with this institute.", refused.getMessage());
+        }
+
+        verifyNoInteractions(sessions);
+        assertEquals(linesForOthers(true), linesStarting("SESSION_INSTITUTE_NOT_MEMBER"));
+    }
+
+    @Test
+    void theDeviceLimitAnswerIsTheSameInBothModes() {
+        List<ActiveSessionDTO> open = List.of(ActiveSessionDTO.builder().sessionId("ticket").build());
+        when(sessions.checkSessionLimit("me", "inst-a")).thenReturn(Optional.of(open));
+        String member = tokenWithRoles(roleIn("inst-a", "STUDENT", "ACTIVE"), roleIn("inst-b", "STUDENT", "ACTIVE"));
+
+        for (String mode : new String[] {"log", "enforce"}) {
+            sessionInstituteMode(mode);
+            Map<String, Object> answer = controller.selectInstitute(select("me", member)).getBody();
+            assertEquals(true, answer.get("session_limit_exceeded"));
+            assertEquals(open, answer.get("active_sessions"));
+        }
+
+        // in log mode another institute gets the same answer
+        sessionInstituteMode("log");
+        Map<String, Object> answer = controller.selectInstitute(select("me", tokensOfOthers().get(0))).getBody();
+        assertEquals(true, answer.get("session_limit_exceeded"));
+        assertEquals(open, answer.get("active_sessions"));
+        verify(sessions, never()).createSession(any(), any(), any(), any());
+    }
+
+    @Test
+    void theSwitchIsLogUnlessTheEnvironmentSaysOtherwise() throws Exception {
+        java.lang.reflect.Field mode = SessionController.class.getDeclaredField("sessionInstituteMode");
+        assertEquals("${security.session-institute.mode:log}",
+                mode.getAnnotation(org.springframework.beans.factory.annotation.Value.class).value());
+        assertEquals("log", ReflectionTestUtils.getField(new SessionController(), "sessionInstituteMode"));
+        java.util.Properties properties = new java.util.Properties();
+        try (java.io.InputStream in = SessionController.class.getResourceAsStream("/application.properties")) {
+            properties.load(in);
+        }
+        assertEquals("${SECURITY_SESSION_INSTITUTE_MODE:log}", properties.getProperty("security.session-institute.mode"));
+    }
+
+    @Test
+    void onlyTheWordEnforceRefuses() {
+        when(sessions.checkSessionLimit("me", "inst-a")).thenReturn(Optional.empty());
+        String other = tokensOfOthers().get(0);
+        for (String served : new String[] {"log", " LOG ", "", null, "on", "true", "enforced"}) {
+            sessionInstituteMode(served);
+            assertEquals(false,
+                    controller.selectInstitute(select("me", other)).getBody().get("session_limit_exceeded"));
+        }
+        for (String refusing : new String[] {"enforce", " ENFORCE ", "Enforce"}) {
+            sessionInstituteMode(refusing);
+            assertEquals(HttpStatus.FORBIDDEN,
+                    assertThrows(VacademyException.class, () -> controller.selectInstitute(select("me", other)))
+                            .getStatus());
+        }
+        assertEquals(java.util.Collections.nCopies(7, other), tokensOfSessionsOpened(7));
+    }
+
+    @Test
+    void anInstituteIdThatIsNotOneIsNeverWritten() {
+        when(sessions.checkSessionLimit(any(), any())).thenReturn(Optional.empty());
+        String member = tokenWithRoles(roleIn("inst-a", "STUDENT", "ACTIVE"), roleIn("inst-b", "STUDENT", "ACTIVE"));
+        String[] notIds = {null, "", " ", "someone@example.com", "inst-a\nSESSION_INSTITUTE_NOT_MEMBER", member,
+                "0123456789012345678901234567890123456"};
+
+        for (String mode : new String[] {"log", "enforce"}) {
+            sessionInstituteMode(mode);
+            for (String instituteId : notIds) {
+                Map<String, String> body = select("me", member);
+                body.put("institute_id", instituteId);
+                if ("enforce".equals(mode)) {
+                    assertEquals(HttpStatus.FORBIDDEN,
+                            assertThrows(VacademyException.class, () -> controller.selectInstitute(body)).getStatus());
+                } else {
+                    assertEquals(false, controller.selectInstitute(body).getBody().get("session_limit_exceeded"));
+                }
+            }
+        }
+
+        List<String> lines = linesStarting("SESSION_INSTITUTE_NOT_MEMBER");
+        assertEquals(2 * notIds.length, lines.size());
+        for (String line : lines) {
+            assertTrue(line.matches("SESSION_INSTITUTE_NOT_MEMBER enforced=(true|false) user=me institute=- listed=2"),
+                    line);
+        }
+    }
+
+    @Test
+    void choosingAnInstituteNeedsThatUsersOwnTokenWhenEnforcedToo() {
+        sessionInstituteMode("enforce");
+        String theirs = new JwtService().generateToken(
+                User.builder().id("them").username("them").fullName("them").build(),
+                List.of(roleIn("inst-a", "STUDENT", "ACTIVE")), List.of());
+        String ranOut = signedHere(tokenOfLogin("s0123456789abcde", -MINUTE));
+
+        for (Map<String, String> body : List.of(select("me", theirs), select("me", ranOut), select("me", "a.b.c"),
+                select("me", null))) {
+            assertEquals(HttpStatus.UNAUTHORIZED,
+                    assertThrows(VacademyException.class, () -> controller.selectInstitute(body)).getStatus());
+        }
+        verifyNoInteractions(sessions);
+        assertTrue(linesStarting("SESSION_INSTITUTE_NOT_MEMBER").isEmpty());
     }
 
     @Test

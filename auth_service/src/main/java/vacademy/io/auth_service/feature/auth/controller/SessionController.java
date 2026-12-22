@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
@@ -34,6 +35,15 @@ public class SessionController {
 
     @Autowired
     private UserSessionService userSessionService;
+
+    /**
+     * {@code security.session-institute.mode}: choosing an institute the person's own token does
+     * not list. {@code log} (default) opens the session and writes
+     * {@code SESSION_INSTITUTE_NOT_MEMBER} with how many institutes the token lists;
+     * {@code enforce} refuses.
+     */
+    @Value("${security.session-institute.mode:log}")
+    private String sessionInstituteMode = "log";
 
     /**
      * Lightweight heartbeat — frontend pings this every 5 minutes.
@@ -94,6 +104,9 @@ public class SessionController {
      * Called when a multi-institute user selects their institute.
      * Checks session limit and creates the session if under limit.
      *
+     * The institute is one of those the person's own token lists: the institutes where they
+     * hold a role that lets them in, as written at sign-in. The learner app offers only these.
+     *
      * POST /auth-service/learner/v1/session/select-institute
      * Body: { "user_id": "...", "institute_id": "...", "access_token": "...", "device_type": "WEB" }
      *
@@ -109,6 +122,16 @@ public class SessionController {
         String deviceType = body.getOrDefault("device_type", "WEB");
         if (!isOwnToken(accessToken, userId)) {
             throw new VacademyException(HttpStatus.UNAUTHORIZED, "Please log in again.");
+        }
+
+        java.util.Set<?> listed = institutesListed(accessToken);
+        if (instituteId == null || !listed.contains(instituteId)) {
+            boolean enforce = "enforce".equalsIgnoreCase(sessionInstituteMode == null ? "" : sessionInstituteMode.trim());
+            log.info("SESSION_INSTITUTE_NOT_MEMBER enforced={} user={} institute={} listed={}", enforce, userId,
+                    idForLog(instituteId), listed.size());
+            if (enforce) {
+                throw new VacademyException(HttpStatus.FORBIDDEN, "This account is not registered with this institute.");
+            }
         }
 
         java.util.Optional<java.util.List<ActiveSessionDTO>> sessionCheck =
@@ -131,6 +154,21 @@ public class SessionController {
         } catch (RuntimeException e) {
             return false;
         }
+    }
+
+    /** The institutes the token lists: those where its owner holds a role that lets them in. */
+    private static java.util.Set<?> institutesListed(String accessToken) {
+        try {
+            return JwtService.parseSignedClaims(accessToken).get("authorities") instanceof java.util.Map<?, ?> institutes
+                    ? institutes.keySet() : java.util.Set.of();
+        } catch (RuntimeException e) {
+            return java.util.Set.of();
+        }
+    }
+
+    /** An id as it is written to the log; text that is not shaped like one is left out. */
+    private static String idForLog(String id) {
+        return id != null && id.matches("[A-Za-z0-9-]{1,36}") ? id : "-";
     }
 
     /**
