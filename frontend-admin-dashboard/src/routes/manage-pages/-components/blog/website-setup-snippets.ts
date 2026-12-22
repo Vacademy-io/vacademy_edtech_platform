@@ -21,6 +21,8 @@ export interface DeveloperFile {
     code: string;
     /** Only an edit to a file the website already has. */
     edit?: boolean;
+    /** When this step applies (e.g. "If your website uses next-sitemap"); absent = always. */
+    when?: string;
 }
 
 export interface WebsiteSetup {
@@ -55,6 +57,21 @@ export const parseBlogAddress = (blogUrl: string): { site: string; blogPath: str
     }
 };
 
+// Optional: the website's own header and footer around the dashboard posts, without editing the
+// post page. Built and checked on the blank site like the files above.
+const POST_LAYOUT = `// Optional: your website's own header and footer around the posts from your dashboard.
+// Put the components your other blog posts use where the two comments are, with their imports.
+export default function FeedPostLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      {/* <YourHeader /> */}
+      {children}
+      {/* <YourFooter /> */}
+    </>
+  );
+}
+`;
+
 const fill = (text: string, v: { site: string; blogPath: string; blogDir: string }) =>
     text.split('__BLOG_DIR__').join(v.blogDir).split('__BLOG_PATH__').join(v.blogPath).split('__SITE__').join(v.site);
 
@@ -83,9 +100,16 @@ export const buildWebsiteSetup = (feedUrl: string, blogUrl: string, websiteName?
             code: fill(POST_PAGE, v),
         },
         {
+            id: 'layout',
+            path: `app/${dir}/[slug]/layout.tsx`,
+            note: 'Optional, new file. Shows your website\'s own header and footer around these posts.',
+            code: POST_LAYOUT,
+            when: 'If your blog posts show a header and footer',
+        },
+        {
             id: 'list',
             path: `app/${dir}/page.tsx`,
-            note: 'Your blog page: add these two lines where the posts should appear. The page must be a server component (the default); if it starts with "use client", put <BlogFeedList /> in a server component around it.',
+            note: `The page that lists your posts: add these two lines where they should appear. If your list is at another address (e.g. app/${dir}s/page.tsx), import from "../${dir}/blog-feed" instead. The page must be a server component (the default); if it starts with "use client", put <BlogFeedList /> in a server component around it.`,
             code: 'import { BlogFeedList } from "./blog-feed";\n\n// inside the page, where the posts should appear:\n<BlogFeedList />\n',
             edit: true,
         },
@@ -94,11 +118,20 @@ export const buildWebsiteSetup = (feedUrl: string, blogUrl: string, websiteName?
             path: 'app/sitemap.ts',
             note: 'New file, or add the two marked lines to your sitemap if you already have one.',
             code: fill(SITEMAP, v),
+            when: 'If your website does not use next-sitemap',
+        },
+        {
+            id: 'next-sitemap',
+            path: 'next-sitemap.config.js',
+            note: 'next-sitemap picks up the new posts on its own. Add these two lines to its exclude list, so the hidden "no posts yet" page is never listed.',
+            code: `"${v.blogPath}/_no-posts",\n"${v.blogPath}/_no-posts/",\n`,
+            edit: true,
+            when: 'If your website uses next-sitemap',
         },
         {
             id: 'build',
             path: 'package.json',
-            note: 'Your build command: run the download first.',
+            note: 'Your build command: put the download in front of it. Keep anything your command already has (e.g. next build --turbopack).',
             code: '"build": "node scripts/fetch-blog-feed.mjs && next build"\n',
             edit: true,
         },
@@ -129,7 +162,7 @@ export const buildWebsiteSetup = (feedUrl: string, blogUrl: string, websiteName?
         '- The App Router (not the older pages/ folder). The blog page must be a server component (the default, no "use client" at the top).',
         '',
         '## Files (paths are inside your app folder: app/ or src/app/)',
-        ...files.flatMap((f) => ['', `### ${f.path}`, f.note, '', fence(f.path.endsWith('.json') ? 'json' : f.path.endsWith('.mjs') ? 'js' : f.path.startsWith('.git') ? '' : 'tsx', f.code)]),
+        ...files.flatMap((f) => ['', `### ${f.path}${f.when ? ` (${f.when.toLowerCase()})` : ''}`, f.note, '', fence(f.path.endsWith('.json') ? 'json' : f.path.endsWith('.mjs') ? 'js' : f.path.startsWith('.git') ? '' : 'tsx', f.code)]),
         '',
         '## Hosting settings',
         `1. Add the environment variable ${FEED_ENV_NAME} = ${feedUrl} (Production).`,

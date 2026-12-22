@@ -47,4 +47,14 @@ describe('buildWebsiteSetup', () => {
         expect(setup.developerBrief).toContain('Cloudflare Pages: Settings, Builds, Deploy hooks');
         expect(setup.developerBrief).toContain(`BLOG_FEED_URL=${FEED} npm run build`);
     });
+
+    it('fits sites built like ours: list at another address, own header and footer, next-sitemap', () => {
+        expect(file('list').note).toContain('import from "../blog/blog-feed"');
+        expect(file('layout').path).toBe('app/blog/[slug]/layout.tsx');
+        expect(file('layout').when).toBe('If your blog posts show a header and footer');
+        expect(file('next-sitemap').code).toBe('"/blog/_no-posts",\n"/blog/_no-posts/",\n');
+        expect(file('sitemap').when).toBe('If your website does not use next-sitemap');
+        expect(file('build').note).toContain('--turbopack');
+        expect(setup.developerBrief).toContain('### next-sitemap.config.js (if your website uses next-sitemap)');
+    });
 });

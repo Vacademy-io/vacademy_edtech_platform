@@ -163,6 +163,11 @@ export const ConnectWebsiteGuide = ({ websiteName, blogUrl, feedUrl, hasHook, on
                                         <p className="text-sm font-medium text-neutral-800">
                                             {i + 1}. <span className="font-mono text-xs">{f.path}</span>
                                         </p>
+                                        {f.when && (
+                                            <p className="mt-0.5 inline-block rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-700">
+                                                {f.when}
+                                            </p>
+                                        )}
                                         <p className="text-xs text-neutral-500">{f.note}</p>
                                     </div>
                                     <button
