@@ -914,6 +914,13 @@ public class LearnerAuthManager {
         @Value("${security.trusted-login.block-staff-accounts:true}")
         private boolean trustedLoginBlockStaffAccounts = true;
 
+        // Links with a login code sign in learner accounts only: the accounts named above are
+        // not signed in by a code. log (default): LINK_CODE_STAFF_ACCOUNT is written and the
+        // sign-in goes on; enforce: they get the answer of a code that no longer works. Env
+        // SECURITY_LINK_CODE_STAFF_MODE.
+        @Value("${security.link-code-staff.mode:log}")
+        private String linkCodeStaffMode = "log";
+
         // Last day (UTC, yyyy-MM-dd) on which a link without a login code still signs a learner
         // in. Blank = no end (links without a code keep working). Each such sign-in is logged as
         // TRUSTED_LOGIN_CODELESS. Env TRUSTED_LOGIN_CODELESS_UNTIL.
@@ -928,7 +935,9 @@ public class LearnerAuthManager {
          * <p>Login codes ({@code ?lc=} on the link, see LoginCodeService): a code we issued
          * decides alone, for every institute: valid = signed in, anything else = 401, and the
          * enabled flag is not consulted. The username and institute, when sent, must match
-         * the code's.
+         * the code's. An account that also has staff/admin access, or a super-admin, is not
+         * signed in by a code when security.link-code-staff.mode is enforce (the same 401); in
+         * log mode it is recorded as LINK_CODE_STAFF_ACCOUNT.
          *
          * <p>Without a code: a user who belongs to an institute that requires codes gets 401;
          * after the last day in security.trusted-login.codeless-until everyone does. Otherwise
@@ -969,9 +978,14 @@ public class LearnerAuthManager {
                                                 return new VacademyException(HttpStatus.UNAUTHORIZED,
                                                                 "This login link is invalid or has expired.");
                                         });
+                        String codeInstituteId = loginCodeService.instituteOf(code).orElse(instituteId);
+                        if (refuseNonLearnerOnLoginCode(codeUser, codeInstituteId)) {
+                                throw new VacademyException(HttpStatus.UNAUTHORIZED,
+                                                "This login link is invalid or has expired.");
+                        }
                         log.warn("TRUSTED_LOGIN_SUCCESS: User {} (id={}) logged in via login code from IP {}",
                                         codeUser.getUsername(), codeUser.getId(), requestIP);
-                        return trustedSignIn(codeUser, loginCodeService.instituteOf(code).orElse(instituteId));
+                        return trustedSignIn(codeUser, codeInstituteId);
                 }
 
                 // Check if feature is enabled
@@ -1095,6 +1109,31 @@ public class LearnerAuthManager {
                 log.info("TRUSTED_LOGIN_WOULD_BLOCK: user={} roles={} enforced={}", user.getId(), nonLearnerAccess,
                                 trustedLoginBlockStaffAccounts);
                 return trustedLoginBlockStaffAccounts;
+        }
+
+        /**
+         * True when a login code must not sign this account in: it has staff/admin access or is a
+         * super-admin, and security.link-code-staff.mode is enforce. Such accounts are logged in
+         * both modes as LINK_CODE_STAFF_ACCOUNT (user id, the code's institute, role names), so
+         * the effect can be measured before the mode is changed. A failed lookup never refuses
+         * (logged at ERROR), in either mode.
+         */
+        private boolean refuseNonLearnerOnLoginCode(User user, String instituteId) {
+                boolean enforce = isEnforcing(linkCodeStaffMode);
+                List<String> nonLearnerAccess;
+                try {
+                        nonLearnerAccess = trustedLoginEligibility.nonLearnerAccess(user);
+                } catch (Exception e) {
+                        log.error("LINK_CODE_ELIGIBILITY_CHECK_FAILED: user={} enforced={} (allowed): {}",
+                                        user.getId(), enforce, e.getMessage());
+                        return false;
+                }
+                if (nonLearnerAccess.isEmpty()) {
+                        return false;
+                }
+                log.info("LINK_CODE_STAFF_ACCOUNT: user={} institute={} roles={} enforced={}", user.getId(),
+                                instituteId, nonLearnerAccess, enforce);
+                return enforce;
         }
 
         /**
