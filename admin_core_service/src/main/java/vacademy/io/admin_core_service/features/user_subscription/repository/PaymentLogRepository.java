@@ -480,6 +480,9 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
           AND i.created_at >= :startDate
           AND i.created_at <= :endDate
           AND NOT EXISTS (SELECT 1 FROM invoice_payment_log_mapping um WHERE um.invoice_id = i.id)
+          -- The receipt of a fee payment taken at the office never gains a payment mapping, and
+          -- the money is already counted on the fee bills: it is not an unpaid invoice.
+          AND COALESCE(i.source, '') <> 'STUDENT_FEE_PAYMENT'
           AND (:noSourceFilter = true OR i.source IN (:sources))
           AND (:userId IS NULL OR i.user_id = :userId)
           AND (:typeUserInvoice = false OR i.source = 'ADMIN_MANUAL')

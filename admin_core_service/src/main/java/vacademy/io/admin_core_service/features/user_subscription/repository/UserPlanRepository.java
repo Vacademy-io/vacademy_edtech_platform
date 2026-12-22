@@ -661,7 +661,9 @@ public interface UserPlanRepository extends JpaRepository<UserPlan, String> {
          * <p>The invoice arm counts invoices raised against the institute directly. They carry no
          * user_plan and no package session, so they count only for the whole institute, never
          * inside a course-filtered view. REJECTED is a voided invoice: visible in the table
-         * (struck through) but neither collected nor owed.
+         * (struck through) but neither collected nor owed. A STUDENT_FEE_PAYMENT invoice is the
+         * receipt of a fee payment taken at the office: the money is already inside the fee bills
+         * and it never gains a payment mapping, so it is not an unpaid invoice either.
          *
          * <p>{@code cpo_sched}, {@code cpo_next} and {@code plan_paid} are MATERIALIZED, so each is
          * computed once per query. Postgres otherwise inlines a CTE referenced once, and when a date
@@ -822,6 +824,7 @@ public interface UserPlanRepository extends JpaRepository<UserPlan, String> {
                      AND inv.created_at >= :startDate
                      AND inv.created_at <= :endDate
                      AND inv.status <> 'REJECTED'
+                     AND COALESCE(inv.source, '') <> 'STUDENT_FEE_PAYMENT'
                      AND :noPackageSessions = true
                      AND (:noCentreFilter = true OR inv.sub_org_id IN (:centreIds)
                           OR (:centreIncludesNone = true AND inv.sub_org_id IS NULL))
