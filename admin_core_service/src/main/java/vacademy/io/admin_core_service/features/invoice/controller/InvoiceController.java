@@ -54,6 +54,10 @@ public class InvoiceController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private vacademy.io.admin_core_service.features.centre.service.CollectionRights collectionRights;
 
+    // Who may start an invoice's payment from a signed-in session (security.invoice-pay-start.mode).
+    @Autowired
+    private vacademy.io.admin_core_service.features.invoice.service.InvoicePaymentStartGuard invoicePaymentStartGuard;
+
     private void centreInvoice(CustomUserDetails user, String instituteId, String invoiceId) {
         if (centreScopeGuard != null) {
             centreScopeGuard.requireInvoice(user, instituteId, invoiceId);
@@ -310,6 +314,8 @@ public class InvoiceController {
             @RequestParam String instituteId,
             @RequestAttribute("user") CustomUserDetails userDetails,
             @RequestBody(required = false) vacademy.io.common.payment.dto.PaymentInitiationRequestDTO clientData) {
+        // For the person the invoice is for, their guardian, or staff of the invoice's institute.
+        invoicePaymentStartGuard.check(userDetails, invoiceId);
         PaymentResponseDTO response = invoiceService.initiatePaymentForAdminInvoice(
                 invoiceId, instituteId, userDetails, clientData);
         return ResponseEntity.ok(response);
