@@ -1512,6 +1512,22 @@ const GlobalSettingsEditor = ({
                         </select>
                     </div>
                 )}
+                {/* What a buyer verifies in the enrol / buy dialog before paying:
+                    a code by email (unset, as before) or a code on WhatsApp. */}
+                <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-3">
+                        <Label>{t('global.payment.whatsappVerification')}</Label>
+                        <Switch
+                            checked={gs.payment?.verification === 'whatsapp'}
+                            onCheckedChange={(c) =>
+                                updateField('payment.verification', c ? 'whatsapp' : 'email')
+                            }
+                        />
+                    </div>
+                    <p className="text-caption text-gray-400">
+                        {t('global.payment.whatsappVerificationHint')}
+                    </p>
+                </div>
             </div>
 
             {/* WhatsApp — the highest-intent contact channel in this market;

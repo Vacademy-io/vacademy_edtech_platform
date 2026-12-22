@@ -20,7 +20,7 @@
  */
 import path from 'node:path';
 import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -53,7 +53,9 @@ async function importTs(relPath) {
         external: ['react'],
         logLevel: 'silent',
     });
-    const mod = await import(`${outfile}?t=${Date.now()}`);
+    // A file URL, not the bare path: Node's ESM loader reads "C:\..." on Windows
+    // as a URL with the scheme "c:" and refuses it.
+    const mod = await import(`${pathToFileURL(outfile).href}?t=${Date.now()}`);
     fs.unlinkSync(outfile);
     return mod;
 }
@@ -469,7 +471,11 @@ const outputs = [
 ];
 
 if (CHECK) {
-    const stale = outputs.filter(([file, body]) => !fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== body);
+    // Line endings are not content: a Windows checkout (core.autocrlf) holds the
+    // committed LF outputs as CRLF, which made every check there report "stale".
+    const stale = outputs.filter(
+        ([file, body]) => !fs.existsSync(file) || fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') !== body
+    );
     if (stale.length) {
         for (const [file] of stale) console.error(`stale: ${path.relative(ROOT, file)}`);
         console.error('Run: node scripts/export-catalogue-schema-catalog.mjs  and commit the outputs.');

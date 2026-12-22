@@ -58,6 +58,9 @@ export interface AdditionalCharge {
   oncePerUser?: boolean;
 }
 
+/** The channel the enrol / buy dialog verifies a buyer on (globalSettings.payment.verification). */
+export type BuyerVerification = "email" | "whatsapp";
+
 export interface GlobalSettings {
   /**
    * This catalogue's own words for a course / level / session. Seeded into the
@@ -139,6 +142,12 @@ export interface GlobalSettings {
     provider: "razorpay" | "stripe" | "paypal" | "PHONEPE";
     fields: string[];
     additionalCharges?: AdditionalCharge[];
+    /**
+     * How a buyer proves the contact they enter in the enrol / buy dialog before
+     * paying: a code by email, or a code on WhatsApp to their phone number.
+     * Absent = email, as before.
+     */
+    verification?: BuyerVerification;
   };
   /**
    * Step-by-step Level → Session → Tag picker shown on every visit to this
