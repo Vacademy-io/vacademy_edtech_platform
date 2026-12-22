@@ -19,7 +19,12 @@ import { SiStripe } from "react-icons/si"; // design-lint-ignore: Stripe brand l
 import { Lock } from "@phosphor-icons/react";
 import PhoneInput from "react-phone-input-2";
 import "react-phone-input-2/lib/bootstrap.css";
-import { isBlankPhone, validatePhoneField } from "@/lib/phone-validation";
+import { isBlankPhone, isValidPhoneValue, validatePhoneField } from "@/lib/phone-validation";
+import {
+  checkVerificationCode,
+  sendVerificationCode,
+} from "@/routes/product-pages/$productPageCode/-services/field-verification-service";
+import type { BuyerVerification } from "../-types/course-catalogue-types";
 import {
   phoneFieldHasInput,
   usePreferredPhoneCountries,
@@ -72,6 +77,12 @@ interface EnrollmentPaymentDialogProps {
    * the plan's price as before: only a site that sells course modes turns it on.
    */
   chargeFirstInstallment?: boolean;
+  /**
+   * What the buyer verifies before paying (globalSettings.payment.verification):
+   * a code by email (the default) or a code on WhatsApp to their phone number,
+   * which then becomes required.
+   */
+  verification?: BuyerVerification;
 }
 
 interface PaymentOption {
@@ -106,7 +117,7 @@ interface EnrollmentData {
 
 export const EnrollmentPaymentDialog: React.FC<
   EnrollmentPaymentDialogProps
-> = ({ open, onOpenChange, instituteId, courseData, onSuccess, chargeFirstInstallment = false }) => {
+> = ({ open, onOpenChange, instituteId, courseData, onSuccess, chargeFirstInstallment = false, verification = "email" }) => {
   const { t } = useTranslation("coursePlayerA");
   const course = getTerminology(ContentTerms.Course, SystemTerms.Course);
   const [step, setStep] = useState<"email" | "payment" | "success">("email");
@@ -191,12 +202,20 @@ export const EnrollmentPaymentDialog: React.FC<
     }
   }, [selectedPaymentPlan?.id, couponCtx]);
 
-  // OTP state variables
-  const [otpSent, setOtpSent] = useState(false);
+  // OTP state. A code belongs to the address it was sent to and a verification
+  // to the address it proved, so editing the email / number afterwards asks for
+  // a new code instead of carrying the old one over to a different address.
+  const verifyByWhatsApp = verification === "whatsapp";
+  const [otpSentTo, setOtpSentTo] = useState<string | null>(null);
   const [otp, setOtp] = useState("");
   const [isLoadingOtp, setIsLoadingOtp] = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
-  const [isEmailVerified, setIsEmailVerified] = useState(false);
+  const [verifiedValue, setVerifiedValue] = useState<string | null>(null);
+  // Where the code goes: the email as typed, or the number's digits with its
+  // country code (the form the WhatsApp OTP endpoints and the cart checkout use).
+  const verifyTarget = verifyByWhatsApp ? phone.replace(/\D/g, "") : email;
+  const otpSent = otpSentTo !== null && otpSentTo === verifyTarget;
+  const isVerified = verifiedValue !== null && verifiedValue === verifyTarget;
 
   // What this phone field starts on: the institute's configured preferred
   // countries, or — when it configured none, or the portal is on GEO_FIRST —
@@ -214,6 +233,10 @@ export const EnrollmentPaymentDialog: React.FC<
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return emailRegex.test(email);
   };
+
+  const canSendOtp = verifyByWhatsApp
+    ? isValidPhoneValue(phone)
+    : !!email.trim() && validateEmail(email);
 
   const handleEmailChange = (value: string) => {
     setEmail(value);
@@ -258,8 +281,12 @@ export const EnrollmentPaymentDialog: React.FC<
       }
 
       // Validate phone (optional — but any digits typed beyond the pre-filled
-      // country dial code must form a valid number for that country).
-      const phoneFieldError = validatePhoneField(phone);
+      // country dial code must form a valid number for that country). Required
+      // when the buyer verifies on WhatsApp: the code goes to this number.
+      const phoneFieldError =
+        verifyByWhatsApp && isBlankPhone(phone)
+          ? t("enrollmentPaymentDialog.whatsappNumberRequired")
+          : validatePhoneField(phone);
       if (phoneFieldError) {
         setPhoneError(phoneFieldError);
         hasErrors = true;
@@ -303,33 +330,58 @@ export const EnrollmentPaymentDialog: React.FC<
 
   // OTP functions
   const handleSendOTP = async () => {
-    if (!email.trim()) {
+    const target = verifyTarget;
+    if (verifyByWhatsApp) {
+      const phoneFieldError = isBlankPhone(phone)
+        ? t("enrollmentPaymentDialog.whatsappNumberRequired")
+        : validatePhoneField(phone);
+      if (phoneFieldError) {
+        setPhoneError(phoneFieldError);
+        return;
+      }
+    } else if (!email.trim()) {
       toast.error(t("enrollmentPaymentDialog.enterEmailAddress"));
       return;
     }
 
     setIsLoadingOtp(true);
     try {
-      await axios.post(
-        LIVE_SESSION_REQUEST_OTP,
-        {
-          to: email,
-        },
-        {
-          headers: {
-            accept: "*/*",
-            "Content-Type": "application/json",
+      if (verifyByWhatsApp) {
+        // The institute id picks the WhatsApp account and OTP template that send it.
+        await sendVerificationCode({ channel: "WHATSAPP", value: target, instituteId });
+      } else {
+        await axios.post(
+          LIVE_SESSION_REQUEST_OTP,
+          {
+            to: email,
           },
-          params: {
-            instituteId,
-          },
-        }
-      );
+          {
+            headers: {
+              accept: "*/*",
+              "Content-Type": "application/json",
+            },
+            params: {
+              instituteId,
+            },
+          }
+        );
+      }
 
-      setOtpSent(true);
-      toast.success(t("common.otpSent"));
+      setOtpSentTo(target);
+      setOtp("");
+      toast.success(
+        verifyByWhatsApp
+          ? t("enrollmentPaymentDialog.whatsappCodeSent")
+          : t("common.otpSent")
+      );
     } catch (error) {
-      toast.error(t("common.otpSendFailed"));
+      // A WhatsApp send that the provider refused carries the reason (a number
+      // not on WhatsApp, a sender not set up); show it rather than a generic line.
+      toast.error(
+        verifyByWhatsApp && error instanceof Error && error.message
+          ? error.message
+          : t("common.otpSendFailed")
+      );
     } finally {
       setIsLoadingOtp(false);
     }
@@ -341,28 +393,42 @@ export const EnrollmentPaymentDialog: React.FC<
       return;
     }
 
+    const target = verifyTarget;
     setIsVerifyingOtp(true);
     try {
-      await axios.post(
-        LIVE_SESSION_VERIFY_OTP,
-        {
-          to: email,
-          otp: otp,
-          client_name: "LEARNER",
-          institute_id: instituteId,
-        },
-        {
-          headers: {
-            accept: "*/*",
-            "Content-Type": "application/json",
-          },
+      if (verifyByWhatsApp) {
+        // This endpoint answers a wrong code with `false`, not an error.
+        const ok = await checkVerificationCode({ channel: "WHATSAPP", value: target, code: otp });
+        if (!ok) {
+          toast.error(t("enrollmentPaymentDialog.whatsappCodeWrong"));
+          return;
         }
-      );
+      } else {
+        await axios.post(
+          LIVE_SESSION_VERIFY_OTP,
+          {
+            to: email,
+            otp: otp,
+            client_name: "LEARNER",
+            institute_id: instituteId,
+          },
+          {
+            headers: {
+              accept: "*/*",
+              "Content-Type": "application/json",
+            },
+          }
+        );
+      }
 
-      setIsEmailVerified(true);
-      setOtpSent(false);
+      setVerifiedValue(target);
+      setOtpSentTo(null);
       setOtp("");
-      toast.success(t("common.emailVerified"));
+      toast.success(
+        verifyByWhatsApp
+          ? t("enrollmentPaymentDialog.whatsappVerified")
+          : t("common.emailVerified")
+      );
     } catch (error) {
       toast.error(t("common.otpVerifyFailed"));
     } finally {
@@ -498,11 +564,11 @@ export const EnrollmentPaymentDialog: React.FC<
         setPaymentError("");
         setIsInitializing(false);
         // Reset OTP state
-        setOtpSent(false);
+        setOtpSentTo(null);
         setOtp("");
         setIsLoadingOtp(false);
         setIsVerifyingOtp(false);
-        setIsEmailVerified(false);
+        setVerifiedValue(null);
       }, 100);
 
       return () => {
@@ -680,7 +746,9 @@ export const EnrollmentPaymentDialog: React.FC<
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                      {t("enrollmentPaymentDialog.phoneNumberLabel")}
+                      {verifyByWhatsApp
+                        ? t("enrollmentPaymentDialog.whatsappNumberLabel")
+                        : t("enrollmentPaymentDialog.phoneNumberLabel")}
                     </label>
                     <PhoneInput
                       country={defaultPhoneCountry}
@@ -715,14 +783,18 @@ export const EnrollmentPaymentDialog: React.FC<
                   <div className="border-t pt-4 mt-4">
                     <div className="text-center mb-4 space-y-2">
                       <h4 className="text-md font-semibold text-gray-900">
-                        {t("enrollmentPaymentDialog.emailVerificationHeading")}
+                        {verifyByWhatsApp
+                          ? t("enrollmentPaymentDialog.whatsappVerificationHeading")
+                          : t("enrollmentPaymentDialog.emailVerificationHeading")}
                       </h4>
                       <p className="text-sm text-gray-600">
-                        {t("enrollmentPaymentDialog.verifyEmailToContinue")}
+                        {verifyByWhatsApp
+                          ? t("enrollmentPaymentDialog.verifyWhatsappToContinue")
+                          : t("enrollmentPaymentDialog.verifyEmailToContinue")}
                       </p>
                     </div>
 
-                    {!otpSent && !isEmailVerified && (
+                    {!otpSent && !isVerified && (
                       <div className="text-center">
                         <MyButton
                           buttonType="secondary"
@@ -730,11 +802,7 @@ export const EnrollmentPaymentDialog: React.FC<
                           layoutVariant="default"
                           className="w-full h-10 text-sm"
                           onClick={handleSendOTP}
-                          disabled={
-                            isLoadingOtp ||
-                            !email.trim() ||
-                            !validateEmail(email)
-                          }
+                          disabled={isLoadingOtp || !canSendOtp}
                         >
                           {isLoadingOtp ? (
                             <>
@@ -744,6 +812,8 @@ export const EnrollmentPaymentDialog: React.FC<
                               />
                               {t("enrollmentPaymentDialog.sending")}
                             </>
+                          ) : verifyByWhatsApp ? (
+                            t("enrollmentPaymentDialog.sendWhatsappCode")
                           ) : (
                             t("leadCollectionModal.sendOtp")
                           )}
@@ -751,11 +821,13 @@ export const EnrollmentPaymentDialog: React.FC<
                       </div>
                     )}
 
-                    {otpSent && !isEmailVerified && (
+                    {otpSent && !isVerified && (
                       <div className="space-y-3">
                         <div className="space-y-1">
                           <label className="block text-sm font-medium text-gray-700">
-                            {t("enrollmentPaymentDialog.enterSixDigitOtp")}
+                            {verifyByWhatsApp
+                              ? t("enrollmentPaymentDialog.enterWhatsappCode")
+                              : t("enrollmentPaymentDialog.enterSixDigitOtp")}
                           </label>
                           <input
                             type="text"
@@ -787,6 +859,8 @@ export const EnrollmentPaymentDialog: React.FC<
                                 />
                                 {t("enrollmentPaymentDialog.resending")}
                               </>
+                            ) : verifyByWhatsApp ? (
+                              t("enrollmentPaymentDialog.resendWhatsappCode")
                             ) : (
                               t("leadCollectionModal.resendOtp")
                             )}
@@ -809,6 +883,8 @@ export const EnrollmentPaymentDialog: React.FC<
                                 />
                                 {t("leadCollectionModal.verifying")}
                               </>
+                            ) : verifyByWhatsApp ? (
+                              t("enrollmentPaymentDialog.verifyWhatsappCode")
                             ) : (
                               t("leadCollectionModal.verifyOtp")
                             )}
@@ -817,7 +893,7 @@ export const EnrollmentPaymentDialog: React.FC<
                       </div>
                     )}
 
-                    {isEmailVerified && (
+                    {isVerified && (
                       <div className="text-center">
                         <div className="inline-flex items-center px-3 py-2 bg-green-50 border border-green-200 rounded-catalogue-sm">
                           <svg
@@ -834,7 +910,9 @@ export const EnrollmentPaymentDialog: React.FC<
                             />
                           </svg>
                           <span className="text-sm font-medium text-green-800">
-                            {t("common.emailVerified")}
+                            {verifyByWhatsApp
+                              ? t("enrollmentPaymentDialog.whatsappVerified")
+                              : t("common.emailVerified")}
                           </span>
                         </div>
                       </div>
@@ -1162,7 +1240,7 @@ export const EnrollmentPaymentDialog: React.FC<
                     layoutVariant="default"
                     className="w-full h-11 text-base"
                     onClick={handleContinue}
-                    disabled={loading || !isEmailVerified}
+                    disabled={loading || !isVerified}
                   >
                     {loading ? (
                       <>
@@ -1176,9 +1254,11 @@ export const EnrollmentPaymentDialog: React.FC<
                     )}
                   </MyButton>
 
-                  {!isEmailVerified && (
+                  {!isVerified && (
                     <p className="text-xs text-gray-500 text-center mt-2">
-                      {t("enrollmentPaymentDialog.pleaseVerifyEmailToContinue")}
+                      {verifyByWhatsApp
+                        ? t("enrollmentPaymentDialog.pleaseVerifyWhatsappToContinue")
+                        : t("enrollmentPaymentDialog.pleaseVerifyEmailToContinue")}
                     </p>
                   )}
                 </div>

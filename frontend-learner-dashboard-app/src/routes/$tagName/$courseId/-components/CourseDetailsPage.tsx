@@ -3035,6 +3035,9 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
           }}
           instituteId={instituteId}
           chargeFirstInstallment={!!courseModes}
+          verification={
+            catalogueData?.globalSettings?.payment?.verification === "whatsapp" ? "whatsapp" : "email"
+          }
           courseData={{
             id: courseData.id,
             title: courseData.title,

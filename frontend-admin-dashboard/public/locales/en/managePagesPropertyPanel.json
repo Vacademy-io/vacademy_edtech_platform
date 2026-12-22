@@ -86,7 +86,9 @@
     "payment": {
       "heading": "Payment",
       "enable": "Enable Payments",
-      "provider": "Provider"
+      "provider": "Provider",
+      "whatsappVerification": "Verify buyers on WhatsApp",
+      "whatsappVerificationHint": "Before paying, buyers confirm their phone number with a code sent on WhatsApp instead of a code by email. Needs WhatsApp messaging set up for your institute."
     },
     "whatsapp": {
       "heading": "WhatsApp button",

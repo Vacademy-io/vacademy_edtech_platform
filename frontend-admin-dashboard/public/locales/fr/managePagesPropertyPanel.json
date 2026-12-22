@@ -86,7 +86,9 @@
     "payment": {
       "heading": "Paiement",
       "enable": "Activer les paiements",
-      "provider": "Fournisseur"
+      "provider": "Fournisseur",
+      "whatsappVerification": "Vérifier les acheteurs sur WhatsApp",
+      "whatsappVerificationHint": "Avant de payer, les acheteurs confirment leur numéro de téléphone avec un code reçu sur WhatsApp au lieu d'un code par e-mail. Nécessite la messagerie WhatsApp configurée pour votre établissement."
     },
     "whatsapp": {
       "heading": "Bouton WhatsApp",
