@@ -35,9 +35,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * update-password, user-details/update and users-of-status let any signed-in user set any
- * user's password, rewrite any user's email or roles, or read every member's password. These
- * check the endpoints consult {@link UserAccountAccessGuard} before doing anything.
+ * update-password, user-details/update and users-of-status change or read another person's
+ * account. These check that the endpoints consult {@link UserAccountAccessGuard} before doing
+ * anything.
  */
 class AccountEndpointGuardWiringTest {
 
@@ -45,7 +45,7 @@ class AccountEndpointGuardWiringTest {
             org.mockito.Mockito.mock(vacademy.io.common.auth.service.ClientAuthenticationService.class);
 
     private final UserAccountAccessGuard guard = mock(UserAccountAccessGuard.class);
-    private final CustomUserDetails caller = caller("attacker");
+    private final CustomUserDetails caller = caller("someone");
 
     private static CustomUserDetails caller(String userId) {
         User user = new User();
@@ -68,7 +68,7 @@ class AccountEndpointGuardWiringTest {
 
         UserCredentials body = new UserCredentials();
         body.setUserId("victim");
-        body.setPassword("pwned");
+        body.setPassword("new-password");
         assertThrows(VacademyException.class, () -> controller.updatePassword(body, true, caller));
         verifyNoInteractions(service);
     }
@@ -92,7 +92,7 @@ class AccountEndpointGuardWiringTest {
         }).when(guard).requireCanUpdateDetails(eq(caller), eq("inst-b"), eq("victim"), any(), any(), any());
 
         UserTopLevelDto body = new UserTopLevelDto();
-        body.setEmail("attacker@example.com");
+        body.setEmail("someone@example.com");
         body.setAddUserRoleRequest(List.of("ADMIN"));
         body.setDeleteUserRoleRequest(List.of());
         assertThrows(VacademyException.class,

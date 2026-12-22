@@ -196,19 +196,31 @@ public class UserController {
                 throw e;
             }
             // In log mode a check that could not run never changes the answer.
-            log.warn("LIST_LOGIN_CHECK_FAILED viewer={} error={}", viewerUserId, e.getClass().getSimpleName());
+            log.warn("LIST_LOGIN_CHECK_FAILED viewer={} error={}", plainId(viewerUserId), e.getClass().getSimpleName());
             return;
         }
         List<UserCredentials> withheld = withPassword.stream().filter(c -> !visible.contains(c.getUserId())).toList();
         if (withheld.isEmpty()) {
             return;
         }
-        log.warn("LIST_LOGIN_WITHHELD enforced={} viewer={} withheld={} of={} users={}", enforce, viewerUserId,
-                withheld.size(), withPassword.size(),
-                withheld.stream().map(UserCredentials::getUserId).limit(5).toList());
+        log.warn("LIST_LOGIN_WITHHELD enforced={} viewer={} withheld={} of={} users={}", enforce,
+                plainId(viewerUserId), withheld.size(), withPassword.size(),
+                withheld.stream().map(c -> plainId(c.getUserId())).limit(5).toList());
         if (enforce) {
             withheld.forEach(c -> c.setPassword(null));
         }
+    }
+
+    /** An id as it goes into a log line: letters, digits, dot, underscore and hyphen, at most 64. */
+    static String plainId(String id) {
+        if (id == null) {
+            return "-";
+        }
+        String kept = id.replaceAll("[^A-Za-z0-9._-]", "");
+        if (kept.isEmpty()) {
+            return "-";
+        }
+        return kept.length() > 64 ? kept.substring(0, 64) : kept;
     }
 
     @PostMapping("/users-credential")

@@ -198,10 +198,42 @@ class ListLoginsForViewerTest {
                             List.copyOf(passwords(mode, viewer, "learner", "platform-1").keySet()));
                 }
             }
-            // The platform administrator is recognised by id and gets what every caller got before.
+            // The platform administrator is recognised by id and gets every listed login.
             assertEquals(answer("learner", "learner-pw", "counsellor", "counsellor-pw", "admin", "admin-pw"),
                     passwords("enforce", "platform-1", "learner", "counsellor", "admin", "platform-1"));
         }
+    }
+
+    @Test
+    void theRouteTakesTheViewerAsAnOptionalRequestParameter() throws Exception {
+        java.lang.reflect.Method route = UserController.class.getMethod("getUsersCredentials", List.class, String.class);
+        org.springframework.web.bind.annotation.PostMapping mapping =
+                route.getAnnotation(org.springframework.web.bind.annotation.PostMapping.class);
+        assertEquals(List.of("/internal/users-credential"), List.of(mapping.value()));
+        org.springframework.web.bind.annotation.RequestParam viewer = route.getParameters()[1]
+                .getAnnotation(org.springframework.web.bind.annotation.RequestParam.class);
+        assertEquals("viewerUserId", viewer.name());
+        assertEquals(false, viewer.required());
+        assertTrue(route.getParameters()[0]
+                .isAnnotationPresent(org.springframework.web.bind.annotation.RequestBody.class));
+    }
+
+    @Test
+    void theViewerIdIsWrittenToTheLineInPlainForm() {
+        role("admin2", A, "ADMIN");
+        // Not a stored id, so nothing is visible to it and a line is written.
+        passwords("log", "teacher\nLIST_LOGIN_WITHHELD enforced=true viewer=admin", "admin2");
+        List<String> lines = markerLines();
+        assertEquals(1, lines.size());
+        String line = lines.get(0);
+        assertTrue(line.contains(" viewer=teacherLIST_LOGIN_WITHHELDenforcedtruevieweradmin "), line);
+        assertEquals(-1, line.indexOf('\n'));
+        assertEquals(0, line.indexOf("LIST_LOGIN_WITHHELD enforced=false "));
+        assertEquals(-1, line.indexOf("LIST_LOGIN_WITHHELD enforced=", 1));
+        assertEquals("-", UserController.plainId(null));
+        assertEquals("-", UserController.plainId(" \r\n"));
+        assertEquals(64, UserController.plainId("a".repeat(200)).length());
+        assertEquals("ab-c_d.e", UserController.plainId("ab-c_d.e"));
     }
 
     @Test

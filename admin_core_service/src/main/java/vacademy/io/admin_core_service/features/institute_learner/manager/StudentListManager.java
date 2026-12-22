@@ -1259,9 +1259,10 @@ public class StudentListManager {
     }
 
     /**
-     * Usernames and passwords of these users, for the signed-in person who will see them: the
-     * sign-in service gives each password only when {@code viewerUserId} may see that login, and
-     * still returns an entry for everyone else, without the password.
+     * Usernames and passwords of these users, for the signed-in person who will see them. With
+     * {@code security.list-logins.mode=enforce} on the sign-in service, it gives each password
+     * only when {@code viewerUserId} may see that login and still returns an entry for everyone
+     * else, without the password; with {@code log} every password is returned.
      */
     public List<UserCredentials> getUsersCredentialFromAuthService(List<String> userIds, String viewerUserId) {
         try {
