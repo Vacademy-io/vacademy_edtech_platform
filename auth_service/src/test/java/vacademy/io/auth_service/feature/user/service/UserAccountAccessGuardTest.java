@@ -674,4 +674,65 @@ class UserAccountAccessGuardTest {
         assertEquals(List.of("learner"), guard.usersCallerMayRead(caller("learner"), asked));
         assertEquals(List.of(), guard.usersCallerMayRead(caller("learner"), null));
     }
+
+    // ---- login-sessions -----------------------------------------------------------
+
+    @Test
+    void staffOfTheInstituteMaySeeALearnersLoginSessions() {
+        role("teacher", A, "TEACHER");
+        role("admin", A, "ADMIN");
+        role("learner", A, "STUDENT");
+        assertDoesNotThrow(() -> guard.requireCanViewLoginSessions(caller("teacher"), A, "learner"));
+        assertDoesNotThrow(() -> guard.requireCanViewLoginSessions(caller("admin"), A, "learner"));
+    }
+
+    @Test
+    void aLearnerMaySeeOnlyTheirOwnLoginSessions() {
+        role("learner", A, "STUDENT");
+        role("other", A, "STUDENT");
+        assertDoesNotThrow(() -> guard.requireCanViewLoginSessions(caller("learner"), A, "learner"));
+        assertThrows(VacademyException.class,
+                () -> guard.requireCanViewLoginSessions(caller("learner"), A, "other"));
+    }
+
+    @Test
+    void staffOfAnotherInstituteCannotSeeLoginSessions() {
+        role("admin", B, "ADMIN");
+        role("learner", A, "STUDENT");
+        assertThrows(VacademyException.class,
+                () -> guard.requireCanViewLoginSessions(caller("admin"), A, "learner"));
+    }
+
+    @Test
+    void onlyAnAdminMaySeeAStaffMembersLoginSessions() {
+        role("teacher", A, "TEACHER");
+        role("admin", A, "ADMIN");
+        role("colleague", A, "TEACHER");
+        assertThrows(VacademyException.class,
+                () -> guard.requireCanViewLoginSessions(caller("teacher"), A, "admin"));
+        assertThrows(VacademyException.class,
+                () -> guard.requireCanViewLoginSessions(caller("teacher"), A, "colleague"));
+        assertDoesNotThrow(() -> guard.requireCanViewLoginSessions(caller("admin"), A, "colleague"));
+    }
+
+    @Test
+    void aLearnerWhoIsAlsoATeacherOrShopStaffCannotSeeOtherLearnersLoginSessions() {
+        role("both", A, "STUDENT");
+        role("both", A, "TEACHER");
+        role("cashier", A, "COMMERCE_POS_CASHIER");
+        role("learner", A, "STUDENT");
+        assertThrows(VacademyException.class,
+                () -> guard.requireCanViewLoginSessions(caller("both"), A, "learner"));
+        assertThrows(VacademyException.class,
+                () -> guard.requireCanViewLoginSessions(caller("cashier"), A, "learner"));
+    }
+
+    @Test
+    void loginSessionsNeedAnInstituteAndASignedInCaller() {
+        role("admin", A, "ADMIN");
+        assertThrows(VacademyException.class,
+                () -> guard.requireCanViewLoginSessions(caller("admin"), " ", "learner"));
+        assertThrows(VacademyException.class,
+                () -> guard.requireCanViewLoginSessions(null, A, "learner"));
+    }
 }
