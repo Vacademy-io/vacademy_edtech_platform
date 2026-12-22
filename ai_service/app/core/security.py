@@ -14,7 +14,9 @@ import jwt
 from jwt import DecodeError, ExpiredSignatureError, PyJWTError as JWTError
 import httpx
 
-from ..config import get_settings, Settings, is_legacy_jwt_key, legacy_key_mode, token_text_mode
+from ..config import (
+    get_settings, Settings, ended_login_check_mode, is_legacy_jwt_key, legacy_key_mode, token_text_mode,
+)
 from ..schemas.auth import CustomUserDetails, AuthError, PinnedPrincipal
 from . import account_match
 from . import demo_read_only
@@ -304,6 +306,63 @@ def decode_access_token(token: str) -> Optional[dict]:
     return _decode_jwt_token(token, get_settings())
 
 
+def _lookup_name(claims: dict) -> Optional[str]:
+    """What auth-service finds the token's user by: one of the token's institutes, '@', the username."""
+    username = claims.get("sub")
+    if not username:
+        return None
+    authorities = claims.get("authorities")
+    institute = next(iter(authorities), None) if isinstance(authorities, dict) else None
+    return f"{institute}@{username}" if institute else str(username)
+
+
+async def ended_login_refused(token: str, claims: dict, route: str) -> bool:
+    """
+    For the routes that check a token themselves with decode_access_token: True when the
+    token is to be answered like one that is not valid, because its login was ended (logout,
+    password change, "log out everywhere"). auth-service's answer for the user and
+    _login_was_ended decide, as they do for get_current_user.
+
+    AI_ENDED_LOGIN_CHECK_MODE=enforce gives True for an ended login. log (the default) writes
+    AI_ENDED_LOGIN_TOKEN and gives False, so the route serves the request. A login that could
+    not be checked counts as live.
+
+    auth-service is asked on each call, as get_current_user asks it on each request; a socket
+    calls this once, when it authenticates.
+    """
+    settings = get_settings()
+    full_username = _lookup_name(claims)
+    if not full_username or not getattr(settings, "client_secret", None):
+        return False
+    user_id = str(claims.get("user") or "-")
+    ended, unchecked = False, None
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await _fetch_auth_user(client, full_username, settings)
+        if response.status_code != 200:
+            unchecked = f"auth-service answered {response.status_code}"
+        else:
+            user = response.json()
+            # A username can pass to another account while a token is still alive.
+            if user.get("userId") and claims.get("user") and str(user.get("userId")) != user_id:
+                unchecked = "auth-service answered for another account"
+            else:
+                ended = _login_was_ended(token, claims, user)
+    except Exception as e:  # noqa: BLE001 - not being able to check never refuses anyone
+        unchecked = type(e).__name__
+    if unchecked:
+        logger.warning("Login of user %s could not be checked on %s (%s); counted as live",
+                       user_id, route, unchecked)
+        return False
+    if not ended:
+        return False
+    if ended_login_check_mode(settings) != "enforce":
+        logger.warning("AI_ENDED_LOGIN_TOKEN route=%s user=%s", route, user_id)
+        return False
+    logger.info("Login was ended before its token ran out (route=%s user=%s)", route, user_id)
+    return True
+
+
 def is_platform_staff(user) -> bool:
     """
     True only for a caller whose auth user id is on SUPER_ADMIN_USER_IDS: the
@@ -436,6 +495,24 @@ def _client_id_from_request(request: Request) -> Optional[str]:
     return request.headers.get("clientId") or request.headers.get("client_id")
 
 
+async def _fetch_auth_user(client: httpx.AsyncClient, full_username: str, settings: Settings) -> httpx.Response:
+    """auth-service's answer for one user: the lookup every token check is made with."""
+    headers = {
+        "clientName": settings.client_name,
+        "Signature": settings.client_secret, # Pass secret directly as Signature
+        "Content-Type": "application/json"
+    }
+
+    # Auth Service internal route
+    url = f"{settings.auth_service_base_url}/auth-service/v1/internal/user"
+    params = {
+        "userName": full_username,
+        "serviceName": settings.client_name
+    }
+
+    return await client.get(url, headers=headers, params=params, timeout=5.0)
+
+
 async def _verify_and_fetch_user(
     auth_header: str,
     client_id: Optional[str],
@@ -497,20 +574,7 @@ async def _verify_and_fetch_user(
 
     try:
         async with httpx.AsyncClient() as client:
-            headers = {
-                "clientName": settings.client_name,
-                "Signature": settings.client_secret, # Pass secret directly as Signature
-                "Content-Type": "application/json"
-            }
-            
-            # Auth Service internal route
-            url = f"{settings.auth_service_base_url}/auth-service/v1/internal/user"
-            params = {
-                "userName": full_username,
-                "serviceName": settings.client_name
-            }
-            
-            response = await client.get(url, headers=headers, params=params, timeout=5.0)
+            response = await _fetch_auth_user(client, full_username, settings)
             
             if response.status_code == 200:
                 data = response.json()

@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from sqlalchemy.orm import Session
 from uuid import UUID
 
-from ..core.security import decode_access_token, get_current_user, require_institute_member
+from ..core.security import decode_access_token, ended_login_refused, get_current_user, require_institute_member
 from ..db import db_dependency
 from ..schemas.auth import CustomUserDetails
 from ..repositories.ai_api_keys_repository import AiApiKeysRepository
@@ -30,15 +30,18 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api-keys", tags=["api-keys"])
 
 
-def _require_self(authorization: Optional[str], user_id: str) -> None:
+async def _require_self(authorization: Optional[str], user_id: str) -> None:
     """
     User-level keys belong to one user: only that user's own token may read or
     change them. Verified locally (signature + expiry) instead of through
     get_current_user, because the learner app calls without a clientId header
-    and the auth-service lookup needs one.
+    and the auth-service lookup needs one. A login that was ended is answered
+    like a token that is not valid (ended_login_refused).
     """
     token = authorization[len("Bearer "):] if authorization and authorization.startswith("Bearer ") else None
     claims = decode_access_token(token) if token else None
+    if claims and await ended_login_refused(token, claims, "user_api_keys"):
+        claims = None
     if claims is None:
         raise HTTPException(status_code=401, detail="Authentication required.")
     if str(claims.get("user") or "") != str(user_id):
@@ -107,7 +110,7 @@ async def create_or_update_user_keys(
     If keys already exist for this user, they will be updated.
     Only provided fields will be updated.
     """
-    _require_self(authorization, user_id)
+    await _require_self(authorization, user_id)
     if institute_id:
         require_institute_member(authorization, institute_id)
     try:
@@ -191,7 +194,7 @@ async def get_user_keys(
     Checks user-level keys first, then falls back to institute-level if provided.
     Returns key information (but not the actual keys for security).
     """
-    _require_self(authorization, user_id)
+    await _require_self(authorization, user_id)
     if institute_id:
         require_institute_member(authorization, institute_id)
     try:
@@ -280,7 +283,7 @@ async def update_user_keys(
     Only provided fields will be updated.
     Set a key to empty string to remove it.
     """
-    _require_self(authorization, user_id)
+    await _require_self(authorization, user_id)
     try:
         user_uuid = UUID(user_id)
     except ValueError:
@@ -356,7 +359,7 @@ async def deactivate_user_keys(
     """
     Deactivate (soft delete) user-level API keys.
     """
-    _require_self(authorization, user_id)
+    await _require_self(authorization, user_id)
     try:
         user_uuid = UUID(user_id)
     except ValueError:
@@ -431,7 +434,7 @@ async def delete_user_keys(
     This is a hard delete - the keys will be completely removed.
     No key value needs to be provided, only the user_id.
     """
-    _require_self(authorization, user_id)
+    await _require_self(authorization, user_id)
     try:
         user_uuid = UUID(user_id)
     except ValueError:

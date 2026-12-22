@@ -6,6 +6,7 @@ model writes), the per-institute membership check
 read from the JWT, the credit-endpoint gate, the BYO-key self check and the
 copy-check rubric tenant check.
 """
+import asyncio
 import base64
 import sys
 from pathlib import Path
@@ -184,12 +185,12 @@ def test_credit_gate_requires_user_then_membership(monkeypatch):
 
 def test_user_keys_only_for_the_tokens_own_user():
     auth = _token({}, user="user-1")
-    api_keys._require_self(auth, "user-1")
+    asyncio.run(api_keys._require_self(auth, "user-1"))
     with pytest.raises(HTTPException) as e:
-        api_keys._require_self(auth, "user-2")
+        asyncio.run(api_keys._require_self(auth, "user-2"))
     assert e.value.status_code == 403
     with pytest.raises(HTTPException) as e:
-        api_keys._require_self(None, "user-1")
+        asyncio.run(api_keys._require_self(None, "user-1"))
     assert e.value.status_code == 401
 
 

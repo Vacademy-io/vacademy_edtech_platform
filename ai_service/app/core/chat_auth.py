@@ -11,12 +11,19 @@ apps — send none, so enforcement is a rollout:
   are served and counted ("shadow"), so we can see who would be cut off.
 * Once it is on, the same violations are refused with 401/403.
 
-Tokens are verified locally (HS256, same secret as the Java services), not via
-auth-service: the stream reconnects and the app re-syncs context often, and a
-network hop per call would add latency for nothing. The JWT's per-institute
+Tokens are verified locally (HS256, same secret as the Java services), and
+who the caller is and which institutes they belong to are read from the
+token. The JWT's per-institute
 `authorities` map is the membership check — there is deliberately NO
 is_root_user bypass, because ordinary learners carry that flag (185k of 189k
 users on prod).
+
+auth-service is asked one thing, once per request that carries a valid token:
+whether that login was ended (logout, password change, "log out everywhere"),
+with the lookup and the rule get_current_user uses
+(security.ended_login_refused). AI_ENDED_LOGIN_CHECK_MODE=log (the default)
+writes AI_ENDED_LOGIN_TOKEN and serves the request; enforce treats the token
+as invalid. When auth-service cannot answer, the request is served.
 """
 from __future__ import annotations
 
@@ -27,10 +34,10 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import Optional
 
-from fastapi import Header, HTTPException, Request, status
+from fastapi import Depends, Header, HTTPException, Request, status
 
 from ..config import get_settings
-from .security import _extract_bearer, decode_access_token
+from .security import _extract_bearer, decode_access_token, ended_login_refused
 
 logger = logging.getLogger(__name__)
 
@@ -138,13 +145,22 @@ def _violation(kind: str, detail: str, code: int, request: Optional[Request] = N
 # ── FastAPI dependency ───────────────────────────────────────────────────────
 
 
-def get_chat_caller(request: Request, authorization: Optional[str] = Header(None)) -> ChatCaller:
+async def _live_claims(authorization: Optional[str] = Header(None)) -> Optional[dict]:
+    """The claims of the request's token; None without a valid token or when its login was ended."""
+    token = _extract_bearer(authorization)
+    claims = decode_access_token(token) if token else None
+    if claims and await ended_login_refused(token, claims, "chat_agent"):
+        return None
+    return claims
+
+
+def get_chat_caller(request: Request, authorization: Optional[str] = Header(None),
+                    claims: Optional[dict] = Depends(_live_claims)) -> ChatCaller:
     token = _extract_bearer(authorization)
     if not token:
         _violation("no_token", "Login required", status.HTTP_401_UNAUTHORIZED, request)
         return ChatCaller(anonymous_reason="missing")
 
-    claims = decode_access_token(token)
     user_id = str((claims or {}).get("user") or "")
     if not user_id:
         # Expired or forged. The app refreshes before opening the stream, so a

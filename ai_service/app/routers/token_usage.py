@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
 
 from ..db import db_dependency
-from ..core.security import decode_access_token, is_platform_staff, require_institute_member
+from ..core.security import decode_access_token, ended_login_refused, is_platform_staff, require_institute_member
 from ..dependencies import require_internal_service_token
 from ..services.token_usage_service import TokenUsageService
 from ..schemas.token_usage import (
@@ -42,10 +42,13 @@ router = APIRouter(prefix="/token-usage", tags=["token-usage"])
 # lookup, which keys on clientId.
 
 
-def verified_claims(authorization: Optional[str] = Header(None)) -> dict:
-    """401 unless the request carries a valid, signed bearer token; returns its claims."""
+async def verified_claims(authorization: Optional[str] = Header(None)) -> dict:
+    """401 unless the request carries a valid, signed bearer token; returns its claims.
+    A login that was ended is answered like a token that is not valid (ended_login_refused)."""
     token = authorization[len("Bearer "):] if authorization and authorization.startswith("Bearer ") else None
     claims = decode_access_token(token) if token else None
+    if claims and await ended_login_refused(token, claims, "token_usage"):
+        claims = None
     if not claims or not claims.get("sub"):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

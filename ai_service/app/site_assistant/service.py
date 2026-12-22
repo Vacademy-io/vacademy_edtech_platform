@@ -146,9 +146,10 @@ async def _staff_or_none(request: Request) -> Optional[Staff]:
         return None
 
 
-def learner_user_id(request: Request, institute_id: str) -> Optional[str]:
-    """A logged-in learner of THIS institute (verified JWT), else None — never an error."""
-    from ..core.security import decode_access_token
+async def learner_user_id(request: Request, institute_id: str) -> Optional[str]:
+    """A logged-in learner of THIS institute (verified JWT), else None — never an error.
+    A login that was ended is not a logged-in learner (security.ended_login_refused)."""
+    from ..core.security import decode_access_token, ended_login_refused
     token = T.bearer(request.headers.get("authorization"))
     claims = decode_access_token(token) if token else None
     if not claims:
@@ -156,7 +157,7 @@ def learner_user_id(request: Request, institute_id: str) -> Optional[str]:
     user_id = str(claims.get("user") or "")
     authorities = claims.get("authorities")
     if user_id and isinstance(authorities, dict) and institute_id in authorities:
-        return user_id
+        return None if await ended_login_refused(token, claims, "site_assistant") else user_id
     return None
 
 
@@ -239,7 +240,7 @@ async def open_session(request: Request, body: Dict[str, Any]) -> Dict[str, Any]
         if resolved:
             channel = "HOSTED"
             institute_id = resolved["institute_id"]
-            user_id = learner_user_id(request, institute_id)
+            user_id = await learner_user_id(request, institute_id)
         else:
             # Not a site's own host: the admin app's preview (staff JWT + clientId,
             # the `preview` flag optional), else an unknown website.

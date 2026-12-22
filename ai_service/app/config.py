@@ -68,6 +68,12 @@ def token_text_mode(settings) -> str:
     return "enforce" if isinstance(mode, str) and mode.strip().lower() == "enforce" else "log"
 
 
+def ended_login_check_mode(settings) -> str:
+    """log | enforce for a login that was ended, on the routes that check the token themselves."""
+    mode = (getattr(settings, "ai_ended_login_check_mode", "") or "").strip().lower()
+    return "enforce" if mode == "enforce" else "log"
+
+
 def _env_flag(name: str, default: bool) -> bool:
     raw = (os.getenv(name) or "").strip().lower()
     if not raw:
@@ -352,6 +358,12 @@ class Settings(BaseSettings):
     # client ships one, and unauthenticated calls are refused outright.
     voice_require_auth: bool = os.getenv("VOICE_REQUIRE_AUTH", "false").lower() == "true"
     chat_require_auth: bool = os.getenv("CHAT_REQUIRE_AUTH", "false").lower() == "true"
+    # log | enforce, for the routes that check a token themselves (the voice and tutor
+    # sockets, the learner chatbot, own keys and usage): what a login that was ended before
+    # its token ran out (logout, password change, "log out everywhere") gets. log (default)
+    # = served, with AI_ENDED_LOGIN_TOKEN written; enforce = answered like a token that is
+    # not valid. Anything else reads as log.
+    ai_ended_login_check_mode: str = os.getenv("AI_ENDED_LOGIN_CHECK_MODE", "log").strip().lower()
     jwt_token_expiry_minutes: int = 43200  # 30 days in minutes (matching Java 2592000000ms)
 
     # Internal service-to-service auth.

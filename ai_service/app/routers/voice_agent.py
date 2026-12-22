@@ -15,7 +15,7 @@ from typing import Optional
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from ..config import get_settings
-from ..core.security import decode_access_token
+from ..core.security import decode_access_token, ended_login_refused
 from ..db import get_sessionmaker
 from ..repositories.chat_session_repository import ChatSessionRepository
 from ..services.sarvam_service import SarvamService, SarvamSTTError
@@ -411,7 +411,11 @@ async def voice_session(websocket: WebSocket, session_id: str):
                 continue
 
             elif msg_type == "auth":
-                claims = decode_access_token(msg.get("token") or "")
+                token = msg.get("token") or ""
+                claims = decode_access_token(token)
+                # Asked once, when the socket identifies its caller.
+                if claims and await ended_login_refused(token, claims, "voice_socket"):
+                    claims = None
                 if not claims:
                     await _send({"type": "error", "message": "Invalid credentials"})
                     await websocket.close(code=4401)
