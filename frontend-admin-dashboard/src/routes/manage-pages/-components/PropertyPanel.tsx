@@ -95,6 +95,7 @@ import { FreePreviewSettingsCard } from './settings/FreePreviewSettingsCard';
 import { SitePaletteCard } from './settings/SitePaletteCard';
 import { SiteCartSettingsCard } from './settings/SiteCartSettingsCard';
 import { SiteAssistantSettingsCard } from './settings/SiteAssistantSettingsCard';
+import { EnrollFormSettingsCard } from './settings/EnrollFormSettingsCard';
 import { SectionJsonDialog } from './SectionJsonDialog';
 import { DragHandle, PositionInput, indexAfterMove, useRowDrag } from './row-reorder';
 import { moveItem as moveListItem } from '../-utils/block-summary';
@@ -1872,6 +1873,10 @@ const GlobalSettingsEditor = ({
                 onChange={(next) => updateField('freePreview', next)}
             />
             <SiteCartSettingsCard value={gs.siteCart} onChange={(next) => updateField('siteCart', next)} />
+            <EnrollFormSettingsCard
+                value={gs.enrollForm}
+                onChange={(next) => updateField('enrollForm', next)}
+            />
             <SiteAssistantSettingsCard
                 value={gs.siteAssistant}
                 onChange={(next) => updateField('siteAssistant', next)}
