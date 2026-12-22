@@ -48,14 +48,26 @@ const fetchProtection = async (): Promise<ContentProtectionData | null> => {
  * institute setting). Used by the YouTube player, which needs an overlay to
  * block right-click on its cross-origin iframe. Always false under `?access=dev`.
  */
-export function useSlideContentProtectionEnabled(): boolean {
+export interface SlideContentProtectionOptions {
+    /**
+     * Set by callers mounted for the app's whole life (the root guard): the query waits for a
+     * sign-in, and is not refetched on every window focus. Slide pages leave this unset.
+     */
+    pathname?: string;
+}
+
+export function useSlideContentProtectionEnabled(
+    options: SlideContentProtectionOptions = {}
+): boolean {
+    const appWide = options.pathname !== undefined;
+    const roles = getRolesForCurrentInstitute();
+
     const { data } = useQuery({
         queryKey: ['slide-content-protection'],
         queryFn: fetchProtection,
-        staleTime: 30 * 1000,
+        staleTime: appWide ? 5 * 60 * 1000 : 30 * 1000,
+        ...(appWide ? { enabled: roles.length > 0, refetchOnWindowFocus: false } : {}),
     });
-
-    const roles = getRolesForCurrentInstitute();
 
     if (isDevBypass() || !data) return false;
     if (data.roles && typeof data.roles === 'object') {

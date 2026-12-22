@@ -1,7 +1,7 @@
 {
     "header": {
         "title": "Content Protection",
-        "description": "Control, per role, which slide types can be downloaded and whether right-click, copy and view-source are blocked on slides. These are best-effort, client-side deterrents — they hide our own controls and cannot stop every browser-level save."
+        "description": "Control, per role, which slide types can be downloaded and whether right-click and view-source are blocked across the app (copy on slides). These are best-effort, client-side deterrents — they hide our own controls and cannot stop every browser-level save."
     },
     "actions": {
         "roleLabel": "Role"

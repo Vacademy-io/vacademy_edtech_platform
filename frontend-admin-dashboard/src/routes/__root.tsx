@@ -37,6 +37,7 @@ import { isNative, shouldForceVimShell } from '@/native';
 import { setDeepLinkListener } from '@/native/deepLinks';
 import { isDemoStage } from '@/lib/demo-stage/bridge';
 import { ScreenCaptureGuard } from '@/components/common/screen-capture/ScreenCaptureGuard';
+import { AppRightClickGuard } from '@/components/common/content-protection/AppRightClickGuard';
 
 const TanStackRouterDevtools =
     process.env.NODE_ENV === 'production'
@@ -246,6 +247,7 @@ export const Route = createRootRouteWithContext<{
                     <NativeDeepLinks />
                     <Outlet />
                     <ScreenCaptureGuard pathname={pathname} />
+                    <AppRightClickGuard pathname={pathname} />
                 </>
             );
         }
@@ -256,6 +258,8 @@ export const Route = createRootRouteWithContext<{
                 <Outlet />
                 {/* Settings → Content Protection: block screenshots / recordings for this role */}
                 <ScreenCaptureGuard pathname={pathname} />
+                {/* Settings → Content Protection: right-click + inspect shortcuts, on every page */}
+                <AppRightClickGuard pathname={pathname} />
                 <AssistDock />
                 <VacademyAssistant />
                 {/* One-click assistant button, bottom right; hides while a panel is open. */}

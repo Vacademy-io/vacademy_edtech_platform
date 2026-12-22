@@ -81,7 +81,20 @@ function isProtectedForRoles(data: ProtectionData | null, roleNames: string[]): 
  * public institute-details endpoint (shared/deduped key) so admin changes apply
  * on the next slide load. Always false under the `?access=dev` bypass.
  */
-export function useSlideContentProtection(): { protectionEnabled: boolean } {
+export interface SlideContentProtectionOptions {
+  /**
+   * For callers mounted for the app's whole life (the root): pass the current pathname so roles
+   * are read again after sign-in / institute switch, and the details are not refetched on
+   * every window focus. Slide pages leave this unset.
+   */
+  pathname?: string;
+}
+
+export function useSlideContentProtection(
+  options: SlideContentProtectionOptions = {}
+): { protectionEnabled: boolean } {
+  const { pathname } = options;
+  const appWide = pathname !== undefined;
   const [roles, setRoles] = useState<string[]>([]);
   const [instituteId, setInstituteId] = useState<string | null>(null);
   const [cachedData, setCachedData] = useState<ProtectionData | null>(null);
@@ -123,13 +136,14 @@ export function useSlideContentProtection(): { protectionEnabled: boolean } {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [pathname]);
 
   const { data: freshDetails } = useQuery({
     queryKey: ["slide-download-institute-setting", instituteId],
     queryFn: () => getInstituteDetails(instituteId as string),
     enabled: !!instituteId,
-    staleTime: 30 * 1000,
+    staleTime: appWide ? 5 * 60 * 1000 : 30 * 1000,
+    ...(appWide ? { refetchOnWindowFocus: false } : {}),
     retry: 1,
   });
 
