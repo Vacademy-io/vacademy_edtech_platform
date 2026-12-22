@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
+import axios from "axios";
 import { useTranslation } from "react-i18next";
 import { SpinnerGap } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
@@ -88,7 +89,14 @@ export const BillingDetailsForm = ({
     },
     onError: (error) => {
       console.error("Billing details update failed:", error);
-      toast.error(t("billingDetailsForm.toast.error"));
+      // A 400 carries a learner-readable reason (e.g. an unrecognised country)
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+      const reason = axios.isAxiosError(error) ? error.response?.data?.ex : undefined;
+      toast.error(
+        status === 400 && typeof reason === "string" && reason
+          ? reason
+          : t("billingDetailsForm.toast.error")
+      );
     },
   });
 
