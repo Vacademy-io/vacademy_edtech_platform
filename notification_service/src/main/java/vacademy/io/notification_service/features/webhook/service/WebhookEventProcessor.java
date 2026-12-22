@@ -56,6 +56,10 @@ public class WebhookEventProcessor {
     @Autowired
     private WhatsAppPricingRecorder whatsAppPricingRecorder;
 
+    // Field-injected for the same reason; null in the hand-built fixtures.
+    @Autowired
+    private WhatsAppAccountFailureAdminNotifier accountFailureAdminNotifier;
+
     // Notification types for webhook events
     private static final String WHATSAPP_STATUS_EVENT = "WHATSAPP_STATUS_EVENT";
     private static final String WHATSAPP_INCOMING_MESSAGE = "WHATSAPP_MESSAGE_INCOMING";
@@ -347,6 +351,38 @@ public class WebhookEventProcessor {
                         "whatsapp.business.channel.id",
                         event.getBusinessChannelId() != null ? event.getBusinessChannelId() : "unknown",
                         "vendor", event.getVendor() != null ? event.getVendor() : "unknown"));
+
+        // Sentry only reaches the platform team; the institute's own admins are the ones who can
+        // fix billing or the account. Async and throttled to once a day per institute and code.
+        // Guarded: a rejected async hand-off (full pool) must never fail the webhook itself.
+        if (accountFailureAdminNotifier != null && logEntry.getInstituteId() != null) {
+            try {
+                accountFailureAdminNotifier.notifyAdmins(logEntry.getInstituteId(), code.trim(),
+                        event.getErrorMessage(), displayPhoneNumber(event), event.getTimestamp());
+            } catch (Exception e) {
+                log.warn("Could not hand off the WhatsApp account alert for institute {}: {}",
+                        logEntry.getInstituteId(), e.getMessage());
+            }
+        }
+    }
+
+    /** Meta puts the sending number in entry[0].changes[0].value.metadata; null when absent (WATI). */
+    @SuppressWarnings("unchecked")
+    static String displayPhoneNumber(UnifiedWebhookEvent event) {
+        try {
+            Object entries = event.getRawPayload() == null ? null : event.getRawPayload().get("entry");
+            if (!(entries instanceof java.util.List<?> entryList) || entryList.isEmpty()) return null;
+            Object changes = ((Map<String, Object>) entryList.get(0)).get("changes");
+            if (!(changes instanceof java.util.List<?> changeList) || changeList.isEmpty()) return null;
+            Object value = ((Map<String, Object>) changeList.get(0)).get("value");
+            if (!(value instanceof Map<?, ?> valueMap)) return null;
+            Object metadata = valueMap.get("metadata");
+            if (!(metadata instanceof Map<?, ?> metadataMap)) return null;
+            Object number = metadataMap.get("display_phone_number");
+            return number == null ? null : number.toString();
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     /**
