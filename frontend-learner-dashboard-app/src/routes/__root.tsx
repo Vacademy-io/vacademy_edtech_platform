@@ -68,6 +68,7 @@ import { AppOverlayHost } from "@/components/announcements/AppOverlayHost";
 import { getUserId } from "@/constants/getUserId";
 import { useOfflineInit } from "@/hooks/offline/useOfflineInit";
 import { RevokedDeviceDialog } from "@/components/common/offline/revoked-device-dialog";
+import { ScreenCaptureGuard } from "@/components/common/screen-capture/ScreenCaptureGuard";
 import { NotEnrolledDialog } from "@/components/common/content-access/not-enrolled-dialog";
 import { useLiveTestStore } from "@/stores/live-test-store";
 import { refreshThemeRoleSettings, resolveUiSkin } from "@/utils/institute-theme-roles";
@@ -973,6 +974,8 @@ const RootComponent = () => {
       {!hideChatbot && <DeferredChatbot showButton={isChatbotEnabled} />}
       <RevokedDeviceDialog />
       <NotEnrolledDialog />
+      {/* Settings → Content Protection: block screenshots / recordings for this role */}
+      {!isSiteAssistantEmbed && <ScreenCaptureGuard pathname={pathname} />}
     </ChatbotProvider>
   );
 };
