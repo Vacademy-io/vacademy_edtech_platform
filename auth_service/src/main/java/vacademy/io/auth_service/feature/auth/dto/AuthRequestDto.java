@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 @Data
 @AllArgsConstructor
@@ -16,6 +17,7 @@ import lombok.NoArgsConstructor;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class AuthRequestDto {
     private String userName;
+    @ToString.Exclude
     private String password;
     private String clientName;
     private String instituteId;
@@ -25,6 +27,7 @@ public class AuthRequestDto {
     // must belong to it (see LearnerPortalAccessGuard). Absent = no portal scoping, as before.
     private String portalInstituteId;
     private String email;
+    @ToString.Exclude
     private String otp;
     private String phoneNumber;
     private String deviceType; // NEW: "WEB", "MOBILE", "TABLET" — optional, defaults to "WEB" in session

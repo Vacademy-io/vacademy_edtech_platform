@@ -282,6 +282,7 @@ public class AuthService {
         User user;
         if (isAlreadyPresent) {
             user = optionalUser.get();
+            PasswordOnlyAccounts.refuseReuse(user);
             fillProfileOfExistingAccount(user, registerRequest);
             if (!user.isRootUser())
                 user.setRootUser(true);
@@ -749,20 +750,22 @@ public class AuthService {
             genericEmailRequest.setSubject("Welcome to " + ownProduct.getDisplayName().trim());
         } else {
             genericEmailRequest.setBody(NotificationEmailBody.createWelcomeEmailBody(instituteName, user.getFullName(),
-                    user.getUsername(), user.getPassword(), normalizePortalUrl(loginUrl), theme));
+                    user.getUsername(), PasswordOnlyAccounts.passwordForMail(user), normalizePortalUrl(loginUrl), theme));
             genericEmailRequest.setSubject("Welcome to " + instituteName);
         }
         if (ownProduct != null) {
             // A self sign-up has already created the institute: a mail outage must not undo the account.
             try {
                 notificationService.sendGenericHtmlMailAs(genericEmailRequest, instituteId,
-                        ownProduct.getFromEmail(), ownProduct.getFromName());
+                        ownProduct.getFromEmail(), ownProduct.getFromName(), true);
             } catch (Exception e) {
                 log.warn("Welcome mail failed for self sign-up in institute {}: {}", instituteId, e.getMessage());
             }
             return;
         }
-        notificationService.sendGenericHtmlMailViaUnified(genericEmailRequest, instituteId);
+        // The roles being given may not be on the account object yet.
+        notificationService.sendGenericHtmlMailViaUnified(genericEmailRequest, instituteId,
+                !isLearner || LoginMailPrivacy.appliesTo(user));
     }
 
     /**
@@ -777,7 +780,7 @@ public class AuthService {
                     : ownProduct.getLogoUrl() != null && ownProduct.getLogoUrl().trim().startsWith("https://")
                             ? ownProduct.getLogoUrl() : null;
             return ProductWelcomeEmailBody.build(ownProduct.getDisplayName().trim(), ownProduct.getThemeColor(), logo,
-                    user.getFullName(), instituteName, user.getUsername(), user.getPassword(),
+                    user.getFullName(), instituteName, user.getUsername(), PasswordOnlyAccounts.passwordForMail(user),
                     normalizePortalUrl(loginUrl), ownProduct.getContactEmail(), ownProduct.getWebsiteUrl(),
                     welcomeLinksClient == null ? java.util.List.of() : welcomeLinksClient.get(ownProduct.getProductKey()));
         } catch (Exception e) {
@@ -815,7 +818,7 @@ public class AuthService {
         }
         String fullName = user.getFullName() != null ? user.getFullName() : "User";
         String username = user.getUsername() != null ? user.getUsername() : "N/A";
-        String password = user.getPassword() != null ? user.getPassword() : "N/A"; // You might want to avoid sending
+        String password = user.getPassword() != null ? PasswordOnlyAccounts.passwordForMail(user) : "N/A"; // You might want to avoid sending
         // passwords in email
         String body = NotificationEmailBody.createCredentialsFoundEmailBody(
                 instituteName,
@@ -828,7 +831,8 @@ public class AuthService {
         emailRequest.setTo(user.getEmail());
         emailRequest.setSubject("Welcome to " + instituteName);
         emailRequest.setBody(body);
-        notificationService.sendGenericHtmlMailViaUnified(emailRequest, instituteId);
+        notificationService.sendGenericHtmlMailViaUnified(emailRequest, instituteId,
+                !isLearner || LoginMailPrivacy.appliesTo(user));
     }
 
     @Transactional
@@ -1019,6 +1023,7 @@ public class AuthService {
         User user;
         if (isAlreadyPresent) {
             user = optionalUser.get();
+            PasswordOnlyAccounts.refuseReuse(user);
             fillProfileOfExistingAccount(user, registerRequest);
             if (!user.isRootUser())
                 user.setRootUser(true);
@@ -1163,12 +1168,13 @@ public class AuthService {
         genericEmailRequest.setTo(user.getEmail());
         genericEmailRequest.setBody(LearnerEnrollmentEmailBody.build(instituteName, theme,
                 instituteInfoDTO != null ? instituteInfoDTO.getInstituteLogoUrl() : null, user.getFullName(),
-                user.getUsername(), user.getPassword(), normalizePortalUrl(loginUrl),
+                user.getUsername(), PasswordOnlyAccounts.passwordForMail(user), normalizePortalUrl(loginUrl),
                 instituteInfoDTO != null ? instituteInfoDTO.getEmail() : null, false));
         genericEmailRequest.setSubject("Course Enrollment - " + instituteName);
         // Names the event so institute-configured CC/BCC copies can match this send.
         genericEmailRequest.setService(NotificationConstant.EVENT_LEARNER_ENROLL);
-        notificationService.sendGenericHtmlMailViaUnified(genericEmailRequest, instituteId);
+        notificationService.sendGenericHtmlMailViaUnified(genericEmailRequest, instituteId,
+                LoginMailPrivacy.appliesTo(user));
     }
 
     /**
@@ -1222,7 +1228,7 @@ public class AuthService {
         }
         String body = LearnerEnrollmentEmailBody.build(instituteName, theme,
                 instituteInfoDTO != null ? instituteInfoDTO.getInstituteLogoUrl() : null, user.getFullName(),
-                user.getUsername(), user.getPassword(), normalizePortalUrl(loginUrl),
+                user.getUsername(), PasswordOnlyAccounts.passwordForMail(user), normalizePortalUrl(loginUrl),
                 instituteInfoDTO != null ? instituteInfoDTO.getEmail() : null, true);
         GenericEmailRequest emailRequest = new GenericEmailRequest();
         emailRequest.setTo(user.getEmail());
@@ -1230,7 +1236,7 @@ public class AuthService {
         emailRequest.setBody(body);
         // Names the event so institute-configured CC/BCC copies can match this send.
         emailRequest.setService(NotificationConstant.EVENT_LEARNER_ENROLL);
-        notificationService.sendGenericHtmlMailViaUnified(emailRequest, instituteId);
+        notificationService.sendGenericHtmlMailViaUnified(emailRequest, instituteId, LoginMailPrivacy.appliesTo(user));
     }
 
     /**
@@ -1246,6 +1252,8 @@ public class AuthService {
                 .orElseThrow(() -> new VacademyException("Parent user not found: " + parentUserId));
         User student = userRepository.findById(studentUserId)
                 .orElseThrow(() -> new VacademyException("Student user not found: " + studentUserId));
+        PasswordOnlyAccounts.refuseReuse(parent);
+        PasswordOnlyAccounts.refuseReuse(student);
 
         if (!Boolean.TRUE.equals(parent.getIsParent())) {
             parent.setIsParent(true);

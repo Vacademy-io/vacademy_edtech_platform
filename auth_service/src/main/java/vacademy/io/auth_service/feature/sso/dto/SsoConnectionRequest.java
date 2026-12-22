@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import lombok.Data;
+import lombok.ToString;
 
 import java.util.List;
 
@@ -15,6 +16,7 @@ public class SsoConnectionRequest {
     private String displayName;
     private String issuer;
     private String clientId;
+    @ToString.Exclude
     private String clientSecret;
     private String tokenAuthMethod;
     private String scopes;

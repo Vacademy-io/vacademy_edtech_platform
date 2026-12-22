@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 @Data
 @AllArgsConstructor
@@ -18,6 +19,7 @@ public class VimotionVerifyOtpRequest {
     private String fullName;
     private String email;
     private String phoneNumber;
+    @ToString.Exclude
     private String otp;
     private String inviteCode;
 }

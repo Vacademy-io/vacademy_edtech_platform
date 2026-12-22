@@ -1,5 +1,7 @@
 package vacademy.io.auth_service.feature.auth.manager;
 
+import vacademy.io.auth_service.feature.auth.service.LoginCodeCarriers;
+import vacademy.io.auth_service.feature.auth.service.PasswordOnlyAccounts;
 import vacademy.io.auth_service.feature.second_step.service.SignInContext;
 import vacademy.io.auth_service.feature.second_step.service.SignInRoute;
 import vacademy.io.auth_service.feature.second_step.service.SignInStepGate;
@@ -108,7 +110,8 @@ public class VimotionAuthManager {
 
         String normalizedEmail = request.getEmail().trim().toLowerCase();
         loginAttemptLimiter.checkAllowed(normalizedEmail);
-        Optional<User> found = userRepository.findFirstByEmailOrderByCreatedAtDesc(normalizedEmail);
+        Optional<User> found = PasswordOnlyAccounts.exclude(
+                userRepository.findFirstByEmailOrderByCreatedAtDesc(normalizedEmail));
         if (found.isEmpty()) {
             loginAttemptLimiter.recordFailure(normalizedEmail);
             throw new VacademyException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
@@ -179,6 +182,7 @@ public class VimotionAuthManager {
         WhatsAppOTPVerifyRequest verifyRequest = WhatsAppOTPVerifyRequest.builder()
                 .phoneNumber(request.getPhoneNumber())
                 .otp(request.getOtp())
+                .carriers(LoginCodeCarriers.PLATFORM_ONLY)
                 .build();
 
         boolean isValid = notificationService.verifyWhatsAppOTP(verifyRequest);

@@ -1,5 +1,6 @@
 package vacademy.io.auth_service.feature.second_step.service;
 
+import vacademy.io.auth_service.feature.auth.service.LoginCodeCarriers;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -116,7 +117,7 @@ public class SecondStepFactors {
         return switch (method == null ? "" : method) {
             case EMAIL -> SignInStepGate.hasEmail(user) && verifyEmail(user.getEmail().trim(), typed)
                     ? SecondStepLevel.CODE : null;
-            case WHATSAPP -> SignInStepGate.hasPhone(user) && verifyWhatsApp(digits(user.getMobileNumber()), typed)
+            case WHATSAPP -> SignInStepGate.hasPhone(user) && verifyWhatsApp(user, typed)
                     ? SecondStepLevel.CODE : null;
             case TOTP -> checkTotp(user.getId(), typed) ? SecondStepLevel.TOTP : null;
             case RECOVERY -> useRecoveryCode(user, typed) ? SecondStepLevel.RECOVERY : null;
@@ -134,10 +135,10 @@ public class SecondStepFactors {
         }
     }
 
-    private boolean verifyWhatsApp(String phone, String otp) {
+    private boolean verifyWhatsApp(User user, String otp) {
         try {
             return Boolean.TRUE.equals(notificationService.verifyWhatsAppOTP(WhatsAppOTPVerifyRequest.builder()
-                    .phoneNumber(phone).otp(otp).build()));
+                    .phoneNumber(digits(user.getMobileNumber())).otp(otp).carriers(LoginCodeCarriers.of(user)).build()));
         } catch (RuntimeException e) {
             log.warn("TWO_STEP_CODE_CHECK_FAILED channel=WHATSAPP error={}", e.getClass().getSimpleName());
             return false;

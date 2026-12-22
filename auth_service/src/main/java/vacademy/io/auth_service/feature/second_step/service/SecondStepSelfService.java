@@ -1,5 +1,7 @@
 package vacademy.io.auth_service.feature.second_step.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -25,6 +27,8 @@ import java.util.UUID;
  */
 @Service
 public class SecondStepSelfService {
+
+    private static final Logger log = LoggerFactory.getLogger(SecondStepSelfService.class);
 
     public static final int RECOVERY_CODE_COUNT = 10;
     static final Duration PENDING_TOTP_LIFE = Duration.ofMinutes(10);
@@ -107,6 +111,7 @@ public class SecondStepSelfService {
     /** Starts authenticator set-up. The secret is shown once and only kept encrypted. */
     public Map<String, Object> startTotp(User user, String method, String code) {
         if (!factors.canStoreSecrets()) {
+            log.error("TWO_STEP_TOTP_UNAVAILABLE: no key is set for storing authenticator secrets");
             throw new SignInStepRefusedException(HttpStatus.SERVICE_UNAVAILABLE,
                     SignInStepRefusedException.METHOD_UNAVAILABLE, "Authenticator apps are not available yet.");
         }

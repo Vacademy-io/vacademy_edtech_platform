@@ -3,6 +3,7 @@ package vacademy.io.auth_service.feature.selfsignup.dto;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import lombok.Data;
+import lombok.ToString;
 
 @Data
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
@@ -10,8 +11,10 @@ public class SelfSignupOtpRequest {
     private String product;
     private String email;
     /** Only when verifying. */
+    @ToString.Exclude
     private String otp;
     /** Phone step only: the email proof from the step before, and the number being proven. */
+    @ToString.Exclude
     private String signupToken;
     private String phone;
     /**

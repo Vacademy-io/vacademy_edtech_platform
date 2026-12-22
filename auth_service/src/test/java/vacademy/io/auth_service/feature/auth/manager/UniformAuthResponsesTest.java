@@ -42,6 +42,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -238,7 +239,7 @@ class UniformAuthResponsesTest {
         UserRole role = new UserRole();
         role.setInstituteId("inst-1");
         account.setRoles(new HashSet<>(Set.of(role)));
-        when(notificationService.sendGenericHtmlMailViaUnifiedAsBoolean(any(), anyString())).thenReturn(true);
+        when(notificationService.sendGenericHtmlMailViaUnifiedAsBoolean(any(), anyString(), anyBoolean())).thenReturn(true);
         return manager;
     }
 
@@ -260,9 +261,9 @@ class UniformAuthResponsesTest {
     void forgotPassword_on_sameAnswerAndMailsOnlyKnown() {
         PasswordResetManager manager = passwordResetManager(new UniformAuthResponses(true, 0));
         String unknown = manager.sendPasswordToUser(UNKNOWN, "ADMIN");
-        verify(notificationService, never()).sendGenericHtmlMailViaUnifiedAsBoolean(any(), anyString());
+        verify(notificationService, never()).sendGenericHtmlMailViaUnifiedAsBoolean(any(), anyString(), anyBoolean());
         String known = manager.sendPasswordToUser(KNOWN, "ADMIN");
-        verify(notificationService).sendGenericHtmlMailViaUnifiedAsBoolean(any(), eq("inst-1"));
+        verify(notificationService).sendGenericHtmlMailViaUnifiedAsBoolean(any(), eq("inst-1"), eq(false));
         assertEquals(UniformAuthResponses.PASSWORD_MAIL_SENT, unknown);
         assertEquals(unknown, known);
         assertUnknownLogged("staff_forgot_password");

@@ -1,5 +1,6 @@
 package vacademy.io.auth_service.feature.auth.manager;
 
+import vacademy.io.auth_service.feature.auth.service.PasswordOnlyAccounts;
 import vacademy.io.auth_service.feature.util.LogMask;
 import vacademy.io.auth_service.feature.second_step.service.SignInContext;
 import vacademy.io.auth_service.feature.second_step.service.SignInRoute;
@@ -100,6 +101,8 @@ public class LearnerOAuth2Manager {
 
         if (userOptional.isPresent()) {
             User user = userOptional.get();
+            // Refused rather than treated as unknown: an unknown e-mail is signed up below.
+            PasswordOnlyAccounts.refuse(user);
             log.info("User found: id={}", user.getId());
 
             List<UserRole> userRoles = userRoleRepository.findByUserAndStatusAndRoleName(
@@ -127,7 +130,7 @@ public class LearnerOAuth2Manager {
 
             // Google and Apple prove the e-mail; GitHub does not, so staff are asked for the second
             // step before their other logins are touched.
-            String level = SignInStepGate.oneTime(signInStepGate);
+            String level = SignInStepGate.oneTime(signInStepGate, user);
             if ("github".equalsIgnoreCase(vendorId)) {
                 SignInStepDecision step = SignInStepGate.decide(signInStepGate, user, SignInRoute.OAUTH_GITHUB,
                         SignInContext.builder().clientName("oauth2-client").instituteId(instituteId)

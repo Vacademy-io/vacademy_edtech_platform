@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import vacademy.io.auth_service.feature.auth.constants.AuthConstants;
+import vacademy.io.auth_service.feature.auth.service.PasswordOnlyAccounts;
 import vacademy.io.auth_service.feature.auth.dto.JwtResponseDto;
 import vacademy.io.auth_service.feature.auth.dto.RegisterRequest;
 import vacademy.io.auth_service.feature.auth.service.AuthService;
@@ -80,14 +81,15 @@ public class AdminOAuth2Manager {
      *                 one-time proof; GitHub does not, so a staff member is asked for the second step.
      */
     public JwtResponseDto loginUserByEmail(String email, String provider) {
-        Optional<User> userOptional = userRepository.findMostRecentUserByEmailAndRoleStatusAndRoleNames(email,
-                List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.INVITED.name()),
-                AuthConstants.VALID_ROLES_FOR_ADMIN_PORTAL);
+        Optional<User> userOptional = PasswordOnlyAccounts.exclude(
+                userRepository.findMostRecentUserByEmailAndRoleStatusAndRoleNames(email,
+                        List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.INVITED.name()),
+                        AuthConstants.VALID_ROLES_FOR_ADMIN_PORTAL));
         if (userOptional.isEmpty()) {
             throw new UsernameNotFoundException("invalid user request..!!");
         }
         User user = userOptional.get();
-        String level = SignInStepGate.oneTime(signInStepGate);
+        String level = SignInStepGate.oneTime(signInStepGate, user);
         if ("github".equalsIgnoreCase(provider)) {
             SignInStepDecision step = SignInStepGate.decide(signInStepGate, user, SignInRoute.OAUTH_GITHUB,
                     SignInContext.builder().clientName("oauth2-client").userType("admin").build());
@@ -199,7 +201,7 @@ public class AdminOAuth2Manager {
         genericEmailRequest.setBody(NotificationEmailBody.createWelcomeEmailBody(instituteName, user.getFullName(),
                 user.getUsername(), user.getPassword(), learnerLoginUrl, theme));
         genericEmailRequest.setSubject("Welcome to " + instituteName);
-        notificationService.sendGenericHtmlMailViaUnified(genericEmailRequest, instituteId);
+        notificationService.sendGenericHtmlMailViaUnified(genericEmailRequest, instituteId, true);
     }
 
     /**

@@ -42,7 +42,16 @@ public class UserOperationController {
     public ResponseEntity<CredentialShareResult> sendUserPasswords(
             @RequestBody List<String> userIds,
             @RequestAttribute("user") CustomUserDetails userDetails) {
-        return ResponseEntity.ok(userOperationService.shareUserPasswords(userIds, userDetails));
+        // Each person gets their own login by email. Staff may ask for the people they can look up;
+        // anyone else only for themselves. The rest are counted as not sent.
+        List<String> allowed = userAccountAccessGuard.usersCallerMayRead(userDetails, userIds);
+        int refused = userIds == null ? 0 : (int) userIds.stream().distinct().count() - allowed.size();
+        if (refused > 0 && allowed.isEmpty()) {
+            throw new VacademyException(HttpStatus.FORBIDDEN, "You can't share these users' login details");
+        }
+        CredentialShareResult result = userOperationService.shareUserPasswords(allowed, userDetails);
+        result.setFailed(result.getFailed() + refused);
+        return ResponseEntity.ok(result);
     }
 
     @PostMapping("/update-password")

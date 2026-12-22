@@ -1,5 +1,6 @@
 package vacademy.io.auth_service.feature.user.service;
 
+import vacademy.io.auth_service.feature.auth.service.PasswordOnlyAccounts;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import vacademy.io.auth_service.feature.user.dto.UserBasicDetailsDto;
@@ -38,7 +39,7 @@ public class UserDetailService {
     public UserDTO getUserByIdWithPassword(String userId){
         User user = userRepository.findById(userId).orElseThrow(()->new VacademyException("User not found"));
         UserDTO userDTO = new UserDTO(user);
-        userDTO.setPassword(user.getPassword());
+        userDTO.setPassword(PasswordOnlyAccounts.passwordForServices(user));
         return userDTO;
     }
 }

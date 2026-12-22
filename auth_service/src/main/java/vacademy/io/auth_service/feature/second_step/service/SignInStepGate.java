@@ -12,6 +12,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.auth_service.feature.auth.dto.JwtResponseDto;
+import vacademy.io.auth_service.feature.auth.service.PasswordOnlyAccounts;
 import vacademy.io.auth_service.feature.second_step.store.SecondStepStore;
 import vacademy.io.common.auth.entity.RefreshToken;
 import vacademy.io.common.auth.entity.User;
@@ -27,7 +28,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -72,8 +72,13 @@ public class SignInStepGate {
         return mode;
     }
 
-    /** The level a one-time-proof sign-in records, or null (nothing recorded) when the step is off. */
-    public static String oneTime(SignInStepGate gate) {
+    /**
+     * The level a one-time-proof sign-in records, or null (nothing recorded) when the step is off.
+     * An account that only opens with its password is refused here whatever the mode, so a route
+     * that takes a code or an outside identity as full proof can never open one.
+     */
+    public static String oneTime(SignInStepGate gate, User user) {
+        PasswordOnlyAccounts.refuse(user);
         return gate == null || gate.mode == SignInStepMode.OFF ? null : SecondStepLevel.ONE_TIME;
     }
 
@@ -94,7 +99,8 @@ public class SignInStepGate {
             return SignInStepDecision.proceed(null);
         }
         List<String> staffInstitutes = staffInstitutes(user);
-        if (staffInstitutes.isEmpty()) {
+        // A platform account is asked even when it holds no staff role anywhere.
+        if (staffInstitutes.isEmpty() && !PasswordOnlyAccounts.includes(user)) {
             return SignInStepDecision.proceed(SecondStepLevel.NOT_ASKED);
         }
         boolean clientCanAsk = clientCanAsk();
@@ -110,8 +116,7 @@ public class SignInStepGate {
             return SignInStepDecision.proceed(SecondStepLevel.DEVICE);
         }
         Instant now = clock.instant();
-        Set<String> paused = store.pausedInstitutes(staffInstitutes, now);
-        if (paused.containsAll(staffInstitutes)) {
+        if (!staffInstitutes.isEmpty() && store.pausedInstitutes(staffInstitutes, now).containsAll(staffInstitutes)) {
             event("PASSED", user.getId(), inst, route, client, clientCanAsk, SecondStepLevel.PAUSED);
             return SignInStepDecision.proceed(SecondStepLevel.PAUSED);
         }

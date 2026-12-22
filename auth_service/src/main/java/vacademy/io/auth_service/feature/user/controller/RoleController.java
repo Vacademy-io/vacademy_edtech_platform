@@ -1,5 +1,6 @@
 package vacademy.io.auth_service.feature.user.controller;
 
+import vacademy.io.auth_service.feature.auth.service.PasswordOnlyAccounts;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.auth_service.feature.user.dto.ModifyUserRolesDTO;
@@ -45,6 +46,7 @@ public class RoleController {
         // Without this anyone could make themselves staff (e.g. TEACHER) of any institute,
         // which is what the account guards treat as "may see this institute's learner logins".
         userAccountAccessGuard.requireStaffOf(customUserDetails, addRolesToUserDTO.getInstituteId());
+        userAccountAccessGuard.requireNotPlatformAccount(customUserDetails, addRolesToUserDTO.getUserId());
         adminRoleGrantGuard.requireAdminToGrantAdmin(customUserDetails, addRolesToUserDTO.getInstituteId(),
                 addRolesToUserDTO.getRoles());
         String response = roleService.addRolesToUser(addRolesToUserDTO, Optional.of(UserRoleStatus.ACTIVE.name()), customUserDetails);
@@ -59,6 +61,7 @@ public class RoleController {
         // Same bar as adding roles: staff of the institute, and an admin there to take ADMIN
         // away. Without it any signed-in user could strip anyone's roles.
         userAccountAccessGuard.requireStaffOf(customUserDetails, removeUserRolesDTO.getInstituteId());
+        userAccountAccessGuard.requireNotPlatformAccount(customUserDetails, removeUserRolesDTO.getUserId());
         adminRoleGrantGuard.requireAdminToRemoveAdmin(customUserDetails, removeUserRolesDTO.getInstituteId(),
                 removeUserRolesDTO.getRoles());
         String response = roleService.removeRolesFromUser(removeUserRolesDTO, customUserDetails);
@@ -129,6 +132,11 @@ public class RoleController {
         for (UserWithRolesDTO row : response.getContent()) {
             if (row.getId() == null || !visible.contains(row.getId())) {
                 row.setPassword(null);
+            }
+            if (PasswordOnlyAccounts.hidesLoginFrom(caller, row.getId())) {
+                row.setUsername(null);
+                row.setEmail(null);
+                row.setMobileNumber(null);
             }
         }
     }

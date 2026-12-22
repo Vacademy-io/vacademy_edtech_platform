@@ -1,5 +1,7 @@
 package vacademy.io.auth_service.feature.auth.manager;
 
+import vacademy.io.auth_service.feature.auth.service.LoginCodeCarriers;
+import java.util.function.Supplier;
 import vacademy.io.common.core.internal_api_wrapper.ProductConfigClient;
 import vacademy.io.common.product.ProductConfigDTO;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -17,6 +19,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 import vacademy.io.auth_service.feature.auth.constants.AuthConstants;
+import vacademy.io.auth_service.feature.auth.service.PasswordOnlyAccounts;
 import vacademy.io.auth_service.feature.auth.dto.AuthRequestDto;
 import vacademy.io.auth_service.feature.auth.dto.JwtResponseDto;
 import vacademy.io.auth_service.feature.auth.dto.NotificationTemplateConfigDTO;
@@ -410,6 +413,7 @@ public class AuthManager {
                         AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL);
             }
         }
+        user = PasswordOnlyAccounts.exclude(user);
         boolean uniform = UniformAuthResponses.isOn(uniformAuthResponses);
         if (user.isEmpty()) {
             UniformAuthResponses.logUnknownAccount("staff_request_otp");
@@ -526,6 +530,7 @@ public class AuthManager {
     }
 
     private JwtResponseDto generateJwtResponse(AuthRequestDto authRequestDTO, User user, boolean whatsAppCode) {
+        PasswordOnlyAccounts.refuse(user);
         String username = user.getUsername();
 
         // Resolve instituteId from request or user's roles
@@ -568,7 +573,7 @@ public class AuthManager {
 
         // An e-mailed or WhatsApp code is already a one-time proof: no second step.
         RefreshToken refreshToken = SignInStepGate.createRefreshToken(refreshTokenService, username,
-                authRequestDTO.getClientName(), SignInStepGate.oneTime(signInStepGate));
+                authRequestDTO.getClientName(), SignInStepGate.oneTime(signInStepGate, user));
         List<String> userPermissions = userPermissionRepository.findByUserId(user.getId()).stream()
                 .map(UserPermission::getPermissionId).toList();
 
@@ -633,6 +638,7 @@ public class AuthManager {
             }
         }
 
+        user = PasswordOnlyAccounts.exclude(user);
         boolean uniform = UniformAuthResponses.isOn(uniformAuthResponses);
         if (user.isEmpty()) {
             UniformAuthResponses.logUnknownAccount("staff_request_whatsapp_otp");
@@ -666,74 +672,68 @@ public class AuthManager {
     }
 
     public JwtResponseDto loginViaWhatsAppOtp(AuthRequestDto authRequestDTO) {
-        // Verify WhatsApp OTP
-        validateWhatsAppOtp(authRequestDTO);
-
-        // Find user by phone number
-        User user = null;
-
-        // Determine the user identifier strategy for the institute
-        String userIdentifier = resolveUserIdentifier(authRequestDTO.getInstituteId());
-
-        if (authRequestDTO.getClientName() != null
-                && authRequestDTO.getClientName().equals(ClientNameEnum.ADMIN.name())) {
-            Optional<User> userOptional;
-            if ("EMAIL".equalsIgnoreCase(userIdentifier)) {
-                userOptional = userRepository.findUserByPhoneWithEmailNotNull(
-                        authRequestDTO.getPhoneNumber(),
-                        List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.INVITED.name()),
-                        AuthConstants.VALID_ROLES_FOR_ADMIN_PORTAL);
-            } else {
-                userOptional = userRepository.findUserByMobileNumberAndRoleStatusAndRoleNames(
-                        authRequestDTO.getPhoneNumber(),
-                        List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.INVITED.name()),
-                        AuthConstants.VALID_ROLES_FOR_ADMIN_PORTAL);
-            }
-            if (userOptional.isEmpty()) {
-                // Reached only with a valid code for this number, so the answer stays as it is.
-                UniformAuthResponses.logUnknownAccount("staff_login_whatsapp_otp");
-                throw new VacademyException("User not found with phone number: " + authRequestDTO.getPhoneNumber());
-            }
-            user = userOptional.get();
-        } else {
-            Optional<User> userOptional;
-            if ("EMAIL".equalsIgnoreCase(userIdentifier)) {
-                userOptional = userRepository.findUserByPhoneWithEmailNotNull(
-                        authRequestDTO.getPhoneNumber(),
-                        List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.INVITED.name()),
-                        AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL);
-            } else {
-                userOptional = userRepository.findUserByMobileNumberAndRoleStatusAndRoleNames(
-                        authRequestDTO.getPhoneNumber(),
-                        List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.INVITED.name()),
-                        AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL);
-            }
-            if (userOptional.isEmpty()) {
-                // Reached only with a valid code for this number, so the answer stays as it is.
-                UniformAuthResponses.logUnknownAccount("staff_login_whatsapp_otp");
-                throw new VacademyException("User not found with phone number: " + authRequestDTO.getPhoneNumber());
-            }
-            user = userOptional.get();
-        }
-
-        return generateJwtResponse(authRequestDTO, user, true);
-    }
-
-    private void validateWhatsAppOtp(AuthRequestDto authRequestDTO) {
         if (authRequestDTO.getOtp() == null || authRequestDTO.getPhoneNumber() == null) {
             throw new UsernameNotFoundException("OTP or phone number is missing");
         }
+        Optional<User> user = checkWhatsAppCode(authRequestDTO, findUserForWhatsAppLogin(authRequestDTO),
+                () -> new UsernameNotFoundException("Invalid or expired OTP"));
+        if (user.isEmpty()) {
+            // Reached only with a valid code for this number, so the answer stays as it is.
+            UniformAuthResponses.logUnknownAccount("staff_login_whatsapp_otp");
+            throw new VacademyException("User not found with phone number: " + authRequestDTO.getPhoneNumber());
+        }
+        return generateJwtResponse(authRequestDTO, user.get(), true);
+    }
 
-        WhatsAppOTPVerifyRequest verifyRequest = WhatsAppOTPVerifyRequest.builder()
+    /** The account with this number in the institute asked for, else the newest one with it. */
+    private Optional<User> findUserForWhatsAppLogin(AuthRequestDto authRequestDTO) {
+        String phone = authRequestDTO.getPhoneNumber();
+        String instituteId = authRequestDTO.getInstituteId();
+        boolean admin = ClientNameEnum.ADMIN.name().equals(authRequestDTO.getClientName());
+        boolean needsEmail = "EMAIL".equalsIgnoreCase(resolveUserIdentifier(instituteId));
+        if (StringUtils.hasText(instituteId)) {
+            Optional<User> here = userRepository
+                    .findLatestUserByMobileNumberAndInstitute(phone.replaceAll("[^0-9]", ""), instituteId)
+                    .filter(u -> holdsRole(u, instituteId, admin))
+                    .filter(u -> !needsEmail || StringUtils.hasText(u.getEmail()));
+            if (here.isPresent()) {
+                return here;
+            }
+        }
+        List<String> statuses = List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.INVITED.name());
+        List<String> roles = admin ? AuthConstants.VALID_ROLES_FOR_ADMIN_PORTAL
+                : AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL;
+        return needsEmail ? userRepository.findUserByPhoneWithEmailNotNull(phone, statuses, roles)
+                : userRepository.findUserByMobileNumberAndRoleStatusAndRoleNames(phone, statuses, roles);
+    }
+
+    /**
+     * Checks the code for the account it would open. Throws {@code wrongCode} when it is wrong. Empty
+     * when it is right but came through an institute this account does not belong to: such a code
+     * proves the number, not the right to open the account, and is answered as "no account here".
+     */
+    private Optional<User> checkWhatsAppCode(AuthRequestDto authRequestDTO, Optional<User> found,
+            Supplier<? extends RuntimeException> wrongCode) {
+        List<String> carriers = LoginCodeCarriers.of(found.orElse(null));
+        if (isRightWhatsAppCode(authRequestDTO, carriers)) {
+            return found;
+        }
+        boolean outsider = carriers != null && !carriers.contains(authRequestDTO.getInstituteId());
+        if (outsider && isRightWhatsAppCode(authRequestDTO, null)) {
+            log.info("LOGIN_CODE_FROM_ANOTHER_INSTITUTE user={} institute={}", found.map(User::getId).orElse(null),
+                    authRequestDTO.getInstituteId());
+            return Optional.empty();
+        }
+        throw wrongCode.get();
+    }
+
+    private boolean isRightWhatsAppCode(AuthRequestDto authRequestDTO, List<String> carriers) {
+        return Boolean.TRUE.equals(notificationService.verifyWhatsAppOTP(WhatsAppOTPVerifyRequest.builder()
                 .phoneNumber(authRequestDTO.getPhoneNumber())
                 .otp(authRequestDTO.getOtp())
                 .forLogin(true)
-                .build();
-
-        boolean isValidOtp = notificationService.verifyWhatsAppOTP(verifyRequest);
-        if (!isValidOtp) {
-            throw new UsernameNotFoundException("Invalid or expired OTP");
-        }
+                .carriers(carriers)
+                .build()));
     }
 
     /**
@@ -868,18 +868,6 @@ public class AuthManager {
             throw new VacademyException("OTP and phone number are required");
         }
 
-        // Verify the OTP first
-        WhatsAppOTPVerifyRequest verifyRequest = WhatsAppOTPVerifyRequest.builder()
-                .phoneNumber(authRequestDTO.getPhoneNumber())
-                .otp(authRequestDTO.getOtp())
-                .forLogin(true)
-                .build();
-
-        boolean isValidOtp = notificationService.verifyWhatsAppOTP(verifyRequest);
-        if (!isValidOtp) {
-            throw new VacademyException("Invalid or expired OTP");
-        }
-
         // Find the user behind this phone number. Prefer one who holds a role in
         // the institute being logged into: a number can front several accounts,
         // and the newest of them may have no role here at all — that mints a token
@@ -895,6 +883,8 @@ public class AuthManager {
         if (userOptional.isEmpty()) {
             userOptional = userRepository.findLatestUserByMobileNumber(phoneDigits);
         }
+        userOptional = checkWhatsAppCode(authRequestDTO, userOptional,
+                () -> new VacademyException("Invalid or expired OTP"));
 
         if (userOptional.isEmpty()) {
             // Reached only with a valid code for this number, so the answer stays as it is: the

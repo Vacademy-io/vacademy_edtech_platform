@@ -70,9 +70,11 @@ public class PasswordResetManager {
         long started = System.nanoTime();
         boolean uniform = UniformAuthResponses.isOn(uniformAuthResponses);
         boolean adminClient = clientName != null && clientName.equals(ClientNameEnum.ADMIN.name());
-        Optional<User> userOptional = userRepository.findMostRecentUserByEmailAndRoleStatusAndRoleNames(email,
-                List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.INVITED.name()),
-                adminClient ? AuthConstants.VALID_ROLES_FOR_ADMIN_PORTAL : AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL);
+        Optional<User> userOptional = PasswordOnlyAccounts.exclude(
+                userRepository.findMostRecentUserByEmailAndRoleStatusAndRoleNames(email,
+                        List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.INVITED.name()),
+                        adminClient ? AuthConstants.VALID_ROLES_FOR_ADMIN_PORTAL
+                                : AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL));
         if (userOptional.isEmpty()) {
             UniformAuthResponses.logUnknownAccount(adminClient ? "staff_forgot_password" : "learner_forgot_password");
             if (uniform) {
@@ -103,7 +105,8 @@ public class PasswordResetManager {
         genericEmailRequest.setSubject("Your Account Credentials for Accessing the App"); // More intuitive subject
         genericEmailRequest.setBody(emailBody);
 
-        if (!notificationService.sendGenericHtmlMailViaUnifiedAsBoolean(genericEmailRequest, instituteId)) {
+        if (!notificationService.sendGenericHtmlMailViaUnifiedAsBoolean(genericEmailRequest, instituteId,
+                LoginMailPrivacy.appliesTo(user))) {
             throw new VacademyException("Email not sent");
         }
 

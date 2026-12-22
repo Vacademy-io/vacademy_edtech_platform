@@ -1,5 +1,6 @@
 package vacademy.io.auth_service.feature.admin_core_service.service;
 
+import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Map;
@@ -298,7 +299,8 @@ public class InstitutePolicyService {
      */
     @Async
     public void syncLmsPassword(String userId, String email, String password) {
-        if (!StringUtils.hasText(userId) || !StringUtils.hasText(email) || !StringUtils.hasText(password)) {
+        if (!StringUtils.hasText(userId) || !StringUtils.hasText(email) || !StringUtils.hasText(password)
+                || SuperAdminAuthUtil.isSuperAdminUserId(userId)) { // a platform account's password stays here
             return;
         }
         try {

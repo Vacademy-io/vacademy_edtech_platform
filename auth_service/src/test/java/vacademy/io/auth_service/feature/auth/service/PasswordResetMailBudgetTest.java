@@ -16,6 +16,7 @@ import vacademy.io.common.notification.dto.GenericEmailRequest;
 import java.util.Optional;
 import java.util.Set;
 
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -60,12 +61,12 @@ class PasswordResetMailBudgetTest {
         when(users.findMostRecentUserByEmailAndRoleStatusAndRoleNames(eq("asha@example.com"), anyList(), anyList()))
                 .thenReturn(Optional.of(user));
         when(origin.chooseInstituteIdFor(anyCollection())).thenReturn("inst-1");
-        when(notifications.sendGenericHtmlMailViaUnifiedAsBoolean(any(), anyString())).thenReturn(true);
+        when(notifications.sendGenericHtmlMailViaUnifiedAsBoolean(any(), anyString(), anyBoolean())).thenReturn(true);
     }
 
     private String sentBody() {
         ArgumentCaptor<GenericEmailRequest> mail = ArgumentCaptor.forClass(GenericEmailRequest.class);
-        verify(notifications).sendGenericHtmlMailViaUnifiedAsBoolean(mail.capture(), eq("inst-1"));
+        verify(notifications).sendGenericHtmlMailViaUnifiedAsBoolean(mail.capture(), eq("inst-1"), anyBoolean());
         return mail.getValue().getBody();
     }
 

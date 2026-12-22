@@ -1,5 +1,7 @@
 package vacademy.io.auth_service.feature.login_link.service;
 
+import java.util.List;
+import vacademy.io.auth_service.feature.auth.service.LoginCodeCarriers;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -148,7 +150,8 @@ public class LinkOtpLoginService {
         String phone = user.filter(u -> !hasEmail(u)).map(LinkOtpLoginService::phoneOf).orElse(null);
         String email = user.filter(LinkOtpLoginService::hasEmail).map(u -> u.getEmail().trim()).orElseGet(() ->
                 UUID.nameUUIDFromBytes(request.username().getBytes(StandardCharsets.UTF_8)) + "@no-account.invalid");
-        if (!StringUtils.hasText(request.otp()) || !isRightCode(phone, email, request.otp().trim()) || user.isEmpty()) {
+        if (!StringUtils.hasText(request.otp()) || !isRightCode(phone, email, request.otp().trim(),
+                LoginCodeCarriers.of(user.orElse(null))) || user.isEmpty()) {
             throw new VacademyException(HttpStatus.UNAUTHORIZED, "Invalid OTP!");
         }
         log.info("LINK_OTP_LOGIN user={} institute={}", user.get().getId(), request.instituteId());
@@ -156,10 +159,11 @@ public class LinkOtpLoginService {
     }
 
     /** An expired code is reported as an error by notification-service; here it is simply not right. */
-    private boolean isRightCode(String phone, String email, String otp) {
+    private boolean isRightCode(String phone, String email, String otp, List<String> carriers) {
         try {
             return Boolean.TRUE.equals(phone != null
-                    ? notificationService.verifyWhatsAppOTP(WhatsAppOTPVerifyRequest.builder().phoneNumber(phone).otp(otp).build())
+                    ? notificationService.verifyWhatsAppOTP(WhatsAppOTPVerifyRequest.builder().phoneNumber(phone).otp(otp)
+                            .carriers(carriers).build())
                     : notificationService.verifyOTP(EmailOTPRequest.builder().to(email).otp(otp).build()));
         } catch (Exception e) {
             log.warn("LINK_OTP_CHECK_FAILED {}", e.getClass().getSimpleName());

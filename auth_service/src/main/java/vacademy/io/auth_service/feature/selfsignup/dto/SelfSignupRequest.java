@@ -3,10 +3,12 @@ package vacademy.io.auth_service.feature.selfsignup.dto;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import lombok.Data;
+import lombok.ToString;
 
 @Data
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public class SelfSignupRequest {
+    @ToString.Exclude
     private String signupToken;
     private String product;
 
@@ -15,6 +17,7 @@ public class SelfSignupRequest {
     private String phone;
     /** Required for an email sign-up; a Google sign-up signs in with Google. */
     private String username;
+    @ToString.Exclude
     private String password;
 
     private String instituteName;

@@ -51,6 +51,8 @@ public class UnifiedSendRequest {
          * (receipts, invoices) or BILLABLE. Null lets notification-service decide.
          */
         private String billingClass;
+        /** A mail for its reader: notification-service keeps a note in its log instead of the text. */
+        private Boolean confidential;
         private String source;
         private String sourceId;
     }

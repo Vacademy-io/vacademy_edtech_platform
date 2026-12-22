@@ -1,5 +1,7 @@
 package vacademy.io.auth_service.feature.second_step.service;
 
+import vacademy.io.common.auth.util.SuperAdminAuthUtil;
+import org.mockito.MockedStatic;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,6 +27,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -111,9 +115,9 @@ class SignInStepGateTest {
         SignInStepDecision decision = SignInStepGate.decide(null, staff(), SignInRoute.ADMIN_PASSWORD, ctx());
         assertTrue(decision.proceeds());
         assertNull(decision.level());
-        assertNull(SignInStepGate.oneTime(null));
-        assertNull(SignInStepGate.oneTime(gate("off")));
-        assertEquals(SecondStepLevel.ONE_TIME, SignInStepGate.oneTime(gate("log")));
+        assertNull(SignInStepGate.oneTime(null, staff()));
+        assertNull(SignInStepGate.oneTime(gate("off"), staff()));
+        assertEquals(SecondStepLevel.ONE_TIME, SignInStepGate.oneTime(gate("log"), staff()));
     }
 
     @ParameterizedTest
@@ -146,6 +150,17 @@ class SignInStepGateTest {
                 role("STUDENT", "inst-b", "ACTIVE"));
         SignInStepDecision decision = gate("enforce").decide(formerStaff, SignInRoute.LEARNER_PASSWORD, ctx());
         assertEquals(SecondStepLevel.NOT_ASKED, decision.level());
+    }
+
+    @Test
+    void aPlatformAccountIsAskedEvenWithoutAStaffRole() {
+        User platform = user("platform-1", "p@example.org", null);
+        request.addHeader(SignInStepGate.CLIENT_HEADER, "1");
+        try (MockedStatic<SuperAdminAuthUtil> list = mockStatic(SuperAdminAuthUtil.class, CALLS_REAL_METHODS)) {
+            list.when(() -> SuperAdminAuthUtil.isSuperAdminUserId("platform-1")).thenReturn(true);
+            assertThat(gate("enforce").decide(platform, SignInRoute.ADMIN_PASSWORD, ctx()).proceeds()).isFalse();
+        }
+        assertThat(gate("enforce").decide(platform, SignInRoute.ADMIN_PASSWORD, ctx()).proceeds()).isTrue();
     }
 
     @Test

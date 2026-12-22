@@ -25,6 +25,7 @@ import vacademy.io.common.product.ProductConfigDTO;
 import java.util.List;
 import java.util.Optional;
 
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -135,6 +136,7 @@ class SelfSignupPhoneTest {
         r.setOtp("123456");
         assertEquals("with-phone", manager.verifyPhoneOtp(r).getSignupToken());
         verify(tokenService).issue(eq("owner@biz.in"), any(), any(), any(), any(), eq("919876543210"));
+        verify(notificationService).verifyWhatsAppOTP(argThat(check -> List.of().equals(check.getCarriers())));
     }
 
     @Test

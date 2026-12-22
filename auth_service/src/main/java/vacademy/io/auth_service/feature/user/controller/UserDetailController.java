@@ -1,6 +1,7 @@
 package vacademy.io.auth_service.feature.user.controller;
 
 
+import vacademy.io.auth_service.feature.auth.service.PasswordOnlyAccounts;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
@@ -56,6 +57,11 @@ public class UserDetailController {
         userAccountAccessGuard.requireCanReadUser(customUserDetails, userId);
         UserDTO user = userService.getUserDetailsById(userId);
         user.setPassword(null); // read through /user/user-credentials/{userId}, which has its own check
+        if (PasswordOnlyAccounts.hidesLoginFrom(customUserDetails, userId)) {
+            user.setUsername(null);
+            user.setEmail(null);
+            user.setMobileNumber(null);
+        }
         return ResponseEntity.ok(user);
     }
 
@@ -100,7 +106,12 @@ public class UserDetailController {
                                                           @RequestParam("userId") String userId,
                                                           @RequestParam("instituteId") String instituteId) {
         userAccountAccessGuard.requireCanReadUser(userDetails, userId);
-        return ResponseEntity.ok(userService.getUserTopLevelDetails(userDetails,userId,instituteId));
+        UserTopLevelDto details = userService.getUserTopLevelDetails(userDetails, userId, instituteId);
+        if (PasswordOnlyAccounts.hidesLoginFrom(userDetails, userId)) {
+            details.setEmail(null);
+            details.setMobileNumber(null);
+        }
+        return ResponseEntity.ok(details);
     }
     /**
      * {@code security.basic-details.mode}: names and photos of users who share no institute with

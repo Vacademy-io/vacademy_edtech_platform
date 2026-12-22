@@ -1,8 +1,13 @@
 package vacademy.io.auth_service.feature.second_step.service;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
 
-/** A second-step answer that is not a session: carries the status and the code clients switch on. */
+/**
+ * A second-step answer that is not a session: carries the status and the code clients switch on.
+ * Marked as a client error so the slow-call logger does not record a wrong code as a failed call.
+ */
+@ResponseStatus(HttpStatus.UNAUTHORIZED)
 public class SignInStepRefusedException extends RuntimeException {
 
     public static final String UNSUPPORTED_CLIENT = "SIGN_IN_STEP_UNSUPPORTED_CLIENT";

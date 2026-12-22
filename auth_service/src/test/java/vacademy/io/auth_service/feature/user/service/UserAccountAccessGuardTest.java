@@ -1,12 +1,16 @@
 package vacademy.io.auth_service.feature.user.service;
 
+import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
+import org.mockito.MockedStatic;
 import vacademy.io.auth_service.feature.admin_core_service.service.UserInstituteLinkClient;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository.InstituteRoleRow;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository.UserRoleRow;
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.util.ArrayList;
@@ -17,13 +21,17 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static org.mockito.ArgumentMatchers.eq;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 /**
@@ -586,5 +594,82 @@ class UserAccountAccessGuardTest {
         role("left", A, "STUDENT", "DELETED");
         role("left", B, "STUDENT");
         assertEquals(Set.of(), guard.namesCallerMayView(caller("teacher"), List.of("left")));
+    }
+
+    // ---- a platform super-admin's account -------------------------------------------
+
+    /** "boss" and "boss-2" are on the platform list; "boss" is also an ADMIN row in institute A. */
+    private void withPlatformAccounts(Runnable test) {
+        role("admin", A, "ADMIN");
+        role("boss", A, "ADMIN");
+        try (MockedStatic<SuperAdminAuthUtil> list = mockStatic(SuperAdminAuthUtil.class, CALLS_REAL_METHODS)) {
+            list.when(() -> SuperAdminAuthUtil.isSuperAdminUserId("boss")).thenReturn(true);
+            list.when(() -> SuperAdminAuthUtil.requireSuperAdmin(argThat(c -> c != null && "boss-2".equals(c.getUserId()))))
+                    .thenAnswer(inv -> null);
+            test.run();
+        }
+    }
+
+    @Test
+    void anAdminOfTheSameInstituteCannotSeeOrChangeAPlatformAccount() {
+        withPlatformAccounts(() -> {
+            CustomUserDetails admin = caller("admin");
+            List<Executable> refused = List.of(
+                    () -> guard.requireCanEditAccount(admin, "boss"),
+                    () -> guard.requireCanViewCredentials(admin, "boss"),
+                    () -> guard.requireCanChangeCredentials(admin, "boss"),
+                    () -> guard.requireCanUpdateInvitation(admin, A, "boss", () -> false),
+                    () -> guard.requireCanResendLogin(admin, A, "boss"),
+                    () -> guard.requireCanUpdateDetails(admin, A, "boss", () -> false, List.of(), List.of()),
+                    () -> guard.requireCanChangeRoleStatus(admin, A, List.of("other", "boss"), "DISABLED"),
+                    () -> guard.requireNotPlatformAccount(admin, "boss"));
+            for (Executable route : refused) {
+                assertThrows(VacademyException.class, route);
+            }
+            assertEquals(Set.of(), guard.loginsCallerMayView(admin, List.of("boss")));
+        });
+    }
+
+    @Test
+    void aPlatformAccountIsManagedByItsOwnerAndOtherPlatformAdmins() {
+        withPlatformAccounts(() -> {
+            for (String who : List.of("boss", "boss-2")) {
+                CustomUserDetails caller = caller(who);
+                assertDoesNotThrow(() -> guard.requireCanEditAccount(caller, "boss"));
+                assertDoesNotThrow(() -> guard.requireCanViewCredentials(caller, "boss"));
+                assertDoesNotThrow(() -> guard.requireCanChangeCredentials(caller, "boss"));
+                assertEquals(Set.of("boss"), guard.loginsCallerMayView(caller, List.of("boss")));
+            }
+            assertDoesNotThrow(() -> guard.requireNotPlatformAccount(caller("boss-2"), "boss"));
+        });
+    }
+
+    @Test
+    void anOrdinaryColleagueIsManagedAsBefore() {
+        withPlatformAccounts(() -> {
+            role("teacher", A, "TEACHER");
+            CustomUserDetails admin = caller("admin");
+            assertDoesNotThrow(() -> guard.requireCanEditAccount(admin, "teacher"));
+            assertDoesNotThrow(() -> guard.requireCanViewCredentials(admin, "teacher"));
+            assertDoesNotThrow(() -> guard.requireCanChangeRoleStatus(admin, A, List.of("teacher"), "DISABLED"));
+            assertDoesNotThrow(() -> guard.requireNotPlatformAccount(admin, "teacher"));
+            assertEquals(Set.of("teacher"), guard.loginsCallerMayView(admin, List.of("teacher")));
+        });
+    }
+
+    @Test
+    void loginDetailsAreMailedOnlyForPeopleTheCallerMayLookUp() {
+        ReflectionTestUtils.setField(guard, "sameInstituteReadsEnforced", true);
+        role("teacher", A, "TEACHER");
+        role("learner", A, "STUDENT");
+        role("elsewhere", B, "STUDENT");
+        role("our-lead", B, "STUDENT");
+        when(links.isHeldByAny(eq("our-lead"), any())).thenReturn(true);
+
+        List<String> asked = List.of("learner", "elsewhere", "no-role", "our-lead", "learner", "teacher");
+        assertEquals(List.of("learner", "no-role", "our-lead", "teacher"),
+                guard.usersCallerMayRead(caller("teacher"), asked));
+        assertEquals(List.of("learner"), guard.usersCallerMayRead(caller("learner"), asked));
+        assertEquals(List.of(), guard.usersCallerMayRead(caller("learner"), null));
     }
 }

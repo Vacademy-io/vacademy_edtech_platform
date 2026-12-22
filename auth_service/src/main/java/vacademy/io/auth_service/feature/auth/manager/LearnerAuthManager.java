@@ -1,5 +1,6 @@
 package vacademy.io.auth_service.feature.auth.manager;
 
+import vacademy.io.auth_service.feature.auth.service.LoginMailPrivacy;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -17,6 +18,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import vacademy.io.auth_service.feature.auth.constants.AuthConstants;
+import vacademy.io.auth_service.feature.auth.service.PasswordOnlyAccounts;
 import vacademy.io.auth_service.feature.auth.repository.PortalUserLookupRepository;
 import vacademy.io.auth_service.feature.auth.service.LearnerPortalAccessGuard;
 import vacademy.io.auth_service.feature.auth.service.LoginAttemptLimiter;
@@ -287,7 +289,8 @@ public class LearnerAuthManager {
                 // super-admin) is enrolled above as usual, but is not signed in from this public
                 // form, and its OAuth link is left as it is: it signs in with its own password or
                 // OTP. Checked after the enrollment so a paid enrollment is never lost to it.
-                boolean withholdSession = false;
+                // No form signs a platform account in: it opens with its password.
+                boolean withholdSession = PasswordOnlyAccounts.includes(user);
                 if (account != null && !account.created() && user != null) {
                         List<String> nonLearnerAccess;
                         try {
@@ -391,8 +394,9 @@ public class LearnerAuthManager {
                 emailRequest.setTo(user.getEmail());
                 emailRequest.setSubject("Welcome to " + instituteName);
                 emailRequest.setBody(NotificationEmailBody.createWelcomeEmailBody(instituteName, user.getFullName(),
-                                user.getUsername(), user.getPassword(), learnerLoginUrl, theme));
-                notificationService.sendGenericHtmlMailViaUnified(emailRequest, instituteId);
+                                user.getUsername(), PasswordOnlyAccounts.passwordForMail(user), learnerLoginUrl, theme));
+                notificationService.sendGenericHtmlMailViaUnified(emailRequest, instituteId,
+                                LoginMailPrivacy.appliesTo(user));
         }
 
         /**
@@ -599,6 +603,7 @@ public class LearnerAuthManager {
                         }
                 }
 
+                user = PasswordOnlyAccounts.exclude(user);
                 boolean uniform = UniformAuthResponses.isOn(uniformAuthResponses);
                 if (user.isEmpty()) {
                         UniformAuthResponses.logUnknownAccount("learner_request_otp");
@@ -664,6 +669,7 @@ public class LearnerAuthManager {
                 }
 
                 user = preferPortalAccount(authRequestDTO, user, userIdentifier);
+                PasswordOnlyAccounts.refuse(user);
                 learnerPortalAccessGuard.assertUserBelongsToPortal(authRequestDTO.getPortalInstituteId(),
                                 user.getId(), List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.INVITED.name()));
 
@@ -692,7 +698,7 @@ public class LearnerAuthManager {
                 // An e-mailed code is already a one-time proof: no second step.
                 RefreshToken refreshToken = SignInStepGate.createRefreshToken(refreshTokenService,
                                 user.getUsername(), authRequestDTO.getClientName(),
-                                SignInStepGate.oneTime(signInStepGate));
+                                SignInStepGate.oneTime(signInStepGate, user));
 
                 String accessToken = jwtService.generateLearnerPortalToken(user, user.getRoles().stream().toList(),
                                 permissions, refreshToken.getLoginKey());
@@ -810,6 +816,7 @@ public class LearnerAuthManager {
                 }
 
                 user = preferPortalAccount(authRequestDTO, user, userIdentifier);
+                PasswordOnlyAccounts.refuse(user);
                 learnerPortalAccessGuard.assertUserBelongsToPortal(authRequestDTO.getPortalInstituteId(),
                                 user.getId(), List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.INVITED.name()));
 
@@ -838,7 +845,7 @@ public class LearnerAuthManager {
                 // An e-mailed code is already a one-time proof: no second step.
                 RefreshToken refreshToken = SignInStepGate.createRefreshToken(refreshTokenService,
                                 user.getUsername(), authRequestDTO.getClientName(),
-                                SignInStepGate.oneTime(signInStepGate));
+                                SignInStepGate.oneTime(signInStepGate, user));
 
                 String accessToken = jwtService.generateLearnerPortalToken(user, user.getRoles().stream().toList(),
                                 permissions, 10, refreshToken.getLoginKey());
@@ -1096,7 +1103,7 @@ public class LearnerAuthManager {
          */
         public JwtResponseDto issueTrustedLoginTokens(User user, String instituteId) {
                 // Its callers checked a one-time code (link OTP), so there is no second step.
-                return issueTrustedLoginTokens(user, instituteId, SignInStepGate.oneTime(signInStepGate));
+                return issueTrustedLoginTokens(user, instituteId, SignInStepGate.oneTime(signInStepGate, user));
         }
 
         /**
@@ -1104,6 +1111,7 @@ public class LearnerAuthManager {
          * before their other logins are touched.
          */
         private JwtResponseDto trustedSignIn(User user, String instituteId) {
+                PasswordOnlyAccounts.refuse(user);
                 SignInContext ctx = SignInContext.builder().clientName("VACADEMY-WEB-TRUSTED")
                                 .instituteId(instituteId).tokenDays(10).build();
                 SignInStepDecision step = SignInStepGate.decide(signInStepGate, user, SignInRoute.TRUSTED_LINK, ctx);

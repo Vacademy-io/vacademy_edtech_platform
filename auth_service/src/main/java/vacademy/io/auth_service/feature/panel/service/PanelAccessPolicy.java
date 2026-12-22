@@ -1,5 +1,6 @@
 package vacademy.io.auth_service.feature.panel.service;
 
+import vacademy.io.auth_service.feature.auth.service.PasswordOnlyAccounts;
 import org.springframework.stereotype.Component;
 import vacademy.io.auth_service.feature.demo.service.TrialAccessGuard;
 import vacademy.io.common.auth.entity.User;
@@ -43,7 +44,9 @@ public class PanelAccessPolicy {
      */
     public void check(String userId, String instituteId, String instituteName) {
         Optional<User> user = userRepository.findById(userId);
-        if (user.isEmpty() || !isStaff(rolesAt(user.get(), instituteId))) {
+        // A shared classroom screen never opens a platform account.
+        if (user.isEmpty() || PasswordOnlyAccounts.includes(user.get())
+                || !isStaff(rolesAt(user.get(), instituteId))) {
             throw PanelApiException.notStaff(instituteName);
         }
         trialAccessGuard.assertNotExpired(instituteId);

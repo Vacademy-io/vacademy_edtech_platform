@@ -1,11 +1,13 @@
 package vacademy.io.auth_service.feature.user.service;
 
+import vacademy.io.auth_service.feature.auth.service.LoginMailPrivacy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import lombok.extern.slf4j.Slf4j;
 import vacademy.io.auth_service.feature.auth.constants.AuthConstants;
+import vacademy.io.auth_service.feature.auth.service.PasswordOnlyAccounts;
 import vacademy.io.auth_service.feature.institute.InstituteInfoDTO;
 import vacademy.io.auth_service.feature.institute.InstituteInternalService;
 import vacademy.io.auth_service.feature.notification.dto.NotificationDTO;
@@ -131,7 +133,8 @@ public class UserOperationService {
         List<NotificationToUserDTO> notifyUsers = new ArrayList<>();
 
         for (User user : users) {
-            if (user.getId() == null || user.getEmail() == null || user.getUsername() == null || user.getPassword() == null) {
+            if (user.getId() == null || user.getEmail() == null || user.getUsername() == null || user.getPassword() == null
+                    || PasswordOnlyAccounts.includes(user)) {
                 continue;
             }
 
@@ -157,7 +160,8 @@ public class UserOperationService {
         notificationDTO.setUsers(notifyUsers);
         // The unified send reports per-recipient acceptance. Discarding it is what let a batch
         // that every recipient rejected still answer "Notification sent successfully".
-        UnifiedSendResponse response = notificationService.sendEmailViaUnified(notificationDTO, instituteId);
+        UnifiedSendResponse response = notificationService.sendEmailViaUnified(notificationDTO, instituteId,
+                users.stream().anyMatch(LoginMailPrivacy::appliesTo));
         int accepted = response != null ? response.getAccepted() : notifyUsers.size();
         int skipped = requested - notifyUsers.size();
         int failed = requested - accepted;
@@ -213,6 +217,10 @@ public class UserOperationService {
                     .sent(0).failed(1).message("No user found for id " + userId).build();
         }
         User user = optionalUser.get();
+        if (PasswordOnlyAccounts.includes(user)) {
+            return CredentialShareResult.builder()
+                    .sent(0).failed(1).message("Login details for this account are never emailed.").build();
+        }
         if (user.getEmail() == null || user.getEmail().isBlank()
                 || user.getUsername() == null || user.getPassword() == null) {
             return CredentialShareResult.builder()
@@ -263,7 +271,8 @@ public class UserOperationService {
 
         UnifiedSendResponse response;
         try {
-            response = notificationService.sendGenericHtmlMailViaUnified(emailRequest, instituteId);
+            response = notificationService.sendGenericHtmlMailViaUnified(emailRequest, instituteId,
+                    LoginMailPrivacy.appliesTo(user));
         } catch (Exception e) {
             // A notification-service outage is a failed send, not a server error for the admin.
             log.error("Login-details mail failed for userId={}, instituteId={}: {}", userId, instituteId, e.getMessage());
@@ -373,7 +382,7 @@ public class UserOperationService {
             UserDTO emailChange = new UserDTO();
             emailChange.setId(user.getId());
             emailChange.setEmail(newEmail);
-            emailChange.setPassword(user.getPassword());
+            emailChange.setPassword(PasswordOnlyAccounts.passwordForServices(user));
             institutePolicyService.updateLearnerDetails(emailChange);
         } else {
             // Mirror the new password to any WordPress LMS the learner's courses are
@@ -426,6 +435,9 @@ public class UserOperationService {
 
     @Async
     public String sendPasswordToUser(User user) {
+        if (PasswordOnlyAccounts.includes(user)) {
+            return "Login details for this account are never emailed";
+        }
         // Carries the user's new password. Reached by self-invocation, so despite @Async this
         // runs on the request thread and the host can disambiguate a multi-institute user;
         // if it ever does run async the choice degrades to the first role, as before.
@@ -442,7 +454,8 @@ public class UserOperationService {
         genericEmailRequest.setSubject("Your Updated Account Credentials for Accessing the App");
         genericEmailRequest.setBody(emailBody);
 
-        if (!notificationService.sendGenericHtmlMailViaUnifiedAsBoolean(genericEmailRequest, instituteId)) {
+        if (!notificationService.sendGenericHtmlMailViaUnifiedAsBoolean(genericEmailRequest, instituteId,
+                LoginMailPrivacy.appliesTo(user))) {
             throw new VacademyException("Email not sent");
         }
 
@@ -457,7 +470,7 @@ public class UserOperationService {
         User user = optionalUser.get();
         UserDTO userDTO = new UserDTO(user);
         userDTO.setUsername(user.getUsername());
-        userDTO.setPassword(user.getPassword());
+        userDTO.setPassword(PasswordOnlyAccounts.passwordForServices(user));
         return userDTO;
     }
 

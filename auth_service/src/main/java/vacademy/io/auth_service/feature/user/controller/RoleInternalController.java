@@ -1,5 +1,6 @@
 package vacademy.io.auth_service.feature.user.controller;
 
+import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -80,6 +81,9 @@ public class RoleInternalController {
                                                                  @RequestParam String status,
                                                                  @RequestBody List<String> roles) {
         AdminRoleGrantGuard.refuseCommerceRolesWithoutCaller(roles);
+        if (SuperAdminAuthUtil.isSuperAdminUserId(userId)) { // changed by a platform admin, not by a course rule
+            return ResponseEntity.ok(Map.of("updated", 0));
+        }
         int n = roleService.updateRoleStatusForRoles(instituteId, userId, roles, status);
         return ResponseEntity.ok(Map.of("updated", n));
     }
@@ -88,6 +92,9 @@ public class RoleInternalController {
     public ResponseEntity<String> addUserRolesInternal(@RequestBody ModifyUserRolesDTO addRolesToUserDTO) {
         AdminRoleGrantGuard.refuseCommerceRolesWithoutCaller(
                 addRolesToUserDTO == null ? null : addRolesToUserDTO.getRoles());
+        if (addRolesToUserDTO != null && SuperAdminAuthUtil.isSuperAdminUserId(addRolesToUserDTO.getUserId())) {
+            return ResponseEntity.ok("Roles added successfully"); // nothing is changed for a platform account
+        }
         String response = roleService.addRolesToUser(
                 addRolesToUserDTO,
                 Optional.of(UserRoleStatus.ACTIVE.name()),

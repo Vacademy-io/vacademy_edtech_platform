@@ -200,6 +200,12 @@ public class NotificationService {
      * Returns UnifiedSendResponse but callers that check Boolean can use isSuccess().
      */
     public UnifiedSendResponse sendGenericHtmlMailViaUnified(GenericEmailRequest request, String instituteId) {
+        return sendGenericHtmlMailViaUnified(request, instituteId, false);
+    }
+
+    /** @param confidential true for a staff member's login details: the log keeps no text */
+    public UnifiedSendResponse sendGenericHtmlMailViaUnified(GenericEmailRequest request, String instituteId,
+            boolean confidential) {
         String emailType = request.getEmailType() != null ? request.getEmailType() : "UTILITY_EMAIL";
 
         // A caller that names its event (GenericEmailRequest.service) gets that name as the send
@@ -219,6 +225,7 @@ public class NotificationService {
                         .billingClass(BILLING_CLASS_ACCOUNT)
                         .emailBody(request.getBody())
                         .emailType(emailType)
+                        .confidential(confidential ? true : null)
                         .source(source)
                         .build())
                 .build());
@@ -226,7 +233,7 @@ public class NotificationService {
 
     /** The same send under a product's own address, for the mail its self sign-up triggers. */
     public UnifiedSendResponse sendGenericHtmlMailAs(GenericEmailRequest request, String instituteId,
-            String fromEmail, String fromName) {
+            String fromEmail, String fromName, boolean confidential) {
         return sendUnified(UnifiedSendRequest.builder()
                 .instituteId(instituteId != null ? instituteId : "")
                 .channel("EMAIL")
@@ -239,6 +246,7 @@ public class NotificationService {
                         .emailType("UTILITY_EMAIL")
                         .fromEmail(fromEmail)
                         .fromName(fromName)
+                        .confidential(confidential ? true : null)
                         .source("auth-service")
                         .build())
                 .build());
@@ -248,8 +256,14 @@ public class NotificationService {
      * Bridge: GenericEmailRequest → unified send, returns Boolean for callers that check result.
      */
     public Boolean sendGenericHtmlMailViaUnifiedAsBoolean(GenericEmailRequest request, String instituteId) {
+        return sendGenericHtmlMailViaUnifiedAsBoolean(request, instituteId, false);
+    }
+
+    /** @param confidential true for a staff member's login details: the log keeps no text */
+    public Boolean sendGenericHtmlMailViaUnifiedAsBoolean(GenericEmailRequest request, String instituteId,
+            boolean confidential) {
         try {
-            UnifiedSendResponse response = sendGenericHtmlMailViaUnified(request, instituteId);
+            UnifiedSendResponse response = sendGenericHtmlMailViaUnified(request, instituteId, confidential);
             return response != null && response.getAccepted() > 0;
         } catch (Exception e) {
             return false;
@@ -258,8 +272,10 @@ public class NotificationService {
 
     /**
      * Bridge: NotificationDTO → unified send.
+     *
+     * @param confidential true when it carries a staff member's login details: the log keeps no text
      */
-    public UnifiedSendResponse sendEmailViaUnified(NotificationDTO dto, String instituteId) {
+    public UnifiedSendResponse sendEmailViaUnified(NotificationDTO dto, String instituteId, boolean confidential) {
         java.util.List<UnifiedSendRequest.Recipient> recipients = new java.util.ArrayList<>();
         if (dto.getUsers() != null) {
             for (var user : dto.getUsers()) {
@@ -280,6 +296,7 @@ public class NotificationService {
                         .billingClass(BILLING_CLASS_ACCOUNT)
                         .emailBody(dto.getBody())
                         .emailType("UTILITY_EMAIL")
+                        .confidential(confidential ? true : null)
                         .source(dto.getSource())
                         .sourceId(dto.getSourceId())
                         .build())

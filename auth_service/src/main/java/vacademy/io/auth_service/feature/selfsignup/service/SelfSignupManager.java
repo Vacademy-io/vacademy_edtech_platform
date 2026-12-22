@@ -1,5 +1,6 @@
 package vacademy.io.auth_service.feature.selfsignup.service;
 
+import vacademy.io.auth_service.feature.auth.service.LoginCodeCarriers;
 import io.jsonwebtoken.Claims;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -183,7 +184,8 @@ public class SelfSignupManager {
         rateLimiter.checkPhoneVerify(phone);
         boolean valid = Boolean.TRUE.equals(notificationService.verifyWhatsAppOTP(
                 vacademy.io.auth_service.feature.auth.dto.WhatsAppOTPVerifyRequest.builder()
-                        .phoneNumber(phone).otp(request.getOtp().trim()).build()));
+                        .phoneNumber(phone).otp(request.getOtp().trim())
+                        .carriers(LoginCodeCarriers.PLATFORM_ONLY).build()));
         if (!valid) {
             throw new VacademyException(HttpStatus.UNAUTHORIZED, "That code is wrong or has expired");
         }

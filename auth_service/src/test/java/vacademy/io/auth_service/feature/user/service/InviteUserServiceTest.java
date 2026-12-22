@@ -146,6 +146,8 @@ class InviteUserServiceTest {
     private List<GenericEmailRequest> sentEmails() {
         ArgumentCaptor<GenericEmailRequest> c = ArgumentCaptor.forClass(GenericEmailRequest.class);
         verify(notificationService, atLeast(0)).sendGenericHtmlMailViaUnified(c.capture(), anyString());
+        // Mails that carry a login are marked confidential.
+        verify(notificationService, atLeast(0)).sendGenericHtmlMailViaUnified(c.capture(), anyString(), eq(true));
         return c.getAllValues();
     }
 
@@ -325,7 +327,7 @@ class InviteUserServiceTest {
         assertEquals("Your login details for Acme Academy", mail.getSubject());
         assertTrue(mail.getBody().contains("pw-123"));
         assertTrue(mail.getBody().contains("Counsellor"));
-        verify(notificationService).sendGenericHtmlMailViaUnified(any(), eq(A));
+        verify(notificationService).sendGenericHtmlMailViaUnified(any(), eq(A), eq(true));
     }
 
     @Test

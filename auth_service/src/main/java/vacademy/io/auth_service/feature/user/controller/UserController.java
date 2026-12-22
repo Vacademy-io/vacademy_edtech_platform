@@ -1,5 +1,7 @@
 package vacademy.io.auth_service.feature.user.controller;
 
+import vacademy.io.common.auth.util.SuperAdminAuthUtil;
+import vacademy.io.auth_service.feature.auth.service.PasswordOnlyAccounts;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -104,6 +106,13 @@ public class UserController {
     @PutMapping("/internal/update-user")
     public ResponseEntity<UserDTO> updateUser(@RequestBody UserDTO userDTO, @RequestParam("userId") String userId) {
         try {
+            if (SuperAdminAuthUtil.isSuperAdminUserId(userId)) {
+                // A platform account's login is changed by its owner, never as part of a profile edit.
+                userDTO.setUsername(null);
+                userDTO.setPassword(null);
+                userDTO.setEmail(null);
+                userDTO.setMobileNumber(null);
+            }
             if (StringUtils.hasText(userDTO.getUsername()) || StringUtils.hasText(userDTO.getPassword())) {
                 userCredentialUpdateService.updateCredentials(userId, userDTO.getUsername(), userDTO.getPassword());
                 userDTO.setUsername(null);
@@ -142,7 +151,10 @@ public class UserController {
 
     @PostMapping("/internal/users-credential")
     public ResponseEntity<List<UserCredentials>> getUsersCredentials(@RequestBody List<String> userIds) {
-        return ResponseEntity.ok(userService.getUsersCredentials(userIds));
+        // Our services show and mail these logins to staff, so a platform account's is left out.
+        List<String> readable = userIds.stream()
+                .filter(id -> id != null && !SuperAdminAuthUtil.isSuperAdminUserId(id)).toList();
+        return ResponseEntity.ok(userService.getUsersCredentials(readable));
     }
 
     @PostMapping("/users-credential")
@@ -172,6 +184,10 @@ public class UserController {
     public ResponseEntity<String> updateUserDetails(@RequestBody UserTopLevelDto request,
             @RequestParam("userId") String userId,
             @RequestParam("instituteId") String instituteId) {
+        if (SuperAdminAuthUtil.isSuperAdminUserId(userId)) {
+            request.setEmail(null);
+            request.setMobileNumber(null);
+        }
         return ResponseEntity.ok(userService.updateUserDetails(null, request, userId, instituteId));
     }
 
@@ -242,7 +258,14 @@ public class UserController {
             @RequestAttribute("user") CustomUserDetails customUserDetails) {
         userAccountAccessGuard.requireCanSearchUsers(customUserDetails, instituteId);
         List<UserDTO> users = userService.autoSuggestUsers(instituteId, roles, query);
-        users.forEach(user -> user.setPassword(null)); // see /user/user-credentials/{userId}
+        users.forEach(user -> {
+            user.setPassword(null); // see /user/user-credentials/{userId}
+            if (PasswordOnlyAccounts.hidesLoginFrom(customUserDetails, user.getId())) {
+                user.setUsername(null);
+                user.setEmail(null);
+                user.setMobileNumber(null);
+            }
+        });
         return ResponseEntity.ok(users);
     }
 

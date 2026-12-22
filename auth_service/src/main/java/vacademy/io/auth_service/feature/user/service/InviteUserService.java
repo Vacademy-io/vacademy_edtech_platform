@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import vacademy.io.auth_service.feature.auth.service.PasswordOnlyAccounts;
 import vacademy.io.auth_service.feature.institute.InstituteInfoDTO;
 import vacademy.io.auth_service.feature.institute.InstituteInternalService;
 import vacademy.io.auth_service.feature.notification.constants.NotificationConstant;
@@ -94,6 +95,10 @@ public class InviteUserService {
      * have. The response never carries their stored password.
      */
     private InvitedUserDTO addExistingAccount(User user, UserDTO request, String instituteId) {
+        if (PasswordOnlyAccounts.includes(user)) {
+            throw new VacademyException(HttpStatus.FORBIDDEN,
+                    "This person can't be invited with this email. Please use another email address.");
+        }
         refuseIfDisabledHere(user, request.getRoles(), instituteId);
         RoleService.RoleGrant grant = roleService.grantActiveRoles(user, instituteId, request.getRoles());
         logUnusualGrant(grant, user.getId(), instituteId);
@@ -229,7 +234,7 @@ public class InviteUserService {
                             user.getFullName(), user.getUsername(), user.getPassword(), roles,
                             branding.theme(), branding.name(), branding.loginUrl())
             );
-            notificationService.sendGenericHtmlMailViaUnified(emailRequest, instituteId);
+            notificationService.sendGenericHtmlMailViaUnified(emailRequest, instituteId, true);
             return true;
         }
         sendExistingAccountEmail(user, roles, instituteId, false);
@@ -247,7 +252,8 @@ public class InviteUserService {
      */
     boolean mayResendGeneratedCredentials(User user, String instituteId) {
         if (user.getLastLoginTime() != null || !StringUtils.hasText(user.getPassword())
-                || user.getPassword().startsWith("$2")) { // a bcrypt hash, not a password
+                || user.getPassword().startsWith("$2") // a bcrypt hash, not a password
+                || PasswordOnlyAccounts.includes(user)) {
             return false;
         }
         java.time.LocalDateTime firstRowHere = null;
@@ -276,7 +282,7 @@ public class InviteUserService {
                         userDTO.getFullName(), userDTO.getUsername(), userDTO.getPassword(), roles,
                         branding.theme(), branding.name(), branding.loginUrl())
         );
-        notificationService.sendGenericHtmlMailViaUnified(emailRequest, instituteId);
+        notificationService.sendGenericHtmlMailViaUnified(emailRequest, instituteId, true);
     }
 
     private void sendExistingAccountEmail(User user, List<String> roles, String instituteId, boolean justAdded) {

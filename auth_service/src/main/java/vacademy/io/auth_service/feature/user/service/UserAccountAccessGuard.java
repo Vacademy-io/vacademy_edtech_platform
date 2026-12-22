@@ -55,6 +55,9 @@ import java.util.stream.Collectors;
  * <p>A login (username + password, or the email / mobile number used for OTP login) may be
  * managed by staff of an institute the target belongs to, but only by an ADMIN wherever the
  * target is staff: non-ADMIN staff reach learner-only accounts, never a colleague's.
+ *
+ * <p>A platform super-admin's account is outside all of that: only that person and other platform
+ * super-admins see its login or change it, whatever institute it also belongs to.
  */
 @Component
 public class UserAccountAccessGuard {
@@ -91,6 +94,7 @@ public class UserAccountAccessGuard {
         if (isSelfOrSuperAdmin(caller, targetUserId)) {
             return;
         }
+        refusePlatformAccount(targetUserId, "You can only change your own account, or that of a member of an institute you administer");
         Memberships callerRoles = callerMemberships(caller);
         Memberships target = targetMemberships(rows(targetUserId));
         boolean sharedAdmin = target.belongs.stream().anyMatch(callerRoles::isAdmin);
@@ -110,6 +114,7 @@ public class UserAccountAccessGuard {
         if (isSelfOrSuperAdmin(caller, targetUserId)) {
             return;
         }
+        refusePlatformAccount(targetUserId, "You cannot view this user's login details");
         if (!canManageLogin(callerMemberships(caller), targetMemberships(rows(targetUserId)))) {
             throw forbidden("You cannot view this user's login details");
         }
@@ -123,6 +128,7 @@ public class UserAccountAccessGuard {
         if (isSelfOrSuperAdmin(caller, targetUserId)) {
             return;
         }
+        refusePlatformAccount(targetUserId, "You cannot change this user's login details");
         if (!canManageLogin(callerMemberships(caller), targetMemberships(rows(targetUserId)))) {
             throw forbidden("You cannot change this user's login details");
         }
@@ -154,8 +160,8 @@ public class UserAccountAccessGuard {
         }
         Set<String> allowed = new HashSet<>();
         for (String id : ids) {
-            if (id.equals(caller.getUserId())
-                    || canManageLogin(callerRoles, targetMemberships(byUser.getOrDefault(id, List.of())))) {
+            if (id.equals(caller.getUserId()) || (!SuperAdminAuthUtil.isSuperAdminUserId(id)
+                    && canManageLogin(callerRoles, targetMemberships(byUser.getOrDefault(id, List.of()))))) {
                 allowed.add(id);
             }
         }
@@ -216,6 +222,7 @@ public class UserAccountAccessGuard {
         if (isBlank(instituteId) || isBlank(targetUserId)) {
             throw forbidden("Only staff of this institute can update an invitation");
         }
+        refusePlatformAccount(targetUserId, "Only staff of this institute can update an invitation");
         Memberships target = targetMemberships(rows(targetUserId));
         if (!callerRoles.isStaff(instituteId) || !target.belongs.contains(instituteId)) {
             throw forbidden("Only staff of this institute can update an invitation");
@@ -245,6 +252,7 @@ public class UserAccountAccessGuard {
         if (isBlank(instituteId) || isBlank(targetUserId)) {
             throw forbidden("Only staff of this institute can resend login details");
         }
+        refusePlatformAccount(targetUserId, "Only staff of this institute can resend login details");
         Memberships target = targetMemberships(rows(targetUserId));
         if (!callerRoles.isStaff(instituteId) || !target.belongs.contains(instituteId)) {
             throw forbidden("Only staff of this institute can resend login details");
@@ -284,6 +292,7 @@ public class UserAccountAccessGuard {
                 throw forbidden("Only staff of this institute can add roles");
             }
         } else {
+            refusePlatformAccount(targetUserId, "Only staff of this institute can update its members");
             Memberships target = targetMemberships(rows(targetUserId));
             if (!callerRoles.isStaff(instituteId) || !target.belongs.contains(instituteId)) {
                 throw forbidden("Only staff of this institute can update its members");
@@ -306,6 +315,16 @@ public class UserAccountAccessGuard {
             if (foreign) {
                 throw forbidden("Only this user's roles in this institute can be removed");
             }
+        }
+    }
+
+    /**
+     * POST /user-roles/add-user-roles and DELETE /user-roles/remove-user-roles, besides
+     * {@link #requireStaffOf}: a platform super-admin's roles are not an institute's to change.
+     */
+    public void requireNotPlatformAccount(CustomUserDetails caller, String targetUserId) {
+        if (!isSuperAdmin(caller)) {
+            refusePlatformAccount(targetUserId, "Only staff of this institute can do this");
         }
     }
 
@@ -356,6 +375,7 @@ public class UserAccountAccessGuard {
         if (UserRoleStatus.DELETED.name().equals(newStatus) && userIds.stream().allMatch(who.getUserId()::equals)) {
             return;
         }
+        userIds.forEach(id -> refusePlatformAccount(id, "Only staff of this institute can change a member's access"));
         Memberships callerRoles = callerMemberships(who);
         if (!callerRoles.isStaff(instituteId)) {
             throw forbidden("Only staff of this institute can change a member's access");
@@ -446,10 +466,32 @@ public class UserAccountAccessGuard {
             throw forbidden("You can only view your own details");
         }
         Memberships target = targetMemberships(rows(targetUserId));
-        if (!target.belongs.isEmpty() && target.belongs.stream().noneMatch(callerRoles::worksIn)
-                && !userInstituteLinkClient.isHeldByAny(targetUserId, callerRoles.institutesWorkedIn())) {
+        if (!sharesInstitute(callerRoles, target, targetUserId)) {
             refuseOrLog("readUser", caller, String.join(",", target.belongs), "This user is not in your institute");
         }
+    }
+
+    /**
+     * Of {@code targetUserIds}, the ones {@link #requireCanReadUser} lets the caller read, each
+     * once and in order.
+     */
+    public List<String> usersCallerMayRead(CustomUserDetails caller, Collection<String> targetUserIds) {
+        if (targetUserIds == null || caller == null || caller.getUserId() == null) {
+            return List.of();
+        }
+        List<String> ids = targetUserIds.stream().filter(id -> !isBlank(id)).distinct().toList();
+        if (isSuperAdmin(caller)) {
+            return ids;
+        }
+        Memberships callerRoles = callerMemberships(caller);
+        return ids.stream().filter(id -> id.equals(caller.getUserId()) || (callerRoles.worksAnywhere()
+                && sharesInstitute(callerRoles, targetMemberships(rows(id)), id))).toList();
+    }
+
+    /** Someone with no role row (a lead) is shared by everyone. */
+    private boolean sharesInstitute(Memberships callerRoles, Memberships target, String targetUserId) {
+        return target.belongs.isEmpty() || target.belongs.stream().anyMatch(callerRoles::worksIn)
+                || userInstituteLinkClient.isHeldByAny(targetUserId, callerRoles.institutesWorkedIn());
     }
 
     private void refuseOrLog(String route, CustomUserDetails caller, String institute, String message) {
@@ -480,6 +522,13 @@ public class UserAccountAccessGuard {
             throw forbidden(message);
         }
         return caller;
+    }
+
+    /** Answers like any other refusal of the same route, so it does not tell which accounts these are. */
+    private static void refusePlatformAccount(String targetUserId, String message) {
+        if (SuperAdminAuthUtil.isSuperAdminUserId(targetUserId)) {
+            throw forbidden(message);
+        }
     }
 
     private boolean isSelfOrSuperAdmin(CustomUserDetails caller, String targetUserId) {
