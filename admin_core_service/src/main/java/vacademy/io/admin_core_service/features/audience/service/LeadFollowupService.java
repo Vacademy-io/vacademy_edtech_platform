@@ -63,8 +63,26 @@ public class LeadFollowupService {
     private final FollowUpInterestTierSync followUpInterestTierSync;
     private final vacademy.io.admin_core_service.features.utm_attribution.service.UtmListFilterResolver utmListFilterResolver;
 
+    /**
+     * Closing note on a follow-up closed because a newer one was logged on the same enquiry.
+     * {@link #close} recognises it: a later "Mark done" on such a follow-up records the
+     * counsellor's own note instead of failing as already closed.
+     */
+    static final String REPLACED_REASON = "Replaced by a newer follow-up on this lead.";
+
+    /** A follow-up from the engines (AI calls, AI suggestions): earlier open ones stay as they are. */
     @Transactional
     public LeadFollowupDto create(CreateLeadFollowupRequest request, CustomUserDetails user) {
+        return create(request, user, false);
+    }
+
+    /**
+     * @param replaceEarlier close the enquiry's other open follow-ups. A counsellor logging a
+     *        new follow-up has dealt with the lead, so the older ones are done; left open they
+     *        keep showing as due in the reminder popup.
+     */
+    @Transactional
+    public LeadFollowupDto create(CreateLeadFollowupRequest request, CustomUserDetails user, boolean replaceEarlier) {
         String instituteId = resolveInstituteId(request.getAudienceResponseId(), request.getInstituteId());
 
         LeadFollowup followup = LeadFollowup.builder()
@@ -80,6 +98,7 @@ public class LeadFollowupService {
                 .build();
 
         LeadFollowup saved = leadFollowupRepository.save(followup);
+        if (replaceEarlier) closeReplaced(saved, user);
 
         String studentUserId = audienceResponseRepository.findById(request.getAudienceResponseId())
                 .map(AudienceResponse::getUserId)
@@ -215,8 +234,9 @@ public class LeadFollowupService {
     /**
      * Pending follow-ups the caller may work on.
      *
-     * <p>Legacy shape (no instituteId): the caller's own follow-ups only —
-     * kept so old frontends behave exactly as before.
+     * <p>Legacy shape (no instituteId) — the reminder popup and bell: follow-ups on
+     * leads assigned to the caller now, plus the ones the caller scheduled on
+     * leads nobody is assigned to. A reassigned lead's follow-ups go with it.
      *
      * <p>With instituteId: hierarchy-scoped callers (COUNSELLOR role) get
      * their own + their counsellor-role reports' pending follow-ups (the
@@ -228,7 +248,7 @@ public class LeadFollowupService {
     public List<LeadFollowupDto> myPending(CustomUserDetails user, String instituteId, String counsellorUserId) {
         if (instituteId == null || instituteId.isBlank()) {
             return withLeadInfo(withoutClosedLeads(leadFollowupRepository
-                    .findByCreatedByAndIsClosedFalseOrderByScheduleTimeAsc(user.getUserId()))
+                    .findOpenForReminder(user.getUserId()))
                     .stream()
                     .map(LeadFollowupDto::from)
                     .collect(Collectors.toList()));
@@ -709,10 +729,34 @@ public class LeadFollowupService {
         }
     }
 
+    /**
+     * Closes the enquiry's other open follow-ups once {@code replacement} is saved. No timeline
+     * entry: the new follow-up's own "Follow-up scheduled" entry already tells that story.
+     */
+    private void closeReplaced(LeadFollowup replacement, CustomUserDetails user) {
+        if (replacement.getAudienceResponseId() == null) return;
+        List<LeadFollowup> earlier = leadFollowupRepository
+                .findByAudienceResponseIdAndIsClosedFalseAndIdNot(replacement.getAudienceResponseId(), replacement.getId());
+        if (earlier.isEmpty()) return;
+        Timestamp now = new Timestamp(System.currentTimeMillis());
+        for (LeadFollowup f : earlier) {
+            f.setStatus(LeadFollowupStatus.COMPLETED.name());
+            f.setIsClosed(true);
+            f.setCloserReason(REPLACED_REASON);
+            f.setClosedBy(user.getUserId());
+            f.setClosedAt(now);
+        }
+        leadFollowupRepository.saveAll(earlier);
+    }
+
     @Transactional
     public LeadFollowupDto close(String id, CloseLeadFollowupRequest request, CustomUserDetails user) {
         LeadFollowup followup = findOrThrow(id);
-        if (Boolean.TRUE.equals(followup.getIsClosed())) {
+        // Closed only because a newer follow-up was logged: "Mark done" schedules the next one
+        // first and closes this one after, so take the counsellor's note rather than refuse.
+        boolean replaced = Boolean.TRUE.equals(followup.getIsClosed())
+                && REPLACED_REASON.equals(followup.getCloserReason());
+        if (Boolean.TRUE.equals(followup.getIsClosed()) && !replaced) {
             throw new VacademyException("Follow-up is already closed");
         }
 

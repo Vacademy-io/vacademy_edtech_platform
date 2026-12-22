@@ -35,7 +35,8 @@ public class LeadFollowupController {
                     + "+ @crmAuditNarrator.leadFor(#request?.audienceResponseId)")
     public ResponseEntity<LeadFollowupDto> create(@RequestBody CreateLeadFollowupRequest request,
                                                    @RequestAttribute("user") CustomUserDetails user) {
-        return ResponseEntity.ok(leadFollowupService.create(request, user));
+        // Someone logging a follow-up replaces the enquiry's earlier open ones.
+        return ResponseEntity.ok(leadFollowupService.create(request, user, true));
     }
 
     @GetMapping("/{audienceResponseId}")

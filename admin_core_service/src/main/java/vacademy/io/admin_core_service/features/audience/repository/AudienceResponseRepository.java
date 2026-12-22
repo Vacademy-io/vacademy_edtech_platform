@@ -3140,9 +3140,13 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
 
         /**
          * Of the given audience_response ids, the ones whose lead is closed — lost or converted.
-         * Status is the same COALESCE(per-response lead_status key, profile conversion_status) the
-         * leads list shows, so a lead the list calls Lost is exactly a lead this returns. Closed
-         * leads are off the SLA clock: their open follow-ups are not reminded or listed as pending.
+         * Closed when either the enquiry itself sits in the Lost / Converted group, or the person
+         * does (profile conversion_status). The person counts on its own: an enrolment pins the
+         * profile to CONVERTED while the enquiry keeps whatever stage the counsellor last picked,
+         * and discarding one enquiry of a person marks the profile LOST while a sibling enquiry
+         * stays open. Either way the person is done with, so their follow-ups must stop nagging.
+         * Closed leads are off the SLA clock: their open follow-ups are not reminded or listed as
+         * pending.
          */
         @Query(value = """
                             SELECT ar.id
@@ -3151,8 +3155,9 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                             LEFT JOIN user_lead_profile ulp
                                 ON ulp.user_id = ar.user_id AND ulp.institute_id = a.institute_id
                             WHERE ar.id IN (:ids)
-                              AND COALESCE((SELECT lst.group_key FROM lead_status lst WHERE lst.id = ar.lead_status_id),
-                                           ulp.conversion_status, '') IN ('LOST', 'CONVERTED')
+                              AND (COALESCE((SELECT lst.group_key FROM lead_status lst WHERE lst.id = ar.lead_status_id),
+                                            '') IN ('LOST', 'CONVERTED')
+                                   OR COALESCE(ulp.conversion_status, '') IN ('LOST', 'CONVERTED'))
                         """, nativeQuery = true)
         List<String> findClosedLeadIds(@Param("ids") java.util.Collection<String> ids);
 
