@@ -153,6 +153,11 @@ public class ChannelMappingController {
         String instituteId = body.get("instituteId");
         channelSetupGuard.requireStaffOf(request, user,
                 instituteId == null || instituteId.isBlank() ? clientId : instituteId);
+        // Staff who are not admins are shown the saved key as blank.
+        if (watiApiKey.isBlank()) {
+            return ResponseEntity.ok(Map.of("success", false,
+                    "message", "Only an admin of the institute can register the WATI webhook"));
+        }
 
         URI setWebhook = watiSetWebhookUri(watiApiUrl, watiApiHosts);
         if (setWebhook == null) {

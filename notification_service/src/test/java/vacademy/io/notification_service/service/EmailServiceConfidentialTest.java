@@ -81,7 +81,7 @@ class EmailServiceConfidentialTest {
 
     private EmailService.SendOutcome sendConfidential() {
         return service.sendConfidentialHtmlEmail(TO, "Your login", "unified-send", TEXT, INST, null, null,
-                "UTILITY_EMAIL", Map.of());
+                "UTILITY_EMAIL", null, null, Map.of());
     }
 
     @Test

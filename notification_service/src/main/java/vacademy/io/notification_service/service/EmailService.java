@@ -974,15 +974,15 @@ public class EmailService {
     }
 
     /**
-     * A mail only its reader should see, like a staff member's login details. Its text is kept
-     * nowhere: no copies, {@link #CONFIDENTIAL_NOTE} in the log row, and never held for later (free
-     * of charge, and not stopped by the sender's daily cap).
+     * A mail for its reader, like a staff member's login details. We do not keep its text:
+     * {@link #CONFIDENTIAL_NOTE} in the log row, and never held for later (free of charge, and not
+     * stopped by the sender's daily cap). {@code cc} is what the institute switched on for this mail.
      */
     public SendOutcome sendConfidentialHtmlEmail(String to, String subject, String service, String body,
             String instituteId, String customFromEmail, String customFromName, String emailType,
-            Map<String, String> logMeta) {
+            List<String> cc, String ccMode, Map<String, String> logMeta) {
         return doSendHtml(to, subject, service, body, instituteId, customFromEmail, customFromName, emailType,
-                null, null, null, null, false, null, EmailBillingClass.FREE, logMeta, true);
+                null, null, cc, ccMode, false, null, EmailBillingClass.FREE, logMeta, true);
     }
 
     /**

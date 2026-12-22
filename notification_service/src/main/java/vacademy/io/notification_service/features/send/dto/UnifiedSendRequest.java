@@ -160,8 +160,9 @@ public class UnifiedSendRequest {
         private String billingClass;
 
         /**
-         * EMAIL only: a mail only its reader should see, like a staff member's login details. No copies
-         * or attachments, and the stored log row keeps a note instead of the text.
+         * EMAIL only: a mail for its reader, like a staff member's login details. The stored log row
+         * keeps a note instead of the text. No attachments, and no copies except those the institute
+         * itself switched on for this kind of mail ({@link #cc} is ignored).
          */
         private Boolean confidential;
 

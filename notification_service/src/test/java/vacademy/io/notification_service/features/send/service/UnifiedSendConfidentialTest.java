@@ -27,7 +27,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** options.confidential: sent on its own route, and nobody gets a copy, even one the caller asked for. */
+/** options.confidential: sent on its own route, copied only where the institute switched copies on. */
 class UnifiedSendConfidentialTest {
 
     private static final String TO = "person37@example.com";
@@ -42,9 +42,10 @@ class UnifiedSendConfidentialTest {
             mock(BlockedEmailStore.class));
 
     @Test
-    void goesOutWithoutCopies() throws Exception {
-        when(emailService.sendConfidentialHtmlEmail(any(), any(), any(), any(), any(), any(), any(), any(), any()))
-                .thenReturn(EmailService.SendOutcome.SENT);
+    void theCallersCopiesAreLeftOut() throws Exception {
+        when(ccResolver.resolve(any(), any())).thenReturn(EmailCcResolver.CopyRecipients.none());
+        when(emailService.sendConfidentialHtmlEmail(any(), any(), any(), any(), any(), any(), any(), any(), any(),
+                any(), any())).thenReturn(EmailService.SendOutcome.SENT);
         // As auth_service sends it.
         UnifiedSendRequest request = new ObjectMapper().readValue("""
                 {"instituteId":"inst-1","channel":"EMAIL","recipients":[{"email":"%s"}],
@@ -57,10 +58,25 @@ class UnifiedSendConfidentialTest {
         assertEquals("SENT", response.getResults().get(0).getStatus());
         assertTrue(response.getResults().get(0).isSuccess());
         verify(emailService).sendConfidentialHtmlEmail(eq(TO), eq("Your login"), anyString(), any(), eq("inst-1"),
-                any(), any(), any(), any());
+                any(), any(), any(), eq(List.of()), any(), any());
         verify(emailService, never()).sendHtmlEmail(any(), any(), any(), any(), any(), any(), any(), any(), any(),
                 any(), any(), any(), any(), any());
-        verify(ccResolver, never()).resolve(any(), any());
+    }
+
+    @Test
+    void theInstitutesOwnCopiesStay() {
+        when(ccResolver.resolve("inst-1", "TEAM_INVITE"))
+                .thenReturn(new EmailCcResolver.CopyRecipients(List.of("office@example.com"), "BCC"));
+        when(emailService.sendConfidentialHtmlEmail(any(), any(), any(), any(), any(), any(), any(), any(), any(),
+                any(), any())).thenReturn(EmailService.SendOutcome.SENT);
+
+        service.routeSync(UnifiedSendRequest.builder().instituteId("inst-1").channel("EMAIL")
+                .recipients(List.of(UnifiedSendRequest.Recipient.builder().email(TO).build()))
+                .options(UnifiedSendRequest.SendOptions.builder().emailSubject("Welcome").emailBody("b")
+                        .source("TEAM_INVITE").confidential(true).build()).build());
+
+        verify(emailService).sendConfidentialHtmlEmail(eq(TO), eq("Welcome"), anyString(), any(), eq("inst-1"),
+                any(), any(), any(), eq(List.of("office@example.com")), eq("BCC"), any());
     }
 
     @Test
@@ -70,6 +86,6 @@ class UnifiedSendConfidentialTest {
                 .recipients(List.of(UnifiedSendRequest.Recipient.builder().email(TO).build()))
                 .options(UnifiedSendRequest.SendOptions.builder().emailSubject("s").emailBody("b").build()).build());
         verify(emailService, never()).sendConfidentialHtmlEmail(any(), any(), any(), any(), any(), any(), any(),
-                any(), any());
+                any(), any(), any(), any());
     }
 }
