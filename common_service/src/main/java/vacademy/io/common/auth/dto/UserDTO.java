@@ -11,6 +11,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 import vacademy.io.common.auth.entity.User;
 
 import java.util.Date;
@@ -57,6 +58,7 @@ public class UserDTO {
     private String gender;
 
     private boolean isRootUser;
+    @ToString.Exclude
     private String password;
     private String profilePicFileId;
     private List<String> roles;

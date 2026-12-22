@@ -9,9 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
- * The slow/failed-call log line and its Sentry extra print method arguments. A credentials
- * map (gateway key id + secret) was printed on prod (2026-10-16, a Razorpay refund call):
- * maps are now shown by size only, and key-shaped strings are masked.
+ * The slow/failed-call log line and its Sentry extra print method arguments: maps (often a
+ * gateway's key id and secret) are shown by size only, and key-shaped strings are masked.
  */
 class SlowQueryLoggerRedactionTest {
 
@@ -32,6 +31,8 @@ class SlowQueryLoggerRedactionTest {
         assertEquals("\"***\"", logger.formatArg("rzp_live_abcdef"));
         assertEquals("\"***\"", logger.formatArg("sk-or-v1-123"));
         assertEquals("\"***\"", logger.formatArg("Bearer eyJhbGciOi"));
+        assertEquals("\"***\"", logger.formatArg("eyJhbGciOiJIUzI1NiJ9.e30.x"));
+        assertEquals("\"***\"", logger.formatArg("vak_0123456789abcdef"));
     }
 
     @Test

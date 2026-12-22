@@ -24,6 +24,7 @@ import vacademy.io.common.health.service.SlowQueryRegistry;
 
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -45,9 +46,35 @@ import java.util.regex.Pattern;
 @Slf4j
 public class SlowQueryLogger {
 
-    /** Parameter names whose values are never printed (PINs, PAN fields, secrets, passwords, tokens). */
-    private static final Pattern SENSITIVE_PARAM = Pattern.compile(
-            "(?i)^(raw)?pin$|^pan(encrypted|hash)?$|.*(secret|password|token).*");
+    /**
+     * Names whose values are never printed: PINs, PAN fields, secrets, passwords, tokens, one-time
+     * codes, sign-in challenges, keys and signatures.
+     */
+    private static final String SECRET_NAME = "\\w*(?:secret|password|passwd|token|otp|challenge|credential"
+            + "|api_?key|authorization|cookie|signature)\\w*"
+            + "|(?:raw|typed|entered|presented)_?(?:pin|code|key)|pin|pan(?:encrypted|hash)?"
+            + "|\\w*(?:verification|recovery|login|sign_?in|auth|pairing|handoff|one_?time)_?code"
+            + "|google_?key|auth_?header|jwt";
+
+    /** An argument also counts with these names; in an error text they mean other things ("code":"E17"). */
+    private static final String SENSITIVE_NAME = "(?:" + SECRET_NAME + "|code|ticket)";
+
+    /** A parameter with such a name. */
+    private static final Pattern SENSITIVE_PARAM = Pattern.compile("(?i)" + SENSITIVE_NAME);
+
+    /** {@code name=} or {@code "name":} with such a name, inside an argument's own text. */
+    private static final Pattern SENSITIVE_FIELD = Pattern.compile(
+            "(?i)(?<!\\w)" + SENSITIVE_NAME + "\"?\\s*[=:]\\s*");
+
+    /** The same inside an error text, where a plain colon is part of a sentence ("Could not send the OTP: ..."). */
+    private static final Pattern SECRET_IN_ERROR = Pattern.compile(
+            "(?i)(?<!\\w)(?:" + SECRET_NAME + ")(?:\"\\s*:|\\s*=)\\s*");
+
+    /** Databases quote values in their error text: the row, the key, the values of a batch. */
+    private static final Pattern QUOTED_ROW = Pattern.compile("(?s)\\s*\\bDetail: .*");
+    private static final Pattern BATCH_VALUES = Pattern.compile("(?s)(Batch entry \\d+) .*?( was aborted)");
+
+    private static final int MAX_ERROR_TEXT = 300;
 
     @Autowired
     private TracingProperties tracingProperties;
@@ -147,10 +174,12 @@ public class SlowQueryLogger {
         String argsString = formatArgs(args, parameterNames(signature));
 
         if (error != null) {
+            String errorText = errorText(error);
             log.error("❌ {} [{}] FAILED after {}ms | Args: {} | Error: {}",
-                    type.toUpperCase(), methodName, durationMs, argsString, error.getMessage());
-            addSentryBreadcrumb(methodName, type, durationMs, true, error.getMessage());
-            slowQueryRegistry.record(methodName, type, durationMs, "error", error.getMessage());
+                    type.toUpperCase(), methodName, durationMs, argsString, errorText);
+            addSentryBreadcrumb(methodName, type, durationMs, true, errorText);
+            // Served by the health page: the kind of error is enough there.
+            slowQueryRegistry.record(methodName, type, durationMs, "error", error.getClass().getSimpleName());
 
         } else if (durationMs >= tracingProperties.getCriticalQueryThresholdMs()) {
             log.error("🔴 CRITICAL SLOW {} [{}] took {}ms | Args: {}",
@@ -209,7 +238,7 @@ public class SlowQueryLogger {
 
     /**
      * Format method arguments for logging (truncated to avoid huge logs). An argument whose
-     * parameter name is sensitive is shown as "***".
+     * parameter name is sensitive is shown as "***"; an object is cut at its first sensitive field.
      */
     String formatArgs(Object[] args, String[] names) {
         if (args == null || args.length == 0) {
@@ -270,17 +299,38 @@ public class SlowQueryLogger {
         }
 
         // Truncate long values
-        if (str.length() > 50) {
-            return str.substring(0, 47) + "...";
-        }
-        return str;
+        return cutAt(SENSITIVE_FIELD, str.length() > 50 ? str.substring(0, 47) + "..." : str);
     }
 
-    /** Vendor key / secret shapes that must never reach a log line. */
+    /**
+     * An object prints its fields ({@code LoginRequest(userName=a, password=b)}), so its text is cut
+     * at the first sensitive one. Everything after the name goes, not just the value: a value may
+     * itself hold a comma or a bracket. Only called on text that was already shortened.
+     */
+    private static String cutAt(Pattern sensitive, String text) {
+        Matcher field = sensitive.matcher(text);
+        return field.find() ? text.substring(0, field.end()) + "***" : text;
+    }
+
+    /** What an exception says, without the values a database quotes in it, and not longer than a line. */
+    static String errorText(Throwable error) {
+        String kind = error.getClass().getSimpleName();
+        String text = error.getMessage();
+        if (text == null || text.isBlank()) {
+            return kind;
+        }
+        text = QUOTED_ROW.matcher(BATCH_VALUES.matcher(text).replaceAll("$1$2")).replaceFirst("");
+        text = text.length() > MAX_ERROR_TEXT ? text.substring(0, MAX_ERROR_TEXT - 3) + "..." : text;
+        return kind + ": " + cutAt(SECRET_IN_ERROR, text);
+    }
+
+    /** Key, secret and token shapes that must never reach a log line. */
     static boolean looksLikeSecret(String s) {
         String v = s.trim();
         return v.startsWith("rzp_live_") || v.startsWith("rzp_test_") || v.startsWith("sk-") || v.startsWith("sk_live_")
                 || v.startsWith("sk_test_") || v.startsWith("Bearer ")
+                || v.startsWith("vak_") // institute API keys
+                || v.startsWith("eyJ") // signed tokens
                 || v.startsWith("cfc1:"); // commerce field-cipher values
     }
 

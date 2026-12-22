@@ -14,11 +14,13 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The slow-call line keeps sensitive arguments out of logs: an argument is masked by its parameter
- * name (pin, rawPin, pan, panEncrypted, panHash, or a name holding secret / password / token) and a
+ * name (pin, rawPin, pan, panEncrypted, panHash, code, or a name holding secret / password / token /
+ * otp / challenge / key and the like), an object is cut at its first field with such a name, and a
  * commerce field-cipher value ({@code cfc1:}) is masked by its shape. Other arguments print as before.
  * Runs the real aspect over a proxied bean with a 0 ms threshold, so every call is logged.
  */
@@ -44,13 +46,15 @@ class SlowQueryLoggerSensitiveArgsTest {
         logbackLogger.detachAppender(appender);
     }
 
+    private final SlowQueryRegistry registry = new SlowQueryRegistry();
+
     private <T> T proxied(T target) {
         TracingProperties props = new TracingProperties();
         props.setSlowQueryThresholdMs(0);
         props.setCriticalQueryThresholdMs(Long.MAX_VALUE);
         SlowQueryLogger aspect = new SlowQueryLogger();
         setField(aspect, "tracingProperties", props);
-        setField(aspect, "slowQueryRegistry", new SlowQueryRegistry());
+        setField(aspect, "slowQueryRegistry", registry);
         AspectJProxyFactory factory = new AspectJProxyFactory(target);
         factory.setProxyTargetClass(true);
         factory.addAspect(aspect);
@@ -111,6 +115,79 @@ class SlowQueryLoggerSensitiveArgsTest {
         assertFalse(out.contains("plain-value"), out);
         assertTrue(out.contains("\"visible-value\""), out);
     }
+
+    @Test
+    void anObjectIsCutAtItsFirstSensitiveField() {
+        SampleSignInManager manager = proxied(new SampleSignInManager());
+        manager.signIn(new SampleSignInRequest("amy", "Ab,c)d", "WEB"));
+
+        String out = logged();
+        assertEquals(1, appender.list.size(), out);
+        assertTrue(out.contains("userName=amy, password=***"), out);
+        assertFalse(out.contains("Ab") || out.contains("c)d"), "no part of the password, whatever it holds: " + out);
+    }
+
+    @Test
+    void aFailedCallHidesTheSameFields() {
+        SampleSignInManager manager = proxied(new SampleSignInManager());
+        assertThrows(IllegalStateException.class,
+                () -> manager.fail(new SampleSignInRequest("amy", "Abcdef", "WEB"), "482913", "chal-value"));
+
+        String out = logged();
+        assertTrue(out.contains("FAILED"), out);
+        assertFalse(out.contains("Abcdef") || out.contains("482913") || out.contains("chal-value"), out);
+    }
+
+    @Test
+    void oneTimeCodesChallengesAndKeysAreMaskedByName() {
+        SampleSignInManager manager = proxied(new SampleSignInManager());
+        manager.verify("hidden-1", "hidden-2", "hidden-3", "hidden-4", "hidden-5", "hidden-6", "IN", "411001");
+        manager.verifyTyped("hidden-7", "hidden-8", "hidden-9", "hidden-a", "hidden-b");
+
+        String out = logged();
+        assertFalse(out.contains("hidden-"), out);
+        assertTrue(out.contains("\"IN\"") && out.contains("\"411001\""), "country and pin codes still print: " + out);
+    }
+
+    @Test
+    void anErrorTextCarriesNoValuesTheDatabaseQuotes() {
+        assertEquals("IllegalStateException: null value in column \"email\" violates not-null constraint",
+                SlowQueryLogger.errorText(new IllegalStateException(
+                        "null value in column \"email\" violates not-null constraint\n"
+                                + "  Detail: Failing row contains (u-1, amy, null, Abcdef).")));
+        assertEquals("IllegalStateException: could not execute batch [Batch entry 0 was aborted: ERROR: duplicate key",
+                SlowQueryLogger.errorText(new IllegalStateException(
+                        "could not execute batch [Batch entry 0 insert into users (username, secret_hash) "
+                                + "values (('amy'), ('Abcdef')) was aborted: ERROR: duplicate key")));
+        assertEquals("IllegalStateException: refused for password=***",
+                SlowQueryLogger.errorText(new IllegalStateException("refused for password=Abcdef")));
+        assertEquals("IllegalStateException", SlowQueryLogger.errorText(new IllegalStateException()));
+        assertEquals("IllegalStateException: 400: {\"password\":***",
+                SlowQueryLogger.errorText(new IllegalStateException("400: {\"password\":\"Abcdef\"}")));
+        for (String reason : new String[] {"Could not send the OTP: timed out", "status code: 500", "{\"code\":\"E17\"}"}) {
+            assertEquals("IllegalStateException: " + reason, SlowQueryLogger.errorText(new IllegalStateException(reason)));
+        }
+        assertEquals("IllegalStateException: ".length() + 300,
+                SlowQueryLogger.errorText(new IllegalStateException("x".repeat(5_000))).length());
+    }
+
+    @Test
+    void theHealthPageGetsTheKindOfErrorOnly() {
+        SampleSignInManager manager = proxied(new SampleSignInManager());
+        assertThrows(IllegalStateException.class, () -> manager.failWith("No account for 9000000001"));
+
+        assertEquals("IllegalStateException", registry.getRecent(1).get(0).getError());
+        assertTrue(logged().contains("No account for"), "the log line still says what happened");
+    }
+
+    @Test
+    void sensitiveFieldsInsideTextAreHidden() {
+        SlowQueryLogger logger = new SlowQueryLogger();
+        assertEquals("\"{\"user\":\"amy\",\"password\":***", logger.formatArg("{\"user\":\"amy\",\"password\":\"Abc\"}"));
+        assertEquals("\"code=***", logger.formatArg("code=4f1c&state=x"));
+        assertEquals("\"mapping=a, pincode=411001, countryCode=IN\"",
+                logger.formatArg("mapping=a, pincode=411001, countryCode=IN"));
+    }
 }
 
 /** Matches the service pointcut; parameter names come from the class file (-parameters). */
@@ -135,5 +212,44 @@ class SampleSecretRepository {
     }
 
     public void store(String value) {
+    }
+}
+
+/** Matches the manager pointcut. */
+class SampleSignInManager {
+    public void signIn(SampleSignInRequest request) {
+    }
+
+    public void fail(SampleSignInRequest request, String code, String challengeValue) {
+        throw new IllegalStateException("broken");
+    }
+
+    public void verify(String otp, String code, String loginCode, String challengeValue, String apiKey,
+                       String signature, String countryCode, String pincode) {
+    }
+
+    public void verifyTyped(String rawCode, String presentedKey, String googleKey, String jwt, String authHeader) {
+    }
+
+    public void failWith(String text) {
+        throw new IllegalStateException(text);
+    }
+}
+
+/** Prints like a Lombok @Data class. */
+class SampleSignInRequest {
+    private final String userName;
+    private final String password;
+    private final String clientName;
+
+    SampleSignInRequest(String userName, String password, String clientName) {
+        this.userName = userName;
+        this.password = password;
+        this.clientName = clientName;
+    }
+
+    @Override
+    public String toString() {
+        return "SampleSignInRequest(userName=" + userName + ", password=" + password + ", clientName=" + clientName + ")";
     }
 }

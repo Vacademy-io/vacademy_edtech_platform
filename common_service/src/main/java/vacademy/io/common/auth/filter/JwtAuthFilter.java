@@ -172,6 +172,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     throw new IllegalStateException("user resolution failed", lookupFailure);
                 }
 
+                String tokenUserId = claimedUserId(jwtService.extractClaim(jwt, claims -> claims.get("user")));
+                if (!issuedTo(username, tokenUserId, userDetails)) {
+                    log.warn("TOKEN_OF_ANOTHER_ACCOUNT user={}", tokenUserId);
+                    request.setAttribute(AUTH_FAILURE_REASON, TOKEN_INVALID);
+                    throw new IllegalStateException("the token was issued to another account");
+                }
+
                 // This login was logged out, or ended from the device-limit popup. Same answer as the
                 // session-limit check below, so the learner app shows its "session ended" page.
                 if (LoginCutoff.loggedOut(jwt, userDetails)) {
@@ -189,15 +196,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 // Pass User ID with request
                 request.setAttribute("user", userDetails);
 
-                // The token's signed "user" claim (users.id at mint time). userDetails came from a
-                // username lookup; SuperAdminAuthUtil requires the two to agree. Best-effort only.
-                try {
-                    Object tokenUserId = jwtService.extractClaim(jwt, claims -> claims.get("user"));
-                    if (tokenUserId instanceof String) {
-                        request.setAttribute(SuperAdminAuthUtil.JWT_USER_ID_ATTRIBUTE, tokenUserId);
-                    }
-                } catch (Exception ignored) {
-                    // No usable claim: the allowlist alone decides.
+                // The token's signed "user" claim (users.id at mint time), for SuperAdminAuthUtil.
+                if (tokenUserId != null) {
+                    request.setAttribute(SuperAdminAuthUtil.JWT_USER_ID_ATTRIBUTE, tokenUserId);
                 }
 
                 // Validate the JWT token using user details and JwtService
@@ -312,6 +313,21 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         // Always proceed with the filter chain — authorization is enforced by Spring
         // Security, not here
         filterChain.doFilter(request, response);
+    }
+
+    /** The {@code user} claim of a token (users.id when it was issued), or null. */
+    public static String claimedUserId(Object claim) {
+        return claim instanceof String id && !id.isBlank() ? id : null;
+    }
+
+    /**
+     * Whether the account found for a token is the one it was issued to. The account is found by its
+     * username, and a username can pass to another account while the token is still alive, so the id
+     * in the token has to match as well.
+     */
+    public static boolean issuedTo(String username, String tokenUserId, CustomUserDetails found) {
+        return username != null && username.equals(TextSanitizer.cleanIdentifier(found.getUsername()))
+                && (tokenUserId == null || found.getUserId() == null || tokenUserId.equals(found.getUserId()));
     }
 
     public static void writeSessionTerminated(HttpServletResponse response) throws IOException {
