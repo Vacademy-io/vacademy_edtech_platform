@@ -123,6 +123,8 @@ export function useFollowUpFeatures(): {
     markDoneLeadStatusAndTier: boolean;
     syncInterestToLead: boolean;
     overdueByDate: boolean;
+    hideRemindersForClosedPeople: boolean;
+    remindAssignedCounsellor: boolean;
 } {
     const { followUpFields } = useLeadSettings();
     return {
@@ -135,6 +137,8 @@ export function useFollowUpFeatures(): {
         markDoneLeadStatusAndTier: followUpFields.markDoneLeadStatusAndTier,
         syncInterestToLead: followUpFields.syncInterestToLead,
         overdueByDate: followUpFields.overdueByDate,
+        hideRemindersForClosedPeople: followUpFields.hideRemindersForClosedPeople,
+        remindAssignedCounsellor: followUpFields.remindAssignedCounsellor,
     };
 }
 

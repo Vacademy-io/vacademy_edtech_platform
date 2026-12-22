@@ -78,7 +78,10 @@ type BehaviourKey =
     | 'closingNoteOptional'
     | 'markDoneLeadStatusAndTier'
     | 'syncInterestToLead'
-    | 'overdueByDate';
+    | 'overdueByDate'
+    | 'replaceEarlierFollowUps'
+    | 'hideRemindersForClosedPeople'
+    | 'remindAssignedCounsellor';
 
 /** Label/hint can read the institute's own names for lead status and tier. */
 type Wording = string | ((terms: LeadTerminology) => string);
@@ -132,6 +135,21 @@ const BEHAVIOUR_SWITCHES: { key: BehaviourKey; label: Wording; hint: Wording }[]
         key: 'overdueByDate',
         label: 'Overdue by date, not time',
         hint: 'A follow-up due today stays in Today for the whole day and becomes overdue only after that date has passed. Off = it becomes overdue as soon as its time passes. Applies to the Follow-ups page, dashboard counts, reminders, Check Lead and the Overdue export.',
+    },
+    {
+        key: 'replaceEarlierFollowUps',
+        label: 'A new follow-up replaces the earlier ones',
+        hint: 'Logging a follow-up on a lead closes its other open follow-ups, so old ones stop showing as due in reminders. Off = earlier follow-ups stay open until each one is marked done.',
+    },
+    {
+        key: 'hideRemindersForClosedPeople',
+        label: 'No reminders for discarded or admitted people',
+        hint: 'Reminders skip anyone who is Lost or Converted overall, even when this enquiry still sits on another stage (e.g. admitted through another enquiry). Off = only the enquiry’s own status counts.',
+    },
+    {
+        key: 'remindAssignedCounsellor',
+        label: 'Reminders go to the lead’s current counsellor',
+        hint: 'The reminder pop-up shows open follow-ups on leads assigned to the user, whoever scheduled them, plus their own on unassigned leads. When a lead is reassigned, its reminders move with it. Off = users are reminded about the follow-ups they scheduled.',
     },
     {
         key: 'scheduleNextByDefault',

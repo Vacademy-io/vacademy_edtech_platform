@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import vacademy.io.admin_core_service.features.audience.dto.CloseLeadFollowupRequest;
 import vacademy.io.admin_core_service.features.audience.dto.CreateLeadFollowupRequest;
+import vacademy.io.admin_core_service.features.audience.dto.LeadFollowupDto;
 import vacademy.io.admin_core_service.features.audience.entity.AudienceResponse;
 import vacademy.io.admin_core_service.features.audience.entity.LeadFollowup;
 import vacademy.io.admin_core_service.features.audience.repository.AudienceRepository;
@@ -30,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -38,23 +40,26 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * A follow-up logged by a person replaces the enquiry's earlier open ones, so they stop
- * showing in the reminder popup. Engine-made follow-ups leave them alone, and "Mark done"
- * on a replaced follow-up still records the counsellor's note.
+ * The follow-up reminder switches (Lead settings → Follow-up fields). Each one off must
+ * leave today's behaviour exactly as it is; on, it applies only to its own institute.
  */
 class LeadFollowupReplaceTest {
 
     private static final String INSTITUTE = "inst-1";
+    private static final String OTHER_INSTITUTE = "inst-2";
     private static final String RESPONSE = "ar-1";
     private static final String COUNSELLOR = "counsellor-a";
 
     private LeadFollowupRepository followups;
+    private AudienceResponseRepository responses;
+    private LeadFollowupSettingService settings;
     private LeadFollowupService service;
 
     @BeforeEach
     void setUp() {
         followups = mock(LeadFollowupRepository.class);
-        AudienceResponseRepository responses = mock(AudienceResponseRepository.class);
+        responses = mock(AudienceResponseRepository.class);
+        settings = mock(LeadFollowupSettingService.class);
         AudienceResponse response = mock(AudienceResponse.class);
         when(response.getUserId()).thenReturn("lead-user-1");
         when(responses.findById(RESPONSE)).thenReturn(Optional.of(response));
@@ -69,14 +74,17 @@ class LeadFollowupReplaceTest {
                 mock(AudienceRepository.class), mock(CounsellorScopeService.class),
                 mock(WorkbenchLeadRepository.class), mock(UserLeadProfileRepository.class),
                 mock(LeadStatusRepository.class), mock(CustomFieldValuesRepository.class),
-                mock(CustomFieldRepository.class), mock(LeadFollowupSettingService.class),
+                mock(CustomFieldRepository.class), settings,
                 mock(FollowUpInterestTierSync.class),
                 mock(vacademy.io.admin_core_service.features.utm_attribution.service.UtmListFilterResolver.class));
     }
 
+    // ── replaceEarlierFollowUps ─────────────────────────────────────────────
+
     @Test
-    void loggingAFollowUpClosesTheEnquirysEarlierOpenOnes() {
-        LeadFollowup older = open("old-fu");
+    void switchOn_loggingAFollowUpClosesTheEnquirysEarlierOpenOnes() {
+        when(settings.replaceEarlierFollowUps(INSTITUTE)).thenReturn(true);
+        LeadFollowup older = open("old-fu", INSTITUTE);
         when(followups.findByAudienceResponseIdAndIsClosedFalseAndIdNot(RESPONSE, "new-fu"))
                 .thenReturn(List.of(older));
 
@@ -94,7 +102,19 @@ class LeadFollowupReplaceTest {
     }
 
     @Test
-    void engineFollowUpsLeaveEarlierOnesOpen() {
+    void switchOff_loggingAFollowUpLeavesEarlierOnesOpen() {
+        when(settings.replaceEarlierFollowUps(INSTITUTE)).thenReturn(false);
+
+        service.create(request(), user(COUNSELLOR), true);
+
+        verify(followups, never()).findByAudienceResponseIdAndIsClosedFalseAndIdNot(anyString(), anyString());
+        verify(followups, never()).saveAll(anyList());
+    }
+
+    @Test
+    void engineFollowUpsLeaveEarlierOnesOpenEvenWithTheSwitchOn() {
+        when(settings.replaceEarlierFollowUps(INSTITUTE)).thenReturn(true);
+
         service.create(request(), user(COUNSELLOR));
 
         verify(followups, never()).findByAudienceResponseIdAndIsClosedFalseAndIdNot(anyString(), anyString());
@@ -103,7 +123,7 @@ class LeadFollowupReplaceTest {
 
     @Test
     void markDoneOnAReplacedFollowUpTakesTheCounsellorsNote() {
-        LeadFollowup replaced = open("old-fu");
+        LeadFollowup replaced = open("old-fu", INSTITUTE);
         replaced.setIsClosed(true);
         replaced.setStatus("COMPLETED");
         replaced.setCloserReason(LeadFollowupService.REPLACED_REASON);
@@ -117,7 +137,7 @@ class LeadFollowupReplaceTest {
 
     @Test
     void closingAFollowUpClosedByHandIsStillRefused() {
-        LeadFollowup done = open("done-fu");
+        LeadFollowup done = open("done-fu", INSTITUTE);
         done.setIsClosed(true);
         done.setStatus("COMPLETED");
         done.setCloserReason("Called, not interested");
@@ -127,13 +147,81 @@ class LeadFollowupReplaceTest {
                 () -> service.close("done-fu", closeWith("again"), user(COUNSELLOR)));
     }
 
-    private static LeadFollowup open(String id) {
+    // ── reminder popup: remindAssignedCounsellor / hideRemindersForClosedPeople ──
+
+    @Test
+    void noInstituteGiven_remindersAreTheCallersOwnAsBefore() {
+        LeadFollowup own = open("own-fu", INSTITUTE);
+        when(followups.findByCreatedByAndIsClosedFalseOrderByScheduleTimeAsc(COUNSELLOR)).thenReturn(List.of(own));
+
+        List<LeadFollowupDto> out = service.myPending(user(COUNSELLOR), null, null);
+
+        assertEquals(List.of("own-fu"), ids(out));
+        verify(followups, never()).findOpenForReminderInInstitute(anyString(), anyString());
+        verify(responses, never()).findLeadIdsClosedByPerson(anyCollection());
+        verify(settings, never()).remindAssignedCounsellor(anyString());
+    }
+
+    @Test
+    void switchesOff_remindersAreTheCallersOwnAsBefore() {
+        LeadFollowup own = open("own-fu", INSTITUTE);
+        when(followups.findByCreatedByAndIsClosedFalseOrderByScheduleTimeAsc(COUNSELLOR)).thenReturn(List.of(own));
+
+        List<LeadFollowupDto> out = service.myPending(user(COUNSELLOR), null, null, INSTITUTE);
+
+        assertEquals(List.of("own-fu"), ids(out));
+        verify(followups, never()).findOpenForReminderInInstitute(anyString(), anyString());
+        verify(responses, never()).findLeadIdsClosedByPerson(anyCollection());
+    }
+
+    @Test
+    void assignedSwitchOn_thisInstitutesRemindersFollowTheLeadOthersStayAsBefore() {
+        when(settings.remindAssignedCounsellor(INSTITUTE)).thenReturn(true);
+        LeadFollowup ownHere = open("own-here", INSTITUTE, "ar-here", 3);      // lead since moved away
+        LeadFollowup ownElsewhere = open("own-elsewhere", OTHER_INSTITUTE, "ar-else", 2);
+        LeadFollowup inherited = open("inherited", INSTITUTE, "ar-mine", 1);   // lead now assigned to caller
+        when(followups.findByCreatedByAndIsClosedFalseOrderByScheduleTimeAsc(COUNSELLOR))
+                .thenReturn(List.of(ownElsewhere, ownHere));
+        when(followups.findOpenForReminderInInstitute(COUNSELLOR, INSTITUTE)).thenReturn(List.of(inherited));
+
+        List<LeadFollowupDto> out = service.myPending(user(COUNSELLOR), null, null, INSTITUTE);
+
+        // Sorted by schedule time, earliest first, like the query it replaces.
+        assertEquals(List.of("own-elsewhere", "inherited"), ids(out));
+    }
+
+    @Test
+    void closedPeopleSwitchOn_dropsLeadsWhosePersonIsLostOrConverted() {
+        when(settings.hideRemindersForClosedPeople(INSTITUTE)).thenReturn(true);
+        LeadFollowup admitted = open("admitted", INSTITUTE, "ar-admitted", 1);
+        LeadFollowup live = open("live", INSTITUTE, "ar-live", 2);
+        when(followups.findByCreatedByAndIsClosedFalseOrderByScheduleTimeAsc(COUNSELLOR))
+                .thenReturn(List.of(admitted, live));
+        when(responses.findClosedLeadIds(anyCollection())).thenReturn(List.of());
+        when(responses.findLeadIdsClosedByPerson(anyCollection())).thenReturn(List.of("ar-admitted"));
+
+        List<LeadFollowupDto> out = service.myPending(user(COUNSELLOR), null, null, INSTITUTE);
+
+        assertEquals(List.of("live"), ids(out));
+    }
+
+    // ── helpers ─────────────────────────────────────────────────────────────
+
+    private static List<String> ids(List<LeadFollowupDto> dtos) {
+        return dtos.stream().map(LeadFollowupDto::getId).toList();
+    }
+
+    private static LeadFollowup open(String id, String institute) {
+        return open(id, institute, RESPONSE, 1);
+    }
+
+    private static LeadFollowup open(String id, String institute, String responseId, int daysAgo) {
         return LeadFollowup.builder()
                 .id(id)
-                .audienceResponseId(RESPONSE)
-                .instituteId(INSTITUTE)
+                .audienceResponseId(responseId)
+                .instituteId(institute)
                 .createdBy("counsellor-old")
-                .scheduleTime(new Timestamp(System.currentTimeMillis() - 86_400_000L))
+                .scheduleTime(new Timestamp(System.currentTimeMillis() - daysAgo * 86_400_000L))
                 .build();
     }
 

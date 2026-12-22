@@ -37,11 +37,14 @@ public interface LeadFollowupRepository extends JpaRepository<LeadFollowup, Stri
     /** Check Lead's follow-up history: every follow-up across one person's enquiries. */
     List<LeadFollowup> findByAudienceResponseIdInOrderByScheduleTimeDesc(List<String> audienceResponseIds);
 
+    List<LeadFollowup> findByCreatedByAndIsClosedFalseOrderByScheduleTimeAsc(String createdBy);
+
     /*
-     * Open follow-ups a user should be reminded about: those on leads assigned to them now,
-     * whoever scheduled them, plus the ones they scheduled on leads nobody is assigned to.
-     * A follow-up on a lead that has moved to another counsellor goes with the lead, not
-     * with the person who first booked it.
+     * Open follow-ups in one institute a user should be reminded about: those on leads
+     * assigned to them now, whoever scheduled them, plus the ones they scheduled on leads
+     * nobody is assigned to. A follow-up on a lead that has moved to another counsellor goes
+     * with the lead, not with the person who first booked it. Used only where the institute
+     * turned on followUpFields.remindAssignedCounsellor.
      *
      * Two branches so each can use its own index (user_lead_profile.assigned_counselor_id,
      * lead_followup.created_by): this runs every minute for every signed-in user.
@@ -56,6 +59,8 @@ public interface LeadFollowupRepository extends JpaRepository<LeadFollowup, Stri
                     JOIN audience a ON a.id = ar.audience_id AND a.institute_id = ulp.institute_id
                     JOIN lead_followup f1 ON f1.audience_response_id = ar.id
                     WHERE ulp.assigned_counselor_id = :userId
+                      AND ulp.institute_id = :instituteId
+                      AND f1.institute_id = :instituteId
                       AND f1.is_closed = FALSE
                     UNION
                     SELECT f2.id
@@ -65,11 +70,13 @@ public interface LeadFollowupRepository extends JpaRepository<LeadFollowup, Stri
                     LEFT JOIN user_lead_profile ulp2
                            ON ulp2.user_id = ar2.user_id AND ulp2.institute_id = a2.institute_id
                     WHERE f2.created_by = :userId
+                      AND f2.institute_id = :instituteId
                       AND f2.is_closed = FALSE
                       AND ulp2.assigned_counselor_id IS NULL)
             ORDER BY f.schedule_time ASC
             """, nativeQuery = true)
-    List<LeadFollowup> findOpenForReminder(@Param("userId") String userId);
+    List<LeadFollowup> findOpenForReminderInInstitute(@Param("userId") String userId,
+                                                      @Param("instituteId") String instituteId);
 
     /** Open follow-ups on one enquiry other than {@code excludeId} — the ones a newer follow-up replaces. */
     List<LeadFollowup> findByAudienceResponseIdAndIsClosedFalseAndIdNot(String audienceResponseId, String excludeId);

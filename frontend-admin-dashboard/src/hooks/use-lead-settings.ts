@@ -68,17 +68,17 @@ export interface CustomLeadStatus {
 }
 
 /** Fallback colour for a brand-new status (status colours are arbitrary user-picked hex). */
-export const DEFAULT_STATUS_COLOR = '#3b82f6';
+export const DEFAULT_STATUS_COLOR = '#3b82f6'; // design-lint-ignore: user-picked status colour data
 
 /** Sensible starter pipeline shown until an institute customises its own. */
 export const DEFAULT_CUSTOM_LEAD_STATUSES: CustomLeadStatus[] = [
-    { key: 'NEW', label: 'New', color: '#3b82f6', order: 1 },
-    { key: 'CONTACTED', label: 'Contacted', color: '#06b6d4', order: 2 },
-    { key: 'INTERESTED', label: 'Interested', color: '#22c55e', order: 3 },
-    { key: 'CALLBACK', label: 'Callback Scheduled', color: '#f59e0b', order: 4 },
-    { key: 'DEMO_SCHEDULED', label: 'Demo Scheduled', color: '#8b5cf6', order: 5 },
-    { key: 'NOT_INTERESTED', label: 'Not Interested', color: '#ef4444', order: 6 },
-    { key: 'CONVERTED', label: 'Converted', color: '#16a34a', order: 7 },
+    { key: 'NEW', label: 'New', color: '#3b82f6', order: 1 }, // design-lint-ignore: user-picked status colour data
+    { key: 'CONTACTED', label: 'Contacted', color: '#06b6d4', order: 2 }, // design-lint-ignore: user-picked status colour data
+    { key: 'INTERESTED', label: 'Interested', color: '#22c55e', order: 3 }, // design-lint-ignore: user-picked status colour data
+    { key: 'CALLBACK', label: 'Callback Scheduled', color: '#f59e0b', order: 4 }, // design-lint-ignore: user-picked status colour data
+    { key: 'DEMO_SCHEDULED', label: 'Demo Scheduled', color: '#8b5cf6', order: 5 }, // design-lint-ignore: user-picked status colour data
+    { key: 'NOT_INTERESTED', label: 'Not Interested', color: '#ef4444', order: 6 }, // design-lint-ignore: user-picked status colour data
+    { key: 'CONVERTED', label: 'Converted', color: '#16a34a', order: 7 }, // design-lint-ignore: user-picked status colour data
 ];
 
 export interface LeadSettingsConfig {
@@ -235,6 +235,22 @@ export interface FollowUpFieldsConfig {
      * export), the CRM dashboard counts, reminders, Check Lead and the Overdue export.
      */
     overdueByDate: boolean;
+    /**
+     * Logging a follow-up closes the lead's other open follow-ups, so they stop showing
+     * as due. Off = they stay open until each is marked done, as before. Done by the backend.
+     */
+    replaceEarlierFollowUps: boolean;
+    /**
+     * No reminders for people who are lost or converted overall, even when this enquiry
+     * still sits on another stage. Off = only the enquiry's own status counts, as before.
+     */
+    hideRemindersForClosedPeople: boolean;
+    /**
+     * Reminders follow the lead's current counsellor: open follow-ups on leads assigned to
+     * the user, plus the ones they scheduled on unassigned leads. Off = the follow-ups they
+     * scheduled themselves, as before.
+     */
+    remindAssignedCounsellor: boolean;
 }
 
 /**
@@ -343,6 +359,9 @@ export const LEAD_SETTINGS_DEFAULTS: LeadSettingsConfig = {
         markDoneLeadStatusAndTier: false,
         syncInterestToLead: false,
         overdueByDate: false,
+        replaceEarlierFollowUps: false,
+        hideRemindersForClosedPeople: false,
+        remindAssignedCounsellor: false,
     },
     leadLookup: {
         enabled: false,
@@ -443,6 +462,9 @@ export function normaliseFollowUpFields(
         markDoneLeadStatusAndTier: saved?.markDoneLeadStatusAndTier === true,
         syncInterestToLead: saved?.syncInterestToLead === true,
         overdueByDate: saved?.overdueByDate === true,
+        replaceEarlierFollowUps: saved?.replaceEarlierFollowUps === true,
+        hideRemindersForClosedPeople: saved?.hideRemindersForClosedPeople === true,
+        remindAssignedCounsellor: saved?.remindAssignedCounsellor === true,
     };
 }
 
