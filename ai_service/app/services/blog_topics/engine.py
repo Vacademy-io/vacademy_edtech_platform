@@ -310,6 +310,44 @@ async def _notify(agent: Dict[str, Any], s: EngineSettings, run: Dict[str, Any])
                     source="BLOG_ENGINE", source_id=run["post_id"])
 
 
+_LIVE = {"PUBLISHED": "published", "DRAFT": "drafted", "ARCHIVED": "archived"}
+
+
+def live_runs(runs: List[Dict[str, Any]], posts: Dict[str, Dict[str, Any]],
+              blog_url: Optional[str]) -> List[Dict[str, Any]]:
+    """Runs with their post as it is now: post_status published / drafted / archived / deleted (the
+    run's own status is what happened when it ran), and the post's address on the website when live."""
+    out = []
+    for r in runs:
+        r = dict(r)
+        pid = r.get("post_id")
+        if pid:
+            p = posts.get(pid)
+            r["post_status"] = _LIVE.get((p or {}).get("status") or "", "deleted") if p else "deleted"
+            if p and r["post_status"] == "published" and blog_url and p.get("slug"):
+                r["post_url"] = f"{blog_url.rstrip('/')}/{p['slug']}/"
+        out.append(r)
+    return out
+
+
+def run_why(why: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """What the Blog engine page shows under a run: why the topic won (the same reasons Find topics
+    shows), trimmed so 60 kept runs stay small."""
+    if not why:
+        return None
+    return {
+        "score": why.get("score"),
+        "reasons": list(why.get("reasons") or [])[:6],
+        "versus": [{"id": v.get("id"), "title": v.get("title"), "score": v.get("score"), "lost_on": v.get("lost_on")}
+                   for v in (why.get("versus") or [])[:3]],
+        "competing_with": list(why.get("competing_with") or [])[:5],
+        "value": why.get("value"),
+        "context": why.get("context"),
+        "plan": why.get("plan"),
+        "notes": list(why.get("notes") or [])[:4],
+    }
+
+
 async def run_once(agent: Dict[str, Any], *, by: Optional[str] = None) -> Optional[Dict[str, Any]]:
     """One engine run for this institute; None when another run is going. Returns the recorded run."""
     s = settings_of(agent)
@@ -350,7 +388,8 @@ async def run_once(agent: Dict[str, Any], *, by: Optional[str] = None) -> Option
         if not top:
             run.update(status="skipped", reason="No new topic was found today.")
             return run
-        run.update(topic_id=top["id"], topic_title=top["title"])
+        run.update(topic_id=top["id"], topic_title=top["title"], topic_keyword=top.get("primary_keyword"),
+                   why=run_why(res.get("why")))
         fresh = await asyncio.to_thread(_db, store.get_agent_by_id, agent["id"]) or agent
         await step("write")
         post = await writer.write(fresh, top, cost=cost, step=step, econ=res["econ"],

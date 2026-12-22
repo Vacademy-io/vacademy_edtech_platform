@@ -376,10 +376,17 @@ export interface EngineRun {
     status: 'drafted' | 'published' | 'skipped' | 'failed';
     reason?: string;
     topic_title?: string;
+    topic_keyword?: string;
+    /** Why the topic was picked (runs from 22 Dec 2026 on). */
+    why?: FindWhy | null;
     post_id?: string;
     post_title?: string;
     needs_review?: boolean;
     credits: number;
+    /** The post as it is now: published later, taken down (archived) or deleted since the run. */
+    post_status?: 'published' | 'drafted' | 'archived' | 'deleted';
+    /** The post's address on the website, when it is live there. */
+    post_url?: string;
 }
 
 /** The engine's context as last read. `read` false = the saved sources are read on the next post. */
@@ -406,6 +413,10 @@ export interface EngineState {
     last_run_day: string | null;
     running: boolean;
     running_step: string | null;
+    /** When the running post started (for the time it has taken). */
+    running_since?: string | null;
+    /** A run's steps in order. */
+    steps?: string[];
     credits_this_month: number;
     next_group: EngineGroup;
     tz: string;

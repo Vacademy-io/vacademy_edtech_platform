@@ -354,14 +354,21 @@ async def write_status(job_id: str, engine_id: Optional[str] = Query(None, max_l
 # ----------------------------------------------------------------------
 # blog engine (autopilot)
 # ----------------------------------------------------------------------
-def _engine_view(agent: Dict[str, Any], job: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+# A run's steps in order, as the Blog engine page shows its progress (engine, then finder, then writer).
+ENGINE_STEPS = ("find", "context", "brief", "plan", "collect", "group", "measure", "rank",
+                "research", "outline", "write", "check", "images", "seo", "save")
+
+def _engine_view(agent: Dict[str, Any], job: Optional[Dict[str, Any]],
+                 runs: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
     st = engine.state_of(agent)
     running = bool(job and job.get("status") == "running")
     settings = engine.settings_of(agent)
     nxt = engine.next_run(agent)
     per_post = writer.estimate(settings.write_options())
     per_post["total_credits"] = round(per_post["total_credits"] + float(finder.estimate_credits(finder.EST_USD)), 2)
-    return {"settings": settings.model_dump(), "runs": st.get("runs") or [], "context": engine.context_view(agent),
+    return {"settings": settings.model_dump(), "runs": runs if runs is not None else (st.get("runs") or []),
+            "context": engine.context_view(agent), "steps": list(ENGINE_STEPS),
+            "running_since": job.get("started_at") if running else None,
             "next_run_at": nxt.isoformat() if nxt else None, "per_post": per_post,
             "last_run_day": st.get("last_run_day"), "running": running,
             "running_step": job.get("step") if running else None,
@@ -372,8 +379,17 @@ def _engine_view(agent: Dict[str, Any], job: Optional[Dict[str, Any]]) -> Dict[s
 
 async def _engine_state(s: Staff, engine_id: Optional[str] = None) -> Dict[str, Any]:
     agent = await _ready_agent(s, engine_id)
-    job = await asyncio.to_thread(_db, store.get_job, agent["id"], "engine_run")
-    return {**_engine_view(agent, job), "engine": _engine_summary(agent)}
+    runs = engine.state_of(agent).get("runs") or []
+
+    def load():
+        with btdb.session() as db:
+            job = store.get_job(db, agent["id"], "engine_run")
+            posts = store.post_states(db, s.institute_id, [r.get("post_id") for r in runs])
+            site = (store.destination_sites(db, s.institute_id, agent["destination_id"], active_only=False)
+                    if agent.get("destination_id") else [])
+            return job, posts, (site[0]["blog_url"] if site else None)
+    job, posts, blog_url = await asyncio.to_thread(load)
+    return {**_engine_view(agent, job, engine.live_runs(runs, posts, blog_url)), "engine": _engine_summary(agent)}
 
 
 @router.get("/engine")
