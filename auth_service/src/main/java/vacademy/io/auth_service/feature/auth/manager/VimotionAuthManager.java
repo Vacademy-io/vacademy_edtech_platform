@@ -23,6 +23,7 @@ import vacademy.io.auth_service.feature.auth.dto.VimotionVerifyOtpRequest;
 import vacademy.io.auth_service.feature.auth.dto.VimotionVerifyOtpResponse;
 import vacademy.io.auth_service.feature.auth.dto.VimotionLoginRequest;
 import vacademy.io.auth_service.feature.auth.dto.WhatsAppOTPVerifyRequest;
+import vacademy.io.auth_service.feature.auth.service.AccountEmail;
 import vacademy.io.auth_service.feature.auth.service.AuthService;
 import vacademy.io.auth_service.feature.auth.service.LoginAttemptLimiter;
 import vacademy.io.auth_service.feature.auth.service.VimotionSignupTokenService;
@@ -218,7 +219,10 @@ public class VimotionAuthManager {
         // Sign-up is unauthenticated and only the phone number is confirmed, so an address that
         // already has an account signs in instead. Checked before the institute is created, so a
         // refused sign-up leaves nothing behind (same rule as AuthManager.registerRootUser).
-        String email = normalizedEmail(request);
+        String email = AccountEmail.normalize(request.getEmail());
+        if (email == null) {
+            throw new VacademyException("Email is required");
+        }
         if (userRepository.findFirstByEmailOrderByCreatedAtDesc(email).isPresent()) {
             throw new VacademyException(HttpStatus.CONFLICT,
                     "An account already exists for " + email + ". Please log in instead.");
@@ -327,7 +331,7 @@ public class VimotionAuthManager {
         User user = userRepository.save(User.builder()
                 .fullName(request.getFullName())
                 .username(UsernameGenerator.generateUsername(request.getFullName()))
-                .email(normalizedEmail(request))
+                .email(AccountEmail.normalize(request.getEmail()))
                 .mobileNumber(normalizedPhone)
                 .password(password)
                 .isRootUser(true)
@@ -337,10 +341,6 @@ public class VimotionAuthManager {
         }
         user.setRoles(roles);
         return userRepository.save(user);
-    }
-
-    private static String normalizedEmail(VimotionSignupRequest request) {
-        return request.getEmail().trim().toLowerCase();
     }
 
     /** An invite sent to one address is only good for that address. */

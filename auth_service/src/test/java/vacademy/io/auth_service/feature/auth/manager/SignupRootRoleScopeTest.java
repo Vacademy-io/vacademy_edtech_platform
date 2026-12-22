@@ -19,7 +19,6 @@ import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.entity.UserRole;
 import vacademy.io.common.auth.repository.RoleRepository;
 import vacademy.io.common.auth.repository.UserRepository;
-import vacademy.io.common.auth.service.OAuth2VendorToUserDetailService;
 import vacademy.io.common.auth.service.RefreshTokenService;
 import vacademy.io.common.core.internal_api_wrapper.InternalClientUtils;
 import vacademy.io.common.exceptions.VacademyException;
@@ -51,8 +50,6 @@ class SignupRootRoleScopeTest {
     @Mock InternalClientUtils internalClientUtils;
     @Mock AuthService authService;
     @Mock RefreshTokenService refreshTokenService;
-    @Mock OAuth2VendorToUserDetailService oAuth2VendorToUserDetailService;
-
     @InjectMocks AuthManager authManager;
 
     @BeforeEach
@@ -125,8 +122,10 @@ class SignupRootRoleScopeTest {
         when(userRepository.findFirstByEmailOrderByCreatedAtDesc("admin@example.com"))
                 .thenReturn(Optional.of(new User()));
 
-        // plain, upper case and padded: the spellings main refuses today
-        for (String spelled : List.of("admin@example.com", "Admin@Example.com", "  admin@example.com ")) {
+        // plain, upper case, padded, and with characters that are dropped when the account is stored
+        for (String spelled : List.of("admin@example.com", "Admin@Example.com", "  admin@example.com ",
+                "ad min@example.com", "admin@exam\u200Bple.com", "\uFEFFadmin@example.com", "admin\u00A0@example.com",
+                "ad\tmin@example.com")) {
             VacademyException refused = assertThrows(VacademyException.class,
                     () -> authManager.registerRootUser(request(spelled, List.of("ADMIN"), null)), spelled);
             assertEquals(HttpStatus.CONFLICT, refused.getStatus());
@@ -134,5 +133,23 @@ class SignupRootRoleScopeTest {
         verify(internalClientUtils, never()).makeHmacRequest(any(), any(), any(), any(), any());
         verify(authService, never()).createUser(any(RegisterRequest.class), any(), any());
         verify(refreshTokenService, never()).createRefreshToken(any(), any());
+    }
+
+    @Test
+    void anAddressIsRequired() {
+        for (String missing : new String[] { null, "", "   ", "\u200B" }) {
+            VacademyException refused = assertThrows(VacademyException.class,
+                    () -> authManager.registerRootUser(request(missing, List.of("ADMIN"), null)));
+            assertEquals(HttpStatus.BAD_REQUEST, refused.getStatus());
+        }
+        verify(internalClientUtils, never()).makeHmacRequest(any(), any(), any(), any(), any());
+        verify(authService, never()).createUser(any(RegisterRequest.class), any(), any());
+    }
+
+    @Test
+    void theAddressIsPassedOnInItsStoredForm() {
+        RegisterRequest request = request(" New.Owner@Example.com ", List.of("ADMIN"), null);
+        authManager.registerRootUser(request);
+        assertEquals("new.owner@example.com", request.getEmail());
     }
 }

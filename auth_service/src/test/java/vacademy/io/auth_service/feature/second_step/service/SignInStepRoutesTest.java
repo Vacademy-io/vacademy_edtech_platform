@@ -65,6 +65,12 @@ class SignInStepRoutesTest {
         return user;
     }
 
+    /** What the password check answers with: the account whose password it compared. */
+    static Authentication checked(User user) {
+        return new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                new vacademy.io.common.auth.model.CustomUserDetails(user, "inst-a", List.of()), null, List.of());
+    }
+
     static RefreshToken token() {
         RefreshToken token = new RefreshToken();
         token.setToken("refresh");
@@ -90,8 +96,7 @@ class SignInStepRoutesTest {
         User user = staffUser();
 
         AuthRequestDto request() {
-            Authentication ok = mock(Authentication.class);
-            when(ok.isAuthenticated()).thenReturn(true);
+            Authentication ok = checked(user);
             when(authenticationManager.authenticate(any())).thenReturn(ok);
             when(userRepository.findByUsername("teacher")).thenReturn(Optional.of(user));
             when(userRoleRepository.findByUser(user)).thenReturn(List.copyOf(user.getRoles()));
@@ -185,8 +190,7 @@ class SignInStepRoutesTest {
         @Test
         void learnerPasswordPendingStepChangesNothing() {
             common();
-            Authentication ok = mock(Authentication.class);
-            when(ok.isAuthenticated()).thenReturn(true);
+            Authentication ok = checked(user);
             when(authenticationManager.authenticate(any())).thenReturn(ok);
             AuthRequestDto dto = new AuthRequestDto();
             dto.setUserName("teacher");

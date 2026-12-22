@@ -1,5 +1,7 @@
 package vacademy.io.auth_service.feature.auth.manager;
 
+import vacademy.io.common.auth.model.CustomUserDetails;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -73,6 +75,41 @@ class AuthManagerAccessTest {
         return user;
     }
 
+    /** What the password check answers with: the account whose password it compared. */
+    private static Authentication checked(User user) {
+        return new UsernamePasswordAuthenticationToken(new CustomUserDetails(user, "a", List.of()), null, List.of());
+    }
+
+    @Test
+    void theAccountSignedInIsTheOneWhosePasswordWasChecked() {
+        User other = new User();
+        other.setId("u2");
+        other.setUsername("team@priya");
+        when(authenticationManager.authenticate(any())).thenReturn(checked(other));
+        when(userRepository.findByUsername("priya")).thenReturn(Optional.of(user()));
+
+        AuthRequestDto request = new AuthRequestDto();
+        request.setUserName("priya");
+        request.setPassword("secret");
+        request.setInstituteId("a");
+        assertThrows(BadCredentialsException.class, () -> authManager.loginUser(request));
+        verify(refreshTokenService, never()).createRefreshToken(any(), any());
+        verify(refreshTokenService, never()).beforeNewLogin(any());
+    }
+
+    @Test
+    void anInstituteIdWithAnAtSignIsAWrongLogin() {
+        when(userRepository.findByUsername("priya")).thenReturn(Optional.of(user()));
+
+        AuthRequestDto request = new AuthRequestDto();
+        request.setUserName("priya");
+        request.setPassword("secret");
+        request.setInstituteId("a@team");
+        assertThrows(BadCredentialsException.class, () -> authManager.loginUser(request));
+        verify(authenticationManager, never()).authenticate(any());
+        verify(refreshTokenService, never()).createRefreshToken(any(), any());
+    }
+
     private RefreshTokenRequestDTO refreshWith(List<UserRole> roles) {
         User user = user();
         RefreshToken token = new RefreshToken();
@@ -111,7 +148,7 @@ class AuthManagerAccessTest {
     @Test
     void passwordSignInOnlyAcceptsInvitesAndPrefersTheRequestedInstitute() {
         User user = user();
-        Authentication authenticated = new UsernamePasswordAuthenticationToken("priya", null, List.of());
+        Authentication authenticated = checked(user);
         when(authenticationManager.authenticate(any())).thenReturn(authenticated);
         when(userRepository.findByUsername("priya")).thenReturn(Optional.of(user));
         List<UserRole> roles = List.of(
@@ -139,7 +176,7 @@ class AuthManagerAccessTest {
     void passwordSignInIsRefusedWithNoLiveStaffRole() {
         User user = user();
         when(authenticationManager.authenticate(any()))
-                .thenReturn(new UsernamePasswordAuthenticationToken("priya", null, List.of()));
+                .thenReturn(checked(user));
         when(userRepository.findByUsername("priya")).thenReturn(Optional.of(user));
         when(userRoleRepository.findByUser(user)).thenReturn(
                 List.of(role("TEACHER", "a", "DISABLED"), role("STUDENT", "a", "ACTIVE")));

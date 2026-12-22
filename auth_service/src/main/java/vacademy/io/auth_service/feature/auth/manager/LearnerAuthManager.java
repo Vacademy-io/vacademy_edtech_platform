@@ -12,7 +12,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
@@ -28,6 +27,7 @@ import vacademy.io.auth_service.feature.auth.dto.AuthRequestDto;
 import vacademy.io.auth_service.feature.auth.dto.JwtResponseDto;
 import vacademy.io.auth_service.feature.auth.enums.ClientNameEnum;
 import vacademy.io.auth_service.feature.auth.service.AuthService;
+import vacademy.io.auth_service.feature.auth.service.CheckedLogin;
 import vacademy.io.auth_service.feature.user.service.UserSessionService;
 
 import vacademy.io.auth_service.feature.institute.InstituteInfoDTO;
@@ -48,7 +48,6 @@ import vacademy.io.common.auth.dto.learner.LearnerEnrollRequestDTO;
 import vacademy.io.common.auth.dto.learner.UserWithJwtDTO;
 import vacademy.io.common.auth.entity.*;
 import vacademy.io.common.auth.enums.UserRoleStatus;
-import vacademy.io.common.auth.repository.OAuth2VendorToUserDetailRepository;
 import vacademy.io.common.auth.repository.RoleRepository;
 import vacademy.io.common.auth.repository.UserPermissionRepository;
 import vacademy.io.common.auth.repository.UserRepository;
@@ -56,7 +55,6 @@ import vacademy.io.common.auth.repository.UserRoleRepository;
 import vacademy.io.common.auth.service.JwtService;
 import vacademy.io.common.auth.service.RefreshTokenService;
 import vacademy.io.common.auth.service.UserRoleService;
-import vacademy.io.common.auth.service.OAuth2VendorToUserDetailService;
 import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.notification.dto.GenericEmailRequest;
@@ -109,9 +107,6 @@ public class LearnerAuthManager {
         private InternalClientUtils internalClientUtils;
 
         @Autowired
-        private OAuth2VendorToUserDetailService oAuth2VendorToUserDetailService;
-
-        @Autowired
         private InstitutePolicyService institutePolicyService;
 
         @Autowired
@@ -158,20 +153,15 @@ public class LearnerAuthManager {
         @Autowired(required = false)
         private SignInStepGate signInStepGate;
 
-        /** Optional so unit tests built with @InjectMocks behave as before (sign-in given). */
-        @Autowired(required = false)
-        private OAuth2VendorToUserDetailRepository oAuth2VendorToUserDetailRepository;
-
         /**
          * {@code security.register-existing-learner.mode}: what the public register form does when
-         * the e-mail or phone already belongs to a plain learner account and the caller has not
-         * proven it owns that account through a sign-in provider. {@code log} (default) signs in
-         * as before and writes {@code REGISTER_EXISTING_LEARNER_SIGNED_IN}; {@code enforce} still
-         * enrolls but answers {@code account_exists} with no tokens, so the learner signs in
-         * with their own password or OTP.
+         * the e-mail or phone already belongs to a plain learner account. {@code enforce} (default)
+         * enrolls but answers {@code account_exists} with no tokens, so the learner signs in with
+         * their own password or OTP. {@code log} signs in as it once did and writes
+         * {@code REGISTER_EXISTING_LEARNER_SIGNED_IN}.
          */
-        @Value("${security.register-existing-learner.mode:log}")
-        private String registerExistingLearnerMode = "log";
+        @Value("${security.register-existing-learner.mode:enforce}")
+        private String registerExistingLearnerMode = "enforce";
 
         public JwtResponseDto registerLearner(LearnerEnrollRequestDTO learnerEnrollRequestDTO) {
                 if (learnerEnrollRequestDTO == null) {
@@ -314,37 +304,24 @@ public class LearnerAuthManager {
                                 log.info("REGISTER_EXISTING_ACCOUNT_NO_SESSION: user={} roles={}", user.getId(),
                                                 nonLearnerAccess);
                         } else {
-                                // Counted so the sign-in given here to an existing learner can be
-                                // measured: with or without a verified sign-in provider.
+                                // subject_id and vendor_id come from the body, and a provider's id for
+                                // a person is no secret: naming one is counted but proves nothing. A
+                                // learner whose provider really answered is signed in by its callback.
                                 boolean providerClaimed = learnerEnrollRequestDTO.getSubjectId() != null
                                                 && learnerEnrollRequestDTO.getVendorId() != null;
-                                boolean providerVerified = providerClaimed
-                                                && providerLinkMatches(learnerEnrollRequestDTO.getVendorId(),
-                                                                learnerEnrollRequestDTO.getSubjectId(), user.getEmail());
-                                if (!providerVerified && isEnforcing(registerExistingLearnerMode)) {
+                                if (isEnforcing(registerExistingLearnerMode)) {
                                         withholdSession = true;
                                         log.info("REGISTER_EXISTING_LEARNER_NO_SESSION: user={} institute={} provider_claimed={}",
                                                         user.getId(), instituteId, providerClaimed);
                                 } else {
-                                        log.info("REGISTER_EXISTING_LEARNER_SIGNED_IN: user={} institute={} provider_verified={} provider_claimed={}",
-                                                        user.getId(), instituteId, providerVerified, providerClaimed);
+                                        log.info("REGISTER_EXISTING_LEARNER_SIGNED_IN: user={} institute={} provider_claimed={}",
+                                                        user.getId(), instituteId, providerClaimed);
                                 }
                         }
                 }
 
-                // Verify email if data is available
-                if (!withholdSession && learnerEnrollRequestDTO.getSubjectId() != null &&
-                                learnerEnrollRequestDTO.getVendorId() != null &&
-                                user != null && user.getEmail() != null) {
-                        log.debug("Verifying vendor email mapping for subjectId={}, vendorId={}, emailPresent=true",
-                                        learnerEnrollRequestDTO.getSubjectId(),
-                                        learnerEnrollRequestDTO.getVendorId());
-                        oAuth2VendorToUserDetailService.verifyEmail(
-                                        learnerEnrollRequestDTO.getSubjectId(),
-                                        learnerEnrollRequestDTO.getVendorId(),
-                                        user.getEmail());
-                }
-
+                // Which e-mail a provider identity belongs to is not recorded here: only the
+                // provider's own answer may (CustomOAuth2SuccessHandler, AppleNativeAuthController).
                 if (withholdSession) {
                         return JwtResponseDto.builder().accountExists(true).build();
                 }
@@ -364,27 +341,6 @@ public class LearnerAuthManager {
 
         static boolean isEnforcing(String mode) {
                 return mode != null && "enforce".equalsIgnoreCase(mode.trim());
-        }
-
-        /**
-         * True when the sign-in provider account named in the request (vendor + subject) was
-         * recorded by the provider callback for this same e-mail. The subject and vendor in the
-         * register body are caller-supplied, so on their own they prove nothing.
-         */
-        boolean providerLinkMatches(String vendorId, String subjectId, String email) {
-                if (oAuth2VendorToUserDetailRepository == null || !StringUtils.hasText(vendorId)
-                                || !StringUtils.hasText(subjectId) || !StringUtils.hasText(email)) {
-                        return false;
-                }
-                try {
-                        return oAuth2VendorToUserDetailRepository.findByProviderIdAndSubject(vendorId, subjectId)
-                                        .map(link -> link.getEmailId() != null
-                                                        && link.getEmailId().trim().equalsIgnoreCase(email.trim()))
-                                        .orElse(false);
-                } catch (Exception e) {
-                        log.warn("REGISTER_PROVIDER_LINK_CHECK_FAILED: {}", e.getMessage());
-                        return false;
-                }
         }
 
         private User createUser(UserDTO userDTO) {
@@ -491,11 +447,8 @@ public class LearnerAuthManager {
 
                 Authentication authentication;
                 try {
-                        authentication = authRequestDTO.getInstituteId() == null
-                                        ? authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
-                                                        null + "@" + userName, password))
-                                        : authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
-                                                        authRequestDTO.getInstituteId() + "@" + userName, password));
+                        authentication = authenticationManager.authenticate(CheckedLogin.request(
+                                        authRequestDTO.getInstituteId(), userName, password));
                 } catch (BadCredentialsException | UsernameNotFoundException e) {
                         loginAttemptLimiter.recordFailure(typedName);
                         // Already the same "Bad credentials" for an unknown username and a wrong
@@ -510,6 +463,7 @@ public class LearnerAuthManager {
 
                 User user = userRepository.findByUsername(userName)
                                 .orElseThrow(() -> new UsernameNotFoundException("Invalid user request!"));
+                CheckedLogin.requireSameAccount(authentication, user);
 
                 // Checked before the old refresh tokens are wiped: a refused login must not log the
                 // real owner out.

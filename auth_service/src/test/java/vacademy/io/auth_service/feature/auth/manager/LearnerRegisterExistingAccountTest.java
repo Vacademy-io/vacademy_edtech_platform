@@ -15,11 +15,8 @@ import vacademy.io.auth_service.feature.auth.service.AuthService;
 import vacademy.io.auth_service.feature.auth.service.TrustedLoginEligibility;
 import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.auth.dto.learner.LearnerEnrollRequestDTO;
-import vacademy.io.common.auth.entity.OAuth2VendorToUserDetail;
 import vacademy.io.common.auth.entity.RefreshToken;
-import vacademy.io.common.auth.repository.OAuth2VendorToUserDetailRepository;
 import vacademy.io.common.auth.entity.User;
-import vacademy.io.common.auth.service.OAuth2VendorToUserDetailService;
 import vacademy.io.common.auth.service.RefreshTokenService;
 import vacademy.io.common.core.internal_api_wrapper.InternalClientUtils;
 
@@ -51,8 +48,6 @@ class LearnerRegisterExistingAccountTest {
     @Mock InternalClientUtils internalClientUtils;
     @Mock RefreshTokenService refreshTokenService;
     @Mock TrustedLoginEligibility eligibility;
-    @Mock OAuth2VendorToUserDetailRepository vendorLinks;
-    @Mock OAuth2VendorToUserDetailService vendorLinkService;
 
     @InjectMocks LearnerAuthManager manager;
 
@@ -61,6 +56,7 @@ class LearnerRegisterExistingAccountTest {
     @BeforeEach
     void setUp() {
         ReflectionTestUtils.setField(manager, "trustedLoginEligibility", eligibility);
+        ReflectionTestUtils.setField(manager, "registerExistingLearnerMode", "log");
         when(authService.createOrGetLearnerForSelfSignup(any(UserDTO.class), eq("inst-1"), anyBoolean()))
                 .thenReturn(new AuthService.AccountResult(existing, false));
         RefreshToken refreshToken = new RefreshToken();
@@ -84,6 +80,14 @@ class LearnerRegisterExistingAccountTest {
         request.setVendorId(vendorId);
         request.setSubjectId(subjectId);
         return manager.registerLearner(request);
+    }
+
+    @Test
+    void byDefaultAnExistingLearnerIsNotSignedIn() throws Exception {
+        java.lang.reflect.Field mode = LearnerAuthManager.class.getDeclaredField("registerExistingLearnerMode");
+        assertEquals("${security.register-existing-learner.mode:enforce}",
+                mode.getAnnotation(org.springframework.beans.factory.annotation.Value.class).value());
+        assertEquals("enforce", ReflectionTestUtils.getField(new LearnerAuthManager(), "registerExistingLearnerMode"));
     }
 
     @Test
@@ -124,28 +128,15 @@ class LearnerRegisterExistingAccountTest {
     }
 
     @Test
-    void enforcingUnprovenProviderClaimIsNotSignedIn() {
+    void enforcingAProviderNamedInTheBodyIsNotProof() {
         ReflectionTestUtils.setField(manager, "registerExistingLearnerMode", "enforce");
-        ReflectionTestUtils.setField(manager, "oAuth2VendorToUserDetailRepository", vendorLinks);
         when(eligibility.nonLearnerAccess(existing)).thenReturn(List.of());
-        OAuth2VendorToUserDetail other = new OAuth2VendorToUserDetail();
-        other.setEmailId("someone-else@example.com");
-        when(vendorLinks.findByProviderIdAndSubject("google", "sub-9")).thenReturn(Optional.of(other));
-        JwtResponseDto answer = register("google", "sub-9");
-        assertNull(answer.getAccessToken());
-        assertTrue(answer.getAccountExists());
-    }
-
-    @Test
-    void enforcingVerifiedProviderLinkSignsIn() {
-        ReflectionTestUtils.setField(manager, "registerExistingLearnerMode", "enforce");
-        ReflectionTestUtils.setField(manager, "oAuth2VendorToUserDetailRepository", vendorLinks);
-        when(eligibility.nonLearnerAccess(existing)).thenReturn(List.of());
-        OAuth2VendorToUserDetail link = new OAuth2VendorToUserDetail();
-        link.setEmailId("Asha@Example.com");
-        when(vendorLinks.findByProviderIdAndSubject("google", "sub-1")).thenReturn(Optional.of(link));
-        JwtResponseDto answer = register("google", "sub-1");
-        assertEquals("access", answer.getAccessToken());
+        for (String provider : List.of("google", "github", "apple")) {
+            JwtResponseDto answer = register(provider, "sub-1");
+            assertNull(answer.getAccessToken(), provider);
+            assertTrue(answer.getAccountExists(), provider);
+        }
+        verify(refreshTokenService, never()).createRefreshToken(any(), any());
     }
 
     @Test

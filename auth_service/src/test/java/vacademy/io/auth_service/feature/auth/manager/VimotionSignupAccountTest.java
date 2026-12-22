@@ -117,6 +117,19 @@ class VimotionSignupAccountTest {
     }
 
     @Test
+    void anAddressIsComparedInTheFormItIsStored() {
+        hasAccount("asha@example.com");
+
+        for (String typed : new String[] { "  Asha@Example.com ", "as ha@example.com", "asha@exam\u200Bple.com",
+                "asha\u00A0@example.com" }) {
+            VacademyException refused = assertThrows(VacademyException.class, () -> manager.signup(signup(typed)));
+            assertEquals(HttpStatus.CONFLICT, refused.getStatus());
+        }
+        verifyNoInteractions(refreshTokenService, authService, internalClientUtils);
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
     void anAddressWithAnAccountIsToldToLogInAndGetsNoSession() {
         hasAccount("asha@example.com");
 

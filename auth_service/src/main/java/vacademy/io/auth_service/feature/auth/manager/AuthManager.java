@@ -12,7 +12,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
@@ -25,7 +24,9 @@ import vacademy.io.auth_service.feature.auth.dto.RegisterRequest;
 import vacademy.io.auth_service.feature.auth.dto.WhatsAppOTPRequest;
 import vacademy.io.auth_service.feature.auth.dto.WhatsAppOTPVerifyRequest;
 import vacademy.io.auth_service.feature.auth.enums.ClientNameEnum;
+import vacademy.io.auth_service.feature.auth.service.AccountEmail;
 import vacademy.io.auth_service.feature.auth.service.AuthService;
+import vacademy.io.auth_service.feature.auth.service.CheckedLogin;
 import vacademy.io.auth_service.feature.auth.service.LearnerPortalAccessGuard;
 import vacademy.io.auth_service.feature.auth.service.LoginAttemptLimiter;
 import vacademy.io.auth_service.feature.auth.service.UniformAuthResponses;
@@ -44,7 +45,6 @@ import vacademy.io.common.auth.repository.UserPermissionRepository;
 import vacademy.io.common.auth.repository.UserRepository;
 import vacademy.io.common.auth.repository.UserRoleRepository;
 import vacademy.io.common.auth.service.JwtService;
-import vacademy.io.common.auth.service.OAuth2VendorToUserDetailService;
 import vacademy.io.common.auth.service.RefreshTokenService;
 import vacademy.io.common.core.internal_api_wrapper.InternalClientUtils;
 import vacademy.io.common.exceptions.ExpiredTokenException;
@@ -127,9 +127,6 @@ public class AuthManager {
     private UserPermissionRepository userPermissionRepository;
 
     @Autowired
-    private OAuth2VendorToUserDetailService oAuth2VendorToUserDetailService;
-
-    @Autowired
     private InstituteSettingsService instituteSettingsService;
 
     @Autowired
@@ -154,12 +151,14 @@ public class AuthManager {
         if (Objects.isNull(registerRequest))
             throw new VacademyException("Invalid Request");
 
-        // Signup is unauthenticated, so an existing email must never get this far: createUser would
-        // reuse that account and we would hand working tokens for it to whoever asked. Rejecting
-        // here (rather than after) also avoids leaving an orphaned institute behind.
-        String email = registerRequest.getEmail() == null ? null : registerRequest.getEmail().toLowerCase().trim();
-        if (email != null && !email.isBlank()
-                && userRepository.findFirstByEmailOrderByCreatedAtDesc(email).isPresent()) {
+        // Signup is unauthenticated, so an existing email must never get this far. createUser
+        // refuses it too; rejecting here first avoids leaving an orphaned institute behind.
+        String email = AccountEmail.normalize(registerRequest.getEmail());
+        if (email == null) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST, "Email is required");
+        }
+        registerRequest.setEmail(email);
+        if (userRepository.findFirstByEmailOrderByCreatedAtDesc(email).isPresent()) {
             throw new VacademyException(HttpStatus.CONFLICT,
                     "An account already exists for " + email + ". Please log in instead.");
         }
@@ -215,9 +214,9 @@ public class AuthManager {
 
             userRoleSet.add(userRole);
         });
+        // subject_id and vendor_id in the body are not used: which e-mail a Google, GitHub or Apple
+        // identity belongs to is recorded only when that provider itself answers.
         User newUser = authService.createUser(registerRequest, userRoleSet, ownProduct);
-        oAuth2VendorToUserDetailService.verifyEmail(registerRequest.getSubjectId(), registerRequest.getVendorId(),
-                registerRequest.getEmail());
         // Generate a refresh token
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(newUser.getUsername(), "VACADEMY-WEB");
 
@@ -238,8 +237,8 @@ public class AuthManager {
         loginAttemptLimiter.checkAllowed(authRequestDTO.getUserName());
         Authentication authentication;
         try {
-            authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
-                    authRequestDTO.getInstituteId() + "@" + authRequestDTO.getUserName(), authRequestDTO.getPassword()));
+            authentication = authenticationManager.authenticate(CheckedLogin.request(
+                    authRequestDTO.getInstituteId(), authRequestDTO.getUserName(), authRequestDTO.getPassword()));
         } catch (BadCredentialsException | UsernameNotFoundException e) {
             loginAttemptLimiter.recordFailure(authRequestDTO.getUserName());
             // The answer is already the same "Bad credentials" for an unknown username and a wrong
@@ -256,6 +255,7 @@ public class AuthManager {
             if (userOptional.isEmpty()) {
                 throw new UsernameNotFoundException("invalid user request..!!");
             }
+            CheckedLogin.requireSameAccount(authentication, userOptional.get());
 
             // A demo workspace stops letting anyone in once its trial lapses. Checked here rather
             // than by a scheduler so it can never drift, and so extending the date restores access

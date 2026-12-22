@@ -1,5 +1,7 @@
 package vacademy.io.auth_service.feature.auth.service;
 
+import vacademy.io.auth_service.feature.auth.manager.AuthManager;
+import vacademy.io.common.auth.repository.OAuth2VendorToUserDetailRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -72,7 +74,6 @@ class PublicLearnerSignupRolesTest {
 
     @Mock InternalClientUtils internalClientUtils;
     @Mock RefreshTokenService refreshTokenService;
-    @Mock OAuth2VendorToUserDetailService oAuth2VendorToUserDetailService;
 
     @InjectMocks AuthService authService;
 
@@ -108,11 +109,11 @@ class PublicLearnerSignupRolesTest {
         policy(false);
 
         manager = new LearnerAuthManager();
+        ReflectionTestUtils.setField(manager, "registerExistingLearnerMode", "log");
         ReflectionTestUtils.setField(manager, "authService", authService);
         ReflectionTestUtils.setField(manager, "institutePolicyService", institutePolicyService);
         ReflectionTestUtils.setField(manager, "internalClientUtils", internalClientUtils);
         ReflectionTestUtils.setField(manager, "refreshTokenService", refreshTokenService);
-        ReflectionTestUtils.setField(manager, "oAuth2VendorToUserDetailService", oAuth2VendorToUserDetailService);
         ReflectionTestUtils.setField(manager, "applicationName", "auth_service");
         ReflectionTestUtils.setField(manager, "adminCoreServiceBaseUrl", "http://admin-core.test");
         ReflectionTestUtils.setField(manager, "trustedLoginEligibility",
@@ -309,7 +310,6 @@ class PublicLearnerSignupRolesTest {
         manager.registerLearner(request);
 
         assertEquals(Set.of("STUDENT", "TEACHER"), rolesInToken());
-        verify(oAuth2VendorToUserDetailService).verifyEmail("google-subject", "google", "new@example.com");
     }
 
     // ── the register route, existing email ──────────────────────────────────
@@ -412,7 +412,7 @@ class PublicLearnerSignupRolesTest {
     }
 
     @Test
-    void existingStaffAccountKeepsItsOAuthLink() {
+    void existingStaffAccountIsNotSignedInByNamingAProvider() {
         existing("admin@example.com", held("STUDENT", INSTITUTE, "ACTIVE"), held("ADMIN", OTHER_INSTITUTE, "ACTIVE"));
         LearnerEnrollRequestDTO request = request(INSTITUTE, body("admin@example.com", List.of("STUDENT")));
         request.setSubjectId("github-subject");
@@ -421,18 +421,30 @@ class PublicLearnerSignupRolesTest {
         var response = manager.registerLearner(request);
 
         assertNull(response.getAccessToken());
-        verify(oAuth2VendorToUserDetailService, never()).verifyEmail(any(), any(), any());
+        assertEquals(Boolean.TRUE, response.getAccountExists());
+    }
+
+    /** Which e-mail a provider identity belongs to is recorded only by that provider's own answer. */
+    @Test
+    void aSignUpFormCannotRecordAProviderLink() {
+        for (Class<?> form : List.of(LearnerAuthManager.class, AuthManager.class)) {
+            for (java.lang.reflect.Field field : form.getDeclaredFields()) {
+                org.junit.jupiter.api.Assertions.assertNotEquals(OAuth2VendorToUserDetailService.class,
+                        field.getType(), form.getSimpleName());
+                org.junit.jupiter.api.Assertions.assertNotEquals(OAuth2VendorToUserDetailRepository.class,
+                        field.getType(), form.getSimpleName());
+            }
+        }
     }
 
     @Test
-    void existingLearnerOAuthLinkIsUnchanged() {
+    void existingLearnerNamingAProviderIsAnsweredLikeAnyOther() {
         existing("learner@example.com", held("STUDENT", INSTITUTE, "ACTIVE"));
         LearnerEnrollRequestDTO request = request(INSTITUTE, body("learner@example.com", List.of("STUDENT")));
         request.setSubjectId("github-subject");
         request.setVendorId("github");
 
         assertEquals("access", manager.registerLearner(request).getAccessToken());
-        verify(oAuth2VendorToUserDetailService).verifyEmail("github-subject", "github", "learner@example.com");
     }
 
     @Test

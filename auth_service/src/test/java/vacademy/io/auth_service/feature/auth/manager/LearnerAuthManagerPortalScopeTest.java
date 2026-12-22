@@ -1,5 +1,8 @@
 package vacademy.io.auth_service.feature.auth.manager;
 
+import vacademy.io.common.auth.model.CustomUserDetails;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -63,6 +66,38 @@ class LearnerAuthManagerPortalScopeTest {
         return u;
     }
 
+    /** What the password check answers with: the account whose password it compared. */
+    private static Authentication checked(User user) {
+        return new UsernamePasswordAuthenticationToken(new CustomUserDetails(user, "inst-1", List.of()), null, List.of());
+    }
+
+    @Test
+    void theAccountSignedInIsTheOneWhosePasswordWasChecked() {
+        AuthRequestDto dto = new AuthRequestDto();
+        dto.setUserName("kid");
+        dto.setPassword("pw");
+        dto.setInstituteId("inst-1");
+        when(authenticationManager.authenticate(any())).thenReturn(checked(user("u-other")));
+        when(userRepository.findByUsername(anyString())).thenReturn(Optional.of(user("u-kid")));
+
+        assertThrows(BadCredentialsException.class, () -> manager.loginUser(dto));
+        verify(refreshTokenService, never()).beforeNewLogin(any());
+        verify(refreshTokenService, never()).createRefreshToken(any(), any());
+    }
+
+    @Test
+    void anInstituteIdWithAnAtSignIsAWrongLogin() {
+        AuthRequestDto dto = new AuthRequestDto();
+        dto.setUserName("kid");
+        dto.setPassword("pw");
+        dto.setInstituteId("inst-1@team");
+        when(userRepository.findByUsername(anyString())).thenReturn(Optional.of(user("u-kid")));
+
+        assertThrows(BadCredentialsException.class, () -> manager.loginUser(dto));
+        verify(authenticationManager, never()).authenticate(any());
+        verify(refreshTokenService, never()).createRefreshToken(any(), any());
+    }
+
     private AuthRequestDto otpRequest() {
         AuthRequestDto dto = new AuthRequestDto();
         dto.setEmail("kid@example.com");
@@ -77,10 +112,8 @@ class LearnerAuthManagerPortalScopeTest {
         dto.setUserName("ssdc-kid");
         dto.setPassword("pw");
         dto.setPortalInstituteId("shiksha");
-        Authentication auth = org.mockito.Mockito.mock(Authentication.class);
-        when(auth.isAuthenticated()).thenReturn(true);
-        when(authenticationManager.authenticate(any())).thenReturn(auth);
         User ssdcKid = user("u-ssdc");
+        when(authenticationManager.authenticate(any())).thenReturn(checked(ssdcKid));
         when(userRepository.findByUsername(anyString())).thenReturn(Optional.of(ssdcKid));
         doThrow(new VacademyException(LearnerPortalAccessGuard.NOT_A_MEMBER_MESSAGE))
                 .when(guard).assertUserBelongsToPortal(anyString(), anyString(), anyList());

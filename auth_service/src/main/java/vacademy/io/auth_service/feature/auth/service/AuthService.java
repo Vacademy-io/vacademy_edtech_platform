@@ -151,46 +151,41 @@ public class AuthService {
         return createUser(registerRequest, roles, null);
     }
 
-    /** @param ownProduct set by a self sign-up only: never read from a request body */
+    /**
+     * The first account of a new institute. Always a new account: its caller gives a session to
+     * whoever filled in the form, so an address that already has one is refused, never reused.
+     *
+     * @param ownProduct set by a self sign-up only: never read from a request body
+     */
     @Transactional
     public User createUser(RegisterRequest registerRequest, Set<UserRole> roles, ProductConfigDTO ownProduct) {
-        boolean isAlreadyPresent = false;
-        // cleanIdentifier() first: an email pasted with an invisible character (ZWSP,
-        // BOM, NBSP) would otherwise be stored verbatim AND used as the dedupe key,
-        // so the account is created unfindable and the learner can never log in.
-        // The User entity repeats this on persist; doing it here keeps the lookup
-        // below matching what actually gets written.
-        String normalizedEmail = TextSanitizer.cleanIdentifier(registerRequest.getEmail());
-        normalizedEmail = normalizedEmail != null ? normalizedEmail.toLowerCase() : null;
+        // An email pasted with an invisible character (ZWSP, BOM, NBSP) must be looked up as it
+        // will be stored: the User entity cleans it the same way when it is saved.
+        String normalizedEmail = AccountEmail.normalize(registerRequest.getEmail());
         registerRequest.setEmail(normalizedEmail);
         registerRequest.setFullName(TextSanitizer.clean(registerRequest.getFullName()));
-        Optional<User> optionalUser = userRepository.findFirstByEmailOrderByCreatedAtDesc(normalizedEmail);
-        User user;
-        if (optionalUser.isPresent()) {
-            isAlreadyPresent = true;
-            user = optionalUser.get();
-        } else {
-            user = User.builder()
-                    .fullName(registerRequest.getFullName())
-                    .username(registerRequest.getUserName())
-                    .email(normalizedEmail)
-                    .mobileNumber(registerRequest.getMobileNumber())
-                    .password(registerRequest.getPassword())
-                    .isRootUser(true)
-                    .build();
-            user = userRepository.save(user); // Save first to get the ID
+        // No lookup without an address: a null would match the accounts that have none.
+        if (normalizedEmail != null
+                && userRepository.findFirstByEmailOrderByCreatedAtDesc(normalizedEmail).isPresent()) {
+            throw new VacademyException(HttpStatus.CONFLICT,
+                    "An account already exists for " + normalizedEmail + ". Please log in instead.");
         }
+        User user = User.builder()
+                .fullName(registerRequest.getFullName())
+                .username(registerRequest.getUserName())
+                .email(normalizedEmail)
+                .mobileNumber(registerRequest.getMobileNumber())
+                .password(registerRequest.getPassword())
+                .isRootUser(true)
+                .build();
+        user = userRepository.save(user); // Save first to get the ID
         // Assign the user to each UserRole
         for (UserRole role : roles) {
             role.setUser(user);
         }
         user.setRoles(roles); // Now set the roles
         user = userRepository.save(user); // Save again with roles
-        if (isAlreadyPresent) {
-            sendKeepingCredentialsWelcomeMailToUser(user, registerRequest.getInstitute().getId(), roles);
-        } else {
-            sendWelcomeMailToUser(user, registerRequest.getInstitute().getId(), roles, ownProduct);
-        }
+        sendWelcomeMailToUser(user, registerRequest.getInstitute().getId(), roles, ownProduct);
         return user;
     }
 
