@@ -22,8 +22,8 @@ import { trackCheckoutStarted, trackPaymentFailed } from "@/lib/public-tracking"
  * invoice page (/pay/invoice/$invoiceId) and the "pay all my dues" page
  * (/pay/dues/$ref). The caller owns the page and the initiate request; this
  * owns gateway detection, card collection (Stripe / eWay), the Razorpay
- * popup, redirect gateways (Cashfree / PhonePe payment_link) and the hand-off
- * to /payment-result?source=invoice.
+ * popup, redirect gateways (a payment_link, or Easebuzz's hosted page) and
+ * the hand-off to /payment-result?source=invoice.
  */
 
 export interface PaymentResponseDTO {
@@ -161,9 +161,20 @@ export function usePublicInvoiceGateway({
           country_code: "au",
         },
       };
+    } else if (vendor === "EASEBUZZ") {
+      // Easebuzz pays on its own page and comes back through the backend, which
+      // adds orderId and vendor=EASEBUZZ to this address.
+      vendorBody = {
+        easebuzz_request: {
+          return_url: `${window.location.origin}/payment-result?source=invoice&instituteId=${instituteId}${redirectParam}`,
+          contact: "",
+        },
+      };
     }
 
     setIsPaying(true);
+    // True once the browser is on its way to Easebuzz: Pay stays busy meanwhile.
+    let leaving = false;
     trackCheckoutStarted(amount, currency, { payment_vendor: vendor || undefined });
     try {
       const data = await initiate(vendorBody);
@@ -189,6 +200,26 @@ export function usePublicInvoiceGateway({
         return;
       }
 
+      // Easebuzz hosted page. Only followed for Easebuzz, so no other
+      // gateway's checkout changes.
+      const hostedPage = rd.redirectUrl ?? rd.redirect_url;
+      if (
+        vendor === "EASEBUZZ" &&
+        typeof hostedPage === "string" &&
+        hostedPage
+      ) {
+        leaving = true;
+        window.location.href = hostedPage;
+        return;
+      }
+      if (vendor === "EASEBUZZ") {
+        // No page to pay on: sending the payer to the result page would only
+        // show a payment that can never complete.
+        trackPaymentFailed("initiate_failed", { payment_vendor: vendor });
+        toast.error(t("payInvoice.toast.initiateFailed"));
+        return;
+      }
+
       const razorpayKeyId = rd.razorpayKeyId as string | undefined;
       const razorpayOrderId = rd.razorpayOrderId as string | undefined;
 
@@ -211,7 +242,7 @@ export function usePublicInvoiceGateway({
       trackPaymentFailed("initiate_failed", { payment_vendor: vendor || undefined });
       toast.error(t("payInvoice.toast.initiateFailed"));
     } finally {
-      setIsPaying(false);
+      if (!leaving) setIsPaying(false);
     }
   };
 

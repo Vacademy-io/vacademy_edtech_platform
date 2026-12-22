@@ -119,8 +119,9 @@ function PaymentResultPage() {
   // Invoice payments must not use the Cashfree user-plan status endpoint
   const isInvoicePayment = source === "invoice";
   // Easebuzz returns here through the backend with vendor=EASEBUZZ on the URL.
-  const isEasebuzzFlow =
-    isEasebuzzVendor && !!orderId && !!validInstituteId && !isInvoicePayment;
+  // Invoice payments use it too: the Easebuzz status route goes by the payment
+  // itself, and asking it is what confirms a payment whose webhook was missed.
+  const isEasebuzzFlow = isEasebuzzVendor && !!orderId && !!validInstituteId;
   const isCashfreeFlow =
     !isPhonePeFlow &&
     !isEasebuzzVendor &&
