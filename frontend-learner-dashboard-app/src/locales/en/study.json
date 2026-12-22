@@ -446,7 +446,22 @@
             "leaveConfirm": "Leave the class?",
             "loading": "Connecting to your class…",
             "error": "We couldn't open your class.",
-            "retry": "Try again"
+            "retry": "Try again",
+            "blocked": {
+                "title": "Your browser is blocking the camera and microphone",
+                "titleCamera": "Your browser is blocking the camera",
+                "titleMicrophone": "Your browser is blocking the microphone",
+                "body": "Allow them once for this website. Your browser remembers it for every class after this.",
+                "steps": {
+                    "edge": ["Click the lock icon to the left of the website address.", "Set Camera and Microphone to Allow.", "If they are still blocked, open ⋯ → Settings → Cookies and site permissions → Camera, and remove this website from the Block list. Do the same under Microphone."],
+                    "chrome": ["Click the settings icon to the left of the website address.", "Turn on Camera and Microphone.", "If they are still blocked, open ⋮ → Settings → Privacy and security → Site settings → Camera, and remove this website from the blocked list. Do the same under Microphone."],
+                    "safari": ["Open Safari → Settings for this website.", "Set Camera and Microphone to Allow."],
+                    "other": ["Open this website's settings from the icon to the left of the website address.", "Allow Camera and Microphone."]
+                },
+                "auto": "The class opens by itself as soon as you allow them.",
+                "recheck": "I've allowed it",
+                "joinAnyway": "Join without camera and mic"
+            }
         }
     },
     "supportersSection": {
