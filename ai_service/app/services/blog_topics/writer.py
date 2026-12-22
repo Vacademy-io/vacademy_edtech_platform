@@ -30,7 +30,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from . import db as btdb
 from . import form as form_mod
 from . import images as images_mod
-from . import llm, providers, store
+from . import llm, providers, site_posts, store
 from .cost import RunCost
 from .providers import Counter, ProviderFailed, ProviderUnavailable
 
@@ -350,6 +350,9 @@ async def write(agent: Dict[str, Any], topic: Dict[str, Any], *, cost: RunCost,
         with btdb.session() as db:
             return [p for p in store.institute_posts(db, institute_id, limit=80) if p.get("status") == "PUBLISHED"]
     own_posts = await asyncio.to_thread(posts)
+    # Articles already on the institute's websites: linked like its own posts, and their slugs taken.
+    on_site = await site_posts.existing_site_posts(institute_id, {p["slug"] for p in own_posts})
+    own_posts = own_posts + on_site
     ctx_text = _context(topic, brief, research, course, own_posts)
 
     await step("outline")
@@ -385,7 +388,7 @@ async def write(agent: Dict[str, Any], topic: Dict[str, Any], *, cost: RunCost,
     tags = list(dict.fromkeys([topic["primary_keyword"]] + [t.strip() for t in article.tags if t.strip()]))[:6]
     return {
         "title": _trim(article.title or outline.title or topic["title"], 200),
-        "slug": store.norm_keyword(topic["primary_keyword"]).replace(" ", "-")[:120],
+        "slug": site_posts.taken_slug(store.norm_keyword(topic["primary_keyword"]).replace(" ", "-")[:120], on_site),
         "excerpt": _trim(article.excerpt, 300),
         "content_html": html,
         "seo_title": _trim(article.seo_title or article.title, 60),

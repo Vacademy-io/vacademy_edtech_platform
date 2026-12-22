@@ -11,6 +11,7 @@ import re
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Dict, Iterable, List, Optional, Sequence
+from urllib.parse import urlparse
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -768,12 +769,37 @@ def institute_posts(db: Session, institute_id: str, limit: int = 300) -> List[Di
 
 
 def institute_hosts(db: Session, institute_id: str) -> List[str]:
+    """The institute's own hosts. Its external blog websites (Blog, Websites) come first: that is where
+    its posts are read, so the post's Enquire link points there, and a search result on that site is
+    its own page, not a competitor's."""
     rows = db.execute(text("""
         SELECT DISTINCT lower(CASE WHEN subdomain IS NULL OR subdomain = '' OR subdomain = '@' THEN domain
                                    ELSE subdomain || '.' || domain END)
           FROM institute_domain_routing WHERE institute_id = :i AND domain IS NOT NULL
     """), {"i": institute_id}).fetchall()
-    return [r[0] for r in rows if r[0]]
+    external = [d["host"] for d in destination_sites(db, institute_id)]
+    return list(dict.fromkeys(external + [r[0] for r in rows if r[0]]))
+
+
+def destination_sites(db: Session, institute_id: str) -> List[Dict[str, Any]]:
+    """Active external blog websites of the institute: [{id, blog_url, host, path}], path without a
+    trailing slash ('' when the blog is the site root). Empty until admin_core's V856 has run."""
+    if not db.execute(text("SELECT to_regclass('catalogue_blog_destination') IS NOT NULL")).scalar():
+        return []
+    rows = _rows(db.execute(text("""
+        SELECT id, blog_url FROM catalogue_blog_destination
+         WHERE institute_id = :i AND status = 'ACTIVE'
+         ORDER BY created_at
+    """), {"i": institute_id}).mappings())
+    out: List[Dict[str, Any]] = []
+    for r in rows:
+        u = urlparse(r["blog_url"] or "")
+        if u.scheme in ("http", "https") and u.hostname:
+            host = u.hostname.lower()
+            out.append({"id": r["id"], "blog_url": r["blog_url"].rstrip("/"),
+                        "host": host[4:] if host.startswith("www.") else host,
+                        "path": u.path.rstrip("/")})
+    return out
 
 
 def call_questions(db: Session, institute_id: str, since_days: int = 30, limit: int = 400) -> List[str]:

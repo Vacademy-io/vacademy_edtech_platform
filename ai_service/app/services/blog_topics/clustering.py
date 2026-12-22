@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import db as btdb
-from . import llm, store
+from . import llm, site_posts, store
 
 logger = logging.getLogger(__name__)
 
@@ -85,6 +85,8 @@ SYSTEM = (
     "- If a signal belongs to one of the EXISTING TOPICS, return that topic with existing_keyword set.\n"
     "- If an EXISTING POST already answers it, return kind REFRESH with target_post_id, only when the post "
     "  would clearly gain from an update; otherwise drop the signal as noise.\n"
+    "- An EXISTING POST whose id starts with site: is already on the institute's website (written there, "
+    "  not by us): a topic it answers is covered, so drop it. Never REFRESH a site: post.\n"
     "- Never suggest a topic like a REJECTED one (read the reasons), nor anything in the brief's avoid list.\n"
     "- Drop navigational searches for other brands, spam, and anything unrelated to the audience.\n"
     "- Leads' questions are already anonymised; never put a person, phone or place of a person in a topic.\n"
@@ -153,7 +155,8 @@ def to_rows(out: ClusterOut, signals: List[Dict[str, Any]], topics: List[Dict[st
     """The AI's topics as upsert rows: signal numbers checked, existing keywords honoured, a REFRESH
     pointing at an unknown post becomes NEW."""
     known = {t["keyword_norm"]: t for t in topics}
-    post_ids = {p["id"] for p in posts}
+    post_ids = {p["id"] for p in posts if not p.get("external")}
+    site_ids = {p["id"] for p in posts if p.get("external")}
     rows: List[Dict[str, Any]] = []
     for t in out.topics:
         sig = [signals[i - 1] for i in dict.fromkeys(t.signal_ids) if 1 <= i <= len(signals)]
@@ -165,6 +168,8 @@ def to_rows(out: ClusterOut, signals: List[Dict[str, Any]], topics: List[Dict[st
         if not store.norm_keyword(keyword):
             continue
         kind, target = t.kind, t.target_post_id
+        if kind == "REFRESH" and target in site_ids:
+            continue  # the website already has it, and that page is not ours to update
         if kind == "REFRESH" and target not in post_ids:
             kind, target = "NEW", None
         if kind == "NEW":
@@ -198,12 +203,15 @@ async def run(agent: Dict[str, Any], brief: Dict[str, Any], *, ctx: llm.CallCont
               context: Optional[Dict[str, Any]] = None, context_only: bool = False) -> Dict[str, int]:
     """Clusters up to max_batches batches of new signals. Returns {"batches", "topics_new", "topics_seen"}."""
     stats = {"batches": 0, "topics_new": 0, "topics_seen": 0}
+    on_site = await site_posts.existing_site_posts(agent["institute_id"])
     for _ in range(max_batches):
         def load():
             with btdb.session() as db:
                 return (store.unclustered(db, agent["id"], BATCH), store.topics_for_prompt(db, agent["id"]),
                         store.institute_posts(db, agent["institute_id"], limit=150))
         signals, topics, posts = await asyncio.to_thread(load)
+        ours = {p["slug"] for p in posts}
+        posts = posts + [p for p in on_site if p["slug"] not in ours]
         if not signals:
             break
         out = await llm.ask(SYSTEM, _prompt(brief, signals, topics, posts, rivals, plan, courses, context, context_only), ClusterOut, purpose="cluster", ctx=ctx)
