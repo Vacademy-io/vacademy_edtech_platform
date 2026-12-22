@@ -104,7 +104,9 @@ public class InstituteSettingAccessGuard {
             "TEACHER_SCOPE_SETTING",
             // Names the roles that approve fee concessions and refunds: not for the staff
             // whose requests those roles decide.
-            "FEE_ADJUSTMENT_SETTINGS");
+            "FEE_ADJUSTMENT_SETTINGS",
+            // Per-role screenshot and screen-recording block: not for the teachers it binds.
+            "SCREEN_CAPTURE_PROTECTION_SETTING");
 
     /** Per-custom-role display blobs ({@code CUSTOM_ROLE_DISPLAY_SETTINGS_<roleId>} and the like). */
     static final String CUSTOM_ROLE_DISPLAY_PREFIX = "CUSTOM_ROLE_DISPLAY_SETTINGS";

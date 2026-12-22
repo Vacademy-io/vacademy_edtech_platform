@@ -61,6 +61,15 @@ contextBridge.exposeInMainWorld('vacademyShell', {
       ipcRenderer.invoke('live-class:enter', typeof title === 'string' ? title : undefined),
     exitClass: (): Promise<void> => ipcRenderer.invoke('live-class:exit'),
   },
+  /**
+   * Settings → Content Protection screenshot / recording block (contract:
+   * src/lib/screen-capture-protection.ts). Shells without this keep the window protected always.
+   */
+  screenCapture: {
+    version: 1,
+    setProtected: (protect: boolean): Promise<void> =>
+      ipcRenderer.invoke('screen-capture:set-protected', protect === true),
+  },
 });
 
 require('./rt/electron-rt');

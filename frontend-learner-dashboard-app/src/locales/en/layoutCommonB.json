@@ -1014,5 +1014,9 @@
       "seeCourse": "See the {{course}}",
       "seeCourses": "See all {{course}}s"
     }
+  },
+  "screenCaptureGuard": {
+    "title": "Content hidden",
+    "body": "This window is protected against screenshots and screen recording. Click here to continue."
   }
 }

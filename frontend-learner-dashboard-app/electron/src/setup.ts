@@ -117,6 +117,23 @@ export class ElectronCapacitorApp {
 
     // Setup notification handlers
     this.setupNotificationHandlers();
+    this.setupScreenCaptureHandler();
+  }
+
+  /**
+   * Settings → Content Protection "Block screenshots & screen recording" (per role). The web layer
+   * (src/lib/screen-capture-protection.ts) reports the signed-in user's answer here. The window
+   * starts protected (createMainWindow) so nothing is capturable before that answer arrives.
+   * The e-CBSPD Mac App Store build stays unprotected (see createMainWindow).
+   */
+  private setupScreenCaptureHandler(): void {
+    ipcMain.handle('screen-capture:set-protected', (event, protect: unknown) => {
+      if (process.mas && currentFlavor === 'cbspd') return false;
+      const win = BrowserWindow.fromWebContents(event.sender) ?? this.MainWindow;
+      if (!win || win.isDestroyed()) return false;
+      win.setContentProtection(protect === true);
+      return true;
+    });
   }
 
   private setupNotificationHandlers(): void {

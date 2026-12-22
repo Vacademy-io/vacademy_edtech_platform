@@ -1,0 +1,33 @@
+{
+    "card": {
+        "title": "Screenshots & Screen Recording",
+        "description": "Block screenshots and screen recordings for {{role}}. Anything they try to capture comes out black."
+    },
+    "toggle": {
+        "label": "Block screenshots & screen recording"
+    },
+    "platforms": {
+        "heading": "Apply on",
+        "mobile": {
+            "label": "Mobile & tablet app",
+            "hint": "Android and iOS apps. Screenshots and recordings come out black."
+        },
+        "desktop": {
+            "label": "Windows & Mac app",
+            "hint": "The app window is black or missing in screenshots, recordings and screen shares."
+        },
+        "web": {
+            "label": "Web browser",
+            "hint": "Best effort: browsers cannot block screenshots, so the page goes black whenever it loses focus, on Print Screen and when printing."
+        },
+        "noneWarning": "No platform selected, so nothing will be blocked."
+    },
+    "button": {
+        "save": "Save",
+        "saving": "Saving…"
+    },
+    "toasts": {
+        "saveSuccess": "Screenshot & recording protection saved",
+        "saveFailed": "Failed to save screenshot & recording protection"
+    }
+}

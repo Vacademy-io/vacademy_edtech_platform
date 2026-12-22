@@ -16,6 +16,7 @@ import {
 import { SettingsPageShell } from '@/components/settings/shell';
 import SlideDownloadCard from './RoleDisplay/SlideDownloadCard';
 import SlideContentProtectionCard from './RoleDisplay/SlideContentProtectionCard';
+import ScreenCaptureProtectionCard from './RoleDisplay/ScreenCaptureProtectionCard';
 import OfflineAccessSettings from './OfflineAccessSettings';
 
 /**
@@ -114,6 +115,11 @@ export default function ContentProtectionSettings({
                 />
                 <SlideContentProtectionCard
                     key={`cp-${selected.key}`}
+                    roleKey={selected.key}
+                    roleLabel={selected.cardLabel}
+                />
+                <ScreenCaptureProtectionCard
+                    key={`sc-${selected.key}`}
                     roleKey={selected.key}
                     roleLabel={selected.cardLabel}
                 />

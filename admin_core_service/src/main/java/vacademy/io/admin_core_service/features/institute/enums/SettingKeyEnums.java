@@ -21,6 +21,10 @@ public enum SettingKeyEnums {
     AUDIENCE_ROLE_ACCESS,
     SLIDE_DOWNLOAD_PERMISSION_SETTING,
     SLIDE_CONTENT_PROTECTION_SETTING,
+    // Per-role screenshot / screen-recording block ({"version":1,"roles":{"LEARNER":{"enabled":true,
+    // "mobile":true,"desktop":true,"web":true}}}). Read by the apps from the institute details;
+    // absent = captures allowed. Written by institute ADMINs only (InstituteSettingAccessGuard).
+    SCREEN_CAPTURE_PROTECTION_SETTING,
     AI_CALLING_SETTING,
     CRM_INTELLIGENCE_SETTING,
     VOICE_CALLING_SETTING,
