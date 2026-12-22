@@ -31,6 +31,8 @@ export type HeaderCartDisplay = "always" | "whenNotEmpty";
  *  and a help box (eyebrow = its title, footnote = its text, helpLabel/helpRoute = its link). */
 export type HeaderMegaMenuStyle = "default" | "editorial" | "sidebar";
 
+export type HeaderMobileAuthPlacement = "bar" | "header";
+
 export interface HeaderChromeProps {
   barSize?: HeaderBarSize;
   contentWidth?: HeaderContentWidth;
@@ -40,6 +42,10 @@ export interface HeaderChromeProps {
   languageSwitcherStyle?: HeaderLanguageSwitcherStyle;
   cartDisplay?: HeaderCartDisplay;
   megaMenuStyle?: HeaderMegaMenuStyle;
+  /** Where a phone shows the auth buttons (authLinks). Absent / "bar" = the
+   *  fixed bottom bar (MobileActionBar), as before. "header" = compact buttons
+   *  in the header bar beside the menu toggle, and no bottom bar. */
+  mobileAuthPlacement?: HeaderMobileAuthPlacement;
 }
 
 /* ── footer (globalSettings.layout.footer.props) ───────────────────────── */

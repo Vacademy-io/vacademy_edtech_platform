@@ -353,6 +353,39 @@ describe("header without the new props", () => {
   });
 });
 
+describe("mobileAuthPlacement", () => {
+  const links = [
+    { label: "Student Login", route: "login" },
+    { label: "Enquire", route: "contact" },
+  ];
+  // Buttons rendered for the phone bar: shown below md, before the menu toggle.
+  const phoneAuth = () =>
+    buttons().filter((b) => /^md:hidden /.test(b.className) && b.getAttribute("aria-label") !== "header.toggleMenu");
+
+  it("absent: no auth buttons in the phone bar (they stay in the menu and the bottom bar)", async () => {
+    await render(header({ authLinks: links }));
+    expect(phoneAuth()).toHaveLength(0);
+  });
+
+  it('"header": the auth buttons sit in the phone bar just before the menu toggle', async () => {
+    await render(header({ authLinks: links, mobileAuthPlacement: "header" }));
+    const shown = phoneAuth();
+    expect(shown.map((b) => b.textContent)).toEqual(["Student Login", "Enquire"]);
+    expect(shown[0].className).toContain("bg-primary-500 text-white");
+    expect(shown[1].className).toContain("border border-primary-500");
+    const toggle = container.querySelector('[aria-label="header.toggleMenu"]')!;
+    expect(shown[1].nextElementSibling).toBe(toggle);
+    // The desktop buttons are untouched.
+    expect(byText("Student Login")[1].parentElement!.className).toBe("hidden md:flex items-center gap-2");
+  });
+
+  it('"header": a phone-bar button runs the same click as the desktop one', async () => {
+    await render(header({ authLinks: links, mobileAuthPlacement: "header" }));
+    await click(phoneAuth()[1]);
+    expect(mocks.navigate).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("logo link", () => {
   const brand = () => container.querySelector("span.truncate")!.parentElement!;
   const leftClick = async (el: Element) => {

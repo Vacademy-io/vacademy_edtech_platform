@@ -77,6 +77,19 @@ export function resolveMobileBarLinks(catalogueData: any, pageSlug?: string): Au
     return Array.isArray(links) ? links : null;
 }
 
+/**
+ * True when the header the visitor sees puts its auth buttons in the phone
+ * header bar (props.mobileAuthPlacement "header"), so the bottom bar stands down.
+ */
+export function mobileAuthInHeader(catalogueData: any, pageSlug?: string): boolean {
+    const page = findActivePage(catalogueData, pageSlug);
+    const pageHeader = page?.components?.find((c: any) => c?.type === 'header');
+    const placement =
+        pageHeader?.props?.mobileAuthPlacement ??
+        catalogueData?.globalSettings?.layout?.header?.props?.mobileAuthPlacement;
+    return placement === 'header';
+}
+
 /** Classification the bar shares with the header's click handling. */
 export function classifyBarLink(link: AuthLink): 'login' | 'signup' | 'form' | 'leadCollection' | 'navigate' {
     if (((link.audienceId as string) || '').trim()) return 'form';

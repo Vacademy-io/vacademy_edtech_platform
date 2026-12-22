@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { resolveMobileBarLinks, classifyBarLink, shouldShowMobileGetStarted } from "../-utils/catalogue-cta";
+import { resolveMobileBarLinks, classifyBarLink, shouldShowMobileGetStarted, mobileAuthInHeader } from "../-utils/catalogue-cta";
 import { useSiteT } from "../-utils/catalogue-locale";
 import { useSignupAvailability } from "@/hooks/use-signup-availability";
 
@@ -61,6 +61,8 @@ export const MobileActionBar: React.FC<MobileActionBarProps> = ({
 
   // Explicitly cleared header buttons → the admin asked for no bar at all.
   if (links !== null && links.length === 0) return null;
+  // The header shows these buttons in its phone bar instead.
+  if (mobileAuthInHeader(catalogueData, pageSlug)) return null;
 
   // `catalogue-mobile-action-bar` is the hook a multi-course basket bar uses to
   // stand this bar down: both are fixed to bottom-0 on a phone and would
