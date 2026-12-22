@@ -1,6 +1,10 @@
 package vacademy.io.auth_service.feature.auth.controller;
 
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwsHeader;
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,6 +29,8 @@ import java.util.List;
 @RestController
 @RequestMapping("/auth-service/learner/v1/session")
 public class SessionController {
+
+    private static final Logger log = LoggerFactory.getLogger(SessionController.class);
 
     @Autowired
     private UserSessionService userSessionService;
@@ -65,6 +71,9 @@ public class SessionController {
      * Terminates the CURRENT session using the JWT from Authorization header.
      * Called by the normal learner logout flow.
      *
+     * Only a token this service signed ends a session, and only a session of the person the
+     * token was issued to. The answer is the same either way.
+     *
      * POST /auth-service/learner/v1/session/logout-current
      * Header: Authorization: Bearer <access_token>
      */
@@ -73,7 +82,10 @@ public class SessionController {
         String authHeader = request.getHeader("Authorization");
         if (StringUtils.hasText(authHeader) && authHeader.startsWith("Bearer ")) {
             String token = authHeader.substring(7);
-            userSessionService.terminateSessionByToken(token);
+            String owner = signedOwner(token);
+            if (owner != null) {
+                userSessionService.terminateSessionByToken(token, owner);
+            }
         }
         return ResponseEntity.ok("Session terminated.");
     }
@@ -119,5 +131,35 @@ public class SessionController {
         } catch (RuntimeException e) {
             return false;
         }
+    }
+
+    /**
+     * The person a token was issued to, when it carries a signature this service accepts;
+     * null otherwise. This method also reads a token that has run out (the request filter in
+     * front of the route answers such a request before it gets here). A token that names
+     * nobody this way is noted, without any part of it.
+     */
+    private static String signedOwner(String token) {
+        String reason;
+        try {
+            if (JwtService.parseSignedClaims(token).get("user") instanceof String user && !user.isBlank()) {
+                return user;
+            }
+            reason = "noUser";
+        } catch (ExpiredJwtException e) {
+            // Raised once the signature has matched. A token with no signature part is reported
+            // this way too; only one that has a signature carries a JwsHeader.
+            if (!(e.getHeader() instanceof JwsHeader)) {
+                reason = "unsigned";
+            } else if (e.getClaims() != null && e.getClaims().get("user") instanceof String user && !user.isBlank()) {
+                return user;
+            } else {
+                reason = "noUser";
+            }
+        } catch (RuntimeException e) {
+            reason = e.getClass().getSimpleName();
+        }
+        log.info("LOGOUT_CURRENT_UNVERIFIED_TOKEN reason={}", reason);
+        return null;
     }
 }

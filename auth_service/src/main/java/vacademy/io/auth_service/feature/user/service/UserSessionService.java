@@ -160,13 +160,23 @@ public class UserSessionService {
     }
 
     /**
-     * Terminates a session by its JWT access token.
+     * Terminates the session of one login, named by its JWT access token.
      * Called by the normal logout flow — frontend sends its current JWT.
+     *
+     * @param userId the person the token was issued to, as its verified claims say. Only that
+     *               person's session is ended: a session with the same name that belongs to
+     *               someone else is left alone.
      */
     @Transactional
-    public void terminateSessionByToken(String accessToken) {
+    public void terminateSessionByToken(String accessToken, String userId) {
+        if (userId == null) {
+            return;
+        }
         String sessionToken = generateSessionIdFromJwt(accessToken);
-        sessionRepository.endSession(sessionToken, LocalDateTime.now());
+        LocalDateTime now = LocalDateTime.now();
+        sessionRepository.findBySessionTokenAndIsActive(sessionToken, true).stream()
+                .filter(session -> userId.equals(session.getUserId()))
+                .forEach(session -> sessionRepository.endSessionById(session.getId(), now));
         loginCutoffService.logOut(accessToken);
         log.info("Session terminated by token");
     }
