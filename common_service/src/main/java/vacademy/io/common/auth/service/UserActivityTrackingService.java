@@ -105,19 +105,31 @@ public class UserActivityTrackingService {
                         List<UserSession> existingSessions = sessionRepository
                                         .findBySessionTokenAndIsActive(sessionToken, true);
 
+                        // A request that one of our services makes for the learner arrives from the
+                        // cluster network as "Java/17": not the learner's device, so it is not stored
+                        // as one. The first request straight from their browser or app fills it in.
+                        boolean learnerDevice = isLearnerDevice(ipAddress, userAgent);
+                        // The checked value, trimmed (at most 45 chars), is the one stored.
+                        String learnerIp = learnerDevice ? ipAddress.trim() : null;
                         if (!existingSessions.isEmpty()) {
                                 // Update existing session
                                 touchSession(sessionToken);
+                                UserSession existing = existingSessions.get(0);
+                                if (learnerDevice && !isLearnerDevice(existing.getIpAddress(), existing.getUserAgent())) {
+                                        // Once per login: after this the stored IP is a learner's and the check stays false.
+                                        sessionRepository.fillLearnerDevice(existing.getId(), learnerIp,
+                                                        truncate(userAgent, 500));
+                                }
                         } else {
                                 // Create new session
                                 UserSession newSession = UserSession.builder()
                                                 .userId(userId)
                                                 .instituteId(instituteId)
                                                 .sessionToken(sessionToken)
-                                                .ipAddress(ipAddress)
-                                                .userAgent(userAgent)
+                                                .ipAddress(learnerIp)
+                                                .userAgent(learnerDevice ? truncate(userAgent, 500) : null)
                                                 .deviceType(extractDeviceType(userAgent))
-                                                .deviceId(generateDeviceId(userAgent, ipAddress))
+                                                .deviceId(learnerDevice ? generateDeviceId(userAgent, learnerIp) : null)
                                                 .isActive(true)
                                                 .loginTime(LocalDateTime.now())
                                                 .lastActivityTime(LocalDateTime.now())
@@ -255,6 +267,48 @@ public class UserActivityTrackingService {
                 if (sessionToken != null) {
                         touchSession(sessionToken);
                 }
+        }
+
+        private static final java.util.regex.Pattern IPV4_LITERAL =
+                        java.util.regex.Pattern.compile("^\\d{1,3}(\\.\\d{1,3}){3}$");
+        private static final java.util.regex.Pattern IPV6_CHARS =
+                        java.util.regex.Pattern.compile("^[0-9a-fA-F:.]+$");
+
+        /** Public IP and a browser or app User-Agent, i.e. not a call from one of our services. */
+        static boolean isLearnerDevice(String ipAddress, String userAgent) {
+                if (userAgent == null || userAgent.isBlank() || ipAddress == null) {
+                        return false;
+                }
+                String ua = userAgent.toLowerCase();
+                if (ua.startsWith("java/") || ua.startsWith("apache-httpclient") || ua.startsWith("reactornetty")
+                                || ua.startsWith("python-") || ua.startsWith("go-http-client")
+                                || ua.startsWith("axios/") || ua.startsWith("node-fetch") || ua.startsWith("undici")
+                                || ua.startsWith("curl/") || ua.startsWith("wget/") || ua.startsWith("postmanruntime")
+                                || ua.startsWith("spring")) {
+                        return false;
+                }
+                String ip = ipAddress.trim();
+                // Only a dotted IPv4 or an IPv6 literal: anything else (e.g. a forged "cafe") would
+                // make InetAddress.getByName do a DNS lookup.
+                if (ip.length() > 45 || !(IPV4_LITERAL.matcher(ip).matches()
+                                || (ip.indexOf(':') >= 0 && IPV6_CHARS.matcher(ip).matches()))) {
+                        return false;
+                }
+                try {
+                        java.net.InetAddress address = java.net.InetAddress.getByName(ip); // literal: no DNS lookup
+                        byte[] b = address.getAddress();
+                        boolean carrierNat = b.length == 4 && (b[0] & 0xFF) == 100 && (b[1] & 0xC0) == 64;
+                        boolean uniqueLocalV6 = b.length == 16 && (b[0] & 0xFE) == 0xFC;
+                        return !(address.isLoopbackAddress() || address.isSiteLocalAddress()
+                                        || address.isLinkLocalAddress() || address.isAnyLocalAddress()
+                                        || address.isMulticastAddress() || carrierNat || uniqueLocalV6);
+                } catch (Exception e) {
+                        return false;
+                }
+        }
+
+        private static String truncate(String value, int max) {
+                return value == null || value.length() <= max ? value : value.substring(0, max);
         }
 
         private void touchSession(String sessionToken) {
