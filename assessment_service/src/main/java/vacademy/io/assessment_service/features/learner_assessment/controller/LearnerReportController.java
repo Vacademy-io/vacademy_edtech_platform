@@ -10,6 +10,7 @@ import vacademy.io.assessment_service.features.assessment.dto.admin_get_dto.resp
 import vacademy.io.assessment_service.features.assessment.service.aireport.AiReportWebData;
 import vacademy.io.assessment_service.features.learner_assessment.dto.SmartLeaderboardDto;
 import vacademy.io.assessment_service.features.learner_assessment.dto.StudentComparisonDto;
+import vacademy.io.assessment_service.features.learner_assessment.service.LeaderboardAccess;
 import vacademy.io.assessment_service.features.learner_assessment.service.LearnerReportService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
@@ -24,6 +25,9 @@ public class LearnerReportController {
 
     @Autowired
     private LearnerReportService learnerReportService;
+
+    @Autowired
+    private LeaderboardAccess leaderboardAccess;
 
     @PostMapping("/list")
     public ResponseEntity<Page<StudentReportDto>> getStudentReportList(
@@ -62,11 +66,14 @@ public class LearnerReportController {
         return ResponseEntity.ok(learnerReportService.getAnnotatedCopy(user, assessmentId, attemptId));
     }
 
+    /** For the people of the test: registered learners, staff of its institute, platform super admins. */
     @GetMapping("/leaderboard")
     public ResponseEntity<SmartLeaderboardDto> getStudentLeaderboard(
             @RequestAttribute("user") CustomUserDetails user,
+            @RequestHeader(value = "clientId", required = false) String clientId,
             @RequestParam(name = "assessmentId") String assessmentId,
             @RequestParam(name = "instituteId") String instituteId) {
+        leaderboardAccess.check(user, clientId, assessmentId, instituteId);
         return learnerReportService.getStudentLeaderboard(user, assessmentId, instituteId);
     }
 

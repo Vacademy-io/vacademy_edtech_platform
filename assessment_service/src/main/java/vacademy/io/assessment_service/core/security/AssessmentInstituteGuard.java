@@ -90,6 +90,15 @@ public class AssessmentInstituteGuard {
                 List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of()));
     }
 
+    /**
+     * Whether the caller is staff of {@code clientId} by the rule above. Decides only: writes no
+     * line, refuses nothing and is the same in every mode.
+     */
+    public boolean isStaffOf(CustomUserDetails user, String clientId) {
+        return user != null && user.getUserId() != null && clientId != null && !clientId.isBlank()
+                && notStaffReason(user, clientId) == null;
+    }
+
     private boolean allowed(String route, CustomUserDetails user, String clientId, Supplier<Claim> claim) {
         String reason;
         try {
@@ -227,7 +236,8 @@ public class AssessmentInstituteGuard {
         return name == null ? "" : name.trim().toUpperCase(Locale.ROOT);
     }
 
-    private static boolean isSuperAdmin(CustomUserDetails user) {
+    /** A platform super admin on the allowlist. */
+    public static boolean isSuperAdmin(CustomUserDetails user) {
         if (!SuperAdminAuthUtil.isSuperAdminUserId(user.getUserId())) {
             return false;
         }

@@ -156,6 +156,24 @@ class AssessmentInstituteGuardTest {
         assertFalse(guard.staffViewAllowed("r", user("TEACHER"), A, List.of("as-1"), List.of()));
     }
 
+    @Test
+    void whoIsStaffCanBeAskedInEveryModeAndRefusesNothing() {
+        when(roles.activeRoles(A, "u-1")).thenReturn(Set.of("STUDENT"));
+        for (String mode : new String[] {"enforce", "log", "off"}) {
+            AssessmentInstituteGuard asked = guard(mode);
+            assertTrue(asked.isStaffOf(user("TEACHER"), A));
+            assertTrue(asked.isStaffOf(user("STUDENT", "ADMIN"), A));
+            assertFalse(asked.isStaffOf(user("STUDENT"), A));
+            assertFalse(asked.isStaffOf(user("STUDENT", "READ"), A));
+            assertFalse(asked.isStaffOf(user("COMMERCE_POS_CASHIER"), A));
+            assertFalse(asked.isStaffOf(user(), A));
+            assertFalse(asked.isStaffOf(user("ADMIN"), null));
+            assertFalse(asked.isStaffOf(user("ADMIN"), " "));
+            assertFalse(asked.isStaffOf(null, A));
+        }
+        verifyNoInteractions(records);
+    }
+
     private static final List<String> NO_INSTITUTE_ID = Arrays.asList(null, "", " ", "null", "admin", "undefined", A + "x");
 
     private void staffAt(Map<String, Set<String>> roleRows) {
