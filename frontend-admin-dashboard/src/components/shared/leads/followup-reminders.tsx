@@ -2,9 +2,9 @@
  * Follow-up reminders — the "don't miss a follow-up" surface for counsellors.
  *
  * Data: GET /admin-core-service/v1/lead-followup/my-pending WITHOUT instituteId,
- * which the backend scopes to the caller's own open follow-ups (created_by =
- * caller) — so every counsellor (and admin) is only nagged about their own
- * commitments. Polled every minute.
+ * which the backend scopes to open follow-ups on leads assigned to the caller,
+ * plus the ones the caller scheduled on unassigned leads — so a reassigned
+ * lead's follow-ups move with it. Polled every minute.
  *
  * Two consumers:
  *   1. `FollowUpReminderDialog` — a global CENTERED modal mounted in __root.tsx
@@ -293,8 +293,8 @@ export function FollowUpReminderDialog() {
                     </DialogTitle>
                     <DialogDescription className="text-xs text-neutral-600">
                         {visible.length === 1
-                            ? 'A follow-up you scheduled is due — don’t let this lead slip.'
-                            : `${visible.length} follow-ups you scheduled are due — don’t let these leads slip.`}
+                            ? 'A follow-up on your lead is due — don’t let this lead slip.'
+                            : `${visible.length} follow-ups on your leads are due — don’t let these leads slip.`}
                     </DialogDescription>
                 </DialogHeader>
 
