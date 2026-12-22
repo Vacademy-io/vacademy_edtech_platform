@@ -48,3 +48,15 @@ export interface ProctorEvent {
 }
 
 export type CameraStatus = "idle" | "starting" | "on" | "denied" | "lost";
+
+/**
+ * Why a proctored learner was counted as leaving the test. Sent with
+ * `EXAM_FOCUS_LOST_EVENT` so the proctoring log can say which one it was.
+ */
+export type FocusLossReason = "tab_hidden" | "window_blur" | "fullscreen_exit";
+
+/**
+ * Window event the exam fires once per counted departure
+ * (`detail: { reason: FocusLossReason }`); the camera proctor logs it.
+ */
+export const EXAM_FOCUS_LOST_EVENT = "vacademy:exam-focus-lost";

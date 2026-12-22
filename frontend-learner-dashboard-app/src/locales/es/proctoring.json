@@ -18,6 +18,11 @@
         "continueAnyway": "Continuar de todos modos",
         "overrideNote": "¿Aún no se detecta? Puede continuar: su docente revisará la foto."
     },
+    "fullscreen": {
+        "title": "Vuelve a pantalla completa",
+        "body": "Esta prueba debe permanecer en pantalla completa. Salir de la pantalla completa o cambiar a otra ventana o pestaña cuenta como una advertencia.",
+        "action": "Volver a pantalla completa"
+    },
     "selfView": {
         "recording": "En cámara",
         "denied": "Cámara bloqueada",

@@ -18,6 +18,11 @@
         "continueAnyway": "Continuer quand même",
         "overrideNote": "Toujours pas détecté ? Vous pouvez continuer — votre enseignant vérifiera la photo."
     },
+    "fullscreen": {
+        "title": "Revenez en plein écran",
+        "body": "Ce test doit rester en plein écran. Quitter le plein écran ou passer à une autre fenêtre ou un autre onglet compte comme un avertissement.",
+        "action": "Revenir en plein écran"
+    },
     "selfView": {
         "recording": "Caméra active",
         "denied": "Caméra bloquée",

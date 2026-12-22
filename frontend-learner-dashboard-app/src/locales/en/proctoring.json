@@ -18,6 +18,11 @@
         "continueAnyway": "Continue anyway",
         "overrideNote": "Still not detected? You can continue — your teacher will check the photo."
     },
+    "fullscreen": {
+        "title": "Return to full screen",
+        "body": "This test must stay in full screen. Leaving full screen or switching to another window or tab counts as a warning.",
+        "action": "Return to full screen"
+    },
     "selfView": {
         "recording": "On camera",
         "denied": "Camera blocked",

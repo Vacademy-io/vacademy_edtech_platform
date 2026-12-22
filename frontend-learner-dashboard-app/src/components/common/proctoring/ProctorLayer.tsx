@@ -45,8 +45,16 @@ export const ProctorLayer = ({ assessmentId }: { assessmentId: string }) => {
     };
   }, [assessmentId]);
 
+  const setProctoringEnabled = useAssessmentStore((s) => s.setProctoringEnabled);
+
   const effective = config ?? PROCTORING_OFF;
   const enabled = isProctored(effective) && !isSubmitted;
+
+  // Tells the exam engine to count focus loss and fullscreen exits too.
+  useEffect(() => {
+    setProctoringEnabled(enabled);
+    return () => setProctoringEnabled(false);
+  }, [enabled, setProctoringEnabled]);
 
   const { status, faces, flagCount, videoRef, flush } = useCameraProctor({
     enabled,

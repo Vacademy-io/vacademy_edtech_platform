@@ -6,12 +6,14 @@ import {
   takeCheckIn,
   uploadSnapshot,
 } from "@/services/proctoring";
-import type {
-  CameraStatus,
-  ProctorEvent,
-  ProctorEventSeverity,
-  ProctorEventType,
-  ProctoringConfig,
+import {
+  EXAM_FOCUS_LOST_EVENT,
+  type CameraStatus,
+  type FocusLossReason,
+  type ProctorEvent,
+  type ProctorEventSeverity,
+  type ProctorEventType,
+  type ProctoringConfig,
 } from "@/types/proctoring";
 
 /** How often a frame is inspected. 2 fps is plenty for "is someone there". */
@@ -319,23 +321,20 @@ export function useCameraProctor({
     return () => clearInterval(interval);
   }, [active, status, config.snapshot_interval_sec, emit, snapshot]);
 
-  // Window-level signals. WARN, not FLAG: the navbar's own 3-strike tab rule
-  // still applies, and double-counting one action toward two ceilings would be
-  // unfair. They are logged so the reviewer sees them in the same timeline.
+  // Leaving the test. The exam engine decides what counts as one departure
+  // (hidden tab, focus lost to another window, fullscreen exit) and fires one
+  // event per counted strike, so this log matches the learner's warnings.
+  // WARN, not FLAG: those strikes already count toward the exam's own 3-strike
+  // rule, and counting one action toward two ceilings would be unfair.
   useEffect(() => {
     if (!active) return;
-    const onVisibility = () => {
-      if (document.hidden) emit("TAB_SWITCH", "WARN");
+    const onFocusLost = (event: Event) => {
+      const reason = (event as CustomEvent<{ reason?: FocusLossReason }>).detail?.reason;
+      if (reason === "fullscreen_exit") emit("FULLSCREEN_EXIT", "WARN");
+      else emit("TAB_SWITCH", "WARN", reason ? { reason } : undefined);
     };
-    const onFullscreen = () => {
-      if (!document.fullscreenElement) emit("FULLSCREEN_EXIT", "WARN");
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    document.addEventListener("fullscreenchange", onFullscreen);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisibility);
-      document.removeEventListener("fullscreenchange", onFullscreen);
-    };
+    window.addEventListener(EXAM_FOCUS_LOST_EVENT, onFocusLost);
+    return () => window.removeEventListener(EXAM_FOCUS_LOST_EVENT, onFocusLost);
   }, [active, emit]);
 
   const flush = useCallback(() => queueRef.current?.drain() ?? Promise.resolve(), []);
