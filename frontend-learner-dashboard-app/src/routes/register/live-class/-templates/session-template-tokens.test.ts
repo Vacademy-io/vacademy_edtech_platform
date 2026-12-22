@@ -86,6 +86,12 @@ describe("buildSessionTokens", () => {
     );
   });
 
+  it("drops the stored \"NONE\" subject placeholder, keeping a real subject", () => {
+    expect(buildSessionTokens(input({ subject: "NONE" }))["session.subject"]).toBe("");
+    expect(buildSessionTokens(input({ subject: " none " }))["session.subject"]).toBe("");
+    expect(buildSessionTokens(input())["session.subject"]).toBe("Maths");
+  });
+
   it("leaves the date fields empty when the class has no start time", () => {
     const t = buildSessionTokens(input({ startIso: null }));
     expect(t["session.date"]).toBe("");
