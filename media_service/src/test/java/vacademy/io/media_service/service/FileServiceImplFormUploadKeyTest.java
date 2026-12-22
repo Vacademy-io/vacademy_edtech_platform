@@ -57,4 +57,53 @@ class FileServiceImplFormUploadKeyTest {
         assertTrue(fm.getKey().startsWith("CUSTOM_FIELD/PUBLIC_UPLOAD/"), fm.getKey());
         assertFalse(fm.getKey().contains("/form-"), fm.getKey());
     }
+
+    private static final String FORM = "1b2c3d4e-0000-4000-8000-000000000001";
+
+    private String presignedKey() {
+        ArgumentCaptor<GeneratePresignedUrlRequest> req = ArgumentCaptor.forClass(GeneratePresignedUrlRequest.class);
+        verify(s3).generatePresignedUrl(req.capture());
+        return req.getValue().getKey();
+    }
+
+    @Test
+    void shortNameIsKeptWhole() {
+        service.getPublicPreSignedUrl("cv.pdf", "application/pdf", "CUSTOM_FIELD", "PUBLIC_UPLOAD", FORM);
+        FileMetadata fm = saved();
+        assertTrue(fm.getKey().endsWith("-cv.pdf"), fm.getKey());
+        assertEquals(fm.getKey(), presignedKey());
+    }
+
+    @Test
+    void longNameIsShortenedSoTheKeyFitsItsColumn() {
+        String name = "n".repeat(170) + ".pdf"; // fits without a form folder, not with one
+        service.getPublicPreSignedUrl(name, "application/pdf", "CUSTOM_FIELD", "PUBLIC_UPLOAD", FORM);
+        FileMetadata fm = saved();
+        assertEquals(FileServiceImpl.MAX_KEY_LENGTH, fm.getKey().length(), fm.getKey());
+        assertTrue(fm.getKey().startsWith("CUSTOM_FIELD/PUBLIC_UPLOAD/form-" + FORM + "/"), fm.getKey());
+        assertTrue(fm.getKey().endsWith("nnn.pdf"), fm.getKey());
+        assertEquals(name, fm.getFileName());
+        assertEquals(fm.getKey(), presignedKey());
+    }
+
+    @Test
+    void signedInUploadKeyFitsItsColumnToo() {
+        service.getPreSignedUrl("d".repeat(300) + ".docx", "application/msword", "inst-1", "STUDENTS");
+        FileMetadata fm = saved();
+        assertTrue(fm.getKey().length() <= FileServiceImpl.MAX_KEY_LENGTH, fm.getKey());
+        assertTrue(fm.getKey().startsWith("inst-1/STUDENTS/"), fm.getKey());
+        assertTrue(fm.getKey().endsWith(".docx"), fm.getKey());
+    }
+
+    @Test
+    void fitFileNameKeepsTheExtensionAndWholeCharacters() {
+        assertEquals("abc.pdf", FileServiceImpl.fitFileName("abc.pdf", 7));
+        assertEquals("ab.pdf", FileServiceImpl.fitFileName("abcdef.pdf", 6));
+        assertEquals("abcd", FileServiceImpl.fitFileName("abcdefgh", 4));
+        assertEquals("abcd", FileServiceImpl.fitFileName("abcd.verylongextension_x", 4));
+        assertEquals(".pdf", FileServiceImpl.fitFileName("\uD83D\uDE00.pdf", 5));
+        assertEquals("a.pdf", FileServiceImpl.fitFileName("a\uD83D\uDE00b.pdf", 6));
+        assertEquals("abc", FileServiceImpl.fitFileName("abc", 0));
+        assertNull(FileServiceImpl.fitFileName(null, 10));
+    }
 }

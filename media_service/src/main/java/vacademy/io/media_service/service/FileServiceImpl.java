@@ -455,8 +455,31 @@ public class FileServiceImpl implements FileService {
         return objects.isEmpty();
     }
 
+    /** file_metadata.key is VARCHAR(255): a longer key cannot be saved and the upload fails. */
+    static final int MAX_KEY_LENGTH = 255;
+
     private String generateFileKey(String fileName, String source, String sourceId) {
-        return source + "/" + sourceId + "/" + UUID.randomUUID() + "-" + formatFileName(fileName);
+        String prefix = source + "/" + sourceId + "/" + UUID.randomUUID() + "-";
+        return prefix + fitFileName(formatFileName(fileName), MAX_KEY_LENGTH - prefix.length());
+    }
+
+    /**
+     * The file name part of a key, shortened to {@code room} characters when the whole key would
+     * not fit the key column (long names, or a form folder in front of them). The extension is
+     * kept and a surrogate pair is never split; file_name still holds the full name.
+     */
+    static String fitFileName(String name, int room) {
+        if (name == null || room <= 0 || name.length() <= room) {
+            return name;
+        }
+        int dot = name.lastIndexOf('.');
+        int extLength = dot > 0 ? name.length() - dot : 0;
+        String ext = extLength > 0 && extLength <= 16 && extLength < room ? name.substring(dot) : "";
+        int cut = room - ext.length();
+        if (cut > 0 && Character.isHighSurrogate(name.charAt(cut - 1))) {
+            cut--;
+        }
+        return name.substring(0, cut) + ext;
     }
 
     public FileDetailsDTO getFileDetailsWithExpiryAndId(String id, Integer days) {
