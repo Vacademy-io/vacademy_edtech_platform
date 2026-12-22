@@ -31,4 +31,19 @@ class VerificationDocumentFrameOptionsTest {
         assertFalse(matches("/admin-core-service/institute/v1/document"));
         assertFalse(matches("/admin-core-service/open/v1/certificate/verify/x/document/extra"));
     }
+
+    @Test
+    void aPathWrittenWithEscapesGetsTheAnswerOfThePlainOne() {
+        // One character of the route, of the service prefix, of the number; hex digits in either case.
+        assertTrue(matches("/admin-core-service/open/v1/certificate/verify/EDU2026001/docum%65nt"));
+        assertTrue(matches("/%61dmin-core-service/open/v1/certificate/verify/EDU2026001/document"));
+        assertTrue(matches("/admin-core-service/%6fpen/v1/certificate/verify/EDU%32026001/document"));
+        assertTrue(matches("/admin-core-service/%6Fpen/v1/certificate/verify/EDU2026001/document"));
+        assertFalse(matches("/admin-core-service/open/v1/certificate/verify/EDU2026001/docum%65nt/extra"));
+        assertFalse(matches("/admin-core-service/open/v1/certificate/v%65rify"));
+        assertFalse(matches("/admin-core-service/institute/v1/docum%65nt"));
+        // Read once, and a path that cannot be read is not the document.
+        assertFalse(matches("/admin-core-service/open/v1/certificate/verify/EDU2026001/docum%2565nt"));
+        assertFalse(matches("/admin-core-service/open/v1/certificate/verify/%zz/document"));
+    }
 }

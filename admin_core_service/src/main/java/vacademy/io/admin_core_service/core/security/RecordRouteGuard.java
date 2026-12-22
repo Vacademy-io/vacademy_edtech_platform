@@ -77,13 +77,30 @@ public class RecordRouteGuard implements WebMvcConfigurer, HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         if ("off".equals(mode) || HttpMethod.OPTIONS.matches(request.getMethod())
-                || !(request.getAttribute("user") instanceof CustomUserDetails user)
-                || request.getRequestURI() == null || !request.getRequestURI().startsWith(BASE)) {
+                || !(request.getAttribute("user") instanceof CustomUserDetails user)) {
             return true;
         }
-        String path = request.getRequestURI().substring(BASE.length());
+        // The path is compared in its decoded form, the form the handler mapping uses.
+        String decoded = DecodedRequestPath.of(request);
+        if (decoded == null) {
+            // A path that cannot be read names no route, so it is not one this rule leaves alone.
+            boolean enforce = "enforce".equals(mode);
+            log.info("{} route={}:unreadable user={}", enforce ? "RECORD_ROUTE_REFUSED" : "RECORD_ROUTE_WOULD_REFUSE",
+                    request.getMethod(), InstituteAccessValidator.logId(user.getUserId()));
+            if (enforce) {
+                throw new ForbiddenException("Access denied: the path of this request cannot be read");
+            }
+            return true;
+        }
+        if (!decoded.startsWith(BASE)) {
+            return true;
+        }
+        String path = decoded.substring(BASE.length());
         if (path.startsWith("/timeline/v1/events") || path.equals("/timeline/v1/journey")) {
-            check(request, user, "/timeline/v1/*", request.getParameter("typeId"), timeline(request.getParameter("type")));
+            String type = request.getParameter("type");
+            String kind = type == null ? "" : type.trim().toUpperCase(Locale.ROOT);
+            // The kind of record is part of the route's name: an answer is remembered for that kind only.
+            check(request, user, "/timeline/v1/*?type=" + kind, request.getParameter("typeId"), timeline(kind));
         } else if (path.startsWith("/live-sessions/provider/meeting/")) {
             check(request, user, "/live-sessions/provider/meeting/*", request.getParameter("scheduleId"),
                     records::ofLiveSessionSchedule);
@@ -103,8 +120,8 @@ public class RecordRouteGuard implements WebMvcConfigurer, HandlerInterceptor {
     }
 
     /** The record a timeline belongs to; null for a type not covered here. */
-    private Function<String, List<String>> timeline(String type) {
-        return switch (type == null ? "" : type.trim().toUpperCase(Locale.ROOT)) {
+    private Function<String, List<String>> timeline(String kind) {
+        return switch (kind) {
             case "AUDIENCE_RESPONSE" -> records::ofAudienceResponse;
             case "USER_LEAD_PROFILE" -> records::ofLeadProfile;
             case "STUDENT", "LEAD" -> id -> {

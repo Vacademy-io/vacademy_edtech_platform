@@ -106,4 +106,26 @@ class HumanCallRoutesTest {
         MockHttpServletRequest r = new MockHttpServletRequest("GET", "/admin-core-service/open/ai-calling/v1/human-calls/x/y");
         assertEquals("not_found", assertThrows(AiCallingApiException.class, () -> controller.fallback(r)).getCode());
     }
+
+    @Test
+    void theFallbackGivesAPathWrittenWithEscapesTheAnswerOfThePlainOne() {
+        // One character of the route, of the service prefix, of an id; hex digits in either case.
+        for (String uri : List.of("/admin-core-service/open/ai-calling/v1/human-calls",
+                "/admin-core-service/open/ai-calling/v1/hum%61n-calls",
+                "/%61dmin-core-service/open/ai-calling/v1/human-calls",
+                "/admin-core-service/open/ai-calling/v1/human%2dcalls/hcall_1",
+                "/admin-core-service/open/ai-calling/v1/human%2Dcalls/hc%61ll_1/disposition",
+                "/admin-core-service/open/%61i-calling/v1/c%6funsellors")) {
+            MockHttpServletRequest r = new MockHttpServletRequest("DELETE", uri);
+            AiCallingApiException e = assertThrows(AiCallingApiException.class, () -> controller.fallback(r));
+            assertEquals("method_not_allowed", e.getCode(), uri);
+        }
+        // An unknown path stays unknown; an escape is read once; a path that cannot be read is not known.
+        for (String uri : List.of("/admin-core-service/open/ai-calling/v1/hum%61n-calls/x/y",
+                "/admin-core-service/open/ai-calling/v1/n%6fpe", "/admin-core-service/open/ai-calling/v1/hum%2561n-calls",
+                "/admin-core-service/open/ai-calling/v1/human-calls/%zz")) {
+            MockHttpServletRequest r = new MockHttpServletRequest("DELETE", uri);
+            assertEquals("not_found", assertThrows(AiCallingApiException.class, () -> controller.fallback(r)).getCode(), uri);
+        }
+    }
 }

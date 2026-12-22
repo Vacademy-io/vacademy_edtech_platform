@@ -1,6 +1,7 @@
 package vacademy.io.admin_core_service.core.config;
 
 import vacademy.io.admin_core_service.core.external.ExternalCallLog;
+import vacademy.io.admin_core_service.core.security.DecodedRequestPath;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -195,7 +196,8 @@ public class ApplicationSecurityConfig {
      * the framing and nothing else (see PublicCertificateVerificationController).
      */
     static final RequestMatcher VERIFICATION_DOCUMENT = request -> {
-        String uri = request.getRequestURI();
+        // The path is read in its decoded form, the form the handler mapping uses.
+        String uri = DecodedRequestPath.of(request);
         return uri != null
                 && uri.startsWith("/admin-core-service/open/v1/certificate/verify/")
                 && uri.endsWith("/document");

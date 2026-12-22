@@ -132,8 +132,11 @@ public class NamedInstituteGuard extends RequestBodyAdviceAdapter implements Han
         if (pattern != null && CHECKED_BY_ROUTE.contains(pattern.toString())) {
             return false;
         }
-        String path = request.getRequestURI();
-        return path != null && !path.contains("/open/") && !path.contains("/public/") && !path.contains("/internal/");
+        // The path is read in its decoded form, the form the handler mapping uses. One that cannot
+        // be read is on none of the routes left out here.
+        String path = DecodedRequestPath.of(request);
+        return path == null
+                || (!path.contains("/open/") && !path.contains("/public/") && !path.contains("/internal/"));
     }
 
     private void read(Set<String> named, Object item) {

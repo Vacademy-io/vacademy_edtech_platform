@@ -136,4 +136,26 @@ class NamedInstituteGuardTest {
         assertDoesNotThrow(() -> body("enforce", new Named("inst-b")));
         verifyNoInteractions(validator);
     }
+
+    @Test
+    void aPathWrittenWithEscapesGetsTheAnswerOfThePlainOne() {
+        request.setParameter("instituteId", "inst-b");
+        // Open, public and service-to-service routes: one character escaped, hex digits in either case.
+        for (String uri : List.of("/admin-core-service/%6fpen/v1/things", "/admin-core-service/%6Fpen/v1/things",
+                "/%61dmin-core-service/open/v1/things", "/admin-core-service/publi%63/v1/things",
+                "/admin-core-service/int%65rnal/v1/things", "/admin-core-service/open;x=y/v1/things")) {
+            request.setRequestURI(uri);
+            assertDoesNotThrow(() -> address("enforce"), uri);
+            assertDoesNotThrow(() -> body("enforce", new Named("inst-b")), uri);
+        }
+        verifyNoInteractions(validator);
+        // Every other route is checked in every form, and so is a path that cannot be read.
+        for (String uri : List.of("/admin-core-service/v1/things", "/admin-core-service/v1/th%69ngs",
+                "/%61dmin-core-service/v1/things", "/admin-core-service/%256Fpen/v1/things",
+                "/admin-core-service/v1/things;x=y", "/admin-core-service/open/v1/%zz")) {
+            request.setRequestURI(uri);
+            assertThrows(ForbiddenException.class, () -> address("enforce"), uri);
+            assertThrows(ForbiddenException.class, () -> body("enforce", new Named("inst-b")), uri);
+        }
+    }
 }

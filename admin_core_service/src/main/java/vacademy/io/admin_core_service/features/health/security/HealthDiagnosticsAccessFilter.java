@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import vacademy.io.admin_core_service.core.security.DecodedRequestPath;
 
 import java.io.IOException;
 
@@ -36,8 +37,10 @@ public class HealthDiagnosticsAccessFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getRequestURI();
-        return path == null || !path.startsWith(PREFIX) || path.equals(PREFIX + "ping");
+        // The path is read in its decoded form, the form the handler mapping uses. One that cannot
+        // be read is not left out.
+        String path = DecodedRequestPath.of(request);
+        return path != null && (!path.startsWith(PREFIX) || path.equals(PREFIX + "ping"));
     }
 
     @Override

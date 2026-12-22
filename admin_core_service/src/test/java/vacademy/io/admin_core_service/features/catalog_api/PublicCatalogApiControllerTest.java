@@ -148,6 +148,31 @@ class PublicCatalogApiControllerTest {
     }
 
     @Test
+    void aPathWrittenWithEscapesGetsTheAnswerOfThePlainOne() throws Exception {
+        when(auth.authenticate(any(), any())).thenReturn(READER);
+        // One character of the route, of the service prefix, of an id; hex digits in either case.
+        for (String uri : List.of("/admin-core-service/open/catalog/v1/courses/abc",
+                "/admin-core-service/open/catalog/v1/cours%65s/abc", "/%61dmin-core-service/open/catalog/v1/courses/abc",
+                "/admin-core-service/open/catalog/v1/courses/a%62c", "/admin-core-service/open/c%61talog/v1/l%65ads",
+                "/admin-core-service/open/catalog/v1/learning%2dpaths",
+                "/admin-core-service/open/catalog/v1/learning%2Dpaths")) {
+            mvc.perform(delete(java.net.URI.create(uri)))
+                    .andExpect(status().isMethodNotAllowed())
+                    .andExpect(jsonPath("$.error.code").value("method_not_allowed"));
+        }
+        for (String uri : List.of("/admin-core-service/open/catalog/v1/nope", "/admin-core-service/open/catalog/v1/n%6fpe",
+                "/admin-core-service/open/catalog/v1/cours%65s/abc/outline/more",
+                "/admin-core-service/open/catalog/v1/cours%2565s")) {
+            mvc.perform(delete(java.net.URI.create(uri)))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.error.code").value("not_found"));
+        }
+        // The answer names the path as it was sent.
+        mvc.perform(delete(java.net.URI.create("/admin-core-service/open/catalog/v1/cours%65s")))
+                .andExpect(jsonPath("$.error.message").value("DELETE is not supported on /catalog/v1/cours%65s."));
+    }
+
+    @Test
     void notFoundFromTheServiceIsTheEnvelopesNotFound() throws Exception {
         when(auth.authenticate(any(), any())).thenReturn(READER);
         when(service.course("inst-1", "x", null)).thenThrow(

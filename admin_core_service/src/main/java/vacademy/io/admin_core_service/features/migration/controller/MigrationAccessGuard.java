@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.servlet.HandlerMapping;
+import vacademy.io.admin_core_service.core.security.DecodedRequestPath;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
@@ -38,7 +39,9 @@ public class MigrationAccessGuard {
         @SuppressWarnings("unchecked")
         Map<String, String> vars = (Map<String, String>) request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);
         String instituteId = vars != null ? vars.get("instituteId") : null;
-        if (request.getRequestURI().contains("/migration/v2/") && instituteId != null) {
+        // The path is read in its decoded form, the form the handler mapping uses.
+        String path = DecodedRequestPath.of(request);
+        if (path != null && path.contains("/migration/v2/") && instituteId != null) {
             instituteAccessValidator.requireInstituteAdminOrSuperAdmin(user, instituteId);
             return;
         }

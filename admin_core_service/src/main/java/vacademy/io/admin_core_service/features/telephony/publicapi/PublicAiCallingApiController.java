@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.core.security.DecodedRequestPath;
 import vacademy.io.admin_core_service.features.institute_api.service.InstituteApiKeyService;
 
 import java.time.Instant;
@@ -257,7 +258,11 @@ public class PublicAiCallingApiController {
     public ResponseEntity<Map<String, Object>> fallback(HttpServletRequest http) {
         String uri = http.getRequestURI();
         String path = uri.startsWith(PREFIX) ? uri.substring(PREFIX.length()) : uri;
-        if (KNOWN_PATHS.matcher(path).matches()) {
+        // Known or not is told from the decoded form, the form the handler mapping uses; the
+        // answer names the path as it was sent.
+        String decoded = DecodedRequestPath.of(http);
+        String route = decoded == null ? "" : decoded.startsWith(PREFIX) ? decoded.substring(PREFIX.length()) : decoded;
+        if (KNOWN_PATHS.matcher(route).matches()) {
             throw new AiCallingApiException(HttpStatus.METHOD_NOT_ALLOWED, "method_not_allowed",
                     http.getMethod() + " is not supported on /v1" + path + ".");
         }

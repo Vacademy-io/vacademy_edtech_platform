@@ -104,11 +104,25 @@ public class CallerRouteRules implements WebMvcConfigurer, HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         if ("off".equals(mode) || HttpMethod.OPTIONS.matches(request.getMethod())
-                || !(request.getAttribute("user") instanceof CustomUserDetails user)
-                || request.getRequestURI() == null || !request.getRequestURI().startsWith(BASE)) {
+                || !(request.getAttribute("user") instanceof CustomUserDetails user)) {
             return true;
         }
-        String path = request.getRequestURI().substring(BASE.length());
+        // The path is compared in its decoded form, the form the handler mapping uses.
+        String decoded = DecodedRequestPath.of(request);
+        if (decoded == null) {
+            // A path that cannot be read names no route, so it is not one these rules leave alone.
+            boolean enforce = "enforce".equals(mode);
+            log.info("{} rule=path route={}:unreadable user={}", enforce ? "CALLER_RULE_REFUSED" : "CALLER_RULE_WOULD_REFUSE",
+                    request.getMethod(), InstituteAccessValidator.logId(user.getUserId()));
+            if (enforce) {
+                throw new ForbiddenException("Access denied: the path of this request cannot be read");
+            }
+            return true;
+        }
+        if (!decoded.startsWith(BASE)) {
+            return true;
+        }
+        String path = decoded.substring(BASE.length());
         String refusal;
         try {
             refusal = refusal(request, user, path);
@@ -121,7 +135,8 @@ public class CallerRouteRules implements WebMvcConfigurer, HandlerInterceptor {
             return true;
         }
         Object pattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
-        String route = request.getMethod() + ":" + (pattern == null ? path : pattern);
+        // Where no pattern names the route its path does, written as one line of text.
+        String route = request.getMethod() + ":" + (pattern == null ? path.replaceAll("[\\p{C}\\p{Z}]+", "_") : pattern);
         boolean enforce = "enforce".equals(mode);
         if (logged.asMap().putIfAbsent(user.getUserId() + "|" + route, Boolean.TRUE) == null) {
             log.info("{} rule={} route={} user={} institute={}", enforce ? "CALLER_RULE_REFUSED" : "CALLER_RULE_WOULD_REFUSE",
