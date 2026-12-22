@@ -5,15 +5,16 @@ import logging
 import re
 import threading
 import time
+from contextvars import ContextVar
 from typing import Optional, Annotated
 
 from fastapi import Depends, HTTPException, status, Request, Header
 from fastapi.concurrency import run_in_threadpool
 import jwt
-from jwt import ExpiredSignatureError, PyJWTError as JWTError
+from jwt import DecodeError, ExpiredSignatureError, PyJWTError as JWTError
 import httpx
 
-from ..config import get_settings, Settings, is_legacy_jwt_key, legacy_key_mode
+from ..config import get_settings, Settings, is_legacy_jwt_key, legacy_key_mode, token_text_mode
 from ..schemas.auth import CustomUserDetails, AuthError, PinnedPrincipal
 from . import account_match
 from . import demo_read_only
@@ -54,7 +55,63 @@ def _key_bytes(secret: str) -> bytes:
     return base64.b64decode(secret)
 
 
-def _decode_with(token: str, secret: str, settings: Settings) -> dict:
+# A token as it is issued: three parts in the URL-safe alphabet joined by dots, with no
+# padding, whitespace or other character anywhere.
+_ISSUED_TEXT = re.compile(r"[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+")
+
+
+def token_text_is_exact(token) -> bool:
+    """
+    True when token is written the one way a token is issued: three parts in the
+    URL-safe alphabet joined by dots and nothing else, with a last part that is the
+    canonical spelling of the bytes it decodes to (the same bytes can otherwise be
+    written with another last character).
+
+    Meant for a token whose signature has verified. Only the last part needs the
+    second test: the signature is taken over the first two parts as they are written
+    (PyJWT splits the text at its last dot and verifies the signature over everything
+    before it, byte for byte: jwt/api_jws.py, _load and _verify_signature), so a change
+    there does not verify. tests/test_token_text.py checks both.
+    """
+    if not isinstance(token, str) or _ISSUED_TEXT.fullmatch(token) is None:
+        return False
+    last = token.rsplit(".", 1)[1]
+    try:
+        decoded = base64.urlsafe_b64decode(last + "=" * (-len(last) % 4))
+    except ValueError:
+        return False
+    return base64.urlsafe_b64encode(decoded).rstrip(b"=").decode("ascii") == last
+
+
+# The declared path of the route whose dependency is checking a token, for the
+# TOKEN_TEXT_NOT_EXACT line only. "-" where no dependency has said (web sockets, the
+# middleware, the MCP server).
+_route_being_served: ContextVar[str] = ContextVar("token_text_route", default="-")
+
+
+def _note_route(request) -> None:
+    """Keep the route's declared path (never the address as it was sent) for that line."""
+    scope = getattr(request, "scope", None)
+    path = getattr(scope.get("route") if isinstance(scope, dict) else None, "path", None)
+    _route_being_served.set(path if isinstance(path, str) and path else "-")
+
+
+def _refuse_inexact_text(kind: str, settings: Settings) -> bool:
+    """
+    For a token that verified but did not arrive written as it was issued. kind is
+    "token" (its own text, see token_text_is_exact) or "authorization" (the header
+    around it). Writes one TOKEN_TEXT_NOT_EXACT line, with no part of the token in it,
+    and returns whether AI_TOKEN_TEXT_MODE says to treat the token as not valid
+    (enforce). In log mode, the default, the answer stays as it was.
+    """
+    mode = token_text_mode(settings)
+    logger.warning("TOKEN_TEXT_NOT_EXACT service=ai_service mode=%s kind=%s route=%s",
+                   mode, kind, _route_being_served.get())
+    return mode == "enforce"
+
+
+def _verify(token: str, secret: str, settings: Settings) -> dict:
+    """The claims when token verifies with secret and has not run out. Raises otherwise."""
     return jwt.decode(
         token,
         _key_bytes(secret),
@@ -64,6 +121,16 @@ def _decode_with(token: str, secret: str, settings: Settings) -> dict:
         # not log people out. exp and nbf are still checked.
         options={"verify_aud": False, "verify_iss": False, "verify_iat": False},
     )
+
+
+def _decode_with(token: str, secret: str, settings: Settings) -> dict:
+    claims = _verify(token, secret, settings)
+    # The token verified. It is accepted in the spelling it was issued in; written any
+    # other way, AI_TOKEN_TEXT_MODE decides, and enforce fails like a token that cannot
+    # be read.
+    if not token_text_is_exact(token) and _refuse_inexact_text("token", settings):
+        raise DecodeError("Token text is not exact")
+    return claims
 
 
 # One INFO line per user per hour when a token verifies only with the previous key,
@@ -138,16 +205,19 @@ def _decode_with_other_key(token: str, key: str, settings: Settings) -> Optional
     logged (JWT_LEGACY_KEY_ACCEPTED), or refused and logged (JWT_LEGACY_KEY_REFUSED).
     """
     try:
-        claims = _decode_with(token, key, settings)
+        claims = _verify(token, key, settings)
     except Exception:
         return None
-    if not is_legacy_jwt_key(key):
-        return claims
-    if not _accept_legacy(settings):
+    legacy = is_legacy_jwt_key(key)
+    if legacy and not _accept_legacy(settings):
         logger.info("JWT_LEGACY_KEY_REFUSED user=%s service=ai_service kind=%s exp=%s",
                     str(claims.get("user") or "-"), _token_kind(claims), _expiry_day(claims))
         return None
-    if legacy_key_mode(settings) == "log":
+    # The key is accepted, so the text counts, as in _decode_with. A token on a refused
+    # key was answered above however it is written, with no TOKEN_TEXT_NOT_EXACT line.
+    if not token_text_is_exact(token) and _refuse_inexact_text("token", settings):
+        return None
+    if legacy and legacy_key_mode(settings) == "log":
         _note_legacy_key_use(claims)
     return claims
 
@@ -160,6 +230,8 @@ def _decode_jwt_token(token: str, settings: Settings) -> Optional[dict]:
     only), like common_service JwtService, then any key in JWT_SECRET_KEY_ACCEPT.
     A verification-only key that is the old public key is accepted only while
     SECURITY_JWT_ACCEPT_LEGACY_KEY is true (the default).
+    A token that verifies but is not written exactly as it was issued is logged as
+    TOKEN_TEXT_NOT_EXACT and, when AI_TOKEN_TEXT_MODE is enforce, is invalid too.
     This does not mutate the cached settings object.
     """
     try:
@@ -312,6 +384,7 @@ async def get_optional_user(
     if not authorization:
         return None
 
+    _note_route(request)
     demo_read_only.enforce_request(request, authorization)
 
     try:
@@ -336,6 +409,7 @@ async def get_current_user(
             detail="Missing Authorization header"
         )
 
+    _note_route(request)
     demo_read_only.enforce_request(request, authorization)
 
     try:
@@ -392,6 +466,10 @@ async def _verify_and_fetch_user(
     # 1. Decode and Validate JWT locally first (shared helper; does not mutate settings)
     payload = _decode_jwt_token(token, settings)
     if payload is None:
+        return None
+    # The token is what follows the scheme word. A header that holds the word again is
+    # the same token written another way, so AI_TOKEN_TEXT_MODE decides here as well.
+    if auth_header != "Bearer " + token and _refuse_inexact_text("authorization", settings):
         return None
     username = payload.get("sub")
     if not username:
@@ -507,6 +585,7 @@ async def get_pinned_principal(
         401 — missing/invalid token (via get_current_user).
         403 — no `clientId` header, or the user is not a member of that institute.
     """
+    _note_route(request)
     demo_read_only.enforce_request(request, authorization)
     with account_match.lookup_for(request):
         return await resolve_pinned_principal(

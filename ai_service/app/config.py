@@ -62,6 +62,12 @@ def legacy_key_mode(settings) -> str:
     return "log" if bool(getattr(settings, "jwt_accept_legacy_key", True)) else "refuse"
 
 
+def token_text_mode(settings) -> str:
+    """log | enforce for a token that verifies but is not written as it was issued. Only "enforce" enforces."""
+    mode = getattr(settings, "ai_token_text_mode", "")
+    return "enforce" if isinstance(mode, str) and mode.strip().lower() == "enforce" else "log"
+
+
 def _env_flag(name: str, default: bool) -> bool:
     raw = (os.getenv(name) or "").strip().lower()
     if not raw:
@@ -327,6 +333,13 @@ class Settings(BaseSettings):
     # refuse = rejected with JWT_LEGACY_KEY_REFUSED. Blank = follow
     # SECURITY_JWT_ACCEPT_LEGACY_KEY (true = log, false = refuse).
     jwt_legacy_key_mode: str = os.getenv("SECURITY_JWT_LEGACY_KEY_MODE", "").strip().lower()
+    # log | enforce (AI_TOKEN_TEXT_MODE). A token is issued as three parts in the URL-safe
+    # alphabet joined by dots. For one that verifies but arrives written another way (a
+    # padding character after it, or the scheme word repeated in the Authorization header):
+    # log = answered as before, with one TOKEN_TEXT_NOT_EXACT line (default); enforce = not
+    # a valid token. Only "enforce" enforces, see token_text_mode. The mode in use is logged
+    # at startup.
+    ai_token_text_mode: str = os.getenv("AI_TOKEN_TEXT_MODE", "log")
 
     @field_validator("jwt_secret_key", mode="before")
     @classmethod
@@ -505,8 +518,8 @@ def check_jwt_key_at_startup(settings: "Settings") -> None:
     """
     Called by create_app(). Raises (the service does not start) when JWT_SECRET_KEY
     is unset, unless SECURITY_JWT_ALLOW_EPHEMERAL_KEY is true. Logs
-    SIGNING_KEY_DEFAULT_IN_USE when the configured key is the old public one.
-    Never logs a key.
+    SIGNING_KEY_DEFAULT_IN_USE when the configured key is the old public one, and
+    the AI_TOKEN_TEXT_MODE in use. Never logs a key.
     """
     log = logging.getLogger(__name__)
     if not jwt_key_configured():
@@ -529,6 +542,12 @@ def check_jwt_key_at_startup(settings: "Settings") -> None:
                     "refused" if legacy_key_mode(settings) == "refuse" else "accepted",
                     str(settings.jwt_accept_legacy_key).lower())
         log.info("Old-key tokens: SECURITY_JWT_LEGACY_KEY_MODE=%s on service=ai_service.", legacy_key_mode(settings))
+    # The setting is read once per process and only the word "enforce" enforces, so say
+    # which mode is in use.
+    configured = getattr(settings, "ai_token_text_mode", "")
+    if not isinstance(configured, str) or configured.strip().lower() not in ("", "log", "enforce"):
+        log.warning("AI_TOKEN_TEXT_MODE is not one of log|enforce on service=ai_service; using log.")
+    log.info("Token text: AI_TOKEN_TEXT_MODE=%s on service=ai_service.", token_text_mode(settings))
 
 
 @lru_cache(maxsize=1)
