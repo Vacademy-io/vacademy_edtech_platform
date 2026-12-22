@@ -120,6 +120,8 @@ import { StreamTabs } from "./catalog/StreamTabs";
 import { DiscoveryFilterGroup } from "./catalog/DiscoveryFilterGroup";
 // Feature 'sidebar': category scope + authored option groups (customFilters).
 import { categoriesInScope } from "./catalog/catalog-sidebar-config";
+import { liveSessionsToCatalogRows, resolveCatalogLiveSessions } from "./catalog/catalog-live-session-rows";
+import { formatSessionWhen, listCatalogueLiveSessions } from "@/services/live-session-catalogue";
 import {
   clearedCustomState,
   resolveCustomFilters,
@@ -717,6 +719,13 @@ export const CourseCatalogComponent: React.FC<CourseCatalogComponentProps> = (co
   const { searchStr, update: updateSearchParams } = useCatalogueSearchParams();
 
   const [courses, setCourses] = useState<Course[]>([]);
+  // Stable across renders while the authored values stay the same.
+  const liveSessionsRaw = componentProps.liveSessions;
+  const liveSessionsConfig = useMemo(
+    () => resolveCatalogLiveSessions(liveSessionsRaw),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [liveSessionsRaw?.enabled, liveSessionsRaw?.tags, liveSessionsRaw?.days, liveSessionsRaw?.limit],
+  );
   const [isLoading, setIsLoading] = useState(true);
   // With syncUrl the search box starts from ?q= (a shared link reproduces the view).
   const [searchTerm, setSearchTerm] = useState(() =>
@@ -1171,7 +1180,21 @@ export const CourseCatalogComponent: React.FC<CourseCatalogComponentProps> = (co
             `[CourseCatalogComponent] Loaded ${transformedCourses.length} of ${response.data.totalElements} courses — raise the fetch size for full pagination.`,
           );
         }
-        setCourses(transformedCourses);
+        // Upcoming live classes join the grid when the section asks for them.
+        // A failure here never hides the courses.
+        let liveRows: Course[] = [];
+        if (liveSessionsConfig) {
+          try {
+            const sessions = await listCatalogueLiveSessions(instituteId, {
+              days: liveSessionsConfig.days,
+              limit: liveSessionsConfig.limit,
+            });
+            liveRows = liveSessionsToCatalogRows(sessions, liveSessionsConfig, formatSessionWhen);
+          } catch (liveError) {
+            console.warn("[CourseCatalogComponent] Live classes not loaded:", liveError);
+          }
+        }
+        setCourses([...liveRows, ...transformedCourses]);
       } catch (error) {
         console.error(
           "[CourseCatalogComponent] Error fetching courses:",
@@ -1184,7 +1207,7 @@ export const CourseCatalogComponent: React.FC<CourseCatalogComponentProps> = (co
     };
 
     fetchCourses();
-  }, [instituteId]);
+  }, [instituteId, liveSessionsConfig]);
 
   // ── Stream tabs + filter state (URL-synced or local) ───────────────────
   const { streams: streamList, isLoading: streamsLoading } = useCatalogStreams(
@@ -1840,6 +1863,11 @@ export const CourseCatalogComponent: React.FC<CourseCatalogComponentProps> = (co
   };
 
   const handleCourseClick = (course: Course) => {
+    // A live class card opens the class's registration page.
+    if (typeof course.liveSessionRegistrationUrl === "string" && course.liveSessionRegistrationUrl) {
+      window.location.assign(course.liveSessionRegistrationUrl);
+      return;
+    }
     // All courses navigate to details page with enroll_invite_id
     // Pass enroll_invite_id, banner image, and level as search params so details page can use them
     // ...unless this catalogue gives the course its own authored page, in which
