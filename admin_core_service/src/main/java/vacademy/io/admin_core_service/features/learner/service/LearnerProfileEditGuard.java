@@ -72,6 +72,9 @@ public class LearnerProfileEditGuard {
         if (caller.getUserId().equals(targetUserId) || isSuperAdmin(caller)) {
             return;
         }
+        if (SuperAdminAuthUtil.isSuperAdminUserId(targetUserId)) { // a platform account is its owner's to change
+            throw forbidden("You can only edit your own profile, or that of a learner of an institute you are staff of");
+        }
         if (requested != null && StringUtils.hasText(requested.getPassword())) {
             throw forbidden("A learner's password is changed with Reset password, not with a profile edit");
         }
@@ -142,6 +145,9 @@ public class LearnerProfileEditGuard {
         }
         if (caller.getUserId().equals(targetUserId) || isSuperAdmin(caller)) {
             return;
+        }
+        if (SuperAdminAuthUtil.isSuperAdminUserId(targetUserId)) {
+            throw forbidden(refusal);
         }
         Memberships callerRoles = memberships(caller.getUserId());
         Memberships target = memberships(targetUserId);

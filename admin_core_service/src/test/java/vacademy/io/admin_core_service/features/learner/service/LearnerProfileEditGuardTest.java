@@ -2,10 +2,12 @@ package vacademy.io.admin_core_service.features.learner.service;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.auth.dto.UserServiceDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.util.ArrayList;
@@ -18,7 +20,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -246,5 +250,19 @@ class LearnerProfileEditGuardTest {
         role(LEARNER, INST_B, "STUDENT", "DELETED");
         assertEquals(true, guard.belongsTo(LEARNER, INST_A));
         assertEquals(false, guard.belongsTo(LEARNER, INST_B));
+    }
+
+    @Test
+    void aPlatformAccountIsOnlyItsOwnersToEdit() {
+        role("admin-1", INST_A, "ADMIN");
+        role(LEARNER, INST_A, "STUDENT");
+        CustomUserDetails admin = caller("admin-1");
+        UserDTO unchanged = details("asha@example.com", "919876543210");
+        assertDoesNotThrow(() -> guard.requireCanEdit(admin, LEARNER, unchanged));
+        try (MockedStatic<SuperAdminAuthUtil> util = mockStatic(SuperAdminAuthUtil.class, CALLS_REAL_METHODS)) {
+            util.when(() -> SuperAdminAuthUtil.isSuperAdminUserId(LEARNER)).thenReturn(true);
+            assertThrows(VacademyException.class, () -> guard.requireCanEdit(admin, LEARNER, unchanged));
+            assertDoesNotThrow(() -> guard.requireCanEdit(caller(LEARNER), LEARNER, unchanged));
+        }
     }
 }
