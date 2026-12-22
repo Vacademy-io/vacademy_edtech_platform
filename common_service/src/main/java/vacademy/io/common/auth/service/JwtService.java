@@ -2,6 +2,7 @@ package vacademy.io.common.auth.service;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.MalformedJwtException;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -12,10 +13,13 @@ import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.common.auth.constants.AuthConstant;
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.entity.UserRole;
 import vacademy.io.common.core.i18n.LocaleRegistry;
+import vacademy.io.common.logging.SentrySensitiveDataScrubber;
 
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
@@ -94,6 +98,40 @@ public class JwtService implements InitializingBean {
     }
 
     /**
+     * What to do with a token that verifies but is not written exactly as it was issued
+     * ({@link TokenText#isExact}; the parser also reads other spellings of one token, such as
+     * whitespace around a part or padding after the last one): log (accepted as before,
+     * TOKEN_TEXT_NOT_EXACT written on use: the default) or enforce (not a valid token: rejected
+     * with MalformedJwtException, as a text that is not a JWT is, so every caller answers as it
+     * does for one). Only enforce (any case) enforces; blank and any other value are log. A
+     * token that does not verify, or that has run out, is not looked at. Env:
+     * SECURITY_JWT_TOKEN_TEXT_MODE. Read at startup; the mode in force is written to the log
+     * then. The TOKEN_TEXT_NOT_EXACT line is written at most once per user in five minutes: the
+     * lines show whether such tokens are in use, not how often.
+     */
+    public static final String TOKEN_TEXT_MODE_PROPERTY = "security.jwt.token-text.mode";
+
+    /** First word of the line written for a verified token whose text is not exact. */
+    public static final String TOKEN_TEXT_NOT_EXACT = "TOKEN_TEXT_NOT_EXACT";
+
+    public enum TokenTextMode {
+        LOG, ENFORCE;
+
+        /** enforce (any case, trimmed) is ENFORCE; null, blank, log and any other value are LOG. */
+        static TokenTextMode resolve(String mode) {
+            String value = mode == null ? "" : mode.trim().toLowerCase(java.util.Locale.ROOT);
+            if ("enforce".equals(value)) {
+                return ENFORCE;
+            }
+            if (!value.isEmpty() && !"log".equals(value)) {
+                LoggerFactory.getLogger(JwtService.class).warn("{}={} is not one of log|enforce; using log.",
+                        TOKEN_TEXT_MODE_PROPERTY, value);
+            }
+            return LOG;
+        }
+    }
+
+    /**
      * Local development only: start without JWT_SECRET_KEY, signing with a random key made for
      * this process. Default false: a service without JWT_SECRET_KEY refuses to start.
      * Env: SECURITY_JWT_ALLOW_EPHEMERAL_KEY.
@@ -119,12 +157,17 @@ public class JwtService implements InitializingBean {
     static volatile boolean acceptLegacyKey = true;
     static volatile LegacyKeyMode legacyKeyMode = LegacyKeyMode.LOG;
     static volatile String serviceName = "unknown";
+    // LOG until the bean has started, and for code that calls the static methods without one.
+    static volatile TokenTextMode tokenTextMode = TokenTextMode.LOG;
 
     @Value("${" + ACCEPT_LEGACY_KEY_PROPERTY + ":true}")
     private boolean acceptLegacyKeySetting = true;
 
     @Value("${" + LEGACY_KEY_MODE_PROPERTY + ":}")
     private String legacyKeyModeSetting = "";
+
+    @Value("${" + TOKEN_TEXT_MODE_PROPERTY + ":log}")
+    private String tokenTextModeSetting = "log";
 
     @Value("${" + ALLOW_EPHEMERAL_KEY_PROPERTY + ":false}")
     private boolean allowEphemeralKeySetting;
@@ -144,6 +187,12 @@ public class JwtService implements InitializingBean {
     private static final Map<String, Long> legacyKeyLoggedAt = new ConcurrentHashMap<>();
     private static final Map<String, Long> legacyKeyRefusedLoggedAt = new ConcurrentHashMap<>();
 
+    // TOKEN_TEXT_NOT_EXACT is written on use, at most once per user per five minutes: one
+    // request reads its token several times, and a client sends the same text with every request.
+    // The user only keys this map and is not written. Not private: tests start from an empty map.
+    private static final long TOKEN_TEXT_LOG_INTERVAL_MS = 5 * 60 * 1000L;
+    static final Map<String, Long> tokenTextLoggedAt = new ConcurrentHashMap<>();
+
     private static final Logger log = LoggerFactory.getLogger(JwtService.class);
 
     @Override
@@ -151,12 +200,15 @@ public class JwtService implements InitializingBean {
         serviceName = applicationName == null || applicationName.isBlank() ? "unknown" : applicationName.trim();
         legacyKeyMode = LegacyKeyMode.resolve(legacyKeyModeSetting, acceptLegacyKeySetting);
         acceptLegacyKey = legacyKeyMode != LegacyKeyMode.REFUSE;
+        tokenTextMode = TokenTextMode.resolve(tokenTextModeSetting);
         checkSigningKeyAtStartup(secretKeyConfigured, allowEphemeralKeySetting, secretKey, previousKeyIsLegacy,
                 acceptLegacyKey, serviceName);
         if (previousKeyIsLegacy) {
             log.info("Old-key tokens: {}={} on service={}.", LEGACY_KEY_MODE_PROPERTY,
                     legacyKeyMode.name().toLowerCase(java.util.Locale.ROOT), serviceName);
         }
+        log.info("Token text: {}={} on service={}.", TOKEN_TEXT_MODE_PROPERTY,
+                tokenTextMode.name().toLowerCase(java.util.Locale.ROOT), serviceName);
     }
 
     /**
@@ -281,7 +333,9 @@ public class JwtService implements InitializingBean {
     /**
      * Verifies a platform-signed token and returns its claims. Accepts the signing key and,
      * when JWT_SECRET_KEY_PREVIOUS is set, that key too. Throws what the jjwt parser throws
-     * (ExpiredJwtException, SignatureException, MalformedJwtException, ...).
+     * (ExpiredJwtException, SignatureException, MalformedJwtException, ...). A token that
+     * verifies in another spelling than the issued one is logged or rejected as malformed, see
+     * {@link #TOKEN_TEXT_MODE_PROPERTY}.
      */
     public static Claims parseSignedClaims(String token) {
         return parseSignedClaims(token, secretKey, previousSecretKey);
@@ -299,13 +353,38 @@ public class JwtService implements InitializingBean {
                 acceptLegacy ? LegacyKeyMode.LOG : LegacyKeyMode.REFUSE);
     }
 
+    static Claims parseSignedClaims(String token, String currentKey, String previousKey,
+                                    boolean previousIsLegacy, LegacyKeyMode mode) {
+        return parseSignedClaims(token, currentKey, previousKey, previousIsLegacy, mode, tokenTextMode);
+    }
+
+    /**
+     * Every other form ends here. Once the token has verified, its text is compared with the
+     * way a token is issued ({@link TokenText#isExact}). Another spelling writes
+     * TOKEN_TEXT_NOT_EXACT and, when textMode is ENFORCE, is rejected with
+     * MalformedJwtException. A token that does not verify, or that has run out, throws before
+     * that as it always did and writes nothing here.
+     */
+    static Claims parseSignedClaims(String token, String currentKey, String previousKey,
+                                    boolean previousIsLegacy, LegacyKeyMode mode, TokenTextMode textMode) {
+        Claims claims = verifySignedClaims(token, currentKey, previousKey, previousIsLegacy, mode);
+        if (!TokenText.isExact(token)) {
+            boolean enforce = textMode == TokenTextMode.ENFORCE;
+            noteTokenTextNotExact(claims, enforce);
+            if (enforce) {
+                throw new MalformedJwtException("JWT text is not written the way a token is issued.");
+            }
+        }
+        return claims;
+    }
+
     /**
      * previousIsLegacy: the previous key is the old public key. Then a token that verifies only
      * with it is accepted in modes accept and log (log writes JWT_LEGACY_KEY_ACCEPTED) and
      * rejected as a bad signature in mode refuse (logged as JWT_LEGACY_KEY_REFUSED).
      */
-    static Claims parseSignedClaims(String token, String currentKey, String previousKey,
-                                    boolean previousIsLegacy, LegacyKeyMode mode) {
+    private static Claims verifySignedClaims(String token, String currentKey, String previousKey,
+                                             boolean previousIsLegacy, LegacyKeyMode mode) {
         try {
             return parseWith(token, currentKey);
         } catch (SignatureException signedWithAnotherKey) {
@@ -373,6 +452,49 @@ public class JwtService implements InitializingBean {
         LoggerFactory.getLogger(JwtService.class)
                 .info("JWT_LEGACY_KEY_ACCEPTED user={} service={} kind={} exp={}", userId, serviceName,
                         tokenKind(claims), expiryDay(claims));
+    }
+
+    /**
+     * Writes TOKEN_TEXT_NOT_EXACT with the service, the mode and the request path. Nothing of
+     * the token is written: the user it names only spaces the lines out.
+     */
+    private static void noteTokenTextNotExact(Claims claims, boolean enforce) {
+        if (!dueForLog(tokenTextLoggedAt, userIdOf(claims), TOKEN_TEXT_LOG_INTERVAL_MS)) {
+            return;
+        }
+        LoggerFactory.getLogger(JwtService.class).warn("{} service={} mode={} path={}", TOKEN_TEXT_NOT_EXACT,
+                serviceName, enforce ? "enforce" : "log", requestPath());
+    }
+
+    private static final int MAX_LOGGED_PATH_LENGTH = 150;
+
+    /**
+     * The path of the request being answered, as the request log writes it and without the
+     * query string; "-" when no request is bound to this thread.
+     */
+    private static String requestPath() {
+        try {
+            if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes) {
+                String path = SentrySensitiveDataScrubber.redactPathToken(attributes.getRequest().getRequestURI());
+                if (path != null && !path.isEmpty()) {
+                    return loggablePath(path);
+                }
+            }
+        } catch (RuntimeException e) {
+            // The line is written without the path.
+        }
+        return "-";
+    }
+
+    /** One line, bounded, visible ASCII only: the value comes from the request. */
+    static String loggablePath(String path) {
+        int length = Math.min(path.length(), MAX_LOGGED_PATH_LENGTH);
+        StringBuilder out = new StringBuilder(length);
+        for (int i = 0; i < length; i++) {
+            char c = path.charAt(i);
+            out.append(c > ' ' && c < 127 ? c : '_');
+        }
+        return out.toString();
     }
 
     /**
