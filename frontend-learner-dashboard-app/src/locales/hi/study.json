@@ -446,7 +446,22 @@
             "leaveConfirm": "क्लास से बाहर निकलें?",
             "loading": "आपकी क्लास से जोड़ रहे हैं…",
             "error": "हम आपकी क्लास नहीं खोल पाए।",
-            "retry": "फिर से कोशिश करें"
+            "retry": "फिर से कोशिश करें",
+            "blocked": {
+                "title": "आपका ब्राउज़र कैमरा और माइक्रोफ़ोन को रोक रहा है",
+                "titleCamera": "आपका ब्राउज़र कैमरा को रोक रहा है",
+                "titleMicrophone": "आपका ब्राउज़र माइक्रोफ़ोन को रोक रहा है",
+                "body": "इस वेबसाइट के लिए इन्हें एक बार अनुमति दें। इसके बाद हर क्लास में ब्राउज़र इसे याद रखेगा।",
+                "steps": {
+                    "edge": ["वेबसाइट पते के बाईं ओर ताले (lock) वाले आइकन पर क्लिक करें।", "Camera और Microphone को Allow पर सेट करें।", "अगर फिर भी रुके हों, तो ⋯ → Settings → Cookies and site permissions → Camera खोलें और इस वेबसाइट को Block सूची से हटा दें। Microphone में भी यही करें।"],
+                    "chrome": ["वेबसाइट पते के बाईं ओर सेटिंग्स वाले आइकन पर क्लिक करें।", "Camera और Microphone चालू करें।", "अगर फिर भी रुके हों, तो ⋮ → Settings → Privacy and security → Site settings → Camera खोलें और इस वेबसाइट को blocked सूची से हटा दें। Microphone में भी यही करें।"],
+                    "safari": ["Safari → Settings for this website खोलें।", "Camera और Microphone को Allow पर सेट करें।"],
+                    "other": ["वेबसाइट पते के बाईं ओर वाले आइकन से इस वेबसाइट की सेटिंग्स खोलें।", "Camera और Microphone को अनुमति दें।"]
+                },
+                "auto": "अनुमति देते ही क्लास अपने-आप खुल जाएगी।",
+                "recheck": "मैंने अनुमति दे दी",
+                "joinAnyway": "कैमरा और माइक के बिना जुड़ें"
+            }
         }
     },
     "supportersSection": {
