@@ -8,6 +8,7 @@ import time
 from typing import Optional, Annotated
 
 from fastapi import Depends, HTTPException, status, Request, Header
+from fastapi.concurrency import run_in_threadpool
 import jwt
 from jwt import ExpiredSignatureError, PyJWTError as JWTError
 import httpx
@@ -503,6 +504,21 @@ async def get_pinned_principal(
     )
 
 
+def _is_enrolled_in(user_id: str, institute_id: str) -> bool:
+    """Whether the person has a running enrolment in the institute. False when that cannot be read."""
+    from sqlalchemy import text
+    from ..db import db_session
+    try:
+        with db_session() as db:
+            return db.execute(text(
+                "SELECT 1 FROM student_session_institute_group_mapping "
+                "WHERE user_id = :u AND institute_id = :i AND status = 'ACTIVE' LIMIT 1"),
+                {"u": user_id, "i": institute_id}).first() is not None
+    except Exception:  # noqa: BLE001
+        logger.warning("enrolment of user %s could not be read", user_id, exc_info=True)
+        return False
+
+
 async def resolve_pinned_principal(
     token: Optional[str],
     client_id: Optional[str],
@@ -568,11 +584,13 @@ async def resolve_pinned_principal(
     entry = authorities.get(client_id) if isinstance(authorities, dict) else None
 
     if entry is None:
-        # Root/super-admin users may legitimately operate across institutes even
-        # without a per-institute role row. They pass the pin but carry NO
-        # per-institute roles/permissions, so deny-by-default tool gating still
-        # applies unless a tool is explicitly granted to them.
-        if current_user.is_root_user:
+        # Two kinds of people work in an institute their sign-in does not list: the
+        # platform's own staff (SUPER_ADMIN_USER_IDS), and a learner enrolled after
+        # signing in. They pass the pin but carry NO per-institute roles/permissions,
+        # so deny-by-default tool gating still applies.
+        # is_root_user is not such a signal: ordinary learners carry it.
+        if (is_platform_staff({"user_id": user_id})
+                or await run_in_threadpool(_is_enrolled_in, user_id, client_id)):
             return PinnedPrincipal(
                 user_id=user_id,
                 institute_id=client_id,
@@ -580,8 +598,9 @@ async def resolve_pinned_principal(
                 full_name=str(payload.get("fullname") or "") or None,
                 roles=[],
                 permissions=[],
-                is_root_user=True,
+                is_root_user=current_user.is_root_user,
             )
+        logger.warning("PINNED_INSTITUTE_REFUSED reason=not_a_member user=%s", user_id)
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="User is not a member of the requested institute.",

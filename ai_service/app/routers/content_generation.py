@@ -9,6 +9,7 @@ import asyncio
 from ..dependencies import get_course_outline_service
 from ..schemas.content_generation import ContentGenerationRequest
 from ..services.course_outline_service import CourseOutlineGenerationService
+from ..core.caller_rules import require_staff_of
 from ..core.exceptions import PaymentRequiredError
 from ..db import db_dependency
 from sqlalchemy.orm import Session
@@ -54,6 +55,7 @@ async def generate_content_from_coursetree(
         or course_metadata.get("instituteId")
         or course_metadata.get("institute_id")
     )
+    require_staff_of(request.headers.get("authorization"), billing_institute_id)
 
     # Pre-flight credit check: sum the parametric per-slide prices for the
     # requested todos (DB-tunable in ai_tool_pricing). AI_VIDEO-family slides

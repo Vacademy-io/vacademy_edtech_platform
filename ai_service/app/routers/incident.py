@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
+from ..core.caller_rules import staff_of_body_institute
 from ..core.security import get_optional_user
 from ..db import db_dependency
 from ..schemas.incident import IncidentAIStructureResponse
@@ -29,7 +30,9 @@ class IncidentRequest(BaseModel):
     institute_id: Optional[str] = None
 
 
-@router.post("/generate-incident-structure", response_model=IncidentAIStructureResponse)
+@router.post(
+    "/generate-incident-structure", response_model=IncidentAIStructureResponse, dependencies=[Depends(staff_of_body_institute)]
+)
 async def generate_incident_structure(
     req: IncidentRequest,
     db: Session = Depends(db_dependency),

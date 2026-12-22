@@ -32,10 +32,9 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 from uuid import uuid4
 
-import httpx
-
 from ..md_to_html import convert_markdown_to_html
 from ..s3_service import S3Service
+from ..safe_http import WEB_PORTS, safe_fetch
 from .. import mathpix_pdf_service
 
 logger = logging.getLogger(__name__)
@@ -63,6 +62,7 @@ OCR_CONCURRENCY = 6
 MAX_PAGES_PER_SOURCE = 1200
 
 MAX_FIGURES_PER_SOURCE = 400
+_MAX_FIGURE_BYTES = 25 * 1024 * 1024
 
 # An embedded image that repeats across many pages is PAGE FURNITURE — a
 # coaching-institute watermark, a publisher logo, a header rule — not a figure.
@@ -217,11 +217,12 @@ async def _rehost_remote_image(url: str) -> Optional[str]:
     on the course-ingest path; do not "optimize" it away.
     """
     try:
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            resp = await client.get(url)
-            resp.raise_for_status()
-            data = resp.content
-        content_type = (resp.headers.get("content-type") or "").split(";")[0].strip().lower()
+        resp = await safe_fetch(url, max_bytes=_MAX_FIGURE_BYTES, timeout=30.0,
+                                allow_http=True, allowed_ports=WEB_PORTS)
+        if not 200 <= resp.status_code < 300:
+            raise ValueError(f"HTTP {resp.status_code}")
+        data = resp.content
+        content_type = resp.content_type
         ext = _EXT_BY_CONTENT_TYPE.get(content_type)
         if not ext:
             tail = url.rsplit(".", 1)[-1].split("?")[0].lower() if "." in url else ""

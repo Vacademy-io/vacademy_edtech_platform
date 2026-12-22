@@ -20,6 +20,7 @@ from decimal import Decimal
 from typing import Optional
 
 import httpx
+from ..core.caller_rules import staff_of_body_institute
 from ..services.llm_router import open_chat_stream, post_chat
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
@@ -626,7 +627,7 @@ def _bill_images(ctx: dict, body: GenerateHtmlRequest, count: int) -> None:
         logger.warning("[html-doc] image billing skipped: %s", e)
 
 
-@router.post("/v1/generate", response_model=GenerateHtmlResponse)
+@router.post("/v1/generate", response_model=GenerateHtmlResponse, dependencies=[Depends(staff_of_body_institute)])
 async def generate_html_document(
     body: GenerateHtmlRequest,
     db: Session = Depends(db_dependency),
@@ -655,7 +656,7 @@ def _sse(obj: dict) -> str:
     return f"data: {json.dumps(obj)}\n\n"
 
 
-@router.post("/v1/generate/stream")
+@router.post("/v1/generate/stream", dependencies=[Depends(staff_of_body_institute)])
 async def generate_html_document_stream(
     body: GenerateHtmlRequest,
     db: Session = Depends(db_dependency),
@@ -1340,7 +1341,7 @@ def _set_acked(db: Session, task: AiTask) -> None:
     db.commit()
 
 
-@router.post("/v1/jobs")
+@router.post("/v1/jobs", dependencies=[Depends(staff_of_body_institute)])
 async def start_html_document_job(
     body: HtmlDocJobRequest,
     db: Session = Depends(db_dependency),

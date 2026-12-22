@@ -277,10 +277,10 @@ def test_task_status_refuses_retired_evaluation_rows():
             return self.row
 
     with pytest.raises(HTTPException) as exc:
-        ai_task_status._get_task_or_404(_Db(SimpleNamespace(task_type="EVALUATION")), "t-1")
+        ai_task_status._get_task_or_404(_Db(SimpleNamespace(task_type="EVALUATION")), "t-1", None)
     assert exc.value.status_code == 404
 
-    lecture = SimpleNamespace(task_type="LECTURE_PLANNER")
-    assert ai_task_status._get_task_or_404(_Db(lecture), "t-2") is lecture
+    lecture = SimpleNamespace(task_type="LECTURE_PLANNER", institute_id="inst-1")
+    assert ai_task_status._get_task_or_404(_Db(lecture), "t-2", None) is lecture
     with pytest.raises(HTTPException):
-        ai_task_status._get_task_or_404(_Db(None), "t-3")
+        ai_task_status._get_task_or_404(_Db(None), "t-3", None)

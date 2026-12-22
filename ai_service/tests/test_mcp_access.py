@@ -84,8 +84,7 @@ def test_non_root_user_without_roles_is_denied():
 
 
 def test_root_user_without_roles_in_this_institute_is_denied():
-    # resolve_pinned_principal pins a root user to any institute they name, with
-    # no roles; is_root_user is set for ordinary users, so it is not membership.
+    # is_root_user is set for ordinary users, so it is not membership.
     assert check_mcp_access(principal([], is_root=True), enabled_setting()) == DENY_ROLE
 
 

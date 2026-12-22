@@ -23,7 +23,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ..config import Settings, get_settings
-from ..core.security import get_pinned_principal
+from ..core.caller_rules import holds_staff_role
+from ..core.security import get_pinned_principal, is_platform_staff
 from ..db import db_dependency
 from ..dependencies import get_institute_id_or_internal
 from ..models.ai_task import AiTaskInputType, AiTaskType
@@ -92,6 +93,9 @@ async def get_caller(
     The JWT branch goes through get_pinned_principal, NOT get_current_user:
     get_current_user trusts the clientId header verbatim, which would let a member
     of institute A pass clientId=B and spend B's credits on B's corpus.
+
+    A signed-in caller must be staff of that institute: these are dashboard
+    screens, and learners reach a corpus only through a companion.
     """
     from ..services.ai_billing import metering_from_request
 
@@ -100,6 +104,11 @@ async def get_caller(
         return Caller(institute_id, mode, metering=metering_from_request(request, institute_id, auth_mode=mode))
     if authorization:
         principal = await get_pinned_principal(request, authorization, settings)
+        if not (holds_staff_role(principal.roles) or is_platform_staff(principal)):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only staff of this institute can use the knowledge base.",
+            )
         return Caller(principal.institute_id, "INSTITUTE", principal.user_id,
                       metering=metering_from_request(request, principal.institute_id, user=principal))
     raise HTTPException(

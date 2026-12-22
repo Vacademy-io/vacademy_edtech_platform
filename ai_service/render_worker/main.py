@@ -18,6 +18,7 @@ from fastapi import FastAPI, HTTPException, Header
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
+from net_guard import callback_headers, check_callback, open_public, without_query
 from worker import RenderWorker
 from transcribe_worker import TranscribeWorker
 from screenshot_worker import get_screenshot_worker
@@ -145,7 +146,7 @@ async def _run_render_job(job_id: str, request: RenderJobRequest):
     # never sees them — make it impossible to miss in the logs.
     if request.callback_url:
         logger.info(
-            f"Job {job_id} (video_id={request.video_id}) will push to: {request.callback_url}"
+            f"Job {job_id} (video_id={request.video_id}) will push to: {without_query(request.callback_url)}"
         )
     else:
         logger.warning(
@@ -246,9 +247,7 @@ def _update_progress(job_id: str, progress: float):
     # Sync HTTP push — runs on the worker thread, doesn't block the event loop.
     try:
         import httpx as _httpx
-        headers = {}
-        if RENDER_KEY:
-            headers["X-Render-Key"] = RENDER_KEY
+        check_callback(callback_url)
         with _httpx.Client(timeout=10) as client:
             client.post(
                 callback_url,
@@ -258,7 +257,7 @@ def _update_progress(job_id: str, progress: float):
                     "status": "running",
                     "progress": progress,
                 },
-                headers=headers,
+                headers=callback_headers(callback_url, RENDER_KEY),
             )
     except Exception as e:
         # Push failure is non-fatal — the AI server has a watchdog on
@@ -270,14 +269,12 @@ async def _send_callback(url: str, data: dict):
     """Send completion callback to API server."""
     import httpx
     try:
+        await asyncio.to_thread(check_callback, url)
         async with httpx.AsyncClient(timeout=30) as client:
-            headers = {}
-            if RENDER_KEY:
-                headers["X-Render-Key"] = RENDER_KEY
-            await client.post(url, json=data, headers=headers)
-            logger.info(f"Callback sent to {url}")
+            await client.post(url, json=data, headers=callback_headers(url, RENDER_KEY))
+            logger.info(f"Callback sent to {without_query(url)}")
     except Exception as e:
-        logger.warning(f"Callback failed: {e}")
+        logger.warning(f"Callback failed: {type(e).__name__}")
 
 
 # ---------------------------------------------------------------------------
@@ -1010,7 +1007,7 @@ async def concat_audio(request: ConcatAudioRequest, x_render_key: str = Header("
     import subprocess
     import tempfile
     from pathlib import Path
-    from urllib.request import Request as _UrlReq, urlopen
+    from urllib.request import Request as _UrlReq
 
     if shutil.which("ffmpeg") is None:
         raise HTTPException(status_code=500, detail="ffmpeg not installed on render worker")
@@ -1031,7 +1028,7 @@ async def concat_audio(request: ConcatAudioRequest, x_render_key: str = Header("
             dst = tmp / f"seg_{i:02d}.mp3"
             try:
                 req = _UrlReq(seg.url, headers={"User-Agent": "VacademyRenderWorker/1.0"})
-                with urlopen(req, timeout=120) as resp:
+                with open_public(req, timeout=120) as resp:
                     dst.write_bytes(resp.read())
             except Exception as exc:
                 raise HTTPException(status_code=502, detail=f"Failed to fetch segment {i}: {exc}")

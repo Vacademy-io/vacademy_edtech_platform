@@ -5,6 +5,7 @@ Dedicated endpoints for external consumption using API Key authentication.
 from __future__ import annotations
 
 import asyncio
+import hmac
 import json
 import logging
 import os
@@ -3568,13 +3569,14 @@ async def render_callback(
     contacting the render server. `last_seen_at` is stamped on every
     callback and powers the watchdog.
 
-    Auth: X-Render-Key header must match RENDER_SERVER_KEY.
+    Auth: X-Render-Key header must match RENDER_SERVER_KEY; with no key set, every call is refused.
     """
     from datetime import datetime, timezone
     from ..config import get_settings
 
     settings = get_settings()
-    if settings.render_server_key and x_render_key != settings.render_server_key:
+    expected = settings.render_server_key or ""
+    if not expected or not hmac.compare_digest(x_render_key.encode(), expected.encode()):
         raise HTTPException(status_code=401, detail="Invalid render key")
 
     repo = AiVideoRepository(session=db)
@@ -5053,7 +5055,7 @@ async def media_rehost(
     from ..services.media_search_service import MediaSearchService
 
     try:
-        url = MediaSearchService().rehost_remote_url(payload.url, payload.kind)
+        url = await asyncio.to_thread(MediaSearchService().rehost_remote_url, payload.url, payload.kind)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:

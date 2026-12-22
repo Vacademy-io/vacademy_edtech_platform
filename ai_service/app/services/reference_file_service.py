@@ -12,7 +12,6 @@ import json
 import logging
 import mimetypes
 import time
-import urllib.request
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -48,6 +47,19 @@ _PDF_EXTENSIONS = {".pdf"}
 _UNSUPPORTED_VISION_EXTENSIONS = {".svg", ".bmp", ".tiff", ".tif", ".ico", ".avif"}
 
 _OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+
+# One reference file, downloaded from the address in the request.
+_MAX_DOWNLOAD_BYTES = 200 * 1024 * 1024
+_DOWNLOAD_TIMEOUT_S = 60.0
+_DOWNLOAD_TOTAL_TIMEOUT_S = 300.0
+
+
+def _local_file_name(index: int, extension: str, file_type: str) -> str:
+    """The name a reference file has on our disk. Never the name in the request:
+    that is a label, it can hold a path, and two files can share it."""
+    if file_type == "pdf":
+        return f"ref_{index}.pdf"
+    return f"ref_{index}{extension if extension in _IMAGE_EXTENSIONS else '.png'}"
 
 
 @dataclass
@@ -119,8 +131,8 @@ class ReferenceFileService:
 
         for idx, ref in enumerate(reference_files):
             url = ref.get("url", "")
-            name = ref.get("name", f"file_{idx}")
-            file_type = ref.get("type", "").lower()
+            name = str(ref.get("name") or f"file_{idx}")
+            file_type = str(ref.get("type") or "").lower()
 
             if not url:
                 logger.warning(f"[RefFileService] Skipping reference #{idx}: no URL")
@@ -149,7 +161,7 @@ class ReferenceFileService:
                     file_type = "image"  # default
 
             try:
-                local_path = ref_dir / name
+                local_path = ref_dir / _local_file_name(idx, ext, file_type)
                 if not self._download(url, local_path):
                     logger.warning(f"[RefFileService] Failed to download {name}")
                     continue
@@ -219,13 +231,25 @@ class ReferenceFileService:
             except Exception:
                 pass
 
-        # Fallback: direct HTTP download (works for public URLs)
+        # Fallback: direct HTTP download. The address comes from the request, so
+        # only public websites are fetched (services/safe_http).
+        from .safe_http import WEB_PORTS, SafeFetchError, safe_fetch_sync
+
         try:
+            result = safe_fetch_sync(
+                url, max_bytes=_MAX_DOWNLOAD_BYTES, timeout=_DOWNLOAD_TIMEOUT_S,
+                total_timeout=_DOWNLOAD_TOTAL_TIMEOUT_S, allow_http=True, allowed_ports=WEB_PORTS,
+                headers={"User-Agent": "VacademyAI/1.0"},
+            )
+            if not 200 <= result.status_code < 300:
+                logger.error(f"[RefFileService] Download answered {result.status_code} for {url}")
+                return False
             local_path.parent.mkdir(parents=True, exist_ok=True)
-            req = urllib.request.Request(url, headers={"User-Agent": "VacademyAI/1.0"})
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                local_path.write_bytes(resp.read())
+            local_path.write_bytes(result.content)
             return True
+        except SafeFetchError as e:
+            logger.error(f"[RefFileService] Download refused or failed ({e.code}) for {url}: {e.message}")
+            return False
         except Exception as e:
             logger.error(f"[RefFileService] Download failed for {url}: {e}")
             return False

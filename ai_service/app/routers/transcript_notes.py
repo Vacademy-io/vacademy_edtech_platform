@@ -12,6 +12,7 @@ import logging
 import re
 from typing import Optional
 
+from ..core.caller_rules import staff_of_body_institute
 from ..services.llm_router import chat_with_chain
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
@@ -303,7 +304,7 @@ def _strip_outer_markdown_fence(text: str) -> str:
     return inner
 
 
-@router.post("/generate-notes", response_model=GenerateNotesResponse)
+@router.post("/generate-notes", response_model=GenerateNotesResponse, dependencies=[Depends(staff_of_body_institute)])
 async def generate_notes(
     body: GenerateNotesRequest,
     db: Session = Depends(db_dependency),

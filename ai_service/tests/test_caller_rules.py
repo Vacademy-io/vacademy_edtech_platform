@@ -8,7 +8,9 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from fastapi import FastAPI  # noqa: E402
+from types import SimpleNamespace  # noqa: E402
+
+from fastapi import Depends, FastAPI, HTTPException, Request  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.core import caller_rules, security  # noqa: E402
@@ -62,13 +64,127 @@ def test_learning_record_is_for_the_person(client):
     assert _status(client, "GET", "/analytics/u-other/summary") == 401
 
 
-def test_staged_rules_only_log_until_switched_on(client, monkeypatch):
+def test_staged_rules_refuse_by_default_and_can_be_set_to_log(client, monkeypatch):
     path = "/task-status/get-all?instituteId=inst-1"
+    monkeypatch.setenv("AI_CALLER_RULES_MODE", "log")
     assert _status(client, "GET", path) == 200
-    monkeypatch.setenv("AI_CALLER_RULES_MODE", "enforce")
+    monkeypatch.delenv("AI_CALLER_RULES_MODE")
     assert _status(client, "GET", path) == 401
     assert _status(client, "GET", path, "teacher") == 200
     assert _status(client, "GET", "/task-status/get-result?taskId=t", "teacher", clientId="inst-2") == 403
+
+
+@pytest.mark.parametrize("path", [
+    "/page-builder/v1/generate", "/page-builder/v1/site", "/html-doc/v1/jobs", "/engagement/plan/draft",
+    "/engagement/plan/draft/jobs", "/engagement/plan/jobs", "/engagement/plan/illustrate",
+    "/coding-question/generate", "/transcript/generate-notes", "/course/assist/v1/text", "/utils/scrape-url",
+    "/admin/vimotion/v1/brand-kits/scrape"])
+def test_tools_that_spend_credits_are_for_staff(client, monkeypatch, path):
+    monkeypatch.setenv("AI_CALLER_RULES_MODE", "off")  # these are not staged
+    assert _status(client, "POST", path) == 401
+    assert _status(client, "POST", path, "learner", clientId="inst-1") == 403
+    assert _status(client, "POST", path, "teacher", clientId="inst-2") == 403
+    assert _status(client, "POST", path, "teacher", clientId="inst-1") == 200
+
+
+def test_service_to_service_drafts_keep_their_own_check(client):
+    assert _status(client, "POST", "/engagement/plan/internal/draft/jobs") == 200
+
+
+def test_a_check_that_breaks_refuses(client, monkeypatch):
+    def broken(*_a):
+        raise RuntimeError("no claims today")
+
+    monkeypatch.setattr(caller_rules, "_claims", broken)
+    assert _status(client, "POST", UPDATE + "inst-1", "teacher") == 503
+    assert _status(client, "GET", "/task-status/get-all?instituteId=inst-1", "teacher") == 503
+    assert _status(client, "GET", "/health") == 200
+    monkeypatch.setenv("AI_CALLER_RULES_MODE", "log")
+    assert _status(client, "GET", "/task-status/get-all?instituteId=inst-1", "teacher") == 200
+
+
+# ── an institute in the body, or on a stored row ─────────────────────────────
+
+@pytest.fixture
+def body_client(client):
+    app = FastAPI()
+
+    @app.post("/tool", dependencies=[Depends(caller_rules.staff_of_body_institute)])
+    async def tool(request: Request):
+        return await request.json()
+
+    return TestClient(app)
+
+
+def _post(client, body, who="teacher"):
+    return client.post("/tool", json=body, headers={"Authorization": f"Bearer {who}"} if who else {}).status_code
+
+
+def test_the_institute_in_the_body_must_be_the_callers(body_client):
+    assert _post(body_client, {"institute_id": "inst-1"}) == 200
+    assert _post(body_client, {"institute_id": "inst-2"}) == 403
+    assert _post(body_client, {"instituteId": "inst-2"}) == 403
+    assert _post(body_client, {"institute_id": "inst-1"}, "learner") == 403
+    assert _post(body_client, {"items": [{"institute_id": "inst-1"}, {"institute_id": "inst-2"}]}) == 403
+    assert _post(body_client, {"items": [{"institute_id": "inst-1"}]}) == 200
+
+
+def test_a_body_without_an_institute_passes(body_client):
+    assert _post(body_client, {"institute_id": None, "items": "x"}) == 200
+    assert _post(body_client, ["a list"]) == 200
+
+
+def test_stored_rows_belong_to_the_institute_that_made_them(client, monkeypatch):
+    assert caller_rules.is_staff_of("Bearer teacher", "inst-1")
+    assert not caller_rules.is_staff_of("Bearer teacher", "inst-2")
+    assert not caller_rules.is_staff_of("Bearer learner", "inst-1")
+    assert caller_rules.is_staff_of("Bearer teacher", None)
+    TOKENS["root"] = {"user": "u-root", "authorities": {}}
+    assert caller_rules.is_staff_of("Bearer root", "inst-2")
+
+
+def test_a_task_of_another_institute_is_not_found(client):
+    from app.routers import ai_task_status
+
+    row = SimpleNamespace(task_type="LECTURE_PLANNER", institute_id="inst-2")
+    db = SimpleNamespace(get=lambda _model, _id: row)
+    with pytest.raises(HTTPException) as refused:
+        ai_task_status._get_task_or_404(db, "t-1", "Bearer teacher")
+    assert refused.value.status_code == 404
+    row.institute_id = "inst-1"
+    assert ai_task_status._get_task_or_404(db, "t-1", "Bearer teacher") is row
+
+
+def test_a_chat_of_another_institute_is_not_found(client):
+    from app.routers import chat_with_pdf
+
+    db = SimpleNamespace(get=lambda _model, _id: SimpleNamespace(institute_id="inst-2"))
+    with pytest.raises(HTTPException):
+        chat_with_pdf._own_thread_or_404(db, "chat-1", "Bearer teacher")
+    chat_with_pdf._own_thread_or_404(db, None, "Bearer teacher")
+
+
+def test_a_video_of_another_institute_is_not_found(client, monkeypatch):
+    from app.routers import video_generation as vg
+
+    owners = {"theirs": "inst-2", "ours": "inst-1", "old": None}
+    monkeypatch.setattr(vg, "AiVideoRepository", lambda session: SimpleNamespace(
+        get_by_video_id=lambda v: SimpleNamespace(extra_metadata={"institute_id": owners[v]}) if v in owners else None))
+    app = FastAPI()
+    app.dependency_overrides[vg.db_dependency] = lambda: None
+
+    @app.get("/status/{video_id}", dependencies=[Depends(vg.own_video)])
+    def status(video_id: str):
+        return {}
+
+    @app.post("/resume", dependencies=[Depends(vg.own_video)])
+    def resume(body: dict):
+        return {}
+
+    with TestClient(app) as c:
+        who = {"Authorization": "Bearer teacher"}
+        assert [c.get(f"/status/{v}", headers=who).status_code for v in ("theirs", "ours", "old", "new")] == [404, 200, 200, 200]
+        assert [c.post("/resume", json={"video_id": v}, headers=who).status_code for v in ("theirs", "ours")] == [404, 200]
 
 
 def test_public_routes_are_untouched(client, monkeypatch):

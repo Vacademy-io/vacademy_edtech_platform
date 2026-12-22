@@ -53,6 +53,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
+from ..core.caller_rules import staff_of_body_institute
 from ..core.security import get_current_user
 from ..dependencies import require_internal_service_token
 from ..db import db_dependency, db_session
@@ -489,7 +490,7 @@ def _model_failure(e: BaseException) -> HTTPException:
     return HTTPException(status_code=502, detail=_UNREADABLE_PLAN)
 
 
-@router.post("/draft", response_model=DraftResponse)
+@router.post("/draft", response_model=DraftResponse, dependencies=[Depends(staff_of_body_institute)])
 async def draft_plan(
     body: DraftRequest,
     current_user=Depends(get_current_user),
@@ -787,8 +788,8 @@ def _reusable_job(db: Session, d: _Draft) -> Optional[AiTask]:
     return None
 
 
-@router.post("/draft/jobs")
-@router.post("/jobs", include_in_schema=False)
+@router.post("/draft/jobs", dependencies=[Depends(staff_of_body_institute)])
+@router.post("/jobs", include_in_schema=False, dependencies=[Depends(staff_of_body_institute)])
 async def start_draft_job(
     body: DraftRequest,
     current_user=Depends(get_current_user),
@@ -954,7 +955,7 @@ async def internal_get_draft_job(
 # ── pictures ─────────────────────────────────────────────────────────────────
 
 
-@router.post("/illustrate", response_model=IllustrateResponse)
+@router.post("/illustrate", response_model=IllustrateResponse, dependencies=[Depends(staff_of_body_institute)])
 async def illustrate_reading(
     body: IllustrateRequest,
     current_user=Depends(get_current_user),

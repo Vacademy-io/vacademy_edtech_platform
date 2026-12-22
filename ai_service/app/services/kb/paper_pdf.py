@@ -27,6 +27,7 @@ import logging
 import re
 from typing import Any, Dict, List, Optional, Sequence
 
+from ..browser_guard import PublicPagesOnly
 from .paper import OPTION_QUESTION_TYPES, Blueprint, BlueprintRow
 
 logger = logging.getLogger(__name__)
@@ -652,7 +653,9 @@ async def render_pdf(
         async with async_playwright() as pw:
             browser = await pw.chromium.launch(headless=True, args=["--disable-dev-shm-usage"])
             try:
-                page = await browser.new_page()
+                context = await browser.new_context()
+                guard = await PublicPagesOnly().attach(context)
+                page = await context.new_page()
                 await page.set_content(document_html, wait_until="domcontentloaded", timeout=_ASSET_WAIT_MS + 5_000)
                 try:
                     await page.wait_for_function("window.__paperReady === true", timeout=_ASSET_WAIT_MS)
@@ -662,7 +665,7 @@ async def render_pdf(
                     await page.wait_for_load_state("networkidle", timeout=4_000)
                 except Exception:  # noqa: BLE001 — a straggling image is not worth a failed download
                     logger.debug("paper_pdf: network still busy after 4s; printing anyway")
-                return await page.pdf(
+                pdf = await page.pdf(
                     format=settings["format"],
                     print_background=True,
                     prefer_css_page_size=True,
@@ -671,6 +674,8 @@ async def render_pdf(
                     footer_template=settings["footer_template"],
                     margin=settings["margin"],
                 )
+                await guard.check()
+                return pdf
             finally:
                 await browser.close()
 

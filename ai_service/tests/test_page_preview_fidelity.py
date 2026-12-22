@@ -106,6 +106,12 @@ class FakeBrowser:
         rec = self.rec
 
         class Ctx:
+            async def route(self_inner, _pattern, handler):
+                rec["request_guard"] = handler
+
+            def on(self_inner, event, handler):
+                rec.setdefault("listeners", {})[event] = handler
+
             async def new_page(self_inner):
                 return FakePage(rec, rec.get("page_height", 5000))
         return Ctx()

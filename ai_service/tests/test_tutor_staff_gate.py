@@ -166,8 +166,8 @@ def test_root_learner_refused_on_other_staff_routes(env):
 
 
 def test_root_user_without_institute_roles_is_not_staff(env):
-    # A root user with no authorities entry for the institute passes the pin
-    # with roles=[]; that alone must not reach staff routes.
+    # is_root_user is set for ordinary accounts: without a role in the
+    # institute such a caller does not even pass the pin.
     env.is_root = True
     env.authorities = {OTHER_INST: {"roles": ["ADMIN"], "permissions": []}}
     assert _compile(env).status_code == 403

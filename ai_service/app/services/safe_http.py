@@ -37,6 +37,7 @@ import asyncio
 import ipaddress
 import socket
 import ssl
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Iterable, List, Optional, Sequence
 from urllib.parse import urljoin, urlsplit
@@ -334,3 +335,12 @@ async def safe_fetch(
         return await asyncio.wait_for(_run(), timeout=total_timeout)
     except asyncio.TimeoutError:
         raise SafeFetchError("timeout", "The download timed out.") from None
+
+
+def safe_fetch_sync(url: str, **options) -> FetchResult:
+    """`safe_fetch` for code that is not async (same options, same SafeFetchError).
+
+    It runs on a thread of its own, so it also works where an event loop is
+    already running. It blocks the caller: from async code, await safe_fetch."""
+    with ThreadPoolExecutor(max_workers=1, thread_name_prefix="safe-fetch") as pool:
+        return pool.submit(lambda: asyncio.run(safe_fetch(url, **options))).result()

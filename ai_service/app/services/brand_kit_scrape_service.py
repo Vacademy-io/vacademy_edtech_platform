@@ -21,7 +21,6 @@ two users scrape at once (each Playwright launch is ~500 MB RSS).
 from __future__ import annotations
 
 import asyncio
-import ipaddress
 import json
 import logging
 import re
@@ -31,7 +30,6 @@ from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urljoin, urlparse
 from uuid import uuid4
 
-import httpx
 from fastapi import HTTPException
 
 from ..config import get_settings
@@ -44,7 +42,9 @@ from ..schemas.brand_kit_scrape import (
     IntroOutroDraft,
     WatermarkDraft,
 )
+from .browser_guard import NotPublicError, PublicPagesOnly
 from .s3_service import S3Service
+from .safe_http import WEB_PORTS, host_is_blocked_name, is_public_address, safe_fetch
 from .use_case_chat import chat_json, models_for
 
 logger = logging.getLogger(__name__)
@@ -175,13 +175,11 @@ class BrandKitScrapeService:
         if not hostname:
             raise HTTPException(status_code=400, detail="Invalid URL: missing hostname.")
         try:
-            ip = socket.gethostbyname(hostname)
-            ip_addr = ipaddress.ip_address(ip)
-        except socket.gaierror:
+            infos = socket.getaddrinfo(hostname, None, type=socket.SOCK_STREAM)
+        except (OSError, UnicodeError):
             raise HTTPException(status_code=400, detail="Invalid hostname or DNS resolution failed.")
-        except ValueError:
-            raise HTTPException(status_code=400, detail="Invalid URL format.")
-        if ip_addr.is_private or ip_addr.is_loopback or ip_addr.is_link_local:
+        addresses = {info[4][0] for info in infos}
+        if host_is_blocked_name(hostname) or not addresses or not all(is_public_address(a) for a in addresses):
             raise HTTPException(
                 status_code=400,
                 detail="Public URLs only — internal/private resources are blocked.",
@@ -213,6 +211,7 @@ class BrandKitScrapeService:
                     context = await browser.new_context(
                         viewport=_VIEWPORT, user_agent=_USER_AGENT
                     )
+                    guard = await PublicPagesOnly().attach(context)
                     page = await context.new_page()
                     try:
                         try:
@@ -234,6 +233,11 @@ class BrandKitScrapeService:
                             screenshot = await page.screenshot(full_page=False)
                         except Exception as e:
                             warnings.append(f"Screenshot failed: {e}")
+                        try:
+                            await guard.check()
+                        except NotPublicError:
+                            signals, screenshot = {}, None
+                            raise
                     finally:
                         try:
                             await page.close()
@@ -383,43 +387,36 @@ class BrandKitScrapeService:
         if not ranked:
             return None
 
-        try:
-            async with httpx.AsyncClient(
-                timeout=_HTTP_TIMEOUT_S,
-                follow_redirects=True,
-                headers={"User-Agent": _USER_AGENT},
-            ) as client:
-                for cand in ranked[:5]:
-                    abs_src = cand["abs_src"]
-                    try:
-                        resp = await client.get(abs_src)
-                        if resp.status_code != 200 or not resp.content:
-                            continue
-                        ct = (resp.headers.get("content-type") or "").lower()
-                        # Skip HTML / placeholders that 200'd
-                        if "html" in ct:
-                            continue
-                        if len(resp.content) > _LOGO_MAX_BYTES:
-                            continue
-                        if not self._looks_like_image(resp.content, ct):
-                            continue
-                        ext = _guess_ext(abs_src, ct)
-                        filename = f"logo{ext}"
-                        s3_key = f"brand-kit-scrapes/{run_id}/{filename}"
-                        url = await asyncio.to_thread(
-                            self.s3.upload_file_content,
-                            resp.content,
-                            filename,
-                            s3_key,
-                            ct or None,
-                        )
-                        return url
-                    except Exception as e:
-                        logger.warning(
-                            f"[BrandKitScrape] logo candidate {abs_src!r} failed: {e}"
-                        )
-        except Exception as e:
-            warnings.append(f"Logo download failed: {e}")
+        for cand in ranked[:5]:
+            abs_src = cand["abs_src"]
+            try:
+                resp = await safe_fetch(
+                    abs_src, max_bytes=_LOGO_MAX_BYTES, max_redirects=5, timeout=_HTTP_TIMEOUT_S,
+                    allow_http=True, allowed_ports=WEB_PORTS, headers={"User-Agent": _USER_AGENT},
+                )
+                if resp.status_code != 200 or not resp.content:
+                    continue
+                ct = (resp.headers.get("content-type") or "").lower()
+                # Skip HTML / placeholders that 200'd
+                if "html" in ct:
+                    continue
+                if not self._looks_like_image(resp.content, ct):
+                    continue
+                ext = _guess_ext(abs_src, ct)
+                filename = f"logo{ext}"
+                s3_key = f"brand-kit-scrapes/{run_id}/{filename}"
+                url = await asyncio.to_thread(
+                    self.s3.upload_file_content,
+                    resp.content,
+                    filename,
+                    s3_key,
+                    ct or None,
+                )
+                return url
+            except Exception as e:
+                logger.warning(
+                    f"[BrandKitScrape] logo candidate {abs_src!r} failed: {e}"
+                )
         return None
 
     def _rank_logo_candidates(

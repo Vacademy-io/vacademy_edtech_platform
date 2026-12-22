@@ -35,6 +35,7 @@ from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from ..core.security import is_platform_staff
 from ..schemas.auth import PinnedPrincipal
 
 logger = logging.getLogger(__name__)
@@ -2798,7 +2799,7 @@ def is_tool_allowed(
 
     # RBAC leg
     if spec.required_permission is not None:
-        if not (principal.is_root_user or spec.required_permission in (principal.permissions or [])):
+        if not (is_platform_staff(principal) or spec.required_permission in (principal.permissions or [])):
             return False
 
     if spec.always_allowed:

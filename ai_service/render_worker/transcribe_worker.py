@@ -15,9 +15,11 @@ import subprocess
 import tempfile
 from pathlib import Path
 from typing import Callable, Optional
-from urllib.request import Request, urlopen
+from urllib.request import Request
 
 import boto3
+
+from net_guard import open_public
 
 logger = logging.getLogger("transcribe-worker")
 
@@ -310,7 +312,7 @@ class TranscribeWorker:
             self._s3.download_file(bucket, key, str(dest_with_ext))
         else:
             req = Request(url, headers={"User-Agent": "VacademyTranscribeWorker/1.0"})
-            with urlopen(req, timeout=600) as resp, open(dest_with_ext, "wb") as f:
+            with open_public(req, timeout=600) as resp, open(dest_with_ext, "wb") as f:
                 while True:
                     chunk = resp.read(8192)
                     if not chunk:

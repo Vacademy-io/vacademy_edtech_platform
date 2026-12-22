@@ -9748,18 +9748,24 @@ class VideoGenerationPipeline:
         character index so re-applying the same answer on a later leg
         overwrites instead of multiplying objects."""
         try:
-            from ai_video_orchestrator import _download_url_to_path
             svc = getattr(self, "_ai_video_s3_service", None)
             if not svc:
                 self._build_ai_video_uploaders()
                 svc = getattr(self, "_ai_video_s3_service", None)
-            if not svc:
+            # The address comes from the answer sent to us: public websites only.
+            safe_http = _platform_module("services.safe_http")
+            if not svc or safe_http is None:
                 return None
             local = run_dir / "dialogue_tts" / f"char_upload_{index:02d}.png"
             local.parent.mkdir(parents=True, exist_ok=True)
-            if not _download_url_to_path(url, local) or local.stat().st_size < 1024:
+            fetched = safe_http.safe_fetch_sync(
+                url, max_bytes=25 * 1024 * 1024, max_redirects=5, timeout=60.0, total_timeout=120.0,
+                allow_http=True, allowed_ports=safe_http.WEB_PORTS,
+            )
+            if not 200 <= fetched.status_code < 300 or len(fetched.content) < 1024:
                 print(f"   ⚠️ cast upload fetch failed/too small — keeping original URL")
                 return None
+            local.write_bytes(fetched.content)
             run_name = getattr(self, "_run_name", None) or "run"
             hosted = svc.upload_file(
                 local,

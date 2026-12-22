@@ -20,6 +20,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from ..core.caller_rules import staff_of_body_institute
 from ..core.security import get_current_user
 from ..db import db_dependency
 from ..models.ai_token_usage import RequestType
@@ -100,7 +101,9 @@ class GenerateCodingQuestionResponse(BaseModel):
 # Endpoint
 # ---------------------------------------------------------------------------
 
-@router.post("/generate", response_model=GenerateCodingQuestionResponse)
+@router.post(
+    "/generate", response_model=GenerateCodingQuestionResponse, dependencies=[Depends(staff_of_body_institute)]
+)
 async def generate_coding_question(
     request: GenerateCodingQuestionRequest,
     institute_id: Optional[str] = Query(

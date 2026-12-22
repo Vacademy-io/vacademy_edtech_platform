@@ -9,8 +9,8 @@ page, post the draft, wait for it to paint, screenshot. No new frontend route,
 and the render is the real one — same components, same style engine.
 
 Shared with the reference-site capture in ``routers/page_builder.py`` in spirit
-(Playwright, blocked third-party hosts, bounded timeouts); kept separate because
-this one injects our own data and never follows the page's links.
+(Playwright, public websites only, bounded timeouts); kept separate because this
+one injects our own data and never follows the page's links.
 """
 from __future__ import annotations
 
@@ -21,6 +21,8 @@ import logging
 import re
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote
+
+from .browser_guard import PublicPagesOnly
 
 logger = logging.getLogger(__name__)
 
@@ -172,6 +174,7 @@ async def _render(async_playwright: Any, base_url: str, tag_name: str, page_rout
         try:
             context = await browser.new_context(viewport=vp, user_agent=_PREVIEW_UA, locale="en-US",
                                                 device_scale_factor=1, is_mobile=viewport == "mobile")
+            guard = await PublicPagesOnly().attach(context)
             page = await context.new_page()
             # The preview handler is registered on mount and posts PREVIEW_READY to
             # its parent; standalone, parent === window, so we just post the config
@@ -195,6 +198,7 @@ async def _render(async_playwright: Any, base_url: str, tag_name: str, page_rout
                 await page.wait_for_timeout(400)
                 await _settle_embeds(page)
                 data = await el.screenshot(type="jpeg", quality=_JPEG_QUALITY)
+                await guard.check()
                 box = await el.bounding_box() or {}
                 return {"png_base64": base64.b64encode(data).decode(), "width": int(box.get("width") or vp["width"]),
                         "height": int(box.get("height") or 0)}
@@ -208,6 +212,7 @@ async def _render(async_playwright: Any, base_url: str, tag_name: str, page_rout
             await page.wait_for_timeout(600)
             await _settle_embeds(page)
             data = await page.screenshot(type="jpeg", quality=_JPEG_QUALITY, full_page=False)
+            await guard.check()
             return {"png_base64": base64.b64encode(data).decode(), "width": vp["width"], "height": height}
         finally:
             await browser.close()
@@ -344,6 +349,7 @@ async def _render_fidelity(async_playwright: Any, base_url: str, tag_name: str, 
         try:
             context = await browser.new_context(viewport=vp, user_agent=_PREVIEW_UA, locale="en-US",
                                                 device_scale_factor=1, is_mobile=mobile, has_touch=mobile)
+            guard = await PublicPagesOnly().attach(context)
             page = await context.new_page()
             await page.goto(url, wait_until="domcontentloaded", timeout=_NAV_TIMEOUT_MS)
             for delay in (800, 1500):
@@ -402,6 +408,7 @@ async def _render_fidelity(async_playwright: Any, base_url: str, tag_name: str, 
                 shot_height = max(1, min(page_height, max_height))
                 clip = {"x": 0, "y": 0, "width": width, "height": shot_height}
             data = await page.screenshot(type="jpeg", quality=_FULL_JPEG_QUALITY, full_page=True, clip=clip)
+            await guard.check()
         finally:
             await browser.close()
 

@@ -437,7 +437,7 @@ def _member(*roles: str, root: bool = False) -> SimpleNamespace:
     return SimpleNamespace(institute_id="inst-1", user_id="u2", roles=list(roles), is_root_user=root)
 
 
-@pytest.mark.parametrize("principal", [_member("STUDENT"), _member("TEACHER"), _member()])
+@pytest.mark.parametrize("principal", [_member("STUDENT"), _member("TEACHER"), _member(), _member("STUDENT", root=True)])
 def test_only_website_editors_can_translate(monkeypatch, principal):
     h = Harness(monkeypatch, principal=principal)
     res = h.post(strings=["Join now"])
@@ -446,10 +446,15 @@ def test_only_website_editors_can_translate(monkeypatch, principal):
     assert h.preflights == [] and h.calls == [] and h.billed == [] and h.lookups == 0
 
 
-@pytest.mark.parametrize("principal", [_member("OWNER"), _member("TEACHER", "ADMIN"), _member(root=True)])
-def test_admins_owners_and_root_users_can_translate(monkeypatch, principal):
+@pytest.mark.parametrize("principal", [_member("OWNER"), _member("TEACHER", "ADMIN")])
+def test_admins_and_owners_can_translate(monkeypatch, principal):
     h = Harness(monkeypatch, principal=principal)
     assert h.post(strings=["Join now"]).status_code == 200
+
+
+def test_platform_staff_can_translate(monkeypatch):
+    monkeypatch.setattr(pb, "is_platform_staff", lambda user: user.user_id == "u2")
+    assert Harness(monkeypatch, principal=_member()).post(strings=["Join now"]).status_code == 200
 
 
 # ── chunking ─────────────────────────────────────────────────────────────────

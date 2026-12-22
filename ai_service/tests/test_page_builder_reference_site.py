@@ -14,6 +14,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import pytest  # noqa: E402
 
+from app.services import browser_guard  # noqa: E402
+
 pb = pytest.importorskip("app.routers.page_builder")
 audit = pytest.importorskip("app.services.page_audit")
 
@@ -208,9 +210,10 @@ def test_capture_session_routes_every_request_through_the_ssrf_guard(monkeypatch
         async def screenshot(self, **k): return b"png"
 
     class Context:
-        handler = None
+        handler = on_response = None
         async def add_init_script(self, *a): pass
         async def route(self, pattern, handler): Context.handler = handler
+        def on(self, event, handler): Context.on_response = handler
         async def new_page(self): return Page()
 
     class Browser:
@@ -225,13 +228,18 @@ def test_capture_session_routes_every_request_through_the_ssrf_guard(monkeypatch
         async def __aenter__(self): return self
         async def __aexit__(self, *a): pass
 
-    monkeypatch.setattr(pb, "_is_public_http_host", lambda u: (seen.append(u), not u.startswith("http://internal"))[1])
+    async def allows(self, url):
+        seen.append(url)
+        return not url.startswith("http://internal")
+
+    monkeypatch.setattr(browser_guard.PublicPagesOnly, "allows", allows)
     png = asyncio.run(pb._capture_reference_png("https://public.example/", PW))
     assert png == b"png" and Context.handler is not None, "guard must be installed on the context"
     ok = Route("https://cdn.example/a.png"); bad = Route("http://internal.svc:8080/actuator")
     asyncio.run(Context.handler(ok, ok.request)); asyncio.run(Context.handler(bad, bad.request))
     assert ok.action == "continue" and bad.action == "abort"
     assert "http://internal.svc:8080/actuator" in seen
+    assert Context.on_response is not None, "answers must be looked at too: redirects never reach the route"
 
 
 def test_short_names_given_in_the_brief_survive():

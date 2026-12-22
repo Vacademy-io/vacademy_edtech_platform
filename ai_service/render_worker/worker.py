@@ -19,10 +19,12 @@ import tempfile
 import time
 from pathlib import Path
 from typing import Callable, Optional
-from urllib.request import Request, urlopen
+from urllib.request import Request
 
 import boto3
 from botocore.exceptions import ClientError
+
+from net_guard import open_public
 
 logger = logging.getLogger("render-worker")
 
@@ -1334,7 +1336,7 @@ class RenderWorker:
         # Fallback: HTTP download
         try:
             req = Request(url, headers={"User-Agent": "VacademyRenderWorker/1.0"})
-            with urlopen(req, timeout=120) as resp:
+            with open_public(req, timeout=120) as resp:
                 local_path.write_bytes(resp.read())
             logger.info(f"Downloaded (HTTP): {local_path.name}")
         except Exception as e:

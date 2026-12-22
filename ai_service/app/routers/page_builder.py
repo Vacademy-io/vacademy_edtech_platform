@@ -665,23 +665,7 @@ async def _capture_reference_screenshots(url: str, warnings: List[str]) -> List[
 
 async def _capture_reference_png(target: str, async_playwright: Any) -> Optional[bytes]:
     """One guarded browser session → full-page PNG (or None)."""
-    host_ok: Dict[str, bool] = {}
-
-    async def guard(route: Any, request: Any) -> None:
-        # One DNS check per host per capture; anything non-public is aborted.
-        try:
-            host = (urlparse(request.url).hostname or "").lower()
-            if host not in host_ok:
-                host_ok[host] = _is_public_http_host(request.url)
-            if host_ok[host]:
-                await route.continue_()
-            else:
-                await route.abort("blockedbyclient")
-        except Exception:  # noqa: BLE001
-            try:
-                await route.abort("blockedbyclient")
-            except Exception:  # noqa: BLE001
-                pass
+    from ..services.browser_guard import PublicPagesOnly
 
     png: Optional[bytes] = None
     if True:
@@ -696,7 +680,7 @@ async def _capture_reference_png(target: str, async_playwright: Any) -> Optional
             try:
                 context = await browser.new_context(viewport=_REFERENCE_VIEWPORT, user_agent=_REFERENCE_UA, locale="en-US")
                 await context.add_init_script(_REFERENCE_INIT_SCRIPT)
-                await context.route("**/*", guard)
+                guard = await PublicPagesOnly().attach(context)
                 page = await context.new_page()
                 try:
                     await page.goto(target, wait_until="domcontentloaded", timeout=_REFERENCE_NAV_TIMEOUT_MS)
@@ -726,6 +710,7 @@ async def _capture_reference_png(target: str, async_playwright: Any) -> Optional
                     pass
                 await page.wait_for_timeout(_REFERENCE_SETTLE_MS)
                 png = await page.screenshot(full_page=True, type="png")
+                await guard.check()  # raises: nothing is returned then
             finally:
                 await browser.close()
     return png
@@ -5135,15 +5120,15 @@ async def edit_site_chrome(
 # checked), stricter than get_current_user, which trusts clientId verbatim —
 # and, because it spends the institute's credits, only for the people who can
 # edit the website: the builder's own write gate is ADMIN or OWNER
-# (use-catalogue-permissions.ts). Platform root users pass.
-from ..core.security import get_pinned_principal  # noqa: E402
+# (use-catalogue-permissions.ts). Platform staff pass.
+from ..core.security import get_pinned_principal, is_platform_staff  # noqa: E402
 from ..schemas.auth import PinnedPrincipal  # noqa: E402
 
 _TRANSLATE_TOOL_KEY = "page_translate"
 
 
 def _can_translate_site(principal: Any) -> bool:
-    if getattr(principal, "is_root_user", False):
+    if is_platform_staff(principal):
         return True
     roles = {
         str(r).strip().upper().replace("-", "_").replace(" ", "_")

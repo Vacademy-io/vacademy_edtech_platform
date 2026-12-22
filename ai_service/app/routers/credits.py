@@ -29,6 +29,7 @@ from ..core.security import (
     require_institute_member,
 )
 from ..core import service_token
+from ..core.caller_rules import holds_staff_role
 from ..dependencies import require_internal_service_token
 from ..services.credit_service import CreditService
 from ..services.credit_rate_service import CreditRateService
@@ -73,22 +74,13 @@ def get_credit_service(db: Session = Depends(db_dependency)) -> CreditService:
     return CreditService(db)
 
 
-def check_root_admin(user) -> bool:
+def _may_see_everyones_usage(user, authorization: Optional[str], institute_id: str) -> bool:
     """
-    Root user or ROOT_ADMIN role. NOT a platform-staff check (is_root_user is set
-    for ordinary admins and learners) — global writes use is_platform_staff. Left
-    only as the in-institute cross-user bypass on the usage reads below.
+    Staff of the institute in the path, or platform staff. Roles are the ones the
+    token carries for THAT institute; is_root_user says nothing (ordinary admins
+    and learners carry it).
     """
-    if not user:
-        return False
-    # Primary check: is_root_user boolean flag (matches Java User.isRootUser)
-    if hasattr(user, "is_root_user") and user.is_root_user:
-        return True
-    # Fallback: check roles list
-    roles = getattr(user, "roles", []) if not isinstance(user, dict) else user.get("roles", [])
-    if isinstance(roles, str):
-        roles = [r.strip() for r in roles.split(",")]
-    return "ROOT_ADMIN" in roles
+    return is_platform_staff(user) or holds_staff_role(jwt_institute_roles(authorization, institute_id))
 
 
 def _actor_id(user) -> str:
@@ -515,16 +507,11 @@ def get_usage_by_user(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required."
         )
     require_institute_member(authorization, institute_id)
-    # Tenant isolation: a non-root user may only read their own institute's data.
-    if not check_root_admin(current_user):
-        user_inst = getattr(current_user, "institute_id", None)
-        if user_inst is None and isinstance(current_user, dict):
-            user_inst = current_user.get("institute_id")
-        if not user_inst or str(user_inst) != str(institute_id):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="You can only view your own institute's usage.",
-            )
+    if not _may_see_everyones_usage(current_user, authorization, institute_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only staff of this institute can view everyone's usage.",
+        )
     return service.get_usage_by_user(institute_id, days)
 
 
@@ -533,7 +520,7 @@ def get_usage_by_user(
     summary="A single user's own credit usage (for the 'your usage' widget stat)",
     description=(
         "Net credits a user consumed over the last N days. Scoped: the caller "
-        "must be that user, or an institute ROOT_ADMIN. Net of refunds, and "
+        "must be that user, or staff of the institute. Net of refunds, and "
         "attributes work-done-on-a-learner to the learner."
     ),
 )
@@ -554,7 +541,7 @@ def get_user_usage(
     caller_id = getattr(current_user, "user_id", None)
     if caller_id is None and isinstance(current_user, dict):
         caller_id = current_user.get("user_id")
-    if not check_root_admin(current_user) and str(caller_id) != str(user_id):
+    if str(caller_id) != str(user_id) and not _may_see_everyones_usage(current_user, authorization, institute_id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You can only view your own usage.",

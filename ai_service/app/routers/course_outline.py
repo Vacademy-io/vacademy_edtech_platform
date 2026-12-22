@@ -17,6 +17,7 @@ from ..schemas.course_outline import (
     CourseUserPromptRequest
 )
 from ..services.course_outline_service import CourseOutlineGenerationService
+from ..core.caller_rules import staff_of_body_institute
 from ..core.exceptions import PaymentRequiredError
 
 
@@ -41,6 +42,7 @@ def _attach_verified_metering(service, request: Request, institute_id) -> None:
     "/outline/v1/generate",
     response_model=CourseOutlineResponse,
     summary="Generate a course outline using AI",
+    dependencies=[Depends(staff_of_body_institute)],
 )
 async def generate_course_outline(
     payload: CourseOutlineRequest,

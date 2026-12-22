@@ -16,9 +16,10 @@ import json
 import logging
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
+from ..core.caller_rules import is_staff_of
 from ..db import db_dependency
 from ..models.ai_task import AiTaskType
 from ..repositories.ai_task_repository import AiTaskRepository
@@ -36,14 +37,14 @@ _BLANK_RESULTS = {"", "{}", "[]"}
 
 
 # Rows written by the retired, logged-out /evaluator-ai tool (per-student
-# answers and scores). Nothing logged-in reads them, and these routes have no
-# auth yet, so they answer 404 here instead of handing out the stored result.
+# answers and scores). Nothing reads them any more, so they answer 404.
 _RETIRED_TASK_TYPES = {AiTaskType.EVALUATION.value}
 
 
-def _get_task_or_404(db: Session, task_id: str):
+def _get_task_or_404(db: Session, task_id: str, authorization: Optional[str]):
+    """The task, or 404: also when it was made in an institute the caller is not staff of."""
     task = AiTaskRepository(db).get(task_id)
-    if not task or task.task_type in _RETIRED_TASK_TYPES:
+    if not task or task.task_type in _RETIRED_TASK_TYPES or not is_staff_of(authorization, task.institute_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task Not Found")
     return task
 
@@ -66,25 +67,37 @@ def get_all(
 
 
 @router.get("/get-status")
-def get_status(taskId: str = Query(...), db: Session = Depends(db_dependency)) -> Dict[str, Any]:
+def get_status(
+    taskId: str = Query(...),
+    authorization: Optional[str] = Header(None),
+    db: Session = Depends(db_dependency),
+) -> Dict[str, Any]:
     """Mirror of TaskGetController#getTaskStatus."""
-    return _get_task_or_404(db, taskId).to_status_dict()
+    return _get_task_or_404(db, taskId, authorization).to_status_dict()
 
 
 @router.get("/get-raw-result")
-def get_raw_result(taskId: str = Query(...), db: Session = Depends(db_dependency)) -> Dict[str, Any]:
+def get_raw_result(
+    taskId: str = Query(...),
+    authorization: Optional[str] = Header(None),
+    db: Session = Depends(db_dependency),
+) -> Dict[str, Any]:
     """Mirror of TaskGetController#getRawResult."""
-    return _get_task_or_404(db, taskId).to_raw_result_dict()
+    return _get_task_or_404(db, taskId, authorization).to_raw_result_dict()
 
 
 @router.get("/get/lecture-plan", response_model=LecturePlanResponse, response_model_exclude_none=False)
-def get_lecture_plan(taskId: str = Query(...), db: Session = Depends(db_dependency)) -> LecturePlanResponse:
+def get_lecture_plan(
+    taskId: str = Query(...),
+    authorization: Optional[str] = Header(None),
+    db: Session = Depends(db_dependency),
+) -> LecturePlanResponse:
     """Mirror of TaskGetController#getLecturePlan via TaskStatusManager.
 
     Not-found -> 404. Blank/not-ready result -> empty plan. Parse failure ->
     empty plan (logged), matching the Java fallback behavior.
     """
-    task = _get_task_or_404(db, taskId)
+    task = _get_task_or_404(db, taskId, authorization)
     raw = (task.result_json or "").strip()
     if raw in _BLANK_RESULTS:
         return LecturePlanResponse()
@@ -96,11 +109,15 @@ def get_lecture_plan(taskId: str = Query(...), db: Session = Depends(db_dependen
 
 
 @router.get("/get-result", response_model=AutoQuestionPaperResponse, response_model_exclude_none=False)
-def get_result(taskId: str = Query(...), db: Session = Depends(db_dependency)) -> AutoQuestionPaperResponse:
+def get_result(
+    taskId: str = Query(...),
+    authorization: Optional[str] = Header(None),
+    db: Session = Depends(db_dependency),
+) -> AutoQuestionPaperResponse:
     """Mirror of TaskGetController#getAllQuestions: convert the stored RAW LLM
     question JSON to AutoQuestionPaperResponse on read. Blank/parse failure →
     empty response (matches Java)."""
-    task = _get_task_or_404(db, taskId)
+    task = _get_task_or_404(db, taskId, authorization)
     raw = (task.result_json or "").strip()
     if raw in _BLANK_RESULTS:
         return AutoQuestionPaperResponse()
@@ -112,10 +129,14 @@ def get_result(taskId: str = Query(...), db: Session = Depends(db_dependency)) -
 
 
 @router.get("/get/lecture-feedback", response_model=LectureFeedbackResponse, response_model_exclude_none=False)
-def get_lecture_feedback(taskId: str = Query(...), db: Session = Depends(db_dependency)) -> LectureFeedbackResponse:
+def get_lecture_feedback(
+    taskId: str = Query(...),
+    authorization: Optional[str] = Header(None),
+    db: Session = Depends(db_dependency),
+) -> LectureFeedbackResponse:
     """Mirror of TaskGetController#getLectureFeedback. Not-found → 404;
     blank/not-ready or parse failure → empty feedback (matches Java fallback)."""
-    task = _get_task_or_404(db, taskId)
+    task = _get_task_or_404(db, taskId, authorization)
     raw = (task.result_json or "").strip()
     if raw in _BLANK_RESULTS:
         return LectureFeedbackResponse()
