@@ -35,7 +35,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *       {@code security.media.open-uploads.anonymous-per-hour} signed URLs an hour: logged as
  *       {@code reason=rate_limited}, answered 429 when enforcing.</li>
  * </ul>
- * Mode {@code security.media.open-uploads.mode}: {@code log} (default) or {@code enforce}.
+ * Mode {@code security.media.open-uploads.mode}: {@code log} or {@code enforce} (default).
  */
 @Slf4j
 @Configuration
@@ -61,7 +61,7 @@ public class MediaOpenRouteGuard implements WebMvcConfigurer, HandlerInterceptor
     private ClientAuthenticationService clientAuthenticationService;
 
     @Autowired
-    public MediaOpenRouteGuard(@Value("${security.media.open-uploads.mode:log}") String mode,
+    public MediaOpenRouteGuard(@Value("${security.media.open-uploads.mode:enforce}") String mode,
                                @Value("${security.media.open-uploads.anonymous-per-hour:120}") int anonymousPerHour) {
         this.enforce = "enforce".equals(mode == null ? "" : mode.trim().toLowerCase(Locale.ROOT));
         this.anonymousPerHour = anonymousPerHour;

@@ -17,9 +17,10 @@ import java.util.Locale;
 /**
  * Staged restrictions for routes that are open (permitAll) in ApplicationSecurityConfig.
  *
- * <p>{@code security.open-routes.mode}: {@code log} (default) writes
+ * <p>{@code security.open-routes.mode}: {@code log} writes
  * {@code OPEN_ROUTE_WOULD_REFUSE route=... reason=... institute=...} and lets the request
- * through; {@code enforce} applies the restriction. Only ids are logged, never emails or phones.
+ * through; {@code enforce} (default) applies the restriction. Only ids are logged, never emails
+ * or phones.
  */
 @Slf4j
 @Component
@@ -31,7 +32,7 @@ public class OpenRouteGuard {
     private ClientAuthenticationService clientAuthenticationService;
 
     @Autowired
-    public OpenRouteGuard(@Value("${security.open-routes.mode:log}") String mode) {
+    public OpenRouteGuard(@Value("${security.open-routes.mode:enforce}") String mode) {
         this.enforce = "enforce".equals(mode == null ? "" : mode.trim().toLowerCase(Locale.ROOT));
     }
 

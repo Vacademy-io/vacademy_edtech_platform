@@ -28,7 +28,7 @@ class InstituteAccessValidatorAdminTest {
 
     private static final String INSTITUTE = "inst-1";
 
-    private final InstituteAccessValidator validator = new InstituteAccessValidator();
+    private final InstituteAccessValidator validator = ValidatorSwitches.off(new InstituteAccessValidator());
 
     @BeforeEach
     void clientIdHeaderMatchesInstitute() {

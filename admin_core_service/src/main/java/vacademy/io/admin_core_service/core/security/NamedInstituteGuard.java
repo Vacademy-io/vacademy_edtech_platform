@@ -46,9 +46,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * auth-service call, kept for five minutes. An unreadable answer is not a membership. Open, public and service-to-service routes are left out, and so is
  * a request without a signed-in user.
  *
- * <p>{@code security.named-institute.mode}: {@code log} (default) writes
+ * <p>{@code security.named-institute.mode}: {@code log} writes
  * {@code NAMED_INSTITUTE_WOULD_REFUSE}, once per caller and route in ten minutes; {@code enforce}
- * answers 403; {@code off} does nothing.
+ * (default) answers 403; {@code off} does nothing.
  */
 @ControllerAdvice
 public class NamedInstituteGuard extends RequestBodyAdviceAdapter implements HandlerInterceptor, WebMvcConfigurer {
@@ -71,10 +71,10 @@ public class NamedInstituteGuard extends RequestBodyAdviceAdapter implements Han
             .expireAfterWrite(Duration.ofMinutes(10)).maximumSize(20_000).build();
 
     public NamedInstituteGuard(InstituteAccessValidator validator, ObjectProvider<AuthService> authService,
-                               @Value("${security.named-institute.mode:log}") String mode) {
+                               @Value("${security.named-institute.mode:enforce}") String mode) {
         this.validator = validator;
         this.authService = authService;
-        this.mode = mode == null ? "log" : mode.trim().toLowerCase(java.util.Locale.ROOT);
+        this.mode = mode == null ? "enforce" : mode.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
     @Override

@@ -28,7 +28,7 @@ import java.util.List;
  * not narrowed.
  *
  * <p>Learner: a live membership in the batch, always checked. LearnerContentAccessGuard is
- * not used because it only logs by default; a class's ink must never go to a learner of
+ * not used because it can be set to only log; a class's ink must never go to a learner of
  * another batch.
  */
 @Component

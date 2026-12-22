@@ -38,6 +38,7 @@ class InstituteAccessValidatorSuperAdminTest {
 
     @BeforeEach
     void clientIdHeaderMatchesInstitute() {
+        ValidatorSwitches.off(validator);
         clientIdHeader(INSTITUTE);
     }
 

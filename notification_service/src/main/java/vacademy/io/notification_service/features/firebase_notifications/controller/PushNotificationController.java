@@ -47,27 +47,27 @@ public class PushNotificationController {
      * {@code security.push-register.mode}, for register calls without a sign-in (older learner
      * app builds send none):
      * <ul>
-     *   <li>{@code log} (default): accepted, {@code PUSH_REGISTER_WOULD_REFUSE reason=...} is written;</li>
-     *   <li>{@code guard}: accepted unless the token is active for another user
+     *   <li>{@code log}: accepted, {@code PUSH_REGISTER_WOULD_REFUSE reason=...} is written;</li>
+     *   <li>{@code guard} (default): accepted unless the token is active for another user
      *       ({@code token_of_other_user}) or, with {@code security.push-register.anonymous-new-device=refuse},
      *       the device is not one this user already registered ({@code new_device});</li>
      *   <li>{@code enforce}: 401 for every call without a sign-in.</li>
      * </ul>
      */
-    @org.springframework.beans.factory.annotation.Value("${security.push-register.mode:log}")
-    String pushRegisterMode = "log";
+    @org.springframework.beans.factory.annotation.Value("${security.push-register.mode:guard}")
+    String pushRegisterMode = "guard";
 
     @org.springframework.beans.factory.annotation.Value("${security.push-register.anonymous-new-device:allow}")
     String anonymousNewDevice = "allow";
 
     /**
-     * {@code security.push-deactivate.mode}: {@code log} (default) lets a caller without a
+     * {@code security.push-deactivate.mode}: {@code log} lets a caller without a
      * sign-in turn off a device whose token they present and writes
-     * {@code PUSH_DEACTIVATE_WOULD_REFUSE reason=anonymous}; {@code enforce} answers 401. A
-     * signed-in caller only turns off their own registration.
+     * {@code PUSH_DEACTIVATE_WOULD_REFUSE reason=anonymous}; {@code enforce} (default) answers 401.
+     * A signed-in caller only turns off their own registration.
      */
-    @org.springframework.beans.factory.annotation.Value("${security.push-deactivate.mode:log}")
-    String pushDeactivateMode = "log";
+    @org.springframework.beans.factory.annotation.Value("${security.push-deactivate.mode:enforce}")
+    String pushDeactivateMode = "enforce";
 
     /** Why a register call without a sign-in is worth refusing, most specific reason first. */
     String anonymousReason(FcmTokenRequest request) {

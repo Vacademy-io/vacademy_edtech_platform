@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CorsConfigTest {
 
     @Test
-    void originCheckRunsFirstAndOnlyLogsByDefault() {
+    void originCheckRunsFirstAndOnlyLogsInLogMode() {
         FilterRegistrationBean<StagedCorsFilter> registration =
                 new CorsConfig().stagedCorsFilter("log", "", "", false, "http://admin-core-service:8072");
 
@@ -21,7 +21,7 @@ class CorsConfigTest {
     }
 
     @Test
-    void enforceIsOptIn() {
+    void enforceModeRefuses() {
         assertTrue(new CorsConfig().stagedCorsFilter("enforce", "", "", false, "http://x").getFilter().isEnforcing());
     }
 }

@@ -801,9 +801,9 @@ public class LiveSessionProviderController {
                 .map(vacademy.io.admin_core_service.features.live_session.entity.LiveSession::getInstituteId).orElse(null);
     }
 
-    /** Classes created before the address was signed call back without it: log first, then enforce. */
-    @org.springframework.beans.factory.annotation.Value("${security.class-ended-signature.mode:log}")
-    private String classEndedSignatureMode = "log";
+    /** enforce (default) refuses; log only records it: classes created before the address was signed call back without it. */
+    @org.springframework.beans.factory.annotation.Value("${security.class-ended-signature.mode:enforce}")
+    private String classEndedSignatureMode = "enforce";
 
     private boolean isSignedByBbb(String authorization, String sessionId) {
         return BbbReportSignature.isValid(authorization, bbbMeetingManager.sharedSecrets(instituteOf(sessionId)),

@@ -227,12 +227,12 @@ public class AdminSessionController {
     }
 
     /**
-     * {@code security.presenter-key.unkeyed-mode}: {@code log} (default) lets an anonymous caller
+     * {@code security.presenter-key.unkeyed-mode}: {@code log} lets an anonymous caller
      * drive a session that has no presenter key and writes {@code PRESENTER_KEY_WOULD_REFUSE};
-     * {@code enforce} answers 403.
+     * {@code enforce} (default) answers 403.
      */
-    @org.springframework.beans.factory.annotation.Value("${security.presenter-key.unkeyed-mode:log}")
-    String unkeyedMode = "log";
+    @org.springframework.beans.factory.annotation.Value("${security.presenter-key.unkeyed-mode:enforce}")
+    String unkeyedMode = "enforce";
 
     boolean unkeyedSessionsEnforced() {
         return unkeyedMode != null && "enforce".equalsIgnoreCase(unkeyedMode.trim());

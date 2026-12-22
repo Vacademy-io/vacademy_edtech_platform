@@ -41,12 +41,12 @@ class StaffOnlyRoutesTest {
         }
     }
 
-    private final InstituteAccessValidator validator = new InstituteAccessValidator() {
+    private final InstituteAccessValidator validator = ValidatorSwitches.off(new InstituteAccessValidator() {
         @Override
         public boolean isPlatformSuperAdmin(CustomUserDetails user) {
             return false;
         }
-    };
+    });
     private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new AnyRoute())
             .addMappedInterceptors(StaffOnlyRoutes.AREAS, new StaffOnlyRoutes(validator)).build();
 

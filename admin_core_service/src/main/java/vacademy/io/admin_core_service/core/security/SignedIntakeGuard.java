@@ -12,8 +12,8 @@ import java.util.Locale;
  * no {@code internal} segment, so InternalAuthFilter does not check the client credentials that
  * assessment_service sends with every call; this does.
  *
- * <p>{@code security.llm-analytics-intake.mode}: {@code off} = no check; {@code log} (default, and
- * any other value) = write {@code LLM_ANALYTICS_INTAKE_UNSIGNED} and accept; {@code enforce} =
+ * <p>{@code security.llm-analytics-intake.mode}: {@code off} = no check; {@code log} (and any
+ * other value) = write {@code LLM_ANALYTICS_INTAKE_UNSIGNED} and accept; {@code enforce} (default) =
  * refuse. The line says only whether a client name was sent, never its value.
  */
 @Slf4j
@@ -23,7 +23,7 @@ public class SignedIntakeGuard {
     private final String mode;
     private final OpenRouteGuard internalClients;
 
-    public SignedIntakeGuard(@Value("${security.llm-analytics-intake.mode:log}") String mode,
+    public SignedIntakeGuard(@Value("${security.llm-analytics-intake.mode:enforce}") String mode,
                              OpenRouteGuard internalClients) {
         this.mode = mode == null ? "" : mode.trim().toLowerCase(Locale.ROOT);
         this.internalClients = internalClients;

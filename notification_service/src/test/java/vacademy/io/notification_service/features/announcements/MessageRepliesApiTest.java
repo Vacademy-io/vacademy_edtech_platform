@@ -20,7 +20,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.List;
 import java.util.Map;
 
-@SpringBootTest
+// The replies themselves, without a sign-in: the check of the caller only logs here.
+@SpringBootTest(properties = "security.message-replies.mode=log")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class MessageRepliesApiTest {

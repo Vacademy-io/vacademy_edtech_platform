@@ -19,8 +19,8 @@ import java.io.IOException;
  * X-Forwarded-For / X-Real-IP, which the ingress always sets) is an outside caller.
  *
  * <p>{@code security.health-diagnostics.mode} (env SECURITY_HEALTH_DIAGNOSTICS_MODE):
- * {@code log} (default) answers as before and logs HEALTH_DIAGNOSTICS_WOULD_REFUSE path=...;
- * {@code enforce} answers outside callers 404. /health/ping stays open either way.
+ * {@code log} answers as before and logs HEALTH_DIAGNOSTICS_WOULD_REFUSE path=...;
+ * {@code enforce} (default) answers outside callers 404. /health/ping stays open either way.
  */
 @Component
 public class HealthDiagnosticsAccessFilter extends OncePerRequestFilter {
@@ -30,7 +30,7 @@ public class HealthDiagnosticsAccessFilter extends OncePerRequestFilter {
 
     private final boolean enforce;
 
-    public HealthDiagnosticsAccessFilter(@Value("${security.health-diagnostics.mode:log}") String mode) {
+    public HealthDiagnosticsAccessFilter(@Value("${security.health-diagnostics.mode:enforce}") String mode) {
         this.enforce = "enforce".equalsIgnoreCase(mode == null ? "" : mode.trim());
     }
 

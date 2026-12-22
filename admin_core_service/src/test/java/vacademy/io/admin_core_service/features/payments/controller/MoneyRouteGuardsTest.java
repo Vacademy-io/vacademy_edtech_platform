@@ -42,7 +42,7 @@ import static org.mockito.Mockito.when;
  * Payment gateway settings, invoice mark-paid, payment-log void and webhook reprocess:
  * staff/admin of the institute (proven by the clientId-header authorities) or an allowlisted
  * super admin; an account of another institute is refused even with the root flag.
- * With security.institute-guards.enforce on; the default (off) is covered by
+ * With security.institute-guards.enforce on (the default); off is covered by
  * {@link InstituteGuardsPreviousBehaviourTest}.
  */
 class MoneyRouteGuardsTest {

@@ -48,6 +48,7 @@ class InstituteAccessValidatorRecordGuardTest {
 
     @BeforeEach
     void setUp() {
+        ValidatorSwitches.off(validator);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("clientId", OWN);
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));

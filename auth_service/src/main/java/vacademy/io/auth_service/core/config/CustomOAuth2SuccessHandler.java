@@ -59,11 +59,12 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
     private String adminPortalClientUrl;
 
     /**
-     * Check of the state nonce (OAuthStateNonce) on return: {@code log} (default) only logs
-     * OAUTH_STATE_WOULD_REFUSE; {@code enforce} refuses the login. Env SECURITY_OAUTH_STATE_CHECK_MODE.
+     * Check of the state nonce (OAuthStateNonce) on return: {@code log} only logs
+     * OAUTH_STATE_WOULD_REFUSE; {@code enforce} (default) refuses the login. Env
+     * SECURITY_OAUTH_STATE_CHECK_MODE.
      */
-    @Value("${security.oauth.state-check.mode:log}")
-    private String stateCheckMode = "log";
+    @Value("${security.oauth.state-check.mode:enforce}")
+    private String stateCheckMode = "enforce";
 
     /**
      * Put the tokens in the return URL's fragment (#) instead of its query, so they never reach
@@ -164,8 +165,8 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
     }
 
     /**
-     * Compares the returned state's nonce with this browser's cookie. In log mode (the default)
-     * a problem is logged and the login goes on; in enforce mode it is refused.
+     * Compares the returned state's nonce with this browser's cookie. In log mode a problem is
+     * logged and the login goes on; in enforce mode (the default) it is refused.
      */
     private boolean stateBelongsToThisBrowser(HttpServletRequest request, HttpServletResponse response,
                                               String returnedState) {

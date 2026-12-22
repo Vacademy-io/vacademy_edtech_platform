@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * How many emailed codes may be asked for per username and per network in 10 minutes, counted per
  * pod and before the username is looked up, so the answer says nothing about the account.
- * Modes: off, log (default), enforce; see security.link-otp.limit.* in application.properties.
+ * Modes: off, log, enforce (default); see security.link-otp.limit.* in application.properties.
  */
 @Slf4j
 @Component
@@ -31,7 +31,7 @@ public class LinkOtpLimiter {
     private final Cache<String, AtomicInteger> counts =
             Caffeine.newBuilder().expireAfterWrite(WINDOW).maximumSize(100_000).build();
 
-    public LinkOtpLimiter(@Value("${security.link-otp.limit.mode:log}") String mode,
+    public LinkOtpLimiter(@Value("${security.link-otp.limit.mode:enforce}") String mode,
                           @Value("${security.link-otp.limit.per-username:5}") int perUsername,
                           @Value("${security.link-otp.limit.per-ip:200}") int perIp) {
         this.mode = mode == null ? "" : mode.trim().toLowerCase(Locale.ROOT);

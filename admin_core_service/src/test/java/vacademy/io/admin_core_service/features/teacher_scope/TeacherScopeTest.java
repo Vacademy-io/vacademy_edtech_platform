@@ -9,6 +9,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.content_scope.service.BranchScope;
 import vacademy.io.admin_core_service.features.course.dto.CourseDTO;
 import vacademy.io.admin_core_service.features.course.dto.CourseDTOWithDetails;
@@ -161,7 +162,7 @@ class TeacherScopeTest {
     @SuppressWarnings("unchecked")
     private final ObjectProvider<InstituteSettingService> settingsProvider = mock(ObjectProvider.class);
     private final TeacherScopeService service = new TeacherScopeService(
-            new BranchScope(faculty, mock(JwtService.class)), assignments, new InstituteAccessValidator(),
+            new BranchScope(faculty, mock(JwtService.class)), assignments, ValidatorSwitches.off(new InstituteAccessValidator()),
             settingsProvider, new ObjectMapper());
 
     @BeforeEach

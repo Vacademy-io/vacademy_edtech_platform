@@ -102,11 +102,14 @@ def test_enforce_mode_refuses_unknown_origins_only():
     assert client.get("/ai-service/ping").status_code == 200
 
 
-def test_mode_defaults_to_log(monkeypatch):
+def test_mode_defaults_to_enforce(monkeypatch):
     monkeypatch.delenv("CORS_STRICT_MODE", raising=False)
-    assert StagedCorsMiddleware(lambda *a: None, policy=FakePolicy()).enforce is False
+    assert StagedCorsMiddleware(lambda *a: None, policy=FakePolicy()).enforce is True
     monkeypatch.setenv("CORS_STRICT_MODE", "enforce")
     assert StagedCorsMiddleware(lambda *a: None, policy=FakePolicy()).enforce is True
+    for mode in ("log", ""):
+        monkeypatch.setenv("CORS_STRICT_MODE", mode)
+        assert StagedCorsMiddleware(lambda *a: None, policy=FakePolicy()).enforce is False
 
 
 def test_logged_values_are_one_bounded_line():

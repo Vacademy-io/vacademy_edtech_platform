@@ -35,10 +35,10 @@ import java.util.function.Supplier;
  * </ul>
  *
  * <p>Mode from {@code security.message-history.institute-filter.mode} (env
- * {@code MESSAGE_HISTORY_INSTITUTE_FILTER_MODE}): {@code off} does nothing; {@code log} (default)
+ * {@code MESSAGE_HISTORY_INSTITUTE_FILTER_MODE}): {@code off} does nothing; {@code log}
  * returns every row and writes {@code MESSAGE_HISTORY_WOULD_HIDE route= count= other_institute=
- * unattributed= sign_in_code= institute=}; {@code enforce} puts the rule in the query, so pages
- * stay full and totals count only what is shown. Platform super admins see everything.
+ * unattributed= sign_in_code= institute=}; {@code enforce} (default) puts the rule in the query, so
+ * pages stay full and totals count only what is shown. Platform super admins see everything.
  */
 @Slf4j
 public final class MessageHistoryInstituteFilter {
@@ -65,7 +65,7 @@ public final class MessageHistoryInstituteFilter {
         if (m == null) {
             m = System.getenv("MESSAGE_HISTORY_INSTITUTE_FILTER_MODE");
         }
-        return m == null ? "log" : m.trim().toLowerCase(Locale.ROOT);
+        return m == null ? "enforce" : m.trim().toLowerCase(Locale.ROOT);
     }
 
     public static boolean isEnforcing() {

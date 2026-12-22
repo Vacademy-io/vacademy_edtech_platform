@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** The root flag alone does not prove membership: logged while off, refused when enforced. */
 class InstituteAccessValidatorRootFlagTest {
 
-    private final InstituteAccessValidator validator = new InstituteAccessValidator();
+    private final InstituteAccessValidator validator = ValidatorSwitches.off(new InstituteAccessValidator());
 
     @BeforeEach
     void headerForInstituteOne() {
@@ -38,6 +38,13 @@ class InstituteAccessValidatorRootFlagTest {
         dto.setRootUser(true);
         dto.setAuthorities(List.of(authorities));
         return new CustomUserDetails(dto);
+    }
+
+    @Test
+    void bothSwitchesAreOnByDefault() {
+        InstituteAccessValidator fresh = new InstituteAccessValidator();
+        assertEquals(true, ReflectionTestUtils.getField(fresh, "instituteGuardsEnforced"));
+        assertEquals(true, ReflectionTestUtils.getField(fresh, "rootFlagEnforced"));
     }
 
     @Test

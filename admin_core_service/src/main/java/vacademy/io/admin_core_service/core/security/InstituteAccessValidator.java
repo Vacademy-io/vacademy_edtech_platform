@@ -42,14 +42,14 @@ public class InstituteAccessValidator {
     private static final Logger log = LoggerFactory.getLogger(InstituteAccessValidator.class);
 
     /**
-     * security.institute-guards.enforce (env SECURITY_INSTITUTE_GUARDS_ENFORCE), default false.
+     * security.institute-guards.enforce (env SECURITY_INSTITUTE_GUARDS_ENFORCE), default true.
      * Off: the routes that use {@link #guardStaff}, {@link #guardAdmin}, {@link #guardMember} or
      * {@link #guard} evaluate the "...OrSuperAdmin" check, log
      * {@code INSTITUTE_GUARD_WOULD_REFUSE} when it would refuse, and then apply the previous
      * check unchanged. On: the "...OrSuperAdmin" check decides.
      */
-    @Value("${security.institute-guards.enforce:false}")
-    private boolean instituteGuardsEnforced;
+    @Value("${security.institute-guards.enforce:true}")
+    private boolean instituteGuardsEnforced = true;
 
     public boolean isInstituteGuardsEnforced() {
         return instituteGuardsEnforced;
@@ -639,7 +639,8 @@ public class InstituteAccessValidator {
      * role in that institute is specifically ADMIN -- for endpoints that must be restricted to
      * institute admins (e.g. building/managing onboarding flows, completing a step as-admin),
      * not just any institute member (a student or teacher also "belongs" to the institute per
-     * {@code validateUserAccess} alone). Root users bypass both checks, same as {@link #validateUserAccess}.
+     * {@code validateUserAccess} alone). The root flag passes both checks only while
+     * {@code security.root-flag.enforce} is off, same as {@link #validateUserAccess}.
      */
     public void requireAdminAccess(CustomUserDetails user, String instituteId) {
         validateUserAccess(user, instituteId);
@@ -790,7 +791,8 @@ public class InstituteAccessValidator {
      * {@code allowLearnersToCreateCourses}, so "has TEACHER" alone does not prove staff either.
      * So, with A = the caller's authority names uppercased:
      * <ol>
-     *   <li>root user -> allow (platform superadmin, same bypass as everywhere else);</li>
+     *   <li>platform super admin -> allow; the root flag alone does so only while
+     *       {@code security.root-flag.enforce} is off;</li>
      *   <li>membership via {@link #validateUserAccess};</li>
      *   <li>A contains a learner role (STUDENT/PARENT/GUARDIAN) and neither ADMIN nor COUNSELLOR
      *       -> deny, whatever else it holds (an admin or counsellor who is also enrolled as a
@@ -827,13 +829,13 @@ public class InstituteAccessValidator {
     }
 
     /**
-     * security.root-flag.enforce (env SECURITY_ROOT_FLAG_ENFORCE), default false. Off: a caller
+     * security.root-flag.enforce (env SECURITY_ROOT_FLAG_ENFORCE), default true. Off: a caller
      * that passes a membership or staff check only because of the root flag is still allowed, and
      * {@code INSTITUTE_GUARD_WOULD_REFUSE ... reason=root_flag_*} is logged. On (or the institute
      * is in security.institute-guards.enforce-institutes): refused.
      */
-    @Value("${security.root-flag.enforce:false}")
-    private boolean rootFlagEnforced;
+    @Value("${security.root-flag.enforce:true}")
+    private boolean rootFlagEnforced = true;
 
     private boolean rootFlagStillAllows(CustomUserDetails user, String instituteId, String reason) {
         boolean enforced = rootFlagEnforced || isEnforcedFor(instituteId);

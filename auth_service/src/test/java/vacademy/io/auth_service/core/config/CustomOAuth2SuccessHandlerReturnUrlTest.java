@@ -33,6 +33,8 @@ class CustomOAuth2SuccessHandlerReturnUrlTest {
         ReflectionTestUtils.setField(handler, "returnUrlPolicy", policy);
         ReflectionTestUtils.setField(handler, "productConfigClient", products);
         ReflectionTestUtils.setField(handler, "adminPortalClientUrl", PORTAL);
+        // The check of the state has its own tests below; here the return URL decides.
+        ReflectionTestUtils.setField(handler, "stateCheckMode", "log");
     }
 
     private String handle(String stateJson) throws Exception {

@@ -208,11 +208,11 @@ class LearnerAuthManagerTrustedLoginTest {
     }
 
     @Test
-    void switchDefaultsToOff() throws Exception {
+    void switchDefaultsToOn() throws Exception {
         LearnerAuthManager fresh = new LearnerAuthManager();
-        assertEquals(false, ReflectionTestUtils.getField(fresh, "trustedLoginBlockStaffAccounts"));
+        assertEquals(true, ReflectionTestUtils.getField(fresh, "trustedLoginBlockStaffAccounts"));
         var field = LearnerAuthManager.class.getDeclaredField("trustedLoginBlockStaffAccounts");
-        assertEquals("${security.trusted-login.block-staff-accounts:false}",
+        assertEquals("${security.trusted-login.block-staff-accounts:true}",
                 field.getAnnotation(org.springframework.beans.factory.annotation.Value.class).value());
     }
 

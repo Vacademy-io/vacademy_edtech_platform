@@ -46,7 +46,7 @@ import java.util.regex.Pattern;
  * </ul>
  *
  * Rollout is staged by {@code notification.webhook-signature.mode}:
- * {@code log} (default) only records the result, {@code enforce} turns away bad or missing proof,
+ * {@code log} only records the result, {@code enforce} (default) turns away bad or missing proof,
  * {@code off} skips the check. A channel with no secret configured is refused in {@code enforce}
  * unless {@code notification.webhook-signature.no-secret=allow}.
  * <p>
@@ -108,10 +108,10 @@ public class WebhookSignatureVerifier {
     private final List<String> metaVerifyTokens;
 
     /**
-     * GET handshake check: {@code log} (default) records, {@code enforce} refuses, {@code off} skips.
+     * GET handshake check: {@code log} records, {@code enforce} (default) refuses, {@code off} skips.
      * Unset when the class is built by hand: the signature mode then applies.
      */
-    @Value("${notification.webhook-handshake.mode:log}")
+    @Value("${notification.webhook-handshake.mode:enforce}")
     private String handshakeMode;
 
     /** The token our own set-up screen registers webhooks with. */
@@ -133,7 +133,7 @@ public class WebhookSignatureVerifier {
     public WebhookSignatureVerifier(ChannelToInstituteMappingRepository channelMappingRepository,
                                     InstituteInternalService instituteService,
                                     ObjectMapper objectMapper,
-                                    @Value("${notification.webhook-signature.mode:log}") String mode,
+                                    @Value("${notification.webhook-signature.mode:enforce}") String mode,
                                     @Value("${whatsapp.meta.app-secret:}") String platformMetaAppSecrets,
                                     @Value("${whatsapp.meta.verify-token:}") String metaVerifyToken,
                                     @Value("${notification.webhook-signature.no-secret:refuse}") String noSecretPolicy,

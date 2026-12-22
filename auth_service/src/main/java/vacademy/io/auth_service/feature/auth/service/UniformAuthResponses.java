@@ -9,14 +9,13 @@ import org.springframework.stereotype.Component;
  * Whether the sign-in, code and forgot-password routes answer the same way for an unknown
  * account as for a known one.
  *
- * <p>Off by default ({@code security.auth.uniform-responses=false}, env
- * {@code SECURITY_AUTH_UNIFORM_RESPONSES}): every route keeps its current answers. On, a code or
- * password mail request gets {@link #CODE_SENT} / {@link #PASSWORD_MAIL_SENT} with HTTP 200 whether
- * or not the account exists, and is only sent when it does.
+ * <p>On by default ({@code security.auth.uniform-responses}, env
+ * {@code SECURITY_AUTH_UNIFORM_RESPONSES}): a code or password mail request gets
+ * {@link #CODE_SENT} / {@link #PASSWORD_MAIL_SENT} with HTTP 200 whether or not the account exists,
+ * and is only sent when it does. Off ({@code false}), every route keeps its own answers.
  *
  * <p>Either way, every unknown account asked for is logged as {@code AUTH_UNKNOWN_ACCOUNT route=...}
- * (never the username, email or phone), so real users hitting the generic answer can be counted
- * before the switch is turned on.
+ * (never the username, email or phone), so real users hitting the generic answer can be counted.
  */
 @Component
 public class UniformAuthResponses {
@@ -32,7 +31,7 @@ public class UniformAuthResponses {
     private final long minMillis;
 
     public UniformAuthResponses(
-            @Value("${security.auth.uniform-responses:false}") boolean enabled,
+            @Value("${security.auth.uniform-responses:true}") boolean enabled,
             @Value("${security.auth.uniform-responses-min-millis:600}") long minMillis) {
         this.enabled = enabled;
         this.minMillis = Math.max(0, minMillis);

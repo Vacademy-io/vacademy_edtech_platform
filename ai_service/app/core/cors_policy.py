@@ -22,11 +22,11 @@ This middleware sits outside it and checks the Origin of cross-origin requests:
     bearer header but never with the browser's cookies.
 
 CORS_STRICT_MODE:
-  * ``log`` (default): nothing changes. An origin enforce mode would refuse is
+  * ``log``: nothing changes. An origin enforce mode would refuse is
     logged as ``CORS_WOULD_REFUSE origin=<origin> path=<path>``, at most once
     per origin per hour. Hosts that still need the lookup are looked up in the
     background, so no request waits on it.
-  * ``enforce``: such a request is answered 403 without CORS headers.
+  * ``enforce`` (default): such a request is answered 403 without CORS headers.
 
 Requests without an Origin, same-origin requests, and the demo guide's paths
 (DemoGuideCorsMiddleware has its own rule) pass through untouched.
@@ -254,7 +254,7 @@ class StagedCorsMiddleware:
                 _flag("CORS_ALLOW_LOCALHOST"),
             )
         self.policy = policy
-        raw_mode = (mode if mode is not None else os.getenv("CORS_STRICT_MODE", "log")) or "log"
+        raw_mode = (mode if mode is not None else os.getenv("CORS_STRICT_MODE", "enforce")) or "log"
         self.enforce = raw_mode.strip().lower() == "enforce"
         self._logged_at: Dict[str, float] = {}
         logger.info("CORS origin check in %s mode", "enforce" if self.enforce else "log")

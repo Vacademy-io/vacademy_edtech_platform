@@ -72,10 +72,10 @@ public class UserAccountAccessGuard {
     /**
      * Governs only the institute comparison of {@link #requireCanSearchUsers} and
      * {@link #requireCanReadUser}. Off: a staff caller outside the institute is logged as
-     * {@code USER_READ_WOULD_REFUSE} and let through. On: refused.
+     * {@code USER_READ_WOULD_REFUSE} and let through. On (default): refused.
      */
-    @Value("${security.user-reads.same-institute.enforce:false}")
-    private boolean sameInstituteReadsEnforced;
+    @Value("${security.user-reads.same-institute.enforce:true}")
+    private boolean sameInstituteReadsEnforced = true;
 
     private final UserInstituteLinkClient userInstituteLinkClient;
 

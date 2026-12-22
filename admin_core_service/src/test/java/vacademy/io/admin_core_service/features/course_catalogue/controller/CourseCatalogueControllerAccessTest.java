@@ -10,6 +10,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.course_catalogue.dtos.CatalogueRevisionDTOs.RevisionResponse;
 import vacademy.io.admin_core_service.features.course_catalogue.dtos.CatalogueRevisionDTOs.SaveDraftRequest;
 import vacademy.io.admin_core_service.features.course_catalogue.dtos.CourseCatalogueRequest;
@@ -66,7 +67,7 @@ class CourseCatalogueControllerAccessTest {
         ReflectionTestUtils.setField(controller, "catalogueManager", catalogueManager);
         ReflectionTestUtils.setField(controller, "revisionService", revisionService);
         ReflectionTestUtils.setField(controller, "catalogueInstituteMappingRepository", mappings);
-        ReflectionTestUtils.setField(controller, "instituteAccessValidator", new InstituteAccessValidator());
+        ReflectionTestUtils.setField(controller, "instituteAccessValidator", ValidatorSwitches.off(new InstituteAccessValidator()));
     }
 
     @AfterEach

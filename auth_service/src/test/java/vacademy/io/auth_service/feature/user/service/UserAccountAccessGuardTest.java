@@ -53,6 +53,8 @@ class UserAccountAccessGuardTest {
 
     @SuppressWarnings("unchecked")
     UserAccountAccessGuardTest() {
+        // Off until a test calls enforceSameInstitute(), so that each rule is tested by itself.
+        org.springframework.test.util.ReflectionTestUtils.setField(guard, "sameInstituteReadsEnforced", false);
         when(repo.findInstituteRolesByUserId(anyString()))
                 .thenAnswer(inv -> rows.getOrDefault(inv.getArgument(0, String.class), List.of()));
         when(repo.findInstituteRolesByUserIds(any())).thenAnswer(inv -> {

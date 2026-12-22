@@ -3,6 +3,7 @@ package vacademy.io.admin_core_service.features.packages.controller;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.packages.dto.PackageSessionInventoryDTO;
 import vacademy.io.admin_core_service.features.packages.repository.PackageSessionRepository;
 import vacademy.io.admin_core_service.features.packages.repository.PackageSessionRepository.SessionInstituteRow;
@@ -119,7 +120,7 @@ class PackageSessionInventoryControllerAccessTest {
     @Test
     void aRootUserOfAnotherInstituteCanNeitherReadNorChangeABatch() {
         PackageSessionInventoryController real = new PackageSessionInventoryController(service, repository,
-                new InstituteAccessValidator());
+                ValidatorSwitches.off(new InstituteAccessValidator()));
         belongs("ps-1", "inst-victim");
         org.springframework.mock.web.MockHttpServletRequest request = new org.springframework.mock.web.MockHttpServletRequest();
         request.addHeader("clientId", "inst-attacker");
@@ -147,7 +148,7 @@ class PackageSessionInventoryControllerAccessTest {
     @Test
     void staffOfTheBatchInstitutePassWithTheRealValidatorRootOrNot() {
         PackageSessionInventoryController real = new PackageSessionInventoryController(service, repository,
-                new InstituteAccessValidator());
+                ValidatorSwitches.off(new InstituteAccessValidator()));
         belongs("ps-1", "inst-own");
         org.springframework.mock.web.MockHttpServletRequest request = new org.springframework.mock.web.MockHttpServletRequest();
         request.addHeader("clientId", "inst-own");

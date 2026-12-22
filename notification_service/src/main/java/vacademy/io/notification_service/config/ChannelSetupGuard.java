@@ -16,8 +16,8 @@ import java.util.Set;
  * Institutes come from the signed token's per-institute roles and from the roles loaded for the
  * {@code clientId} header.
  * <p>
- * {@code notification.channel-setup.mode}: {@code log} (default) only logs what would be refused
- * ({@code CHANNEL_SETUP_WOULD_REFUSE}), {@code enforce} refuses, {@code off} skips the check.
+ * {@code notification.channel-setup.mode}: {@code log} only logs what would be refused
+ * ({@code CHANNEL_SETUP_WOULD_REFUSE}), {@code enforce} (default) refuses, {@code off} skips the check.
  */
 @Slf4j
 @Component
@@ -25,8 +25,8 @@ public class ChannelSetupGuard {
 
     private final String mode;
 
-    public ChannelSetupGuard(@Value("${notification.channel-setup.mode:log}") String mode) {
-        this.mode = mode == null ? "log" : mode.trim();
+    public ChannelSetupGuard(@Value("${notification.channel-setup.mode:enforce}") String mode) {
+        this.mode = mode == null ? "enforce" : mode.trim();
     }
 
     /** The caller must be staff of {@code instituteId}; a missing institute is refused as well. */

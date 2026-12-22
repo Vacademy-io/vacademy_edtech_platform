@@ -10,6 +10,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.GuardedChild;
 import vacademy.io.admin_core_service.core.security.GuardianAccessGuard;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.fee_management.entity.ComplexPaymentOption;
 import vacademy.io.admin_core_service.features.fee_management.entity.StudentFeePayment;
 import vacademy.io.admin_core_service.features.fee_management.repository.ComplexPaymentOptionRepository;
@@ -43,7 +44,7 @@ class FeeAccessGuardTest {
 
     private final GuardianAccessGuard guardianAccessGuard = mock(GuardianAccessGuard.class);
     private final ComplexPaymentOptionRepository cpoRepository = mock(ComplexPaymentOptionRepository.class);
-    private final FeeAccessGuard guard = new FeeAccessGuard(new InstituteAccessValidator(), guardianAccessGuard, cpoRepository);
+    private final FeeAccessGuard guard = new FeeAccessGuard(ValidatorSwitches.off(new InstituteAccessValidator()), guardianAccessGuard, cpoRepository);
 
     @BeforeEach
     void clientIdHeaderMatchesInstitute() {

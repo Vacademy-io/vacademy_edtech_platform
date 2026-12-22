@@ -59,6 +59,7 @@ class InstituteAccessValidatorStaffPrincipalTest {
 
     @BeforeEach
     void setUp() {
+        ValidatorSwitches.off(validator);
         clientIdHeader(INSTITUTE);
         logs = new ListAppender<>();
         logs.start();
@@ -235,7 +236,7 @@ class InstituteAccessValidatorStaffPrincipalTest {
     @Test
     @DisplayName("the default token reader reports 'not readable' for a request without a platform token")
     void defaultTokenReader() {
-        InstituteAccessValidator plain = new InstituteAccessValidator();
+        InstituteAccessValidator plain = ValidatorSwitches.off(new InstituteAccessValidator());
         clientIdHeader(null);
         assertNull(plain.signedTokenRoleNames());
         MockHttpServletRequest request = new MockHttpServletRequest();

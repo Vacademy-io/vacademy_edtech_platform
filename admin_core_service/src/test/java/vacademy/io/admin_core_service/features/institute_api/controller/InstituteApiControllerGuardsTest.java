@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.institute_api.dto.ApiKeyVerifyRequest;
 import vacademy.io.admin_core_service.features.institute_api.dto.ApiKeyVerifyResponse;
 import vacademy.io.admin_core_service.features.institute_api.dto.BulkEnableApiAccessRequest;
@@ -64,7 +65,7 @@ class InstituteApiControllerGuardsTest {
     void setUp() {
         keyService = mock(InstituteApiKeyService.class);
         accessService = mock(InstituteApiAccessService.class);
-        adminController = new InstituteApiKeyAdminController(keyService, new InstituteAccessValidator());
+        adminController = new InstituteApiKeyAdminController(keyService, ValidatorSwitches.off(new InstituteAccessValidator()));
         superAdminController = new SuperAdminApiAccessController(accessService, keyService);
         internalController = new InstituteApiKeyInternalController(keyService);
         clientIdHeader(INSTITUTE);

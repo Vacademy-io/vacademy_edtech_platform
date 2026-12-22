@@ -45,9 +45,9 @@ import java.util.stream.Collectors;
  * Who a file belongs to comes from admin-core and is cached; when that lookup fails, the link is
  * allowed (and logged), so an admin-core hiccup never stops a class recording from playing.
  *
- * <p>{@code security.media.person-check.mode}: {@code off}, {@code log} (default: writes
- * {@code MEDIA_PERSON_CHECK_WOULD_REFUSE} and allows) or {@code enforce}
- * ({@code MEDIA_PERSON_CHECK_REFUSED}).
+ * <p>{@code security.media.person-check.mode}: {@code off}, {@code log} (writes
+ * {@code MEDIA_PERSON_CHECK_WOULD_REFUSE} and allows) or {@code enforce} (default,
+ * {@code MEDIA_PERSON_CHECK_REFUSED}).
  */
 @Slf4j
 @Component
@@ -99,7 +99,7 @@ public class PersonFileCheck {
             .maximumSize(20_000).expireAfterWrite(Duration.ofMinutes(10)).build();
 
     @Autowired
-    public PersonFileCheck(@Value("${security.media.person-check.mode:log}") String mode,
+    public PersonFileCheck(@Value("${security.media.person-check.mode:enforce}") String mode,
                            @Value("${security.media.person-check.sources:ASSIGNMENT,CHECKED_ASSIGNMENT,"
                                    + "GOOGLE_MEET_RECORDING,ZOOM_RECORDING,BBB_RECORDING,WHATSAPP_INBOX}") String sources,
                            PrivateMediaAccessRepository accessRepository) {

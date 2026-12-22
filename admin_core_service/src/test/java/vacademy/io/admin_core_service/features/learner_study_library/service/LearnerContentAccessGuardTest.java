@@ -97,7 +97,7 @@ class LearnerContentAccessGuardTest {
     // ---- mode ----
 
     @Test
-    @DisplayName("Mode: default is log; old enabled=true means enforce; explicit mode wins")
+    @DisplayName("Mode: blank is log; old enabled=true means enforce; explicit mode wins")
     void modeResolution() {
         assertEquals(Mode.LOG, LearnerContentAccessGuard.resolveMode(null, false));
         assertEquals(Mode.LOG, LearnerContentAccessGuard.resolveMode("", false));

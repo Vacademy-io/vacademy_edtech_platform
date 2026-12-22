@@ -15,6 +15,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.learner.dto.SubOrgEnrollRequestDTO;
 import vacademy.io.admin_core_service.features.learner.service.SubOrgLearnerService;
 import vacademy.io.admin_core_service.features.suborg.service.SubOrgAccessScopeService;
@@ -44,7 +45,7 @@ class SubOrgAddMemberAccessTest {
 
     @Mock private SubOrgLearnerService subOrgLearnerService;
     @Mock private SubOrgAccessScopeService subOrgAccessScopeService;
-    @Spy private InstituteAccessValidator instituteAccessValidator = new InstituteAccessValidator();
+    @Spy private InstituteAccessValidator instituteAccessValidator = ValidatorSwitches.off(new InstituteAccessValidator());
     @InjectMocks private SubOrgLearnerController controller;
 
     @BeforeEach

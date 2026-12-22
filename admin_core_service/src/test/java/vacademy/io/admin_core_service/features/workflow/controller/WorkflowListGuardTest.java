@@ -13,6 +13,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.workflow.dto.PagedWorkflowScheduleResponseDTO;
 import vacademy.io.admin_core_service.features.workflow.dto.WorkflowScheduleFilterDTO;
 import vacademy.io.admin_core_service.features.workflow.dto.WorkflowWithSchedulesFilterDTO;
@@ -57,7 +58,7 @@ class WorkflowListGuardTest {
 
     private static final String OWN = "inst-1";
 
-    private final InstituteAccessValidator validator = new InstituteAccessValidator();
+    private final InstituteAccessValidator validator = ValidatorSwitches.off(new InstituteAccessValidator());
     private WorkflowService workflowService;
     private WorkflowScheduleQueryService scheduleQueryService;
     private EnrollmentWorkflowRunService runService;

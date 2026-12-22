@@ -41,8 +41,8 @@ import java.util.stream.Collectors;
  *       uploads). Refused only when {@code security.media.file-read.unknown-owner=refuse}.</li>
  * </ul>
  *
- * <p>{@code security.media.file-read.mode}: {@code off} skips the check, {@code log} (default)
- * writes {@code MEDIA_FILE_READ_WOULD_REFUSE} and allows, {@code enforce} refuses
+ * <p>{@code security.media.file-read.mode}: {@code off} skips the check, {@code log}
+ * writes {@code MEDIA_FILE_READ_WOULD_REFUSE} and allows, {@code enforce} (default) refuses
  * ({@code MEDIA_FILE_READ_REFUSED}).
  */
 @Slf4j
@@ -66,7 +66,7 @@ public class MediaFileReadGuard {
     private ClientAuthenticationService clientAuthenticationService;
 
     @Autowired
-    public MediaFileReadGuard(@Value("${security.media.file-read.mode:log}") String mode,
+    public MediaFileReadGuard(@Value("${security.media.file-read.mode:enforce}") String mode,
                               @Value("${security.media.file-read.unknown-owner:allow}") String unknownOwner,
                               @Value("${security.media.file-read.public-sources:}") String publicSources,
                               @Value("${security.media.file-read.server-only-sources:}") String serverOnlySources,

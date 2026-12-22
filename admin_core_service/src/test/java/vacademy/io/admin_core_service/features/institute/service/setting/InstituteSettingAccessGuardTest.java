@@ -8,6 +8,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.common.auth.dto.UserServiceDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.ForbiddenException;
@@ -31,7 +32,7 @@ class InstituteSettingAccessGuardTest {
     private static final String SUPER_ADMIN_ID = "platform-ops";
 
     private final InstituteSettingAccessGuard guard = new InstituteSettingAccessGuard(
-            new InstituteAccessValidator(), user -> SUPER_ADMIN_ID.equals(user.getUserId()));
+            ValidatorSwitches.off(new InstituteAccessValidator()), user -> SUPER_ADMIN_ID.equals(user.getUserId()));
 
     @BeforeEach
     void clientIdHeaderMatchesInstitute() {

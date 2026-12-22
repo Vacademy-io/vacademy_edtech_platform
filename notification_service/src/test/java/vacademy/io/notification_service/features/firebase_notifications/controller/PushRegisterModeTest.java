@@ -91,6 +91,7 @@ class PushRegisterModeTest {
     @Test
     void deactivateIsForTheOwnersRowWhenSignedInAndStagedWhenNot() {
         PushNotificationController c = controller("log");
+        c.pushDeactivateMode = "log";
         CustomUserDetails user = mock(CustomUserDetails.class);
         when(user.getUserId()).thenReturn("u-1");
         assertEquals(HttpStatus.OK, c.deactivateToken(user, "fcm-token").getStatusCode());

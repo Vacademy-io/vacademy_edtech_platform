@@ -12,6 +12,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.invoice.dto.InvoiceDTO;
 import vacademy.io.admin_core_service.features.invoice.service.InvoiceService;
 import vacademy.io.common.auth.dto.UserServiceDTO;
@@ -41,7 +42,7 @@ class InvoiceReadRoutesTest {
 
     private static final String INSTITUTE = "inst-1";
 
-    private final InstituteAccessValidator validator = new InstituteAccessValidator();
+    private final InstituteAccessValidator validator = ValidatorSwitches.off(new InstituteAccessValidator());
     private InvoiceService invoiceService;
     private InvoiceController controller;
     private ListAppender<ILoggingEvent> logs;

@@ -50,6 +50,7 @@ class UserResolutionControllerTest {
 
     @Test
     void unsignedCallsStillWorkWhileSendersAreMoving() {
+        ReflectionTestUtils.setField(controller, "requireClient", false);
         assertEquals(200, controller.getUsersByRole("inst", "ADMIN", call(null, null)).getStatusCode().value());
         assertEquals(200, controller.getUsersByIds(ids(), call(null, null)).getStatusCode().value());
     }

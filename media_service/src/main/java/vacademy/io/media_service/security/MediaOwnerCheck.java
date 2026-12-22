@@ -20,9 +20,9 @@ import java.util.function.Predicate;
  * allowlist, see {@link SuperAdminAuthUtil}). Service-to-service calls use the
  * HMAC-authenticated {@code /internal/} routes and never reach this check.
  *
- * <p>Mode {@code security.media.owner-check.mode}: {@code log} (default) only
+ * <p>Mode {@code security.media.owner-check.mode}: {@code log} only
  * logs {@code MEDIA_OWNER_WOULD_REFUSE} and lets the request through;
- * {@code enforce} answers 403.
+ * {@code enforce} (default) answers 403.
  */
 @Slf4j
 @Component
@@ -32,7 +32,7 @@ public class MediaOwnerCheck {
     private final Predicate<String> isPlatformAdmin;
 
     @org.springframework.beans.factory.annotation.Autowired
-    public MediaOwnerCheck(@Value("${security.media.owner-check.mode:log}") String mode) {
+    public MediaOwnerCheck(@Value("${security.media.owner-check.mode:enforce}") String mode) {
         this(mode, SuperAdminAuthUtil::isSuperAdminUserId);
     }
 

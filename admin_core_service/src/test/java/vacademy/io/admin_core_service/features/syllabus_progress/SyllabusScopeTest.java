@@ -7,6 +7,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.syllabus_progress.service.SyllabusProgressService;
 import vacademy.io.admin_core_service.features.syllabus_progress.service.SyllabusScope;
 import vacademy.io.common.auth.dto.UserServiceDTO;
@@ -27,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SyllabusScopeTest {
 
     private static final String INSTITUTE = "inst-1";
-    private final InstituteAccessValidator validator = new InstituteAccessValidator();
+    private final InstituteAccessValidator validator = ValidatorSwitches.off(new InstituteAccessValidator());
 
     @BeforeEach
     void clientIdHeaderMatchesInstitute() {

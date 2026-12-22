@@ -100,6 +100,8 @@ class AdminSessionControllerPresenterKeyTest {
         ReflectionTestUtils.setField(sessions, "broadcastExecutor", broadcasts);
 
         admin = new AdminSessionController();
+        // Sessions without a key keep working in log mode; the tests of the check turn it on.
+        admin.unkeyedMode = "log";
         ReflectionTestUtils.setField(admin, "liveSessionService", sessions);
         presenterKeys = spy(new PresenterKeyService());
         ReflectionTestUtils.setField(admin, "presenterKeyService", presenterKeys);

@@ -42,18 +42,19 @@ public class OTPService {
     static final int OTP_WINDOW_MINUTES = 10;
 
     /**
-     * Codes that have done their job: {@code log} (default) still accepts them again and logs
-     * OTP_REUSE_WOULD_REFUSE; {@code enforce} refuses them (OTP_REUSE_REFUSED). Env OTP_SINGLE_USE_MODE.
+     * Codes that have done their job: {@code log} still accepts them again and logs
+     * OTP_REUSE_WOULD_REFUSE; {@code enforce} (default) refuses them (OTP_REUSE_REFUSED). Env
+     * OTP_SINGLE_USE_MODE.
      *
      * <p>A code checked on its own (sign-up, lead and registration forms) is used by its first correct
      * entry. A code entered to sign in is used when that sign-in hands out its tokens
      * ({@link #useEmailOtpForLogin}); until then, for {@link #reuseGraceSeconds} from the first correct
      * entry, the same code may be entered again, which the "signed in on too many devices" screen needs.
      */
-    static volatile boolean singleUseEnforced = false;
+    static volatile boolean singleUseEnforced = true;
     static volatile int reuseGraceSeconds = 300;
 
-    @org.springframework.beans.factory.annotation.Value("${otp.single-use.mode:log}")
+    @org.springframework.beans.factory.annotation.Value("${otp.single-use.mode:enforce}")
     void setSingleUseMode(String mode) {
         singleUseEnforced = "enforce".equalsIgnoreCase(mode == null ? "" : mode.trim());
         log.info("One-time codes: otp.single-use.mode={}", singleUseEnforced ? "enforce" : "log");
@@ -86,16 +87,16 @@ public class OTPService {
     /**
      * Wrong entries for one email address or phone number over all its codes, so asking for a new code
      * does not give new tries: after {@code max-wrong} in {@code window-minutes}, no code of that account
-     * verifies until older ones leave the window. {@code off}, {@code log} (default,
-     * OTP_ACCOUNT_LIMIT_WOULD_REFUSE) or {@code enforce} (OTP_ACCOUNT_LIMIT_REFUSED).
+     * verifies until older ones leave the window. {@code off}, {@code log}
+     * (OTP_ACCOUNT_LIMIT_WOULD_REFUSE) or {@code enforce} (default, OTP_ACCOUNT_LIMIT_REFUSED).
      */
-    static volatile LimitMode accountLimitMode = LimitMode.LOG;
+    static volatile LimitMode accountLimitMode = LimitMode.ENFORCE;
     static volatile int accountMaxWrong = 15;
     static volatile int accountWindowMinutes = 60;
 
     @Autowired
     void setAccountLimit(
-            @org.springframework.beans.factory.annotation.Value("${otp.account-limit.mode:log}") String mode,
+            @org.springframework.beans.factory.annotation.Value("${otp.account-limit.mode:enforce}") String mode,
             @org.springframework.beans.factory.annotation.Value("${otp.account-limit.max-wrong:15}") int maxWrong,
             @org.springframework.beans.factory.annotation.Value("${otp.account-limit.window-minutes:60}") int windowMinutes) {
         String value = mode == null ? "" : mode.trim();

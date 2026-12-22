@@ -10,6 +10,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.learner_home.analytics.LearnerHomeAnalyticsService;
 import vacademy.io.admin_core_service.features.learner_home.analytics.LearnerHomeEventService;
 import vacademy.io.admin_core_service.features.learner_home.controller.LearnerHomeAdminController;
@@ -51,7 +52,7 @@ class LearnerHomeAuthTest {
         layoutService = mock(LearnerHomeLayoutService.class);
         resolver = mock(LearnerHomeResolver.class);
         events = mock(LearnerHomeEventService.class);
-        InstituteAccessValidator validator = new InstituteAccessValidator();
+        InstituteAccessValidator validator = ValidatorSwitches.off(new InstituteAccessValidator());
         admin = new LearnerHomeAdminController(validator, gate, layoutService, mock(LearnerHomeAnalyticsService.class));
         learner = new LearnerHomeLearnerController(validator, resolver, events);
     }

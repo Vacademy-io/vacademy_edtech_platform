@@ -7,6 +7,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.learner_quiz.repository.LearnerQuizAttemptRepository;
 import vacademy.io.admin_core_service.features.learner_quiz.repository.LearnerQuizAttemptRepository.SlideMembershipRow;
 import vacademy.io.admin_core_service.features.learner_quiz.service.LearnerQuizAccessService;
@@ -25,7 +26,7 @@ class LearnerQuizAccessServiceTest {
 
     private final LearnerQuizAttemptRepository repository = mock(LearnerQuizAttemptRepository.class);
     private final LearnerQuizAccessService service =
-            new LearnerQuizAccessService(repository, new InstituteAccessValidator());
+            new LearnerQuizAccessService(repository, ValidatorSwitches.off(new InstituteAccessValidator()));
 
     @AfterEach
     void clearRequest() {

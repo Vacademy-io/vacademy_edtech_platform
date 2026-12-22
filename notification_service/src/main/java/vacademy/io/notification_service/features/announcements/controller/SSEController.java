@@ -26,12 +26,12 @@ public class SSEController {
     /**
      * {@code security.sse-stream.mode}: a stream carries one user's messages, so it should open
      * only for that user. EventSource cannot send headers, so the apps pass their access token
-     * as {@code ?token=}. {@code log} (default) writes
+     * as {@code ?token=}. {@code log} writes
      * {@code SSE_STREAM_WOULD_REFUSE route=... reason=anonymous|invalid_token|expired_token|other_user}
-     * and opens the stream; {@code enforce} answers 401/403.
+     * and opens the stream; {@code enforce} (default) answers 401/403.
      */
-    @org.springframework.beans.factory.annotation.Value("${security.sse-stream.mode:log}")
-    String sseStreamMode = "log";
+    @org.springframework.beans.factory.annotation.Value("${security.sse-stream.mode:enforce}")
+    String sseStreamMode = "enforce";
 
     /** The user the request proves to be: the bearer principal, or the ?token= JWT. */
     void checkStreamCaller(String route, String userId, String token) {

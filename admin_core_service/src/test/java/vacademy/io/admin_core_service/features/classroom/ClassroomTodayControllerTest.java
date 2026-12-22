@@ -6,6 +6,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.classroom.controller.ClassroomTodayController;
 import vacademy.io.admin_core_service.features.classroom.dto.ClassroomTodayResponse;
 import vacademy.io.admin_core_service.features.classroom.service.ClassroomTodayService;
@@ -38,7 +39,7 @@ class ClassroomTodayControllerTest {
     void setUp() {
         service = mock(ClassroomTodayService.class);
         mvc = MockMvcBuilders
-                .standaloneSetup(new ClassroomTodayController(new InstituteAccessValidator(), service))
+                .standaloneSetup(new ClassroomTodayController(ValidatorSwitches.off(new InstituteAccessValidator()), service))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
         when(service.today(any(), any(), any())).thenReturn(new ClassroomTodayResponse(1000L, List.of(), false));

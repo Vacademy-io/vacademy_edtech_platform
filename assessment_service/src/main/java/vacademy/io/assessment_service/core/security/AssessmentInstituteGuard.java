@@ -33,9 +33,9 @@ import java.util.regex.Pattern;
  * institute they do not work in is refused, never replaced.
  *
  * <p>{@code assessment.institute-guard.mode} (env ASSESSMENT_INSTITUTE_GUARD_MODE): {@code off} =
- * no check; {@code log} (default, and any unknown value) = write
- * {@code ASSESSMENT_INSTITUTE_GUARD_WOULD_REFUSE} and go on; {@code enforce} = 403. In log mode no
- * error of the check reaches the caller. The line carries ids only.
+ * no check; {@code log} (and any unknown value) = write
+ * {@code ASSESSMENT_INSTITUTE_GUARD_WOULD_REFUSE} and go on; {@code enforce} (default) = 403. In log
+ * mode no error of the check reaches the caller. The line carries ids only.
  */
 @Slf4j
 @Component
@@ -61,7 +61,7 @@ public class AssessmentInstituteGuard {
     private final InstituteRoleLookup roleLookup;
     private final RecordInstituteChecks records;
 
-    public AssessmentInstituteGuard(@Value("${assessment.institute-guard.mode:log}") String mode,
+    public AssessmentInstituteGuard(@Value("${assessment.institute-guard.mode:enforce}") String mode,
                                     InstituteRoleLookup roleLookup, RecordInstituteChecks records) {
         String given = mode == null ? "" : mode.trim().toLowerCase(Locale.ROOT);
         this.mode = Set.of("off", "enforce").contains(given) ? given : "log";

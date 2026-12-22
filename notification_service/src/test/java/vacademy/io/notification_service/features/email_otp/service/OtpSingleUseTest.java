@@ -3,6 +3,7 @@ package vacademy.io.notification_service.features.email_otp.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.notification.dto.EmailOTPRequest;
@@ -75,19 +76,25 @@ class OtpSingleUseTest {
 
     @AfterEach
     void reset() {
-        mode("log");
-        new OTPService().setAccountLimit("log", 15, 60);
+        mode("enforce");
+        new OTPService().setAccountLimit("enforce", 15, 60);
         new OTPService().setRepeatGraceSeconds(20);
     }
 
     @Test
-    void defaultsOnlyLog() {
-        assertFalse(OTPService.singleUseEnforced);
-        assertEquals(OTPService.LimitMode.LOG, OTPService.accountLimitMode);
+    void defaultsEnforce() throws Exception {
+        assertTrue(OTPService.singleUseEnforced);
+        assertEquals(OTPService.LimitMode.ENFORCE, OTPService.accountLimitMode);
+        assertEquals("${otp.single-use.mode:enforce}", OTPService.class
+                .getDeclaredMethod("setSingleUseMode", String.class).getAnnotation(Value.class).value());
+        assertEquals("${otp.account-limit.mode:enforce}", OTPService.class
+                .getDeclaredMethod("setAccountLimit", String.class, int.class, int.class)
+                .getParameters()[0].getAnnotation(Value.class).value());
     }
 
     @Test
     void logModeStillAcceptsAUsedCode() {
+        mode("log");
         assertTrue(enter(CODE, false));
         assertTrue(enter(CODE, false));
         assertTrue(enter(CODE, true));
@@ -97,6 +104,7 @@ class OtpSingleUseTest {
 
     @Test
     void logModeRemembersACodeWasUsedAfterAWrongEntry() {
+        mode("log");
         assertTrue(enter(CODE, false));
         assertFalse(enter("000000", false));
         assertEquals("used:1", row.getIsVerified());
@@ -201,6 +209,7 @@ class OtpSingleUseTest {
 
     @Test
     void anUnknownCodeCompletesNothingWhenEnforcing() {
+        mode("log");
         assertTrue(OTPService.useForLogin(repo, Optional.empty()));
         mode("enforce");
         assertFalse(OTPService.useForLogin(repo, Optional.empty()));
@@ -208,6 +217,7 @@ class OtpSingleUseTest {
 
     @Test
     void newCodesDoNotGiveNewTriesPastTheAccountLimit() {
+        mode("log");
         when(repo.countWrongForEmail("a@example.com", 60)).thenReturn(14L, 15L, 15L, 15L);
         new OTPService().setAccountLimit("enforce", 15, 60);
         assertTrue(enter(CODE, true));
@@ -220,6 +230,7 @@ class OtpSingleUseTest {
 
     @Test
     void theAccountLimitCoversWhatsAppCodes() {
+        mode("log");
         row.setEmail(null);
         row.setPhoneNumber("910000000000");
         when(repo.countWrongForPhone("910000000000", 60)).thenReturn(15L);

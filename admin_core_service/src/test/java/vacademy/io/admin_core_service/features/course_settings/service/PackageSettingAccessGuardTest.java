@@ -8,6 +8,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.course_settings.controller.PackageSettingController;
 import vacademy.io.admin_core_service.features.institute.dto.settings.GenericSettingRequest;
 import vacademy.io.admin_core_service.features.packages.repository.PackageInstituteRepository;
@@ -42,7 +43,7 @@ class PackageSettingAccessGuardTest {
     private final PackageRepository packageRepository = mock(PackageRepository.class);
     private final PackageInstituteRepository packageInstituteRepository = mock(PackageInstituteRepository.class);
     private final PackageSettingAccessGuard guard = new PackageSettingAccessGuard(
-            new InstituteAccessValidator(), packageRepository, packageInstituteRepository);
+            ValidatorSwitches.off(new InstituteAccessValidator()), packageRepository, packageInstituteRepository);
 
     @BeforeEach
     void setUp() {

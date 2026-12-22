@@ -20,10 +20,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * Sits in front of a service's own CORS handling and checks the Origin of cross-origin requests
  * against {@link PlatformOriginPolicy}. Staged by CORS_STRICT_MODE:
  * <ul>
- *   <li>{@code log} (default): nothing changes; an origin that enforce mode would refuse is
+ *   <li>{@code log}: nothing changes; an origin that enforce mode would refuse is
  *       logged as CORS_WOULD_REFUSE, at most once per origin per hour. Hosts that still need the
  *       institute-domain lookup are looked up in the background, so no request waits.</li>
- *   <li>{@code enforce}: such a request is answered 403 before it reaches the service, as
+ *   <li>{@code enforce} (default): such a request is answered 403 before it reaches the service, as
  *       Spring answers a CORS request its configuration does not allow.</li>
  * </ul>
  * Same-origin requests and requests without an Origin header are never touched. A local dev

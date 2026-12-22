@@ -1,5 +1,6 @@
 package vacademy.io.notification_service.features.email_otp;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -49,6 +50,13 @@ class OtpVerifyAttemptsTest {
             used.set(0);
             return 1;
         });
+        // Whether a used code still works has its own test; here the number of entries decides.
+        ReflectionTestUtils.invokeMethod(service, "setSingleUseMode", "log");
+    }
+
+    @AfterEach
+    void reset() {
+        ReflectionTestUtils.invokeMethod(service, "setSingleUseMode", "enforce");
     }
 
     @Test

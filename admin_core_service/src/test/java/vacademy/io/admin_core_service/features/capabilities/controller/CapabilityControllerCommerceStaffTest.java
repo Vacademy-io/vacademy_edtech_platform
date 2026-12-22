@@ -8,6 +8,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.capabilities.service.CapabilityQueryService;
 import vacademy.io.common.auth.dto.UserServiceDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
@@ -34,7 +35,7 @@ class CapabilityControllerCommerceStaffTest {
     void setUp() {
         CapabilityQueryService queryService = mock(CapabilityQueryService.class);
         when(queryService.me(INSTITUTE)).thenReturn(Map.of("mode", "LEGACY"));
-        controller = new CapabilityController(queryService, new InstituteAccessValidator());
+        controller = new CapabilityController(queryService, ValidatorSwitches.off(new InstituteAccessValidator()));
         clientIdHeader(INSTITUTE);
     }
 

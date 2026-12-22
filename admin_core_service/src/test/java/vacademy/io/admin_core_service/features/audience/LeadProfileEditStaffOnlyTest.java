@@ -15,6 +15,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.audience.controller.AudienceController;
 import vacademy.io.admin_core_service.features.audience.dto.LeadProfileEditRequestDTO;
 import vacademy.io.admin_core_service.features.audience.service.AudienceService;
@@ -46,7 +47,7 @@ class LeadProfileEditStaffOnlyTest {
     private static final String LEAD = "resp-1";
 
     @Mock private AudienceService audienceService;
-    @Spy private InstituteAccessValidator instituteAccessValidator = new InstituteAccessValidator();
+    @Spy private InstituteAccessValidator instituteAccessValidator = ValidatorSwitches.off(new InstituteAccessValidator());
     @InjectMocks private AudienceController controller;
 
     @BeforeEach

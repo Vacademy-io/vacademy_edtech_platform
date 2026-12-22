@@ -30,7 +30,7 @@ import java.util.function.Function;
  *
  * <p>A record whose institute cannot be told (it does not exist, carries none, or the lookup
  * failed) is let through to the route, with a line in the log. {@code security.record-route.mode}:
- * {@code log} (default, RECORD_ROUTE_WOULD_REFUSE) | {@code enforce} (403) | {@code off}.
+ * {@code log} (RECORD_ROUTE_WOULD_REFUSE) | {@code enforce} (default, 403) | {@code off}.
  */
 @Configuration
 public class RecordRouteGuard implements WebMvcConfigurer, HandlerInterceptor {
@@ -48,10 +48,10 @@ public class RecordRouteGuard implements WebMvcConfigurer, HandlerInterceptor {
             .expireAfterWrite(Duration.ofMinutes(5)).maximumSize(50_000).build();
 
     public RecordRouteGuard(NamedInstituteGuard members, RecordInstituteResolver records,
-                            @Value("${security.record-route.mode:log}") String mode) {
+                            @Value("${security.record-route.mode:enforce}") String mode) {
         this.members = members;
         this.records = records;
-        this.mode = mode == null ? "log" : mode.trim().toLowerCase(Locale.ROOT);
+        this.mode = mode == null ? "enforce" : mode.trim().toLowerCase(Locale.ROOT);
         Function<String, List<String>> audience = id -> records.ofAudiences(List.of(id));
         Function<String, List<String>> batch = id -> records.ofPackageSessions(List.of(id));
         routes.put("/v1/audience/lead/{id:[0-9a-f-]{36}}/**", records::ofAudienceResponse);

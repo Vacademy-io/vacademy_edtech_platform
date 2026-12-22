@@ -33,9 +33,9 @@ import java.util.Map;
  * Auth model mirrors {@link vacademy.io.admin_core_service.features.white_label.controller.WhiteLabelController}:
  * not under /admin/* (so institute admins can call it) but every endpoint asserts
  * the caller belongs to the target instituteId via {@link InstituteAccessValidator}.
- * With security.institute-guards.enforce on, reading the (masked) list needs institute staff
+ * With security.institute-guards.enforce on (default), reading the (masked) list needs institute staff
  * and every write needs the institute ADMIN role, the root flag is not consulted and platform
- * super admins on the allowlist pass; with it off (default) the previous checks apply
+ * super admins on the allowlist pass; with it off the previous checks apply
  * ({@code validateUserAccess} / {@code requireAdminAccess}) and refusals are only logged. Deactivating a
  * gateway stops checkout on every invite link that uses it, so a teacher or
  * counsellor must not be able to do it.

@@ -8,6 +8,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.applicant.service.ApplicantService;
 import vacademy.io.common.auth.dto.UserServiceDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
@@ -35,7 +36,7 @@ class ApplicantManualPaymentAccessTest {
     @BeforeEach
     void setUp() {
         applicantService = mock(ApplicantService.class);
-        controller = new ApplicantPublicController(applicantService, new InstituteAccessValidator());
+        controller = new ApplicantPublicController(applicantService, ValidatorSwitches.off(new InstituteAccessValidator()));
         when(applicantService.getInstituteIdForApplicant("app-1")).thenReturn("INST_1");
         when(applicantService.preparePayment(any(), any(), any(), any())).thenReturn(new PaymentResponseDTO());
     }

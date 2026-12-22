@@ -10,6 +10,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.workflow.dto.NodeTemplateUpdateDTO;
 import vacademy.io.admin_core_service.features.workflow.dto.WorkflowBuilderDTO;
 import vacademy.io.admin_core_service.features.workflow.dto.WorkflowExecutionFilterDTO;
@@ -100,7 +101,7 @@ class WorkflowControllersAccessTest {
         template.setInstituteId(OWN);
         when(nodeTemplateRepository.findById("nt-1")).thenReturn(Optional.of(template));
 
-        WorkflowAccessGuard guard = new WorkflowAccessGuard(new InstituteAccessValidator(), workflowRepository,
+        WorkflowAccessGuard guard = new WorkflowAccessGuard(ValidatorSwitches.off(new InstituteAccessValidator()), workflowRepository,
                 executionRepository, nodeTemplateRepository);
         workflowController = new WorkflowController(workflowService, mock(WorkflowScheduleQueryService.class),
                 builderService, mock(WorkflowValidationService.class), engineService,

@@ -34,11 +34,12 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>{@code learner.content.enrollment-guard.mode} (env LEARNER_CONTENT_ENROLLMENT_GUARD_MODE):
  * <ul>
  *   <li>{@code off}: nothing is checked.</li>
- *   <li>{@code log} (default): every request the check would refuse writes one
+ *   <li>{@code log}: every request the check would refuse writes one
  *       {@code CONTENT_GUARD_WOULD_REFUSE} line and goes through unchanged. Nothing is refused.</li>
- *   <li>{@code enforce}: those requests are refused (403).</li>
+ *   <li>{@code enforce} (default): those requests are refused (403).</li>
  * </ul>
- * The old {@code learner.content.enrollment-guard.enabled=true} still means enforce when no mode is set.
+ * A mode set to an empty value means log, or enforce with the old
+ * {@code learner.content.enrollment-guard.enabled=true}.
  *
  * <p>Allowed, and never logged:
  * <ul>
@@ -92,7 +93,7 @@ public class LearnerContentAccessGuard {
                                      PackageSessionRepository packageSessionRepository,
                                      InstituteAccessValidator instituteAccessValidator,
                                      OpenRouteGuard internalClients,
-                                     @Value("${learner.content.enrollment-guard.mode:}") String mode,
+                                     @Value("${learner.content.enrollment-guard.mode:enforce}") String mode,
                                      @Value("${learner.content.enrollment-guard.enabled:false}") boolean legacyEnabled) {
         this.membershipRepository = membershipRepository;
         this.packageSessionRepository = packageSessionRepository;
@@ -102,7 +103,7 @@ public class LearnerContentAccessGuard {
         log.info("[content-guard] learner content enrollment guard mode={}", this.mode);
     }
 
-    /** An explicit mode wins; otherwise the old boolean (true = enforce); otherwise log. */
+    /** A mode wins (not set = enforce); an empty one leaves it to the old boolean (true = enforce), else log. */
     static Mode resolveMode(String mode, boolean legacyEnabled) {
         if (StringUtils.hasText(mode)) {
             switch (mode.trim().toLowerCase(Locale.ROOT)) {

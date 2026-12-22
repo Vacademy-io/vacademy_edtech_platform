@@ -16,6 +16,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.admin_core_service.features.doubts.dtos.DoubtsDto;
 import vacademy.io.admin_core_service.features.doubts.entity.Doubts;
@@ -70,7 +71,7 @@ class DoubtsManagerAuthorIdentityTest {
     @Mock private AuthService authService;
     @Mock private WorkflowTriggerService workflowTriggerService;
     @Mock private SubOrgStaffLookupService subOrgStaffLookupService;
-    @Spy private InstituteAccessValidator instituteAccessValidator = new InstituteAccessValidator();
+    @Spy private InstituteAccessValidator instituteAccessValidator = ValidatorSwitches.off(new InstituteAccessValidator());
 
     @InjectMocks private DoubtsManager manager;
 

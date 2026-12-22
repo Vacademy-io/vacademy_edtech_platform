@@ -33,8 +33,8 @@ import java.util.function.Function;
  * exchange those URLs here, and only for callers {@link PrivateMediaAccessPolicy} allows.
  *
  * <p>Mode {@code security.media.private-sign.mode}: {@code off} signs nothing,
- * {@code log} (default) signs and logs {@code PRIVATE_MEDIA_SIGN_WOULD_REFUSE} for callers the
- * rules would refuse, {@code enforce} refuses them ({@code PRIVATE_MEDIA_SIGN_REFUSED}).
+ * {@code log} signs and logs {@code PRIVATE_MEDIA_SIGN_WOULD_REFUSE} for callers the
+ * rules would refuse, {@code enforce} (default) refuses them ({@code PRIVATE_MEDIA_SIGN_REFUSED}).
  * Reserved folders are refused in every mode.
  */
 @Slf4j
@@ -53,7 +53,7 @@ public class PrivateMediaSignService {
     private final BiFunction<String, Date, String> signer;
 
     @Autowired
-    public PrivateMediaSignService(@Value("${security.media.private-sign.mode:log}") String mode,
+    public PrivateMediaSignService(@Value("${security.media.private-sign.mode:enforce}") String mode,
                                    @Value("${security.media.private-sign.ttl-minutes:60}") int ttlMinutes,
                                    @Value("${aws.bucket.name}") String bucket,
                                    PrivateMediaAccessRepository grants,

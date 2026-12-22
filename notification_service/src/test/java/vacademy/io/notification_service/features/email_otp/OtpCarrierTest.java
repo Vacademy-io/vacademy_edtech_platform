@@ -1,5 +1,6 @@
 package vacademy.io.notification_service.features.email_otp;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -43,6 +44,13 @@ class OtpCarrierTest {
         when(repo.takeVerifyAttempt(any(), anyInt())).thenReturn(1);
         when(repo.consumeVerified(any())).thenReturn(1);
         when(repo.holdForLogin(any())).thenReturn(1);
+        // Whether a used code still works has its own test; here the carrier decides.
+        ReflectionTestUtils.invokeMethod(email, "setSingleUseMode", "log");
+    }
+
+    @AfterEach
+    void reset() {
+        ReflectionTestUtils.invokeMethod(email, "setSingleUseMode", "enforce");
     }
 
     private void whatsAppCodeCarriedBy(String carrier) {

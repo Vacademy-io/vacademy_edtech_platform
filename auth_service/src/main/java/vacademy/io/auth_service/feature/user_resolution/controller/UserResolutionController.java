@@ -25,9 +25,9 @@ public class UserResolutionController {
     private final UserResolutionService userResolutionService;
     private final ClientAuthenticationService clientAuthenticationService;
 
-    /** On: only our own services (clientName + Signature) are answered. Off: an unsigned call is logged. */
-    @Value("${security.user-lookup.require-client:false}")
-    private boolean requireClient;
+    /** On (default): only our own services (clientName + Signature) are answered. Off: an unsigned call is logged. */
+    @Value("${security.user-lookup.require-client:true}")
+    private boolean requireClient = true;
 
     /**
      * Get users by role for a specific institute

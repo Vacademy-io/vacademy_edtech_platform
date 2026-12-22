@@ -43,11 +43,11 @@ public class WorkflowAccessGuard {
 
     /**
      * {@link #requireStaff} for the institute-wide list reads, behind
-     * security.institute-guards.enforce: off (default) they stay open as before and a caller the
-     * check would refuse is logged as INSTITUTE_GUARD_WOULD_REFUSE; on, the check applies. Some
-     * callers do not send a clientId equal to the institute they list (the legacy in-app agent
-     * sends none; the bulk-enrol preview takes the institute from the token), so this is
-     * measured before it is enforced.
+     * security.institute-guards.enforce: off, they stay open as before and a caller the check
+     * would refuse is logged as INSTITUTE_GUARD_WOULD_REFUSE; on (default), the check applies.
+     * Some callers do not send a clientId equal to the institute they list (the legacy in-app
+     * agent sends none; the bulk-enrol preview takes the institute from the token), and off
+     * shows them in the log.
      */
     public void requireStaffForList(String route, CustomUserDetails user, String instituteId) {
         instituteAccessValidator.guard(route, user, () -> instituteId, this::requireStaff, () -> { });

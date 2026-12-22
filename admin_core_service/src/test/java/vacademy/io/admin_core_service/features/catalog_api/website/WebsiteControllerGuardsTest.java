@@ -10,6 +10,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.common.auth.dto.UserServiceDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.auth.util.SuperAdminAuthUtil;
@@ -40,7 +41,7 @@ class WebsiteControllerGuardsTest {
     @BeforeEach
     void setUp() {
         service = mock(InstituteWebsiteService.class);
-        admin = new InstituteWebsiteAdminController(service, new InstituteAccessValidator());
+        admin = new InstituteWebsiteAdminController(service, ValidatorSwitches.off(new InstituteAccessValidator()));
         superAdmin = new SuperAdminWebsiteController(service);
         clientIdHeader(INSTITUTE);
     }

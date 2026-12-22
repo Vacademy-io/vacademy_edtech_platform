@@ -25,8 +25,9 @@ import java.util.regex.Pattern;
  *   <li>The destination host must belong to the platform ({@code security.short-link.platform-domains}
  *       and their subdomains) or to the institute the link is made for (its domain routing rows,
  *       portal/website URLs and short-link domain). This part is staged by
- *       {@code security.short-link.destination-check.mode}: {@code log} (default) writes
- *       {@code SHORT_LINK_WOULD_REFUSE} and lets the link through, {@code enforce} answers 400.</li>
+ *       {@code security.short-link.destination-check.mode}: {@code log} writes
+ *       {@code SHORT_LINK_WOULD_REFUSE} and lets the link through, {@code enforce} (default)
+ *       answers 400.</li>
  *   <li>Signed service-to-service callers skip the host check (they build destinations themselves).</li>
  * </ul>
  */
@@ -50,7 +51,7 @@ public class ShortLinkDestinationGuard {
      *                         such as a training video, point there.
      */
     @Autowired
-    public ShortLinkDestinationGuard(@Value("${security.short-link.destination-check.mode:log}") String mode,
+    public ShortLinkDestinationGuard(@Value("${security.short-link.destination-check.mode:enforce}") String mode,
                                      @Value("${security.short-link.platform-domains:vacademy.io}") String platformDomains,
                                      @Value("${security.short-link.platform-file-urls:}") String platformFileUrls,
                                      InstituteLinkHosts instituteLinkHosts) {

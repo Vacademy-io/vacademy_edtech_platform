@@ -16,11 +16,11 @@ import vacademy.io.common.exceptions.VacademyException;
  * a student "belongs" to the institute too, so membership alone must never
  * gate an HR endpoint).
  *
- * With security.institute-guards.enforce on, membership is
+ * With security.institute-guards.enforce on (default), membership is
  * {@link InstituteAccessValidator#requireInstituteMemberOrSuperAdmin} (the caller's authorities
  * were minted for the clientId institute and that header equals the target institute) and the
  * root flag is not an HR role; platform super admins on the SUPER_ADMIN_USER_IDS allowlist pass.
- * With it off (default) the previous checks apply ({@code validateUserAccess}, root flag counts
+ * With it off the previous checks apply ({@code validateUserAccess}, root flag counts
  * as every HR role) and the cases the new checks would refuse are logged.
  *
  * Roles are authority strings minted by CustomUserDetails from the caller's

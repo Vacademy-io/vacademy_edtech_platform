@@ -184,12 +184,12 @@ class InstituteAccessValidatorAssignedRoleTest {
     @DisplayName("no authorities: the reason says whether the request named an institute")
     void noAuthoritiesReason() {
         ReflectionTestUtils.setField(validator, "instituteGuardsEnforced", false);
-        InstituteAccessValidator withTokenRoles = new InstituteAccessValidator() {
+        InstituteAccessValidator withTokenRoles = ValidatorSwitches.off(new InstituteAccessValidator() {
             @Override
             protected Set<String> signedTokenRoleNames() {
                 return Set.of("ADMIN");
             }
-        };
+        });
         withTokenRoles.requireStaffPrincipal("r1", principal("u-1"));
         clientIdHeader(null);
         withTokenRoles.requireStaffPrincipal("r2", principal("u-1"));

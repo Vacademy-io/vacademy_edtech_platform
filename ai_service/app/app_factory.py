@@ -438,7 +438,7 @@ def create_app() -> FastAPI:
     app.add_exception_handler(_demo_read_only.DemoReadOnlyRefused, _demo_read_only.refused_handler)
 
     # Dashboard-only AI tools need a staff sign-in (core/caller_rules.py). Inside CORS for
-    # the same reason as above. AI_CALLER_RULES_MODE=log (default) | enforce | off.
+    # the same reason as above. AI_CALLER_RULES_MODE=enforce (default) | log | off.
     from .core.caller_rules import CallerRulesMiddleware
     app.add_middleware(CallerRulesMiddleware, base_path=settings.api_base_path)
 
@@ -479,7 +479,7 @@ def create_app() -> FastAPI:
 
     # Origin check (core/cors_policy.py), outside the CORS middleware above:
     # platform domains, institute custom domains and the installed apps.
-    # CORS_STRICT_MODE=log (default) only logs CORS_WOULD_REFUSE; enforce answers 403.
+    # CORS_STRICT_MODE=enforce (default) answers 403; log only logs CORS_WOULD_REFUSE.
     from .core.cors_policy import StagedCorsMiddleware
     app.add_middleware(StagedCorsMiddleware)
 

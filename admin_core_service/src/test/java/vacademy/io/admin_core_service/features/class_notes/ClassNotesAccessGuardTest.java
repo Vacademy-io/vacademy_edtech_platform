@@ -8,6 +8,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.class_notes.service.ClassNotesAccessGuard;
 import vacademy.io.admin_core_service.features.faculty.entity.FacultySubjectPackageSessionMapping;
 import vacademy.io.admin_core_service.features.faculty.repository.FacultySubjectPackageSessionMappingRepository;
@@ -46,7 +47,7 @@ class ClassNotesAccessGuardTest {
             mock(FacultySubjectPackageSessionMappingRepository.class);
     private final StudentSessionInstituteGroupMappingRepository memberships =
             mock(StudentSessionInstituteGroupMappingRepository.class);
-    private final ClassNotesAccessGuard guard = new ClassNotesAccessGuard(new InstituteAccessValidator(),
+    private final ClassNotesAccessGuard guard = new ClassNotesAccessGuard(ValidatorSwitches.off(new InstituteAccessValidator()),
             packageSessions, faculty, memberships, mock(JwtService.class));
 
     @BeforeEach

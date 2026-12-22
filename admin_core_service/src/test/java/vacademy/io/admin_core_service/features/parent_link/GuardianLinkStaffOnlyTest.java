@@ -15,6 +15,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.admin_core_service.features.institute_learner.repository.InstituteStudentRepository;
 import vacademy.io.admin_core_service.features.institute_learner.repository.StudentSessionInstituteGroupMappingRepository;
@@ -73,7 +74,7 @@ class GuardianLinkStaffOnlyTest {
 
         controller = new ParentLinkController();
         ReflectionTestUtils.setField(controller, "parentLinkService", parentLinkService);
-        ReflectionTestUtils.setField(controller, "instituteAccessValidator", new InstituteAccessValidator());
+        ReflectionTestUtils.setField(controller, "instituteAccessValidator", ValidatorSwitches.off(new InstituteAccessValidator()));
 
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("clientId", HERE);

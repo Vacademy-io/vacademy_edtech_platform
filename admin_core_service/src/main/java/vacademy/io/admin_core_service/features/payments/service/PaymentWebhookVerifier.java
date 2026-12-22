@@ -44,10 +44,10 @@ import java.util.concurrent.TimeUnit;
  * <p>Per-gateway mode, {@code payments.webhook.verify.cashfree} and
  * {@code payments.webhook.verify.phonepe}:
  * <ul>
- *   <li>{@code log} (default): the webhook is processed exactly as before; after it has been
+ *   <li>{@code log}: the webhook is processed exactly as before; after it has been
  *       processed, the read-back runs on a background thread and its outcome is written to
  *       the log as {@code WEBHOOK_VERIFY ... result=...} (WARN when not ok).</li>
- *   <li>{@code enforce}: the status changes only when the outcome is ok. A gateway answer
+ *   <li>{@code enforce} (default): the status changes only when the outcome is ok. A gateway answer
  *       that disagrees is acknowledged (HTTP 200) without a change; when the gateway could
  *       not be asked or the log is not there yet, the caller answers 5xx so the gateway
  *       retries.</li>
@@ -106,8 +106,8 @@ public class PaymentWebhookVerifier {
             InstitutePaymentGatewayMappingService gatewayMappingService,
             CashfreePaymentManager cashfreePaymentManager,
             PhonePePaymentManager phonePePaymentManager,
-            @Value("${payments.webhook.verify.cashfree:log}") String cashfreeMode,
-            @Value("${payments.webhook.verify.phonepe:log}") String phonePeMode) {
+            @Value("${payments.webhook.verify.cashfree:enforce}") String cashfreeMode,
+            @Value("${payments.webhook.verify.phonepe:enforce}") String phonePeMode) {
         this.paymentLogService = paymentLogService;
         this.gatewayMappingService = gatewayMappingService;
         this.cashfreePaymentManager = cashfreePaymentManager;

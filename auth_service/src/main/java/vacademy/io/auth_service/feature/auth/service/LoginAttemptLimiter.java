@@ -33,9 +33,9 @@ import java.util.function.LongSupplier;
  *
  * <p>{@code security.login-throttle.mode}:
  * <ul>
- * <li>{@code log} (default) - count and write {@code LOGIN_THROTTLE_WOULD_REFUSE} when a sign-in
+ * <li>{@code log} - count and write {@code LOGIN_THROTTLE_WOULD_REFUSE} when a sign-in
  * would have been held, but let it through;</li>
- * <li>{@code enforce} - refuse held sign-ins with HTTP 429;</li>
+ * <li>{@code enforce} (default) - refuse held sign-ins with HTTP 429;</li>
  * <li>{@code off} - do nothing.</li>
  * </ul>
  */
@@ -64,7 +64,7 @@ public class LoginAttemptLimiter {
 
     @Autowired
     public LoginAttemptLimiter(
-            @Value("${security.login-throttle.mode:log}") String mode,
+            @Value("${security.login-throttle.mode:enforce}") String mode,
             @Value("${security.login-throttle.max-failures:10}") int maxFailures,
             @Value("${security.login-throttle.window-minutes:15}") long windowMinutes,
             @Value("${security.login-throttle.lock-minutes:15}") long lockMinutes) {

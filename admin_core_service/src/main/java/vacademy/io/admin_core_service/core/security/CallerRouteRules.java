@@ -38,8 +38,8 @@ import java.util.Set;
  * <p>{@link NamedInstituteGuard} already keeps callers to their own institutes, and
  * {@link RecordRouteGuard} does it for record ids; these decide between people of one institute.
  *
- * <p>{@code security.caller-rules.mode}: {@code log} (default) writes {@code CALLER_RULE_WOULD_REFUSE}
- * once per caller and route in ten minutes; {@code enforce} answers 403; {@code off} does nothing.
+ * <p>{@code security.caller-rules.mode}: {@code log} writes {@code CALLER_RULE_WOULD_REFUSE} once per
+ * caller and route in ten minutes; {@code enforce} (default) answers 403; {@code off} does nothing.
  */
 @Configuration
 public class CallerRouteRules implements WebMvcConfigurer, HandlerInterceptor {
@@ -89,11 +89,11 @@ public class CallerRouteRules implements WebMvcConfigurer, HandlerInterceptor {
             .expireAfterWrite(Duration.ofMinutes(10)).maximumSize(20_000).build();
 
     public CallerRouteRules(InstituteAccessValidator validator, RecordInstituteResolver records,
-                            GuardianAccessGuard guardians, @Value("${security.caller-rules.mode:log}") String mode) {
+                            GuardianAccessGuard guardians, @Value("${security.caller-rules.mode:enforce}") String mode) {
         this.validator = validator;
         this.records = records;
         this.guardians = guardians;
-        this.mode = mode == null ? "log" : mode.trim().toLowerCase(Locale.ROOT);
+        this.mode = mode == null ? "enforce" : mode.trim().toLowerCase(Locale.ROOT);
     }
 
     @Override

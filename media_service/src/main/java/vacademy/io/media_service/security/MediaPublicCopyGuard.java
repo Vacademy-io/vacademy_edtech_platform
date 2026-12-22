@@ -15,8 +15,8 @@ import java.util.stream.Collectors;
  * Decides whether a file that so far exists only in the private bucket may be copied to the
  * public bucket when someone asks for its permanent URL.
  *
- * <p>Staged by {@code security.media.public-copy.mode}: {@code log} (default) writes
- * {@code MEDIA_PUBLIC_COPY_WOULD_REFUSE} and lets the copy happen, {@code enforce} skips the copy
+ * <p>Staged by {@code security.media.public-copy.mode}: {@code log} writes
+ * {@code MEDIA_PUBLIC_COPY_WOULD_REFUSE} and lets the copy happen, {@code enforce} (default) skips it
  * (the caller still gets the same URL string; it only resolves once the file is public).
  *
  * <p>Refused (when enforcing):
@@ -37,7 +37,7 @@ public class MediaPublicCopyGuard {
     private final Set<String> privateSources;
 
     @Autowired
-    public MediaPublicCopyGuard(@Value("${security.media.public-copy.mode:log}") String mode,
+    public MediaPublicCopyGuard(@Value("${security.media.public-copy.mode:enforce}") String mode,
                                 @Value("${security.media.public-copy.public-sources:}") String publicSources,
                                 @Value("${security.media.public-copy.private-sources:}") String privateSources) {
         this.enforce = "enforce".equals(mode == null ? "" : mode.trim().toLowerCase(Locale.ROOT));

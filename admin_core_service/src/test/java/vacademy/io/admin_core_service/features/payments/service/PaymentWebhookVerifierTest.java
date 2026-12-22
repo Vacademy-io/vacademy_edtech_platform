@@ -69,7 +69,7 @@ class PaymentWebhookVerifierTest {
     // ── Modes ────────────────────────────────────────────────────────────────
 
     @Test
-    @DisplayName("mode defaults to log; only 'enforce' enforces")
+    @DisplayName("no mode is log; only 'enforce' enforces")
     void modeParsing() {
         assertEquals(Mode.LOG, verifier.cashfreeMode());
         assertEquals(Mode.LOG, verifier.phonePeMode());

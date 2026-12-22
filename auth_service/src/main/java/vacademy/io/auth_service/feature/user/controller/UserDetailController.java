@@ -115,11 +115,11 @@ public class UserDetailController {
     }
     /**
      * {@code security.basic-details.mode}: names and photos of users who share no institute with
-     * the caller. {@code log} (default) answers as before and writes
-     * {@code BASIC_DETAILS_WOULD_DROP}; {@code enforce} leaves those users out of the answer.
+     * the caller. {@code log} answers as before and writes {@code BASIC_DETAILS_WOULD_DROP};
+     * {@code enforce} (default) leaves those users out of the answer.
      */
-    @Value("${security.basic-details.mode:log}")
-    String basicDetailsMode = "log";
+    @Value("${security.basic-details.mode:enforce}")
+    String basicDetailsMode = "enforce";
 
     @PostMapping("/get-basic-details")
     public ResponseEntity<List<UserBasicDetailsDto>> getUserBasicDetails(@RequestAttribute("user") CustomUserDetails userDetails,

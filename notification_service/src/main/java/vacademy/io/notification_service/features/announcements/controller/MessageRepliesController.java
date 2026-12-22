@@ -27,12 +27,12 @@ public class MessageRepliesController {
 
     /**
      * {@code security.message-replies.mode}: replies are a signed-in learner's own messages.
-     * {@code log} (default) writes {@code MESSAGE_REPLIES_WOULD_REFUSE route=... reason=anonymous|other_user}
-     * and serves the request; {@code enforce} answers 401/403. A reply's user id in the body or
-     * query must be the signed-in user.
+     * {@code log} writes {@code MESSAGE_REPLIES_WOULD_REFUSE route=... reason=anonymous|other_user}
+     * and serves the request; {@code enforce} (default) answers 401/403. A reply's user id in the
+     * body or query must be the signed-in user.
      */
-    @org.springframework.beans.factory.annotation.Value("${security.message-replies.mode:log}")
-    String messageRepliesMode = "log";
+    @org.springframework.beans.factory.annotation.Value("${security.message-replies.mode:enforce}")
+    String messageRepliesMode = "enforce";
 
     void checkCaller(String route, String claimedUserId) {
         org.springframework.security.core.Authentication auth =

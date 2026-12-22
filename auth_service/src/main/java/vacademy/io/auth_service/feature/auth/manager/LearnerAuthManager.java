@@ -910,9 +910,9 @@ public class LearnerAuthManager {
         private boolean trustedLoginEnabled;
 
         // Username-only join links: refuse accounts with staff/admin access or super-admins.
-        // Off by default; either way TRUSTED_LOGIN_WOULD_BLOCK is logged for such accounts.
-        @Value("${security.trusted-login.block-staff-accounts:false}")
-        private boolean trustedLoginBlockStaffAccounts;
+        // On by default; either way TRUSTED_LOGIN_WOULD_BLOCK is logged for such accounts.
+        @Value("${security.trusted-login.block-staff-accounts:true}")
+        private boolean trustedLoginBlockStaffAccounts = true;
 
         // Last day (UTC, yyyy-MM-dd) on which a link without a login code still signs a learner
         // in. Blank = no end (links without a code keep working). Each such sign-in is logged as

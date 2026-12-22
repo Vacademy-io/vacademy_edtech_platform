@@ -42,12 +42,14 @@ class AiVoiceWebhookSenderTest {
 
     @Test
     void logMode_noSecret_acceptsAsUnverified() {
+        controller.mode = "log";
         assertEquals(200, post(null, null));
         verify(processor).process("r1", false);
     }
 
     @Test
     void logMode_globalSecret_missingTokenAcceptedAsUnverified_goodTokenVerified() {
+        controller.mode = "log";
         when(config.getEffectiveWebhookSecret(INSTITUTE)).thenReturn(SECRET);
         assertEquals(200, post(null, null));
         verify(processor).process("r1", false);
@@ -58,6 +60,7 @@ class AiVoiceWebhookSenderTest {
 
     @Test
     void wrongTokenIsRefusedInEveryMode() {
+        controller.mode = "log";
         when(config.getEffectiveWebhookSecret(INSTITUTE)).thenReturn(SECRET);
         assertEquals(401, post("nope", null));
         controller.mode = "enforce";
@@ -67,6 +70,7 @@ class AiVoiceWebhookSenderTest {
 
     @Test
     void ownSecret_missingTokenIsRefusedEvenInLogMode() {
+        controller.mode = "log";
         when(config.getEffectiveWebhookSecret(INSTITUTE)).thenReturn(SECRET);
         when(config.hasOwnWebhookSecret(INSTITUTE)).thenReturn(true);
         assertEquals(401, post(null, null));

@@ -8,6 +8,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteSubOrgRepository;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingService;
 import vacademy.io.admin_core_service.features.live_session.client.InstituteRoleUserClient;
@@ -50,6 +51,7 @@ class SubOrgRootFlagInstituteTest {
 
     @BeforeEach
     void setUp() {
+        ValidatorSwitches.off(validator);
         leadScope = mock(SubOrgLeadScopeService.class);
         roles = mock(InstituteRoleUserClient.class);
         service = new SubOrgAccessScopeService(leadScope, roles, mock(InstituteSubOrgRepository.class),

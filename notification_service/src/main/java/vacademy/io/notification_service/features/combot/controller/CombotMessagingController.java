@@ -34,11 +34,11 @@ public class CombotMessagingController {
     /**
      * {@code security.combot-filters.mode} (env COMBOT_FILTERS_MODE): the user filters below read
      * message history across institutes, so they are for signed service calls (workflow INTERNAL
-     * requests). {@code log} (default) writes {@code COMBOT_FILTER_WOULD_REFUSE} for an unsigned
-     * or wrongly signed call and answers as before; {@code enforce} answers 401.
+     * requests). {@code log} writes {@code COMBOT_FILTER_WOULD_REFUSE} for an unsigned
+     * or wrongly signed call and answers as before; {@code enforce} (default) answers 401.
      */
-    @Value("${security.combot-filters.mode:log}")
-    private String filtersMode = "log";
+    @Value("${security.combot-filters.mode:enforce}")
+    private String filtersMode = "enforce";
 
     void checkFilterCaller(String route, String clientName, String signature) {
         try {

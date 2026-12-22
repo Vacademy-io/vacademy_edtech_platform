@@ -19,9 +19,9 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * content-structure reads, a deck by id, and starting a live session. The audience routes
  * ({@code /engage/learner/**}) are not here: the audience joins without an account.
  * <p>
- * {@code security.community-reads.mode}: {@code log} (default) writes
- * {@code COMMUNITY_READ_WOULD_REFUSE} for a caller who is not signed in, {@code enforce} answers
- * 401, {@code off} skips the check.
+ * {@code security.community-reads.mode}: {@code log} writes
+ * {@code COMMUNITY_READ_WOULD_REFUSE} for a caller who is not signed in, {@code enforce} (default)
+ * answers 401, {@code off} skips the check.
  */
 @Slf4j
 @Component
@@ -37,8 +37,8 @@ public class SignedInReadGuard implements HandlerInterceptor, WebMvcConfigurer {
 
     private final String mode;
 
-    public SignedInReadGuard(@Value("${security.community-reads.mode:log}") String mode) {
-        this.mode = mode == null ? "log" : mode.trim();
+    public SignedInReadGuard(@Value("${security.community-reads.mode:enforce}") String mode) {
+        this.mode = mode == null ? "enforce" : mode.trim();
     }
 
     @Override

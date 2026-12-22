@@ -51,6 +51,7 @@ class HrAccessGuardMembershipTest {
             }
         };
         employees = Mockito.mock(EmployeeProfileRepository.class);
+        ValidatorSwitches.off(validator);
         ReflectionTestUtils.setField(validator, "instituteGuardsEnforced", true);
         guard = new HrAccessGuard();
         ReflectionTestUtils.setField(guard, "instituteAccessValidator", validator);

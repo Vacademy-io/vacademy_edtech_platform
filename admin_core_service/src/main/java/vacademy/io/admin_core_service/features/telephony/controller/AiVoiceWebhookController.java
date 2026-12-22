@@ -100,13 +100,13 @@ public class AiVoiceWebhookController {
 
     /**
      * Sender check on the report token, staged by {@code telephony.ai-voice-webhook.mode}:
-     * {@code log} (default) accepts a report that carries no token and writes
+     * {@code log} accepts a report that carries no token and writes
      * {@code AI_VOICE_WEBHOOK_WOULD_REFUSE reason=no_secret|missing_token}; {@code enforce}
-     * answers 401. A wrong token is always refused, and so is a missing one when the
+     * (default) answers 401. A wrong token is always refused, and so is a missing one when the
      * institute has its own secret.
      */
-    @Value("${telephony.ai-voice-webhook.mode:log}")
-    String mode = "log";
+    @Value("${telephony.ai-voice-webhook.mode:enforce}")
+    String mode = "enforce";
 
     enum Sender { VERIFIED, UNVERIFIED, REFUSED }
 

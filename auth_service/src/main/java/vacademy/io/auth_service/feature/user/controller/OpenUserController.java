@@ -56,9 +56,9 @@ public class OpenUserController {
     /** The longest username an account can have. */
     private static final int MAX_USERNAME_LENGTH = 255;
 
-    /** enforce: only our own services get the account's details. log (default): everyone does, and it is logged. */
-    @Value("${security.open-user-lookup.mode:log}")
-    private String detailsMode = "log";
+    /** enforce (default): only our own services get the account's details. log: everyone does, and it is logged. */
+    @Value("${security.open-user-lookup.mode:enforce}")
+    private String detailsMode = "enforce";
 
     /**
      * Look up a learner by username for the public join-link flow.

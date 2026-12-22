@@ -48,7 +48,7 @@ public class LearnerLLMAnalyticsController {
 
         /**
          * The learner's own reports, or staff of an institute the learner is enrolled in. The
-         * staff part is staged (security.institute-guards.enforce): until it is on, a caller
+         * staff part is staged (security.institute-guards.enforce): with it off, a caller
          * that is neither is logged as INSTITUTE_GUARD_WOULD_REFUSE and served as before.
          */
         private void requireSelfOrStaffOfLearner(String route, CustomUserDetails caller, String userId) {

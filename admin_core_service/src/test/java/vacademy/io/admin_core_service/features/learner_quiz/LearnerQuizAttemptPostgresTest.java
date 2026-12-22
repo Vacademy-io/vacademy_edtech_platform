@@ -25,6 +25,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.learner_quiz.answerkey.AnswerKeyAccess;
 import vacademy.io.admin_core_service.features.learner_quiz.answerkey.AnswerKeyStripper;
 import vacademy.io.admin_core_service.features.learner_quiz.answerkey.AuthoringAnswerAccess;
@@ -174,11 +175,11 @@ class LearnerQuizAttemptPostgresTest {
         QuizGrader grader = new QuizGrader(scorer, MAPPER);
         QuizLoader loader = new QuizLoader(repository);
         service = new LearnerQuizAttemptService(repository, activityLogRepository, trackedRepository, asyncService,
-                new LearnerQuizAccessService(repository, new InstituteAccessValidator()),
+                new LearnerQuizAccessService(repository, ValidatorSwitches.off(new InstituteAccessValidator())),
                 new QuizReviewPolicy(repository, MAPPER, false), loader, grader, scorer, MAPPER, transactionManager);
         entityManager = em;
         resultsRepository = factory.getRepository(QuizResultsRepository.class);
-        authoringAccess = new AuthoringAnswerAccess(repository, new InstituteAccessValidator());
+        authoringAccess = new AuthoringAnswerAccess(repository, ValidatorSwitches.off(new InstituteAccessValidator()));
         legacyService = legacy(new AnswerKeyAccess(false, true, false, true), scorer, loader, grader, transactionManager);
         legacyOff = legacy(new AnswerKeyAccess(false, false, false, false), scorer, loader, grader, transactionManager);
         offlineEvents = mock(OfflineSyncEventRepository.class);
@@ -191,7 +192,7 @@ class LearnerQuizAttemptPostgresTest {
         return new QuizSlideActivityLogService(trackedRepository, activityLogRepository,
                 new ActivityLogService(activityLogRepository), asyncService, questionRepository, optionRepository,
                 scorer, loader, grader, switches,
-                new AnswerKeyStripper(MAPPER), new LearnerQuizAccessService(repository, new InstituteAccessValidator()),
+                new AnswerKeyStripper(MAPPER), new LearnerQuizAccessService(repository, ValidatorSwitches.off(new InstituteAccessValidator())),
                 repository, authoringAccess, transactionManager);
     }
 

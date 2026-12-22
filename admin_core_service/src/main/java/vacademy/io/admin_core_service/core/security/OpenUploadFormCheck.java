@@ -21,10 +21,10 @@ import java.util.regex.Pattern;
  * form. The answer the page submits is that file's link, so the form folder in the link says
  * which form the upload link was issued for.
  *
- * <p>{@code security.open-upload-form.mode}: {@code log} (default) writes
+ * <p>{@code security.open-upload-form.mode}: {@code log} writes
  * {@code OPEN_UPLOAD_FORM_WOULD_REFUSE route=... reason=... form=... files=...} and lets the
- * submission through; {@code enforce} refuses a submission carrying a file uploaded for another
- * form. A file uploaded with no form named ({@code reason=no_form_id}: older pages, pages not
+ * submission through; {@code enforce} (default) refuses a submission carrying a file uploaded for
+ * another form. A file uploaded with no form named ({@code reason=no_form_id}: older pages, pages not
  * yet sending one) is only ever logged. Only ids and counts are logged.
  */
 @Slf4j
@@ -42,7 +42,7 @@ public class OpenUploadFormCheck {
     private final boolean enforce;
 
     @Autowired
-    public OpenUploadFormCheck(@Value("${security.open-upload-form.mode:log}") String mode) {
+    public OpenUploadFormCheck(@Value("${security.open-upload-form.mode:enforce}") String mode) {
         this.enforce = "enforce".equals(mode == null ? "" : mode.trim().toLowerCase(Locale.ROOT));
     }
 

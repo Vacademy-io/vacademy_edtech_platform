@@ -55,11 +55,11 @@ public class DiagnosticsController {
     /**
      * {@code security.diagnostics-health.mode}: pod and node names, internal addresses and events
      * are for platform super admins; everyone else needs only each part's status. {@code log}
-     * (default) still sends everything and writes {@code DIAGNOSTICS_HEALTH_WOULD_TRIM},
-     * {@code enforce} sends the statuses, {@code off} skips the check.
+     * still sends everything and writes {@code DIAGNOSTICS_HEALTH_WOULD_TRIM},
+     * {@code enforce} (default) sends the statuses, {@code off} skips the check.
      */
-    @Value("${security.diagnostics-health.mode:log}")
-    String healthMode = "log";
+    @Value("${security.diagnostics-health.mode:enforce}")
+    String healthMode = "enforce";
 
     private boolean showFullHealth() {
         if ("off".equalsIgnoreCase(healthMode)) {

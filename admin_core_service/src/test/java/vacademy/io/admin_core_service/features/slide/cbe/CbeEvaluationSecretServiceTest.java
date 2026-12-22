@@ -8,6 +8,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.learner_quiz.answerkey.AuthoringAnswerAccess;
 import vacademy.io.admin_core_service.features.learner_quiz.repository.LearnerQuizAttemptRepository;
 import vacademy.io.admin_core_service.features.learner_quiz.repository.LearnerQuizAttemptRepository.CourseOwnerRow;
@@ -41,7 +42,7 @@ class CbeEvaluationSecretServiceTest {
     private final SlideRepository slides = mock(SlideRepository.class);
     private final QuestionSlideRepository questions = mock(QuestionSlideRepository.class);
     private final CbeEvaluationSecretService service = new CbeEvaluationSecretService(
-            new AuthoringAnswerAccess(owners, new InstituteAccessValidator()), slides, questions);
+            new AuthoringAnswerAccess(owners, ValidatorSwitches.off(new InstituteAccessValidator())), slides, questions);
 
     @BeforeEach
     void setUp() {
