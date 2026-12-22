@@ -313,6 +313,25 @@ class UserAccountAccessGuardTest {
         assertEquals(Set.of(), guard.loginsCallerMayView(caller("stranger"), List.of("learner")));
     }
 
+    @Test
+    void aViewerKnownByUserIdGetsTheSameAnswerAsTheSignedInCaller() {
+        role("teacher", A, "TEACHER");
+        role("admin", A, "ADMIN");
+        role("counsellor", A, "STUDENT");
+        role("counsellor", A, "COUNSELLOR");
+        role("learner", A, "STUDENT");
+        role("colleague", A, "TEACHER");
+        role("stranger", B, "STUDENT");
+        List<String> listed = List.of("learner", "colleague", "counsellor", "stranger", "teacher", "unknown");
+        assertEquals(Set.of("learner", "teacher"), guard.loginsUserMayView("teacher", listed));
+        assertEquals(Set.of("learner", "colleague", "counsellor", "teacher"), guard.loginsUserMayView("admin", listed));
+        for (String viewer : List.of("teacher", "admin", "counsellor", "learner", "stranger", "unknown")) {
+            assertEquals(guard.loginsCallerMayView(caller(viewer), listed), guard.loginsUserMayView(viewer, listed));
+        }
+        assertEquals(Set.of(), guard.loginsUserMayView(null, listed));
+        assertEquals(Set.of(), guard.loginsUserMayView("teacher", null));
+    }
+
     // ---- user-details/update ---------------------------------------------------------
 
     @Test
@@ -643,6 +662,16 @@ class UserAccountAccessGuardTest {
                 assertEquals(Set.of("boss"), guard.loginsCallerMayView(caller, List.of("boss")));
             }
             assertDoesNotThrow(() -> guard.requireNotPlatformAccount(caller("boss-2"), "boss"));
+        });
+    }
+
+    @Test
+    void aPlatformAccountIsRecognisedByUserIdToo() {
+        withPlatformAccounts(() -> {
+            role("teacher", A, "TEACHER");
+            assertEquals(Set.of("teacher", "admin", "boss"),
+                    guard.loginsUserMayView("boss", List.of("teacher", "admin", "boss")));
+            assertEquals(Set.of("teacher", "admin"), guard.loginsUserMayView("admin", List.of("teacher", "admin", "boss")));
         });
     }
 

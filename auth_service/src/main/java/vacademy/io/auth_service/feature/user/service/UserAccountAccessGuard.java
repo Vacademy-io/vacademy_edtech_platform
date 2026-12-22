@@ -140,17 +140,31 @@ public class UserAccountAccessGuard {
      * the bulk credential read and the Teams listing to leave out the rest.
      */
     public Set<String> loginsCallerMayView(CustomUserDetails caller, Collection<String> targetUserIds) {
-        if (targetUserIds == null || targetUserIds.isEmpty() || caller == null || caller.getUserId() == null) {
+        return loginsViewerMayView(caller == null ? null : caller.getUserId(), () -> isSuperAdmin(caller), targetUserIds);
+    }
+
+    /**
+     * {@link #loginsCallerMayView} for a viewer known by user id: one of our services asks for
+     * the signed-in person who will see the answer (the learner list and its exports). A
+     * platform super-admin is recognised by id.
+     */
+    public Set<String> loginsUserMayView(String viewerUserId, Collection<String> targetUserIds) {
+        return loginsViewerMayView(viewerUserId, () -> SuperAdminAuthUtil.isSuperAdminUserId(viewerUserId), targetUserIds);
+    }
+
+    private Set<String> loginsViewerMayView(String viewerUserId, BooleanSupplier viewerIsSuperAdmin,
+                                            Collection<String> targetUserIds) {
+        if (targetUserIds == null || targetUserIds.isEmpty() || viewerUserId == null) {
             return Set.of();
         }
         Set<String> ids = targetUserIds.stream().filter(Objects::nonNull).collect(Collectors.toCollection(LinkedHashSet::new));
         if (ids.isEmpty()) {
             return Set.of();
         }
-        if (isSuperAdmin(caller)) {
+        if (viewerIsSuperAdmin.getAsBoolean()) {
             return ids;
         }
-        Memberships callerRoles = callerMemberships(caller);
+        Memberships callerRoles = callerMemberships(viewerUserId);
         List<UserRoleRow> all = userInstituteRoleRepository.findInstituteRolesByUserIds(ids);
         Map<String, List<InstituteRoleRow>> byUser = new HashMap<>();
         if (all != null) {
@@ -160,7 +174,7 @@ public class UserAccountAccessGuard {
         }
         Set<String> allowed = new HashSet<>();
         for (String id : ids) {
-            if (id.equals(caller.getUserId()) || (!SuperAdminAuthUtil.isSuperAdminUserId(id)
+            if (id.equals(viewerUserId) || (!SuperAdminAuthUtil.isSuperAdminUserId(id)
                     && canManageLogin(callerRoles, targetMemberships(byUser.getOrDefault(id, List.of()))))) {
                 allowed.add(id);
             }
@@ -572,8 +586,12 @@ public class UserAccountAccessGuard {
     }
 
     private Memberships callerMemberships(CustomUserDetails caller) {
+        return callerMemberships(caller.getUserId());
+    }
+
+    private Memberships callerMemberships(String callerUserId) {
         Memberships m = new Memberships();
-        for (InstituteRoleRow row : rows(caller.getUserId())) {
+        for (InstituteRoleRow row : rows(callerUserId)) {
             if (row.getRoleName() == null
                     || !UserRoleService.ACCESS_GRANTING_STATUSES.contains(row.getStatus())) {
                 continue;

@@ -105,7 +105,7 @@ class PlatformAccountReachTest {
     @Test
     void otherServicesReadEveryPasswordButThisOne() {
         when(userService.getUsersCredentials(any())).thenReturn(List.of());
-        userController().getUsersCredentials(List.of(TEACHER, PLATFORM));
+        userController().getUsersCredentials(List.of(TEACHER, PLATFORM), (String) null);
         verify(userService).getUsersCredentials(List.of(TEACHER));
 
         UserDetailService details = new UserDetailService();

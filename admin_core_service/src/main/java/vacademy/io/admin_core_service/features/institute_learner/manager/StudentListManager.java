@@ -427,7 +427,7 @@ public class StudentListManager {
             List<StudentV2DTO> content = page != null ? mapProjectionsToDTOs(page.getContent()) : new ArrayList<>();
             // The read-only demo user never gets a learner's password.
             if (!content.isEmpty() && !vacademy.io.common.auth.demo.DemoReadOnlyGate.isDemoCaller(user)) {
-                enrichWithUserCredentials(content);
+                enrichWithUserCredentials(content, user);
             }
             return ResponseEntity.ok(buildResponse(content, page, pageSize, false));
         }
@@ -449,7 +449,7 @@ public class StudentListManager {
         // Only the CSV export asks for passwords; the read-only demo user never gets one.
         if (Boolean.TRUE.equals(studentListFilter.getIncludeCredentials()) && !content.isEmpty()
                 && !vacademy.io.common.auth.demo.DemoReadOnlyGate.isDemoCaller(user)) {
-            enrichWithUserCredentials(content);
+            enrichWithUserCredentials(content, user);
         }
 
         long totalElements = idPage.getTotalElements();
@@ -1151,13 +1151,14 @@ public class StudentListManager {
         }
     }
 
-    private void enrichWithUserCredentials(List<StudentV2DTO> dtos) {
+    private void enrichWithUserCredentials(List<StudentV2DTO> dtos, CustomUserDetails viewer) {
         List<String> userIds = dtos.stream()
                 .map(StudentV2DTO::getUserId)
                 .filter(Objects::nonNull)
                 .toList();
 
-        List<UserCredentials> creds = getUsersCredentialFromAuthService(userIds);
+        List<UserCredentials> creds = getUsersCredentialFromAuthService(userIds,
+                viewer == null ? null : viewer.getUserId());
         Map<String, UserCredentials> credsMap = creds.stream()
                 .collect(Collectors.toMap(UserCredentials::getUserId, c -> c));
 
@@ -1240,7 +1241,8 @@ public class StudentListManager {
         }
 
         // Fetch user credentials
-        List<UserCredentials> userCredentials = getUsersCredentialFromAuthService(userIds);
+        List<UserCredentials> userCredentials = getUsersCredentialFromAuthService(userIds,
+                user == null ? null : user.getUserId());
 
         // Convert to StudentBasicDetailsDTO
         List<StudentBasicDetailsDTO> studentBasicDetailsDTOS = new ArrayList<>();
@@ -1256,12 +1258,20 @@ public class StudentListManager {
         return DataToCsvConverter.convertListToCsv(studentBasicDetailsDTOS);
     }
 
-    public List<UserCredentials> getUsersCredentialFromAuthService(List<String> userIds) {
+    /**
+     * Usernames and passwords of these users, for the signed-in person who will see them: the
+     * sign-in service gives each password only when {@code viewerUserId} may see that login, and
+     * still returns an entry for everyone else, without the password.
+     */
+    public List<UserCredentials> getUsersCredentialFromAuthService(List<String> userIds, String viewerUserId) {
         try {
             ObjectMapper objectMapper = new ObjectMapper();
+            String route = StringUtils.hasText(viewerUserId)
+                    ? StudentConstants.USERS_CREDENTIALS_ROUTE + "?viewerUserId=" + viewerUserId
+                    : StudentConstants.USERS_CREDENTIALS_ROUTE;
             ResponseEntity<String> response = internalClientUtils.makeHmacRequest(
                     applicationName, HttpMethod.POST.name(), authServerBaseUrl,
-                    StudentConstants.USERS_CREDENTIALS_ROUTE, userIds);
+                    route, userIds);
 
             return objectMapper.readValue(response.getBody(),
                     new TypeReference<List<UserCredentials>>() {

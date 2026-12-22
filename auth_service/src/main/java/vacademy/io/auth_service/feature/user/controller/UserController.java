@@ -4,6 +4,7 @@ import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 import vacademy.io.auth_service.feature.auth.service.PasswordOnlyAccounts;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -23,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @Slf4j
 @RestController
@@ -149,12 +151,64 @@ public class UserController {
         return ResponseEntity.ok(userService.getUserCredentials(userId, customUserDetails));
     }
 
+    /**
+     * {@code security.list-logins.mode}: logins one of our services fetches for a named viewer
+     * (the learner list and its exports). {@code log} (default) answers as before and writes
+     * {@code LIST_LOGIN_WITHHELD} when that viewer may not see some of the passwords;
+     * {@code enforce} sends those entries without the password.
+     */
+    @Value("${security.list-logins.mode:log}")
+    String listLoginsMode = "log";
+
+    /**
+     * @param viewerUserId optional: the signed-in person who will see the answer. Each password is
+     *                     then given only as {@link UserAccountAccessGuard#loginsUserMayView} allows
+     *                     for that person; every entry stays, so callers still find each row.
+     *                     Left out when the calling service uses the logins itself.
+     */
     @PostMapping("/internal/users-credential")
-    public ResponseEntity<List<UserCredentials>> getUsersCredentials(@RequestBody List<String> userIds) {
+    public ResponseEntity<List<UserCredentials>> getUsersCredentials(@RequestBody List<String> userIds,
+            @RequestParam(name = "viewerUserId", required = false) String viewerUserId) {
         // Our services show and mail these logins to staff, so a platform account's is left out.
         List<String> readable = userIds.stream()
                 .filter(id -> id != null && !SuperAdminAuthUtil.isSuperAdminUserId(id)).toList();
-        return ResponseEntity.ok(userService.getUsersCredentials(readable));
+        List<UserCredentials> logins = userService.getUsersCredentials(readable);
+        if (viewerUserId != null) {
+            withholdFromViewer(viewerUserId, logins);
+        }
+        return ResponseEntity.ok(logins);
+    }
+
+    /** Ids only in the log line: the viewer, how many passwords of how many, and up to five of the users. */
+    private void withholdFromViewer(String viewerUserId, List<UserCredentials> logins) {
+        boolean enforce = "enforce".equalsIgnoreCase(listLoginsMode == null ? "" : listLoginsMode.trim());
+        List<UserCredentials> withPassword = logins.stream()
+                .filter(c -> c != null && c.getUserId() != null && c.getPassword() != null).toList();
+        if (withPassword.isEmpty()) {
+            return;
+        }
+        Set<String> visible;
+        try {
+            visible = userAccountAccessGuard.loginsUserMayView(viewerUserId,
+                    withPassword.stream().map(UserCredentials::getUserId).toList());
+        } catch (RuntimeException e) {
+            if (enforce) {
+                throw e;
+            }
+            // In log mode a check that could not run never changes the answer.
+            log.warn("LIST_LOGIN_CHECK_FAILED viewer={} error={}", viewerUserId, e.getClass().getSimpleName());
+            return;
+        }
+        List<UserCredentials> withheld = withPassword.stream().filter(c -> !visible.contains(c.getUserId())).toList();
+        if (withheld.isEmpty()) {
+            return;
+        }
+        log.warn("LIST_LOGIN_WITHHELD enforced={} viewer={} withheld={} of={} users={}", enforce, viewerUserId,
+                withheld.size(), withPassword.size(),
+                withheld.stream().map(UserCredentials::getUserId).limit(5).toList());
+        if (enforce) {
+            withheld.forEach(c -> c.setPassword(null));
+        }
     }
 
     @PostMapping("/users-credential")
