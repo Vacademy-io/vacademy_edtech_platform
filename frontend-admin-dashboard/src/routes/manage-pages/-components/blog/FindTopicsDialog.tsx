@@ -407,10 +407,12 @@ export const FindTopicsDialog = ({
                     {done && !job?.topic && (
                         <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-10 text-center">
                             <p className="text-sm font-medium text-neutral-700">
-                                No new topic this time
+                                {job?.shown ? 'No new topic this time' : 'No topic found this time'}
                             </p>
                             <p className="mt-1 text-xs text-neutral-500">
-                                Everything found was already shown to you. Try again later.
+                                {job?.shown
+                                    ? 'Everything found was already shown to you. Try again later.'
+                                    : 'Search results refresh once a day. Try again tomorrow, or add more context.'}
                             </p>
                         </div>
                     )}

@@ -145,6 +145,8 @@ export interface FindJob {
     steps: FindStep[];
     error: string | null;
     credits: number | null;
+    /** Topics already shown in this sitting (Find another); 0 on a first Find. */
+    shown?: number;
     /** Set when done; null when nothing new was found. */
     topic?: FoundTopic | null;
     why?: FindWhy | null;

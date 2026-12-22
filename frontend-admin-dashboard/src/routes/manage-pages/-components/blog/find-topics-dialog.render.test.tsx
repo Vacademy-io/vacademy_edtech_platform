@@ -219,4 +219,19 @@ describe('FindTopicsDialog', () => {
             expect.objectContaining({ context_id: 'ctx-1' })
         );
     });
+
+    it('an empty first Find says nothing was found, not that everything was shown', async () => {
+        startFind.mockResolvedValueOnce({ ...done, topic: null, why: null, shown: 0 });
+        render(<FindTopicsDialog open onOpenChange={vi.fn()} onPick={vi.fn()} />);
+        await flush();
+        expect(screen.getByText('No topic found this time')).toBeTruthy();
+        expect(screen.queryByText(/already shown/)).toBeNull();
+    });
+
+    it('an empty Find another says everything was already shown', async () => {
+        startFind.mockResolvedValueOnce({ ...done, topic: null, why: null, shown: 3 });
+        render(<FindTopicsDialog open onOpenChange={vi.fn()} onPick={vi.fn()} />);
+        await flush();
+        expect(screen.getByText('No new topic this time')).toBeTruthy();
+    });
 });
