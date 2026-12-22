@@ -2,13 +2,13 @@
     "card": {
         "title": "Copy & Screen Protection",
         "description": {
-            "part1": "Disable right-click and the common developer / view-source shortcuts (F12, Ctrl/Cmd+Shift+I/J/C, Ctrl+U) on slides for",
-            "part2": "in the learner app. This is a best-effort deterrent — it does not fully prevent inspection (developer tools can still be opened from the browser menu). Append",
+            "part1": "Disable right-click and the common developer / view-source shortcuts (F12, Ctrl/Cmd+Shift+I/J/C, Ctrl+U) on every page (slides included) for",
+            "part2": "in the learner app and admin dashboard. Text fields keep their menu for paste. This is a best-effort deterrent — it does not fully prevent inspection (developer tools can still be opened from the browser menu). Append",
             "part3": "to the URL to bypass it while testing."
         }
     },
     "toggle": {
-        "label": "Disable right-click & inspect shortcuts on slides"
+        "label": "Disable right-click & inspect shortcuts across the app"
     },
     "button": {
         "save": "Save",
