@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { SubmitModal } from "@/components/modals/submit-modal";
 import { TimesUpModal } from "@/components/modals/times-up-modal";
+import { FullscreenRequiredOverlay } from "@/components/common/proctoring/FullscreenRequiredOverlay";
 import { useAssessmentStore } from "@/stores/assessment-store";
 import { useAttemptContext } from "./attempt-storage";
 import { useAttemptAutosave } from "./use-attempt-autosave";
@@ -98,6 +99,10 @@ export function LiveTestEngine({
               onConfirm={controller.handleSubmit}
             />
           )}
+
+          {controller.needsFullscreen ? (
+            <FullscreenRequiredOverlay onReturn={controller.enterFullscreen} />
+          ) : null}
 
           <TimesUpModal
             open={controller.showTimesUpModal}
