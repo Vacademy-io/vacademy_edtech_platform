@@ -113,6 +113,8 @@ public class InvoiceDTO {
         this.subOrgId = null;
         this.subOrgName = null;
         this.notes = null;
+        // The page was opened with a link already; it is not handed a newer one.
+        this.paymentLink = null;
         return this;
     }
 }

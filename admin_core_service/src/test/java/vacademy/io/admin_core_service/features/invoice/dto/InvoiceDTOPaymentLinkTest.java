@@ -27,6 +27,7 @@ class InvoiceDTOPaymentLinkTest {
         invoice.setPdfUrl("https://files.example.com/a.pdf");
         invoice.setNotes("internal");
         invoice.setDiscountReason("internal");
+        invoice.setPaymentLink("https://pay.example.com/pay/invoice/inv-1-later");
 
         JsonNode json = new ObjectMapper().registerModule(new JavaTimeModule())
                 .valueToTree(invoice.forPaymentLink());
@@ -37,7 +38,7 @@ class InvoiceDTOPaymentLinkTest {
         assertEquals(BigDecimal.TEN, invoice.getTotalAmount());
         assertEquals(1, invoice.getLineItems().size());
         String text = json.toString();
-        for (String gone : List.of("user-1", "log-1", "a.pdf", "internal\"")) {
+        for (String gone : List.of("user-1", "log-1", "a.pdf", "internal\"", "pay.example.com")) {
             assertTrue(!text.contains(gone), gone);
         }
     }
