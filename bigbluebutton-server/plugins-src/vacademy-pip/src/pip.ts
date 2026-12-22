@@ -178,14 +178,19 @@ export class CompositePip {
       if (video.webkitPresentationMode !== "picture-in-picture") done();
     });
 
-    await video.play();
-    if (typeof video.requestPictureInPicture === "function" && document.pictureInPictureEnabled) {
-      await video.requestPictureInPicture();
-    } else if (video.webkitSetPresentationMode) {
-      video.webkitSetPresentationMode("picture-in-picture");
-    } else {
+    try {
+      await video.play();
+      if (typeof video.requestPictureInPicture === "function" && document.pictureInPictureEnabled) {
+        await video.requestPictureInPicture();
+      } else if (video.webkitSetPresentationMode) {
+        video.webkitSetPresentationMode("picture-in-picture");
+      } else {
+        throw new Error("picture-in-picture not supported");
+      }
+    } catch (error) {
+      // Refused (no user gesture, blocked by the browser): stop drawing.
       this.handleClosed();
-      throw new Error("picture-in-picture not supported");
+      throw error;
     }
     this.onChange(true);
   }
