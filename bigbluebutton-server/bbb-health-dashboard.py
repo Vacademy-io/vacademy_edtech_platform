@@ -41,7 +41,7 @@ from urllib.error import URLError
 
 HEALTH_TOKEN = os.environ.get('HEALTH_DASHBOARD_TOKEN', '')
 BBB_DOMAIN = os.environ.get('BBB_DOMAIN', 'meet.vacademy.io')
-BBB_SECRET = os.environ.get('VACADEMY_BBB_SECRET', '')
+BBB_SECRET = os.environ.get('VACADEMY_BBB_SECRET', '')  # fallback; see bbb_secret()
 PORT = int(os.environ.get('HEALTH_DASHBOARD_PORT', '9092'))
 LOG_FILE = '/var/log/bigbluebutton/vacademy-health-dashboard.log'
 
@@ -1113,14 +1113,26 @@ def get_upload_queue_stats():
     }
 
 
+def bbb_secret():
+    """BBB's secret, read fresh from bbb-web's config so a secret change needs no restart."""
+    try:
+        with open('/etc/bigbluebutton/bbb-web.properties') as f:
+            for line in f:
+                if line.startswith('securitySalt='):
+                    return line.split('=', 1)[1].strip()
+    except OSError:
+        pass
+    return BBB_SECRET
+
+
 def get_bbb_meetings():
     """Query BBB API for active meetings and participant counts."""
-    if not BBB_SECRET:
+    if not bbb_secret():
         return {'meeting_count': 0, 'participant_count': 0, 'listener_count': 0,
                 'voice_count': 0, 'video_count': 0, 'meetings': [], 'error': 'BBB_SECRET not set'}
 
     call = 'getMeetings'
-    checksum = hashlib.sha1(f'{call}{BBB_SECRET}'.encode()).hexdigest()
+    checksum = hashlib.sha1(f'{call}{bbb_secret()}'.encode()).hexdigest()
     url = f'https://{BBB_DOMAIN}/bigbluebutton/api/{call}?checksum={checksum}'
 
     try:
@@ -1130,7 +1142,8 @@ def get_bbb_meetings():
 
         if root.find('returncode').text != 'SUCCESS':
             return {'meeting_count': 0, 'participant_count': 0, 'listener_count': 0,
-                    'voice_count': 0, 'video_count': 0, 'meetings': []}
+                    'voice_count': 0, 'video_count': 0, 'meetings': [],
+                    'error': f"BBB API: {root.findtext('messageKey') or 'FAILED'}"}
 
         meetings = []
         total_participants = 0
