@@ -37,6 +37,10 @@ logger = logging.getLogger(__name__)
 
 BUILTIN_DIR = Path(__file__).parent / "board_guidelines"
 ENV_DIR = "COPY_CHECK_BOARD_GUIDELINES_DIR"
+# How a board MARKS (step marks, error carried forward ...), as against how its
+# remarks are worded above. Same file format; read by the board name only.
+MARKING_DIR = Path(__file__).parent / "board_marking"
+MARKING_ENV_DIR = "COPY_CHECK_BOARD_MARKING_DIR"
 GUIDELINES_CAP = 2000
 
 
@@ -87,11 +91,11 @@ def _read_dir(path: Path) -> list[Profile]:
     return out
 
 
-@lru_cache(maxsize=4)
-def _index(extra_dir: str) -> tuple[tuple[str, Profile], ...]:
+@lru_cache(maxsize=8)
+def _index(extra_dir: str, builtin: str = str(BUILTIN_DIR)) -> tuple[tuple[str, Profile], ...]:
     """(normalised alias, profile), the operator's directory after the built-in one."""
     by_alias: dict[str, Profile] = {}
-    for directory in (BUILTIN_DIR, Path(extra_dir) if extra_dir else None):
+    for directory in (Path(builtin), Path(extra_dir) if extra_dir else None):
         if directory is None:
             continue
         for profile in _read_dir(directory):
@@ -106,7 +110,10 @@ def reload() -> None:
 
 def find(*names: Any) -> Profile | None:
     """The profile for the first of `names` that matches one; the longest alias wins."""
-    index = _index(os.getenv(ENV_DIR, "").strip())
+    return _find(_index(os.getenv(ENV_DIR, "").strip()), names)
+
+
+def _find(index: tuple[tuple[str, Profile], ...], names: tuple[Any, ...]) -> Profile | None:
     for name in names:
         haystack = _norm(name)
         if not haystack.strip():
@@ -127,4 +134,16 @@ def resolve(exam_context: Any) -> tuple[str, str]:
     if own:
         return "the institute's", own[:GUIDELINES_CAP]
     profile = find(ctx.get("board"))
+    return (profile.title, profile.text) if profile else ("", "")
+
+
+def marking(exam_context: Any) -> tuple[str, str]:
+    """(title, marking rules) of the exam's board, or ("", "") when it has none.
+
+    Unlike the remark style these decide marks: step marks, a slip cut once and
+    carried forward, credit for another valid method. Only `board` picks them -
+    an institute's own remark wording never switches a board's marking on."""
+    ctx = exam_context if isinstance(exam_context, dict) else {}
+    index = _index(os.getenv(MARKING_ENV_DIR, "").strip(), str(MARKING_DIR))
+    profile = _find(index, (ctx.get("board"),))
     return (profile.title, profile.text) if profile else ("", "")

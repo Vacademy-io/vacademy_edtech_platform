@@ -5,12 +5,13 @@ from app.schemas.copy_check import ExamContext
 from app.services.copy_check import board_guidelines as bg
 from app.services.copy_check import grader as g
 from app.services.copy_check import orchestrator
-from app.services.copy_check.prompt_builder import comment_style_block
+from app.services.copy_check.prompt_builder import comment_style_block, marking_rules_block
 
 
 @pytest.fixture(autouse=True)
 def _fresh(monkeypatch):
     monkeypatch.delenv(bg.ENV_DIR, raising=False)
+    monkeypatch.delenv(bg.MARKING_ENV_DIR, raising=False)
     bg.reload()
     yield
     bg.reload()
@@ -108,3 +109,41 @@ def test_no_builtin_profile_asks_for_mark_figures_in_a_remark():
     for _alias, profile in bg._index(""):
         assert not re.search(r"\d\s*/\s*\d|\(\s*[-+]\s*\d|\b[MAB]\d\b", profile.text), profile.title
         assert "Never write a mark figure" in profile.text, profile.title
+
+
+# How the board MARKS, as against how remarks are worded. A real Grade 6 copy lost
+# a part's marks again for a slip already cut in the step before it.
+def test_a_cbse_copy_is_marked_by_the_cbse_rules():
+    system = g.CopyCheckGrader(llm=None, exam_context={"board": "CBSE", "subject": "Maths"})._system_for({}, False)
+    assert "MARKING RULES (CBSE" in system
+    for rule in ("Step marking", "Error carried forward", "Alternative method", "Check before you cut"):
+        assert rule in system
+    # Marks first, wording after.
+    assert system.index("MARKING RULES") < system.index("REMARK STYLE")
+
+
+def test_marking_rules_apply_to_typed_answers_too():
+    system = g.CopyCheckGrader(llm=None, exam_context={"board": "cbse class 9"})._system_for({}, True)
+    assert "MARKING RULES (CBSE" in system
+
+
+def test_no_marking_rules_without_a_board_that_has_them():
+    assert marking_rules_block(None) == ""
+    assert marking_rules_block({"board": "ICSE"}) == ""
+    assert marking_rules_block({"board": "Nowhere Board"}) == ""
+    # An institute's own remark wording never switches marking rules on.
+    assert marking_rules_block({"comment_guidelines": "CBSE style please"}) == ""
+    plain = g.CopyCheckGrader(llm=None, exam_context={"subject": "Maths", "board": "ICSE"})._system_for({}, False)
+    assert "MARKING RULES" not in plain
+
+
+def test_the_marking_rules_keep_the_rubric_and_format():
+    block = marking_rules_block({"board": "CBSE"})
+    assert "rubric's criteria and maxima" in block and "one-score rule" in block
+
+
+def test_every_builtin_marking_profile_parses():
+    for f in bg.MARKING_DIR.glob("*.md"):
+        profile = bg.parse(f.read_text(encoding="utf-8"), f.stem)
+        assert profile is not None and len(profile.text) <= bg.GUIDELINES_CAP, f.name
+
