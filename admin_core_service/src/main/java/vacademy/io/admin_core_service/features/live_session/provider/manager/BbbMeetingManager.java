@@ -77,9 +77,10 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
     /**
      * Kill-switch for the self-hosted Picture-in-Picture HTML5 plugin (webcams +
      * screen-share in a floating window). Default on; set bbb.plugins.pip.enabled=false
-     * to disable platform-wide without a redeploy. The bundle is hosted on each BBB
-     * server at https://<host>/plugins/picture-in-picture/manifest.json (see
-     * bigbluebutton-server repo: plugins/ + install-recording-hook.sh + sync).
+     * to disable platform-wide without a redeploy. Both bundles are hosted on each BBB
+     * server: https://<host>/plugins/picture-in-picture/ (BBB stock, installed by hand)
+     * and https://<host>/plugins/vacademy-pip/ (built from
+     * bigbluebutton-server/plugins-src/vacademy-pip, installed by install-recording-hook.sh).
      */
     @Value("${bbb.plugins.pip.enabled:true}")
     private boolean pipPluginEnabled;
@@ -465,11 +466,17 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
             List<String> manifestUrls = new ArrayList<>();
             if (pipPluginEnabled) {
                 // The stock plugin uses Document Picture-in-Picture, which only works in a
-                // top-level page; in-app classes run in a frame, so they get Vacademy's PiP
+                // top-level page; in-app classes run in a frame, so they get only Vacademy's PiP
                 // (plugins-src/vacademy-pip: composited video PiP, or the Android app's PiP).
-                manifestUrls.add(bbbBaseUrl + (inAppMeeting
-                        ? "/plugins/vacademy-pip/manifest.json"
-                        : "/plugins/picture-in-picture/manifest.json"));
+                // Everyone else keeps the stock plugin (opens by itself on a Chrome tab switch,
+                // with slides and raised hands) and also gets vacademy-pip for its PiP button:
+                // the stock one has none, so a teacher sharing the screen who moved to another
+                // app got no PiP at all. vacademy-pip registers no automatic PiP, so the two
+                // never compete for the tab switch.
+                if (!inAppMeeting) {
+                    manifestUrls.add(bbbBaseUrl + "/plugins/picture-in-picture/manifest.json");
+                }
+                manifestUrls.add(bbbBaseUrl + "/plugins/vacademy-pip/manifest.json");
             }
             if (activenessScore) {
                 manifestUrls.add(bbbBaseUrl + "/plugins/vacademy-activeness/manifest.json");

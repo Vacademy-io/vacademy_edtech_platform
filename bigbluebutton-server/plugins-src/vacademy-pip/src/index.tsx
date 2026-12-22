@@ -1,14 +1,17 @@
 /**
  * Vacademy picture-in-picture — BBB HTML5 plugin entry.
  *
- * Loaded instead of BBB's stock PiP plugin for institutes whose classes open
- * inside the learner app (admin_core: bbb.inapp.institute-ids). Adds one
+ * Loaded for every class (admin_core BbbMeetingManager). Adds one
  * "Picture in picture" button to the actions bar:
  * - where the browser/WebView can do video PiP (web, Electron, iOS) it opens a
  *   floating window with the screen share and webcams (see pip.ts);
  * - inside the Android app, whose WebView has no video PiP, it asks the app to
  *   shrink into Android's own PiP window (the app listens for this message).
- * Works the same for a learner on a normal top-level tab.
+ * In-app institutes (bbb.inapp.institute-ids, classes in a frame) get only this
+ * plugin. Everyone else ALSO keeps BBB's stock PiP plugin, which has no button
+ * but opens by itself on a Chrome tab switch (with slides and raised hands) —
+ * so this plugin registers no automatic PiP of its own; it only adds the button
+ * a teacher needs when sharing the screen and moving to another app.
  */
 import * as React from "react";
 import { useEffect, useRef, useState } from "react";
