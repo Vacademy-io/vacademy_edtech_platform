@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getBackendErrorBody } from '@/lib/report-api-error';
 import {
     VIMOTION_CONFIG,
     VIMOTION_LOGIN,
@@ -59,4 +60,10 @@ export async function getVimotionConfig(timeoutMs?: number): Promise<VimotionCon
         timeout: timeoutMs,
     });
     return data;
+}
+
+/** What the server said about a failed call ("An account already exists…"), else the fallback. */
+export function vimotionErrorMessage(err: unknown, fallback: string): string {
+    const body = getBackendErrorBody(err);
+    return body?.message || body?.ex || (err instanceof Error ? err.message : fallback);
 }

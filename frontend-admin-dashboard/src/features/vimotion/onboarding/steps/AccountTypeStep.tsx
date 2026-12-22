@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useVimotionOnboardingStore } from '../store';
 import type { VimotionAccountType } from '../../api/types';
-import { vimotionSignup } from '../../api/signup';
+import { vimotionSignup, vimotionErrorMessage } from '../../api/signup';
 import { setAuthorizationCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
 
@@ -61,7 +61,7 @@ export function AccountTypeStep() {
             navigate({ to: '/vim/dashboard' });
         },
         onError: (err: unknown) => {
-            const msg = err instanceof Error ? err.message : 'Failed to create account';
+            const msg = vimotionErrorMessage(err, 'Failed to create account');
             toast.error(msg);
         },
     });
