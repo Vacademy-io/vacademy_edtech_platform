@@ -9,6 +9,14 @@ import {
 } from "@/components/chatbot/moments/frame-selection";
 import { FRAME_READER_SCRIPT } from "@/lib/read-aloud/frame-reader";
 import { buildScormShim, htmlWantsScorm, useHtmlSlideScorm } from "./html-slide-scorm";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import {
+  YOUTUBE_FRAME_SCRIPT,
+  YOUTUBE_PLAY_MSG,
+  parseYouTubePlay,
+  youtubePlayerSrc,
+  type YouTubePlay,
+} from "./html-slide-youtube";
 
 const HEIGHT_MSG = "vac-html-slide-height";
 const MAX_HEIGHT = 20000;
@@ -61,7 +69,8 @@ const RESIZE_SCRIPT = `<script>(function(){
 function withResizeScript(html: string): string {
   if (!html) return `<!DOCTYPE html><html><body></body></html>`;
   // The selection reporter lets "Ask AI" work on text selected in the frame.
-  const scripts = `${RESIZE_SCRIPT}${FRAME_SELECTION_SCRIPT}${FRAME_READER_SCRIPT}`;
+  // YouTube players cannot run inside the sandbox; the frame script hands them to the app.
+  const scripts = `${YOUTUBE_FRAME_SCRIPT}${RESIZE_SCRIPT}${FRAME_SELECTION_SCRIPT}${FRAME_READER_SCRIPT}`;
   if (/<\/body>/i.test(html)) return html.replace(/<\/body>/i, () => `${scripts}</body>`);
   return `${html}${scripts}`;
 }
@@ -112,7 +121,7 @@ const CONTENT_RESIZE_SCRIPT = `<script>(function(){
 
 function withContentResizeScript(html: string): string {
   if (!html) return `<!DOCTYPE html><html><body>${CONTENT_RESIZE_SCRIPT}</body></html>`;
-  const scripts = `${CONTENT_RESIZE_SCRIPT}${FRAME_SELECTION_SCRIPT}`;
+  const scripts = `${YOUTUBE_FRAME_SCRIPT}${CONTENT_RESIZE_SCRIPT}${FRAME_SELECTION_SCRIPT}`;
   if (/<\/body>/i.test(html)) return html.replace(/<\/body>/i, () => `${scripts}</body>`);
   return `${html}${scripts}`;
 }
@@ -236,6 +245,8 @@ export const HtmlSlideIframe = ({
   const { t } = useTranslation("libraryCommonB");
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [height, setHeight] = useState(480);
+  // A YouTube video the learner started from inside the slide, played by the app.
+  const [youtube, setYoutube] = useState<YouTubePlay | null>(null);
   const varsKey = injectVars ? JSON.stringify(injectVars) : "";
   // Keep latest handlers without re-subscribing the listener.
   const onProgressRef = useRef(onProgress);
@@ -280,6 +291,9 @@ export const HtmlSlideIframe = ({
         onMeasuredRef.current?.(next);
       } else if (data?.type === FRAME_SELECTION_MSG && iframeRef.current) {
         publishFrameSelection(iframeRef.current, data);
+      } else if (data?.type === YOUTUBE_PLAY_MSG) {
+        const play = parseYouTubePlay(e.data);
+        if (play) setYoutube(play);
       } else if (data?.type === "vacademy:progress" && typeof data.percent === "number") {
         onProgressRef.current?.(data.percent);
       } else if (data?.type === "vacademy:review") {
@@ -305,17 +319,36 @@ export const HtmlSlideIframe = ({
   }
 
   return (
-    <iframe
-      ref={iframeRef}
-      data-lesson-frame
-      title={title || t("htmlSlideIframe.documentTitle")}
-      sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
-      srcDoc={srcDoc}
-      onLoad={onLoad}
-      className={className ? cn("w-full border-0 bg-white", className) : "w-full border-0 bg-white"}
-      allow="autoplay; fullscreen"
-      // Height is driven by the document's reported content height (dynamic).
-      style={{ height }}
-    />
+    <>
+      <iframe
+        ref={iframeRef}
+        data-lesson-frame
+        title={title || t("htmlSlideIframe.documentTitle")}
+        sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+        srcDoc={srcDoc}
+        onLoad={onLoad}
+        className={className ? cn("w-full border-0 bg-white", className) : "w-full border-0 bg-white"}
+        allow="autoplay; fullscreen"
+        // Height is driven by the document's reported content height (dynamic).
+        style={{ height }}
+      />
+      <Dialog open={youtube !== null} onOpenChange={(open) => !open && setYoutube(null)}>
+        <DialogContent className="w-full max-w-4xl overflow-hidden border-0 bg-black p-0">
+          <DialogTitle className="sr-only">{title || t("htmlSlideIframe.documentTitle")}</DialogTitle>
+          {youtube && (
+            <div className="aspect-video w-full">
+              <iframe
+                title={title || t("htmlSlideIframe.documentTitle")}
+                src={youtubePlayerSrc(youtube)}
+                className="size-full border-0"
+                allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+              />
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 };
