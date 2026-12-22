@@ -43,41 +43,42 @@ export function buildInvoiceFilename(invoice: InvoicePdfSource): string {
 }
 
 /**
- * The invoice's stored PDF address, when the list supplied one. It is presigned, so it opens
- * without a sign-in: the only address a new tab or a plain link can use.
+ * The invoice's stored PDF address, when the list supplied one. It is a storage address that
+ * opens without a sign-in: the only kind of address a new tab or a plain link can use.
  */
 export function storedInvoicePdfUrl(invoice: InvoicePdfSource): string | null {
     return invoice.pdf_url || invoice.pdfUrl || null;
 }
 
-/** Whether the address is on our own API: the same origin, not the same first characters. */
+/**
+ * Whether the address is on our own API: the same origin, not the same first characters.
+ * An opaque origin serialises to "null" whatever the address, so two of them would compare
+ * equal: it never counts as ours.
+ */
 function isOwnApi(url: string): boolean {
     try {
         const page = typeof window !== 'undefined' ? window.location.href : undefined;
-        return new URL(url, page).origin === new URL(BASE_URL, page).origin;
+        const own = new URL(BASE_URL, page).origin;
+        return own !== 'null' && new URL(url, page).origin === own;
     } catch {
         return false;
     }
 }
 
 /**
- * Headers for a PDF fetch, but only when the URL is our own API.
+ * Headers for a PDF request, but only when the address is our own API.
  *
- * An invoice with a stored file resolves to a storage URL, which is already presigned and
- * must be fetched clean — S3 rejects a presigned request that also carries an
- * Authorization header. An invoice with no stored file instead resolves to
- * `/v1/invoices/{id}/download`, which is authenticated and regenerates the PDF server-side;
- * fetching that one without a token returns 403, so the preview failed and the PDF was
- * never generated. The endpoint 302s on to storage, and the browser drops Authorization on
- * that cross-origin hop, so the token never reaches S3.
+ * Our download route needs the sign-in, and the institute as `clientId`, like every request
+ * of the shared axios client: the server decides the caller's roles for the institute that
+ * header names, and answers 403 without it. An expired sign-in is renewed first, as the
+ * shared axios client does.
  *
- * The institute goes along as `clientId`, like on every request of the shared axios client:
- * the server decides the caller's roles for the institute that header names, and answers 403
- * without it. Unlike Authorization, this header is kept on the redirect to storage, so the
- * browser first asks storage whether it may send it (a CORS preflight for `clientid`): the
- * bucket's CORS rules must keep allowing that header.
- *
- * An expired sign-in is renewed first, as the shared axios client does.
+ * Any other address gets no header. A storage address opens without a sign-in, and where it
+ * is a signed address storage refuses a request that carries Authorization as well. A header
+ * of ours on a request to storage also makes the browser ask storage first whether it may
+ * send it (a CORS preflight), which storage is free to refuse. That is why the route is asked
+ * for the address of the file instead of being followed to it: see
+ * {@link fetchPdfThroughRoute}.
  */
 async function pdfAuthHeaders(url: string): Promise<Record<string, string>> {
     if (!isOwnApi(url)) return {};
@@ -85,14 +86,118 @@ async function pdfAuthHeaders(url: string): Promise<Record<string, string>> {
 }
 
 /**
- * Best URL to fetch this invoice's PDF from. Prefers a directly-supplied `pdf_url`;
- * otherwise falls back to the canonical `/v1/invoices/{id}/download` endpoint, which
- * 302s to a freshly-presigned URL AND regenerates the PDF server-side when the stored
- * file id is missing — so this returns a usable URL even for invoices whose original
- * upload failed.
+ * A PDF that could not be fetched. `address` is where a new tab can still open it: set when
+ * the PDF has an address that needs no sign-in, null when only our own API can serve it.
  */
-export function resolveInvoicePdfUrl(invoice: InvoicePdfSource): string {
-    return invoice.pdf_url || invoice.pdfUrl || getInvoiceDownloadUrl(invoice.id);
+class InvoicePdfFetchError extends Error {
+    readonly address: string | null;
+
+    constructor(message: string, address: string | null = null) {
+        super(message);
+        this.name = 'InvoicePdfFetchError';
+        this.address = address;
+    }
+}
+
+/**
+ * After a failed fetch: the address a new tab can open instead, or null. That is the address
+ * the failure names (the stored one, or the one our API gave for the file), else the stored
+ * one. Our own API route never is: a new tab sends no sign-in, so it would only show a
+ * refusal.
+ */
+export function invoicePdfNewTabUrl(invoice: InvoicePdfSource, failure: unknown): string | null {
+    const named = failure instanceof InvoicePdfFetchError ? failure.address : null;
+    return named ?? storedInvoicePdfUrl(invoice);
+}
+
+/**
+ * The bytes at one address. Any failure (blocked, refused, cut short) names `newTabAddress`,
+ * so the caller knows whether a new tab can open the PDF instead.
+ */
+async function fetchPdfAt(
+    address: string,
+    headers: Record<string, string>,
+    newTabAddress: string | null
+): Promise<Blob> {
+    try {
+        const answer = await fetch(address, { credentials: 'omit', headers });
+        if (!answer.ok) throw new Error(`Invoice PDF fetch failed (${answer.status})`);
+        return await answer.blob();
+    } catch (failure) {
+        const message = failure instanceof Error ? failure.message : 'Invoice PDF fetch failed';
+        throw new InvoicePdfFetchError(message, newTabAddress);
+    }
+}
+
+/** Whether the answer declares a JSON body: a JSON media type, with or without parameters. */
+function declaresJson(answer: Response): boolean {
+    const type = (answer.headers.get('content-type') ?? '').split(';')[0] ?? '';
+    const essence = type.trim().toLowerCase();
+    return essence === 'application/json' || essence === 'text/json' || essence.endsWith('+json');
+}
+
+/**
+ * The address in a `{"url": …}` answer, or null when there is none to use. Only an absolute
+ * http(s) address counts. It is handed on in its parsed form, so the address that is fetched
+ * or opened is the one that was checked: left as text, `https:host/file` would be read
+ * against the page.
+ */
+function addressIn(body: unknown): string | null {
+    const url = (body as { url?: unknown } | null)?.url;
+    if (typeof url !== 'string') return null;
+    try {
+        const parsed = new URL(url);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * The PDF of an invoice with no stored address, through our own download route
+ * (`/v1/invoices/{id}/download`, which also regenerates a missing file).
+ *
+ * The route is asked for the address of the file (`?as=link`) rather than for a redirect to
+ * it, so the sign-in and `clientId` go to our API and the file itself is fetched clean:
+ *
+ *  - The answer is JSON with the address: the address is fetched like a stored one, with no
+ *    header whatever its origin. If that fails, the failure names the address, which a new
+ *    tab can open.
+ *  - The answer is the file itself: a server that does not know the parameter redirects to
+ *    storage, and the browser followed. The body is the PDF; nothing more is fetched.
+ *  - There is no HTTP answer: on that redirect the browser keeps `clientId`, asks storage
+ *    whether it may send it, and gives up when storage refuses. The route is asked once
+ *    more, without the parameter and with the sign-in alone. The browser drops Authorization
+ *    on the way to storage, which leaves a plain request that needs no such permission.
+ *  - The answer is an HTTP error: that is the answer, and nothing is tried again.
+ */
+async function fetchPdfThroughRoute(route: string): Promise<Blob> {
+    const link = `${route}?as=link`;
+    const signed = await pdfAuthHeaders(link);
+    let answer: Response;
+    try {
+        answer = await fetch(link, { credentials: 'omit', headers: signed });
+    } catch {
+        // No HTTP answer: once more, and only once, without the parameter and `clientId`.
+        const { Authorization } = signed;
+        return fetchPdfAt(route, Authorization ? { Authorization } : {}, null);
+    }
+    if (!answer.ok) throw new InvoicePdfFetchError(`Invoice PDF fetch failed (${answer.status})`);
+    if (!declaresJson(answer)) return answer.blob();
+    const address = addressIn(await answer.json().catch(() => null));
+    if (!address) throw new InvoicePdfFetchError('Invoice PDF address is not usable');
+    return fetchPdfAt(address, {}, address);
+}
+
+/**
+ * The invoice's PDF as bytes: the one path the preview, the download and the share take.
+ * A stored address is fetched directly. Without one our download route serves the file,
+ * which also covers an invoice whose original upload failed.
+ */
+async function fetchInvoicePdf(invoice: InvoicePdfSource): Promise<Blob> {
+    const stored = storedInvoicePdfUrl(invoice);
+    if (stored) return fetchPdfAt(stored, await pdfAuthHeaders(stored), stored);
+    return fetchPdfThroughRoute(getInvoiceDownloadUrl(invoice.id));
 }
 
 /**
@@ -105,13 +210,10 @@ export function resolveInvoicePdfUrl(invoice: InvoicePdfSource): string {
  *
  * Caller owns the returned URL and must `URL.revokeObjectURL` it when done.
  * Throws if the PDF can't be fetched (e.g. CORS, or the server refuses) so the caller can
- * say so, and offer a new tab when the invoice has a stored address.
+ * say so, and offer a new tab when {@link invoicePdfNewTabUrl} has an address for it.
  */
 export async function fetchInvoicePdfObjectUrl(invoice: InvoicePdfSource): Promise<string> {
-    const url = resolveInvoicePdfUrl(invoice);
-    const resp = await fetch(url, { credentials: 'omit', headers: await pdfAuthHeaders(url) });
-    if (!resp.ok) throw new Error(`Invoice PDF fetch failed (${resp.status})`);
-    const blob = await resp.blob();
+    const blob = await fetchInvoicePdf(invoice);
     // Force the PDF media type — some storage backends serve octet-stream, which the
     // browser would offer to download rather than render.
     return URL.createObjectURL(
@@ -123,8 +225,9 @@ export async function fetchInvoicePdfObjectUrl(invoice: InvoicePdfSource): Promi
  * Download the invoice PDF under its invoice-number filename. Fetches as a blob so the
  * `download` attribute is honoured (a cross-origin `<a download>` is ignored by
  * browsers, which is why a plain anchor/`window.open` can't control the filename).
- * If the fetch is blocked, a stored address is opened in a new tab. Our own API route is
- * not: a new tab sends no sign-in, so it would only show a refusal.
+ * If the fetch fails and the PDF has an address that needs no sign-in, that address is
+ * opened in a new tab. Our own API route is not: a new tab sends no sign-in, so it would
+ * only show a refusal.
  */
 export async function downloadInvoicePdf(invoice: InvoicePdfSource): Promise<void> {
     try {
@@ -136,10 +239,10 @@ export async function downloadInvoicePdf(invoice: InvoicePdfSource): Promise<voi
         a.click();
         document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-    } catch {
-        const stored = storedInvoicePdfUrl(invoice);
-        if (stored) {
-            window.open(stored, '_blank', 'noopener,noreferrer');
+    } catch (failure) {
+        const address = invoicePdfNewTabUrl(invoice, failure);
+        if (address) {
+            window.open(address, '_blank', 'noopener,noreferrer');
         } else {
             toast.error('Could not download the invoice PDF.');
         }
@@ -198,25 +301,18 @@ export async function shareInvoiceOnWhatsApp(
     // Try to attach the real PDF via the Web Share API.
     try {
         if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-            const url = resolveInvoicePdfUrl(details.invoice);
-            const resp = await fetch(url, {
-                credentials: 'omit',
-                headers: await pdfAuthHeaders(url),
+            const blob = await fetchInvoicePdf(details.invoice);
+            const file = new File([blob], buildInvoiceFilename(details.invoice), {
+                type: 'application/pdf',
             });
-            if (resp.ok) {
-                const blob = await resp.blob();
-                const file = new File([blob], buildInvoiceFilename(details.invoice), {
-                    type: 'application/pdf',
+            // canShare({files}) is the only reliable capability probe; calling share()
+            // with unsupported files throws on some browsers.
+            if (navigator.canShare?.({ files: [file] })) {
+                await navigator.share({
+                    files: [file],
+                    text: buildShareMessage({ ...details, includePdfLink: false }),
                 });
-                // canShare({files}) is the only reliable capability probe; calling share()
-                // with unsupported files throws on some browsers.
-                if (navigator.canShare?.({ files: [file] })) {
-                    await navigator.share({
-                        files: [file],
-                        text: buildShareMessage({ ...details, includePdfLink: false }),
-                    });
-                    return 'file';
-                }
+                return 'file';
             }
         }
     } catch (err) {

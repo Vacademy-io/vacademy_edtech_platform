@@ -522,6 +522,7 @@ export default defineConfig(({ mode }) => {
                 'src/components/shared/{applications,intakes,departments,electives,admission-setup}/**/*.test.{ts,tsx}',
                 'src/components/common/study-library/add-course/**/*.test.{ts,tsx}',
                 'src/components/common/payments/**/*.test.{ts,tsx}',
+                'src/components/common/invoice/**/*.test.{ts,tsx}',
                 'src/components/common/assessment-folders/**/*.test.{ts,tsx}',
                 'src/components/cbe/**/*.test.{ts,tsx}',
                 'src/components/common/student-slide-tracking/**/*.test.{ts,tsx}',
