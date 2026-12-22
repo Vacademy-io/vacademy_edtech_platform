@@ -51,7 +51,10 @@ public class IpLocationLookup {
      * device); network is the internet provider ("Reliance Jio"), when the provider file loaded.
      */
     public record Location(String city, String region, String country, String countryCode,
-                           Double latitude, Double longitude, String network) {
+                           Double latitude, Double longitude, String network, Long asn) {
+    }
+
+    private record Network(String name, Long asn) {
     }
 
     /** Legal-form words dropped from the end of a provider name: "Bharti Airtel Ltd." -> "Bharti Airtel". */
@@ -131,19 +134,20 @@ public class IpLocationLookup {
                 latitude = lat.doubleValue();
                 longitude = lon.doubleValue();
             }
-            String network = networkOf(address);
+            Network network = networkOf(address);
             if (city == null && region == null && countryName == null && network == null) {
                 return Optional.empty();
             }
-            return Optional.of(new Location(city, region, countryName, iso, latitude, longitude, network));
+            return Optional.of(new Location(city, region, countryName, iso, latitude, longitude,
+                    network != null ? network.name() : null, network != null ? network.asn() : null));
         } catch (Exception e) {
             log.debug("[GeoIP-city] lookup failed for an address: {}", e.getMessage());
             return Optional.empty();
         }
     }
 
-    /** Provider name for an address, or null (file not loaded, or no entry). */
-    private String networkOf(InetAddress address) {
+    /** Provider name and AS number for an address, or null (file not loaded, or no entry). */
+    private Network networkOf(InetAddress address) {
         Reader current = asnReader;
         if (current == null) {
             return null;
@@ -151,8 +155,11 @@ public class IpLocationLookup {
         try {
             @SuppressWarnings("unchecked")
             Map<String, Object> record = current.get(address, Map.class);
-            return record != null && record.get("autonomous_system_organization") instanceof String org
-                    ? cleanNetworkName(org) : null;
+            if (record == null || !(record.get("autonomous_system_organization") instanceof String org)) {
+                return null;
+            }
+            Long asn = record.get("autonomous_system_number") instanceof Number n ? n.longValue() : null;
+            return new Network(cleanNetworkName(org), asn);
         } catch (Exception e) {
             log.debug("[GeoIP-asn] lookup failed for an address: {}", e.getMessage());
             return null;

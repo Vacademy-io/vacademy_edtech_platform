@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { format, formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
@@ -13,6 +13,7 @@ import {
     MapTrifold,
     CellSignalFull,
     CircleNotch,
+    CaretDown,
     Question,
     ShieldCheck,
     SignIn,
@@ -99,6 +100,26 @@ const deviceTitle = (s: LoginSession) => {
 
 const placeOf = (s: LoginSession) => [s.city, s.region, s.country].filter(Boolean).join(', ');
 
+const formatExact = (iso: string | null) => {
+    if (!iso) return null;
+    try {
+        return format(new Date(iso), 'd MMM yyyy, h:mm:ss a');
+    } catch {
+        return null;
+    }
+};
+
+/** "IN" -> the India flag, from the two regional-indicator letters. */
+const flagOf = (countryCode: string | null) =>
+    countryCode && /^[A-Za-z]{2}$/.test(countryCode)
+        ? String.fromCodePoint(
+              ...countryCode
+                  .toUpperCase()
+                  .split('')
+                  .map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)
+          )
+        : null;
+
 /** Google Maps at the approximate centre of the IP's place (not the device's exact spot). */
 const mapUrlOf = (s: LoginSession) =>
     s.latitude != null && s.longitude != null
@@ -112,6 +133,9 @@ function SessionCard({ session, locating }: { session: LoginSession; locating: b
     const online = isOnline(session);
     const place = placeOf(session);
     const mapUrl = mapUrlOf(session);
+    const flag = flagOf(session.country_code);
+    const loggedOut = !session.active && session.logout_time ? formatWhen(session.logout_time) : null;
+    const [showDetails, setShowDetails] = useState(false);
     const loggedIn = formatWhen(session.login_time);
     const lastActive = formatAgo(session.last_activity_time);
     const duration = formatDuration(session.duration_minutes);
@@ -177,6 +201,7 @@ function SessionCard({ session, locating }: { session: LoginSession; locating: b
                     {place ? (
                         <span className="inline-flex items-center gap-1">
                             <MapPin className="size-3.5" />
+                            {flag && <span aria-hidden="true">{flag}</span>}
                             {place}
                         </span>
                     ) : (
@@ -196,6 +221,9 @@ function SessionCard({ session, locating }: { session: LoginSession; locating: b
                             <span className="inline-flex items-center gap-1" title="Internet provider">
                                 <CellSignalFull className="size-3.5" />
                                 {session.network}
+                                {session.asn != null && (
+                                    <span className="text-neutral-400">· AS{session.asn}</span>
+                                )}
                             </span>
                         )}
                         {mapUrl && (
@@ -216,10 +244,77 @@ function SessionCard({ session, locating }: { session: LoginSession; locating: b
                 <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-2xs text-neutral-500">
                     {loggedIn && <span>Logged in {loggedIn}</span>}
                     {lastActive && <span>Last active {lastActive}</span>}
+                    {loggedOut && <span>Logged out {loggedOut}</span>}
                     {duration && <span>{session.active ? 'Active for' : 'Lasted'} {duration}</span>}
                 </div>
+
+                <button
+                    type="button"
+                    onClick={() => setShowDetails((v) => !v)}
+                    aria-expanded={showDetails}
+                    className="inline-flex w-fit items-center gap-1 text-2xs font-medium text-primary-500 hover:text-primary-600"
+                >
+                    {showDetails ? 'Hide details' : 'More details'}
+                    <CaretDown
+                        className={cn('size-3 transition-transform', showDetails && 'rotate-180')}
+                    />
+                </button>
+                {showDetails && <SessionDetails session={session} />}
             </div>
         </li>
+    );
+}
+
+function SessionDetails({ session }: { session: LoginSession }) {
+    const rows: Array<[string, ReactNode]> = [
+        ['Logged in', formatExact(session.login_time)],
+        ['Last active', formatExact(session.last_activity_time)],
+        ['Logged out', session.active ? null : formatExact(session.logout_time)],
+        ['Duration', formatDuration(session.duration_minutes)],
+        ['Status', session.active ? 'Open (used in the last 24 hours)' : 'Ended or idle'],
+        ['Device type', session.device_type !== 'unknown' ? session.device_type : null],
+        ['Device', session.device_name],
+        ['Operating system', session.os],
+        ['Browser / app', session.app ? 'Mobile app' : session.browser],
+        ['IP address', session.ip_address],
+        ['IP version', session.ip_version],
+        ['Internet provider', session.network],
+        ['Provider number', session.asn != null ? `AS${session.asn}` : null],
+        ['Area', session.city],
+        ['State / region', session.region],
+        [
+            'Country',
+            session.country
+                ? `${session.country}${session.country_code ? ` (${session.country_code})` : ''}`
+                : null,
+        ],
+        [
+            'Approx. coordinates',
+            session.latitude != null && session.longitude != null
+                ? `${session.latitude.toFixed(4)}, ${session.longitude.toFixed(4)}`
+                : null,
+        ],
+    ];
+    const shown = rows.filter(([, v]) => v != null && v !== '');
+    return (
+        <div className="mt-1 rounded-md border border-neutral-100 bg-neutral-50 p-3">
+            <dl className="grid grid-cols-1 gap-x-4 gap-y-1.5 text-caption sm:grid-cols-2">
+                {shown.map(([label, value]) => (
+                    <div key={label} className="flex min-w-0 flex-col">
+                        <dt className="text-2xs text-neutral-400">{label}</dt>
+                        <dd className="break-words text-neutral-700">{value}</dd>
+                    </div>
+                ))}
+            </dl>
+            {session.user_agent && (
+                <div className="mt-2 flex flex-col">
+                    <span className="text-2xs text-neutral-400">Browser / app string (User-Agent)</span>
+                    <code className="break-all font-mono text-2xs text-neutral-600">
+                        {session.user_agent}
+                    </code>
+                </div>
+            )}
+        </div>
     );
 }
 
@@ -374,7 +469,7 @@ export const StudentLoginSessions = ({ userId, instituteId }: StudentLoginSessio
                 tone={summary.online ? 'success' : 'primary'}
             />
 
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
                 <ProfileStat
                     label="Active · 24 hours"
                     value={active.length}
@@ -385,6 +480,11 @@ export const StudentLoginSessions = ({ userId, instituteId }: StudentLoginSessio
                     label="Devices"
                     value={summary.devices_in_range}
                     tone={summary.devices_in_range > 2 ? 'warning' : 'neutral'}
+                />
+                <ProfileStat
+                    label="IP addresses"
+                    value={summary.ips_in_range}
+                    tone={summary.ips_in_range > 3 ? 'warning' : 'neutral'}
                 />
                 <ProfileStat
                     label="Places"

@@ -20,8 +20,12 @@ export interface LoginSession {
     /** Approximate centre of the place (from the IP, not the device). */
     latitude: number | null;
     longitude: number | null;
-    /** Internet provider, e.g. "Reliance Jio", "Vodafone Idea". */
+    /** Internet provider, e.g. "Reliance Jio", "Vodafone Idea", and its AS number. */
     network: string | null;
+    asn: number | null;
+    ip_version: 'IPv4' | 'IPv6' | null;
+    /** The browser or app's own User-Agent text. */
+    user_agent: string | null;
     login_time: string | null;
     last_activity_time: string | null;
     logout_time: string | null;
@@ -37,6 +41,8 @@ export interface LoginSessionsSummary {
     sessions_in_range: number;
     devices_in_range: number;
     locations_in_range: number;
+    /** Different IP addresses the learner's own devices used in the range. */
+    ips_in_range: number;
 }
 
 export interface LoginSessionsResponse {
