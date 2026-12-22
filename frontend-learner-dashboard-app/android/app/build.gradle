@@ -304,6 +304,18 @@ android {
 			resValue "string", "app_name", "M1 World"
 			manifestPlaceholders.DEEP_LINK_HOST = "student.m1world.org"
 		}
+		// Gen Alpha Academy learner app (genalphaacademy.vacademy.io).
+		// Firebase app lives in the vacademy-app-3 project.
+		genalpha {
+			dimension "client"
+			applicationId "com.genalphaacademy.app"
+			// Play automatic protection rejects bundles below minSdk 24.
+			minSdkVersion 24
+			versionCode 1
+			versionName "1.0.0"
+			resValue "string", "app_name", "Gen Alpha Academy"
+			manifestPlaceholders.DEEP_LINK_HOST = "genalphaacademy.vacademy.io"
+		}
 	}
 }
 

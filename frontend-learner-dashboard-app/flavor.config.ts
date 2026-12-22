@@ -371,4 +371,11 @@ export const flavorConfig: FlavorConfigs = {
     domain: "m1world.org",
     subdomain: "student",
   },
+
+  // Gen Alpha Academy Android app (learner portal genalphaacademy.vacademy.io)
+  "com.genalphaacademy.app": {
+    appName: "Gen Alpha Academy",
+    domain: "vacademy.io",
+    subdomain: "genalphaacademy",
+  },
 };
