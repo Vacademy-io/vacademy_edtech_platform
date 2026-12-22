@@ -19,7 +19,7 @@ import { SiStripe } from "react-icons/si"; // design-lint-ignore: Stripe brand l
 import { Lock } from "@phosphor-icons/react";
 import PhoneInput from "react-phone-input-2";
 import "react-phone-input-2/lib/bootstrap.css";
-import { isBlankPhone, validatePhoneField } from "@/lib/phone-validation";
+import { isBlankPhone, isValidPhoneValue, validatePhoneField } from "@/lib/phone-validation";
 import {
   phoneFieldHasInput,
   usePreferredPhoneCountries,
@@ -29,6 +29,7 @@ import {
   ENROLLMENT_INVITE_URL,
   LIVE_SESSION_REQUEST_OTP,
   LIVE_SESSION_VERIFY_OTP,
+  REQUEST_WHATSAPP_OTP,
   ENROLL_USER_INVITE_PAYMENT_URL,
   LOGIN_URL,
 } from "@/constants/urls";
@@ -50,6 +51,8 @@ import { CouponInput } from "@/components/common/coupon/CouponInput";
 import { invitePaymentEntryFor } from "../-services/course-levels-service";
 import { fetchCpoSchedule } from "@/components/common/enroll-by-invite/-services/enroll-invite-services";
 import { formatDueDate, installmentPlanOf, type InstallmentPlan } from "../-utils/course-modes";
+import { checkVerificationCode } from "@/routes/product-pages/$productPageCode/-services/field-verification-service";
+import { enrollVerificationOf, type EnrollFormSettings } from "./enroll-form-fields";
 import {
   isExistingAccountWithoutSession,
   sendExistingAccountToSignIn,
@@ -76,6 +79,11 @@ interface EnrollmentPaymentDialogProps {
    * the plan's price as before: only a site that sells course modes turns it on.
    */
   chargeFirstInstallment?: boolean;
+  /**
+   * The site's Enroll-form settings (website builder → Global Settings →
+   * Enrollment form): email / phone / either OTP. Absent = email OTP, as before.
+   */
+  enrollForm?: EnrollFormSettings;
 }
 
 interface PaymentOption {
@@ -110,7 +118,7 @@ interface EnrollmentData {
 
 export const EnrollmentPaymentDialog: React.FC<
   EnrollmentPaymentDialogProps
-> = ({ open, onOpenChange, instituteId, courseData, onSuccess, chargeFirstInstallment = false }) => {
+> = ({ open, onOpenChange, instituteId, courseData, onSuccess, chargeFirstInstallment = false, enrollForm }) => {
   const { t } = useTranslation("coursePlayerA");
   const course = getTerminology(ContentTerms.Course, SystemTerms.Course);
   const [step, setStep] = useState<"email" | "payment" | "success">("email");
@@ -200,7 +208,30 @@ export const EnrollmentPaymentDialog: React.FC<
   const [otp, setOtp] = useState("");
   const [isLoadingOtp, setIsLoadingOtp] = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
-  const [isEmailVerified, setIsEmailVerified] = useState(false);
+  // How the visitor proves who they are: the site picks email, phone (WhatsApp)
+  // or either. `verified` keeps the VALUE that was verified, so editing the
+  // email or number afterwards asks for a fresh code instead of passing on a
+  // stale tick.
+  const verificationSetting = enrollVerificationOf(enrollForm);
+  const initialChannel: "email" | "phone" =
+    verificationSetting === "phone" ? "phone" : "email";
+  const [verifyChannel, setVerifyChannel] = useState<"email" | "phone">(initialChannel);
+  // Only "either" lets the visitor choose; otherwise the site's choice wins,
+  // even if the settings arrived after this popup was first rendered.
+  const activeChannel: "email" | "phone" =
+    verificationSetting === "either" ? verifyChannel : verificationSetting;
+  const [verified, setVerified] = useState<{
+    channel: "email" | "phone";
+    value: string;
+  } | null>(null);
+  const phoneDigits = phone.replace(/\D/g, "");
+  const isContactVerified =
+    !!verified &&
+    (verified.channel === "email"
+      ? verified.value === email.trim().toLowerCase()
+      : verified.value === phoneDigits);
+  const phoneIsRequired = activeChannel === "phone";
+
 
   // What this phone field starts on: the institute's configured preferred
   // countries, or — when it configured none, or the portal is on GEO_FIRST —
@@ -261,13 +292,16 @@ export const EnrollmentPaymentDialog: React.FC<
         hasErrors = true;
       }
 
-      // Validate phone (optional — but any digits typed beyond the pre-filled
-      // country dial code must form a valid number for that country).
-      const phoneFieldError = validatePhoneField(phone);
+      // Validate phone (optional unless the site verifies by phone — but any
+      // digits typed beyond the pre-filled country dial code must form a valid
+      // number for that country).
+      const phoneFieldError = validatePhoneField(phone, { required: phoneIsRequired });
       if (phoneFieldError) {
         setPhoneError(phoneFieldError);
         hasErrors = true;
       }
+
+      if (!isContactVerified) hasErrors = true;
 
       if (hasErrors) {
         return;
@@ -306,7 +340,37 @@ export const EnrollmentPaymentDialog: React.FC<
   };
 
   // OTP functions
+  const switchVerifyChannel = (channel: "email" | "phone") => {
+    if (channel === verifyChannel) return;
+    setVerifyChannel(channel);
+    setOtpSent(false);
+    setOtp("");
+  };
+
   const handleSendOTP = async () => {
+    if (activeChannel === "phone") {
+      if (!isValidPhoneValue(phone)) {
+        setPhoneError(t("enrollmentPaymentDialog.phoneRequiredForOtp"));
+        return;
+      }
+      setIsLoadingOtp(true);
+      try {
+        // The institute decides which WhatsApp number sends the code and which
+        // OTP template it uses.
+        await axios.post(REQUEST_WHATSAPP_OTP, {
+          phone_number: phoneDigits,
+          institute_id: instituteId,
+        });
+        setOtpSent(true);
+        toast.success(t("enrollmentPaymentDialog.otpSentWhatsapp"));
+      } catch (error) {
+        toast.error(t("common.otpSendFailed"));
+      } finally {
+        setIsLoadingOtp(false);
+      }
+      return;
+    }
+
     if (!email.trim()) {
       toast.error(t("enrollmentPaymentDialog.enterEmailAddress"));
       return;
@@ -346,6 +410,30 @@ export const EnrollmentPaymentDialog: React.FC<
     }
 
     setIsVerifyingOtp(true);
+    if (activeChannel === "phone") {
+      try {
+        // A wrong code is answered with 200 `false`: only `true` verifies.
+        const matched = await checkVerificationCode({
+          channel: "WHATSAPP",
+          value: phoneDigits,
+          code: otp,
+        });
+        if (!matched) {
+          toast.error(t("common.otpVerifyFailed"));
+          return;
+        }
+        setVerified({ channel: "phone", value: phoneDigits });
+        setOtpSent(false);
+        setOtp("");
+        setPhoneError("");
+        toast.success(t("enrollmentPaymentDialog.phoneVerified"));
+      } catch (error) {
+        toast.error(t("common.otpVerifyFailed"));
+      } finally {
+        setIsVerifyingOtp(false);
+      }
+      return;
+    }
     try {
       await axios.post(
         LIVE_SESSION_VERIFY_OTP,
@@ -363,7 +451,7 @@ export const EnrollmentPaymentDialog: React.FC<
         }
       );
 
-      setIsEmailVerified(true);
+      setVerified({ channel: "email", value: email.trim().toLowerCase() });
       setOtpSent(false);
       setOtp("");
       toast.success(t("common.emailVerified"));
@@ -504,7 +592,8 @@ export const EnrollmentPaymentDialog: React.FC<
         setOtp("");
         setIsLoadingOtp(false);
         setIsVerifyingOtp(false);
-        setIsEmailVerified(false);
+        setVerified(null);
+        setVerifyChannel(initialChannel);
       }, 100);
 
       return () => {
@@ -683,13 +772,18 @@ export const EnrollmentPaymentDialog: React.FC<
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       {t("enrollmentPaymentDialog.phoneNumberLabel")}
+                      {phoneIsRequired && " *"}
                     </label>
                     <PhoneInput
                       country={defaultPhoneCountry}
                       enableSearch={true}
                       value={phone}
                       onChange={(value) => handlePhoneChange(value)}
-                      onBlur={() => setPhoneError(validatePhoneField(phone) ?? "")}
+                      onBlur={() =>
+                        setPhoneError(
+                          validatePhoneField(phone, { required: phoneIsRequired }) ?? ""
+                        )
+                      }
                       inputClass="!w-full h-10 !rounded-catalogue-sm !border-input"
                       buttonClass="!rounded-s-catalogue-sm !border-input"
                       containerClass="!w-full"
@@ -717,14 +811,48 @@ export const EnrollmentPaymentDialog: React.FC<
                   <div className="border-t pt-4 mt-4">
                     <div className="text-center mb-4 space-y-2">
                       <h4 className="text-md font-semibold text-gray-900">
-                        {t("enrollmentPaymentDialog.emailVerificationHeading")}
+                        {verificationSetting === "either"
+                          ? t("enrollmentPaymentDialog.verificationHeading")
+                          : activeChannel === "phone"
+                            ? t("enrollmentPaymentDialog.phoneVerificationHeading")
+                            : t("enrollmentPaymentDialog.emailVerificationHeading")}
                       </h4>
                       <p className="text-sm text-gray-600">
-                        {t("enrollmentPaymentDialog.verifyEmailToContinue")}
+                        {verificationSetting === "either"
+                          ? t("enrollmentPaymentDialog.verifyEitherToContinue")
+                          : activeChannel === "phone"
+                            ? t("enrollmentPaymentDialog.verifyPhoneToContinue")
+                            : t("enrollmentPaymentDialog.verifyEmailToContinue")}
                       </p>
                     </div>
 
-                    {!otpSent && !isEmailVerified && (
+                    {verificationSetting === "either" && !isContactVerified && (
+                      <div
+                        role="radiogroup"
+                        aria-label={t("enrollmentPaymentDialog.verificationHeading")}
+                        className="mb-4 grid grid-cols-2 gap-1 rounded-catalogue-sm bg-gray-100 p-1"
+                      >
+                        {(["email", "phone"] as const).map((channel) => (
+                          <button
+                            key={channel}
+                            type="button"
+                            role="radio"
+                            aria-checked={activeChannel === channel}
+                            onClick={() => switchVerifyChannel(channel)}
+                            className={`h-9 rounded-catalogue-sm text-sm font-medium transition-colors ${activeChannel === channel
+                              ? "bg-white text-gray-900 shadow-sm"
+                              : "text-gray-600 hover:text-gray-900"
+                              }`}
+                          >
+                            {channel === "email"
+                              ? t("enrollmentPaymentDialog.verifyWithEmail")
+                              : t("enrollmentPaymentDialog.verifyWithPhone")}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {!otpSent && !isContactVerified && (
                       <div className="text-center">
                         <MyButton
                           buttonType="secondary"
@@ -734,8 +862,9 @@ export const EnrollmentPaymentDialog: React.FC<
                           onClick={handleSendOTP}
                           disabled={
                             isLoadingOtp ||
-                            !email.trim() ||
-                            !validateEmail(email)
+                            (activeChannel === "phone"
+                              ? !isValidPhoneValue(phone)
+                              : !email.trim() || !validateEmail(email))
                           }
                         >
                           {isLoadingOtp ? (
@@ -753,7 +882,7 @@ export const EnrollmentPaymentDialog: React.FC<
                       </div>
                     )}
 
-                    {otpSent && !isEmailVerified && (
+                    {otpSent && !isContactVerified && (
                       <div className="space-y-3">
                         <div className="space-y-1">
                           <label className="block text-sm font-medium text-gray-700">
@@ -819,7 +948,7 @@ export const EnrollmentPaymentDialog: React.FC<
                       </div>
                     )}
 
-                    {isEmailVerified && (
+                    {isContactVerified && (
                       <div className="text-center">
                         <div className="inline-flex items-center px-3 py-2 bg-green-50 border border-green-200 rounded-catalogue-sm">
                           <svg
@@ -836,7 +965,9 @@ export const EnrollmentPaymentDialog: React.FC<
                             />
                           </svg>
                           <span className="text-sm font-medium text-green-800">
-                            {t("common.emailVerified")}
+                            {verified?.channel === "phone"
+                              ? t("enrollmentPaymentDialog.phoneVerified")
+                              : t("common.emailVerified")}
                           </span>
                         </div>
                       </div>
@@ -1180,7 +1311,7 @@ export const EnrollmentPaymentDialog: React.FC<
                     layoutVariant="default"
                     className="w-full h-11 text-base"
                     onClick={handleContinue}
-                    disabled={loading || !isEmailVerified}
+                    disabled={loading || !isContactVerified}
                   >
                     {loading ? (
                       <>
@@ -1194,9 +1325,13 @@ export const EnrollmentPaymentDialog: React.FC<
                     )}
                   </MyButton>
 
-                  {!isEmailVerified && (
+                  {!isContactVerified && (
                     <p className="text-xs text-gray-500 text-center mt-2">
-                      {t("enrollmentPaymentDialog.pleaseVerifyEmailToContinue")}
+                      {verificationSetting === "either"
+                        ? t("enrollmentPaymentDialog.pleaseVerifyEitherToContinue")
+                        : activeChannel === "phone"
+                          ? t("enrollmentPaymentDialog.pleaseVerifyPhoneToContinue")
+                          : t("enrollmentPaymentDialog.pleaseVerifyEmailToContinue")}
                     </p>
                   )}
                 </div>
