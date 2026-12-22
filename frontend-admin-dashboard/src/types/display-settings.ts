@@ -242,7 +242,7 @@ export interface StudentSideViewSettings {
     // Syllabus tab: status, catch-up list and return check. Shown only while syllabus tracking is on.
     syllabusTab?: boolean;
     // Login Sessions tab: IP, device, place and last-active time of each login.
-    // Optional for settings saved before it existed; off for every role until turned on.
+    // Optional for settings saved before it existed: on for admin, off for teacher and custom roles.
     loginSessionsTab?: boolean;
     /**
      * The Resend control on each outbound row of the Notifications tab, which

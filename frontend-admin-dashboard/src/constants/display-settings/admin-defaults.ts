@@ -329,9 +329,9 @@ const ADMIN_DEFAULTS_BASE: Omit<DisplaySettingsData, 'sidebar'> = {
         academicActivityTab: true,
         // Appears only while syllabus tracking is switched on for the institute.
         syllabusTab: true,
-        // Shows IPs and places: OFF for every role, every institute. Turned on per role
-        // from Display Settings.
-        loginSessionsTab: false,
+        // On for admin in every institute; teacher and custom roles stay off (it shows IPs and
+        // places) until an admin turns it on for them in Display Settings.
+        loginSessionsTab: true,
         // Default rendering order. Tabs render left-to-right by ascending number.
         // The keys match `StudentSideViewTabId` and the side-view's category strings.
         tabOrders: {

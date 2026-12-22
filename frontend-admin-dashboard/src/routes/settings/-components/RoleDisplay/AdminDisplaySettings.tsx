@@ -109,7 +109,7 @@ const STUDENT_SIDE_VIEW_DEFAULTS: StudentSideViewSettings = {
     liveSessionTab: true,
     syllabusTab: true,
     academicActivityTab: true,
-    loginSessionsTab: false,
+    loginSessionsTab: true,
     onboardingTab: false,
 };
 
