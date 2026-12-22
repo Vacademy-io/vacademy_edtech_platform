@@ -50,6 +50,9 @@ const MEDIA_HEADERS = new Set(['IMAGE', 'VIDEO', 'DOCUMENT']);
 
 export type ResendMode = 'SAME' | 'EDIT';
 
+/** What the server keeps in place of a login mail's text (EmailService.CONFIDENTIAL_NOTE). */
+const LOGIN_DETAILS_NOTE = 'This email contained login details. Its text is not kept.';
+
 /**
  * Why a row cannot be resent, or null when it can.
  *
@@ -66,7 +69,8 @@ export function resendBlockedReason(item: CommunicationItem): string | null {
         return item.templateName ? null : 'noTemplate';
     }
     if (item.channel === 'EMAIL') {
-        return item.fullBody ? null : 'noBody';
+        if (!item.fullBody) return 'noBody';
+        return item.fullBody.includes(LOGIN_DETAILS_NOTE) ? 'loginDetails' : null;
     }
     return 'unsupportedChannel';
 }

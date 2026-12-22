@@ -89,6 +89,15 @@ class CommunicationResendServiceTest {
     }
 
     @Test
+    @DisplayName("A login mail is not resent: only a note is kept in place of its text")
+    void loginMailIsNotResent() {
+        assertThatThrownBy(() -> service.resend(email()
+                .emailBody("<p>This email contained login details. Its text is not kept.</p>").build()))
+                .isInstanceOf(VacademyException.class).hasMessageContaining("login details");
+        verifyNoInteractions(notificationService);
+    }
+
+    @Test
     @DisplayName("WhatsApp replays the template by name, to the phone, with the original variables")
     void whatsappReplaysTemplate() {
         service.resend(whatsapp().build());

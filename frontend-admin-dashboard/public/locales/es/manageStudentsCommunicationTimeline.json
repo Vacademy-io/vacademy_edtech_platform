@@ -61,6 +61,7 @@
         "blocked": {
             "noTemplate": "Solo se pueden reenviar mensajes de plantilla; este se escribió en la Bandeja de entrada",
             "noBody": "No se guardó el cuerpo original del mensaje, por lo que no hay nada que reenviar",
+            "loginDetails": "Este correo contenía datos de acceso, por lo que su texto no se guarda. Use «Compartir credenciales» para enviarlos de nuevo",
             "unsupportedChannel": "Este canal no se puede reenviar desde aquí"
         },
         "title": "¿Reenviar este mensaje de {{channel}}?",

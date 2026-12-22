@@ -1245,8 +1245,9 @@ export const AddCourseStep2 = ({
         }
     };
 
-    const getInitials = (email: string) => {
-        const name = email.split('@')[0];
+    // A platform account is listed by name only, without its email.
+    const getInitials = (emailOrName: string) => {
+        const name = emailOrName.split('@')[0];
         return name?.slice(0, 2).toUpperCase();
     };
 
@@ -1767,7 +1768,7 @@ export const AddCourseStep2 = ({
                 const usersList = Array.isArray(res) ? res : res?.content || [];
                 const allInstructors = usersList.map((instructor: UserRolesDataEntry) => ({
                     id: instructor.id,
-                    email: instructor.email,
+                    email: instructor.email ?? '',
                     name: instructor.full_name,
                     profilePicId: instructor.profile_pic_file_id ?? '',
                     roles: instructor.roles?.map((role) => role.role_name) || [],
@@ -3971,7 +3972,7 @@ export const AddCourseStep2 = ({
                                                                                                     />
                                                                                                     <AvatarFallback className="bg-[#3B82F6] text-xs font-medium text-white">
                                                                                                         {getInitials(
-                                                                                                            instructor.email
+                                                                                                            instructor.email || instructor.name
                                                                                                         )}
                                                                                                     </AvatarFallback>
                                                                                                 </Avatar>
@@ -4195,7 +4196,7 @@ export const AddCourseStep2 = ({
                                                                                                         />
                                                                                                         <AvatarFallback className="bg-gray-100 text-xs font-medium text-gray-500">
                                                                                                             {getInitials(
-                                                                                                                instructor.email
+                                                                                                                instructor.email || instructor.name
                                                                                                             )}
                                                                                                         </AvatarFallback>
                                                                                                     </Avatar>

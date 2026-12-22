@@ -2,6 +2,7 @@ package vacademy.io.admin_core_service.features.notification.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import vacademy.io.admin_core_service.features.notification.dto.MessageOrigin;
@@ -30,6 +31,9 @@ public class CommunicationResendService {
 
     /** Stamped on the send so resent rows are identifiable in notification_log. */
     public static final String RESEND_SOURCE = "STUDENT_TIMELINE_RESEND";
+
+    /** What notification-service keeps in place of a login mail's text (EmailService.CONFIDENTIAL_NOTE). */
+    static final String LOGIN_DETAILS_NOTE = "This email contained login details. Its text is not kept.";
 
     private static final String WHATSAPP = "WHATSAPP";
     private static final String EMAIL = "EMAIL";
@@ -60,6 +64,10 @@ public class CommunicationResendService {
         }
         if (EMAIL.equals(channel) && !StringUtils.hasText(request.getEmailBody())) {
             throw new VacademyException("The original email body was not stored, so there is nothing to resend");
+        }
+        if (EMAIL.equals(channel) && request.getEmailBody().contains(LOGIN_DETAILS_NOTE)) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST,
+                    "This email held login details, so its text is not kept. Share the credentials to send them again");
         }
 
         UnifiedSendRequest.Recipient.RecipientBuilder recipient = UnifiedSendRequest.Recipient.builder()

@@ -78,6 +78,13 @@ describe('resendBlockedReason', () => {
         expect(resendBlockedReason(item({ channel: 'EMAIL', fullBody: undefined }))).toBe('noBody');
     });
 
+    // The server keeps a note instead of a login mail's text, and the note is not worth sending.
+    it('blocks a login mail, whose text is not kept', () => {
+        const fullBody = '<p>This email contained login details. Its text is not kept.</p>';
+        expect(resendBlockedReason(item({ channel: 'EMAIL', fullBody }))).toBe('loginDetails');
+        expect(showsResendControl(item({ channel: 'EMAIL', fullBody }))).toBe(true);
+    });
+
     it('blocks channels the send path cannot replay from a log row', () => {
         expect(resendBlockedReason(item({ channel: 'PUSH' }))).toBe('unsupportedChannel');
         expect(resendBlockedReason(item({ channel: 'SMS' }))).toBe('unsupportedChannel');
@@ -283,7 +290,7 @@ describe('resend copy', () => {
 
     // Every non-inbound reason reaches the disabled chip's tooltip, so each needs copy.
     it('explains every reason a row cannot be resent', () => {
-        for (const reason of ['noTemplate', 'noBody', 'unsupportedChannel']) {
+        for (const reason of ['noTemplate', 'noBody', 'loginDetails', 'unsupportedChannel']) {
             expect(lookup(`resend.blocked.${reason}`)).toBeTruthy();
         }
     });

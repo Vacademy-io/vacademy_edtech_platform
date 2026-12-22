@@ -130,7 +130,8 @@ public class UserOperationService {
         notificationDTO.setSourceId(sourceId);
         notificationDTO.setNotificationType("EMAIL");
 
-        List<NotificationToUserDTO> notifyUsers = new ArrayList<>();
+        List<NotificationToUserDTO> confidential = new ArrayList<>();
+        List<NotificationToUserDTO> ordinary = new ArrayList<>();
 
         for (User user : users) {
             if (user.getId() == null || user.getEmail() == null || user.getUsername() == null || user.getPassword() == null
@@ -147,23 +148,21 @@ public class UserOperationService {
                     "password", user.getPassword(),
                     "login_url", loginUrls.get(user.getId())
             ));
-            notifyUsers.add(notification);
+            (LoginMailPrivacy.appliesTo(user) ? confidential : ordinary).add(notification);
         }
 
-        if (notifyUsers.isEmpty()) {
+        int recipients = confidential.size() + ordinary.size();
+        if (recipients == 0) {
             return CredentialShareResult.builder()
                     .sent(0).failed(requested)
                     .message("No valid users to notify — the selected learners have no email, "
                             + "username or password on file.").build();
         }
 
-        notificationDTO.setUsers(notifyUsers);
-        // The unified send reports per-recipient acceptance. Discarding it is what let a batch
-        // that every recipient rejected still answer "Notification sent successfully".
-        UnifiedSendResponse response = notificationService.sendEmailViaUnified(notificationDTO, instituteId,
-                users.stream().anyMatch(LoginMailPrivacy::appliesTo));
-        int accepted = response != null ? response.getAccepted() : notifyUsers.size();
-        int skipped = requested - notifyUsers.size();
+        // The flag holds for a whole request, so staff logins and learner logins go separately.
+        int accepted = sendLogins(notificationDTO, confidential, instituteId, true)
+                + sendLogins(notificationDTO, ordinary, instituteId, false);
+        int skipped = requested - recipients;
         int failed = requested - accepted;
 
         StringBuilder message = new StringBuilder();
@@ -181,6 +180,21 @@ public class UserOperationService {
 
         return CredentialShareResult.builder()
                 .sent(accepted).failed(Math.max(0, failed)).message(message.toString()).build();
+    }
+
+    /**
+     * How many of these mails were accepted. The unified send reports per-recipient acceptance;
+     * discarding it is what let a batch that every recipient rejected still answer "Notification
+     * sent successfully".
+     */
+    private int sendLogins(NotificationDTO mail, List<NotificationToUserDTO> people, String instituteId,
+            boolean confidential) {
+        if (people.isEmpty()) {
+            return 0;
+        }
+        mail.setUsers(people);
+        UnifiedSendResponse response = notificationService.sendEmailViaUnified(mail, instituteId, confidential);
+        return response != null ? response.getAccepted() : people.size();
     }
 
     /**
