@@ -755,6 +755,8 @@ export function LoginForm() {
                                                 onSwitchToEmail={handleSwitchToEmail}
                                                 allowUsernamePasswordAuth={allowUserPass}
                                                 allowEmailOtpAuth={allowEmail}
+                                                allowSignup={allowSignup || !!hostProduct()}
+                                                onSwitchToSignup={handleNavigateSignup}
                                             />
                                         );
                                     }
