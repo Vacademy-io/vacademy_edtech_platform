@@ -117,4 +117,34 @@ public class InvoiceDTO {
         this.paymentLink = null;
         return this;
     }
+
+    /**
+     * For the shareable payment link when {@code invoice.links.coupon-text} is {@code hide}: a
+     * coupon's discount line, which InvoiceService writes as "Coupon " followed by the coupon's
+     * code, names the discount without the code. Amounts and every other line stay as they are.
+     */
+    public InvoiceDTO withoutCouponCodes() {
+        if (lineItems != null) {
+            for (InvoiceLineItemDTO item : lineItems) {
+                if (isCouponDiscountLine(item)) {
+                    item.setDescription("Coupon discount");
+                }
+            }
+        }
+        return this;
+    }
+
+    /** A line that takes money off, or is typed as a discount, and reads "Coupon ...". */
+    private static boolean isCouponDiscountLine(InvoiceLineItemDTO item) {
+        if (item == null || item.getDescription() == null) {
+            return false;
+        }
+        String text = item.getDescription().trim();
+        if (!text.regionMatches(true, 0, "Coupon ", 0, "Coupon ".length())) {
+            return false;
+        }
+        String type = item.getItemType() == null ? "" : item.getItemType().toUpperCase(java.util.Locale.ROOT);
+        boolean takesMoneyOff = item.getAmount() != null && item.getAmount().signum() < 0;
+        return takesMoneyOff || type.contains("DISCOUNT") || type.contains("COUPON");
+    }
 }

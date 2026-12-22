@@ -1,6 +1,7 @@
 package vacademy.io.admin_core_service.features.invoice.controller;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.features.invoice.dto.InvoiceDTO;
@@ -22,6 +23,14 @@ public class OpenInvoiceController {
     private vacademy.io.admin_core_service.features.invoice.service.InvoiceLinkSigner linkSigner;
 
     /**
+     * {@code invoice.links.coupon-text} (env INVOICE_LINK_COUPON_TEXT): how a coupon's discount
+     * line reads on the payment link. {@code show} (default): as on the invoice, with the
+     * coupon's code. {@code hide}: named without the code. Any other value means show.
+     */
+    @Value("${invoice.links.coupon-text:show}")
+    String couponText = "show";
+
+    /**
      * Invoice details for a payment link, without a login. {@code invoiceId} is the signed
      * reference from the link (InvoiceLinkSigner), not the id alone.
      * Used by the learner's shareable payment link page (/pay/invoice/{invoiceId}).
@@ -29,6 +38,9 @@ public class OpenInvoiceController {
     @GetMapping("/{invoiceId}")
     public ResponseEntity<InvoiceDTO> getInvoicePublic(@PathVariable String invoiceId) {
         InvoiceDTO invoice = invoiceService.getInvoiceById(linkSigner.open(invoiceId));
+        if ("hide".equalsIgnoreCase(couponText == null ? "" : couponText.trim())) {
+            invoice.withoutCouponCodes();
+        }
         // Opens without a login, so it carries only what the payment page shows.
         return ResponseEntity.ok(invoice.forPaymentLink());
     }
