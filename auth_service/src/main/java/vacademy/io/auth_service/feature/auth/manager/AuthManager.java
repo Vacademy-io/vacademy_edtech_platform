@@ -83,6 +83,16 @@ public class AuthManager {
 
     private static final String DEFAULT_OTP_LANGUAGE_CODE = "en";
 
+    /** Shown on the login screen when the institute has no WhatsApp OTP template linked. */
+    private static final String WHATSAPP_OTP_NOT_SET_UP_MESSAGE =
+            "WhatsApp OTP login is not set up for this institute yet. "
+                    + "Please sign in with Email OTP or Username & Password, or contact your administrator.";
+
+    /** Shown when the OTP setup could not be read (admin-core slow or down), not when it is missing. */
+    private static final String WHATSAPP_OTP_TRY_AGAIN_MESSAGE =
+            "Could not send the WhatsApp code right now. Please try again in a minute, "
+                    + "or sign in with Email OTP or Username & Password.";
+
     @Autowired
     UserRepository userRepository;
 
@@ -787,8 +797,14 @@ public class AuthManager {
                     .getTemplateConfig("OTP_REQUEST", authRequestDTO.getInstituteId(), "WHATSAPP");
         } catch (Exception e) {
             // Only a caller that brought its own template can proceed without one.
+            // The raw error is a nested inter-service dump; the person on the login
+            // screen gets a sentence they can act on, the log keeps the detail.
             if (requestedTemplate == null) {
-                throw e;
+                boolean notSetUp = e.getMessage() != null
+                        && e.getMessage().contains("Notification template configuration not found");
+                log.error("WhatsApp OTP for institute {} failed reading OTP_REQUEST/WHATSAPP ({}): {}",
+                        authRequestDTO.getInstituteId(), notSetUp ? "not set up" : "lookup error", e.getMessage());
+                throw new VacademyException(notSetUp ? WHATSAPP_OTP_NOT_SET_UP_MESSAGE : WHATSAPP_OTP_TRY_AGAIN_MESSAGE);
             }
             log.warn("No OTP_REQUEST config for institute {}; using the named template '{}' with "
                     + "standard authentication-template settings", authRequestDTO.getInstituteId(),

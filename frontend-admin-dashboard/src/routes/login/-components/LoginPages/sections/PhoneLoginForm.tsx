@@ -18,7 +18,7 @@ interface ErrorResponse {
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { motion, AnimatePresence } from "framer-motion";
-import { Phone, ArrowLeft, RefreshCw, Shield, CheckCircle2 } from "lucide-react";
+import { Phone, ArrowLeft, ArrowsClockwise, Shield, CheckCircle } from "@phosphor-icons/react";
 import PhoneInput from "react-phone-input-2";
 import "react-phone-input-2/lib/bootstrap.css";
 
@@ -39,6 +39,19 @@ const otpSchema = z.object({
         .length(6)
         .transform((val) => val.join("")),
 });
+
+// Server messages are shown as-is only when they read like a sentence. A nested
+// service dump ("510 : {"url":...}") or a stack trace means nothing to the person
+// logging in, so it falls back to the friendly translated text.
+const readableServerMessage = (message: string | undefined, fallback: string) => {
+    if (!message) return fallback;
+    const looksTechnical =
+        /^\d{3}\s*:/.test(message) ||
+        message.includes("{") ||
+        /https?:\/\//.test(message) ||
+        /exception/i.test(message);
+    return looksTechnical ? fallback : message;
+};
 
 type PhoneFormValues = z.infer<typeof phoneSchema>;
 type OtpFormValues = { otp: string[] };
@@ -149,7 +162,10 @@ export function PhoneLoginForm({
                 }, 2000);
             } else if (errorData?.ex || errorData?.responseCode) {
                 toast.error(
-                    errorData.ex || errorData.responseCode || t("toast.sendOtpFailedFallback"),
+                    readableServerMessage(
+                        errorData.ex || errorData.responseCode,
+                        t("toast.sendOtpFailedGeneric"),
+                    ),
                 );
             } else {
                 toast.error(t("toast.sendOtpFailedGeneric"));
@@ -191,7 +207,11 @@ export function PhoneLoginForm({
         onError: (error: AxiosError<ErrorResponse>) => {
             const errorData = error.response?.data;
             if (errorData?.ex || errorData?.responseCode) {
-                toast.error(errorData.ex || errorData.responseCode || t("toast.invalidOtpFallback"), {
+                toast.error(
+                    readableServerMessage(
+                        errorData.ex || errorData.responseCode,
+                        t("toast.invalidOtpFallback"),
+                    ), {
                     duration: 5000,
                     description: t("toast.invalidOtpDescription"),
                 });
@@ -333,20 +353,20 @@ export function PhoneLoginForm({
                                             <FormItem>
                                                 <FormControl>
                                                     <div className="relative">
-                                                        <label className="text-[13px] font-bold text-gray-700 block mb-1">{t("whatsappLabel")}</label>
+                                                        <label className="text-sm font-bold text-gray-700 block mb-1">{t("whatsappLabel")}</label>
                                                         <div className="relative flex-1">
                                                             <PhoneInput
                                                                 country={defaultCountry}
                                                                 preferredCountries={preferredCountries}
                                                                 value={field.value}
                                                                 onChange={(value) => field.onChange(value)}
-                                                                inputClass={`!w-full !px-3 !py-2 !pl-12 !h-[45px] !bg-gray-50/50 hover:!bg-white !border ${phoneForm.formState.errors.phone ? "!border-red-300" : "!border-gray-200"} !rounded-lg !text-sm !font-medium focus:!bg-white focus:!ring-0`}
+                                                                inputClass={`!w-full !px-3 !py-2 !ps-12 !h-11 !bg-gray-50/50 hover:!bg-white !border ${phoneForm.formState.errors.phone ? "!border-red-300" : "!border-gray-200"} !rounded-lg !text-sm !font-medium focus:!bg-white focus:!ring-0`}
                                                                 containerClass="!w-full"
                                                                 buttonClass={`!rounded-l-lg !border-gray-200 !bg-gray-50/50 !w-10`}
                                                                 dropdownClass="!rounded-lg !shadow-xl"
                                                             />
                                                         </div>
-                                                        {phoneForm.formState.errors.phone && <p className="text-red-500 text-[10px] font-semibold mt-1">{phoneForm.formState.errors.phone.message}</p>}
+                                                        {phoneForm.formState.errors.phone && <p className="text-red-500 text-2xs font-semibold mt-1">{phoneForm.formState.errors.phone.message}</p>}
                                                     </div>
                                                 </FormControl>
                                             </FormItem>
@@ -377,7 +397,7 @@ export function PhoneLoginForm({
                                                         ease: "linear",
                                                     }}
                                                 >
-                                                    <RefreshCw className="w-4 h-4" />
+                                                    <ArrowsClockwise className="w-4 h-4" />
                                                 </motion.div>
                                                 <span className="text-sm">{t("sendingOtp")}</span>
                                             </div>
@@ -431,7 +451,7 @@ export function PhoneLoginForm({
                                     transition={{ delay: 0.3 }}
                                     className="inline-flex items-center space-x-2 bg-gray-50 border border-gray-200 rounded-lg px-3 py-1"
                                 >
-                                    <CheckCircle2 className="w-3 h-3 text-gray-600" />
+                                    <CheckCircle className="w-3 h-3 text-gray-600" />
                                     <span className="text-sm font-medium text-gray-800">
                                         +{phoneDial}
                                     </span>
@@ -522,7 +542,7 @@ export function PhoneLoginForm({
                                                         ease: "linear",
                                                     }}
                                                 >
-                                                    <RefreshCw className="w-4 h-4" />
+                                                    <ArrowsClockwise className="w-4 h-4" />
                                                 </motion.div>
                                                 <span className="text-sm">{t("verifying")}</span>
                                             </div>
@@ -567,12 +587,12 @@ export function PhoneLoginForm({
                                         >
                                             {timer > 0 ? (
                                                 <div className="flex items-center space-x-1">
-                                                    <RefreshCw className="w-3 h-3" />
+                                                    <ArrowsClockwise className="w-3 h-3" />
                                                     <span className="text-xs">{t("resendIn", { count: timer })}</span>
                                                 </div>
                                             ) : (
                                                 <div className="flex items-center space-x-1">
-                                                    <RefreshCw className="w-3 h-3" />
+                                                    <ArrowsClockwise className="w-3 h-3" />
                                                     <span className="text-xs">{t("resendCode")}</span>
                                                 </div>
                                             )}
