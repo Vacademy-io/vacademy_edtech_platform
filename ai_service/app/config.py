@@ -207,14 +207,10 @@ class Settings(BaseSettings):
     # Google Generative AI Configuration (for Gemini image generation)
     gemini_api_key: Optional[str] = None
 
-    # MathPix (PDF → Markdown/HTML conversion for question generation). Defaults
-    # preserve the media_service credentials so the migrated PDF flow works
-    # out-of-box; override via MATHPIX_APP_ID / MATHPIX_APP_KEY.
-    mathpix_app_id: str = os.getenv("MATHPIX_APP_ID", "vacademy_8e6a90_950081")
-    mathpix_app_key: str = os.getenv(
-        "MATHPIX_APP_KEY",
-        "b27375705e35a88b52f041c5f8eba2dda6a23f36350300d39854c8301b1a9de4",
-    )
+    # MathPix (PDF → Markdown/HTML conversion for question generation).
+    # Credentials come from the environment only (MATHPIX_APP_ID / MATHPIX_APP_KEY).
+    mathpix_app_id: str = os.getenv("MATHPIX_APP_ID", "")
+    mathpix_app_key: str = os.getenv("MATHPIX_APP_KEY", "")
     # docconverter.pro (DOCX → HTML). Token fetched at runtime if not set.
     docconverter_base_url: str = os.getenv("DOCCONVERTER_BASE_URL", "https://api.docconverter.pro")
 

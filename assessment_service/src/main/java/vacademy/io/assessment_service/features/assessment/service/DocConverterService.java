@@ -23,7 +23,7 @@ public class DocConverterService {
 
     private static final String API_URL = "https://api.mathpix.com/v3/converter/";
     private static final String API_PDF_URL = "https://api.mathpix.com/v3/pdf/";
-    @Value("${MATHPIX_APP_ID:vacademy_8e6a90_950081}")
+    @Value("${MATHPIX_APP_ID:}")
     private String APP_ID;
 
     @Value("${MATHPIX_APP_KEY:}")
