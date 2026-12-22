@@ -148,6 +148,17 @@ public class AssessmentJwtAuthFilter extends OncePerRequestFilter {
                     // a downstream handler throws.
                     throw new IllegalStateException("user resolution failed", lookupFailure);
                 }
+                // The account was found by its username; see JwtAuthFilter#issuedTo. While an attempt is
+                // being saved the user comes from this service's own registrations, whose user id may be
+                // an earlier one, so there only the name is compared.
+                String tokenUserId = startWithAssessAuth(requestUri) ? null
+                        : JwtAuthFilter.claimedUserId(jwtService.extractClaim(jwt, claims -> claims.get("user")));
+                if (!JwtAuthFilter.issuedTo(username, tokenUserId, userDetails)) {
+                    log.warn("TOKEN_OF_ANOTHER_ACCOUNT user={}", tokenUserId);
+                    request.setAttribute(JwtAuthFilter.AUTH_FAILURE_REASON, JwtAuthFilter.TOKEN_INVALID);
+                    filterChain.doFilter(request, response); // not signed in: open routes still answer
+                    return;
+                }
                 if (LoginCutoff.loggedOut(jwt, userDetails)) {
                     JwtAuthFilter.writeSessionTerminated(response);
                     return;
