@@ -397,6 +397,32 @@ export interface ResearchTrail {
     top_results: Array<{ title: string | null; domain: string | null; position: number | null }>;
     keyword: string | null;
     questions: string[];
+    /** The website page the post leads to, and whether no post led there before. */
+    target_page?: string | null;
+    fills_gap?: boolean;
+}
+
+/** What a website's engine learned from the website (its pages and posts, no AI credits). */
+export interface SiteLearning {
+    learning: boolean;
+    learned_at: string | null;
+    sitemap_urls: number;
+    posts: Array<{ title: string; url: string; words: number | null }>;
+    /** Selling pages by kind: compare, industry, use_case, pricing, demo, product. */
+    pages: Record<string, number>;
+    gaps: Array<{ path: string; url: string; kind: string; title: string | null }>;
+    style: {
+        posts?: number;
+        median_words?: number | null;
+        avg_sections?: number;
+        faq?: number;
+        takeaways?: number;
+        sources?: number;
+        tables?: number;
+        language?: string | null;
+        money?: string | null;
+        top_links?: string[];
+    };
 }
 
 export interface EngineRun {
@@ -457,6 +483,8 @@ export interface EngineState {
     running_posts?: number | null;
     /** A run's steps in order. */
     steps?: string[];
+    /** A website's engine: what it learned from the website. */
+    site?: SiteLearning | null;
     credits_this_month: number;
     next_group: EngineGroup;
     tz: string;
@@ -480,6 +508,11 @@ export const saveEngine = async (settings: EngineSettings, engineId?: string | n
 };
 
 /** Run now: find a topic, write it and save a draft. 409 `running`, 402 `no_credits`. */
+/** Read the website again (its posts, selling pages, gaps and house style). */
+export const learnWebsite = async (engineId: string): Promise<void> => {
+    await authenticatedAxiosInstance.post(`${BLOG_TOPICS_BASE}/engine/learn`, {}, { params: { engine_id: engineId } });
+};
+
 export const runEngine = async (engineId?: string | null): Promise<void> => {
     await authenticatedAxiosInstance.post(`${BLOG_TOPICS_BASE}/engine/run`, {}, engineParams(engineId));
 };

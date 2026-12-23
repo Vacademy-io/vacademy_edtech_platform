@@ -26,7 +26,7 @@ from decimal import Decimal
 from typing import Any, Dict, List, Optional, Sequence
 
 from . import brief as brief_mod
-from . import clustering, collectors, llm, scoring, store, strategy
+from . import clustering, collectors, llm, scoring, site_learn, store, strategy
 from . import db as btdb
 from .cost import RunCost
 from .providers import Counter
@@ -266,8 +266,14 @@ async def research(agent: Dict[str, Any], exclude: Sequence[str], step, *, cost:
         if sig:
             await asyncio.to_thread(_db, store.add_signals, agent_id, sig)
 
+    gaps = site_learn.gap_signals(agent)  # a website engine: its pages with no post yet
+    if gaps:
+        await asyncio.to_thread(_db, store.add_signals, agent_id, gaps)
+
     await step("collect")
     found = await _collect(agent, run_brief, cursor, counter, only_context=only)
+    if gaps:
+        found["site_gap"] = len(gaps)
     rivals = cursor.get("rivals") or []
 
     await step("group")

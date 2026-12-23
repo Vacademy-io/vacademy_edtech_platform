@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import db as btdb
-from . import llm, site_posts, store
+from . import llm, site_learn, site_posts, store
 
 logger = logging.getLogger(__name__)
 
@@ -64,6 +64,10 @@ class TopicOut(BaseModel):
     kind: Literal["NEW", "REFRESH"]
     target_post_id: Optional[str] = Field(None, description="For REFRESH: the id of the existing post to update")
     trend: bool = Field(False, description="True when interest is driven by recent news and will fade in weeks")
+    target_page: Optional[str] = Field(None, description="A website engine: the path of the ONE page from "
+                                                         "WEBSITE PAGES a reader of this post should go to next "
+                                                         "(the industry, use case, comparison or pricing page it "
+                                                         "leads to); null when none fits")
     signal_ids: List[int] = Field(description="Numbers of the signals this topic covers")
 
 
@@ -110,8 +114,18 @@ SYSTEM = (
 def _prompt(brief: Dict[str, Any], signals: List[Dict[str, Any]], topics: List[Dict[str, Any]],
             posts: List[Dict[str, Any]], rivals: Optional[List[Dict[str, Any]]] = None,
             plan: Optional[Dict[str, Any]] = None, courses: Optional[Dict[str, Dict[str, Any]]] = None,
-            context: Optional[Dict[str, Any]] = None, context_only: bool = False) -> str:
+            context: Optional[Dict[str, Any]] = None, context_only: bool = False,
+            pages: Optional[List[Dict[str, Any]]] = None, gaps: Optional[List[Dict[str, Any]]] = None) -> str:
     lines = []
+    if pages:
+        gap_paths = {g["path"] for g in gaps or []}
+        lines += ["WEBSITE PAGES (path | kind | title | NO POST = no post leads to it yet). Prefer topics whose "
+                  "readers need a NO POST page, set target_page to the page each topic leads to, and favour "
+                  "buyers: comparisons, alternatives, 'X for <industry>', pricing and how-to-choose over news "
+                  "and definitions. Signals with source site_gap are those pages:"]
+        lines += [f"- {p['path']} | {p['kind']} | {p.get('title') or '-'}"
+                  + (" | NO POST" if p["path"] in gap_paths else "") for p in pages[:60]]
+        lines.append("")
     if context:
         lines += ["CONTEXT the institute added (" + ("make topics ONLY about it" if context_only else
                                                    "connect it to what the institute sells") + "):",
@@ -139,7 +153,8 @@ def _prompt(brief: Dict[str, Any], signals: List[Dict[str, Any]], topics: List[D
     for t in topics:
         lines.append(f"- {t['primary_keyword']} | {t['status']} | {t['title']}"
                      + (f" | {t['reject_reason']}" if t.get("reject_reason") else ""))
-    lines += ["", "EXISTING POSTS (id | title):"] + [f"- {p['id']} | {p['title']}" for p in posts[:150]]
+    lines += ["", "EXISTING POSTS (id | title | what it covers):"] + [
+        f"- {p['id']} | {p['title']}" + (f" | {p['about']}" if p.get("about") else "") for p in posts[:150]]
     lines += ["", "SIGNALS (number | source | hits | text):"]
     for i, s in enumerate(signals, start=1):
         extra = ""
@@ -151,9 +166,10 @@ def _prompt(brief: Dict[str, Any], signals: List[Dict[str, Any]], topics: List[D
 
 
 def to_rows(out: ClusterOut, signals: List[Dict[str, Any]], topics: List[Dict[str, Any]],
-            posts: List[Dict[str, Any]], course_ids: Optional[set] = None) -> List[Dict[str, Any]]:
+            posts: List[Dict[str, Any]], course_ids: Optional[set] = None,
+            page_paths: Optional[set] = None) -> List[Dict[str, Any]]:
     """The AI's topics as upsert rows: signal numbers checked, existing keywords honoured, a REFRESH
-    pointing at an unknown post becomes NEW."""
+    pointing at an unknown post becomes NEW, a target page kept only when it is one of the site's pages."""
     known = {t["keyword_norm"]: t for t in topics}
     post_ids = {p["id"] for p in posts if not p.get("external")}
     site_ids = {p["id"] for p in posts if p.get("external")}
@@ -187,7 +203,8 @@ def to_rows(out: ClusterOut, signals: List[Dict[str, Any]], topics: List[Dict[st
                      "competitors": list(dict.fromkeys(c.strip() for c in t.competitors if c.strip()))[:8],
                      "angle": t.angle.strip()[:600],
                      "course_id": t.course_id if t.course_id and t.course_id in (course_ids or set()) else None,
-                     "stage": t.stage},
+                     "stage": t.stage,
+                     "target_page": t.target_page if t.target_page and t.target_page in (page_paths or set()) else None},
             "expires_at": (datetime.now(timezone.utc) + timedelta(days=TREND_DAYS)) if t.trend else None,
             "evidence": {"signals": [{"source": s["source"], "text": s["text"], "url": s.get("url")} for s in sig[:10]],
                          "sources": sources},
@@ -206,7 +223,11 @@ async def run(agent: Dict[str, Any], brief: Dict[str, Any], *, ctx: llm.CallCont
     A topic grouped around a context only is tagged with it (plan.context_id), so a later Find around the
     same context still finds it when that run brings no new signals."""
     stats = {"batches": 0, "topics_new": 0, "topics_seen": 0}
-    on_site = await site_posts.existing_site_posts(agent["institute_id"], destination_id=agent.get("destination_id"))
+    # what the website already published, with real titles once the engine learned the site
+    on_site = (site_learn.learned_posts(agent)
+               or await site_posts.existing_site_posts(agent["institute_id"], destination_id=agent.get("destination_id")))
+    pages = site_learn.money_pages(agent)
+    gaps = site_learn.learned(agent).get("gaps") or []
     for _ in range(max_batches):
         def load():
             with btdb.session() as db:
@@ -218,8 +239,10 @@ async def run(agent: Dict[str, Any], brief: Dict[str, Any], *, ctx: llm.CallCont
         posts = posts + [p for p in on_site if p["slug"] not in ours]
         if not signals:
             break
-        out = await llm.ask(SYSTEM, _prompt(brief, signals, topics, posts, rivals, plan, courses, context, context_only), ClusterOut, purpose="cluster", ctx=ctx)
-        rows = to_rows(out, signals, topics, posts, course_ids=set(courses or {}))
+        out = await llm.ask(SYSTEM, _prompt(brief, signals, topics, posts, rivals, plan, courses, context, context_only,
+                                            pages=pages, gaps=gaps), ClusterOut, purpose="cluster", ctx=ctx)
+        rows = to_rows(out, signals, topics, posts, course_ids=set(courses or {}),
+                       page_paths={p["path"] for p in pages})
         if context_only and context_id:
             for r in rows:
                 r["plan"]["context_id"] = context_id

@@ -152,7 +152,7 @@ def set_brief(db: Session, agent_id: str, brief: dict, source: str, brief_hash: 
 
 
 JOB_KEYS = ("find", "write", "engine_run", "context")  # one running job of each kind per institute
-KEPT_KEYS = JOB_KEYS + ("engine", "contexts")              # cursor keys set_cursor never overwrites
+KEPT_KEYS = JOB_KEYS + ("engine", "contexts", "site")              # cursor keys set_cursor never overwrites
 
 
 def set_cursor(db: Session, agent_id: str, cursor: dict) -> None:
@@ -250,6 +250,14 @@ def engine_agents(db: Session) -> List[Dict[str, Any]]:
         SELECT {AGENT_COLS} FROM blog_topic_agent
          WHERE status = 'ACTIVE' AND settings_json->'engine'->>'enabled' = 'true'
     """)).mappings())
+
+
+def set_cursor_key(db: Session, agent_id: str, key: str, value: Any) -> None:
+    """Replace one top-level key of cursor_json (e.g. site: what the engine learned from its website)."""
+    db.execute(text("""
+        UPDATE blog_topic_agent SET cursor_json = jsonb_set(cursor_json, CAST(:path AS text[]), CAST(:v AS jsonb))
+         WHERE id = :a
+    """), {"path": [key], "v": _j(value), "a": agent_id})
 
 
 def set_engine_state(db: Session, agent_id: str, patch: dict) -> None:

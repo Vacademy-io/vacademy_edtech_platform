@@ -6,6 +6,7 @@ import { buildTimezoneOptions } from '@/routes/study-library/live-session/schedu
 import { EstimateLine, WriteOptionsFields } from './WriteOptionsFields';
 import { ContextModePicker, ContextSourcesEditor } from './ContextSourcesEditor';
 import { RunProgress, RunRow } from './EngineRunViews';
+import { SiteLearningCard } from './SiteLearningCard';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CircleNotch, Robot } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
@@ -19,6 +20,7 @@ import {
     apiError,
     getEngine,
     isNotAvailable,
+    learnWebsite,
     runEngine,
     saveEngine,
     type EngineMixKey,
@@ -139,7 +141,7 @@ export const BlogEnginePanel = ({
     const engine = useQuery({
         queryKey: ['blog-engine', engineId ?? 'own'],
         queryFn: () => getEngine(engineId),
-        refetchInterval: (q) => (q.state.data?.running ? 4000 : false),
+        refetchInterval: (q) => (q.state.data?.running || q.state.data?.site?.learning ? 4000 : false),
     });
 
     useEffect(() => {
@@ -185,6 +187,16 @@ export const BlogEnginePanel = ({
                 description: apiError(err).message || 'Could not start the blog engine',
                 variant: 'destructive',
             }),
+    });
+
+    const learn = useMutation({
+        mutationFn: () => learnWebsite(engineId as string),
+        onSuccess: () => {
+            toast({ title: 'Reading your website', description: 'Its posts, selling pages and style. About a minute or two.' });
+            setTimeout(() => queryClient.invalidateQueries({ queryKey: ['blog-engine', engineId ?? 'own'] }), 1500);
+        },
+        onError: (err) =>
+            toast({ title: 'Error', description: apiError(err).message || 'Could not read the website', variant: 'destructive' }),
     });
 
     if (engine.isError) {
@@ -288,6 +300,15 @@ export const BlogEnginePanel = ({
                     </MyButton>
                 )}
             </div>
+
+            {engineId && state.site && (
+                <SiteLearningCard
+                    site={state.site}
+                    canManage={canManage}
+                    pending={learn.isPending}
+                    onLearnAgain={() => learn.mutate()}
+                />
+            )}
 
             {state.running && (
                 <RunProgress

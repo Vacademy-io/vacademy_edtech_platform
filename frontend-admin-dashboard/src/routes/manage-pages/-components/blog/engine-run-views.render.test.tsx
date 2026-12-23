@@ -104,4 +104,23 @@ describe('how the topic was chosen', () => {
         render(<RunProgress steps={STEPS} post={2} posts={3} current="rank" hasContext={false} isWebsite={false} />);
         expect(screen.getByText('Writing post 2 of 3')).toBeTruthy();
     });
+
+    it('shows the page a post leads to and when it fills a gap', () => {
+        render(
+            <RunRow
+                run={run({ research: { sources: [], new_signals: 0, considered: 3, posts_checked: 25, score: 70, checks: [],
+                                       top_results: [], keyword: 'ai calling for clinics', questions: [],
+                                       target_page: '/industries/healthcare/', fills_gap: true } })}
+                onOpenPost={vi.fn()}
+            />
+        );
+        fireEvent.click(screen.getByText('How this topic was chosen'));
+        expect(screen.getByText('/industries/healthcare/')).toBeTruthy();
+        expect(screen.getByText(/no post on your website led there before/)).toBeTruthy();
+    });
+
+    it('website engines show the learning step', () => {
+        expect(visibleSteps(STEPS.concat(['learn']), false, true)).toContain('learn');
+        expect(visibleSteps(STEPS.concat(['learn']), false, false)).not.toContain('learn');
+    });
 });
