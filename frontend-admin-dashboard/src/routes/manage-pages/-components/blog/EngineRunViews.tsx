@@ -3,7 +3,7 @@ import { ArrowSquareOut, CaretDown, CaretUp, CheckCircle, Circle, CircleNotch } 
 import { MyButton } from '@/components/design-system/button';
 import { cn } from '@/lib/utils';
 import type { EngineRun, ResearchTrail } from '../../-services/blog-topics-api';
-import { TopicWhy } from './TopicWhy';
+import { TopicInsights } from './TopicInsights';
 
 /**
  * Blog engine page: the progress of the post being written now, and each past
@@ -182,7 +182,7 @@ export const ResearchTrailView = ({ trail }: { trail: ResearchTrail }) => {
             )}
             {trail.questions.length > 0 && (
                 <div>
-                    <p className="text-sm font-medium text-neutral-800">Questions people ask</p>
+                    <p className="text-sm font-medium text-neutral-800">Questions the post answers</p>
                     <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-sm text-neutral-700">
                         {trail.questions.map((q) => (
                             <li key={q}>{q}</li>
@@ -279,14 +279,7 @@ export const RunRow = ({ run: r, onOpenPost }: RunRowProps) => {
                                 <span className="font-medium text-neutral-800">Topic:</span> {r.topic_title}
                                 {r.topic_keyword ? <span className="text-neutral-500"> · keyword “{r.topic_keyword}”</span> : null}
                             </p>
-                            {r.research && <ResearchTrailView trail={r.research} />}
-                            {r.why ? (
-                                <TopicWhy why={r.why} />
-                            ) : (
-                                !r.research && (
-                                    <p className="text-xs text-neutral-500">The research was not saved for this run.</p>
-                                )
-                            )}
+                            <TopicInsights trail={r.research} why={r.why} />
                         </div>
                     )}
                 </div>

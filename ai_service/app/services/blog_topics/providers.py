@@ -166,7 +166,11 @@ class Serper:
     async def serp(self, q: str, *, gl: str, hl: str = "en", counter: Optional[Counter] = None) -> Dict[str, Any]:
         """{organic:[{rank,title,url,snippet,date}], paa:[{question,snippet,url}], related:[str]}"""
         async def fetch():
-            data = await self._post("/search", {"q": q, "gl": gl, "hl": hl, "num": 10}, counter)
+            # num left out: 10 results is the default, and a plain search is the most likely to carry
+            # Google's People also ask box
+            data = await self._post("/search", {"q": q, "gl": gl, "hl": hl}, counter)
+            if data.get("organic") and not data.get("peopleAlsoAsk"):
+                logger.info("serper: no People also ask for %r (answer has %s)", q, ", ".join(sorted(data)))
             return {
                 "organic": [{"rank": int(o.get("position") or i), "title": str(o.get("title") or "")[:300],
                              "url": o.get("link"), "snippet": str(o.get("snippet") or "")[:400], "date": o.get("date")}

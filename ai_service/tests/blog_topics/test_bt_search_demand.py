@@ -184,6 +184,11 @@ def test_research_saves_real_demand_on_the_candidates(monkeypatch):
             return False
 
     monkeypatch.setattr(trends, "interest", fake_trends)
+
+    class NoSuggest:
+        async def suggest(self, q, **kw):
+            return [q, q + " price", q + " india"]
+    monkeypatch.setattr(finder.providers, "suggest", lambda: NoSuggest())
     monkeypatch.setattr(finder.btdb, "session", lambda: S())
     monkeypatch.setattr(store, "set_metrics", lambda db, tid, m: saved.__setitem__(tid, m))
     asyncio.run(finder.demand(agent, pool, {"country": "in"}))

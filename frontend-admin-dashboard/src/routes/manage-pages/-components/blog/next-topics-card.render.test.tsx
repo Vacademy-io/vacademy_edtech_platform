@@ -33,7 +33,7 @@ describe('NextTopicsCard', () => {
         ).toBe(1);
         expect(screen.getByText(/written automatically at its time/)).toBeTruthy();
         fireEvent.click(screen.getAllByText('Why this topic')[0] as HTMLElement);
-        expect(screen.getByText('Reason 1')).toBeTruthy();
+        expect(screen.getByText(/Why this topic:/).parentElement?.textContent).toContain('Reason 1');
     });
 
     it('changes a topic with an optional reason', () => {
