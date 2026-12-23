@@ -180,7 +180,7 @@ class JwtServiceTokenTextTest {
     @Test
     void theModeIsLogBeforeAnyBeanHasStarted() throws Exception {
         // What a process that has only just loaded the class has. The copy these tests share has had
-        // its mode set and set back by now, so the class is loaded a second time, apart from that copy.
+        // its modes set and set back by now, so the class is loaded a second time, apart from that copy.
         String name = JwtService.class.getName();
         ClassLoader apart = new ClassLoader(JwtService.class.getClassLoader()) {
             @Override
@@ -207,9 +207,11 @@ class JwtServiceTokenTextTest {
         };
         Class<?> justLoaded = Class.forName(name, true, apart);
         assertNotSame(JwtService.class, justLoaded);
-        Field mode = justLoaded.getDeclaredField("tokenTextMode");
-        mode.setAccessible(true);
-        assertEquals("LOG", String.valueOf(mode.get(null)));
+        for (String field : List.of("tokenTextMode", "tokenKindMode")) {
+            Field mode = justLoaded.getDeclaredField(field);
+            mode.setAccessible(true);
+            assertEquals("LOG", String.valueOf(mode.get(null)), field);
+        }
     }
 
     @Test

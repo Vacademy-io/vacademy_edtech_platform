@@ -140,6 +140,14 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 if (isTokenExpired)
                     throw new ExpiredTokenException("Expired Token");
 
+                // Only an access token signs its holder in; for a refresh token and any other kind see
+                // JwtService#TOKEN_KIND_MODE_PROPERTY. Answered like a login that was ended (below), and
+                // no account is looked up for it.
+                if (!jwtService.extractClaim(jwt, JwtService::signsIn)) {
+                    request.setAttribute(AUTH_FAILURE_REASON, TOKEN_INVALID);
+                    throw new IllegalStateException("the bearer is not an access token");
+                }
+
                 // Track authentication attempt
                 long startTime = System.currentTimeMillis();
 
