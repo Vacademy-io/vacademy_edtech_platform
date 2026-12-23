@@ -9,8 +9,10 @@ import java.util.regex.Pattern;
 /**
  * The word a mail puts before a password: "Password: ...", "password is ...", or the word alone in its
  * cell as in a table of login details, in the languages the dashboard has sample mails in, in Spanish,
- * and in the short forms "Passwd" and "Pwd". The label of a meeting's password ("Meeting password: ...",
- * "Zoom password: ...") is not one, and neither is "Passcode", which the invitation to a meeting has.
+ * and in the short forms "Passwd" and "Pwd". In a cell of a table, and on a line of a plain text, the
+ * label can have a few words before it ("Temporary password", "Your new password"). The label of a
+ * meeting's password ("Meeting password: ...", "Zoom password: ...") is not one, and neither are
+ * "Passcode", which the invitation to a meeting has, and the "pwd=" in the link that opens one.
  * <p>
  * One flat pattern finds the words and what stands around them is read character by character, a value
  * only up to {@link #LONGEST_PASSWORD}, so the time goes with the length of the text, whatever it holds.
@@ -24,7 +26,7 @@ final class PasswordLabel {
      * As in the dashboard's public/locales/&lt;language&gt;/workflowSampleEmailTemplates.json; then the
      * word in Spanish, which the dashboard has screens in, and the two short forms.
      */
-    private static final List<String> WORDS = List.of(
+    static final List<String> WORDS = List.of(
             "password", "mot de passe", "пароль", "құпиясөз", "पासवर्ड", "كلمة المرور",
             "contraseña", "passwd", "pwd");
 
@@ -44,8 +46,32 @@ final class PasswordLabel {
             "incorrect", "invalid", "correct", "right", "expired", "required", "missing", "empty", "blank",
             "lost", "forgotten", "changed", "reset", "set", "same", "different", "working");
 
+    /**
+     * What a label has before its word: "Temporary Password", "Your new password". Not the word for a
+     * meeting, and not what a link is named for ("Reset password", "Forgot password").
+     */
+    private static final Set<String> BEFORE_THE_WORD = Set.of(
+            "temporary", "temp", "your", "new", "login", "account", "default", "initial", "current", "portal",
+            "user", "student", "learner", "parent", "admin", "system", "generated", "auto-generated",
+            "временный", "ваш", "новый", "уақытша", "жаңа", "अस्थायी", "आपका", "नया",
+            "votre", "nouveau", "tu", "su", "nueva");
+
+    /**
+     * Where meetings are held. The link to one carries the password of the meeting as a key of its
+     * query ("https://us02web.zoom.us/j/1?pwd=...").
+     */
+    private static final List<String> HOSTS_OF_MEETINGS = List.of("zoom.us", "zoom.com", "zoomgov.com",
+            "zoom.com.cn", "webex.com", "gotomeeting.com", "gotowebinar.com", "teams.microsoft.com",
+            "teams.live.com", "meet.google.com", "jit.si", "bluejeans.com", "whereby.com");
+
     private static final String NBSP = "&nbsp;";
     private static final String NBSP_BY_NUMBER = "&#160;";
+    private static final int MOST_WORDS_BEFORE = 3;
+    private static final int LONGEST_WORD_BEFORE = 14;
+    private static final int LONGEST_SPACE_BEFORE = 20;
+    private static final int MOST_TAGS_IN_A_CELL = 3;
+    private static final int LONGEST_TAG = 400;
+    private static final int LONGEST_HOST = 255;
     private static final int MOST_TAGS_BETWEEN = 12;
     private static final int LONGEST_DASH = 3;
     /** Of a longer word without a space only so many characters are taken for the password. */
@@ -68,6 +94,14 @@ final class PasswordLabel {
     /** How far {@link #insideATag} has read, and what it found there. */
     private int readTo;
     private boolean inTag;
+
+    /**
+     * How far {@link #isInALinkToAMeeting} has read; where the host of the link there starts, -1 once it
+     * has been read; and whether it is one of {@link #HOSTS_OF_MEETINGS}.
+     */
+    private int linkReadTo;
+    private int host;
+    private boolean toAMeeting;
 
     private PasswordLabel(String text) {
         this.text = text;
@@ -113,13 +147,16 @@ final class PasswordLabel {
 
     // ==================== The label ====================
 
-    /** Whether the word stands for itself, in any script, and is not the one of a meeting's password. */
+    /**
+     * Whether the word stands for itself, in any script, and is not the one of a meeting's password.
+     * Asked once for each word, in the order of the text.
+     */
     private boolean isALabel(Matcher word) {
         int start = word.start();
         if (start > 0 && AND_WITH_FOR_IN_ARABIC.indexOf(text.charAt(start - 1)) >= 0) start--;
         return (start == 0 || !isPartOfAWord(text.codePointBefore(start)))
                 && (word.end() == text.length() || !isPartOfAWord(text.codePointAt(word.end())))
-                && !isOfAMeeting(word.start());
+                && !isOfAMeeting(word.start()) && !isInALinkToAMeeting(word.start());
     }
 
     /** Whether the word before the label, on the same line, is one for a meeting. */
@@ -136,6 +173,51 @@ final class PasswordLabel {
         return PasswordTags.OF_A_MEETING.contains(before) || OF_A_MEETING_IN_HINDI.contains(before);
     }
 
+    /**
+     * Whether the word is a key in the query of a link to a meeting: what follows it there opens the
+     * meeting, not an account. The link is the one the key stands in; where the address of another page
+     * stands in its query, that page. Each link is read once.
+     */
+    private boolean isInALinkToAMeeting(int word) {
+        if (word == 0 || "?&;".indexOf(text.charAt(word - 1)) < 0) return false;
+        int from = word;
+        while (from > linkReadTo && !endsALink(text.charAt(from - 1))) from--;
+        if (from > linkReadTo) {
+            host = from;
+            toAMeeting = false;
+        }
+        for (int at = from; at < word; at++) {
+            if (text.startsWith("://", at)) {
+                host = at + 3;
+                toAMeeting = false;
+                at += 2;
+            } else if (host >= 0 && !isPartOfAHost(text.charAt(at))) {
+                toAMeeting = isAHostOfMeetings(host, at);
+                host = -1;
+            }
+        }
+        linkReadTo = word;
+        return toAMeeting;
+    }
+
+    private boolean isAHostOfMeetings(int start, int end) {
+        if (end - start > LONGEST_HOST) return false;
+        String name = text.substring(start, end).toLowerCase(Locale.ROOT);
+        for (String known : HOSTS_OF_MEETINGS) {
+            int before = name.length() - known.length();
+            if (name.endsWith(known) && (before == 0 || name.charAt(before - 1) == '.')) return true;
+        }
+        return false;
+    }
+
+    private static boolean endsALink(char c) {
+        return isASpace(c) || c == '"' || c == '\'' || c == '<' || c == '>';
+    }
+
+    private static boolean isPartOfAHost(char c) {
+        return Character.isLetterOrDigit(c) || c == '.' || c == '-';
+    }
+
     private boolean hasSeparator(int end) {
         int at = gapAfter(end).end();
         return isASign(at) || isIs(at);
@@ -148,6 +230,50 @@ final class PasswordLabel {
     private boolean isIs(int at) {
         return text.regionMatches(true, at, "is", 0, 2)
                 && (at + 2 == text.length() || !isPartOfAWord(text.codePointAt(at + 2)));
+    }
+
+    /**
+     * Where the label starts: at its word, or at the first of the few words before it, on its line, that
+     * can belong to it.
+     */
+    private int startOfLabel(int word) {
+        int start = word;
+        for (int words = 0; words < MOST_WORDS_BEFORE; words++) {
+            int end = start;
+            while (end > 0 && start - end < LONGEST_SPACE_BEFORE) {
+                if (isASpaceInALine(text.charAt(end - 1))) end--;
+                else if (isASpaceInHtml(end - NBSP.length())) end -= NBSP.length();
+                else break;
+            }
+            int from = end;
+            while (from > 0 && end - from <= LONGEST_WORD_BEFORE
+                    && (isALetter(text.charAt(from - 1)) || text.charAt(from - 1) == '-')) from--;
+            if (end == start || from == end || from > 0 && isPartOfAWord(text.codePointBefore(from))
+                    || !BEFORE_THE_WORD.contains(text.substring(from, end).toLowerCase(Locale.ROOT))) break;
+            start = from;
+        }
+        return start;
+    }
+
+    /**
+     * Whether what starts at {@code at} is the first text in a cell of a table: after the tag of the cell,
+     * or after the few tags that open inside it. The text of a link is not.
+     */
+    private boolean startsACell(int at) {
+        for (int tags = 0; tags <= MOST_TAGS_IN_A_CELL; tags++) {
+            while (at > 0 && isASpace(text.charAt(at - 1))) at--;
+            if (at == 0 || text.charAt(at - 1) != '>') return false;
+            int open = at - 2;
+            while (open >= 0 && at - open <= LONGEST_TAG && text.charAt(open) != '<' && text.charAt(open) != '>') open--;
+            if (open < 0 || text.charAt(open) != '<') return false;
+            int end = open + 1;
+            while (end < at && Character.isLetterOrDigit(text.charAt(end))) end++;
+            String name = text.substring(open + 1, end).toLowerCase(Locale.ROOT);
+            if (name.equals("td") || name.equals("th")) return true;
+            if (name.isEmpty() || name.equals("a")) return false;
+            at = open;
+        }
+        return false;
     }
 
     private boolean isAloneInItsCell(Matcher word) {
@@ -194,11 +320,23 @@ final class PasswordLabel {
      * A row of a table without a sign: the label starts its line or cell and one word follows alone, in
      * the next cell, after a tab, on the same line or on the next. Without a cell between them that can
      * also be a sentence ("password reset"), unless the line is quoted.
+     * <p>
+     * The words before the word belong to the label in a cell of a table, and where no tag stands
+     * between the label and its value. Elsewhere they are the name of a link, a heading or words in bold
+     * ("Set a &lt;b&gt;new password&lt;/b&gt; today").
      */
     private int[] valueInALineOfItsOwn(Matcher word) {
         Gap gap = gapAfterADash(gapAfter(word.end()));
         if (gap.end() == word.end()) return null;
-        int before = word.start();
+        int[] value = valueInTheLineOf(word.start(), gap);
+        if (value != null) return value;
+        int label = startOfLabel(word.start());
+        return label < word.start() && (gap.tag() < 0 || startsACell(label)) ? valueInTheLineOf(label, gap) : null;
+    }
+
+    /** The one word after the label that starts at {@code label}, when the label starts its line or cell. */
+    private int[] valueInTheLineOf(int label, Gap gap) {
+        int before = label;
         while (before > 0 && (isASpaceInALine(text.charAt(before - 1)) || text.charAt(before - 1) == '*')) before--;
         int line = before;
         while (line > 0 && (isASpaceInALine(text.charAt(line - 1)) || text.charAt(line - 1) == '>')) line--;

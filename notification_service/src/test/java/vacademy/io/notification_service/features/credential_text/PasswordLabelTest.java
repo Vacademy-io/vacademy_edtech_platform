@@ -91,12 +91,103 @@ class PasswordLabelTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {
+            "<td>Temporary Password</td><td>x</td>", "<td>TEMPORARY PASSWORD</td>\n<td> <span>x</span> </td>",
+            "<td style=\"padding:8px 12px\">Temporary&nbsp;Password</td> <td style=\"padding:8px 12px\">x</td>",
+            "<th>Your new password</th><td>x</td>", "<TD>Your new login password</TD><TD>x</TD>",
+            "<td>Auto-generated password</td><td>x</td>", "<td>System generated password</td><td>x</td>",
+            // inside the few tags that open in the cell
+            "<td><p>Temporary Password</p></td><td><p>x</p></td>", "<td>\n  <b>Temporary Password</b>\n</td>\n<td>x</td>",
+            "<td style=\"width:40%\"><span style=\"color:#555\"><strong>Temporary Password</strong></span></td><td>x</td>",
+            "Temporary password\tkestrel\nBye", "Your password\nkestrel-42\nBye", "> *Temporary Password*\n> kestrel\n> Bye",
+            "<td>Временный пароль</td><td>x</td>", "<td>Уақытша құпиясөз</td><td>x</td>",
+            "<td>अस्थायी पासवर्ड</td><td>x</td>", "<td>Votre mot de passe</td><td>x</td>",
+            "<td>Nueva contraseña</td><td>x</td>", "<td>Tu contraseña</td><td>x</td>"})
+    @DisplayName("a label with the words that belong to it, in a cell of a table or on a line of a plain text")
+    void aLabelWithWordsBeforeIt(String text) {
+        assertTrue(PasswordLabel.in(text));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            // what a link or a button is named for
+            "<a href=\"https://learner.example.com/r\">Reset password</a>", "<td>Forgot password</td><td>Click</td>",
+            "<button>Change password</button>", "<td>Set your password</td><td>here</td>",
+            // a meeting's, whatever stands around its word
+            "<td>Your meeting password</td><td>x</td>", "<td>Zoom new password</td><td>x</td>",
+            // only a part of the word before it, or more words than a label has
+            "<td>Contemporary password</td><td>x</td>", "<td>new_account password</td><td>x</td>",
+            "<td>Your new temporary login password</td><td>x</td>",
+            // on a line that something else starts
+            "Use your temporary password\nkestrel-42\n", "Ask for a new password\tkestrel\n",
+            // nothing that reads like a password follows
+            "Your password\nThanks", "New password required\n", "Your account password reset\nplease",
+            // the name of a link, a heading, words in bold: one word after them is not their value
+            "<a href=\"https://learner.example.com/p\">New password</a>",
+            "You can choose a <a href=\"https://learner.example.com/p\">new password</a> here.",
+            "Set a <b>new password</b> at the first login.", "<p>Set a <b>new password</b> today.</p>",
+            "<h2>Your password</h2><p>Reset it here.</p>", "<h2>Your account password</h2><p>was changed today.</p>",
+            "<h2>Your password</h2><p>Security</p>", "<p>Your new login password</p><p>x</p>",
+            "<li><a href=\"https://learner.example.com/p\">Your password</a></li><li><a href=\"https://learner.example.com/h\">Help</a></li>",
+            "<p>You can change\nyour password <a href=\"https://learner.example.com/p\">here</a>.</p>",
+            // in a table too: the text of a link, a cell that other words start, more tags than a cell opens with
+            "<td><a href=\"https://learner.example.com/p\">Your password</a></td><td><a href=\"https://learner.example.com/h\">Help</a></td>",
+            "<td>Go to <b>your password</b></td><td>now</td>", "<td><b>Note</b> your password</td><td>now</td>",
+            "<td><div><p><span><b>Temporary Password</b></span></p></div></td><td>x</td>"})
+    @DisplayName("words before the word make no label of what is none")
+    void wordsBeforeItThatMakeNoLabel(String text) {
+        assertFalse(PasswordLabel.in(text));
+        assertSame(text, PasswordLabel.withoutValues(text));
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"Passcode: 4411", "Meeting ID: 123 456\nPasscode: 4411", "<p>Passcode: 4411</p>",
             "<td>Passcode</td><td>4411</td>", "passcode is 4411"})
     @DisplayName("the passcode of an invitation is not a label")
     void thePasscodeOfAnInvitation(String text) {
         assertFalse(PasswordLabel.in(text));
         assertSame(text, PasswordLabel.withoutValues(text));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "<a href=\"https://us02web.zoom.us/j/8123?pwd=AbC123xyz\">Join class</a>",
+            "Join the class: https://us02web.zoom.us/j/8123?pwd=AbC123xyz\nSee you there",
+            "<p>Class at 5: <a href=\"https://zoom.us/j/8123?pwd=AbC123xyz\">https://zoom.us/j/8123?pwd=AbC123xyz</a></p>",
+            "https://us06web.zoom.us/w/8123?tk=a1B2c3&pwd=AbC123xyz", "https://us06web.zoom.us/w/8123?tk=a1B2c3&amp;pwd=AbC123xyz",
+            "HTTPS://SCHOOL.ZOOM.US/J/8123?PWD=AbC123xyz", "https://school.zoomgov.com/j/8123?pwd=AbC123xyz#success",
+            "zoom.us/j/8123?pwd=AbC123xyz", "zoommtg://zoom.us/join?confno=8123&pwd=AbC123xyz",
+            "https://zoom.us:443/j/8123?pwd=AbC123xyz", "(https://zoom.us/j/8123?pwd=AbC123xyz)",
+            // through a page that sends the reader on
+            "https://learn.example.com/go?to=https://zoom.us/j/8123?pwd=AbC123xyz",
+            // two links, and words between them
+            "https://zoom.us/j/1?pwd=AbC123xyz or https://us02web.zoom.us/j/2?pwd=DeF456uvw",
+            "https://meet.example.webex.com/j.php?MTID=m1&password=AbC123xyz"})
+    @DisplayName("the password in the link to a meeting opens the meeting, and is not a label")
+    void theLinkToAMeeting(String text) {
+        assertFalse(PasswordLabel.in(text));
+        assertFalse(PasswordLabel.showsAValue(text));
+        assertSame(text, PasswordLabel.withoutValues(text));
+    }
+
+    /** Each link has the part that is left out in guillemets. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "https://learn.example.com/login?username=a&pwd=«kestrel-42»",
+            // a host that only has the word of a meeting in its name, or in what follows the host
+            "https://zoom.example.com/login?user=a&pwd=«kestrel-42»", "https://myzoom.us/login?pwd=«kestrel-42»",
+            "https://zoom.us.example.com/login?pwd=«kestrel-42»", "https://learn.example.com/zoom.us/login?pwd=«kestrel-42»",
+            "Zoom:https://learn.example.com/login?pwd=«kestrel-42»",
+            // the page a link to a meeting sends the reader on to
+            "https://zoom.us/go?to=https://learn.example.com/login?user=a&password=«kestrel-42»",
+            // after the link to a meeting, a login of its own
+            "https://zoom.us/j/8123?pwd=AbC123xyz\nUsername: name-1\nPassword: «kestrel-42»\n",
+            "<a href=\"https://zoom.us/j/8123?pwd=AbC123xyz\">Join</a> <a href=\"https://learn.example.com/login?user=a&amp;pwd=«kestrel-42»\">Log in</a>"})
+    @DisplayName("the password in any other link, and after a label beside the link to a meeting, is one")
+    void otherLinks(String mail) {
+        String text = mail.replaceAll("[«»]", "");
+        assertTrue(PasswordLabel.in(text));
+        assertEquals(mail.replaceAll("«[^»]*»", "[not kept]"), PasswordLabel.withoutValues(text));
     }
 
     @ParameterizedTest
@@ -136,6 +227,10 @@ class PasswordLabelTest {
             "<td class=\"label\" style=\"color:#777\">Password</td>\n<td style=\"padding: 4px 0\">«kestrel»</td></tr>",
             "<span class=\"credential-label\">Password</span>\n      «kestrel»\n   </div>",
             "<p>Username is name-1 and password is <b>«kestrel»</b></p>",
+            // a label with words before it
+            "<tr><td style=\"color:#555\">Temporary Password</td> <td style=\"padding:8px\"> <span style=\"font-family:monospace\">«kestrel»</span> </td> </tr>",
+            "<td>Your new password</td><td>«kestrel»</td>", "Temporary password\t«kestrel»\nBye",
+            "> *Temporary Password*\n> «kestrel»\n> Bye", "Your password\n«kestrel-42»\nBye",
             // a mail quoted as plain text
             "On Monday, School wrote:\n> *Username:* name-1\n> *Password:* «kestrel»\n> Please change",
             "> *Password*: «kestrel»\n", "> *Password:*\n> «kestrel»\n> Bye", "> Password\n> «kestrel»\n> Bye now",
@@ -205,6 +300,10 @@ class PasswordLabelTest {
                 "password", "password ", "password: ", "password\n> ", "password <", "password <b>", "meeting ",
                 "meeting password: x ", "mot de ", "mot    ", "password is ", "<a href=\"password=", "[not kept]",
                 "passwd ", "pwd: ", "contraseña\n> ",
+                "temporary ", "new new new password ", "your&nbsp;", "temporary" + " ".repeat(40) + "password ", "-",
+                "&pwd=", "?pwd=x&", "https://zoom.us/j/1?pwd=x&pwd=y ", "://a?pwd=", "zoom.us?pwd=x://",
+                "<td><b><i><u>your password</u></i></b></td><td></td>", "<p " + "a".repeat(390) + ">your password\tx ",
+                ">your password <b>", "<td>your password</td><td>",
                 // no space between the words, so that all of the mail stands after each label
                 "password\u200bis\u200b", "password\u200b>", "password: x<")) {
             String mail = part.repeat(500_000 / part.length()) + end;
