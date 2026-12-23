@@ -18,6 +18,13 @@ class InstituteRecordDbTest {
 
     private static final String URL = "jdbc:h2:mem:institute_records;MODE=PostgreSQL;DB_CLOSE_DELAY=-1";
 
+    /** The kinds whose own row names the institute, with their tables. */
+    private static final Map<InstituteRecord, String> NAMING_THEIR_INSTITUTE = Map.of(
+            InstituteRecord.INSTALMENT_PLAN, "complex_payment_option", InstituteRecord.ENROLL_INVITE, "enroll_invite",
+            InstituteRecord.PRODUCT_PAGE, "product_page", InstituteRecord.COUPON_CODE, "coupon_code",
+            InstituteRecord.LEAD_LIST, "audience",
+            InstituteRecord.LIVE_SESSION, "live_session", InstituteRecord.BOOKING_TYPE, "booking_types");
+
     private JdbcTemplate db;
     private RecordInstituteResolver records;
 
@@ -25,16 +32,34 @@ class InstituteRecordDbTest {
     void setUp() {
         db = new JdbcTemplate(new DriverManagerDataSource(URL, "sa", ""));
         db.execute("DROP ALL OBJECTS");
-        db.execute("CREATE TABLE package (id VARCHAR(255))");
-        db.execute("CREATE TABLE package_institute (package_id VARCHAR(255), institute_id VARCHAR(255), created_at TIMESTAMP)");
-        db.execute("CREATE TABLE package_session (id VARCHAR(255), package_id VARCHAR(255))");
-        db.execute("CREATE TABLE live_session (id VARCHAR(255), institute_id VARCHAR(255))");
-        db.execute("CREATE TABLE complex_payment_option (id VARCHAR(255), institute_id VARCHAR(255))");
-        db.execute("CREATE TABLE enroll_invite (id VARCHAR(255), institute_id VARCHAR(255))");
-        db.execute("CREATE TABLE package_session_learner_invitation_to_payment_option "
-                + "(enroll_invite_id VARCHAR(255), payment_option_id VARCHAR(255), created_at TIMESTAMP)");
-        db.execute("CREATE TABLE payment_option (id VARCHAR(255), source VARCHAR(255), source_id VARCHAR(255), "
-                + "complex_payment_option_id VARCHAR(255))");
+        table("institutes", "id");
+        table("package", "id");
+        table("package_institute", "package_id", "institute_id", "created_at TIMESTAMP", "group_id");
+        table("groups", "id");
+        table("package_group_mapping", "package_id", "group_id");
+        table("custom_fields", "id");
+        table("institute_custom_fields", "id", "institute_id", "custom_field_id");
+        table("package_session", "id", "package_id", "level_id", "session_id");
+        table("level", "id");
+        table("session", "id");
+        table("subject", "id");
+        table("subject_session", "subject_id", "session_id");
+        table("modules", "id");
+        table("subject_module_mapping", "subject_id", "module_id");
+        table("chapter", "id");
+        table("chapter_package_session_mapping", "chapter_id", "package_session_id", "status");
+        table("slide", "id", "source_id", "status");
+        table("chapter_to_slides", "chapter_id", "slide_id", "status");
+        table("assessment_slide", "id", "assessment_id");
+        table("payment_option", "id", "source", "source_id", "complex_payment_option_id");
+        table("payment_plan", "id", "payment_option_id");
+        table("payment_plan_regional_price", "id", "payment_plan_id");
+        table("package_session_learner_invitation_to_payment_option", "id", "enroll_invite_id", "payment_option_id", "created_at TIMESTAMP");
+        for (String named : NAMING_THEIR_INSTITUTE.values()) {
+            table(named, "id", "institute_id");
+        }
+        table("session_schedules", "id", "session_id");
+        table("audience_response", "enquiry_id", "audience_id");
         DataSourceProperties database = new DataSourceProperties();
         database.setUrl(URL);
         database.setUsername("sa");
@@ -50,24 +75,35 @@ class InstituteRecordDbTest {
         db.execute("SHUTDOWN");
     }
 
+    private void table(String name, String... columns) {
+        db.execute("CREATE TABLE " + name + " (" + java.util.Arrays.stream(columns)
+                .map(column -> column.contains(" ") ? column : column + " VARCHAR(255)")
+                .collect(java.util.stream.Collectors.joining(", ")) + ")");
+    }
+
+    private void row(String table, String... values) {
+        db.update("INSERT INTO " + table + " VALUES (" + String.join(", ", java.util.Collections.nCopies(values.length, "?")) + ")",
+                (Object[]) values);
+    }
+
     private void course(String id, String institute, String linkedAt) {
-        db.update("INSERT INTO package VALUES (?)", id);
+        row("package", id);
         link(id, institute, linkedAt);
-        db.update("INSERT INTO package_session VALUES (?, ?)", "batch-of-" + id, id);
+        row("package_session", "batch-of-" + id, id, "level-of-" + id, "session-of-" + id);
     }
 
     private void link(String course, String institute, String at) {
-        db.update("INSERT INTO package_institute VALUES (?, ?, CAST(? AS TIMESTAMP))", course, institute, at);
+        db.update("INSERT INTO package_institute VALUES (?, ?, CAST(? AS TIMESTAMP), NULL)", course, institute, at);
     }
 
     private void option(String id, String source, String sourceId, String plan) {
-        db.update("INSERT INTO payment_option VALUES (?, ?, ?, ?)", id, source, sourceId, plan);
+        row("payment_option", id, source, sourceId, plan);
     }
 
     private void offered(String option, String invite, String institute, String at) {
-        db.update("INSERT INTO enroll_invite VALUES (?, ?)", invite, institute);
-        db.update("INSERT INTO package_session_learner_invitation_to_payment_option VALUES (?, ?, CAST(? AS TIMESTAMP))",
-                invite, option, at);
+        row("enroll_invite", invite, institute);
+        db.update("INSERT INTO package_session_learner_invitation_to_payment_option VALUES (?, ?, ?, CAST(? AS TIMESTAMP))",
+                "offer-in-" + invite, invite, option, at);
     }
 
     @Test
@@ -75,7 +111,7 @@ class InstituteRecordDbTest {
         link("course-a", "b", "2026-02-01 10:00:00");
         course("course-ab", "a", "2026-01-01 10:00:00");
         link("course-ab", "b", "2026-01-01 10:00:00");
-        db.update("INSERT INTO package VALUES ('course-of-nobody')");
+        row("package", "course-of-nobody");
 
         List<String> all = List.of("course-a", "course-b", "course-ab", "course-of-nobody", "no-such-course");
         assertEquals(Map.of("course-a", Set.of("a"), "course-b", Set.of("b"), "course-ab", Set.of("a", "b"),
@@ -92,8 +128,8 @@ class InstituteRecordDbTest {
 
     @Test
     void aPaymentOptionBelongsToWhatItIsFor() {
-        db.update("INSERT INTO live_session VALUES ('class-b', 'b')");
-        db.update("INSERT INTO complex_payment_option VALUES ('plan-b', 'b')");
+        row("live_session", "class-b", "b");
+        row("complex_payment_option", "plan-b", "b");
         option("of-institute", "INSTITUTE", "a", null);
         option("of-institute-small-letters", "institute", "a", "plan-b");
         option("of-batch", "PACKAGE_SESSION", "batch-of-course-b", null);
@@ -110,6 +146,163 @@ class InstituteRecordDbTest {
                         "of-invite", Set.of("b"), "of-nobody", Set.of()),
                 records.institutesOf(InstituteRecord.PAYMENT_OPTION, List.of("of-institute", "of-institute-small-letters",
                         "of-batch", "of-class", "of-plan", "of-invite", "of-nobody", "no-such-option")));
+    }
+
+    @Test
+    void aPriceMadeWithItsCourseMayNameTheInstituteInPlaceOfTheBatch() {
+        row("institutes", "a");
+        option("names-an-institute", "PACKAGE_SESSION", "a", null);
+        option("names-a-batch", "PACKAGE_SESSION", "batch-of-course-b", null);
+        option("names-nothing-known", "PACKAGE_SESSION", "x", null);
+        offered("names-an-institute", "invite-b", "b", "2026-01-01 10:00:00");
+        row("payment_plan", "price-a", "names-an-institute");
+        belongs(InstituteRecord.PAYMENT_OPTION, Map.of("names-an-institute", Set.of("a"), "names-a-batch", Set.of("b"),
+                "names-nothing-known", Set.of()));
+        belongs(InstituteRecord.PAYMENT_PLAN, Map.of("price-a", Set.of("a")));
+    }
+
+    @Test
+    void aFormFieldBelongsToTheInstitutesThatUseIt() {
+        for (String field : List.of("field-a", "field-both", "field-of-nobody")) {
+            row("custom_fields", field);
+        }
+        row("institute_custom_fields", "use-1", "a", "field-a");
+        row("institute_custom_fields", "use-2", "a", "field-a");
+        row("institute_custom_fields", "use-3", "a", "field-both");
+        row("institute_custom_fields", "use-4", "b", "field-both");
+        row("institute_custom_fields", "use-5", null, "field-of-nobody");
+        belongs(InstituteRecord.FORM_FIELD, Map.of("field-a", Set.of("a"), "field-both", Set.of("a", "b"), "field-of-nobody", Set.of()));
+        belongs(InstituteRecord.INSTITUTE_FIELD, Map.of("use-1", Set.of("a"), "use-4", Set.of("b"), "use-5", Set.of()));
+    }
+
+    @Test
+    void aGroupBelongsToTheInstitutesWhoseCoursesAreInIt() {
+        for (String group : List.of("group-of-link", "group-of-mapping", "group-of-both", "group-of-nobody")) {
+            row("groups", group);
+        }
+        db.update("UPDATE package_institute SET group_id = 'group-of-link' WHERE package_id = 'course-a'");
+        db.update("UPDATE package_institute SET group_id = 'group-of-both' WHERE package_id = 'course-b'");
+        row("package_group_mapping", "course-b", "group-of-mapping");
+        row("package_group_mapping", "course-a", "group-of-both");
+        belongs(InstituteRecord.COURSE_GROUP, Map.of("group-of-link", Set.of("a"), "group-of-mapping", Set.of("b"),
+                "group-of-both", Set.of("a", "b"), "group-of-nobody", Set.of()));
+    }
+
+    /** The institutes of these, one after the other; an id that names nothing is asked for with them. */
+    private void belongs(InstituteRecord kind, Map<String, Set<String>> expected) {
+        List<String> asked = new java.util.ArrayList<>(expected.keySet());
+        asked.add("no-such-id");
+        assertEquals(expected, records.institutesOf(kind, asked), kind.name());
+    }
+
+    @Test
+    void whatACourseIsMadeOfBelongsToTheInstitutesThatUseIt() {
+        link("course-b", "c", "2026-03-01 10:00:00");
+        belongs(InstituteRecord.BATCH, Map.of("batch-of-course-a", Set.of("a"), "batch-of-course-b", Set.of("b", "c")));
+
+        for (String each : List.of("level", "session")) {
+            row(each, each + "-of-course-a");
+            row(each, each + "-of-course-b");
+            row(each, each + "-of-nobody");
+        }
+        belongs(InstituteRecord.LEVEL, Map.of("level-of-course-a", Set.of("a"), "level-of-course-b", Set.of("b", "c"),
+                "level-of-nobody", Set.of()));
+        belongs(InstituteRecord.SESSION, Map.of("session-of-course-a", Set.of("a"), "session-of-course-b", Set.of("b", "c"),
+                "session-of-nobody", Set.of()));
+
+        for (String each : List.of("a", "b", "both", "nobody")) {
+            row("subject", "subject-" + each);
+            row("modules", "module-" + each);
+        }
+        row("subject_session", "subject-a", "batch-of-course-a");
+        row("subject_session", "subject-b", "batch-of-course-b");
+        row("subject_session", "subject-both", "batch-of-course-a");
+        row("subject_session", "subject-both", "batch-of-course-b");
+        for (String each : List.of("a", "b", "both")) {
+            row("subject_module_mapping", "subject-" + each, "module-" + each);
+        }
+        belongs(InstituteRecord.SUBJECT, Map.of("subject-a", Set.of("a"), "subject-b", Set.of("b", "c"),
+                "subject-both", Set.of("a", "b", "c"), "subject-nobody", Set.of()));
+        belongs(InstituteRecord.MODULE, Map.of("module-a", Set.of("a"), "module-b", Set.of("b", "c"),
+                "module-both", Set.of("a", "b", "c"), "module-nobody", Set.of()));
+    }
+
+    @Test
+    void chaptersAndSlidesAndWhatTheyShow() {
+        row("chapter", "chapter-a");
+        row("chapter_package_session_mapping", "chapter-a", "batch-of-course-a", "ACTIVE");
+        row("chapter_package_session_mapping", "chapter-a", "batch-of-course-b", "DELETED");
+        row("chapter", "chapter-taken-out");
+        row("chapter_package_session_mapping", "chapter-taken-out", "batch-of-course-b", "DELETED");
+        row("chapter", "chapter-of-nobody");
+        belongs(InstituteRecord.CHAPTER, Map.of("chapter-a", Set.of("a"), "chapter-taken-out", Set.of("b"),
+                "chapter-of-nobody", Set.of()));
+
+        row("slide", "slide-a", "content-a", "PUBLISHED");
+        row("chapter_to_slides", "chapter-a", "slide-a", "PUBLISHED");
+        row("chapter_to_slides", "chapter-taken-out", "slide-a", "DELETED");
+        row("slide", "slide-taken-out", "content-taken-out", "DELETED");
+        row("chapter_to_slides", "chapter-a", "slide-taken-out", "DELETED");
+        row("slide", "slide-in-chapter-taken-out", "content-b", "DRAFT");
+        row("chapter_to_slides", "chapter-taken-out", "slide-in-chapter-taken-out", "DRAFT");
+        row("slide", "slide-of-nobody", "content-of-nobody", "DRAFT");
+        // Without a link in use every link counts, also the chapter's own to course b.
+        belongs(InstituteRecord.SLIDE, Map.of("slide-a", Set.of("a"), "slide-taken-out", Set.of("a", "b"),
+                "slide-in-chapter-taken-out", Set.of("b"), "slide-of-nobody", Set.of()));
+        // A slide that is gone does not say whose its content is, not even for content a live slide shows too.
+        course("course-c", "c", "2026-01-01 10:00:00");
+        row("chapter", "chapter-c");
+        row("chapter_package_session_mapping", "chapter-c", "batch-of-course-c", "ACTIVE");
+        row("slide", "slide-c-taken-out", "content-a", "DELETED");
+        row("chapter_to_slides", "chapter-c", "slide-c-taken-out", "PUBLISHED");
+        belongs(InstituteRecord.SLIDE_CONTENT, Map.of("content-a", Set.of("a"), "content-b", Set.of("b"),
+                "content-of-nobody", Set.of()));
+        assertEquals(Map.of(), records.institutesOf(InstituteRecord.SLIDE_CONTENT, List.of("content-taken-out")));
+
+        row("assessment_slide", "content-a", "test-1");
+        row("assessment_slide", "content-b", "test-1");
+        row("assessment_slide", "content-taken-out", "test-2");
+        belongs(InstituteRecord.ASSESSMENT_IN_SLIDES, Map.of("test-1", Set.of("a"), "test-2", Set.of()));
+    }
+
+    @Test
+    void pricesAndOffers() {
+        option("option-b", "INSTITUTE", "b", null);
+        row("payment_plan", "price-b", "option-b");
+        row("payment_plan", "price-of-nothing", null);
+        row("payment_plan_regional_price", "regional-b", "price-b");
+        belongs(InstituteRecord.PAYMENT_PLAN, Map.of("price-b", Set.of("b"), "price-of-nothing", Set.of()));
+        belongs(InstituteRecord.REGIONAL_PRICE, Map.of("regional-b", Set.of("b")));
+
+        offered("option-b", "invite-a", "a", "2026-01-01 10:00:00");
+        belongs(InstituteRecord.INVITE_OFFER, Map.of("offer-in-invite-a", Set.of("a")));
+    }
+
+    @Test
+    void recordsThatNameTheirInstitute() {
+        row("institutes", "a");
+        belongs(InstituteRecord.INSTITUTE, Map.of("a", Set.of("a")));
+        NAMING_THEIR_INSTITUTE.forEach((kind, table) -> {
+            row(table, table + "-a", "a");
+            row(table, table + "-of-nobody", null);
+            belongs(kind, Map.of(table + "-a", Set.of("a"), table + "-of-nobody", Set.of()));
+        });
+        row("session_schedules", "date-1", "live_session-a");
+        belongs(InstituteRecord.LIVE_SCHEDULE, Map.of("date-1", Set.of("a")));
+        row("audience_response", "enquiry-1", "audience-a");
+        belongs(InstituteRecord.ENQUIRY, Map.of("enquiry-1", Set.of("a")));
+    }
+
+    @Test
+    void everyStatementRuns() {
+        for (InstituteRecord kind : InstituteRecord.values()) {
+            assertEquals(Map.of(), records.institutesOf(kind, List.of("no-such-id")), kind.name());
+            if (kind.widerStatement != null) {
+                org.junit.jupiter.api.Assertions.assertNotEquals(kind.statement, kind.widerStatement, kind.name());
+                org.junit.jupiter.api.Assertions.assertFalse(kind.widerStatement.contains("cs.status")
+                        || kind.widerStatement.contains("cp.status"), kind.name());
+            }
+        }
     }
 
     @Test

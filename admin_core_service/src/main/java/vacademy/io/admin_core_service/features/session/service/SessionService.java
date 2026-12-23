@@ -135,8 +135,11 @@ public class SessionService {
         refuseVariantStatusChange(editSessionDTO.getCommaSeparatedHiddenPackageSessionIds());
         refuseVariantStatusChange(editSessionDTO.getCommaSeparatedVisiblePackageSessionIds());
         Session session = getSessionById(sessionId);
-        updateSessionFields(session, editSessionDTO);
-        sessionRepository.save(session);
+        // Of a session every institute shares, only the institute's own batches are shown or hidden.
+        if (!LevelService.isShared(session.getId())) {
+            updateSessionFields(session, editSessionDTO);
+            sessionRepository.save(session);
+        }
         hidePackageSessions(editSessionDTO.getCommaSeparatedHiddenPackageSessionIds());
         visiblePackageSessions(editSessionDTO.getCommaSeparatedVisiblePackageSessionIds());
         return "Session updated successfully.";
@@ -390,7 +393,7 @@ public class SessionService {
         // Removing a session from ONE course's edit only deletes that course's
         // batches (done by the level loop above). The session row itself is
         // shared across courses, so retire it only once no live batch uses it.
-        if (!sessionDTO.isNewSession() && !isDefaultSession(sessionDTO)
+        if (!sessionDTO.isNewSession() && !isDefaultSession(sessionDTO) && !LevelService.isShared(session.getId())
                 && SessionStatusEnum.DELETED.name().equalsIgnoreCase(sessionDTO.getStatus())
                 && !packageSessionRepository.existsBySession_IdAndStatusIn(session.getId(),
                         List.of(PackageSessionStatusEnum.ACTIVE.name(),
@@ -408,6 +411,9 @@ public class SessionService {
             // root-cause fix for duplicate batches: create and edit must resolve
             // to the SAME session for the default (no-real-session) case.
             return getSessionById(SESSION_DEFAULT_ID);
+        }
+        if (LevelService.isShared(sessionDTO.getId())) {
+            return getSessionById(sessionDTO.getId().trim().toUpperCase());
         }
         if (sessionDTO.isNewSession()) {
             Session newSession = new Session(

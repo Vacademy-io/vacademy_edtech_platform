@@ -21,9 +21,9 @@ import java.util.UUID;
 
 /**
  * Resolves the institute a record belongs to from the server's own data, for the record
- * checks of {@link InstituteAccessValidator#guardRecord}. Each method is one statement on a
- * primary or indexed key and returns the distinct institute ids it found (empty when the record
- * does not exist or carries no institute).
+ * checks of {@link InstituteAccessValidator#guardRecord} and of {@link OwnRecordsGuard}. Each
+ * method returns the distinct institute ids it found (empty when the record does not exist or
+ * carries no institute), most of them with one statement.
  *
  * <p>The lookups run on a small pool of their own against the primary database, so they never
  * wait behind, or take a connection from, the application's pools. A lookup gives up when no
@@ -194,7 +194,8 @@ public class RecordInstituteResolver {
 
     /**
      * The institutes of each of these records that exists. One without an institute on record has an
-     * empty set; an id that names no record is not in the answer. One statement.
+     * empty set; an id that names no record is not in the answer. One statement, and a second one for
+     * records whose only links are marked as deleted.
      */
     public Map<String, Set<String>> institutesOf(InstituteRecord kind, Collection<String> recordIds) {
         Map<String, Set<String>> byRecord = new java.util.LinkedHashMap<>();
@@ -202,13 +203,21 @@ public class RecordInstituteResolver {
         if (ids.isEmpty()) {
             return byRecord;
         }
-        jdbc.query(kind.statement, Map.of("ids", ids), rs -> {
+        addInstitutes(byRecord, kind.statement, ids);
+        List<String> without = byRecord.entrySet().stream().filter(e -> e.getValue().isEmpty()).map(Map.Entry::getKey).toList();
+        if (kind.widerStatement != null && !without.isEmpty()) {
+            addInstitutes(byRecord, kind.widerStatement, without);
+        }
+        return byRecord;
+    }
+
+    private void addInstitutes(Map<String, Set<String>> byRecord, String statement, List<String> ids) {
+        jdbc.query(statement, Map.of("ids", ids), rs -> {
             Set<String> of = byRecord.computeIfAbsent(rs.getString(1), k -> new LinkedHashSet<>());
             if (StringUtils.hasText(rs.getString(2))) {
                 of.add(rs.getString(2));
             }
         });
-        return byRecord;
     }
 
     /** The institute(s) of a class named by its session id, its schedule id, or both. One statement. */

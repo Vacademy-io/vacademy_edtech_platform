@@ -59,6 +59,9 @@ public class LevelService {
             level = getLevel(levelName, durationInDays, thumbnailFileId,instituteId);
         } else {
             level = getLevelById(id);
+            if (isShared(level.getId())) {
+                return level;
+            }
             if (StringUtils.hasText(levelName)){
                 level.setLevelName(levelName);
             }
@@ -131,8 +134,13 @@ public class LevelService {
     /** Largest id list one delete request may carry. */
     public static final int MAX_DELETE_IDS = 500;
 
-    /** Level and session rows every institute shares; nobody may delete them. */
-    private static final Set<String> SHARED_ROW_IDS = Set.of("DEFAULT", "INVITED");
+    /** Level and session rows every institute shares; no institute's request changes or deletes them. */
+    public static final Set<String> SHARED_IDS = Set.of("DEFAULT", "INVITED");
+
+    /** Whether this id names a level or session row every institute shares. */
+    public static boolean isShared(String id) {
+        return id != null && SHARED_IDS.contains(id.trim().toUpperCase());
+    }
 
     /** Role names of a learner-side login; holding only these does not allow a delete. */
     private static final Set<String> LEARNER_ROLE_NAMES = Set.of("STUDENT", "LEARNER", "PARENT", "GUARDIAN");
@@ -185,8 +193,9 @@ public class LevelService {
     }
 
     /**
-     * Who may delete levels or sessions: a caller that sent the clientId header and holds, in that
-     * institute, at least one role other than the learner ones and the commerce (shop staff) ones.
+     * Who may delete levels, sessions, courses or payment options: a caller that sent the clientId
+     * header and holds, in that institute, at least one role other than the learner ones and the
+     * commerce (shop staff) ones.
      * The authorities on the principal
      * are loaded for the clientId institute only, so a role (or the root flag) the caller has in
      * another institute counts for nothing here. Returns the trimmed institute id.
@@ -236,7 +245,7 @@ public class LevelService {
                 throw new VacademyException(HttpStatus.BAD_REQUEST, "A " + what + " id is empty");
             }
             String id = rawId.trim();
-            if (SHARED_ROW_IDS.contains(id.toUpperCase())) {
+            if (isShared(id)) {
                 throw new VacademyException(HttpStatus.BAD_REQUEST,
                         "The " + what + " " + id.toUpperCase() + " is shared by every institute and cannot be deleted");
             }
@@ -245,12 +254,12 @@ public class LevelService {
         return new ArrayList<>(ids);
     }
 
-    /** 403 unless every requested id has at least one batch on a course that belongs to the institute. */
+    /** 403 unless every requested id is among those found to be the caller's to delete. */
     public static void requireAllOwned(List<String> ids, Set<String> ownedIds, String instituteId,
                                        CustomUserDetails user, String what) {
         for (String id : ids) {
             if (!ownedIds.contains(id)) {
-                log.warn("{} delete refused: id not used by the institute, user={} institute={} requested={}",
+                log.warn("{} delete refused: id does not belong to the institute, user={} institute={} requested={}",
                         what, user.getUserId(), instituteId, ids.size());
                 throw new ForbiddenException("Access denied: " + what.toLowerCase() + " does not belong to this institute");
             }
