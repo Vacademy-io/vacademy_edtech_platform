@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..db import db_dependency
+from ..core.institute_pin import acts_on_institute
 from ..core.security import (
     decode_access_token,
     get_current_user,
@@ -168,6 +169,7 @@ def _authorize_credit_adjustment(
 @router.get(
     "/institutes/{institute_id}/trial",
     summary="The institute's self sign-up trial, if it has one",
+    dependencies=[Depends(acts_on_institute)],
 )
 def get_trial_status(
     institute_id: str,
@@ -185,6 +187,7 @@ def get_trial_status(
     response_model=CreditBalanceResponse,
     summary="Get institute credit balance",
     description="Get the current credit balance for an institute.",
+    dependencies=[Depends(acts_on_institute)],
 )
 def get_balance(
     institute_id: str,
@@ -265,6 +268,7 @@ def admin_deduct_credits(
     response_model=CreditCheckResponse,
     summary="Check if institute has sufficient credits",
     description="Pre-flight credit check before AI operations.",
+    dependencies=[Depends(acts_on_institute)],
 )
 def check_credits(
     request: CreditCheckRequest,
@@ -343,6 +347,7 @@ def refund_usage_charge(
     "/institutes/{institute_id}/transactions",
     response_model=TransactionHistoryResponse,
     summary="Get credit transaction history",
+    dependencies=[Depends(acts_on_institute)],
 )
 def get_transactions(
     institute_id: str,
@@ -470,6 +475,7 @@ def _own_transaction_history(
     "/institutes/{institute_id}/usage",
     response_model=UsageAnalyticsResponse,
     summary="Get usage analytics",
+    dependencies=[Depends(acts_on_institute)],
 )
 def get_usage_analytics(
     institute_id: str,
@@ -493,6 +499,7 @@ def get_usage_analytics(
         "user_id), and is net of refunds. Forward-only — pre-V323 rows are "
         "institute-level (no user) and excluded."
     ),
+    dependencies=[Depends(acts_on_institute)],
 )
 def get_usage_by_user(
     institute_id: str,
@@ -523,6 +530,7 @@ def get_usage_by_user(
         "must be that user, or staff of the institute. Net of refunds, and "
         "attributes work-done-on-a-learner to the learner."
     ),
+    dependencies=[Depends(acts_on_institute)],
 )
 def get_user_usage(
     institute_id: str,
@@ -553,6 +561,7 @@ def get_user_usage(
     "/institutes/{institute_id}/forecast",
     response_model=UsageForecastResponse,
     summary="Get usage forecast",
+    dependencies=[Depends(acts_on_institute)],
 )
 def get_usage_forecast(
     institute_id: str,
@@ -635,6 +644,7 @@ def acknowledge_alert(
     "/institutes/{institute_id}/initialize",
     response_model=CreditBalanceResponse,
     summary="Initialize credits for new institute",
+    dependencies=[Depends(acts_on_institute)],
 )
 def initialize_credits(
     institute_id: str,
@@ -665,6 +675,7 @@ def initialize_credits(
 @router.get(
     "/estimate",
     summary="Estimate credit cost before an operation",
+    dependencies=[Depends(acts_on_institute)],
 )
 def estimate_cost(
     request_type: str = Query(..., description="Type: content, video, outline, image, tts, evaluation, etc."),
@@ -772,6 +783,7 @@ def _member_institute(request: Request, authorization: Optional[str]) -> Optiona
         "confirm dialog). Pass `institute_id` to also get balance + "
         "affordability. Read-only — never deducts."
     ),
+    dependencies=[Depends(acts_on_institute)],
 )
 def estimate_tool_cost(
     request: ToolEstimateRequest,

@@ -82,6 +82,11 @@ def ended_login_check_mode(settings) -> str:
     return _log_or_enforce(getattr(settings, "ai_ended_login_check_mode", ""))
 
 
+def institute_pin_mode(settings) -> str:
+    """log | enforce for the institute a route acts on and the roles held there (core/institute_pin.py)."""
+    return _log_or_enforce(getattr(settings, "ai_institute_pin_mode", ""))
+
+
 def _env_flag(name: str, default: bool) -> bool:
     raw = (os.getenv(name) or "").strip().lower()
     if not raw:
@@ -378,6 +383,13 @@ class Settings(BaseSettings):
     # (default) = served, with AI_ENDED_LOGIN_TOKEN written; enforce = answered like a token
     # that is not valid. Anything else reads as log.
     ai_ended_login_check_mode: str = os.getenv("AI_ENDED_LOGIN_CHECK_MODE", "log").strip().lower()
+    # log | enforce, for the routes that act on the institute in their path, query or body
+    # (institute API keys, model keys, credits, limits, plans). log (default) = auth-service is
+    # asked about the institute of the clientId header and the roles are those of the token,
+    # with AI_INSTITUTE_HEADER_DIFFERS and AI_ROLE_NOT_LIVE written; enforce = it is asked about
+    # the institute the route acts on, and only roles held there now count. Only "enforce"
+    # enforces; the mode in use is logged at startup. See core/institute_pin.py.
+    ai_institute_pin_mode: str = os.getenv("AI_INSTITUTE_PIN_MODE", "log")
     jwt_token_expiry_minutes: int = 43200  # 30 days in minutes (matching Java 2592000000ms)
 
     # Internal service-to-service auth.
@@ -545,7 +557,8 @@ def check_jwt_key_at_startup(settings: "Settings") -> None:
     Called by create_app(). Raises (the service does not start) when JWT_SECRET_KEY
     is unset, unless SECURITY_JWT_ALLOW_EPHEMERAL_KEY is true. Logs
     SIGNING_KEY_DEFAULT_IN_USE when the configured key is the old public one, and
-    the AI_TOKEN_TEXT_MODE, AI_TOKEN_KIND_MODE and AI_ENDED_LOGIN_CHECK_MODE in use.
+    the AI_TOKEN_TEXT_MODE, AI_TOKEN_KIND_MODE, AI_ENDED_LOGIN_CHECK_MODE and
+    AI_INSTITUTE_PIN_MODE in use.
     Never logs a key.
     """
     log = logging.getLogger(__name__)
@@ -573,7 +586,8 @@ def check_jwt_key_at_startup(settings: "Settings") -> None:
     # which mode is in use.
     for subject, setting, mode in (("Token text", "ai_token_text_mode", token_text_mode),
                                    ("Token kind", "ai_token_kind_mode", token_kind_mode),
-                                   ("Ended logins", "ai_ended_login_check_mode", ended_login_check_mode)):
+                                   ("Ended logins", "ai_ended_login_check_mode", ended_login_check_mode),
+                                   ("Institute of a route", "ai_institute_pin_mode", institute_pin_mode)):
         configured, name = getattr(settings, setting, ""), setting.upper()
         if not isinstance(configured, str) or configured.strip().lower() not in ("", "log", "enforce"):
             log.warning("%s is not one of log|enforce on service=ai_service; using log.", name)

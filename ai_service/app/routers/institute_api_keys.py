@@ -3,12 +3,13 @@ from sqlalchemy.orm import Session
 from typing import List, Dict, Any, Optional
 from pydantic import BaseModel
 
+from ..core.institute_pin import acts_on_institute
 from ..core.security import get_current_user, require_institute_member
 from ..db import db_dependency
 from ..schemas.auth import CustomUserDetails
 from ..services.institute_settings_service import InstituteSettingsService
 
-router = APIRouter(prefix="/institute/api-keys", tags=["institute-api-keys"])
+router = APIRouter(prefix="/institute/api-keys", tags=["institute-api-keys"], dependencies=[Depends(acts_on_institute)])
 
 class GenerateApiKeyRequest(BaseModel):
     institute_id: str

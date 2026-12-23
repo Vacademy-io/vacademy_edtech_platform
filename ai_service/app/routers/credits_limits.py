@@ -39,6 +39,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from ..core.institute_pin import acts_on_institute
 from ..core.security import get_current_user, is_platform_staff, require_institute_member
 from ..db import db_dependency
 from ..services import metering_query as mq
@@ -46,7 +47,7 @@ from ..services import metering_query as mq
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/credits/v2/institutes/{institute_id}/limits",
-                   tags=["Credits v2 — AI usage limits"])
+                   tags=["Credits v2 — AI usage limits"], dependencies=[Depends(acts_on_institute)])
 
 ENFORCE_SETTING = "metering.limits.enforce"
 UNITS = {"CREDITS": "credits", "COUNT": "requests", "COST_USD": "usd"}

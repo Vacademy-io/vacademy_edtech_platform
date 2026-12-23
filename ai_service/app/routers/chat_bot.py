@@ -6,6 +6,7 @@ from ..schemas.auth import CustomUserDetails
 from ..schemas.chat_bot import ChatRequest, ChatResponse, CompletionRequest, CompletionResponse
 from ..services.ai_chat_service import AiChatService
 from ..dependencies import get_ai_chat_service, require_internal_service_token
+from ..core.institute_pin import acts_on_institute
 from ..core.security import get_current_user, is_platform_staff, require_institute_member
 from ..db import db_dependency
 
@@ -16,7 +17,8 @@ router = APIRouter(prefix="/chat", tags=["ai-chat"])
     response_model=ChatResponse,
     summary="Ask a question to the AI Tutor",
     description="Generates an MDX response to the student's prompt, using the provided context. "
-    "Requires a signed-in user; usage is billed to an institute the caller belongs to."
+    "Requires a signed-in user; usage is billed to an institute the caller belongs to.",
+    dependencies=[Depends(acts_on_institute)],
 )
 async def ask_ai_tutor(
     request: ChatRequest,

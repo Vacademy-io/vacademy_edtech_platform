@@ -82,8 +82,10 @@ class AuthService:
     GlobalExceptionHandler do: `userName` is trimmed and cut at its first '@' into an
     institute and a username. A username nobody has, and a name without an institute part,
     is answered 511, a member who is switched off in the named institute 403. "null" is the
-    name of no institute, so nobody is switched off there. `fault`, when set, is what every
-    lookup gets instead: a Response, or an httpx error to raise.
+    name of no institute, so nobody is switched off there. `authorities` lists the names in
+    `held` for the named institute, in upper case: the roles the account holds there now and
+    their permissions. `fault`, when set, is what every lookup gets instead: a Response, or an
+    httpx error to raise.
     """
 
     def __init__(self, settings):
@@ -91,6 +93,7 @@ class AuthService:
         self.accounts = {}
         self.add(USERNAME, USER)
         self.switched_off = set()       # (institute, username)
+        self.held = {}                  # (institute, username) -> names of roles and permissions
         self.fault = None
         self.requests = []
 
@@ -112,7 +115,8 @@ class AuthService:
             return self._error(511, "User or Institute cannot be null")
         if (institute, username) in self.switched_off:
             return self._error(403, "access to this institute has been disabled for this user")
-        return httpx.Response(200, json=self.accounts[username])
+        held = [name.upper() for name in self.held.get((institute, username), ())]
+        return httpx.Response(200, json={"authorities": held, **self.accounts[username]})
 
     @staticmethod
     def _error(status, message):

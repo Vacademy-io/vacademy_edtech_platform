@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from sqlalchemy.orm import Session
 from uuid import UUID
 
+from ..core.institute_pin import acts_on_institute
 from ..core.security import decode_access_token, ended_login_refused, get_current_user, require_institute_member
 from ..db import db_dependency
 from ..schemas.auth import CustomUserDetails
@@ -52,6 +53,7 @@ async def _require_self(authorization: Optional[str], user_id: str) -> None:
     "/v1/institute/{institute_id}",
     response_model=ApiKeyResponse,
     summary="Create or update institute-level API keys",
+    dependencies=[Depends(acts_on_institute)],
 )
 async def create_or_update_institute_keys(
     institute_id: str,
@@ -150,6 +152,7 @@ async def create_or_update_user_keys(
     "/v1/institute/{institute_id}",
     response_model=ApiKeyResponse,
     summary="Get institute-level API keys",
+    dependencies=[Depends(acts_on_institute)],
 )
 async def get_institute_keys(
     institute_id: str,
@@ -222,6 +225,7 @@ async def get_user_keys(
     "/v1/institute/{institute_id}",
     response_model=ApiKeyResponse,
     summary="Update institute-level API keys",
+    dependencies=[Depends(acts_on_institute)],
 )
 async def update_institute_keys(
     institute_id: str,
@@ -319,6 +323,7 @@ async def update_user_keys(
 @router.delete(
     "/v1/institute/{institute_id}",
     summary="Deactivate institute-level API keys",
+    dependencies=[Depends(acts_on_institute)],
 )
 async def deactivate_institute_keys(
     institute_id: str,
@@ -383,6 +388,7 @@ async def deactivate_user_keys(
 @router.delete(
     "/v1/institute/{institute_id}/delete",
     summary="Permanently delete institute-level API keys",
+    dependencies=[Depends(acts_on_institute)],
 )
 async def delete_institute_keys(
     institute_id: str,

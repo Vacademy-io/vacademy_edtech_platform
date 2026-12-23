@@ -24,6 +24,7 @@ from ..schemas.auth import CustomUserDetails, AuthError, PinnedPrincipal
 from . import account_match
 from . import caller_rules
 from . import demo_read_only
+from . import institute_pin
 from .recent_keys import RecentKeys
 
 logger = logging.getLogger(__name__)
@@ -521,6 +522,10 @@ def jwt_institute_roles(authorization: Optional[str], institute_id: Optional[str
 
     is_root_user is not read: it is set for ordinary admins and learners, so it
     says nothing about membership of a particular institute.
+
+    On a route that acts on an institute (core/institute_pin.py) the roles are compared
+    with those auth-service gave for the caller; under AI_INSTITUTE_PIN_MODE=enforce only
+    the ones held there now are returned.
     """
     token = _extract_bearer(authorization)
     if not token or not institute_id:
@@ -532,10 +537,7 @@ def jwt_institute_roles(authorization: Optional[str], institute_id: Optional[str
     entry = authorities.get(str(institute_id)) if isinstance(authorities, dict) else None
     if not isinstance(entry, dict):
         return None
-    return {
-        str(r).strip().upper().replace("-", "_").replace(" ", "_")
-        for r in (entry.get("roles") or []) if r
-    }
+    return institute_pin.roles_held(str(institute_id), institute_pin.role_names(entry.get("roles")))
 
 
 def require_institute_member(
@@ -578,6 +580,7 @@ async def get_optional_user(
     more (caller_rules.refuse_ended_login): a login that was ended is then refused.
     """
     left_to_us = caller_rules.login_left_to_the_route(request)
+    institute_pin.begin(request)
     user = None
     if authorization:
         _note_route(request)
@@ -613,6 +616,7 @@ async def get_current_user(
         )
 
     _note_route(request)
+    institute_pin.begin(request)
     demo_read_only.enforce_request(request, authorization)
 
     try:
@@ -678,7 +682,8 @@ async def _verify_and_fetch_user(
 
     Takes the institute id explicitly rather than a Request, so callers without
     an HTTP request in hand (the MCP server, which replays a stored token) reuse
-    exactly this verification path.
+    exactly this verification path. A route that acts on an institute may have
+    auth-service asked about that one instead (institute_pin.institute_to_ask_about).
 
     With raise_on_unavailable, a failing auth-service raises AuthServiceUnavailable, and an
     unreachable one AuthServiceUnreachable, instead of returning None like a rejected token.
@@ -714,7 +719,8 @@ async def _verify_and_fetch_user(
     # Java: final String instituteId = request.getHeader("clientId");
     # Java: final String usernameWithInstituteId = instituteId + "@" + jwtService.extractUsername(jwt);
     account_match.note_client_id(client_id)
-    if not client_id:
+    asked_about = institute_pin.institute_to_ask_about(client_id, payload, settings)
+    if not asked_about:
          # Fallback: if no institute ID header, we can't construct the full username expected by Auth Service
          # But maybe Auth Service accepts just username if institute is implicit? 
          # Based on Java code, it strictly concatenates.
@@ -722,7 +728,7 @@ async def _verify_and_fetch_user(
          logger.warning("Missing 'clientId' header. Auth Service might reject user lookup.")
          full_username = username
     else:
-         full_username = f"{client_id}@{username}"
+         full_username = f"{asked_about}@{username}"
 
     try:
         response = await _fetch_auth_user(full_username, settings)
@@ -747,12 +753,13 @@ async def _verify_and_fetch_user(
                 if account_match.is_own_account(payload, data):
                     _ended_logins.put(_fingerprint(token))
                 return None
+            institute_pin.note_answer(payload, data)
             # Java serializes isRootUser as "rootUser" (Jackson boolean convention)
             is_root = data.get("rootUser", False) or data.get("isRootUser", False) or data.get("is_root_user", False)
             return CustomUserDetails(
                 username=data.get("username", username),
                 user_id=data.get("userId"),
-                institute_id=client_id,
+                institute_id=asked_about,
                 enabled=data.get("enabled", True),
                 is_root_user=bool(is_root),
                 roles=data.get("roles") or [],
@@ -813,6 +820,7 @@ async def get_pinned_principal(
         403 — no `clientId` header, or the user is not a member of that institute.
     """
     _note_route(request)
+    institute_pin.begin(request)
     demo_read_only.enforce_request(request, authorization)
     with account_match.lookup_for(request):
         return await resolve_pinned_principal(

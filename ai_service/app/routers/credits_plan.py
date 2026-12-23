@@ -43,6 +43,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, Header
 from sqlalchemy.orm import Session
 
+from ..core.institute_pin import acts_on_institute
 from ..core.security import get_current_user, is_platform_staff, jwt_institute_roles, require_institute_member
 from ..db import db_dependency
 from . import plans_admin as pa
@@ -53,7 +54,8 @@ logger = logging.getLogger(__name__)
 UTC = timezone.utc
 MODELS_MAX = 20
 
-router = APIRouter(prefix="/credits/v2/institutes/{institute_id}", tags=["Credits v2 — AI plan"])
+router = APIRouter(prefix="/credits/v2/institutes/{institute_id}", tags=["Credits v2 — AI plan"],
+                   dependencies=[Depends(acts_on_institute)])
 
 
 def _aware(value: datetime) -> datetime:

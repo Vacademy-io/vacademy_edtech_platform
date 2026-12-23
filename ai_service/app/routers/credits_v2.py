@@ -29,6 +29,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
+from ..core.institute_pin import acts_on_institute
 from ..core.security import (
     decode_access_token,
     get_current_user,
@@ -41,7 +42,7 @@ from ..services import metering_query as mq
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/credits/v2", tags=["Credits v2 — AI usage"])
+router = APIRouter(prefix="/credits/v2", tags=["Credits v2 — AI usage"], dependencies=[Depends(acts_on_institute)])
 
 HISTORY_V2_SETTING = "metering.history_v2_institutes"
 
