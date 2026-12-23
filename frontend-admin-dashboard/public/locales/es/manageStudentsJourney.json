@@ -58,7 +58,12 @@
         "ruleBreaksOff_other": "Pausas y retenciones está desactivado: la regla no se aplicó a {{count}} lotes.",
         "ruleSkipped_one": "No se pudo aplicar la regla a {{count}} lote (consulta Pausas y retenciones).",
         "ruleSkipped_many": "No se pudo aplicar la regla a {{count}} lotes (consulta Pausas y retenciones).",
-        "ruleSkipped_other": "No se pudo aplicar la regla a {{count}} lotes (consulta Pausas y retenciones)."
+        "ruleSkipped_other": "No se pudo aplicar la regla a {{count}} lotes (consulta Pausas y retenciones).",
+        "category": "Motivo",
+        "categoryNone": "Ningún motivo de la lista",
+        "categoryRequired": "Elige un motivo para este estado.",
+        "note": "Nota (opcional)",
+        "notePlaceholder": "Algo más sobre este cambio (se ve en el historial)"
     },
     "reentry": {
         "title": "Iniciar reingreso",

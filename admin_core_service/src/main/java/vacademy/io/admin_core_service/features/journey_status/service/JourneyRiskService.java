@@ -150,8 +150,9 @@ public class JourneyRiskService {
             String why = reason(classes.get(k), overdue.get(k), rule.missedClasses());
             try {
                 if (why != null && "ACTIVE".equals(cfg.kindOf(current))) {
-                    Boolean ok = tx.execute(s -> statusService.apply(instituteId, cfg, userId, psId, rule.status(), why, null,
-                            JourneyStatusService.SOURCE_AUTO_RISK, null, ACTOR, null, true));
+                    String category = cfg.autoReason(trigger(classes.get(k), rule.missedClasses()), rule.status());
+                    Boolean ok = tx.execute(s -> statusService.apply(instituteId, cfg, userId, psId, rule.status(), why,
+                            category, null, JourneyStatusService.SOURCE_AUTO_RISK, null, ACTOR, null, true, null, null));
                     if (Boolean.TRUE.equals(ok)) marked++;
                 } else if (why == null && rule.autoReturn() && row != null
                         && JourneyStatusService.SOURCE_AUTO_RISK.equals(row.get("source"))
@@ -217,6 +218,11 @@ public class JourneyRiskService {
     }
 
     /** "Missed last 3 classes" / "Fee overdue 17 days" / both; null when neither rule holds. */
+    /** Which rule marked the learner, for the reason from the list: missed classes first, else the overdue fee. */
+    static String trigger(int[] classes, int n) {
+        return classes != null && n > 0 && classes[0] >= n && classes[1] == 0 ? "missed_classes" : "fee_overdue";
+    }
+
     static String reason(int[] classes, Integer overdueDays, int n) {
         List<String> parts = new ArrayList<>();
         if (classes != null && n > 0 && classes[0] >= n && classes[1] == 0) parts.add("Missed last " + n + " classes");

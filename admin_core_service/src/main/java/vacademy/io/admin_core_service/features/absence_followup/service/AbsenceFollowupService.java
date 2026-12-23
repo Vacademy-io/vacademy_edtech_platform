@@ -373,8 +373,10 @@ public class AbsenceFollowupService {
         if (risk == null) return false;
         String to = risk;
         String why = "Missed classes for " + days + " days with no response (" + stage + ")";
+        String category = cfg.autoReason("absence", to);
         Boolean ok = new TransactionTemplate(transactionManager).execute(st -> journeyStatusService.apply(instituteId, cfg,
-                userId, psId, to, why, null, JourneyStatusService.SOURCE_AUTO_RISK, null, "Absence follow-up", null, true));
+                userId, psId, to, why, category, null, JourneyStatusService.SOURCE_AUTO_RISK, null, "Absence follow-up", null,
+                true, null, null));
         return Boolean.TRUE.equals(ok);
     }
 

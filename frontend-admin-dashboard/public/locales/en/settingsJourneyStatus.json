@@ -90,5 +90,29 @@
         "statusHint": "Only learners on a plain break status are moved.",
         "from": "Applies to learners on",
         "fromHint": "Only these statuses move. A pause that starts on one of them counts too."
+    },
+    "reasons": {
+        "title": "Reasons to choose from",
+        "hint": "Give a status a list of reasons. Staff then pick one when they move a learner to that status, and you can filter the student list by it. A status without a list keeps the free-text reason only.",
+        "count_one": "{{count}} reason",
+        "count_other": "{{count}} reasons",
+        "none": "No list. Staff type a reason.",
+        "addList": "Add reasons",
+        "required": "Staff must choose one",
+        "placeholder": "Add a reason (or paste several lines)",
+        "add": "Add",
+        "remove": "Remove {{reason}}",
+        "full": "At most {{max}} reasons per status.",
+        "autoTitle": "Reasons for automatic changes",
+        "autoHint": "When the system changes a status, it can store one of the reasons from that status's list.",
+        "auto": {
+            "missed_classes": "At Risk check: missed classes",
+            "fee_overdue": "At Risk check: overdue fee",
+            "absence": "Absence follow-up",
+            "long_break": "Long break"
+        },
+        "autoNone": "No reason",
+        "autoNeedsList": "Add reasons to {{status}} to choose one.",
+        "autoSets": "Sets {{status}}"
     }
 }

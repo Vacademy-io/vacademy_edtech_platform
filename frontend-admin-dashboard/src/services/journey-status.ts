@@ -95,6 +95,43 @@ export const journeyRuleFor = (
     return (key && settings.status_rules[key]) || JOURNEY_RULE_ALL_ON;
 };
 
+export interface JourneyStatusReasons {
+    options: string[];
+    /** Staff must choose one when they move a learner to this status. */
+    required: boolean;
+}
+
+/** Automatic changes that can store a reason from the list. */
+export type JourneyAutoReasonTrigger = 'missed_classes' | 'fee_overdue' | 'absence' | 'long_break';
+
+/** The reason list of a status, or null when it has none. */
+export const reasonsForStatus = (
+    settings: Pick<JourneyStatusSettings, 'status_reasons'> | null | undefined,
+    key?: string | null
+): JourneyStatusReasons | null => {
+    const r = key ? settings?.status_reasons?.[key] : undefined;
+    return r && r.options?.length ? r : null;
+};
+
+/**
+ * Every reason on the statuses' lists, once each, for the student-list filter. A reason on more
+ * than one list names those statuses.
+ */
+export const journeyReasonFilterOptions = (
+    settings: Pick<JourneyStatusSettings, 'statuses' | 'status_reasons'>
+): { id: string; label: string }[] => {
+    const byReason = new Map<string, string[]>();
+    settings.statuses.forEach((s) => {
+        reasonsForStatus(settings, s.key)?.options.forEach((o) => {
+            byReason.set(o, [...(byReason.get(o) ?? []), s.label]);
+        });
+    });
+    return [...byReason.entries()].map(([reason, statuses]) => ({
+        id: reason,
+        label: `${reason} · ${statuses.join(', ')}`,
+    }));
+};
+
 export interface JourneyStatusSettings {
     enabled: boolean;
     statuses: JourneyStatusDef[];
@@ -111,6 +148,10 @@ export interface JourneyStatusSettings {
     status_on_long_break?: string | null;
     /** Statuses the long-break rule moves; null/absent = plain break statuses (kind BREAK keeping content). */
     long_break_from?: string[] | null;
+    /** Reasons staff choose from per status key (absent = free-text reason only). */
+    status_reasons?: Record<string, JourneyStatusReasons> | null;
+    /** The reason (from the target status's list) automatic changes store. */
+    auto_reasons?: Partial<Record<JourneyAutoReasonTrigger, string>> | null;
     /** Not saved (from the journey settings endpoint): Breaks and holds on for the institute. */
     breaks_enabled?: boolean;
     /** Not saved: true when the institute has ever saved this setting (on or off). */
@@ -203,6 +244,21 @@ export const fetchJourneyStatusSettingsStrict = async (): Promise<JourneyStatusS
     return { ...withDefaults(data), configured: Boolean(data) };
 };
 
+/** Trimmed, blank and repeated reasons dropped, statuses with no reasons left out. */
+const cleanStatusReasons = (
+    reasons?: Record<string, JourneyStatusReasons> | null
+): Record<string, JourneyStatusReasons> => {
+    const out: Record<string, JourneyStatusReasons> = {};
+    Object.entries(reasons ?? {}).forEach(([key, r]) => {
+        const seen = new Set<string>();
+        const options = (r?.options ?? [])
+            .map((o) => o.trim().replace(/\s+/g, ' '))
+            .filter((o) => o && !seen.has(o.toLowerCase()) && seen.add(o.toLowerCase()));
+        if (options.length) out[key] = { options, required: Boolean(r.required) };
+    });
+    return out;
+};
+
 export const saveJourneyStatusSettings = async (data: JourneyStatusSettings): Promise<void> => {
     const instituteId = getCurrentInstituteId();
     await authenticatedAxiosInstance.post(
@@ -223,6 +279,8 @@ export const saveJourneyStatusSettings = async (data: JourneyStatusSettings): Pr
                 long_break_days: data.long_break_days ?? null,
                 status_on_long_break: data.status_on_long_break ?? null,
                 long_break_from: data.long_break_from ?? null,
+                status_reasons: cleanStatusReasons(data.status_reasons),
+                auto_reasons: data.auto_reasons ?? {},
             },
         },
         { params: { instituteId, settingKey: JOURNEY_STATUS_SETTING_KEY } }
@@ -268,6 +326,8 @@ export interface JourneyEnrolment {
     status_key: string;
     is_default: boolean;
     reason: string | null;
+    /** The reason chosen from the status's list, if any. */
+    reason_category?: string | null;
     next_action_date: string | null;
     since: string | null;
     source: string | null;
@@ -303,6 +363,7 @@ export interface JourneyHistoryEntry {
     from_status: string | null;
     to_status: string | null;
     reason: string | null;
+    reason_category?: string | null;
     next_action_date: string | null;
     case_status: string | null;
     source: string;
@@ -337,6 +398,8 @@ export interface SetJourneyStatusRequest {
     package_session_ids?: string[];
     status_key: string;
     reason?: string | null;
+    /** One of the status's reasons (status_reasons); required when its list says so. */
+    reason_category?: string | null;
     next_action_date?: string | null;
 }
 
@@ -437,6 +500,7 @@ export interface JourneyListEntry {
     since: string | null;
     source: string | null;
     reason: string | null;
+    reason_category?: string | null;
 }
 
 /** Statuses for the learners on the current page: one small query by their user ids. */

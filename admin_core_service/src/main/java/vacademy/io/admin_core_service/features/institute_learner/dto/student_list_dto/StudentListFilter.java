@@ -70,6 +70,9 @@ public class StudentListFilter {
     // Journey status keys (JOURNEY_STATUS_SETTING). Learners with a current batch on one of these
     // statuses; pre-resolved into cfTypedMatchedUserIds. Ignored while the setting is off.
     private List<String> journeyStatuses;
+    // Reasons from a status's reason list (status_reasons). With journey_statuses the same batch
+    // must match both; alone, any batch given one of these reasons. Ignored while the setting is off.
+    private List<String> journeyReasons;
 
     // Internal fields - auto-injected by server for faculty ENROLL_INVITE filtering
     @JsonIgnore

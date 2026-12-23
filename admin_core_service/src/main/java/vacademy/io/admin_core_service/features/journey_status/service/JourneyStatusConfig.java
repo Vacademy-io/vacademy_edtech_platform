@@ -3,6 +3,7 @@ package vacademy.io.admin_core_service.features.journey_status.service;
 import com.fasterxml.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -27,11 +28,16 @@ import java.util.Set;
  *   "status_rules": { "suspended": { "fee_reminders": false, ... } },  // what each status keeps (JourneyStatusRules)
  *   "long_break_days": 45,                 // a pause longer than this sets status_on_long_break instead
  *   "status_on_long_break": "suspended",
- *   "long_break_from": ["temporary_break"] } // statuses the long-break rule moves; absent = plain break statuses
+ *   "long_break_from": ["temporary_break"],  // statuses the long-break rule moves; absent = plain break statuses
+ *   "status_reasons": { "at_risk": { "options": ["Medical Issue", ...], "required": true } },
+ *   "auto_reasons": { "missed_classes": "Disengagement / Low Attendance", "fee_overdue": "...",
+ *                     "absence": "Uninformed Leave", "long_break": "Long break of 45 days or more" } }
  * </pre>
  *
  * <p>status_rules and long_break_days are off when absent, so a setting saved before they existed
- * behaves exactly as before.
+ * behaves exactly as before. So are status_reasons (a status with no list keeps the free-text
+ * reason only) and auto_reasons (an automatic change stores a reason from the list only when it
+ * is on the list of the status it sets).
  */
 public record JourneyStatusConfig(
         boolean enabled,
@@ -44,7 +50,9 @@ public record JourneyStatusConfig(
         Map<String, JourneyStatusRules.Rule> statusRules,
         Integer longBreakDays,
         String statusOnLongBreak,
-        List<String> longBreakFrom) {
+        List<String> longBreakFrom,
+        Map<String, Reasons> statusReasons,
+        Map<String, String> autoReasons) {
 
     public static final String SETTING_KEY = "JOURNEY_STATUS_SETTING";
     public static final Set<String> KINDS = Set.of("ACTIVE", "BREAK", "RISK", "STOPPED", "REENTRY");
@@ -52,6 +60,14 @@ public record JourneyStatusConfig(
     public static final List<String> SEVERITY = List.of("STOPPED", "RISK", "BREAK", "REENTRY", "ACTIVE");
 
     public record Status(String key, String label, String color, String kind) {}
+
+    /** The reasons staff choose from when they move a learner to a status; {@code required} = must choose one. */
+    public record Reasons(List<String> options, boolean required) {}
+
+    /** Automatic changes that can store a reason from the list: At Risk check (two rules), absence follow-up, long break. */
+    public static final List<String> AUTO_TRIGGERS = List.of("missed_classes", "fee_overdue", "absence", "long_break");
+    static final int MAX_REASON = 120;
+    static final int MAX_REASONS_PER_STATUS = 40;
 
     /** missedClasses / feeOverdueDays of 0 switch that rule off. */
     public record AutoRisk(boolean enabled, String status, int missedClasses, int feeOverdueDays, boolean autoReturn) {}
@@ -126,10 +142,63 @@ public record JourneyStatusConfig(
             }
             longFrom = List.copyOf(l);
         }
+        Map<String, Reasons> reasons = new LinkedHashMap<>();
+        if (!missing && data.path("status_reasons").isObject()) {
+            for (String k : keys) {
+                JsonNode n = data.path("status_reasons").path(k);
+                if (!n.isObject()) continue;
+                List<String> opts = new ArrayList<>();
+                Set<String> seen = new LinkedHashSet<>();
+                for (JsonNode o : n.path("options")) {
+                    String t = cleanReason(o.asText(null));
+                    if (t != null && opts.size() < MAX_REASONS_PER_STATUS && seen.add(t.toLowerCase(Locale.ROOT))) opts.add(t);
+                }
+                if (!opts.isEmpty()) reasons.put(k, new Reasons(List.copyOf(opts), n.path("required").asBoolean(false)));
+            }
+        }
+        Map<String, String> auto = new LinkedHashMap<>();
+        if (!missing && data.path("auto_reasons").isObject()) {
+            for (String t : AUTO_TRIGGERS) {
+                String v = cleanReason(data.path("auto_reasons").path(t).asText(null));
+                if (v != null) auto.put(t, v);
+            }
+        }
         return new JourneyStatusConfig(!missing && data.path("enabled").asBoolean(false), List.copyOf(statuses),
                 defaultStatus, onPause, onResume, risk,
                 missing || !data.has("reentry_auto_return") || data.path("reentry_auto_return").asBoolean(true),
-                rules == null ? null : Map.copyOf(rules), longDays, onLong, longFrom);
+                rules == null ? null : Map.copyOf(rules), longDays, onLong, longFrom,
+                Collections.unmodifiableMap(reasons), Collections.unmodifiableMap(auto));
+    }
+
+    /** The reason list of a status, or null when it has none (free-text reason only). */
+    public Reasons reasonsFor(String key) {
+        return key == null || statusReasons == null ? null : statusReasons.get(key);
+    }
+
+    /** {@code text} as written in the status's list (case and spacing ignored), or null when not on it. */
+    public String matchReason(String key, String text) {
+        Reasons r = reasonsFor(key);
+        String t = cleanReason(text);
+        if (r == null || t == null) return null;
+        for (String o : r.options()) if (o.equalsIgnoreCase(t)) return o;
+        return null;
+    }
+
+    /**
+     * The reason an automatic change ({@link #AUTO_TRIGGERS}) stores when it sets {@code toKey}: the
+     * saved one, when it is on that status's list; else null (nothing chosen, or the list changed).
+     */
+    public String autoReason(String trigger, String toKey) {
+        if (trigger == null || autoReasons == null) return null;
+        return matchReason(toKey, autoReasons.get(trigger));
+    }
+
+    /** Trimmed, spaces collapsed, at most MAX_REASON characters; null when blank. */
+    static String cleanReason(String s) {
+        if (s == null) return null;
+        String t = s.trim().replaceAll("\\s+", " ");
+        if (t.isEmpty()) return null;
+        return t.length() > MAX_REASON ? t.substring(0, MAX_REASON).trim() : t;
     }
 
     /** True when the institute has saved "What each status keeps" (else nothing is enforced). */
@@ -226,6 +295,17 @@ public record JourneyStatusConfig(
         m.put("long_break_days", longBreakDays);
         m.put("status_on_long_break", statusOnLongBreak);
         m.put("long_break_from", longBreakFrom);
+        Map<String, Object> reasons = new LinkedHashMap<>();
+        for (Status s : statuses) {
+            Reasons sr = reasonsFor(s.key());
+            if (sr == null) continue;
+            Map<String, Object> x = new LinkedHashMap<>();
+            x.put("options", sr.options());
+            x.put("required", sr.required());
+            reasons.put(s.key(), x);
+        }
+        m.put("status_reasons", reasons);
+        m.put("auto_reasons", autoReasons == null ? Map.of() : autoReasons);
         return m;
     }
 

@@ -51,7 +51,12 @@
         "ruleBreaksOff_one": "Pauses désactivées : la règle n'a pas été appliquée à {{count}} groupe.",
         "ruleBreaksOff_other": "Pauses désactivées : la règle n'a pas été appliquée à {{count}} groupes.",
         "ruleSkipped_one": "La règle n'a pas pu être appliquée à {{count}} groupe (voir Pauses et suspensions).",
-        "ruleSkipped_other": "La règle n'a pas pu être appliquée à {{count}} groupes (voir Pauses et suspensions)."
+        "ruleSkipped_other": "La règle n'a pas pu être appliquée à {{count}} groupes (voir Pauses et suspensions).",
+        "category": "Motif",
+        "categoryNone": "Aucun motif de la liste",
+        "categoryRequired": "Choisissez un motif pour ce statut.",
+        "note": "Note (facultatif)",
+        "notePlaceholder": "Autre chose sur ce changement (visible dans l'historique)"
     },
     "reentry": {
         "title": "Démarrer la reprise",

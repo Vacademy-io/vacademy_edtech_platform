@@ -44,6 +44,7 @@ import {
     type JourneyStatusSettings as Settings,
 } from '@/services/journey-status';
 import { ReturnReminderSection } from './ReturnReminderSection';
+import { StatusReasonsSection } from './StatusReasonsSection';
 
 const NONE = '__none__';
 
@@ -510,6 +511,24 @@ export default function JourneyStatusSettings() {
                                     {t('statuses.kindsHint')}
                                 </p>
                             </section>
+
+                            {/* Reasons to choose from, per status */}
+                            <StatusReasonsSection
+                                statuses={settings.statuses}
+                                value={settings.status_reasons ?? {}}
+                                autoReasons={settings.auto_reasons ?? {}}
+                                autoTargets={{
+                                    missed_classes: settings.auto_risk.status,
+                                    fee_overdue: settings.auto_risk.status,
+                                    absence: settings.auto_risk.status,
+                                    long_break: settings.long_break_days
+                                        ? settings.status_on_long_break ?? null
+                                        : null,
+                                }}
+                                onChange={(next) => update({ status_reasons: next })}
+                                onAutoChange={(next) => update({ auto_reasons: next })}
+                                disabled={off}
+                            />
 
                             {/* Rules */}
                             <section className="space-y-4" aria-labelledby="journey-rules-title">

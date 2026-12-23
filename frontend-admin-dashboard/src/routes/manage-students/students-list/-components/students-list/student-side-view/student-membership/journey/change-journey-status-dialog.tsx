@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -23,11 +23,14 @@ import {
     JOURNEY_STATUS_QUERY_KEY,
     journeyRuleEffect,
     journeyRuleFor,
+    reasonsForStatus,
     setJourneyStatus,
     type JourneyStatusSettings,
 } from '@/services/journey-status';
 
 const ALL = '__all__';
+/** "No reason from the list" in an optional list. */
+const NO_CATEGORY = '__none__';
 
 export interface JourneyBatchOption {
     package_session_id: string;
@@ -57,6 +60,8 @@ interface ChangeJourneyStatusDialogProps {
 const schema = z.object({
     status: z.string().min(1),
     batch: z.string(),
+    /** A reason from the chosen status's list (Settings → Journey status → Reasons). */
+    category: z.string(),
     reason: z.string().max(500),
     nextActionDate: z.string(),
 });
@@ -83,6 +88,7 @@ export const ChangeJourneyStatusDialog = ({
         defaultValues: {
             status: initialStatus ?? settings.default_status,
             batch: initialBatch ?? (batches && batches.length === 1 ? batches[0]!.package_session_id : ALL),
+            category: '',
             reason: '',
             nextActionDate: '',
         },
@@ -92,6 +98,25 @@ export const ChangeJourneyStatusDialog = ({
     const chosenKind = settings.statuses.find((s) => s.key === chosenStatus)?.kind;
     const chosenRule = journeyRuleFor(settings, chosenStatus);
     const chosenEffect = journeyRuleEffect(chosenRule);
+    const chosenReasons = reasonsForStatus(settings, chosenStatus);
+    // A reason belongs to its status's list: choosing another status clears it.
+    const lastStatus = useRef(chosenStatus);
+    useEffect(() => {
+        if (lastStatus.current !== chosenStatus) {
+            lastStatus.current = chosenStatus;
+            form.setValue('category', '');
+            form.clearErrors('category');
+        }
+    }, [chosenStatus, form]);
+    const categoryOptions = useMemo(
+        () => [
+            ...(chosenReasons && !chosenReasons.required
+                ? [{ _id: NO_CATEGORY, value: NO_CATEGORY, label: t('dialog.categoryNone') }]
+                : []),
+            ...(chosenReasons?.options ?? []).map((o) => ({ _id: o, value: o, label: o })),
+        ],
+        [chosenReasons, t]
+    );
     useEffect(() => {
         if (onReentry && chosenKind === 'REENTRY' && chosenStatus !== initialStatus) {
             const b = form.getValues('batch');
@@ -119,8 +144,13 @@ export const ChangeJourneyStatusDialog = ({
 
     const mutation = useMutation({
         mutationFn: (v: FormValues) => {
+            const category =
+                reasonsForStatus(settings, v.status) && v.category && v.category !== NO_CATEGORY
+                    ? v.category
+                    : null;
             const common = {
                 status_key: v.status,
+                reason_category: category,
                 reason: v.reason.trim() || null,
                 next_action_date: v.nextActionDate || null,
             };
@@ -171,7 +201,17 @@ export const ChangeJourneyStatusDialog = ({
                         buttonType="primary"
                         scale="medium"
                         disable={mutation.isPending}
-                        onAsyncClick={form.handleSubmit((v) => mutation.mutateAsync(v))}
+                        onAsyncClick={form.handleSubmit(async (v) => {
+                            const list = reasonsForStatus(settings, v.status);
+                            if (list?.required && (!v.category || v.category === NO_CATEGORY)) {
+                                form.setError('category', {
+                                    type: 'required',
+                                    message: t('dialog.categoryRequired'),
+                                });
+                                return;
+                            }
+                            await mutation.mutateAsync(v);
+                        })}
                         loadingText={t('dialog.saving')}
                     >
                         {t('dialog.submit')}
@@ -207,16 +247,34 @@ export const ChangeJourneyStatusDialog = ({
                         className="w-full sm:w-full"
                         labelStyle="w-full"
                     />
+                    {chosenReasons && (
+                        <SelectField
+                            key={chosenStatus}
+                            control={form.control}
+                            name="category"
+                            label={t('dialog.category')}
+                            required={chosenReasons.required}
+                            options={categoryOptions}
+                            className="w-full sm:w-full"
+                            labelStyle="w-full"
+                        />
+                    )}
                     <FormField
                         control={form.control}
                         name="reason"
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel>{t('dialog.reason')}</FormLabel>
+                                <FormLabel>
+                                    {chosenReasons ? t('dialog.note') : t('dialog.reason')}
+                                </FormLabel>
                                 <FormControl>
                                     <Textarea
                                         rows={2}
-                                        placeholder={t('dialog.reasonPlaceholder')}
+                                        placeholder={
+                                            chosenReasons
+                                                ? t('dialog.notePlaceholder')
+                                                : t('dialog.reasonPlaceholder')
+                                        }
                                         {...field}
                                     />
                                 </FormControl>

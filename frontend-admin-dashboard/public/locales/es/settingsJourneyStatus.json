@@ -90,5 +90,29 @@
         "statusHint": "Solo se mueve a estudiantes con un estado de pausa simple.",
         "from": "Se aplica a estudiantes en",
         "fromHint": "Solo se mueven estos estados. Una pausa que empieza en uno de ellos también cuenta."
+    },
+    "reasons": {
+        "title": "Motivos para elegir",
+        "hint": "Da a un estado una lista de motivos. El personal elegirá uno al pasar a un alumno a ese estado, y podrás filtrar la lista de alumnos por él. Un estado sin lista conserva solo el motivo en texto libre.",
+        "count_one": "{{count}} motivo",
+        "count_other": "{{count}} motivos",
+        "none": "Sin lista. El personal escribe un motivo.",
+        "addList": "Añadir motivos",
+        "required": "El personal debe elegir uno",
+        "placeholder": "Añade un motivo (o pega varias líneas)",
+        "add": "Añadir",
+        "remove": "Quitar {{reason}}",
+        "full": "Como máximo {{max}} motivos por estado.",
+        "autoTitle": "Motivos de los cambios automáticos",
+        "autoHint": "Cuando el sistema cambia un estado, puede guardar uno de los motivos de la lista de ese estado.",
+        "auto": {
+            "missed_classes": "Revisión de riesgo: clases perdidas",
+            "fee_overdue": "Revisión de riesgo: cuota vencida",
+            "absence": "Seguimiento de ausencias",
+            "long_break": "Pausa larga"
+        },
+        "autoNone": "Sin motivo",
+        "autoNeedsList": "Añade motivos a {{status}} para elegir uno.",
+        "autoSets": "Pone {{status}}"
     }
 }

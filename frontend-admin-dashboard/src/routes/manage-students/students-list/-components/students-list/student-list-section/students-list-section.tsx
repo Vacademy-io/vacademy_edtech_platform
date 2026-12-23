@@ -25,6 +25,7 @@ import { LeadScoreBadge } from '@/components/shared/lead-score-badge';
 import { MembershipBadge } from '@/components/shared/membership-badge';
 import { JourneyStatusBadge } from '@/components/shared/journey-status-badge';
 import {
+    journeyReasonFilterOptions,
     pickListStatus,
     useJourneyStatusCounts,
     useJourneyStatusSettings,
@@ -299,6 +300,7 @@ export const StudentsListSection = () => {
     // while the setting is on. Nothing changes for institutes without it.
     const journey = useJourneyStatusSettings();
     const { data: journeyCounts } = useJourneyStatusCounts(journey.enabled);
+    const journeyReasonOptions = journeyReasonFilterOptions(journey.settings);
     const journeyFilters = journey.enabled
         ? [
               {
@@ -312,6 +314,18 @@ export const StudentsListSection = () => {
                               : s.label,
                   })),
               },
+              // Reasons from the statuses' reason lists, only when some status has one.
+              ...(journeyReasonOptions.length > 0
+                  ? [
+                        {
+                            id: 'journey_reasons',
+                            title: t('journeyStatus.reasonFilterTitle', {
+                                defaultValue: 'Journey reason',
+                            }),
+                            filterList: journeyReasonOptions,
+                        },
+                    ]
+                  : []),
           ]
         : [];
     const allFilters = [

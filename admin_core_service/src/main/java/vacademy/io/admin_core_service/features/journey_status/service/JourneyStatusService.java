@@ -123,7 +123,7 @@ public class JourneyStatusService {
                 SELECT DISTINCT ON (m.package_session_id)
                        m.package_session_id, m.status AS access_status,
                        p.package_name, l.level_name, s.session_name,
-                       j.status_key, j.reason, j.next_action_date, j.since, j.source, j.updated_by_name, j.updated_at,
+                       j.status_key, j.reason, j.reason_category, j.next_action_date, j.since, j.source, j.updated_by_name, j.updated_at,
                        EXISTS (SELECT 1 FROM enrolment_break b
                                 WHERE b.institute_id = m.institute_id AND b.user_id = m.user_id
                                   AND b.kind = 'PAUSE' AND b.status = 'ACTIVE'
@@ -151,6 +151,7 @@ public class JourneyStatusService {
             e.put("status_key", key != null ? key : cfg.defaultStatus());
             e.put("is_default", key == null);
             e.put("reason", r.get("reason"));
+            e.put("reason_category", r.get("reason_category"));
             e.put("next_action_date", r.get("next_action_date") == null ? null : r.get("next_action_date").toString());
             e.put("since", iso(r.get("since")));
             e.put("source", r.get("source"));
@@ -218,6 +219,7 @@ public class JourneyStatusService {
                        te.metadata_json->>'from_status' AS from_status,
                        te.metadata_json->>'to_status' AS to_status,
                        te.metadata_json->>'reason' AS reason,
+                       te.metadata_json->>'reason_category' AS reason_category,
                        te.metadata_json->>'next_action_date' AS next_action_date,
                        te.metadata_json->>'case_status' AS case_status,
                        COALESCE(te.metadata_json->>'source', 'manual') AS source,
@@ -246,7 +248,7 @@ public class JourneyStatusService {
         List<String> ids = userIds.stream().filter(s -> s != null && !s.isBlank()).distinct().limit(500).toList();
         if (ids.isEmpty()) return out;
         named().query("""
-                SELECT DISTINCT m.user_id, m.package_session_id, j.status_key, j.since, j.source, j.reason
+                SELECT DISTINCT m.user_id, m.package_session_id, j.status_key, j.since, j.source, j.reason, j.reason_category
                   FROM student_session_institute_group_mapping m
                   LEFT JOIN learner_journey_status j
                          ON j.user_id = m.user_id AND j.package_session_id = m.package_session_id
@@ -262,6 +264,7 @@ public class JourneyStatusService {
                     e.put("since", iso(rs.getTimestamp("since")));
                     e.put("source", rs.getString("source"));
                     e.put("reason", rs.getString("reason"));
+                    e.put("reason_category", rs.getString("reason_category"));
                     out.computeIfAbsent(rs.getString("user_id"), k -> new ArrayList<>()).add(e);
                 });
         return out;
@@ -304,11 +307,31 @@ public class JourneyStatusService {
      * one of these statuses. Feeds the student-list filter as a matched user-id set.
      */
     public Set<String> userIdsWithStatuses(String instituteId, List<String> statusKeys, List<String> packageSessionIds) {
+        return userIdsWithStatuses(instituteId, statusKeys, null, packageSessionIds);
+    }
+
+    /**
+     * As above, also narrowed to batches whose status was given one of these reasons from the list
+     * ({@code reasons}; the same batch must match both). Either list may be empty, not both.
+     */
+    public Set<String> userIdsWithStatuses(String instituteId, List<String> statusKeys, List<String> reasons,
+                                           List<String> packageSessionIds) {
         JourneyStatusConfig cfg = config(instituteId);
         Set<String> out = new LinkedHashSet<>();
-        if (statusKeys == null || statusKeys.isEmpty()) return out;
+        boolean byStatus = statusKeys != null && !statusKeys.isEmpty();
+        boolean byReason = reasons != null && !reasons.isEmpty();
+        if (!byStatus && !byReason) return out;
         MapSqlParameterSource p = new MapSqlParameterSource("institute", instituteId)
-                .addValue("def", cfg.defaultStatus()).addValue("keys", statusKeys);
+                .addValue("def", cfg.defaultStatus());
+        String where = "";
+        if (byStatus) {
+            where += " AND COALESCE(j.status_key, :def) IN (:keys)";
+            p.addValue("keys", statusKeys);
+        }
+        if (byReason) {
+            where += " AND j.reason_category IN (:reasons)";
+            p.addValue("reasons", reasons);
+        }
         String psClause = "";
         if (packageSessionIds != null && !packageSessionIds.isEmpty()) {
             psClause = " AND m.package_session_id IN (:ps)";
@@ -320,9 +343,8 @@ public class JourneyStatusService {
                   LEFT JOIN learner_journey_status j
                          ON j.user_id = m.user_id AND j.package_session_id = m.package_session_id
                         AND j.institute_id = m.institute_id
-                 WHERE m.institute_id = :institute AND %s%s
-                   AND COALESCE(j.status_key, :def) IN (:keys)
-                """.formatted(CURRENT_ROWS, psClause), p, rs -> {
+                 WHERE m.institute_id = :institute AND %s%s%s
+                """.formatted(CURRENT_ROWS, psClause, where), p, rs -> {
                     out.add(rs.getString(1));
                 });
         return out;
@@ -340,14 +362,18 @@ public class JourneyStatusService {
      */
     public int setManual(String instituteId, List<Target> targets, String statusKey, String reason,
                          LocalDate nextActionDate, String actorId, String actorName) {
-        return setManualWithOutcomes(instituteId, targets, statusKey, reason, nextActionDate, actorId, actorName).changed();
+        return setManualWithOutcomes(instituteId, targets, statusKey, reason, null, nextActionDate, actorId, actorName).changed();
     }
 
     /** How a staff change went: statuses changed, and how often each rule outcome happened (JourneyBreakRules.Outcome). */
     public record SetResult(int changed, Map<String, Integer> rules) {}
 
+    /**
+     * {@code reasonCategory}: one of the status's reasons (status_reasons). Required when the status's
+     * list says so; ignored for a status with no list. {@code reason} stays a free-text note.
+     */
     public SetResult setManualWithOutcomes(String instituteId, List<Target> targets, String statusKey, String reason,
-                                           LocalDate nextActionDate, String actorId, String actorName) {
+                                           String reasonCategory, LocalDate nextActionDate, String actorId, String actorName) {
         JourneyStatusConfig cfg = config(instituteId);
         if (!cfg.enabled()) throw new VacademyException("Journey status is switched off for this institute");
         String key = cfg.resolve(statusKey);
@@ -357,20 +383,35 @@ public class JourneyStatusService {
         if (resolved.isEmpty()) throw new VacademyException("None of these learners has a current batch in this institute");
         if (resolved.size() > MAX_BULK) throw new VacademyException("At most " + MAX_BULK + " enrolments at a time");
         String why = trimTo(reason, 500);
+        String category = category(cfg, key, reasonCategory);
         int changed = 0;
         Map<String, Integer> outcomes = new LinkedHashMap<>();
         OUTCOMES.set(outcomes);
         try {
             TransactionTemplate tx = new TransactionTemplate(transactionManager);
             for (Target t : resolved) {
-                Boolean ok = tx.execute(s -> apply(instituteId, cfg, t.userId(), t.packageSessionId(), key, why, nextActionDate,
-                        SOURCE_MANUAL, actorId, actorName, null, true));
+                Boolean ok = tx.execute(s -> apply(instituteId, cfg, t.userId(), t.packageSessionId(), key, why, category,
+                        nextActionDate, SOURCE_MANUAL, actorId, actorName, null, true, null, null));
                 if (Boolean.TRUE.equals(ok)) changed++;
             }
         } finally {
             OUTCOMES.remove();
         }
         return new SetResult(changed, outcomes);
+    }
+
+    /** The staff-chosen reason as written in the status's list; null when the status has none. */
+    static String category(JourneyStatusConfig cfg, String key, String reasonCategory) {
+        JourneyStatusConfig.Reasons list = cfg.reasonsFor(key);
+        if (list == null) return null;
+        String label = cfg.labelOf(key);
+        if (reasonCategory == null || reasonCategory.isBlank()) {
+            if (list.required()) throw new VacademyException("Choose a reason for " + label);
+            return null;
+        }
+        String match = cfg.matchReason(key, reasonCategory);
+        if (match == null) throw new VacademyException("'" + reasonCategory.trim() + "' is not one of the reasons for " + label);
+        return match;
     }
 
     /**
@@ -412,8 +453,8 @@ public class JourneyStatusService {
     public boolean apply(String instituteId, JourneyStatusConfig cfg, String userId, String packageSessionId, String toKey,
                          String reason, LocalDate nextActionDate, String source, String actorId, String actorName,
                          Timestamp since, boolean logTimeline) {
-        return apply(instituteId, cfg, userId, packageSessionId, toKey, reason, nextActionDate, source, actorId, actorName,
-                since, logTimeline, null, null);
+        return apply(instituteId, cfg, userId, packageSessionId, toKey, reason, null, nextActionDate, source, actorId,
+                actorName, since, logTimeline, null, null);
     }
 
     /**
@@ -425,28 +466,43 @@ public class JourneyStatusService {
     public boolean apply(String instituteId, JourneyStatusConfig cfg, String userId, String packageSessionId, String toKey,
                          String reason, LocalDate nextActionDate, String source, String actorId, String actorName,
                          Timestamp since, boolean logTimeline, Map<String, Object> extraMeta, List<String> extraLines) {
+        return apply(instituteId, cfg, userId, packageSessionId, toKey, reason, null, nextActionDate, source, actorId,
+                actorName, since, logTimeline, extraMeta, extraLines);
+    }
+
+    /**
+     * The full form: {@code reasonCategory} is the reason chosen from the status's list (or an
+     * automatic change's reason from it); null = none. Stored on the row and in the timeline event.
+     */
+    public boolean apply(String instituteId, JourneyStatusConfig cfg, String userId, String packageSessionId, String toKey,
+                         String reason, String reasonCategory, LocalDate nextActionDate, String source, String actorId,
+                         String actorName, Timestamp since, boolean logTimeline, Map<String, Object> extraMeta,
+                         List<String> extraLines) {
         Map<String, Object> current = current(instituteId, userId, packageSessionId);
         String fromKey = current == null ? cfg.defaultStatus() : (String) current.get("status_key");
         boolean forced = extraMeta != null && !extraMeta.isEmpty();
         if (!forced && current != null && toKey.equals(fromKey)
                 && eq(reason, (String) current.get("reason"))
+                && eq(reasonCategory, (String) current.get("reason_category"))
                 && eq(nextActionDate == null ? null : nextActionDate.toString(),
                 current.get("next_action_date") == null ? null : current.get("next_action_date").toString())) {
             return false;
         }
-        if (!forced && current == null && toKey.equals(fromKey) && reason == null && nextActionDate == null
+        if (!forced && current == null && toKey.equals(fromKey) && reason == null && reasonCategory == null
+                && nextActionDate == null
                 && !SOURCE_IMPORT.equals(source)) {
             return false; // already on the default status, nothing to record
         }
         Timestamp when = since != null ? since : new Timestamp(System.currentTimeMillis());
         int written = jdbc.update("""
                 INSERT INTO learner_journey_status (id, institute_id, user_id, package_session_id, status_key, reason,
-                                                    next_action_date, since, updated_by_user_id, updated_by_name, source,
-                                                    created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, now(), now())
+                                                    reason_category, next_action_date, since, updated_by_user_id,
+                                                    updated_by_name, source, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, now(), now())
                 ON CONFLICT (institute_id, user_id, package_session_id) DO UPDATE
                    SET status_key = EXCLUDED.status_key,
                        reason = EXCLUDED.reason,
+                       reason_category = EXCLUDED.reason_category,
                        next_action_date = EXCLUDED.next_action_date,
                        since = CASE WHEN learner_journey_status.status_key = EXCLUDED.status_key
                                     THEN learner_journey_status.since ELSE EXCLUDED.since END,
@@ -454,12 +510,12 @@ public class JourneyStatusService {
                        updated_by_name = EXCLUDED.updated_by_name,
                        source = EXCLUDED.source,
                        updated_at = now()
-                """, UUID.randomUUID().toString(), instituteId, userId, packageSessionId, toKey, reason,
+                """, UUID.randomUUID().toString(), instituteId, userId, packageSessionId, toKey, reason, reasonCategory,
                 nextActionDate == null ? null : Date.valueOf(nextActionDate), when, actorId, actorName, source);
         if (written == 0) return false;
         if (logTimeline) {
-            timeline(instituteId, cfg, userId, packageSessionId, fromKey, toKey, reason, nextActionDate, source, actorId, actorName,
-                    extraMeta, extraLines);
+            timeline(instituteId, cfg, userId, packageSessionId, fromKey, toKey, reason, reasonCategory, nextActionDate, source,
+                    actorId, actorName, extraMeta, extraLines);
         }
         enforceRules(instituteId, cfg, userId, packageSessionId, toKey, actorId);
         if (events != null && !toKey.equals(fromKey)) {
@@ -483,7 +539,7 @@ public class JourneyStatusService {
     /** The stored row for a learner-in-batch, or null when they are on the default status. */
     public Map<String, Object> current(String instituteId, String userId, String packageSessionId) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT status_key, reason, next_action_date, source, since
+                SELECT status_key, reason, reason_category, next_action_date, source, since
                   FROM learner_journey_status
                  WHERE user_id = ? AND package_session_id = ? AND institute_id = ?
                 """, userId, packageSessionId, instituteId);
@@ -491,14 +547,16 @@ public class JourneyStatusService {
     }
 
     private void timeline(String instituteId, JourneyStatusConfig cfg, String userId, String packageSessionId,
-                          String fromKey, String toKey, String reason, LocalDate nextActionDate, String source,
+                          String fromKey, String toKey, String reason, String reasonCategory, LocalDate nextActionDate,
+                          String source,
                           String actorId, String actorName, Map<String, Object> extraMeta, List<String> extraLines) {
         String course = courseLabel(packageSessionId);
         String from = cfg.labelOf(fromKey), to = cfg.labelOf(toKey);
         String title = "Journey status: " + (from != null && !from.equals(to) ? from + " → " : "") + to
                 + (course != null ? " (" + course + ")" : "");
         List<String> lines = new ArrayList<>();
-        if (reason != null) lines.add("Reason: " + reason);
+        if (reasonCategory != null) lines.add("Reason: " + reasonCategory);
+        if (reason != null) lines.add((reasonCategory != null ? "Note: " : "Reason: ") + reason);
         if (nextActionDate != null) lines.add("Next action: " + nextActionDate);
         if (extraLines != null) lines.addAll(extraLines);
         Map<String, Object> meta = new LinkedHashMap<>();
@@ -507,6 +565,7 @@ public class JourneyStatusService {
         meta.put("from_key", fromKey);
         meta.put("to_key", toKey);
         meta.put("reason", reason);
+        meta.put("reason_category", reasonCategory);
         meta.put("next_action_date", nextActionDate == null ? null : nextActionDate.toString());
         meta.put("package_session_id", packageSessionId);
         meta.put("course", course);
@@ -549,8 +608,9 @@ public class JourneyStatusService {
             if ("STOPPED".equals(cfg.kindOf(key)) || target.equals(key)) return;
             boolean isLong = !target.equals(cfg.statusOnPause());
             apply(instituteId, cfg, userId, packageSessionId, target,
-                    isLong ? "Pause longer than " + cfg.longBreakDays() + " days" : "Pause started", null,
-                    SOURCE_BREAK, actorId, actorName != null ? actorName : "Breaks and holds", null, true);
+                    isLong ? "Pause longer than " + cfg.longBreakDays() + " days" : "Pause started",
+                    isLong ? cfg.autoReason("long_break", target) : null, null,
+                    SOURCE_BREAK, actorId, actorName != null ? actorName : "Breaks and holds", null, true, null, null);
         });
     }
 
@@ -575,8 +635,8 @@ public class JourneyStatusService {
         String key = cur == null ? cfg.defaultStatus() : (String) cur.get("status_key");
         if (!longBreakApplies(cfg, key)) return false;
         return apply(instituteId, cfg, userId, packageSessionId, cfg.statusOnLongBreak(),
-                "Pause longer than " + cfg.longBreakDays() + " days", null, SOURCE_BREAK, actorId,
-                actorName != null ? actorName : "Breaks and holds", null, true);
+                "Pause longer than " + cfg.longBreakDays() + " days", cfg.autoReason("long_break", cfg.statusOnLongBreak()),
+                null, SOURCE_BREAK, actorId, actorName != null ? actorName : "Breaks and holds", null, true, null, null);
     }
 
     /**

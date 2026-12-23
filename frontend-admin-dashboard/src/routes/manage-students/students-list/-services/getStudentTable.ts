@@ -173,6 +173,7 @@ export const useStudentList = (
             // Every filter the request sends must be in the key, or changing it reuses the
             // previous page (the counts refetch, the rows don't).
             journey_statuses: filters.journey_statuses ? [...filters.journey_statuses].sort() : [],
+            journey_reasons: filters.journey_reasons ? [...filters.journey_reasons].sort() : [],
             sources: filters.sources ? [...filters.sources].sort() : [],
             type: filters.type || '',
             type_ids: filters.type_ids ? [...filters.type_ids].sort() : [],

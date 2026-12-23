@@ -138,6 +138,11 @@ export const JourneyStatusCard = ({ userId, instituteId, learnerName }: JourneyS
                                         def={findJourneyStatus(settings, e.status_key)}
                                         fallbackLabel={e.status_key}
                                     />
+                                    {e.reason_category && (
+                                        <p className="text-caption font-semibold text-neutral-700">
+                                            {e.reason_category}
+                                        </p>
+                                    )}
                                     {e.reason && (
                                         <p className="text-caption text-neutral-600">{e.reason}</p>
                                     )}
@@ -215,6 +220,11 @@ export const JourneyStatusCard = ({ userId, instituteId, learnerName }: JourneyS
                                         {batchLabel(h.package_session_id) && (
                                             <p className="text-neutral-500">
                                                 {batchLabel(h.package_session_id)}
+                                            </p>
+                                        )}
+                                        {h.reason_category && (
+                                            <p className="font-semibold text-neutral-700">
+                                                {h.reason_category}
                                             </p>
                                         )}
                                         {h.reason && <p className="text-neutral-600">{h.reason}</p>}

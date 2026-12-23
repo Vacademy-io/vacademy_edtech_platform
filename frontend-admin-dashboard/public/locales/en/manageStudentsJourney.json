@@ -51,7 +51,12 @@
         "ruleBreaksOff_one": "Breaks and holds is off: the rule was not applied to {{count}} batch.",
         "ruleBreaksOff_other": "Breaks and holds is off: the rule was not applied to {{count}} batches.",
         "ruleSkipped_one": "The rule could not be applied to {{count}} batch (see Breaks and holds).",
-        "ruleSkipped_other": "The rule could not be applied to {{count}} batches (see Breaks and holds)."
+        "ruleSkipped_other": "The rule could not be applied to {{count}} batches (see Breaks and holds).",
+        "category": "Reason",
+        "categoryNone": "No reason from the list",
+        "categoryRequired": "Choose a reason for this status.",
+        "note": "Note (optional)",
+        "notePlaceholder": "Anything else about this change (shown in the history)"
     },
     "reentry": {
         "title": "Start re-entry",

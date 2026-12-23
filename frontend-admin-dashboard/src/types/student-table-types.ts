@@ -30,6 +30,8 @@ export interface StudentFilterRequest {
     regions?: string[];
     /** Journey status keys (JOURNEY_STATUS_SETTING); ignored by the server while it is off. */
     journey_statuses?: string[];
+    /** Reasons from a status's reason list (JOURNEY_STATUS_SETTING.status_reasons). */
+    journey_reasons?: string[];
     // Dropdown custom-field filters — keyed by custom_field.id, values are the
     // selected option ids. Matches the backend's StudentListFilter.customFieldFilters
     // (Map<String, List<String>>), NOT the legacy flat customFieldId*/customFieldValues*

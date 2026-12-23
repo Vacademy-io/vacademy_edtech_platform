@@ -782,6 +782,7 @@ export const useStudentFilters = (
 
         // Journey status (only offered while Settings → Journey status is on): status keys.
         const journeyStatuses = selectedOptionIds(columnFilters, 'journey_statuses');
+        const journeyReasons = selectedOptionIds(columnFilters, 'journey_reasons');
 
         // Joined -> the existing start_date/end_date range over ssigm.enrolled_date. The
         // control encodes its selection as "from:DD/MM/YYYY" / "to:DD/MM/YYYY"; the API wants
@@ -852,6 +853,7 @@ export const useStudentFilters = (
             types: learnerTypes,
             ...(membershipTypes.length > 0 ? { membership_types: membershipTypes } : {}),
             ...(journeyStatuses.length > 0 ? { journey_statuses: journeyStatuses } : {}),
+            ...(journeyReasons.length > 0 ? { journey_reasons: journeyReasons } : {}),
             ...joinedRange,
             ...(enrollInviteIds.length > 0 ? { enroll_invite_ids: enrollInviteIds } : {}),
             ...(audienceIds.length > 0 ? { audience_ids: audienceIds } : {}),

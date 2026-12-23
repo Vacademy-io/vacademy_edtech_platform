@@ -613,13 +613,16 @@ public class StudentListManager {
         // Journey status filter (JOURNEY_STATUS_SETTING): learners with a current batch (within the
         // batch filter, when set) on one of these statuses, folded into the same matched-id set.
         // Ignored while the institute has journey status off.
-        if (journeyStatusService != null && studentListFilter.getJourneyStatuses() != null
-                && !studentListFilter.getJourneyStatuses().isEmpty()
+        boolean journeyByStatus = studentListFilter.getJourneyStatuses() != null
+                && !studentListFilter.getJourneyStatuses().isEmpty();
+        boolean journeyByReason = studentListFilter.getJourneyReasons() != null
+                && !studentListFilter.getJourneyReasons().isEmpty();
+        if (journeyStatusService != null && (journeyByStatus || journeyByReason)
                 && studentListFilter.getInstituteIds() != null && !studentListFilter.getInstituteIds().isEmpty()
                 && journeyStatusService.isEnabled(studentListFilter.getInstituteIds().get(0))) {
             java.util.Set<String> journeyMatched = journeyStatusService.userIdsWithStatuses(
                     studentListFilter.getInstituteIds().get(0), studentListFilter.getJourneyStatuses(),
-                    studentListFilter.getPackageSessionIds());
+                    studentListFilter.getJourneyReasons(), studentListFilter.getPackageSessionIds());
             vacademy.io.admin_core_service.features.common.service.CustomFieldListFilterResolver.Resolution
                     combined = new vacademy.io.admin_core_service.features.common.service.CustomFieldListFilterResolver.Resolution(
                             studentListFilter.getCfTypedMatchedUserIds() == null ? null

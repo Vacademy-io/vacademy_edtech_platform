@@ -124,7 +124,7 @@ public class JourneyStatusController {
             throw new VacademyException("Next action date must be a date (YYYY-MM-DD)");
         }
         JourneyStatusService.SetResult r = service.setManualWithOutcomes(instituteId, targets, req.getStatusKey(),
-                req.getReason(), next, user.getUserId(), user.getFullName());
+                req.getReason(), req.getReasonCategory(), next, user.getUserId(), user.getFullName());
         // rules: how "What each status keeps" went (CREATED, KEPT, ENDED, STAFF_BREAK, BREAKS_OFF, ...).
         return ResponseEntity.ok(Map.of("updated", r.changed(), "rules", r.rules()));
     }
@@ -332,6 +332,8 @@ public class JourneyStatusController {
         @JsonProperty("package_session_ids") private List<String> packageSessionIds;
         @JsonProperty("status_key") private String statusKey;
         @JsonProperty("reason") private String reason;
+        /** One of the status's reasons (Settings → Journey status → Reasons); required when the list says so. */
+        @JsonProperty("reason_category") private String reasonCategory;
         @JsonProperty("next_action_date") private String nextActionDate;
     }
 }

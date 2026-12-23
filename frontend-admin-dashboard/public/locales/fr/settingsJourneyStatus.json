@@ -90,5 +90,29 @@
         "statusHint": "Seuls les apprenants sur un simple statut de pause sont déplacés.",
         "from": "S'applique aux apprenants en",
         "fromHint": "Seuls ces statuts sont déplacés. Une pause qui commence sur l'un d'eux compte aussi."
+    },
+    "reasons": {
+        "title": "Motifs au choix",
+        "hint": "Donnez une liste de motifs à un statut. L'équipe en choisira un en passant un apprenant à ce statut, et vous pourrez filtrer la liste des élèves par motif. Un statut sans liste garde seulement le motif en texte libre.",
+        "count_one": "{{count}} motif",
+        "count_other": "{{count}} motifs",
+        "none": "Pas de liste. L'équipe saisit un motif.",
+        "addList": "Ajouter des motifs",
+        "required": "L'équipe doit en choisir un",
+        "placeholder": "Ajoutez un motif (ou collez plusieurs lignes)",
+        "add": "Ajouter",
+        "remove": "Retirer {{reason}}",
+        "full": "Au plus {{max}} motifs par statut.",
+        "autoTitle": "Motifs des changements automatiques",
+        "autoHint": "Quand le système change un statut, il peut enregistrer un des motifs de la liste de ce statut.",
+        "auto": {
+            "missed_classes": "Contrôle À risque : cours manqués",
+            "fee_overdue": "Contrôle À risque : frais en retard",
+            "absence": "Suivi des absences",
+            "long_break": "Longue pause"
+        },
+        "autoNone": "Aucun motif",
+        "autoNeedsList": "Ajoutez des motifs à {{status}} pour en choisir un.",
+        "autoSets": "Met {{status}}"
     }
 }
