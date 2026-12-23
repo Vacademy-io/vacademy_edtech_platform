@@ -15,6 +15,7 @@ import httpx
 
 from ..config import get_settings, Settings, is_legacy_jwt_key, legacy_key_mode
 from ..schemas.auth import CustomUserDetails, AuthError, PinnedPrincipal
+from . import account_match
 from . import demo_read_only
 
 logger = logging.getLogger(__name__)
@@ -314,7 +315,8 @@ async def get_optional_user(
     demo_read_only.enforce_request(request, authorization)
 
     try:
-        return await _verify_and_fetch_user(authorization, _client_id_from_request(request), settings)
+        with account_match.lookup_for(request):
+            return await _verify_and_fetch_user(authorization, _client_id_from_request(request), settings)
     except Exception as e:
         logger.warning(f"Optional auth failed: {e}")
         return None
@@ -337,7 +339,8 @@ async def get_current_user(
     demo_read_only.enforce_request(request, authorization)
 
     try:
-        user = await _verify_and_fetch_user(authorization, _client_id_from_request(request), settings)
+        with account_match.lookup_for(request):
+            user = await _verify_and_fetch_user(authorization, _client_id_from_request(request), settings)
         if not user:
              raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -374,6 +377,10 @@ async def _verify_and_fetch_user(
 
     With raise_on_unavailable, an unreachable or failing auth-service raises
     AuthServiceUnavailable instead of returning None like a rejected token.
+
+    The account auth-service returns becomes the caller only when it is the token's own
+    (core/account_match.py). When it is not, and AI_ACCOUNT_MATCH_MODE is enforce, the
+    result is None, as for a rejected token.
     """
     if not auth_header.startswith("Bearer "):
         # Log to debug
@@ -399,6 +406,7 @@ async def _verify_and_fetch_user(
     # 'clientId' (Institute ID) is required by Auth Service:
     # Java: final String instituteId = request.getHeader("clientId");
     # Java: final String usernameWithInstituteId = instituteId + "@" + jwtService.extractUsername(jwt);
+    account_match.note_client_id(client_id)
     if not client_id:
          # Fallback: if no institute ID header, we can't construct the full username expected by Auth Service
          # But maybe Auth Service accepts just username if institute is implicit? 
@@ -428,6 +436,9 @@ async def _verify_and_fetch_user(
             
             if response.status_code == 200:
                 data = response.json()
+                # Before anything of the answer is used: it must be the token's own account.
+                if not account_match.accepts(payload, data):
+                    return None
                 if _login_was_ended(token, payload, data):
                     logger.info("Login was ended before its token ran out (user=%s)", data.get("userId"))
                     return None
@@ -497,11 +508,12 @@ async def get_pinned_principal(
         403 — no `clientId` header, or the user is not a member of that institute.
     """
     demo_read_only.enforce_request(request, authorization)
-    return await resolve_pinned_principal(
-        token=_extract_bearer(authorization),
-        client_id=_client_id_from_request(request),
-        settings=settings,
-    )
+    with account_match.lookup_for(request):
+        return await resolve_pinned_principal(
+            token=_extract_bearer(authorization),
+            client_id=_client_id_from_request(request),
+            settings=settings,
+        )
 
 
 def _is_enrolled_in(user_id: str, institute_id: str) -> bool:

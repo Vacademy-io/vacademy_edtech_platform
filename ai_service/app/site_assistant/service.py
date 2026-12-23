@@ -122,10 +122,12 @@ class Staff:
 async def staff_from_request(request: Request) -> Staff:
     """A staff member of the clientId institute, from their verified JWT."""
     from ..config import get_settings
+    from ..core import account_match
     from ..core.security import resolve_pinned_principal
     token = T.bearer(request.headers.get("authorization"))
     client_id = request.headers.get("clientId") or request.headers.get("client_id")
-    principal = await resolve_pinned_principal(token=token, client_id=client_id, settings=get_settings())
+    with account_match.lookup_for(request):
+        principal = await resolve_pinned_principal(token=token, client_id=client_id, settings=get_settings())
     roles = frozenset(str(r).strip().upper().replace("-", "_").replace(" ", "_") for r in principal.roles or [])
     # Custom institute roles count as staff (the Tutor Mode rule); admin-only actions still use ADMIN_ROLES.
     if not is_staff(roles):

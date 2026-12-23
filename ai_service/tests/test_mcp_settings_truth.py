@@ -378,6 +378,36 @@ async def test_real_rejection_goes_refresh_then_session_invalid(mcp, auth, user,
     assert mcp.tool_runs == [] and FakeRepo.updates == []
 
 
+@pytest.mark.parametrize("found_user, runs", [("user-2", False), ("user-1", True)], ids=["another-account", "own-account"])
+async def test_an_account_that_is_not_the_stored_tokens_own_is_a_real_rejection(mcp, auth, monkeypatch, found_user, runs):
+    """CLAIMS are user-1's; auth-service answers the account with that username (core/account_match.py)."""
+    monkeypatch.delenv("AI_ACCOUNT_MATCH_MODE", raising=False)
+    auth.user = httpx.Response(200, json={"username": "asha", "userId": found_user, "roles": ["ADMIN"]})
+    text = await call(mcp)
+    if runs:
+        assert text == "ran" and mcp.tool_runs == ["whoami"]
+        assert auth.count(AUTH_USER_PATH) == 1 and auth.count(REFRESH_PATH) == 0
+    else:
+        assert "Reconnect to continue" in text and "Vacademy rejected this connection's session" in text
+        assert auth.count(AUTH_USER_PATH) == 2 and auth.count(REFRESH_PATH) == 1
+        assert mcp.tool_runs == []
+
+
+async def test_a_renewed_token_that_finds_its_own_account_runs_the_tool(mcp, auth, monkeypatch):
+    monkeypatch.delenv("AI_ACCOUNT_MATCH_MODE", raising=False)
+    auth.user = [httpx.Response(200, json={"username": "asha", "userId": "user-2", "roles": ["ADMIN"]}), auth.user]
+    assert await call(mcp) == "ran"
+    assert auth.count(AUTH_USER_PATH) == 2 and auth.count(REFRESH_PATH) == 1
+    assert FakeRepo.updates == [("hash-1", "fresh-jwt")]
+
+
+async def test_tools_list_is_empty_for_an_account_that_is_not_the_stored_tokens_own(mcp, auth, monkeypatch):
+    monkeypatch.delenv("AI_ACCOUNT_MATCH_MODE", raising=False)
+    assert "whoami" in [tool.name for tool in (await server._on_list_tools(None, None)).tools]
+    auth.user = httpx.Response(200, json={"username": "asha", "userId": "user-2", "roles": ["ADMIN"]})
+    assert (await server._on_list_tools(None, None)).tools == []
+
+
 async def test_refresh_recovers_a_rejected_session_and_stores_the_new_jwt(mcp, auth):
     auth.user = [httpx.Response(401), auth.user]
     assert await call(mcp) == "ran"

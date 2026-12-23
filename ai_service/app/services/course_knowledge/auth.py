@@ -16,6 +16,7 @@ from typing import FrozenSet, Iterable, Optional
 from fastapi import HTTPException, Request, status
 
 from ...config import get_settings
+from ...core import account_match
 from ...core.security import resolve_pinned_principal
 from ..tutor.roles import is_staff
 
@@ -55,7 +56,8 @@ async def ck_staff(request: Request) -> CkStaff:
     401 when the token is missing or invalid (from resolve_pinned_principal)."""
     token = _bearer(request.headers.get("authorization"))
     client_id = request.headers.get("clientId") or request.headers.get("client_id")
-    principal = await resolve_pinned_principal(token=token, client_id=client_id, settings=get_settings())
+    with account_match.lookup_for(request):
+        principal = await resolve_pinned_principal(token=token, client_id=client_id, settings=get_settings())
     roles = normalize_roles(principal.roles)
     # Custom institute roles count as staff (tutor.roles.is_staff); spending stays MANAGE_ROLES only.
     if not is_staff(roles):
