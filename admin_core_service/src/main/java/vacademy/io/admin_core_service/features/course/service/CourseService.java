@@ -4,6 +4,7 @@ import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import vacademy.io.admin_core_service.core.security.InstituteRecord;
+import vacademy.io.admin_core_service.core.security.InstituteStaffCheck;
 import vacademy.io.admin_core_service.core.security.RecordInstituteResolver;
 import vacademy.io.admin_core_service.features.commerce.common.CommerceLegacyGuard;
 import org.springframework.stereotype.Service;
@@ -74,6 +75,7 @@ public class CourseService {
     private final PackagePageContentService packagePageContentService;
     private final CommerceLegacyGuard commerceLegacyGuard;
     private final RecordInstituteResolver recordInstituteResolver;
+    private final InstituteStaffCheck instituteStaffCheck;
 
     @Transactional
     public String addCourse(AddCourseDTO addCourseDTO, CustomUserDetails user, String instituteId) {
@@ -511,11 +513,17 @@ public class CourseService {
         return "Course updated successfully";
     }
 
+    /**
+     * Courses of the selected institute, and those of another institute the caller works in: the
+     * list of authored courses shows both.
+     */
     public String deleteCourses(List<String> requestedIds, String instituteId, CustomUserDetails userDetails) {
         String institute = LevelService.requireDeleteCaller(instituteId, userDetails, "Course");
         List<String> courseIds = LevelService.cleanDeleteIds(requestedIds, "course");
         Map<String, Set<String>> owners = recordInstituteResolver.institutesOf(InstituteRecord.COURSE_OWNER, courseIds);
-        Set<String> own = courseIds.stream().filter(id -> owners.getOrDefault(id, Set.of()).contains(institute))
+        Set<String> own = courseIds.stream()
+                .filter(id -> owners.getOrDefault(id, Set.of()).stream()
+                        .anyMatch(owner -> owner.equals(institute) || instituteStaffCheck.worksIn(userDetails, owner)))
                 .collect(Collectors.toSet());
         LevelService.requireAllOwned(courseIds, own, institute, userDetails, "Course");
         List<PackageEntity> courses = packageRepository.findAllById(courseIds);

@@ -2,6 +2,7 @@ package vacademy.io.admin_core_service.features.user_subscription.service;
 
 import lombok.extern.slf4j.Slf4j;
 import vacademy.io.admin_core_service.core.security.InstituteRecord;
+import vacademy.io.admin_core_service.core.security.InstituteStaffCheck;
 import vacademy.io.admin_core_service.core.security.RecordInstituteResolver;
 import vacademy.io.admin_core_service.features.commerce.common.CommerceLegacyGuard;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -81,6 +82,9 @@ public class PaymentOptionService {
 
     @Autowired
     private RecordInstituteResolver recordInstituteResolver;
+
+    @Autowired
+    private InstituteStaffCheck instituteStaffCheck;
 
     private static final String SOURCE_PACKAGE_SESSION = "PACKAGE_SESSION";
 
@@ -327,7 +331,8 @@ public class PaymentOptionService {
         Map<String, Set<String>> owners = recordInstituteResolver.institutesOf(InstituteRecord.PAYMENT_OPTION, paymentOptionIds);
         // Some older options name no institute in any way. Those are left to whoever works in an institute.
         Set<String> own = paymentOptionIds.stream()
-                .filter(id -> owners.getOrDefault(id, Set.of()).isEmpty() || owners.get(id).contains(institute))
+                .filter(id -> owners.getOrDefault(id, Set.of()).isEmpty() || owners.get(id).stream()
+                        .anyMatch(owner -> owner.equals(institute) || instituteStaffCheck.worksIn(userDetails, owner)))
                 .collect(Collectors.toSet());
         LevelService.requireAllOwned(paymentOptionIds, own, institute, userDetails, "Payment option");
         List<PaymentOption> paymentOptions = paymentOptionRepository.findAllById(paymentOptionIds);

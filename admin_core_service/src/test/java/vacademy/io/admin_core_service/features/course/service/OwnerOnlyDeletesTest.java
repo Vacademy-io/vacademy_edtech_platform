@@ -6,6 +6,7 @@ import org.mockito.Mockito;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.util.ReflectionTestUtils;
 import vacademy.io.admin_core_service.core.security.InstituteRecord;
+import vacademy.io.admin_core_service.core.security.InstituteStaffCheck;
 import vacademy.io.admin_core_service.core.security.RecordInstituteResolver;
 import vacademy.io.admin_core_service.features.commerce.common.CommerceLegacyGuard;
 import vacademy.io.admin_core_service.features.enroll_invite.repository.PackageSessionLearnerInvitationToPaymentOptionRepository;
@@ -43,6 +44,7 @@ class OwnerOnlyDeletesTest {
     private final PackageRepository courses = mock(PackageRepository.class);
     private final PaymentOptionRepository options = mock(PaymentOptionRepository.class);
     private final RecordInstituteResolver records = mock(RecordInstituteResolver.class);
+    private final InstituteStaffCheck staff = mock(InstituteStaffCheck.class);
     private final PaymentOptionService optionService = new PaymentOptionService();
     private CourseService courseService;
     private final List<PackageEntity> courseRows = new ArrayList<>();
@@ -59,9 +61,11 @@ class OwnerOnlyDeletesTest {
                 mock(PackageSessionLearnerInvitationToPaymentOptionRepository.class));
         ReflectionTestUtils.setField(courseService, "commerceLegacyGuard", mock(CommerceLegacyGuard.class));
         ReflectionTestUtils.setField(courseService, "recordInstituteResolver", records);
+        ReflectionTestUtils.setField(courseService, "instituteStaffCheck", staff);
         ReflectionTestUtils.setField(optionService, "paymentOptionRepository", options);
         ReflectionTestUtils.setField(optionService, "commerceLegacyGuard", mock(CommerceLegacyGuard.class));
         ReflectionTestUtils.setField(optionService, "recordInstituteResolver", records);
+        ReflectionTestUtils.setField(optionService, "instituteStaffCheck", staff);
 
         when(records.institutesOf(any(), anyCollection())).thenReturn(
                 Map.of("of-a", Set.of("a"), "of-a-too", Set.of("a"), "of-b", Set.of("b"), "of-nobody", Set.of()));
@@ -118,6 +122,20 @@ class OwnerOnlyDeletesTest {
         refused(List.of("of-b"), "a", user("ADMIN"));
         refused(List.of("of-a", "of-b"), "a", user("ADMIN"));
         refused(List.of("of-a"), "b", user("ADMIN"));
+    }
+
+    @Test
+    void someoneWhoWorksInBothInstitutesDeletesFromEither() {
+        CustomUserDetails both = user("ADMIN");
+        when(staff.worksIn(both, "b")).thenReturn(true);
+        assertEquals("Course deleted successfully", courseService.deleteCourses(List.of("of-a", "of-b"), "a", both));
+        assertEquals("success", optionService.deletePaymentOption(List.of("of-a", "of-b"), "a", both));
+        assertEquals(Set.of("of-a", "of-b"), Set.copyOf(courseRows.stream().map(PackageEntity::getId).toList()));
+        // The selected institute is asked about first, and there a learner is nobody's staff.
+        CustomUserDetails learnerHere = user("STUDENT");
+        when(staff.worksIn(learnerHere, "b")).thenReturn(true);
+        assertThrows(ForbiddenException.class, () -> courseService.deleteCourses(List.of("of-b"), "a", learnerHere));
+        assertThrows(ForbiddenException.class, () -> optionService.deletePaymentOption(List.of("of-b"), "a", learnerHere));
     }
 
     @Test
