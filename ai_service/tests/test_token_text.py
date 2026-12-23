@@ -585,7 +585,8 @@ def _answers(text, settings, monkeypatch):
         "decode_access_token": run(lambda: (security.decode_access_token(text) or {}).get("user")),
         "jwt_institute_roles": run(lambda: security.jwt_institute_roles(header, INSTITUTE)),
         "require_institute_member": run(lambda: security.require_institute_member(header, INSTITUTE, admin=True)),
-        "caller_rules": run(lambda: (caller_rules._claims_of(header) or {}).get("user")),
+        "caller_rules": run(lambda: (caller_rules._claims({"headers": [
+            (b"authorization", header.encode("latin-1"))]}) or {}).get("user")),
         "verify_and_fetch_user": run(lambda: asyncio.run(security._verify_and_fetch_user(header, INSTITUTE, settings))),
         "get_current_user": run(lambda: asyncio.run(security.get_current_user(_request(), header, settings))),
         "get_optional_user": run(lambda: asyncio.run(security.get_optional_user(_request(), header, settings))),

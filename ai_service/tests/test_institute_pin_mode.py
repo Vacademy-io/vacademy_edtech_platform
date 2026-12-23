@@ -144,8 +144,11 @@ def ask(app, auth, monkeypatch):  # noqa: F811
 
 
 def _nothing_written_yet(monkeypatch):
+    """An empty record for each one the module has: two lines with one record would still have one."""
+    empty = {}
     for name in ("_header_lines", "_role_lines"):
-        monkeypatch.setattr(institute_pin, name, recent_keys.RecentKeys(institute_pin.LINE_INTERVAL_S, institute_pin.LINES_KEPT))
+        in_use = getattr(institute_pin, name)
+        monkeypatch.setattr(institute_pin, name, empty.setdefault(in_use, recent_keys.RecentKeys(in_use.seconds, in_use.limit)))
 
 
 def _lines(caplog):
@@ -303,6 +306,30 @@ def test_nothing_changes_under_log(ask, routes, auth, caplog, monkeypatch, clien
             assert lines == ([] if held == ["ADMIN"] else [_line(NOT_LIVE, path)]), (method, path)
         else:
             assert lines == [_line(DIFFERS, path, "" if client_id else " header=missing")], (method, path)
+
+
+@pytest.mark.parametrize("mode", ["log", "enforce"])
+@pytest.mark.parametrize("blank", [{"clientId": ""}, {"client_id": ""}, {"clientId": "", "client_id": ""}], ids=str)
+def test_a_client_id_header_without_a_value_counts_as_missing(ask, routes, auth, caplog, monkeypatch, blank, mode):  # noqa: F811
+    """The answer, the lookup and the line of a request without the header."""
+    auth.settings.ai_institute_pin_mode = mode
+    token = admin_token(authorities=two_institutes())
+    for method, path, answer, lookups, lines in _each(ask, routes, caplog, monkeypatch, token, None):
+        assert lines == [_line(DIFFERS, path, " header=missing")], (method, path)
+        _nothing_written_yet(monkeypatch)
+        caplog.clear()
+        assert ask(method, path, token, None, headers=blank) == (answer, lookups), (method, path)
+        assert _lines(caplog) == lines, (method, path)
+
+
+def test_a_line_about_the_header_does_not_stand_in_for_the_one_about_the_role(ask, auth, caplog):  # noqa: F811
+    """One user on one route within the hour: another institute in the header, then a role that is not held."""
+    path = "/credits/v1/institutes/{institute_id}/transactions"
+    auth.held[INST, USERNAME] = []
+    token = admin_token(authorities=two_institutes())
+    for client_id in (OTHER, INST, OTHER, INST):
+        ask("GET", path, token, client_id)
+    assert _lines(caplog) == [_line(DIFFERS, path), _line(NOT_LIVE, path)]
 
 
 @pytest.mark.parametrize("value", ["", None, "off", "enforced", "log,enforce", True, "unset"])

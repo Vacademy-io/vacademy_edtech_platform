@@ -100,12 +100,12 @@ def ask(app, table_routes, auth, monkeypatch):  # noqa: F811
     monkeypatch.setattr(app, "dependency_overrides", stubs)
     client = TestClient(app)
 
-    def send(method, path, token=None, client_id=INST, headers=()):
+    def send(method, path, token=None, client_id=INST, headers=(), body=None):
         before = len(auth.requests)
         headers = list(headers) + ([("Authorization", f"Bearer {token}")] if token else [])
         if client_id:
             headers.append(("clientId", client_id))
-        response = client.request(method, path, headers=headers)
+        response = client.request(method, path, headers=headers, json=body)
         answer = response.status_code, response.json(), response.headers.get("cache-control")
         return answer, auth.lookups[before:]
 
@@ -507,16 +507,16 @@ STAFF_CHECKS = {caller_rules.is_staff_of, caller_rules.require_staff_of, caller_
                 caller_rules.staff_of_every_institute}
 
 
-def _uses_a_staff_check(function, seen):
-    """Whether the function, or a function of a router module that it calls, names one of STAFF_CHECKS."""
+def _uses_a_staff_check(function, seen, checks=frozenset(STAFF_CHECKS)):
+    """Whether the function, or a function of a router module that it calls, names one of the checks."""
     function = inspect.unwrap(function)
     code = getattr(function, "__code__", None)
     if code is None or function in seen:
         return False
     seen.add(function)
     named = [function.__globals__.get(name) for name in code.co_names]
-    return any(n in STAFF_CHECKS for n in named if inspect.isfunction(n)) or any(
-        _uses_a_staff_check(n, seen) for n in named
+    return any(n in checks for n in named if inspect.isfunction(n)) or any(
+        _uses_a_staff_check(n, seen, checks) for n in named
         if inspect.isfunction(n) and n.__module__.startswith("app.routers."))
 
 

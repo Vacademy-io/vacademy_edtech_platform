@@ -104,6 +104,19 @@ def test_a_guest_ends_the_guest_lesson_by_closing(lessons, auth):  # noqa: F811
     assert lessons.status == "ENDED" and len(lessons.ended) == 1
 
 
+def test_a_caller_who_authenticated_ends_a_lesson_that_does_not_load(lessons, auth, monkeypatch):  # noqa: F811
+    def fails(_tutor_session_id):
+        raise RuntimeError("the lesson did not load")
+
+    monkeypatch.setattr(tutor_ws.svc, "boot_context", fails)
+    app = FastAPI()
+    app.include_router(tutor_ws.router)
+    with TestClient(app).websocket_connect(f"/tutor/ws/{LESSON}") as ws:
+        ws.send_text(json.dumps(_as(_token())))
+        assert ws.receive_json() == {"type": "error", "message": "the lesson did not load", "fatal": True}
+    assert lessons.status == "ENDED" and len(lessons.ended) == 1
+
+
 @pytest.mark.parametrize("first_message", [
     {"type": "ping"}, {"type": "auth"}, {"type": "auth", "token": ""}, {"type": "end_session"}, "not json",
     {"type": "auth", "token": "not-a-token"},

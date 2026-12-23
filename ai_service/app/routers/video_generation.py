@@ -46,7 +46,7 @@ async def own_video(request: Request, db: Session = Depends(db_dependency)) -> N
         video_id = body.get("video_id") if isinstance(body, dict) else None
     record = AiVideoRepository(session=db).get_by_video_id(str(video_id)) if video_id else None
     owner = (record.extra_metadata or {}).get("institute_id") if record else None
-    if not is_staff_of(request.headers.get("authorization"), owner):
+    if not is_staff_of(request, owner):
         raise HTTPException(status_code=404, detail=f"Video {video_id} not found")
 
 

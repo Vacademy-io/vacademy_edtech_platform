@@ -13,7 +13,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from fastapi import HTTPException
+from fastapi import HTTPException, Request
 import jwt
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -277,11 +277,12 @@ def test_task_status_refuses_retired_evaluation_rows():
         def get(self, _model, _task_id):
             return self.row
 
+    request = Request({"type": "http", "method": "GET", "path": "/", "headers": []})
     with pytest.raises(HTTPException) as exc:
-        ai_task_status._get_task_or_404(_Db(SimpleNamespace(task_type="EVALUATION")), "t-1", None)
+        ai_task_status._get_task_or_404(_Db(SimpleNamespace(task_type="EVALUATION")), "t-1", request)
     assert exc.value.status_code == 404
 
     lecture = SimpleNamespace(task_type="LECTURE_PLANNER", institute_id="inst-1")
-    assert ai_task_status._get_task_or_404(_Db(lecture), "t-2", None) is lecture
+    assert ai_task_status._get_task_or_404(_Db(lecture), "t-2", request) is lecture
     with pytest.raises(HTTPException):
-        ai_task_status._get_task_or_404(_Db(None), "t-3", None)
+        ai_task_status._get_task_or_404(_Db(None), "t-3", request)

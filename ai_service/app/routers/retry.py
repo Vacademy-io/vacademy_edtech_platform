@@ -14,7 +14,7 @@ import json
 import logging
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
@@ -42,16 +42,16 @@ class RetryRequest(BaseModel):
 
 @router.post("/task")
 async def retry_task(
+    request: Request,
     taskId: str = Query(...),
     body: Optional[RetryRequest] = Body(None),
-    authorization: Optional[str] = Header(None),
     db: Session = Depends(db_dependency),
     user=Depends(get_optional_user),
 ) -> Dict[str, Any]:
     """Re-run a failed task with an optional model override."""
     repo = AiTaskRepository(db)
     old = repo.get(taskId)
-    if not old or not is_staff_of(authorization, old.institute_id):
+    if not old or not is_staff_of(request, old.institute_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Task not found: {taskId}")
 
     if not old.dynamic_values_map:

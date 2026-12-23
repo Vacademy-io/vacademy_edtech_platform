@@ -55,7 +55,7 @@ async def generate_content_from_coursetree(
         or course_metadata.get("instituteId")
         or course_metadata.get("institute_id")
     )
-    require_staff_of(request.headers.get("authorization"), billing_institute_id)
+    require_staff_of(request, billing_institute_id)
     staff_of_every_institute(request, await request.json(), course_metadata)
 
     # Pre-flight credit check: sum the parametric per-slide prices for the

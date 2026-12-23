@@ -560,9 +560,9 @@ def check_jwt_key_at_startup(settings: "Settings") -> None:
     Called by create_app(). Raises (the service does not start) when JWT_SECRET_KEY
     is unset, unless SECURITY_JWT_ALLOW_EPHEMERAL_KEY is true. Logs
     SIGNING_KEY_DEFAULT_IN_USE when the configured key is the old public one, and
-    the AI_TOKEN_TEXT_MODE, AI_TOKEN_KIND_MODE, AI_ENDED_LOGIN_CHECK_MODE and
-    AI_INSTITUTE_PIN_MODE in use. Warns when AI_ENDED_LOGIN_CHECK_MODE is enforce and
-    CLIENT_SECRET is not set.
+    the AI_TOKEN_TEXT_MODE, AI_TOKEN_KIND_MODE, AI_ENDED_LOGIN_CHECK_MODE,
+    AI_INSTITUTE_PIN_MODE and AI_CALLER_INSTITUTE_NAMES_MODE in use. Warns when
+    AI_ENDED_LOGIN_CHECK_MODE is enforce and CLIENT_SECRET is not set.
     Never logs a key.
     """
     log = logging.getLogger(__name__)
@@ -586,16 +586,20 @@ def check_jwt_key_at_startup(settings: "Settings") -> None:
                     "refused" if legacy_key_mode(settings) == "refuse" else "accepted",
                     str(settings.jwt_accept_legacy_key).lower())
         log.info("Old-key tokens: SECURITY_JWT_LEGACY_KEY_MODE=%s on service=ai_service.", legacy_key_mode(settings))
-    # These settings are read once per process and only the word "enforce" enforces, so say
-    # which mode is in use.
-    for subject, setting, mode in (("Token text", "ai_token_text_mode", token_text_mode),
-                                   ("Token kind", "ai_token_kind_mode", token_kind_mode),
-                                   ("Ended logins", "ai_ended_login_check_mode", ended_login_check_mode),
-                                   ("Institute of a route", "ai_institute_pin_mode", institute_pin_mode)):
-        configured, name = getattr(settings, setting, ""), setting.upper()
+    # Only the word "enforce" enforces, so say which mode each switch is in. The first four are
+    # settings, read once per process; core/caller_rules.py reads the last one for each request.
+    from .core.caller_rules import institute_names_mode
+    switches = [(subject, setting.upper(), getattr(settings, setting, ""), mode(settings)) for subject, setting, mode in (
+        ("Token text", "ai_token_text_mode", token_text_mode),
+        ("Token kind", "ai_token_kind_mode", token_kind_mode),
+        ("Ended logins", "ai_ended_login_check_mode", ended_login_check_mode),
+        ("Institute of a route", "ai_institute_pin_mode", institute_pin_mode))]
+    names_switch = "AI_CALLER_INSTITUTE_NAMES_MODE"
+    switches.append(("Institutes a request names", names_switch, os.getenv(names_switch, ""), institute_names_mode()))
+    for subject, name, configured, mode_in_use in switches:
         if not isinstance(configured, str) or configured.strip().lower() not in ("", "log", "enforce"):
             log.warning("%s is not one of log|enforce on service=ai_service; using log.", name)
-        log.info("%s: %s=%s on service=ai_service.", subject, name, mode(settings))
+        log.info("%s: %s=%s on service=ai_service.", subject, name, mode_in_use)
     if ended_login_check_mode(settings) == "enforce" and not settings.client_secret:
         log.warning("AI_ENDED_LOGIN_CHECK_MODE is enforce and CLIENT_SECRET is not set on service=ai_service: "
                     "auth-service is not asked about logins, so none counts as ended.")

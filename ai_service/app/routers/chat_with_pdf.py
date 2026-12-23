@@ -18,7 +18,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session
 
 from ..core.caller_rules import is_staff_of
@@ -35,10 +35,10 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/ai/chat-with-pdf", tags=["AI Chat with PDF"])
 
 
-def _own_thread_or_404(db: Session, parent_id: Optional[str], authorization: Optional[str]) -> None:
+def _own_thread_or_404(db: Session, parent_id: Optional[str], request: Request) -> None:
     """404 when the thread was started in an institute the caller is not staff of."""
     head = AiTaskRepository(db).get(parent_id) if parent_id else None
-    if head and not is_staff_of(authorization, head.institute_id):
+    if head and not is_staff_of(request, head.institute_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chat not found")
 
 
@@ -48,19 +48,19 @@ def _own_thread_or_404(db: Session, parent_id: Optional[str], authorization: Opt
     response_model_exclude_none=False,
 )
 async def get_response(
+    request: Request,
     pdfId: str = Query(...),
     userPrompt: str = Query(...),
     taskName: Optional[str] = Query(None),
     instituteId: Optional[str] = Query(None),
     parentId: Optional[str] = Query(None),
     preferredModel: Optional[str] = Query(None),
-    authorization: Optional[str] = Header(None),
     db: Session = Depends(db_dependency),
     user=Depends(get_optional_user),
 ) -> List[Dict[str, Any]]:
     """Generate one AI answer for a chat turn over the PDF, persist it, and
     return the full ordered chat history for the PDF."""
-    _own_thread_or_404(db, parentId, authorization)
+    _own_thread_or_404(db, parentId, request)
     primary_model, fallback_models = resolve_models(
         db, chat_with_pdf_service.CHAT_USE_CASE, preferredModel
     )
@@ -91,12 +91,12 @@ async def get_response(
     response_model_exclude_none=False,
 )
 def get_previous_chat(
+    request: Request,
     parentId: str = Query(...),
-    authorization: Optional[str] = Header(None),
     db: Session = Depends(db_dependency),
 ) -> List[Dict[str, Any]]:
     """Read back one conversation thread (head row + its children)."""
-    _own_thread_or_404(db, parentId, authorization)
+    _own_thread_or_404(db, parentId, request)
     return chat_with_pdf_service.get_thread(db, parentId)
 
 

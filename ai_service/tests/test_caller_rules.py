@@ -241,13 +241,17 @@ def test_a_body_without_an_institute_passes(body_client):
     assert _post(body_client, ["a list"]) == 200
 
 
+def _request_of(who):
+    return Request({"type": "http", "method": "GET", "path": "/", "headers": [(b"authorization", f"Bearer {who}".encode())]})
+
+
 def test_stored_rows_belong_to_the_institute_that_made_them(client, monkeypatch):
-    assert caller_rules.is_staff_of("Bearer teacher", "inst-1")
-    assert not caller_rules.is_staff_of("Bearer teacher", "inst-2")
-    assert not caller_rules.is_staff_of("Bearer learner", "inst-1")
-    assert caller_rules.is_staff_of("Bearer teacher", None)
+    assert caller_rules.is_staff_of(_request_of("teacher"), "inst-1")
+    assert not caller_rules.is_staff_of(_request_of("teacher"), "inst-2")
+    assert not caller_rules.is_staff_of(_request_of("learner"), "inst-1")
+    assert caller_rules.is_staff_of(_request_of("teacher"), None)
     TOKENS["root"] = {"user": "u-root", "authorities": {}}
-    assert caller_rules.is_staff_of("Bearer root", "inst-2")
+    assert caller_rules.is_staff_of(_request_of("root"), "inst-2")
 
 
 def test_a_task_of_another_institute_is_not_found(client):
@@ -256,10 +260,10 @@ def test_a_task_of_another_institute_is_not_found(client):
     row = SimpleNamespace(task_type="LECTURE_PLANNER", institute_id="inst-2")
     db = SimpleNamespace(get=lambda _model, _id: row)
     with pytest.raises(HTTPException) as refused:
-        ai_task_status._get_task_or_404(db, "t-1", "Bearer teacher")
+        ai_task_status._get_task_or_404(db, "t-1", _request_of("teacher"))
     assert refused.value.status_code == 404
     row.institute_id = "inst-1"
-    assert ai_task_status._get_task_or_404(db, "t-1", "Bearer teacher") is row
+    assert ai_task_status._get_task_or_404(db, "t-1", _request_of("teacher")) is row
 
 
 def test_a_chat_of_another_institute_is_not_found(client):
@@ -267,8 +271,8 @@ def test_a_chat_of_another_institute_is_not_found(client):
 
     db = SimpleNamespace(get=lambda _model, _id: SimpleNamespace(institute_id="inst-2"))
     with pytest.raises(HTTPException):
-        chat_with_pdf._own_thread_or_404(db, "chat-1", "Bearer teacher")
-    chat_with_pdf._own_thread_or_404(db, None, "Bearer teacher")
+        chat_with_pdf._own_thread_or_404(db, "chat-1", _request_of("teacher"))
+    chat_with_pdf._own_thread_or_404(db, None, _request_of("teacher"))
 
 
 def test_a_video_of_another_institute_is_not_found(client, monkeypatch):
