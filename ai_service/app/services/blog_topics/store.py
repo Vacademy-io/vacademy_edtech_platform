@@ -856,6 +856,15 @@ def post_states(db: Session, institute_id: str, post_ids: Sequence[str]) -> Dict
     return {r["id"]: r for r in rows}
 
 
+def topic_signals(db: Session, topic_id: str, limit: int = 80) -> List[Dict[str, Any]]:
+    """What the research found that was grouped into this topic: the phrases, questions, threads and news
+    (most seen first)."""
+    return _rows(db.execute(text("""
+        SELECT source, text, url, meta_json, hits FROM blog_topic_signal
+         WHERE topic_id = :t ORDER BY hits DESC, last_seen_at DESC LIMIT :n
+    """), {"t": topic_id, "n": int(limit)}).mappings())
+
+
 def post_traffic(db: Session, institute_id: str, post_ids: Sequence[str], days: int = 30) -> Dict[str, Any]:
     """Readers of these posts in the last `days` days, counted by the pages that show them
     (catalogue_blog_post_visit, admin_core V861): {"posts": {post_id: {visitors, views, from_search,

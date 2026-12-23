@@ -40,7 +40,8 @@ describe('why this topic', () => {
             />
         );
         fireEvent.click(screen.getByText('How this topic was chosen'));
-        expect(screen.getByText('1,900 searches a month in India')).toBeTruthy();
+        expect(screen.getByText(/1,900 searches a month in India/)).toBeTruthy(); // the headline
+        fireEvent.click(screen.getByText('Details'));
         expect(screen.getByText('AI calling cost')).toBeTruthy();
         expect(screen.getByText(/keyword/)).toBeTruthy();
     });
@@ -90,10 +91,16 @@ describe('how the topic was chosen', () => {
         );
         expect(screen.getByText(/post 2 of 3/)).toBeTruthy();
         fireEvent.click(screen.getByText('How this topic was chosen'));
+        // first what was found: demand and who is on Google, one line on what was compared
+        expect(screen.getByText(/1,900 searches a month/)).toBeTruthy();
+        expect(screen.getByText(/#1 rival.com/)).toBeTruthy();
+        expect(screen.getByText(/Compared 14 topics; checked 42 existing posts/)).toBeTruthy();
+        expect(screen.queryByText('Google search suggestions')).toBeNull();
+        // the counts and every check under Details
+        fireEvent.click(screen.getByText('Details'));
         expect(screen.getByText('Google search suggestions')).toBeTruthy();
         expect(screen.getByText(/14 topics in the running/)).toBeTruthy();
         expect(screen.getByText(/Checked against 42 existing posts/)).toBeTruthy();
-        expect(screen.getByText(/1,900 searches a month/)).toBeTruthy();
         expect(screen.getByLabelText('10 of 15')).toBeTruthy();
         expect(screen.getByText(/score 71 of 100/)).toBeTruthy();
         expect(screen.getByText('A rival guide')).toBeTruthy();
@@ -115,8 +122,8 @@ describe('how the topic was chosen', () => {
             />
         );
         fireEvent.click(screen.getByText('How this topic was chosen'));
-        expect(screen.getByText('/industries/healthcare/')).toBeTruthy();
-        expect(screen.getByText(/no post on your website led there before/)).toBeTruthy();
+        expect(screen.getByText(/\/industries\/healthcare\//)).toBeTruthy();
+        expect(screen.getByText(/a selling page no post led to yet/)).toBeTruthy();
     });
 
     it('website engines show the learning step', () => {

@@ -404,6 +404,22 @@ export interface ResearchTrail {
     fills_gap?: boolean;
     /** competitors already writing about this topic */
     competitors_covering?: string[];
+    /** The real words behind the topic, grouped (only groups with something in them). */
+    evidence?: {
+        searches?: EvidenceItem[];
+        questions?: EvidenceItem[];
+        news?: EvidenceItem[];
+        competitors?: EvidenceItem[];
+    };
+    /** One line: how much was read and compared. */
+    summary?: string;
+}
+
+/** A phrase, question, headline or competitor post the research found, and where. */
+export interface EvidenceItem {
+    text: string;
+    url?: string;
+    where?: string;
 }
 
 /** What a website's engine learned from the website (its pages and posts, no AI credits). */

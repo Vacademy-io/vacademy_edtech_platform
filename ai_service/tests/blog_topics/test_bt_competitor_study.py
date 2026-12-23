@@ -57,6 +57,11 @@ def test_searched_competitors_become_alternatives_and_pricing_topics(monkeypatch
         vals = {"telleo ai": 0, "ringg ai": 5, "vomyra": 0.1, "squadstack": 40, "bolna ai": 60, "x": 1}
         return {k: {"avg": vals.get(k, 0), "trend": "rising", "change": 0.5, "relative": 0} for k in keywords}
     monkeypatch.setattr(trends, "interest", fake)
+
+    class NoSuggest:
+        async def suggest(self, q, **kw):
+            return [q, q + " price", q + " india"]
+    monkeypatch.setattr(finder.providers, "suggest", lambda: NoSuggest())
     hosts = ["ringg.ai", "vomyra.com", "squadstack.com", "bolna.ai", "x.com"]
     got = asyncio.run(cs.brand_interest(hosts, "telleo ai"))
     assert got["ringg.ai"]["searched"] and not got["vomyra.com"]["searched"] and got["x.com"]["searched"]

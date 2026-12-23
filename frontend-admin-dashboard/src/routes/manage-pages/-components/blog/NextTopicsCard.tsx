@@ -3,8 +3,7 @@ import { format } from 'date-fns';
 import { ArrowsClockwise, CaretDown, CaretUp, CircleNotch } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import type { QueuedTopic } from '../../-services/blog-topics-api';
-import { ResearchTrailView } from './EngineRunViews';
-import { TopicWhy } from './TopicWhy';
+import { TopicInsights } from './TopicInsights';
 
 /**
  * Blog engine → Next topics: the topics picked ahead (5), each with when it is
@@ -124,9 +123,8 @@ const Row = ({
                         {open ? <CaretUp className="size-3" /> : <CaretDown className="size-3" />}
                     </button>
                     {open && (
-                        <div className="mt-2 space-y-3">
-                            {item.research && <ResearchTrailView trail={item.research} />}
-                            {item.why && <TopicWhy why={item.why} />}
+                        <div className="mt-2">
+                            <TopicInsights trail={item.research} why={item.why} />
                         </div>
                     )}
                 </div>

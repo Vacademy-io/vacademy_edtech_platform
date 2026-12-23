@@ -507,7 +507,72 @@ def _check_result(key: str, topic: Dict[str, Any]) -> Optional[str]:
     return None
 
 
-def research_trail(res: Dict[str, Any], top: Dict[str, Any], posts_checked: int) -> Dict[str, Any]:
+# The research behind a topic, as a person reads it: what buyers type, what they ask, what is in the news
+# and what competitors wrote (the words themselves, not how many there were).
+EVIDENCE_GROUPS = {
+    "searches": ("autocomplete", "related", "planner", "search_console", "competitor_brand", "local"),
+    "questions": ("paa", "forum", "call", "chat", "ai_answer", "ai_followup"),
+    "news": ("news",),
+    "competitors": ("competitor", "competitor_gap"),
+}
+EVIDENCE_LIMIT = {"searches": 6, "questions": 4, "news": 2, "competitors": 3}
+WHERE = {"paa": "Google People also ask", "call": "your sales calls", "chat": "your website assistant",
+         "ai_answer": "AI assistants", "ai_followup": "AI assistants"}
+
+
+def evidence(signals: List[Dict[str, Any]]) -> Dict[str, List[Dict[str, Any]]]:
+    """The topic's signals grouped for the page: {searches, questions, news, competitors}, each a list of
+    {text, url?, where?} (only groups with something in them)."""
+    from urllib.parse import urlparse
+
+    group_of = {src: g for g, srcs in EVIDENCE_GROUPS.items() for src in srcs}
+    out: Dict[str, List[Dict[str, Any]]] = {}
+    seen: set = set()
+    for s in signals:
+        g = group_of.get(s.get("source") or "")
+        text = " ".join(str(s.get("text") or "").split())
+        key = text.lower()
+        if not g or not text or key in seen or len(out.get(g, [])) >= EVIDENCE_LIMIT[g]:
+            continue
+        seen.add(key)
+        meta = s.get("meta_json") or {}
+        host = (urlparse(s.get("url") or "").hostname or "").removeprefix("www.") or None
+        where = WHERE.get(s["source"]) or host or meta.get("domain")
+        if s["source"] == "competitor_gap":
+            where = ", ".join((meta.get("competitors") or [])[:3]) or where
+        if s["source"] == "search_console" and meta.get("impressions"):
+            where = f"your site shown {int(meta['impressions']):,} times on Google"
+        out.setdefault(g, []).append({"text": text[:200], **({"url": s["url"]} if s.get("url") else {}),
+                                      **({"where": where} if where else {})})
+    return out
+
+
+def with_suggestions(ev: Dict[str, List[Dict[str, Any]]], suggestions: List[str]) -> Dict[str, List[Dict[str, Any]]]:
+    """Google's suggestions for the topic's keyword join what buyers type (after the research's own)."""
+    out = {k: list(v) for k, v in ev.items()}
+    have = {i["text"].lower() for i in out.get("searches", [])}
+    for s in suggestions:
+        if len(out.setdefault("searches", [])) >= EVIDENCE_LIMIT["searches"]:
+            break
+        if s.lower() not in have:
+            have.add(s.lower())
+            out["searches"].append({"text": s, "where": "Google suggests"})
+    if not out.get("searches"):
+        out.pop("searches", None)
+    return out
+
+
+def topic_evidence(topic_id: str) -> Dict[str, List[Dict[str, Any]]]:
+    """The evidence of one topic; {} when it cannot be read (it only explains, it never stops a run)."""
+    try:
+        return evidence(_db(store.topic_signals, topic_id))
+    except Exception:  # noqa: BLE001
+        logger.warning("blog engine: evidence for topic %s could not be read", topic_id, exc_info=True)
+        return {}
+
+
+def research_trail(res: Dict[str, Any], top: Dict[str, Any], posts_checked: int,
+                   found_for_topic: Optional[Dict[str, List[Dict[str, Any]]]] = None) -> Dict[str, Any]:
     """What the Blog engine page shows under "How it was chosen": what was researched (each source and
     what it brought), how many topics were in the running, every check the topic was scored on, what
     Google shows for it today, and that existing posts were checked so it is not a repeat."""
@@ -531,7 +596,19 @@ def research_trail(res: Dict[str, Any], top: Dict[str, Any], posts_checked: int)
         "target_page": (top.get("plan_json") or {}).get("target_page"),
         "fills_gap": scoring.fills_gap(top),
         "competitors_covering": list(m.get("competitor_hosts") or []),
+        # the words behind the topic: what buyers type and ask, the news, what competitors wrote
+        "evidence": with_suggestions(found_for_topic or {}, m.get("suggestions") or []),
+        "summary": scoring_summary(res, posts_checked),
     }
+
+
+def scoring_summary(res: Dict[str, Any], posts_checked: int) -> str:
+    """One line for the page: how much was read and compared."""
+    found = res.get("found") or {}
+    read = sum(int(v or 0) for k, v in found.items() if k != "new")
+    n = int(res.get("considered") or 0)
+    return (f"Read {read} searches, questions and news; compared {n} topic{'s' if n != 1 else ''}; "
+            f"checked {posts_checked} existing post{'s' if posts_checked != 1 else ''} so it is not a repeat.")
 
 
 async def _posts_checked(agent: Dict[str, Any]) -> int:
@@ -690,7 +767,7 @@ async def plan(agent: Dict[str, Any], s: EngineSettings, step, *, by: Optional[s
             t = p["topic"]
             others = [o for o in pool if o["id"] != t["id"]][:3]
             added.append(queue_item(t, p["group"], scoring.explain(t, others, res.get("brief"), res.get("rivals")),
-                                    research_trail(res, t, checked)))
+                                    research_trail(res, t, checked, await asyncio.to_thread(topic_evidence, t["id"]))))
         fresh = await asyncio.to_thread(_db, store.get_agent_by_id, agent["id"]) or agent
         current = [q for q in queue_of(fresh) if q["topic_id"] in still]  # a change made meanwhile wins
         taken = {q["topic_id"] for q in current}
@@ -734,8 +811,10 @@ def replace_queued(agent: Dict[str, Any], topic_id: str, *, by: Optional[str],
     item = None
     if t:
         prev = old.get("research") or {}
-        trail = research_trail({"found": {}, "considered": len(pool)}, t, int(prev.get("posts_checked") or 0))
-        trail.update(sources=prev.get("sources") or [], new_signals=prev.get("new_signals") or 0)
+        trail = research_trail({"found": {}, "considered": len(pool)}, t, int(prev.get("posts_checked") or 0),
+                               topic_evidence(t["id"]))
+        trail.update(sources=prev.get("sources") or [], new_signals=prev.get("new_signals") or 0,
+                     summary=prev.get("summary") or trail["summary"])
         others = [o for o in pool if o["id"] != t["id"]][:3]
         item = queue_item(t, old.get("group") or BEST_GROUP, scoring.explain(t, others, brief, rivals), trail)
         queue[idx] = item
@@ -851,7 +930,9 @@ async def _one_post(agent: Dict[str, Any], s: EngineSettings, job: Dict[str, Any
                 run.update(status="skipped", reason="No new topic was found today.")
                 return run
             run.update(topic_id=top["id"], topic_title=top["title"], topic_keyword=top.get("primary_keyword"),
-                       why=run_why(res.get("why")), research=research_trail(res, top, await _posts_checked(agent)))
+                       why=run_why(res.get("why")),
+                       research=research_trail(res, top, await _posts_checked(agent),
+                                               await asyncio.to_thread(topic_evidence, top["id"])))
         exclude.append(top["id"])
         fresh = await asyncio.to_thread(_db, store.get_agent_by_id, agent["id"]) or agent
         await step("write")

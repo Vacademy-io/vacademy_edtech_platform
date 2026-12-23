@@ -26,8 +26,8 @@ from decimal import Decimal
 from typing import Any, Dict, List, Optional, Sequence
 
 from . import brief as brief_mod
-from . import (clustering, collectors, competitor_study, llm, scoring, search_console, site_learn, store, strategy,
-               trends)
+from . import (clustering, collectors, competitor_study, llm, providers, scoring, search_console, site_learn, store,
+               strategy, trends)
 from . import db as btdb
 from .cost import RunCost
 from .providers import Counter
@@ -230,6 +230,13 @@ def about_context(pool: List[Dict[str, Any]], started: datetime, context_id: Opt
 TRENDS_TOP = 5  # candidates compared on Google Trends per pick (Trends answers 429 when asked too often)
 
 
+def related(keyword: str, suggestion: str) -> bool:
+    """A Google suggestion about the same thing: it has at least half of the keyword's words (Google also
+    suggests unrelated searches that only share "price" or "test")."""
+    want = site_learn._tokens(keyword)
+    return bool(want) and len(want & site_learn._tokens(suggestion)) / len(want) >= 0.5
+
+
 async def demand(agent: Dict[str, Any], pool: List[Dict[str, Any]], brief: Dict[str, Any]) -> None:
     """Real demand for the best candidates, saved on each: the website's own Google searches (Search Console:
     impressions and position for the matching search) and Google Trends (interest relative to each other and
@@ -247,6 +254,18 @@ async def demand(agent: Dict[str, Any], pool: List[Dict[str, Any]], brief: Dict[
             if hosts:
                 saves.setdefault(t["id"], {}).update(competitor_hosts=hosts)
     top = pool[:TRENDS_TOP]
+    # what people type into Google around each top topic's keyword (free; shown as its evidence)
+    gl, hl = (brief.get("country") or "in"), ((brief.get("languages") or ["en"])[0])
+    for t in top:
+        kw = t["primary_keyword"].strip()
+        try:
+            said = await providers.suggest().suggest(kw, gl=gl, hl=hl)
+        except Exception:  # noqa: BLE001 - suggestions only explain a topic
+            said = []
+        said = [x for x in dict.fromkeys(" ".join(str(x).split()) for x in said)
+                if x and x.lower() != kw.lower() and related(kw, x)]
+        if said:
+            saves.setdefault(t["id"], {}).update(suggestions=said[:6])
     got = await trends.interest([t["primary_keyword"] for t in top], geo=(brief.get("country") or "in"))
     for t in top:
         tr = got.get(t["primary_keyword"].strip())
