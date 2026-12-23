@@ -42,6 +42,9 @@ public interface RecipientMessageRepository extends JpaRepository<RecipientMessa
     List<RecipientMessage> findByUserIdAndMediumTypeAndStatus(String userId, MediumType mediumType, MessageStatus status);
     
     long countByAnnouncementId(String announcementId);
+
+    /** Whether the announcement was delivered: only a delivery makes recipient messages. */
+    boolean existsByAnnouncementId(String announcementId);
     
     long countByAnnouncementIdAndStatus(String announcementId, MessageStatus status);
 

@@ -161,7 +161,7 @@ public class OpenStaffAddresses implements InitializingBean {
     }
 
     /** An id as the line writes it: letters, digits, {@code _} and {@code -}, at most 64; else {@code invalid}. */
-    static String logId(String id) {
+    public static String logId(String id) {
         if (id == null) {
             return null;
         }

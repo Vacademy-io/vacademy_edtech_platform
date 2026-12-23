@@ -8,11 +8,13 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.notification_service.features.announcements.dto.*;
 import vacademy.io.notification_service.features.announcements.enums.AnnouncementStatus;
 import vacademy.io.notification_service.features.announcements.enums.ModeType;
 import vacademy.io.notification_service.features.announcements.security.AnnouncementAccessGuard;
+import vacademy.io.notification_service.features.announcements.security.AnnouncementStatusRule;
 import vacademy.io.notification_service.features.announcements.service.AnnouncementDeliveryService;
 import vacademy.io.notification_service.features.announcements.service.AnnouncementService;
 import vacademy.io.notification_service.features.announcements.service.EmailConfigurationService;
@@ -38,6 +40,8 @@ public class AnnouncementController {
     // Every endpoint here is a signed-in staff call and checks its caller. Services create
     // announcements through AnnouncementInternalController with service credentials.
     private final AnnouncementAccessGuard accessGuard;
+    // Which status changes, deliveries and edits are for an ADMIN.
+    private final AnnouncementStatusRule statusRule;
 
     /**
      * Create a new announcement as a staff member of the request's institute. The creator id and
@@ -189,6 +193,7 @@ public class AnnouncementController {
             @PathVariable @NotBlank(message = "Announcement ID is required") String announcementId,
             @Valid @RequestBody CreateAnnouncementRequest request) {
         boolean byAdmin = accessGuard.prepareUpdateRequest(user, clientId, announcementId, request);
+        statusRule.checkEdit(user, clientId, announcementId, request);
         try {
             AnnouncementResponse response = announcementService.updateAnnouncement(announcementId, request, byAdmin);
             return ResponseEntity.ok(response);
@@ -199,7 +204,7 @@ public class AnnouncementController {
     }
 
     /**
-     * Update announcement status
+     * Update announcement status. AnnouncementStatusRule says which changes are for an ADMIN.
      */
     @PutMapping("/{announcementId}/status")
     public ResponseEntity<AnnouncementResponse> updateAnnouncementStatus(
@@ -211,9 +216,12 @@ public class AnnouncementController {
         try {
             String statusValue = statusUpdate.get("status");
             AnnouncementStatus status = AnnouncementStatus.valueOf(statusValue.toUpperCase());
+            statusRule.checkStatusChange(user, clientId, announcementId, status);
 
             AnnouncementResponse response = announcementService.updateAnnouncementStatus(announcementId, status);
             return ResponseEntity.ok(response);
+        } catch (ResponseStatusException e) {
+            throw e;
         } catch (Exception e) {
             log.error("Error updating announcement status: {}", announcementId, e);
             return ResponseEntity.badRequest().build();
@@ -510,6 +518,7 @@ public class AnnouncementController {
             @RequestHeader(value = "clientId", required = false) String clientId,
             @PathVariable String announcementId) {
         accessGuard.requireStaffForAnnouncement(user, clientId, announcementId);
+        statusRule.checkDelivery(user, clientId, announcementId);
         try {
             // Guard: delivery will internally be a no-op if pending approval or rejected
             announcementService.processAnnouncementDelivery(announcementId);

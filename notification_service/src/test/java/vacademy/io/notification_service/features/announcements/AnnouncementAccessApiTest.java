@@ -114,6 +114,20 @@ class AnnouncementAccessApiTest {
     }
 
     @Test
+    @DisplayName("while announcement.status.mode is not set, a status change that is for an ADMIN is stored for other staff")
+    void statusChangesAreOnlyRecordedByDefault() throws Exception {
+        String id = createAnnouncement();
+        for (String to : List.of("PENDING_APPROVAL", "ACTIVE")) {
+            mockMvc.perform(put(BASE + "/" + id + "/status").contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"status\":\"" + to + "\"}")
+                            .with(AnnouncementTestAuth.as(INSTITUTE, "teacher-1", "TEACHER")))
+                    .andExpect(status().isOk());
+            mockMvc.perform(get(BASE + "/" + id).with(AnnouncementTestAuth.admin(INSTITUTE)))
+                    .andExpect(jsonPath("$.status").value(to));
+        }
+    }
+
+    @Test
     @DisplayName("service creation needs the service credentials headers")
     void serviceCreateNeedsClientCredentials() throws Exception {
         String body = "[" + objectMapper.writeValueAsString(request("ADMIN")) + "]";

@@ -47,9 +47,14 @@ public class AnnouncementAccessGuard {
 
     /** ADMIN of {@code instituteId}, calling with that institute as clientId. */
     public void requireAdmin(CustomUserDetails user, String clientId, String instituteId) {
-        if (!memberAuthorities(user, clientId, instituteId).contains("ADMIN")) {
+        if (!isAdmin(user, clientId, instituteId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "ADMIN_REQUIRED");
         }
+    }
+
+    /** Whether the caller, signed in with {@code instituteId} as clientId, is an ADMIN of it. */
+    boolean isAdmin(CustomUserDetails user, String clientId, String instituteId) {
+        return memberAuthorities(user, clientId, instituteId).contains("ADMIN");
     }
 
     /**

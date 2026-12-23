@@ -135,7 +135,7 @@ class AnnouncementCreateAccessTest {
         stored("ann-1", "I1");
         AnnouncementService service = mock(AnnouncementService.class);
         AnnouncementController controller = new AnnouncementController(service, mock(EmailConfigurationService.class),
-                mock(AnnouncementDeliveryService.class), guard);
+                mock(AnnouncementDeliveryService.class), guard, mock(AnnouncementStatusRule.class));
         CreateAnnouncementRequest sent = request("I1", "someone-else", "ADMIN");
 
         controller.updateAnnouncement(user("t1", "TEACHER"), "I1", "ann-1", sent);
