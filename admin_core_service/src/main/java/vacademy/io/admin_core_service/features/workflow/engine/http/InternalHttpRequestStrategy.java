@@ -124,7 +124,10 @@ public class InternalHttpRequestStrategy implements HttpRequestStrategy {
 
             // The internal client utils builds the URL from base + route, but our DTO has a full URL.
             // We'll just pass the final URL as the "baseUrl" and an empty string as the "route".
-            String finalUrl = uriBuilder.build().toUriString();
+            // It reads the text once more before it sends, so the address is taken through the same
+            // reading here: what is compared below is what goes out.
+            String finalUrl = UriComponentsBuilder.fromHttpUrl(uriBuilder.build().toUriString())
+                    .build().toUriString().trim();
 
             Object workflowId = context != null ? context.get("workflowId") : null;
             if (!isOwnServiceUrl(finalUrl)) {
@@ -143,7 +146,7 @@ public class InternalHttpRequestStrategy implements HttpRequestStrategy {
                         onlyLog ? "log" : "enforce");
                 if (!onlyLog) {
                     result.put("error", NOT_A_CALL.equals(refusal)
-                            ? "INTERNAL request: this call is not open to workflows. Use an EXTERNAL request instead."
+                            ? "INTERNAL request: this method and path are not among the calls open to workflows."
                             : "INTERNAL request: instituteId has to be the workflow's own institute.");
                     return result;
                 }
@@ -189,9 +192,9 @@ public class InternalHttpRequestStrategy implements HttpRequestStrategy {
 
     /**
      * Why this request is not one a workflow may send, or null when it is. The path is compared as it is
-     * written, so a path with an escape, a parameter or an extra slash in it is another path. The
+     * written, so a path with an escape, a parameter or a slash at its end is another path. The
      * institute is the one on the workflow's own row ({@link WorkflowRun}), not the one in the run
-     * context, and the request names it once.
+     * context, and the request names it once, letter for letter.
      */
     private String refusal(String method, String url) {
         URI uri = URI.create(url.trim());
@@ -199,13 +202,13 @@ public class InternalHttpRequestStrategy implements HttpRequestStrategy {
         if (!allowedCalls().contains(method + " " + path)) {
             return NOT_A_CALL;
         }
-        List<String> institutes = valuesOf(uri.getRawQuery(), INSTITUTE_PARAMETER);
+        List<String> institutes = pairsOf(uri.getRawQuery(), INSTITUTE_PARAMETER);
         if (institutes.isEmpty() && !path.startsWith(AUTH_SERVICE_PATHS)) {
             return null;
         }
         WorkflowRun run = WorkflowRun.current();
         boolean itsOwn = run != null && run.instituteId() != null
-                && institutes.size() == 1 && run.instituteId().equals(institutes.get(0));
+                && institutes.equals(List.of(INSTITUTE_PARAMETER + "=" + run.instituteId()));
         return itsOwn ? null : NOT_ITS_INSTITUTE;
     }
 
@@ -219,14 +222,17 @@ public class InternalHttpRequestStrategy implements HttpRequestStrategy {
         return out;
     }
 
-    /** Every value the query gives {@code name}, names and values decoded as the receiving service does. */
-    private static List<String> valuesOf(String rawQuery, String name) {
+    /**
+     * Every pair of the query that is named {@code name}, as it is written; a name with an escape in it
+     * counts too. An escape never reaches the receiving service as the character it stands for, because
+     * the client utility writes its % anew, so only a pair without one is what it says.
+     */
+    private static List<String> pairsOf(String rawQuery, String name) {
         List<String> out = new ArrayList<>();
         for (String pair : (rawQuery == null ? "" : rawQuery).split("&")) {
             int eq = pair.indexOf('=');
-            String key = eq < 0 ? pair : pair.substring(0, eq);
-            if (name.equals(URLDecoder.decode(key, StandardCharsets.UTF_8))) {
-                out.add(eq < 0 ? "" : URLDecoder.decode(pair.substring(eq + 1), StandardCharsets.UTF_8));
+            if (name.equals(URLDecoder.decode(eq < 0 ? pair : pair.substring(0, eq), StandardCharsets.UTF_8))) {
+                out.add(pair);
             }
         }
         return out;

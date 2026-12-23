@@ -289,7 +289,7 @@ Generic HTTP call. Used for LMS provisioning, third-party integrations.
   "config": {
     "resultKey": "createUserHttpResponse",
     "config": {
-      "requestType": "EXTERNAL",                  // EXTERNAL or INTERNAL
+      "requestType": "EXTERNAL",                  // EXTERNAL, or INTERNAL for the calls listed in WORKFLOW_CREATION_GUIDE.md
       "condition": "#ctx['learndashUserId'] == null",  // optional — skip if false
       "method": "POST",
       "url": "#ctx['lmsConfig']['apiUrl'] + '/users'",

@@ -373,14 +373,14 @@ class WorkflowHttpRequestTargetsTest {
                 "/x" + list, "/internal/user/get-users-of-roles-of-institute")) {
             Map<String, Object> result = s.execute(ctx,
                     forInstitute("'inst-1'", internalCfg("'http://auth-service:8071" + path + "'")));
-            assertTrue(String.valueOf(result.get("error")).contains("not open to workflows"), path + " -> " + result);
+            assertTrue(String.valueOf(result.get("error")).contains("not among the calls open to workflows"), path + " -> " + result);
         }
         for (String method : List.of("GET", "PUT", "DELETE", "PATCH")) {
             HttpRequestNodeConfigDTO.RequestConfig cfg =
                     forInstitute("'inst-1'", internalCfg("'http://auth-service:8071" + list + "'"));
             cfg.setMethod(method);
             Map<String, Object> result = s.execute(ctx, cfg);
-            assertTrue(String.valueOf(result.get("error")).contains("not open to workflows"), method + " -> " + result);
+            assertTrue(String.valueOf(result.get("error")).contains("not among the calls open to workflows"), method + " -> " + result);
         }
         verifySent(client, 0);
         assertEquals(17, notAllowedLines().size(), allLogs());
@@ -457,7 +457,7 @@ class WorkflowHttpRequestTargetsTest {
         ctx.put("clientName", "admin_core_service");
 
         Map<String, Object> result = s.execute(ctx,
-                internalCfg("'http://auth-service:8071/auth-service/people/9876543210/3f2a6c1e-7f0b-4d53-9a43-0c1f5a7b8d9e'"));
+                internalCfg("'http://auth-service:8071/auth-service/people/0000000000/3f2a6c1e-7f0b-4d53-9a43-0c1f5a7b8d9e'"));
 
         assertEquals(200, result.get("statusCode"), String.valueOf(result));
         verifySent(client, 1);

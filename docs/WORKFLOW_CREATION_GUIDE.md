@@ -456,9 +456,20 @@ Click the HTTP_REQUEST node.
 
 | Field | Value |
 |-------|-------|
-| Request Type | `INTERNAL` (for calling your own backend) or `EXTERNAL` (for third-party APIs) |
-| URL | e.g., `/admin-core-service/v1/some-endpoint?userId=123` |
+| Request Type | `EXTERNAL` for an address on the internet, `INTERNAL` for one of the platform calls listed below |
+| URL | the full address, e.g., `https://api.example.com/users?userId=123` |
 | Method | `GET` |
+
+`INTERNAL` requests are signed by the platform. They are one of these calls, written with the full address of the
+service and sent with `POST`:
+
+- `/auth-service/internal/user/get-users-of-roles-of-institute`
+- `/auth-service/internal/user/get-users-inactive-for-days-or-more-csv`
+- `/notification-service/v1/combot/filter-adjacent-sequence`
+- `/notification-service/v1/combot/filter-inactive-users`
+- `/notification-service/v1/combot/filter-users-by-messages`
+
+The two user lists take the query parameter `instituteId`. It is the institute of the workflow.
 
 The HTTP_REQUEST node stores its response under `ctx['httpResult']` by default. The response structure is:
 
