@@ -56,6 +56,10 @@
         "inheritSource": "Igualar la diapositiva original",
         "alwaysPublished": "Publicar siempre",
         "copiedSlideDescription": "Cuando se copia una diapositiva a otro curso, elige si la copia sigue como borrador, coincide con el estado de publicación del original o se publica siempre. Los borradores no son visibles para los estudiantes.",
+        "newSlidePosition": "Posición de las diapositivas nuevas",
+        "newSlideBottom": "Al final del capítulo (predeterminado)",
+        "newSlideTop": "Al inicio del capítulo",
+        "newSlidePositionDescription": "Dónde aparece una diapositiva añadida a un capítulo: después de las existentes o antes de ellas. Se aplica al menú Añadir diapositiva y a Añadido rápido. Puedes seguir arrastrando las diapositivas para reordenarlas.",
         "showContentDescriptions": "Mostrar descripciones de módulos y capítulos",
         "showContentDescriptionsHint": "Muestra la descripción introducida para un módulo o capítulo bajo su título en las tarjetas de contenido, tanto en los detalles del curso como en la app del estudiante. Desactívalo para que esas tarjetas muestren solo el título."
     },

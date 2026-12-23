@@ -1,5 +1,7 @@
 import type { TFunction } from 'i18next';
 import { Slide } from '../-hooks/use-slides';
+import { getNewSlidePosition } from '@/services/course-settings';
+import type { NewSlidePosition } from '@/types/course-settings';
 
 /**
  * i18next namespace for this file's translated slide-type labels
@@ -255,16 +257,31 @@ export function getNextSlideOrder(slides: SlideOrderInput[] = []): number {
     return max + 1;
 }
 
+/**
+ * Reorder payload that places freshly created slides (kept in the given order) at the
+ * bottom or top of the chapter, per the institute's "Position of New Slides" setting.
+ * The existing slides keep their relative order and are renumbered 0..n around them.
+ */
+export function buildNewSlidesReorderPayload(
+    newSlideIds: string[],
+    currentSlides: Pick<Slide, 'id' | 'slide_order'>[] = [],
+    position: NewSlidePosition = getNewSlidePosition()
+): { slide_id: string; slide_order: number }[] {
+    const newIds = new Set(newSlideIds);
+    const otherIds = (currentSlides || [])
+        .filter((s) => !newIds.has(s.id))
+        .slice()
+        .sort((a, b) => (a.slide_order ?? 0) - (b.slide_order ?? 0))
+        .map((s) => s.id);
+    const ordered =
+        position === 'TOP' ? [...newSlideIds, ...otherIds] : [...otherIds, ...newSlideIds];
+    return ordered.map((slide_id, slide_order) => ({ slide_id, slide_order }));
+}
+
 export function buildAppendReorderPayload(
     newSlideId: string,
-    currentSlides: Pick<Slide, 'id' | 'slide_order'>[] = []
+    currentSlides: Pick<Slide, 'id' | 'slide_order'>[] = [],
+    position: NewSlidePosition = getNewSlidePosition()
 ): { slide_id: string; slide_order: number }[] {
-    const others = (currentSlides || [])
-        .filter((s) => s.id !== newSlideId)
-        .slice()
-        .sort((a, b) => (a.slide_order ?? 0) - (b.slide_order ?? 0));
-    return [
-        ...others.map((s, idx) => ({ slide_id: s.id, slide_order: idx })),
-        { slide_id: newSlideId, slide_order: others.length },
-    ];
+    return buildNewSlidesReorderPayload([newSlideId], currentSlides, position);
 }

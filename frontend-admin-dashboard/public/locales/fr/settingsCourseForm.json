@@ -56,6 +56,10 @@
         "inheritSource": "Correspondre à la diapositive d'origine",
         "alwaysPublished": "Toujours publier",
         "copiedSlideDescription": "Lorsqu'une diapositive est copiée dans un autre cours, choisissez si la copie reste un brouillon, correspond à l'état publié de l'original, ou est toujours publiée. Les copies en brouillon ne sont pas visibles par les apprenants.",
+        "newSlidePosition": "Position des nouvelles diapositives",
+        "newSlideBottom": "En bas du chapitre (par défaut)",
+        "newSlideTop": "En haut du chapitre",
+        "newSlidePositionDescription": "Où apparaît une diapositive ajoutée à un chapitre : après les diapositives existantes ou avant elles. S'applique au menu Ajouter une diapositive et à l'Ajout rapide. Vous pouvez toujours faire glisser les diapositives pour les réorganiser.",
         "showContentDescriptions": "Afficher les descriptions de module et de chapitre",
         "showContentDescriptionsHint": "Afficher la description saisie pour un module ou un chapitre sous son titre sur les cartes de contenu — dans les détails du cours et dans l'application apprenant. Désactivez pour garder ces cartes uniquement avec un titre."
     },

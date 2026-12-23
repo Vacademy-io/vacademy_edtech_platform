@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import {
     CatalogueFilterWizardSettings,
     CopiedSlideStatus,
+    NewSlidePosition,
     CourseSettingsData,
     DripConditionsSettings,
     EnrollmentNotificationsSettings,
@@ -183,6 +184,13 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
         setFormData((prev) => ({
             ...prev,
             copiedSlideStatus: value,
+        }));
+    };
+
+    const updateNewSlidePosition = (value: NewSlidePosition) => {
+        setFormData((prev) => ({
+            ...prev,
+            newSlidePosition: value,
         }));
     };
 
@@ -731,6 +739,33 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
                                 </Select>
                                 <p className="text-caption text-neutral-500">
                                     {t('viewSettings.copiedSlideDescription')}
+                                </p>
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="new-slide-position">
+                                    {t('viewSettings.newSlidePosition')}
+                                </Label>
+                                <Select
+                                    value={formData.newSlidePosition ?? 'BOTTOM'}
+                                    onValueChange={(value) =>
+                                        updateNewSlidePosition(value as NewSlidePosition)
+                                    }
+                                >
+                                    <SelectTrigger id="new-slide-position">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="BOTTOM">
+                                            {t('viewSettings.newSlideBottom')}
+                                        </SelectItem>
+                                        <SelectItem value="TOP">
+                                            {t('viewSettings.newSlideTop')}
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <p className="text-caption text-neutral-500">
+                                    {t('viewSettings.newSlidePositionDescription')}
                                 </p>
                             </div>
                         </div>

@@ -36,7 +36,7 @@ const AddAssignmentDialog = ({
     const [title, setTitle] = useState('');
     const [isAssignmentAdding, setIsAssignmentAdding] = useState(false);
 
-    // Function to reorder slides after adding a new one at the bottom
+    // Reorder after adding a slide: bottom or top, per the institute's setting
     const reorderSlidesAfterNewSlide = async (newSlideId: string) => {
         try {
             const currentSlides = items || [];
