@@ -27,6 +27,8 @@ import vacademy.io.admin_core_service.features.suborg.registration.controller.Op
 import vacademy.io.admin_core_service.features.suborg.registration.service.SubOrgRegistrationKycService;
 import vacademy.io.admin_core_service.features.suborg.registration.service.SubOrgRegistrationService;
 import vacademy.io.admin_core_service.features.telephony.core.CallEventBus;
+import vacademy.io.admin_core_service.features.user_subscription.controller.OpenPaymentLogController;
+import vacademy.io.admin_core_service.features.user_subscription.service.PaymentLogService;
 
 import java.io.InputStream;
 import java.util.Arrays;
@@ -54,7 +56,8 @@ class OpenExtraFieldsAnswerTest {
             PublicCatalogueBlogController.class,
             PublicLeaderboardController.class,
             CallEventBus.class,
-            PublicCertificateVerificationController.class);
+            PublicCertificateVerificationController.class,
+            OpenPaymentLogController.class);
 
     private final Logger holderLog = (Logger) LoggerFactory.getLogger(OpenExtraFieldsAnswer.class);
     private ListAppender<ILoggingEvent> logs;
@@ -112,6 +115,7 @@ class OpenExtraFieldsAnswerTest {
         context.getBeanFactory().registerSingleton("blogDestinationService", mock(BlogDestinationService.class));
         context.getBeanFactory().registerSingleton("leaderboardService", mock(LeaderboardService.class));
         context.getBeanFactory().registerSingleton("verificationService", mock(CertificateVerificationService.class));
+        context.getBeanFactory().registerSingleton("paymentLogService", mock(PaymentLogService.class));
         context.register(OpenExtraFieldsAnswer.class);
         READERS.forEach(context::register);
         context.refresh();

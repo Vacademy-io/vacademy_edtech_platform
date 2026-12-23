@@ -17,7 +17,9 @@ import org.springframework.stereotype.Component;
  *   <li>public leaderboard: {@code userId} of each row, and {@code currentUser};</li>
  *   <li>events of one call: every field except {@code status} and {@code durationSeconds};</li>
  *   <li>certificate verification answers: {@code learner_username}, {@code learner_first_name},
- *       {@code learner_last_name}, {@code learner_email}.</li>
+ *       {@code learner_last_name}, {@code learner_email};</li>
+ *   <li>one payment by its id: every field except {@code id}, {@code payment_status}, {@code status},
+ *       {@code payment_amount} and {@code currency}.</li>
  * </ul>
  *
  * <p>The value is read once, when the service starts.
