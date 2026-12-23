@@ -9,6 +9,7 @@ import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.InstituteStaffCheck;
 import vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable;
 import vacademy.io.admin_core_service.features.audience.dto.*;
 import vacademy.io.admin_core_service.features.audience.service.AdmissionCourseRuleService;
@@ -29,7 +30,6 @@ import vacademy.io.common.exceptions.InvalidRequestException;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * REST Controller for Audience Management
@@ -271,8 +271,6 @@ public class AudienceController {
         return ResponseEntity.ok("Campaign deleted successfully");
     }
 
-    private static final Set<String> LEARNER_ROLES = Set.of("STUDENT", "PARENT", "GUARDIAN");
-
     /**
      * Staff of {@code instituteId} may create or delete its lead lists.
      *
@@ -280,9 +278,9 @@ public class AudienceController {
      * {@link InstituteAccessValidator#requireInstituteStaff}. The website builder posted its
      * "new form" and "Freebies" lists with a bare Authorization header, and a tab opened on an
      * older bundle still does; without the header the principal's authorities are empty, so for
-     * those calls the roles are read from the (already verified) JWT's entry for
-     * {@code instituteId}, under the same staff rule: no role there, or only a learner role
-     * without ADMIN / COUNSELLOR, is refused.
+     * those calls the (already verified) JWT's entry for {@code instituteId} decides
+     * ({@link InstituteStaffCheck#staffAmong}): no role there, or a learner role without
+     * ADMIN / COUNSELLOR, is refused.
      */
     private void requireListStaff(CustomUserDetails user, String instituteId) {
         if (StringUtils.hasText(currentClientIdHeader())) {
@@ -292,10 +290,7 @@ public class AudienceController {
         if (user == null || !StringUtils.hasText(instituteId)) {
             throw new ForbiddenException("Access denied: user does not belong to institute " + instituteId);
         }
-        Set<String> roles = audienceRoleAccessService.currentRequestRoles(instituteId);
-        boolean learnerOnly = roles.stream().anyMatch(LEARNER_ROLES::contains)
-                && !roles.contains("ADMIN") && !roles.contains("COUNSELLOR");
-        if (roles.isEmpty() || learnerOnly) {
+        if (!InstituteStaffCheck.staffAmong(audienceRoleAccessService.currentRequestRoles(instituteId))) {
             throw new ForbiddenException("Access denied: staff role required");
         }
     }

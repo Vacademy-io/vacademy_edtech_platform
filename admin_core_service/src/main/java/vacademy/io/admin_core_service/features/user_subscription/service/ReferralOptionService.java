@@ -21,6 +21,7 @@ import vacademy.io.admin_core_service.features.user_subscription.repository.Refe
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 @Service
 @RequiredArgsConstructor
@@ -37,8 +38,13 @@ public class ReferralOptionService {
         return "Referral option added successfully";
     }
 
-    public String deleteReferralOptions(List<String> referralOptionIds) {
+    /**
+     * @param beforeChange given the options found, before any of them is changed; what it throws
+     *                     ends the call
+     */
+    public String deleteReferralOptions(List<String> referralOptionIds, Consumer<List<ReferralOption>> beforeChange) {
         List<ReferralOption> referralOptions = referralOptionRepository.findAllById(referralOptionIds);
+        beforeChange.accept(referralOptions);
         for (ReferralOption referralOption : referralOptions) {
             referralOption.setStatus(StatusEnum.DELETED.name());
         }
@@ -52,9 +58,15 @@ public class ReferralOptionService {
         return referralOptions.stream().map(ReferralOption::toReferralOptionDTO).toList();
     }
 
-    public String updateReferralOption(String referralOptionId, ReferralOptionDTO referralOptionDTO) {
+    /**
+     * @param beforeChange given the stored option, before any field of it is set; what it throws
+     *                     ends the call
+     */
+    public String updateReferralOption(String referralOptionId, ReferralOptionDTO referralOptionDTO,
+            Consumer<ReferralOption> beforeChange) {
         ReferralOption referralOption = referralOptionRepository.findById(referralOptionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Referral option not found"));
+        beforeChange.accept(referralOption);
 
         if (referralOptionDTO.getName() != null) {
             referralOption.setName(referralOptionDTO.getName());
