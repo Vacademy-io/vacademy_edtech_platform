@@ -9,6 +9,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
+import vacademy.io.admin_core_service.core.security.RecordInstituteResolver;
 import vacademy.io.admin_core_service.features.institute.entity.Template;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.institute.repository.TemplateRepository;
@@ -98,7 +99,7 @@ class WorkflowExecutionLogPasswordsTest {
         when(queries.execute(eq("newLogins"), anyMap())).thenReturn(fields(
                 "logins", List.of(fields("user_name", "ravi", "user_password", PASSWORD))));
 
-        Map<String, Object> changes = new QueryNodeHandler(mapper, spel, queries, executionLog)
+        Map<String, Object> changes = new QueryNodeHandler(mapper, spel, queries, executionLog, instituteRule())
                 .handle(context, "{\"prebuiltKey\": \"newLogins\"}", Map.of(), 0);
 
         assertNoPassword(ExecutionLogStatus.SUCCESS);
@@ -121,7 +122,8 @@ class WorkflowExecutionLogPasswordsTest {
         doThrow(new IllegalStateException("provider not reachable")).when(notifications)
                 .sendWhatsappViaUnified(anyList(), eq("inst-1"), any());
 
-        new SendWhatsAppNodeHandler(mapper, spel, notifications, templates, executionLog, limits, mock(InstituteRepository.class))
+        new SendWhatsAppNodeHandler(mapper, spel, notifications, templates, executionLog, limits,
+                mock(InstituteRepository.class), instituteRule())
                 .handle(context(), "{\"on\": \"#ctx['students']\", \"forEach\": {\"eval\": \"#ctx['item']\"},"
                         + "\"templateName\": \"login_details\","
                         + "\"templateVars\": {\"1\": \"full_name\", \"2\": \"username\", \"3\": \"password\"}}", Map.of(), 0);
@@ -151,7 +153,8 @@ class WorkflowExecutionLogPasswordsTest {
         context.put("students", List.of(fields("userId", "u-2", "full_name", "Ravi Rao", "password", PASSWORD,
                 "mobile_number", "919000000001", "params", List.of("Ravi Rao", PASSWORD))));
 
-        new SendWhatsAppNodeHandler(mapper, spel, notifications, templates, executionLog, limits, mock(InstituteRepository.class))
+        new SendWhatsAppNodeHandler(mapper, spel, notifications, templates, executionLog, limits,
+                mock(InstituteRepository.class), instituteRule())
                 .handle(context, "{\"on\": \"#ctx['students']\", \"forEach\": {\"eval\": \"#ctx['item']\"},"
                         + "\"templateName\": \"login_details\"}", Map.of(), 0);
 
@@ -178,7 +181,7 @@ class WorkflowExecutionLogPasswordsTest {
         doThrow(new IllegalStateException("mail server not reachable")).when(notifications)
                 .sendEmailToUsersMultipleViaUnified(anyList(), eq("inst-1"));
 
-        new SendEmailNodeHandler(mapper, spel, notifications, templates, executionLog, limits)
+        new SendEmailNodeHandler(mapper, spel, notifications, templates, executionLog, limits, instituteRule())
                 .handle(context(), "{\"on\": \"#ctx['students']\", \"forEach\": {\"eval\": \"#ctx['item']\"},"
                         + "\"templateName\": \"login_details\"}", Map.of(), 0);
 
@@ -201,7 +204,7 @@ class WorkflowExecutionLogPasswordsTest {
     void aLoopThatFails() throws Exception {
         when(queries.execute(anyString(), anyMap())).thenThrow(new IllegalStateException("no such batch"));
         DataProcessorStrategyRegistry strategies = mock(DataProcessorStrategyRegistry.class);
-        when(strategies.getStrategy("ITERATOR")).thenReturn(new IteratorProcessorStrategy(mapper, spel, queries, null));
+        when(strategies.getStrategy("ITERATOR")).thenReturn(new IteratorProcessorStrategy(mapper, spel, queries, null, instituteRule()));
 
         new ActionNodeHandler(mapper, strategies, executionLog).handle(context(), "{\"dataProcessor\": \"ITERATOR\", \"config\":"
                 + "{\"on\": \"#ctx['students']\", \"forEach\": {\"operation\": \"QUERY\", \"prebuiltKey\": \"addToBatch\"}}}",
@@ -397,5 +400,10 @@ class WorkflowExecutionLogPasswordsTest {
         Map<String, Object> fields = new LinkedHashMap<>();
         for (int i = 0; i < namesAndValues.length; i += 2) fields.put((String) namesAndValues[i], namesAndValues[i + 1]);
         return fields;
+    }
+
+    /** The rule for the institute a step acts for, at its default; these tests name no workflow run. */
+    private static StepInstituteGuard instituteRule() {
+        return new StepInstituteGuard(mock(RecordInstituteResolver.class), mock(WorkflowExecutionLogger.class), "log");
     }
 }

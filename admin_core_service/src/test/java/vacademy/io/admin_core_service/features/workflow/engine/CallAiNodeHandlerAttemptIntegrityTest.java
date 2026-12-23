@@ -5,9 +5,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import vacademy.io.admin_core_service.core.security.RecordInstituteResolver;
 import vacademy.io.admin_core_service.features.audience.repository.UserLeadProfileRepository;
 import vacademy.io.admin_core_service.features.telephony.core.AiCallNodeDispatcher;
 import vacademy.io.admin_core_service.features.telephony.core.AiCallingSettingsService;
@@ -16,6 +18,7 @@ import vacademy.io.admin_core_service.features.telephony.persistence.repository.
 import vacademy.io.admin_core_service.features.telephony.queue.AiCallQueueService;
 import vacademy.io.admin_core_service.features.workflow.repository.WorkflowExecutionRepository;
 import vacademy.io.admin_core_service.features.workflow.repository.WorkflowExecutionStateRepository;
+import vacademy.io.admin_core_service.features.workflow.service.WorkflowExecutionLogger;
 import vacademy.io.admin_core_service.features.workflow.spel.SpelEvaluator;
 
 import java.util.HashMap;
@@ -48,6 +51,8 @@ class CallAiNodeHandlerAttemptIntegrityTest {
     @Mock WorkflowExecutionRepository executionRepository;
     @Mock SpelEvaluator spelEvaluator;
     @Mock TelephonyCallLogRepository callLogRepo;
+    @Spy StepInstituteGuard instituteGuard = new StepInstituteGuard(
+            mock(RecordInstituteResolver.class), mock(WorkflowExecutionLogger.class), "log");
 
     @InjectMocks CallAiNodeHandler handler;
 

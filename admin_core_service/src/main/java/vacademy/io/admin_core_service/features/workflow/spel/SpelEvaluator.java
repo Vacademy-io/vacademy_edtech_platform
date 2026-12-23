@@ -3,18 +3,30 @@ package vacademy.io.admin_core_service.features.workflow.spel;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.expression.MapAccessor;
+import org.springframework.expression.AccessException;
 import org.springframework.expression.Expression;
 import org.springframework.expression.ExpressionParser;
+import org.springframework.expression.MethodResolver;
 import org.springframework.expression.TypeLocator;
 import org.springframework.expression.spel.SpelEvaluationException;
+import org.springframework.expression.spel.SpelNode;
 import org.springframework.expression.spel.SpelParseException;
+import org.springframework.expression.spel.ast.Assign;
+import org.springframework.expression.spel.ast.ConstructorReference;
+import org.springframework.expression.spel.ast.FunctionReference;
+import org.springframework.expression.spel.ast.MethodReference;
+import org.springframework.expression.spel.ast.OpDec;
+import org.springframework.expression.spel.ast.OpInc;
+import org.springframework.expression.spel.standard.SpelExpression;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.expression.spel.support.StandardEvaluationContext;
 import org.springframework.expression.spel.support.StandardTypeLocator;
 import org.springframework.stereotype.Component;
+import vacademy.io.admin_core_service.features.workflow.engine.StepInstituteGuard;
 
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * SpEL (Spring Expression Language) evaluator with enhanced error tracking.
@@ -23,6 +35,19 @@ import java.util.Set;
 @Slf4j
 @Component
 public class SpelEvaluator {
+
+    /** Methods {@link #peek} may call, beside getters without arguments: they answer and change nothing. */
+    private static final Set<String> READING_METHODS = Set.of("get", "getOrDefault", "toString", "trim", "strip",
+            "concat", "valueOf", "replace", "substring", "split", "toLowerCase", "toUpperCase");
+    /** getId and the like; getAndSet and the like write. */
+    private static final Pattern GETTER = Pattern.compile("get(?!And)[A-Z].*");
+    /** A text's replace answers a new text; a map's changes the map, so {@link #peek} does not call that one. */
+    private static final MethodResolver REPLACE_OF_TEXTS_ONLY = (context, target, name, argumentTypes) -> {
+        if ("replace".equals(name) && !(target instanceof String)) {
+            throw new AccessException("replace is read ahead for a text only");
+        }
+        return null;
+    };
 
     private final WorkflowDateFunctions dateFunctions;
 
@@ -37,6 +62,10 @@ public class SpelEvaluator {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private vacademy.io.admin_core_service.features.name_split.PersonNameService personNameService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private StepInstituteGuard instituteGuard;
 
     public SpelEvaluator(WorkflowDateFunctions dateFunctions) {
         this.dateFunctions = dateFunctions;
@@ -80,30 +109,7 @@ public class SpelEvaluator {
         contextVars = LeadStatusStageCondition.contextFor(exprStr, contextVars);
 
         ExpressionParser parser = new SpelExpressionParser();
-        StandardEvaluationContext context;
-        if (restricted) {
-            // Same root object and Map access as below; type/method/property lookups go through
-            // the allow-list (MapAccessor is installed first there too).
-            context = WorkflowExpressionPolicy.newContext(contextVars, workflowIdOf(contextVars));
-        } else {
-            context = new StandardEvaluationContext(contextVars);
-            context.setTypeLocator(new SafeTypeLocator());
-            // Dot access on Map values (e.g. #ctx['user'].fullName). Context objects that start
-            // life as beans (UserDTO) come back as LinkedHashMaps after a persisted-DELAY pause
-            // serializes the context to JSONB — without this accessor every dot-style expression
-            // in a node AFTER a multi-day delay would throw EL1008 and drop/abort the run.
-            context.addPropertyAccessor(new MapAccessor());
-        }
-        context.setVariable("ctx", contextVars);
-        // Date helpers: #dates.nextWeekday(...) lets any node compute an anchor date from config
-        // using the same strictly-next logic the DELAY node schedules against.
-        context.setVariable("dates", dateFunctions);
-        // Name helpers: #names.first(#ctx['user']) / #names.last(...) give the same first and
-        // last name eWay and the payment emails use (stored Last Name when names are separate).
-        context.setVariable("names", new WorkflowNameFunctions(personNameService, contextVars));
-        if (extraVars != null) {
-            extraVars.forEach(context::setVariable);
-        }
+        StandardEvaluationContext context = contextOf(contextVars, extraVars);
 
         try {
             Expression expr = parser.parseExpression(exprStr);
@@ -137,6 +143,73 @@ public class SpelEvaluator {
                     contextVars,
                     e);
         }
+    }
+
+    /**
+     * What an expression answers before its step runs, when it does nothing but read: null for one that
+     * could change something, and for one that has no answer yet. Every method counts as one that could,
+     * except a getter without arguments and {@link #READING_METHODS}. A failure is no error here.
+     */
+    public Object peek(String expressionString, Map<String, Object> contextVars) {
+        if (expressionString == null || expressionString.isBlank()) {
+            return null;
+        }
+        String exprStr = expressionString.trim();
+        try {
+            SpelExpression expr = new SpelExpressionParser().parseRaw(exprStr);
+            if (!onlyReads(expr.getAST())) {
+                return null;
+            }
+            StandardEvaluationContext context = contextOf(LeadStatusStageCondition.contextFor(exprStr, contextVars), null);
+            context.addMethodResolver(REPLACE_OF_TEXTS_ONLY);
+            return expr.getValue(context);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static boolean onlyReads(SpelNode node) {
+        if (node instanceof Assign || node instanceof OpInc || node instanceof OpDec
+                || node instanceof ConstructorReference || node instanceof FunctionReference
+                || (node instanceof MethodReference method && !READING_METHODS.contains(method.getName())
+                        && !(method.getChildCount() == 0 && GETTER.matcher(method.getName()).matches()))) {
+            return false;
+        }
+        for (int i = 0; i < node.getChildCount(); i++) {
+            if (!onlyReads(node.getChild(i))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private StandardEvaluationContext contextOf(Map<String, Object> contextVars, Map<String, Object> extraVars) {
+        StandardEvaluationContext context;
+        if (restricted) {
+            // Same root object and Map access as below; type/method/property lookups go through
+            // the allow-list (MapAccessor is installed first there too).
+            context = WorkflowExpressionPolicy.newContext(contextVars, workflowIdOf(contextVars));
+        } else {
+            context = new StandardEvaluationContext(contextVars);
+            context.setTypeLocator(new SafeTypeLocator());
+            // Dot access on Map values (e.g. #ctx['user'].fullName). Context objects that start
+            // life as beans (UserDTO) come back as LinkedHashMaps after a persisted-DELAY pause
+            // serializes the context to JSONB — without this accessor every dot-style expression
+            // in a node AFTER a multi-day delay would throw EL1008 and drop/abort the run.
+            context.addPropertyAccessor(new MapAccessor());
+        }
+        context.setVariable("ctx", contextVars);
+        // Date helpers: #dates.nextWeekday(...) lets any node compute an anchor date from config
+        // using the same strictly-next logic the DELAY node schedules against.
+        context.setVariable("dates", dateFunctions);
+        // Name helpers: #names.first(#ctx['user']) / #names.last(...) give the same first and
+        // last name eWay and the payment emails use (stored Last Name when names are separate).
+        context.setVariable("names", new WorkflowNameFunctions(personNameService, contextVars,
+                given -> instituteGuard == null ? given : instituteGuard.forExpression(given)));
+        if (extraVars != null) {
+            extraVars.forEach(context::setVariable);
+        }
+        return context;
     }
 
     /**

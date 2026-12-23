@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 import vacademy.io.admin_core_service.features.workflow.entity.NodeTemplate;
+import vacademy.io.admin_core_service.features.workflow.enums.NodeType;
 import vacademy.io.admin_core_service.features.workflow.spel.SpelEvaluator;
 
 import java.util.*;
@@ -20,6 +21,10 @@ public class UpdateRecordNodeHandler implements NodeHandler {
     private final ObjectMapper objectMapper;
     private final SpelEvaluator spelEvaluator;
     private final NamedParameterJdbcTemplate jdbcTemplate;
+    private final StepInstituteGuard instituteGuard;
+
+    /** The column that names the institute of a row. */
+    private static final String INSTITUTE_COLUMN = "institute_id";
 
     // Security: only allow updates to these tables
     private static final Set<String> ALLOWED_TABLES = Set.of(
@@ -79,6 +84,8 @@ public class UpdateRecordNodeHandler implements NodeHandler {
                 return result;
             }
 
+            StepInstituteGuard.Step step = instituteGuard.step(NodeType.UPDATE_RECORD);
+
             // Build SET clause
             MapSqlParameterSource params = new MapSqlParameterSource();
             StringBuilder sql = new StringBuilder("UPDATE ").append(table).append(" SET ");
@@ -94,6 +101,7 @@ public class UpdateRecordNodeHandler implements NodeHandler {
                 // Evaluate SpEL if value starts with #
                 String rawValue = field.getValue().asText();
                 Object value = rawValue.startsWith("#") ? spelEvaluator.evaluate(rawValue, context) : rawValue;
+                nameInstitute(step, "set", field.getKey(), value);
                 params.addValue(paramName, value);
                 paramIdx++;
             }
@@ -111,10 +119,23 @@ public class UpdateRecordNodeHandler implements NodeHandler {
 
                 String rawValue = field.getValue().asText();
                 Object value = rawValue.startsWith("#") ? spelEvaluator.evaluate(rawValue, context) : rawValue;
+                nameInstitute(step, "where", field.getKey(), value);
                 params.addValue(paramName, value);
                 whereIdx++;
             }
             sql.append(String.join(" AND ", whereClauses));
+
+            // The rows are the workflow's institute's.
+            String refusal = step.check();
+            if (refusal != null) {
+                instituteGuard.logRefusal(context, NodeType.UPDATE_RECORD, refusal);
+                result.put("error", refusal);
+                return result;
+            }
+            if (step.enforced()) {
+                sql.append(" AND ").append(INSTITUTE_COLUMN).append(" = :own_institute");
+                params.addValue("own_institute", step.institute("where", null));
+            }
 
             log.info("UPDATE_RECORD: executing SQL: {}", sql);
             int rowsUpdated = jdbcTemplate.update(sql.toString(), params);
@@ -130,6 +151,13 @@ public class UpdateRecordNodeHandler implements NodeHandler {
             result.put("error", "UpdateRecordNodeHandler error: " + e.getMessage());
         }
         return result;
+    }
+
+    /** Tells {@code step} the institute that a part of the statement names. */
+    private void nameInstitute(StepInstituteGuard.Step step, String part, String column, Object value) {
+        if (value != null && INSTITUTE_COLUMN.equalsIgnoreCase(sanitizeColumnName(column))) {
+            step.institute(part, String.valueOf(value));
+        }
     }
 
     // Sanitize column names to prevent SQL injection

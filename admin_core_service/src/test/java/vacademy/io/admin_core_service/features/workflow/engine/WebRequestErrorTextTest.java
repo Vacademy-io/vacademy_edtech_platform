@@ -19,6 +19,7 @@ import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestTemplate;
+import vacademy.io.admin_core_service.core.security.RecordInstituteResolver;
 import vacademy.io.admin_core_service.features.workflow.engine.action.IteratorProcessorStrategy;
 import vacademy.io.admin_core_service.features.workflow.engine.http.ExternalHttpRequestStrategy;
 import vacademy.io.admin_core_service.features.workflow.engine.http.HttpHelperUtils;
@@ -170,7 +171,7 @@ class WebRequestErrorTextTest {
     void aRequestForEachItemOfAList() throws Exception {
         Map<String, Object> request = mapper.readValue(config("EXTERNAL"), Map.class);
         Map<String, Object> changes = new IteratorProcessorStrategy(mapper, spel, mock(QueryNodeHandler.QueryService.class),
-                step("EXTERNAL", HttpStatus.INTERNAL_SERVER_ERROR, ANSWER))
+                step("EXTERNAL", HttpStatus.INTERNAL_SERVER_ERROR, ANSWER), instituteRule())
                 .execute(new HashMap<>(Map.of("students", List.of(Map.of("userId", "u-2")))),
                         Map.of("on", "#ctx['students']", "forEach", Map.of("operation", "HTTP_REQUEST", "params", request)),
                         Map.of());
@@ -248,5 +249,10 @@ class WebRequestErrorTextTest {
     private Stream<String> printed() {
         return lines.list.stream().map(line -> line.getFormattedMessage() + "\n"
                 + (line.getThrowableProxy() == null ? "" : ThrowableProxyUtil.asString(line.getThrowableProxy())));
+    }
+
+    /** The rule for the institute a step acts for, at its default; these tests name no workflow run. */
+    private static StepInstituteGuard instituteRule() {
+        return new StepInstituteGuard(mock(RecordInstituteResolver.class), mock(WorkflowExecutionLogger.class), "log");
     }
 }

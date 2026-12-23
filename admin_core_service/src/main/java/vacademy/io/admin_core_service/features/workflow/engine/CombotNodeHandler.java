@@ -14,6 +14,7 @@ import org.springframework.web.client.RestTemplate;
 import vacademy.io.admin_core_service.features.workflow.dto.CombotNodeDTO;
 import vacademy.io.admin_core_service.features.workflow.dto.ForEachConfigDTO;
 import vacademy.io.admin_core_service.features.workflow.entity.NodeTemplate;
+import vacademy.io.admin_core_service.features.workflow.enums.NodeType;
 import vacademy.io.admin_core_service.features.workflow.spel.SpelEvaluator;
 import vacademy.io.admin_core_service.features.workflow.util.LoggedValues;
 import vacademy.io.common.core.internal_api_wrapper.HmacUtils;
@@ -28,6 +29,7 @@ public class CombotNodeHandler implements NodeHandler {
     private final ObjectMapper objectMapper;
     private final SpelEvaluator spelEvaluator;
     private final HmacUtils hmacUtils;
+    private final StepInstituteGuard instituteGuard;
     private final RestTemplate restTemplate = ExternalCallLog.attach(new RestTemplate());
 
     @Value("${notification.server.baseurl:http://localhost:8076}")
@@ -79,7 +81,16 @@ public class CombotNodeHandler implements NodeHandler {
                 return changes;
             }
 
-            String instituteId = (String) context.get("instituteId");
+            // The messages go out over the channel this institute has set up.
+            StepInstituteGuard.Step step = instituteGuard.step(NodeType.COMBOT);
+            String instituteId = step.institute("instituteId", (String) context.get("instituteId"));
+            String refusal = step.check();
+            if (refusal != null) {
+                instituteGuard.logRefusal(context, NodeType.COMBOT, refusal);
+                changes.put("status", "error");
+                changes.put("error", refusal);
+                return changes;
+            }
             if (!StringUtils.hasText(instituteId)) {
                 log.warn("Missing 'instituteId' in context");
                 changes.put("status", "error");

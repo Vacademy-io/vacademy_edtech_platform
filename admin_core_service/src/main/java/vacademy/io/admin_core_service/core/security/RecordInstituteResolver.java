@@ -8,7 +8,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
@@ -57,6 +61,13 @@ public class RecordInstituteResolver {
 
     private final HikariDataSource pool;
     private final NamedParameterJdbcTemplate jdbc;
+    /**
+     * For lookups in the middle of the caller's work. A connection that is taken inside a transaction stays
+     * with it until it ends, and a workflow that an event or an enrolment starts runs in one from its first
+     * step to its last: a transaction of the lookup's own gives the connection back as soon as the answer is
+     * there.
+     */
+    private final TransactionOperations ownTransaction;
 
     @Autowired
     public RecordInstituteResolver(
@@ -82,11 +93,106 @@ public class RecordInstituteResolver {
         JdbcTemplate own = new JdbcTemplate(pool);
         own.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
         this.jdbc = new NamedParameterJdbcTemplate(own);
+        TransactionTemplate apart = new TransactionTemplate(new DataSourceTransactionManager(pool));
+        apart.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        this.ownTransaction = apart;
     }
 
     @PreDestroy
     void close() {
         pool.close();
+    }
+
+    /** Most ids of one IN list of {@link #ofOtherInstitutes}. */
+    static final int IDS_PER_STATEMENT = 500;
+
+    /**
+     * The records {@link #ofOtherInstitutes} looks up. Each statement answers rows of a record id and an
+     * institute it belongs to, for an IN list of ids.
+     */
+    public enum Kind {
+        PACKAGE_SESSION("SELECT ps.id, pi.institute_id FROM package_session ps "
+                + "JOIN package_institute pi ON pi.package_id = ps.package_id WHERE ps.id IN (:ids)"),
+        PACKAGE("SELECT pi.package_id, pi.institute_id FROM package_institute pi WHERE pi.package_id IN (:ids)"),
+        LIVE_SESSION("SELECT ls.id, ls.institute_id FROM live_session ls WHERE ls.id IN (:ids)"),
+        LIVE_SESSION_SCHEDULE("SELECT ss.id, ls.institute_id FROM session_schedules ss "
+                + "JOIN live_session ls ON ls.id = ss.session_id WHERE ss.id IN (:ids)"),
+        /** A learner's row in a batch. */
+        ENROLMENT("SELECT m.id, m.institute_id FROM student_session_institute_group_mapping m WHERE m.id IN (:ids)"),
+        /** A lead, in the institute {@link #institutesByLead} finds for it. */
+        LEAD("SELECT ar.id, COALESCE(a.institute_id, st.institute_id) FROM audience_response ar"
+                + LEAD_OWNER + " WHERE ar.id IN (:ids)"),
+        WORKFLOW("SELECT w.id, w.institute_id FROM workflow w WHERE w.id IN (:ids)"),
+        /**
+         * A person, in the institutes {@link #ofPerson} knows them in: a lead profile only counts for someone
+         * whom no enrolment and no form response places in an institute.
+         */
+        PERSON("SELECT m.user_id, m.institute_id FROM student_session_institute_group_mapping m "
+                + "WHERE m.user_id IN (:ids) "
+                + "UNION SELECT ar.user_id, a.institute_id FROM audience_response ar "
+                + "JOIN audience a ON a.id = ar.audience_id WHERE ar.user_id IN (:ids) "
+                + "UNION SELECT ar.student_user_id, a.institute_id FROM audience_response ar "
+                + "JOIN audience a ON a.id = ar.audience_id WHERE ar.student_user_id IN (:ids) "
+                + "UNION SELECT p.user_id, p.institute_id FROM user_lead_profile p WHERE p.user_id IN (:ids) "
+                + "AND NOT EXISTS (SELECT 1 FROM student_session_institute_group_mapping m "
+                + "WHERE m.user_id = p.user_id AND m.institute_id <> '') "
+                + "AND NOT EXISTS (SELECT 1 FROM audience_response ar JOIN audience a ON a.id = ar.audience_id "
+                + "WHERE ar.user_id = p.user_id AND a.institute_id <> '') "
+                + "AND NOT EXISTS (SELECT 1 FROM audience_response ar JOIN audience a ON a.id = ar.audience_id "
+                + "WHERE ar.student_user_id = p.user_id AND a.institute_id <> '')"),
+        /** A custom field, in the institutes that use it. */
+        CUSTOM_FIELD("SELECT f.custom_field_id, f.institute_id FROM institute_custom_fields f "
+                + "WHERE f.custom_field_id IN (:ids)");
+
+        private final String sql;
+
+        Kind(String sql) {
+            this.sql = sql;
+        }
+    }
+
+    /** Which of these custom fields the institute uses: on the index of the institute's own rows. */
+    private static final String CUSTOM_FIELDS_OF_INSTITUTE = "SELECT DISTINCT f.custom_field_id "
+            + "FROM institute_custom_fields f WHERE f.institute_id = :instituteId AND f.custom_field_id IN (:ids)";
+
+    /**
+     * Those of these records that belong to other institutes only: the record is there, it carries an
+     * institute, and none of its institutes is {@code instituteId}. A batch of a package that is linked to
+     * several institutes belongs to each of them, and so does a person known in several. An id that names
+     * nothing is not in the answer.
+     *
+     * <p>One statement per {@value #IDS_PER_STATEMENT} ids. Custom fields take a second one, and only for
+     * ids the institute itself does not use. May be called inside a transaction.
+     */
+    public Set<String> ofOtherInstitutes(Kind kind, Collection<String> recordIds, String instituteId) {
+        List<String> ids = clean(recordIds);
+        return ids.isEmpty() ? Set.of() : ownTransaction.execute(status -> notOf(instituteId, kind, ids));
+    }
+
+    private Set<String> notOf(String instituteId, Kind kind, List<String> ids) {
+        Set<String> others = new LinkedHashSet<>();
+        for (int from = 0; from < ids.size(); from += IDS_PER_STATEMENT) {
+            List<String> named = ids.subList(from, Math.min(ids.size(), from + IDS_PER_STATEMENT));
+            if (kind == Kind.CUSTOM_FIELD) {
+                named = new ArrayList<>(named);
+                named.removeAll(jdbcStrings(CUSTOM_FIELDS_OF_INSTITUTE,
+                        Map.of("instituteId", instituteId, "ids", new ArrayList<>(named))));
+                if (named.isEmpty()) {
+                    continue;
+                }
+            }
+            Set<String> own = new LinkedHashSet<>();
+            jdbc.query(kind.sql, Map.of("ids", named), rs -> {
+                String institute = rs.getString(2);
+                if (instituteId.equals(institute)) {
+                    own.add(rs.getString(1));
+                } else if (StringUtils.hasText(institute)) {
+                    others.add(rs.getString(1));
+                }
+            });
+            others.removeAll(own);
+        }
+        return others;
     }
 
     /** A user plan's owner and institute. */

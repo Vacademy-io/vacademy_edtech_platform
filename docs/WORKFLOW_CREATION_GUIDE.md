@@ -469,7 +469,8 @@ service and sent with `POST`:
 - `/notification-service/v1/combot/filter-inactive-users`
 - `/notification-service/v1/combot/filter-users-by-messages`
 
-The two user lists take the query parameter `instituteId`. It is the institute of the workflow.
+All five take the query parameter `instituteId`. It is the institute of the workflow. The two user lists have to
+name it. For the three message filters the step adds it when the node does not name it.
 
 The HTTP_REQUEST node stores its response under `ctx['httpResult']` by default. The response structure is:
 

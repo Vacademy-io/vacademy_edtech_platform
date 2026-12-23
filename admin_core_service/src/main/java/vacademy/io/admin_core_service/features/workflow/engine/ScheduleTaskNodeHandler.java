@@ -5,8 +5,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import vacademy.io.admin_core_service.core.security.RecordInstituteResolver;
 import vacademy.io.admin_core_service.features.workflow.entity.NodeTemplate;
 import vacademy.io.admin_core_service.features.workflow.entity.WorkflowSchedule;
+import vacademy.io.admin_core_service.features.workflow.enums.NodeType;
 import vacademy.io.admin_core_service.features.workflow.service.WorkflowScheduleService;
 
 import java.time.Duration;
@@ -20,6 +22,7 @@ public class ScheduleTaskNodeHandler implements NodeHandler {
 
     private final ObjectMapper objectMapper;
     private final WorkflowScheduleService workflowScheduleService;
+    private final StepInstituteGuard instituteGuard;
 
     @Override
     public boolean supports(String nodeType) {
@@ -44,6 +47,16 @@ public class ScheduleTaskNodeHandler implements NodeHandler {
 
             if (targetWorkflowId.isBlank()) {
                 result.put("error", "No target workflow ID specified");
+                return result;
+            }
+
+            // A scheduled workflow runs for the institute it belongs to: that is this workflow's too.
+            StepInstituteGuard.Step step = instituteGuard.step(NodeType.SCHEDULE_TASK);
+            step.uses("workflowId", "workflowId", RecordInstituteResolver.Kind.WORKFLOW, targetWorkflowId);
+            String refusal = step.check();
+            if (refusal != null) {
+                instituteGuard.logRefusal(context, NodeType.SCHEDULE_TASK, refusal);
+                result.put("error", refusal);
                 return result;
             }
 

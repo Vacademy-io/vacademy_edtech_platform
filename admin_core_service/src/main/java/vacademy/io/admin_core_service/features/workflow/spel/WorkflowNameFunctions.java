@@ -6,6 +6,7 @@ import vacademy.io.admin_core_service.features.name_split.PersonNameService;
 import vacademy.io.common.auth.dto.UserDTO;
 
 import java.util.Map;
+import java.util.function.UnaryOperator;
 
 /**
  * {@code #names} in workflow expressions: a person's first and last name, read the same way
@@ -28,9 +29,15 @@ public class WorkflowNameFunctions {
     private final String instituteId;
 
     public WorkflowNameFunctions(PersonNameService personNameService, Map<String, Object> contextVars) {
+        this(personNameService, contextVars, UnaryOperator.identity());
+    }
+
+    /** @param institute the institute to read names in, for the one the context names */
+    WorkflowNameFunctions(PersonNameService personNameService, Map<String, Object> contextVars,
+                          UnaryOperator<String> institute) {
         this.personNameService = personNameService;
         Object inst = contextVars == null ? null : contextVars.get("instituteId");
-        this.instituteId = inst == null ? null : String.valueOf(inst);
+        this.instituteId = institute.apply(inst == null ? null : String.valueOf(inst));
     }
 
     public String first(Object person) {

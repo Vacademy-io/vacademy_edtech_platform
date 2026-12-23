@@ -68,6 +68,7 @@ import vacademy.io.common.payment.enums.PaymentGateway;
 import vacademy.io.common.payment.enums.PaymentStatusEnum;
 import vacademy.io.common.institute.entity.Institute;
 import vacademy.io.common.institute.entity.session.PackageSession;
+import vacademy.io.admin_core_service.features.workflow.engine.WorkflowRun;
 import vacademy.io.admin_core_service.features.workflow.service.WorkflowEngineService;
 import vacademy.io.common.logging.SentryLogger;
 import vacademy.io.admin_core_service.features.payments.util.GatewayCustomerContact;
@@ -75,6 +76,7 @@ import vacademy.io.admin_core_service.features.payments.util.GatewayCustomerCont
 import java.text.SimpleDateFormat;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -764,7 +766,9 @@ public class LearnerEnrollRequestService {
                                 log.info("Triggering workflow {} for user {} on package session {}",
                                         workflowId, learnerEnrollRequestDTO.getUser().getId(), packageSessionId);
 
-                                workflowEngineService.run(workflowId, workflowContext);
+                                WorkflowRun.forPeople(learnerEnrollRequestDTO.getInstituteId(),
+                                        Collections.singletonList(learnerEnrollRequestDTO.getUser().getId()),
+                                        () -> workflowEngineService.run(workflowId, workflowContext));
 
                             } catch (Exception e) {
                                 log.error("Failed to trigger workflow {} for user {}: {}",

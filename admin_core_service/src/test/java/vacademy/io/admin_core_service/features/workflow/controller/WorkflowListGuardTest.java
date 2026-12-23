@@ -13,10 +13,12 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.RecordInstituteResolver;
 import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.workflow.dto.PagedWorkflowScheduleResponseDTO;
 import vacademy.io.admin_core_service.features.workflow.dto.WorkflowScheduleFilterDTO;
 import vacademy.io.admin_core_service.features.workflow.dto.WorkflowWithSchedulesFilterDTO;
+import vacademy.io.admin_core_service.features.workflow.engine.StepInstituteGuard;
 import vacademy.io.admin_core_service.features.workflow.repository.NodeTemplateRepository;
 import vacademy.io.admin_core_service.features.workflow.repository.WorkflowExecutionRepository;
 import vacademy.io.admin_core_service.features.workflow.repository.WorkflowRepository;
@@ -27,6 +29,7 @@ import vacademy.io.admin_core_service.features.workflow.service.EnrollmentWorkfl
 import vacademy.io.admin_core_service.features.workflow.service.WorkflowBuilderService;
 import vacademy.io.admin_core_service.features.workflow.service.WorkflowContextSchemaService;
 import vacademy.io.admin_core_service.features.workflow.service.WorkflowEngineService;
+import vacademy.io.admin_core_service.features.workflow.service.WorkflowExecutionLogger;
 import vacademy.io.admin_core_service.features.workflow.service.WorkflowScheduleQueryService;
 import vacademy.io.admin_core_service.features.workflow.service.WorkflowService;
 import vacademy.io.admin_core_service.features.workflow.service.WorkflowValidationService;
@@ -79,7 +82,8 @@ class WorkflowListGuardTest {
                 mock(WorkflowBuilderService.class), mock(WorkflowValidationService.class),
                 mock(WorkflowEngineService.class), mock(WorkflowTemplateRepository.class),
                 mock(WorkflowTriggerRepository.class), mock(AsyncWorkflowExecutor.class),
-                mock(WorkflowContextSchemaService.class), new ObjectMapper(), guard);
+                mock(WorkflowContextSchemaService.class), new ObjectMapper(), guard,
+                new StepInstituteGuard(mock(RecordInstituteResolver.class), mock(WorkflowExecutionLogger.class), "log"));
         runController = new EnrollmentWorkflowRunController(runService, guard);
         clientId(OWN);
 

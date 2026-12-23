@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
+import vacademy.io.admin_core_service.core.security.RecordInstituteResolver;
 import vacademy.io.admin_core_service.features.audience.entity.UserLeadProfile;
 import vacademy.io.admin_core_service.features.audience.repository.UserLeadProfileRepository;
 import vacademy.io.admin_core_service.features.telephony.core.AiCallNodeDispatcher;
@@ -19,12 +20,14 @@ import vacademy.io.admin_core_service.features.telephony.core.dto.AiCallingSetti
 import vacademy.io.admin_core_service.features.telephony.enums.CallTrigger;
 import vacademy.io.admin_core_service.features.workflow.entity.NodeTemplate;
 import vacademy.io.admin_core_service.features.workflow.entity.WorkflowExecutionState;
+import vacademy.io.admin_core_service.features.workflow.enums.NodeType;
 import vacademy.io.admin_core_service.features.workflow.enums.WorkflowExecutionStatus;
 import vacademy.io.admin_core_service.features.workflow.repository.WorkflowExecutionRepository;
 import vacademy.io.admin_core_service.features.workflow.repository.WorkflowExecutionStateRepository;
 import vacademy.io.admin_core_service.features.workflow.spel.SpelEvaluator;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -64,6 +67,7 @@ public class CallAiNodeHandler implements NodeHandler {
     private final WorkflowExecutionRepository executionRepository;
     private final SpelEvaluator spelEvaluator;
     private final vacademy.io.admin_core_service.features.telephony.persistence.repository.TelephonyCallLogRepository callLogRepo;
+    private final StepInstituteGuard instituteGuard;
     private final ObjectMapper mapper = new ObjectMapper();
 
     /** Server-wide fallback institute daily-cap (mirrors AiCallService); 0 disables. */
@@ -99,7 +103,8 @@ public class CallAiNodeHandler implements NodeHandler {
             return handleCohort(context, nodeConfigJson, forEach, out);
         }
 
-        String instituteId = str(context.get("instituteId"));
+        StepInstituteGuard.Step step = instituteGuard.step(NodeType.CALL_AI);
+        String instituteId = step.institute("instituteId", str(context.get("instituteId")));
         String userId = firstNonBlank(str(context.get("leadUserId")), str(context.get("userId")));
         String phone = firstNonBlank(str(context.get("phone")), str(context.get("parentMobile")));
         // The lead id (audience_response.id). NOTE: "eventId" is the AUDIENCE id, not
@@ -178,6 +183,19 @@ public class CallAiNodeHandler implements NodeHandler {
         context.remove("callAnswers");
         context.put("aiCallDone", false);
         out.put("aiCallDone", false);
+
+        // The lead, the person whose number is dialled and the subject are the workflow's institute's.
+        step.usesFirstOf(context, "responseId", RecordInstituteResolver.Kind.LEAD, "responseId", "leadId");
+        step.usesFirstOf(context, "userId", RecordInstituteResolver.Kind.PERSON, "leadUserId", "userId");
+        if (subjectId != null && !subjectId.equals(responseId)) {
+            usesSubject(step, "subjectId", subjectId);
+        }
+        String refusal = step.check();
+        if (refusal != null) {
+            instituteGuard.logRefusal(context, NodeType.CALL_AI, refusal);
+            out.put("error", refusal);
+            return out;
+        }
 
         // The previous attempt may not have become a call yet: the queue can be paused,
         // out of credits, outside calling hours, or simply deep. Counting those as
@@ -371,7 +389,8 @@ public class CallAiNodeHandler implements NodeHandler {
             return out;
         }
 
-        String instituteId = str(context.get("instituteId"));
+        StepInstituteGuard.Step step = instituteGuard.step(NodeType.CALL_AI);
+        String instituteId = step.institute("instituteId", str(context.get("instituteId")));
         // Agent + provider — same resolution as the single-subject path (config wins, else context).
         String campaignName = firstNonBlank(readConfig(nodeConfigJson, "campaignName"), str(context.get("campaignName")));
         String campaignId = firstNonBlank(readConfig(nodeConfigJson, "campaignId"), str(context.get("campaignId")));
@@ -384,6 +403,26 @@ public class CallAiNodeHandler implements NodeHandler {
         String subjectIdField = forEach.path("subjectIdField").asText("packageSessionId");
         String nameField = forEach.path("nameField").asText("fullName");
         Map<String, Object> metaTemplate = readConfigMap(nodeConfigJson, "metadata");
+
+        // Everyone in the list, and the subject of every call, is the workflow's institute's: one look for all,
+        // before the first call is queued.
+        List<Object> people = new ArrayList<>();
+        List<Object> subjects = new ArrayList<>();
+        for (Object it : (Collection<?>) listObj) {
+            if (it instanceof Map<?, ?> item && !isBlank(str(item.get(userIdField)))) {
+                people.add(item.get(userIdField));
+                subjects.add(firstNonBlank(str(item.get(subjectIdField)), str(context.get("subjectId"))));
+            }
+        }
+        step.uses("item", "userId", RecordInstituteResolver.Kind.PERSON, people);
+        usesSubject(step, "item", subjects);
+        String refusal = step.check();
+        if (refusal != null) {
+            instituteGuard.logRefusal(context, NodeType.CALL_AI, refusal);
+            out.put("error", refusal);
+            out.put("aiCallCohortError", refusal);
+            return out;
+        }
 
         int queued = 0, skipped = 0;
         for (Object it : (Collection<?>) listObj) {
@@ -421,6 +460,17 @@ public class CallAiNodeHandler implements NodeHandler {
         log.info("CALL_AI cohort: source='{}' subjectType={} -> {} queued, {} skipped (agent='{}', provider='{}')",
                 source, subjectType, queued, skipped, campaignName, provider);
         return out;
+    }
+
+    /**
+     * A call's outcome is handed to the runs that wait for the call's subject: a lead, a batch or a learner's
+     * row in a batch. The id says which of them it is only by what it names. Ids of the other subject types
+     * (CallSubjectType) are not looked up.
+     */
+    private static void usesSubject(StepInstituteGuard.Step step, String what, Object subjectIds) {
+        step.uses(what, "subjectId", RecordInstituteResolver.Kind.LEAD, subjectIds);
+        step.uses(what, "subjectId", RecordInstituteResolver.Kind.PACKAGE_SESSION, subjectIds);
+        step.uses(what, "subjectId", RecordInstituteResolver.Kind.ENROLMENT, subjectIds);
     }
 
     private int asInt(Object o) {

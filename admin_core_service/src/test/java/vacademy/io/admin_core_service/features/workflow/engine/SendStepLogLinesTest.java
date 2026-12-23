@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
 import org.springframework.test.util.ReflectionTestUtils;
+import vacademy.io.admin_core_service.core.security.RecordInstituteResolver;
 import vacademy.io.admin_core_service.features.institute.entity.Template;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.institute.repository.TemplateRepository;
@@ -191,25 +192,27 @@ class SendStepLogLinesTest {
     }
 
     private void forEach(Map<String, Object> operation, Map<String, Object> student) {
-        new IteratorProcessorStrategy(mapper, spel, mock(QueryNodeHandler.QueryService.class), mock(HttpRequestNodeHandler.class))
+        new IteratorProcessorStrategy(mapper, spel, mock(QueryNodeHandler.QueryService.class), mock(HttpRequestNodeHandler.class),
+                instituteRule())
                 .execute(context(student), Map.of("on", "#ctx['students']", "forEach", operation), Map.of());
     }
 
     private void whatsApp(String config, Map<String, Object> student) {
         new SendWhatsAppNodeHandler(mapper, spel, mock(NotificationService.class), templates,
-                mock(WorkflowExecutionLogger.class), mock(NotificationRateLimitService.class), mock(InstituteRepository.class))
+                mock(WorkflowExecutionLogger.class), mock(NotificationRateLimitService.class), mock(InstituteRepository.class),
+                instituteRule())
                 .handle(context(student), config, Map.of(), 0);
     }
 
     private void combot(Map<String, Object> student) {
-        new CombotNodeHandler(mapper, spel, mock(HmacUtils.class)).handle(context(student), EACH_ITEM + "}", Map.of(), 0);
+        new CombotNodeHandler(mapper, spel, mock(HmacUtils.class), instituteRule()).handle(context(student), EACH_ITEM + "}", Map.of(), 0);
     }
 
     private void email(String config, Map<String, Object> more) {
         Map<String, Object> context = context(student());
         context.putAll(more);
         new SendEmailNodeHandler(mapper, spel, mock(NotificationService.class), templates,
-                mock(WorkflowExecutionLogger.class), mock(NotificationRateLimitService.class))
+                mock(WorkflowExecutionLogger.class), mock(NotificationRateLimitService.class), instituteRule())
                 .handle(context, config, Map.of(), 0);
     }
 
@@ -240,5 +243,10 @@ class SendStepLogLinesTest {
                 assertFalse(printed.contains(value), printed);
             }
         }
+    }
+
+    /** The rule for the institute a step acts for, at its default; these tests name no workflow run. */
+    private static StepInstituteGuard instituteRule() {
+        return new StepInstituteGuard(mock(RecordInstituteResolver.class), mock(WorkflowExecutionLogger.class), "log");
     }
 }

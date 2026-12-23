@@ -9,6 +9,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
+import vacademy.io.admin_core_service.core.security.RecordInstituteResolver;
 import vacademy.io.admin_core_service.features.workflow.service.WorkflowExecutionLogger;
 import vacademy.io.admin_core_service.features.workflow.spel.SpelEvaluator;
 import vacademy.io.admin_core_service.features.workflow.spel.WorkflowDateFunctions;
@@ -45,6 +46,8 @@ class WorkflowNodeHandlerLogKeysTest {
     private final ObjectMapper json = new ObjectMapper();
     private final SpelEvaluator spel = new SpelEvaluator(mock(WorkflowDateFunctions.class));
     private final WorkflowExecutionLogger executionLogger = mock(WorkflowExecutionLogger.class);
+    private final StepInstituteGuard instituteGuard =
+            new StepInstituteGuard(mock(RecordInstituteResolver.class), executionLogger, "log");
     private final ListAppender<ILoggingEvent> appender = new ListAppender<>();
     private final List<Logger> loggers = new ArrayList<>();
     private final List<Level> levels = new ArrayList<>();
@@ -115,7 +118,7 @@ class WorkflowNodeHandlerLogKeysTest {
         answer.put("leadPhone", PHONE);
         answer.put("rows", 1);
         when(queries.execute(eq("lookupByPhone"), anyMap())).thenReturn(answer);
-        QueryNodeHandler handler = new QueryNodeHandler(json, spel, queries, executionLogger);
+        QueryNodeHandler handler = new QueryNodeHandler(json, spel, queries, executionLogger, instituteGuard);
         String config = "{\"prebuiltKey\":\"lookupByPhone\",\"params\":{\"phone\":\"#ctx['customerPhone']\","
                 + "\"link\":\"#ctx['orderLink']\",\"status\":\"ACTIVE\"}}";
 
@@ -130,7 +133,7 @@ class WorkflowNodeHandlerLogKeysTest {
     @Test
     void aDryRunStillSkipsAMutatingQueryAndLogsOnlyTheParamKeys() {
         QueryNodeHandler.QueryService queries = mock(QueryNodeHandler.QueryService.class);
-        QueryNodeHandler handler = new QueryNodeHandler(json, spel, queries, executionLogger);
+        QueryNodeHandler handler = new QueryNodeHandler(json, spel, queries, executionLogger, instituteGuard);
         String mutating = "upsertUserCustomField";
         assertTrue(MutatingQueryKeys.isMutating(mutating));
         Map<String, Object> ctx = context();

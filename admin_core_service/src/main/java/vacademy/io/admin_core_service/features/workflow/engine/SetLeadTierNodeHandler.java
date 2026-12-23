@@ -8,11 +8,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
+import vacademy.io.admin_core_service.core.security.RecordInstituteResolver;
 import vacademy.io.admin_core_service.features.audience.entity.AudienceResponse;
 import vacademy.io.admin_core_service.features.audience.repository.AudienceResponseRepository;
 import vacademy.io.admin_core_service.features.audience.service.LeadTierService;
 import vacademy.io.admin_core_service.features.audience.service.UserLeadProfileService;
 import vacademy.io.admin_core_service.features.workflow.entity.NodeTemplate;
+import vacademy.io.admin_core_service.features.workflow.enums.NodeType;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -37,6 +39,7 @@ public class SetLeadTierNodeHandler implements NodeHandler {
     private static final Logger log = LoggerFactory.getLogger(SetLeadTierNodeHandler.class);
 
     private final AudienceResponseRepository audienceResponseRepository;
+    private final StepInstituteGuard instituteGuard;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     /**
@@ -68,7 +71,8 @@ public class SetLeadTierNodeHandler implements NodeHandler {
 
         String rawTier = readConfig(nodeConfigJson, "tierKey");
         String tierKey = isBlank(rawTier) ? null : rawTier.trim().toUpperCase();
-        String instituteId = str(context.get("instituteId"));
+        StepInstituteGuard.Step step = instituteGuard.step(NodeType.SET_LEAD_TIER);
+        String instituteId = step.institute("instituteId", str(context.get("instituteId")));
         // "eventId" is the AUDIENCE id, not the lead, so it is deliberately NOT a fallback.
         String responseId = firstNonBlank(str(context.get("responseId")), str(context.get("leadId")));
 
@@ -78,11 +82,19 @@ public class SetLeadTierNodeHandler implements NodeHandler {
             out.put("leadTierSkipped", "no_tier_key");
             return out;
         }
-        String userId = resolveLeadUserId(context, responseId);
+        String userId = resolveLeadUserId(context, responseId, step);
         if (isBlank(instituteId) || isBlank(userId)) {
             log.warn("SET_LEAD_TIER node: missing instituteId ({}) or lead user ({}) in context — skipping tierKey {}",
                     instituteId, userId, tierKey);
             out.put("leadTierSkipped", "missing_context");
+            return out;
+        }
+
+        // The tier is kept on this person's profile in the institute: the lead is one of the institute's.
+        String refusal = step.check();
+        if (refusal != null) {
+            instituteGuard.logRefusal(context, NodeType.SET_LEAD_TIER, refusal);
+            out.put("error", refusal);
             return out;
         }
 
@@ -107,17 +119,24 @@ public class SetLeadTierNodeHandler implements NodeHandler {
         return out;
     }
 
-    /** The lead's own user: audience_response.user_id when the lead is known, else the context's. */
-    private String resolveLeadUserId(Map<String, Object> context, String responseId) {
+    /**
+     * The lead's own user: audience_response.user_id when the lead is known, else the context's.
+     * {@code step} is told which of the two the answer came from.
+     */
+    private String resolveLeadUserId(Map<String, Object> context, String responseId, StepInstituteGuard.Step step) {
         if (!isBlank(responseId)) {
             try {
                 String fromLead = audienceResponseRepository.findById(responseId)
                         .map(AudienceResponse::getUserId).orElse(null);
-                if (!isBlank(fromLead)) return fromLead;
+                if (!isBlank(fromLead)) {
+                    step.usesFirstOf(context, "responseId", RecordInstituteResolver.Kind.LEAD, "responseId", "leadId");
+                    return fromLead;
+                }
             } catch (Exception e) {
                 log.debug("SET_LEAD_TIER node: lead {} lookup failed: {}", responseId, e.getMessage());
             }
         }
+        step.usesFirstOf(context, "userId", RecordInstituteResolver.Kind.PERSON, "leadUserId", "userId");
         return firstNonBlank(str(context.get("leadUserId")), str(context.get("userId")));
     }
 

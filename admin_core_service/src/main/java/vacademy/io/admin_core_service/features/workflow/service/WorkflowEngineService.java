@@ -58,7 +58,7 @@ public class WorkflowEngineService {
             }
 
             Workflow wf = workflowRepository.findById(workflowId).orElseThrow();
-            WorkflowRun.set(new WorkflowRun(workflowId, wf.getInstituteId()));
+            WorkflowRun.set(WorkflowRun.starting(workflowId, wf.getInstituteId()));
             List<WorkflowNodeMapping> mappings = mappingRepository.findByWorkflowIdOrderByNodeOrderAsc(workflowId);
 
             if (mappings.isEmpty()) {

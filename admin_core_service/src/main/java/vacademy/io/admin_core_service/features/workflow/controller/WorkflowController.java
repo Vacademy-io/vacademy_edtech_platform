@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable;
 import vacademy.io.admin_core_service.features.workflow.dto.*;
+import vacademy.io.admin_core_service.features.workflow.engine.StepInstituteGuard;
 import vacademy.io.admin_core_service.features.workflow.entity.Workflow;
 import vacademy.io.admin_core_service.features.workflow.entity.WorkflowTemplate;
 import vacademy.io.admin_core_service.features.workflow.entity.WorkflowTrigger;
@@ -45,6 +46,7 @@ public class WorkflowController {
     private final WorkflowContextSchemaService workflowContextSchemaService;
     private final ObjectMapper objectMapper;
     private final WorkflowAccessGuard accessGuard;
+    private final StepInstituteGuard stepInstituteGuard;
 
     @GetMapping("/institute/{instituteId}")
     public ResponseEntity<List<WorkflowResponseDTO>> getActiveWorkflowsByInstituteId(
@@ -375,11 +377,11 @@ public class WorkflowController {
         }
 
         // Execute workflow asynchronously — webhook callers should not wait
-        Map<String, Object> ctx = payload != null ? new HashMap<>(payload) : new HashMap<>();
+        String workflowId = trigger.getWorkflow().getId();
+        Map<String, Object> ctx = stepInstituteGuard.fromWebhook(workflowId, payload);
         ctx.put("webhookSlug", webhookSlug);
         ctx.put("triggeredBy", "webhook");
 
-        String workflowId = trigger.getWorkflow().getId();
         String idempotencyKey = "webhook-" + webhookSlug + "-" + System.currentTimeMillis();
         asyncWorkflowExecutor.executeAsync(workflowId, idempotencyKey, ctx);
         return ResponseEntity.accepted().body(Map.of(

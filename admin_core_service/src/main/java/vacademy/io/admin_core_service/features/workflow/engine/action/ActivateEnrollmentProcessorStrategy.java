@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
+import vacademy.io.admin_core_service.core.security.RecordInstituteResolver;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.admin_core_service.features.institute_learner.entity.StudentSessionInstituteGroupMapping;
 import vacademy.io.admin_core_service.features.institute_learner.enums.LearnerSessionStatusEnum;
@@ -20,6 +21,8 @@ import vacademy.io.admin_core_service.features.enroll_invite.entity.EnrollInvite
 import vacademy.io.admin_core_service.features.enroll_invite.repository.EnrollInviteRepository;
 import vacademy.io.admin_core_service.features.enroll_invite.enums.EnrollInviteTag;
 import vacademy.io.admin_core_service.features.common.enums.StatusEnum;
+import vacademy.io.admin_core_service.features.workflow.engine.StepInstituteGuard;
+import vacademy.io.admin_core_service.features.workflow.enums.NodeType;
 import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.institute.entity.session.PackageSession;
 
@@ -67,6 +70,9 @@ public class ActivateEnrollmentProcessorStrategy implements DataProcessorStrateg
 
     @Autowired
     private EnrollInviteRepository enrollInviteRepository;
+
+    @Autowired
+    private StepInstituteGuard instituteGuard;
 
     @Override
     public boolean canHandle(String operation) {
@@ -132,6 +138,24 @@ public class ActivateEnrollmentProcessorStrategy implements DataProcessorStrateg
             StudentSessionInstituteGroupMapping originalEntry = entries.get(0);
             log.info("ACTIVATE_ENROLLMENT: Found ABANDONED_CART entry with ID: {}", originalEntry.getId());
 
+            // The two batches, and the row the phone number led to, are the workflow's institute's.
+            StepInstituteGuard.Step step = instituteGuard.step(NodeType.ACTION);
+            step.uses(OPERATION_TYPE, "package_session_id",
+                    RecordInstituteResolver.Kind.PACKAGE_SESSION, packageSessionId);
+            step.uses(OPERATION_TYPE, "destination_package_session_id",
+                    RecordInstituteResolver.Kind.PACKAGE_SESSION, destinationPackageSessionId);
+            if (originalEntry.getInstitute() != null) {
+                step.institute(OPERATION_TYPE, "phone_number", originalEntry.getInstitute().getId());
+            } else if (context.get("instituteIdForWhatsapp") instanceof String sender) {
+                step.institute("instituteIdForWhatsapp", sender);
+            }
+            String refusal = step.check();
+            if (refusal != null) {
+                result.put("success", false);
+                result.put("error", refusal);
+                return result;
+            }
+
             // Step 3: Mark ABANDONED_CART as DELETED
             originalEntry.setStatus(LearnerSessionStatusEnum.DELETED.name());
             studentSessionRepository.save(originalEntry);
@@ -192,7 +216,7 @@ public class ActivateEnrollmentProcessorStrategy implements DataProcessorStrateg
             try {
                 String instituteId = originalEntry.getInstitute() != null
                         ? originalEntry.getInstitute().getId()
-                        : (String) context.get("instituteIdForWhatsapp");
+                        : step.institute("instituteIdForWhatsapp", (String) context.get("instituteIdForWhatsapp"));
 
                 // Use the userDTO already retrieved from AuthService
                 UserDTO userForNotification = userDTO;

@@ -10,6 +10,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import org.springframework.stereotype.Service;
 import vacademy.io.admin_core_service.features.common.enums.StatusEnum;
+import vacademy.io.admin_core_service.features.workflow.engine.WorkflowRun;
 import vacademy.io.admin_core_service.features.workflow.entity.WorkflowTrigger;
 import vacademy.io.admin_core_service.features.workflow.enums.WorkflowTriggerEvent;
 import vacademy.io.admin_core_service.features.workflow.repository.WorkflowTriggerRepository;
@@ -20,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 @Slf4j
@@ -326,8 +328,10 @@ public class WorkflowTriggerService {
 
                     log.info("Starting workflowEngineService.run for workflowId='{}'", trigger.getWorkflow().getId());
 
-                    // Execute workflow
-                    Map<String, Object> result = workflowEngineService.run(trigger.getWorkflow().getId(), seedContext);
+                    // Execute workflow. The event's people are the institute's own, also while their
+                    // first row in it is still being stored.
+                    Map<String, Object> result = WorkflowRun.forPeople(instituteId, peopleOf(contextData),
+                            () -> workflowEngineService.run(trigger.getWorkflow().getId(), seedContext));
 
                     log.info("Workflow execution completed for workflowId='{}'", trigger.getWorkflow().getId());
 
@@ -422,6 +426,16 @@ public class WorkflowTriggerService {
                     execution.getId(), trigger.getId());
         } catch (Exception e) {
             log.error("Could not record idempotency-failure execution for trigger {}", trigger.getId(), e);
+        }
+    }
+
+    /** Everyone the event names; like the run's subject below, never a reason not to run the automation. */
+    private Set<String> peopleOf(Map<String, Object> contextData) {
+        try {
+            return workflowSubjectResolver.peopleOf(contextData);
+        } catch (Exception e) {
+            log.warn("Could not read the people of a workflow event: {}", e.getClass().getSimpleName());
+            return Set.of();
         }
     }
 

@@ -23,6 +23,7 @@ public class QueryNodeHandler implements NodeHandler {
     private final SpelEvaluator spelEvaluator;
     private final QueryService queryService;
     private final WorkflowExecutionLogger executionLogger;
+    private final StepInstituteGuard instituteGuard;
 
     @Override
     public boolean supports(String nodeType) {
@@ -87,6 +88,18 @@ public class QueryNodeHandler implements NodeHandler {
                 // Auto-inject instituteId from workflow context if not explicitly provided
                 if (!queryParams.containsKey("instituteId") && context.containsKey("instituteId")) {
                     queryParams.put("instituteId", context.get("instituteId"));
+                }
+
+                // The institute and the records these parameters name are those of the workflow's institute.
+                StepInstituteGuard.Step step = instituteGuard.step(NodeType.QUERY);
+                step.query(prebuiltKey, queryParams);
+                String refusal = step.check();
+                if (refusal != null) {
+                    changes.put("error", refusal);
+                    if (logId != null) {
+                        executionLogger.completeNodeExecution(logId, ExecutionLogStatus.FAILED, null, refusal);
+                    }
+                    return changes;
                 }
 
                 // Test Run safety: never execute a WRITE query in dry-run mode. Read

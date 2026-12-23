@@ -152,6 +152,14 @@ public class InternalHttpRequestStrategy implements HttpRequestStrategy {
                     return result;
                 }
             }
+            // A message filter answers for one institute: the request says for which, when the node does not.
+            WorkflowRun ofWorkflow = WorkflowRun.current();
+            if (ofWorkflow != null && ofWorkflow.instituteId() != null
+                    && URI.create(finalUrl).getRawPath().startsWith("/notification-service/v1/combot/filter-")
+                    && pairsOf(URI.create(finalUrl).getRawQuery(), INSTITUTE_PARAMETER).isEmpty()) {
+                finalUrl = UriComponentsBuilder.fromHttpUrl(finalUrl)
+                        .queryParam(INSTITUTE_PARAMETER, ofWorkflow.instituteId()).build().toUriString();
+            }
             if (!ownClientName.equals(clientName)) {
                 log.warn("Workflow INTERNAL request: node's clientName ignored, signing as this service (workflowId={})",
                         workflowId);

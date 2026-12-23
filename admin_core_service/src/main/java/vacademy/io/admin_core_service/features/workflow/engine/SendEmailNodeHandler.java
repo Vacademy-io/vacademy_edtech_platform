@@ -47,6 +47,7 @@ public class SendEmailNodeHandler implements NodeHandler {
     private final TemplateRepository templateRepository;
     private final WorkflowExecutionLogger executionLogger;
     private final NotificationRateLimitService rateLimitService;
+    private final StepInstituteGuard instituteGuard;
 
     /** Holds lead nurture back from leads an engagement engine is working. Optional: absent = no hold. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -117,22 +118,25 @@ public class SendEmailNodeHandler implements NodeHandler {
         int skippedCount = 0;
         int failedCount = 0;
 
-        String instituteId = (String) context.get("instituteId");
+        StepInstituteGuard.Step step = instituteGuard.step(NodeType.SEND_EMAIL);
+        String instituteId = step.institute(context, "instituteId", "instituteIdForWhatsapp");
         if (!StringUtils.hasText(instituteId)) {
-            instituteId = (String) context.get("instituteIdForWhatsapp");
-            if (!StringUtils.hasText(instituteId)) {
-                log.warn("SendEmailNode missing 'instituteId' from context");
-                changes.put("status", "error");
-                changes.put("error", "Missing 'instituteId' from context");
+            log.warn("SendEmailNode missing 'instituteId' from context");
+            changes.put("status", "error");
+            changes.put("error", "Missing 'instituteId' from context");
 
-                if (logId != null) {
-                    executionLogger.completeNodeExecution(logId, ExecutionLogStatus.FAILED, null,
-                            "Missing 'instituteId' from context");
-                }
-                return changes;
+            if (logId != null) {
+                executionLogger.completeNodeExecution(logId, ExecutionLogStatus.FAILED, null,
+                        "Missing 'instituteId' from context");
             }
+            return changes;
         }
         final String finalInstituteId = instituteId; // For use in streams/lambdas
+
+        String refusal = step.check();
+        if (refusal != null) {
+            return refused(changes, logId, refusal);
+        }
 
         try {
             SendEmailNodeDTO sendEmailNodeDTO = objectMapper.readValue(nodeConfigJson, SendEmailNodeDTO.class);
@@ -279,10 +283,16 @@ public class SendEmailNodeHandler implements NodeHandler {
                 }
 
                 List<Map<String, Object>> itemRequests = processForEachOperation(sendEmailNodeDTO.getForEach(),
-                        itemContext, item, failedEmails);
+                        itemContext, item, failedEmails, step);
                 if (itemRequests != null && !itemRequests.isEmpty()) {
                     allEmailRequests.addAll(itemRequests);
                 }
+            }
+
+            // The institutes the templates of the items were read from.
+            refusal = step.check();
+            if (refusal != null) {
+                return refused(changes, logId, refusal);
             }
 
             // --- BATCHING AND DEDUPLICATION LOGIC ---
@@ -641,8 +651,19 @@ public class SendEmailNodeHandler implements NodeHandler {
         return changes;
     }
 
+    /** Ends the step before anything is sent. */
+    private Map<String, Object> refused(Map<String, Object> changes, String logId, String sentence) {
+        changes.put("status", "error");
+        changes.put("error", sentence);
+        if (logId != null) {
+            executionLogger.completeNodeExecution(logId, ExecutionLogStatus.FAILED, null, sentence);
+        }
+        return changes;
+    }
+
     private List<Map<String, Object>> processForEachOperation(ForEachConfigDTO forEachConfig,
-            Map<String, Object> itemContext, Object item, List<EmailExecutionDetails.FailedEmail> failedEmails) {
+            Map<String, Object> itemContext, Object item, List<EmailExecutionDetails.FailedEmail> failedEmails,
+            StepInstituteGuard.Step step) {
         if (forEachConfig == null) {
             log.warn("No forEach configuration found in SendEmail node");
             return Collections.emptyList();
@@ -652,20 +673,21 @@ public class SendEmailNodeHandler implements NodeHandler {
 
         // --- NEW: Handle ATTACHMENT_EMAIL operation ---
         if ("ATTACHMENT_EMAIL".equalsIgnoreCase(operation)) {
-            return processAttachmentEmailOperation(forEachConfig, itemContext, item, failedEmails);
+            return processAttachmentEmailOperation(forEachConfig, itemContext, item, failedEmails, step);
         }
 
         if ("SWITCH".equalsIgnoreCase(operation)) {
-            return processSwitchOperation(forEachConfig, itemContext, item, failedEmails);
+            return processSwitchOperation(forEachConfig, itemContext, item, failedEmails, step);
         }
 
         // Default to regular email
-        return processRegularEmailOperation(forEachConfig, itemContext, item, failedEmails);
+        return processRegularEmailOperation(forEachConfig, itemContext, item, failedEmails, step);
     }
 
     // --- NEW: Method to handle regular email (template or hardcoded) ---
     private List<Map<String, Object>> processRegularEmailOperation(ForEachConfigDTO forEachConfig,
-            Map<String, Object> itemContext, Object item, List<EmailExecutionDetails.FailedEmail> failedEmails) {
+            Map<String, Object> itemContext, Object item, List<EmailExecutionDetails.FailedEmail> failedEmails,
+            StepInstituteGuard.Step step) {
         String emailDataExpr = forEachConfig.getEval();
         if (emailDataExpr == null || emailDataExpr.isBlank()) {
             log.warn("SEND_EMAIL forEach missing 'eval' expression for email data");
@@ -679,7 +701,7 @@ public class SendEmailNodeHandler implements NodeHandler {
                 return Collections.emptyList();
             }
 
-            return processEmailDataAndCreateRequests(emailDataObj, itemContext, "REGULAR", failedEmails, item);
+            return processEmailDataAndCreateRequests(emailDataObj, itemContext, "REGULAR", failedEmails, item, step);
         } catch (Exception e) {
             // Per-item failure: collected into failedEmails and reported ONCE in
             // aggregate after the forEach (see handle()). Capturing per item here
@@ -696,7 +718,8 @@ public class SendEmailNodeHandler implements NodeHandler {
 
     // --- NEW: Method to handle attachment email ---
     private List<Map<String, Object>> processAttachmentEmailOperation(ForEachConfigDTO forEachConfig,
-            Map<String, Object> itemContext, Object item, List<EmailExecutionDetails.FailedEmail> failedEmails) {
+            Map<String, Object> itemContext, Object item, List<EmailExecutionDetails.FailedEmail> failedEmails,
+            StepInstituteGuard.Step step) {
         String emailDataExpr = forEachConfig.getEval();
         if (emailDataExpr == null || emailDataExpr.isBlank()) {
             log.warn("ATTACHMENT_EMAIL forEach missing 'eval' expression");
@@ -719,7 +742,7 @@ public class SendEmailNodeHandler implements NodeHandler {
                 if (data instanceof Map) {
                     // --- MODIFIED: Pass itemContext ---
                     Map<String, Object> request = createAttachmentEmailRequest(recipientEmail,
-                            (Map<String, Object>) data, itemContext, failedEmails, item);
+                            (Map<String, Object>) data, itemContext, failedEmails, item, step);
                     if (request != null) {
                         return List.of(request);
                     }
@@ -739,7 +762,8 @@ public class SendEmailNodeHandler implements NodeHandler {
     }
 
     private List<Map<String, Object>> processSwitchOperation(ForEachConfigDTO forEachConfig,
-            Map<String, Object> itemContext, Object item, List<EmailExecutionDetails.FailedEmail> failedEmails) {
+            Map<String, Object> itemContext, Object item, List<EmailExecutionDetails.FailedEmail> failedEmails,
+            StepInstituteGuard.Step step) {
         try {
             String onExpr = forEachConfig.getOn();
             if (onExpr == null || onExpr.isBlank()) {
@@ -762,7 +786,7 @@ public class SendEmailNodeHandler implements NodeHandler {
                 }
             }
             // A switch operation implies a regular email
-            return processEmailDataAndCreateRequests(selectedCase, itemContext, "REGULAR", failedEmails, item);
+            return processEmailDataAndCreateRequests(selectedCase, itemContext, "REGULAR", failedEmails, item, step);
         } catch (Exception e) {
             log.error("Error processing SWITCH operation for one item", e);
             failedEmails.add(EmailExecutionDetails.FailedEmail.builder()
@@ -776,21 +800,21 @@ public class SendEmailNodeHandler implements NodeHandler {
 
     private List<Map<String, Object>> processEmailDataAndCreateRequests(Object emailDataObj,
             Map<String, Object> itemContext, String type, List<EmailExecutionDetails.FailedEmail> failedEmails,
-            Object originalItem) {
+            Object originalItem, StepInstituteGuard.Step step) {
         List<Map<String, Object>> requests = new ArrayList<>();
         try {
             if (emailDataObj instanceof List) {
                 List<?> emailDataList = (List<?>) emailDataObj;
                 for (Object emailData : emailDataList) {
                     Map<String, Object> request = createEmailRequest(emailData, itemContext, type, failedEmails,
-                            originalItem);
+                            originalItem, step);
                     if (request != null) {
                         requests.add(request);
                     }
                 }
             } else if (emailDataObj instanceof Map) {
                 Map<String, Object> request = createEmailRequest(emailDataObj, itemContext, type, failedEmails,
-                        originalItem);
+                        originalItem, step);
                 if (request != null) {
                     requests.add(request);
                 }
@@ -808,7 +832,7 @@ public class SendEmailNodeHandler implements NodeHandler {
      */
     private Map<String, Object> createAttachmentEmailRequest(String recipientEmail, Map<String, Object> emailData,
             Map<String, Object> itemContext, List<EmailExecutionDetails.FailedEmail> failedEmails,
-            Object originalItem) {
+            Object originalItem, StepInstituteGuard.Step step) {
         try {
             Map<String, Object> request = new HashMap<>();
             request.put("type", "ATTACHMENT_EMAIL");
@@ -832,11 +856,7 @@ public class SendEmailNodeHandler implements NodeHandler {
             if (emailData.containsKey("templateName")) {
                 String templateName = (String) emailData.get("templateName");
                 Map<String, ?> templateVars = (Map<String, ?>) emailData.get("templateVars");
-                String instituteId = (String) itemContext.get("instituteId");
-
-                if (!StringUtils.hasText(instituteId)) {
-                    instituteId = (String) itemContext.get("instituteIdForWhatsapp");
-                }
+                String instituteId = step.institute(itemContext, "instituteId", "instituteIdForWhatsapp");
 
                 if (!StringUtils.hasText(instituteId) || !StringUtils.hasText(templateName)) {
                     log.warn("Skipping attachment template email. Missing instituteId or templateName.");
@@ -904,7 +924,7 @@ public class SendEmailNodeHandler implements NodeHandler {
     }
 
     private Map<String, Object> createEmailRequest(Object emailData, Map<String, Object> itemContext, String type,
-            List<EmailExecutionDetails.FailedEmail> failedEmails, Object originalItem) {
+            List<EmailExecutionDetails.FailedEmail> failedEmails, Object originalItem, StepInstituteGuard.Step step) {
         try {
             Object userDetailsObj = itemContext.get("item");
             if (userDetailsObj == null) {
@@ -961,11 +981,7 @@ public class SendEmailNodeHandler implements NodeHandler {
             if (emailDataMap.containsKey("templateName")) {
                 String templateName = (String) emailDataMap.get("templateName");
                 Map<String, ?> templateVars = (Map<String, ?>) emailDataMap.get("templateVars");
-                String instituteId = (String) itemContext.get("instituteId");
-
-                if (!StringUtils.hasText(instituteId)) {
-                    instituteId = (String) itemContext.get("instituteIdForWhatsapp");
-                }
+                String instituteId = step.institute(itemContext, "instituteId", "instituteIdForWhatsapp");
 
                 if (!StringUtils.hasText(instituteId) || !StringUtils.hasText(templateName)) {
                     log.warn("Skipping template email. Missing instituteId or templateName.");

@@ -10,10 +10,12 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.RecordInstituteResolver;
 import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.workflow.dto.NodeTemplateUpdateDTO;
 import vacademy.io.admin_core_service.features.workflow.dto.WorkflowBuilderDTO;
 import vacademy.io.admin_core_service.features.workflow.dto.WorkflowExecutionFilterDTO;
+import vacademy.io.admin_core_service.features.workflow.engine.StepInstituteGuard;
 import vacademy.io.admin_core_service.features.workflow.entity.NodeTemplate;
 import vacademy.io.admin_core_service.features.workflow.entity.Workflow;
 import vacademy.io.admin_core_service.features.workflow.repository.NodeTemplateRepository;
@@ -106,7 +108,8 @@ class WorkflowControllersAccessTest {
         workflowController = new WorkflowController(workflowService, mock(WorkflowScheduleQueryService.class),
                 builderService, mock(WorkflowValidationService.class), engineService,
                 mock(WorkflowTemplateRepository.class), mock(WorkflowTriggerRepository.class),
-                mock(AsyncWorkflowExecutor.class), mock(WorkflowContextSchemaService.class), new ObjectMapper(), guard);
+                mock(AsyncWorkflowExecutor.class), mock(WorkflowContextSchemaService.class), new ObjectMapper(), guard,
+                new StepInstituteGuard(mock(RecordInstituteResolver.class), executionLogger, "log"));
         executionController = new WorkflowExecutionController(executionService, runService, guard);
         logController = new WorkflowLogController(executionLogger, guard);
         clientId(OWN);

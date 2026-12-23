@@ -51,6 +51,7 @@ public class SendWhatsAppNodeHandler implements NodeHandler {
     private final WorkflowExecutionLogger executionLogger;
     private final NotificationRateLimitService rateLimitService;
     private final InstituteRepository instituteRepository;
+    private final StepInstituteGuard instituteGuard;
 
     /** Holds lead nurture back from leads an engagement engine is working. Optional: absent = no hold. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -264,11 +265,21 @@ public class SendWhatsAppNodeHandler implements NodeHandler {
             }
 
             // BACKWARD COMPATIBLE: Check both context keys for institute ID
-            String instituteIdTemp = (String) context.get("instituteIdForWhatsapp"); // SEND_WHATSAPP format
-            if (!StringUtils.hasText(instituteIdTemp)) {
-                instituteIdTemp = (String) context.get("instituteId"); // COMBOT fallback
+            StepInstituteGuard.Step step = instituteGuard.step(NodeType.SEND_WHATSAPP);
+            final String instituteId = step.institute(context,
+                    "instituteIdForWhatsapp", // SEND_WHATSAPP format
+                    "instituteId"); // COMBOT fallback
+
+            String refusal = step.check();
+            if (refusal != null) {
+                changes.put("status", "error");
+                changes.put("error", refusal);
+
+                if (logId != null) {
+                    executionLogger.completeNodeExecution(logId, ExecutionLogStatus.FAILED, null, refusal);
+                }
+                return changes;
             }
-            final String instituteId = instituteIdTemp; // Make effectively final for lambda usage
 
             if (!StringUtils.hasText(instituteId)) {
                 log.warn("Missing 'instituteIdForWhatsapp' or 'instituteId' in context");

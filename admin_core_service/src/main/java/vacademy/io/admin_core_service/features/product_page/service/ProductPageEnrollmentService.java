@@ -40,6 +40,7 @@ import vacademy.io.admin_core_service.features.user_subscription.repository.Paym
 import vacademy.io.admin_core_service.features.user_subscription.repository.PaymentLogRepository;
 import vacademy.io.admin_core_service.features.user_subscription.repository.PaymentPlanRepository;
 import vacademy.io.admin_core_service.features.user_subscription.service.UserPlanService;
+import vacademy.io.admin_core_service.features.workflow.engine.WorkflowRun;
 import vacademy.io.admin_core_service.features.workflow.service.WorkflowEngineService;
 import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.auth.dto.learner.LearnerExtraDetails;
@@ -1348,7 +1349,8 @@ public class ProductPageEnrollmentService {
                         userMap.put("email", user.getEmail());
                         ctx.put("users", List.of(userMap));
 
-                        workflowEngineService.run(workflowId, ctx);
+                        WorkflowRun.forPeople(instituteId, Collections.singletonList(user.getId()),
+                                () -> workflowEngineService.run(workflowId, ctx));
                         log.info("Workflow {} triggered for user={}, session={}",
                                 workflowId, user.getId(), packageSessionId);
                     } catch (Exception e) {

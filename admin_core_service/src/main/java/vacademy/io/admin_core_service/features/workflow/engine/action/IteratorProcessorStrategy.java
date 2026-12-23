@@ -10,6 +10,8 @@ import vacademy.io.admin_core_service.features.workflow.dto.ForEachConfigDTO;
 import vacademy.io.admin_core_service.features.workflow.dto.IteratorConfigDTO;
 import vacademy.io.admin_core_service.features.workflow.engine.HttpRequestNodeHandler;
 import vacademy.io.admin_core_service.features.workflow.engine.QueryNodeHandler;
+import vacademy.io.admin_core_service.features.workflow.engine.StepInstituteGuard;
+import vacademy.io.admin_core_service.features.workflow.enums.NodeType;
 import vacademy.io.admin_core_service.features.workflow.spel.SpelEvaluator;
 import vacademy.io.admin_core_service.features.workflow.dto.execution_log.IteratorExecutionDetails;
 import vacademy.io.admin_core_service.features.workflow.util.LoggedValues;
@@ -25,6 +27,7 @@ public class IteratorProcessorStrategy implements DataProcessorStrategy {
     private final SpelEvaluator spelEvaluator;
     private final QueryNodeHandler.QueryService queryService;
     private final HttpRequestNodeHandler httpRequestNodeHandler;
+    private final StepInstituteGuard instituteGuard;
 
     // ThreadLocal context stack for managing nested iteration scopes.
     private final ThreadLocal<Stack<Map<String, Object>>> contextStack = ThreadLocal.withInitial(Stack::new);
@@ -39,6 +42,7 @@ public class IteratorProcessorStrategy implements DataProcessorStrategy {
     @Override
     public Map<String, Object> execute(Map<String, Object> context, Object config, Map<String, Object> itemContext) {
         Map<String, Object> changes = new HashMap<>();
+        StepInstituteGuard.Step step = instituteGuard.step(NodeType.ACTION);
 
         // Ensure the context stack is clean before starting a new top-level iteration.
         contextStack.get().clear();
@@ -69,6 +73,11 @@ public class IteratorProcessorStrategy implements DataProcessorStrategy {
 
             detailsBuilder.totalItems(list.size());
 
+            if (step.enforced()) {
+                nameAhead(iteratorConfig.getForEach(), list, "item", context, step);
+                stopIfRefused(step.check());
+            }
+
             List<Map<String, Object>> processedItems = new ArrayList<>();
             int index = 0;
             int successCount = 0;
@@ -82,7 +91,7 @@ public class IteratorProcessorStrategy implements DataProcessorStrategy {
                 contextStack.get().push(loopContext);
                 try {
                     Map<String, Object> itemResult = processForEachOperation(iteratorConfig.getForEach(), loopContext,
-                            item);
+                            item, step);
 
                     // Check for error in itemResult (some operations might return error map instead
                     // of throwing)
@@ -157,7 +166,50 @@ public class IteratorProcessorStrategy implements DataProcessorStrategy {
             contextStack.remove();
         }
 
+        String refusal = step.check();
+        if (refusal != null) {
+            changes.put("error", refusal);
+        }
         return changes;
+    }
+
+    /**
+     * Names to {@code step} what the queries of the loop will be given, as far as that can be read before
+     * the first item runs. So the records of all items are looked up together, and a loop that names another
+     * institute stops before it changed anything. What only an earlier item can tell, and what
+     * {@link SpelEvaluator#peek} does not read ahead, is checked at its query.
+     */
+    private void nameAhead(ForEachConfigDTO forEach, Collection<?> items, String itemKey, Map<String, Object> outer,
+            StepInstituteGuard.Step step) {
+        String operation = forEach == null ? null : forEach.getOperation();
+        boolean query = "QUERY".equalsIgnoreCase(operation) && forEach.getParams() != null;
+        IteratorConfigDTO nested = "ITERATOR".equalsIgnoreCase(operation)
+                ? objectMapper.convertValue(forEach, IteratorConfigDTO.class) : null;
+        if (!query && nested == null) {
+            return;
+        }
+        int index = 0;
+        for (Object item : items) {
+            Map<String, Object> loopContext = new HashMap<>(outer);
+            loopContext.put(itemKey, item);
+            if ("item".equals(itemKey)) {
+                loopContext.put("index", index++);
+            }
+            if (query) {
+                Map<String, Object> params = new HashMap<>();
+                forEach.getParams().forEach((name, value) -> params.put(name,
+                        value instanceof String expression ? spelEvaluator.peek(expression, loopContext) : value));
+                step.query(forEach.getPrebuiltKey(), params);
+            } else if (spelEvaluator.peek(nested.getOn(), loopContext) instanceof Collection<?> nestedItems) {
+                nameAhead(nested.getForEach(), nestedItems, "item1", loopContext, step);
+            }
+        }
+    }
+
+    private static void stopIfRefused(String refusal) {
+        if (refusal != null) {
+            throw new IllegalStateException(refusal);
+        }
     }
 
     /**
@@ -165,7 +217,7 @@ public class IteratorProcessorStrategy implements DataProcessorStrategy {
      * collection.
      */
     private Map<String, Object> processForEachOperation(ForEachConfigDTO forEachConfig, Map<String, Object> loopContext,
-            Object item) {
+            Object item, StepInstituteGuard.Step step) {
         if (forEachConfig == null) {
             log.warn("No 'forEach' configuration found in iterator.");
             return new HashMap<>();
@@ -179,8 +231,8 @@ public class IteratorProcessorStrategy implements DataProcessorStrategy {
 
         try {
             return switch (operation.toUpperCase()) {
-                case "ITERATOR" -> processNestedIteratorOperation(forEachConfig, loopContext, 1);
-                case "QUERY" -> processQueryOperation(forEachConfig, loopContext, item);
+                case "ITERATOR" -> processNestedIteratorOperation(forEachConfig, loopContext, 1, step);
+                case "QUERY" -> processQueryOperation(forEachConfig, loopContext, item, step);
                 case "OBJECT_PARSER" -> parseObject(forEachConfig, loopContext, item);
                 case "SEND_WHATSAPP" -> processSendWhatsAppOperation(forEachConfig, loopContext);
                 case "SWITCH" -> processSwitchOperation(forEachConfig, loopContext, item);
@@ -226,7 +278,7 @@ public class IteratorProcessorStrategy implements DataProcessorStrategy {
      * Handles nested iterators.
      */
     private Map<String, Object> processNestedIteratorOperation(ForEachConfigDTO forEachConfig,
-            Map<String, Object> loopContext, int nestedIndex) {
+            Map<String, Object> loopContext, int nestedIndex, StepInstituteGuard.Step step) {
         Map<String, Object> result = new HashMap<>();
         IteratorConfigDTO nestedIteratorConfig = objectMapper.convertValue(forEachConfig, IteratorConfigDTO.class);
         String nestedOnExpr = nestedIteratorConfig.getOn();
@@ -249,7 +301,8 @@ public class IteratorProcessorStrategy implements DataProcessorStrategy {
             contextStack.get().push(nestedLoopContext);
             try {
                 nestedProcessedItems
-                        .add(processForEachOperation(nestedIteratorConfig.getForEach(), nestedLoopContext, nestedItem));
+                        .add(processForEachOperation(nestedIteratorConfig.getForEach(), nestedLoopContext, nestedItem,
+                                step));
             } finally {
                 contextStack.get().pop();
             }
@@ -265,7 +318,7 @@ public class IteratorProcessorStrategy implements DataProcessorStrategy {
      * Executes a pre-built query.
      */
     private Map<String, Object> processQueryOperation(ForEachConfigDTO forEachConfig, Map<String, Object> loopContext,
-            Object item) {
+            Object item, StepInstituteGuard.Step step) {
         String prebuiltKey = forEachConfig.getPrebuiltKey();
         if (prebuiltKey == null || prebuiltKey.isBlank()) {
             log.warn("QUERY operation missing prebuiltKey.");
@@ -283,6 +336,9 @@ public class IteratorProcessorStrategy implements DataProcessorStrategy {
                 processedParams.put(key, processedValue);
             });
         }
+
+        step.query(prebuiltKey, processedParams);
+        stopIfRefused(step.checkItem());
 
         // Test Run safety: mirror QueryNodeHandler — mutating prebuilt keys are
         // skipped when the workflow context carries dryRun=true.

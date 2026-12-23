@@ -7,8 +7,10 @@ import vacademy.io.common.auth.dto.UserDTO;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Answers two questions about a workflow seed context, both needed before an execution
@@ -96,6 +98,26 @@ public class WorkflowSubjectResolver {
         }
 
         return null;
+    }
+
+    /**
+     * Every person an event names: the ids under the subject keys, the lead's own user, and the
+     * users it carries whole. Unlike {@link #resolveSubjectUserId}, which picks one of them.
+     */
+    public Set<String> peopleOf(Map<String, Object> context) {
+        Set<String> people = new LinkedHashSet<>();
+        if (context != null) {
+            SUBJECT_KEYS.forEach(key -> people.add(asId(context.get(key))));
+            people.add(asId(context.get("leadUserId")));
+            SUBJECT_OBJECT_KEYS.forEach(key -> people.add(idOf(context.get(key))));
+            context.values().forEach(value -> {
+                if (value instanceof UserDTO user) {
+                    people.add(asId(user.getId()));
+                }
+            });
+        }
+        people.remove(null);
+        return people;
     }
 
     /**

@@ -121,6 +121,10 @@ public class ActionNodeHandler implements NodeHandler {
                             .executionTimeMs(duration)
                             .build();
                 }
+                if (StepInstituteGuard.isRefusal(changes.get("error"))) {
+                    status = ExecutionLogStatus.FAILED;
+                    errorMessage = (String) changes.get("error");
+                }
 
                 executionLogger.completeNodeExecution(logId, status, finalDetails, errorMessage);
             }
