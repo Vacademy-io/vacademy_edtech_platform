@@ -293,7 +293,8 @@ public class SubOrgAccessScopeService {
      *
      * <p>Constrains ONLY role-granted callers. Deliberately passes:
      * <ul>
-     *   <li>root and true institute ADMINs — unrestricted by design;</li>
+     *   <li>the root flag where it stands for this institute ({@link #rootFlagCoversInstitute})
+     *       and true institute ADMINs — unrestricted by design;</li>
      *   <li><b>sub-org admins</b> (any caller with SUB_ORG-linked FSPSSM rows) — they
      *       already have their own permission model (FSPSSM {@code access_permission},
      *       ALLOWED_TEAM_ROLES). Layering this on top would revoke capabilities that
@@ -305,7 +306,7 @@ public class SubOrgAccessScopeService {
         if (user == null || !StringUtils.hasText(user.getUserId())) {
             return;
         }
-        if (user.isRootUser()) {
+        if (user.isRootUser() && rootFlagCoversInstitute(user, instituteId)) {
             if (!READ_PERMISSIONS.contains(permissionKey)) {
                 logRootFlagDecision("subOrgScope.rolePermission", user, instituteId, null, true, false);
             }

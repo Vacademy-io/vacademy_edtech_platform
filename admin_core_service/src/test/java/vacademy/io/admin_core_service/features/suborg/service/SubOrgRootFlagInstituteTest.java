@@ -113,4 +113,51 @@ class SubOrgRootFlagInstituteTest {
         enforceRootFlag();
         assertFalse(service.rootFlagCoversInstitute(rootUser("l-1", "STUDENT"), OWN));
     }
+
+    @Test
+    void aPermission_staffOfTheInstituteKeepIt_evenWithTheSwitchOn() {
+        enforceRootFlag();
+        CustomUserDetails teacher = rootUser("t-1", "TEACHER");
+        assertDoesNotThrow(() -> service.assertRolePermission(teacher, OWN, SubOrgAccessScopeService.PERM_CREATE));
+        assertDoesNotThrow(() -> service.assertRolePermission(teacher, OWN, SubOrgAccessScopeService.PERM_MANAGE_TEAM));
+    }
+
+    @Test
+    void aPermissionOfAnotherInstitute_switchOff_rootFlagStillDecides() {
+        CustomUserDetails teacher = rootUser("t-1", "TEACHER");
+        assertDoesNotThrow(() -> service.assertRolePermission(teacher, OTHER, SubOrgAccessScopeService.PERM_CREATE));
+    }
+
+    @Test
+    void aPermissionOfAnotherInstitute_switchOn_decidedLikeACallerWithoutTheFlag() {
+        enforceRootFlag();
+        CustomUserDetails teacher = rootUser("t-1", "TEACHER");
+        for (String permission : List.of(SubOrgAccessScopeService.PERM_CREATE, SubOrgAccessScopeService.PERM_EDIT_CONFIG,
+                SubOrgAccessScopeService.PERM_MANAGE_TEAM, SubOrgAccessScopeService.PERM_MANAGE_FINANCE)) {
+            VacademyException refused = assertThrows(VacademyException.class,
+                    () -> service.assertRolePermission(teacher, OTHER, permission), permission);
+            assertEquals(org.springframework.http.HttpStatus.FORBIDDEN, refused.getStatus(), permission);
+        }
+    }
+
+    @Test
+    void aPermission_aLearnerOfTheInstitute_switchOn_isDecidedLikeACallerWithoutTheFlag() {
+        enforceRootFlag();
+        when(roles.findRolesOfUser(anyString(), anyString())).thenReturn(Optional.of(Set.of("STUDENT")));
+        CustomUserDetails learner = rootUser("l-1", "STUDENT");
+        assertThrows(VacademyException.class,
+                () -> service.assertRolePermission(learner, OWN, SubOrgAccessScopeService.PERM_CREATE));
+    }
+
+    @Test
+    void aPermissionOfAnotherInstitute_switchOn_itsAdminAndAnAssignedCallerPassAsBefore() {
+        enforceRootFlag();
+        when(roles.findRolesOfUser(OTHER, "a-1")).thenReturn(Optional.of(Set.of("ADMIN")));
+        assertDoesNotThrow(() -> service.assertRolePermission(rootUser("a-1", "ADMIN"), OTHER,
+                SubOrgAccessScopeService.PERM_CREATE));
+
+        when(leadScope.callerSubOrgIds("p-1")).thenReturn(List.of("branch-1"));
+        assertDoesNotThrow(() -> service.assertRolePermission(rootUser("p-1", "TEACHER"), OTHER,
+                SubOrgAccessScopeService.PERM_MANAGE_TEAM));
+    }
 }
