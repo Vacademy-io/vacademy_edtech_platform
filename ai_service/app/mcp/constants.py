@@ -53,7 +53,7 @@ MCP_EXPOSED_TOOLS: Tuple[str, ...] = (
     "blog",                 # READ:  blog posts, their bodies, and which website pages show them
     "blog_edit",            # WRITE: draft-only — creates/edits DRAFT posts the admin publishes in Manage Pages → Blog
     "courses",              # READ:  courses, their tree, the authoring contract, review, drip, invites
-    "course_edit",          # WRITE: draft-only — DRAFT courses and DRAFT slides; nothing publishes
+    "course_edit",          # WRITE: DRAFT courses + DRAFT/UNSYNC slides (live courses too); publishes only on ask
     "course_drip_edit",     # WRITE: drip rules on courses that are not live yet
     "course_invites_edit",  # WRITE: new invites / plans; edits an invite's page and form fields
     "course_structure_edit",  # WRITE (live): change a course's depth / regroup it — preview + confirm token, opt-in
@@ -181,8 +181,12 @@ MCP_ALLOWED_WRITE_TOOLS: Dict[str, str] = {
         "draft-only: create forces status=DRAFT (never served publicly); update/discard refuse anything "
         "that is not a DRAFT; request_publish only returns the dashboard link — publishing is an admin click"
     ),
-    "course_edit": "draft-only: creates DRAFT courses and edits only DRAFT courses; slides are DRAFT unless the admin "
-                   "asks to publish them (publish_slides); a course goes live only through dashboard approval. "
+    "course_edit": "draft-only: creates DRAFT courses; slides are DRAFT unless the admin asks to publish them "
+                   "(publish_slides); a course goes live only through dashboard approval. Content edits also work on "
+                   "live (ACTIVE) courses, never IN_REVIEW, the dashboard's way: new slides DRAFT, an edit to a slide "
+                   "learners see saved UNSYNC (they keep the published copy until publish_slides; quiz / question / "
+                   "assignment only with an explicit status=PUBLISHED), a slide learners see is never discarded; a "
+                   "new chapter's name shows at once. "
                    "Exception by the admin's choice: update_media sets a course's images on any course and only "
                    "fills invite image slots that are empty. create_pdf_course saves its one PDF slide published inside "
                    "the new DRAFT course (nothing reaches learners before approval) and creates the price link "
@@ -441,9 +445,10 @@ MCP_TOOL_GROUP_SUMMARIES: Dict[str, str] = {
         "Let the connected AI app build courses — outline, reading pages, YouTube videos, PDFs, quizzes, "
         "questions and assignments — and publish slides when you ask it to. A course made of one PDF (PDF, "
         "thumbnail, price link) is one step when invite links are enabled too. Courses are saved as DRAFT and go "
-        "live only when an admin approves them in the dashboard. It can also set a course's preview image, "
-        "banner and intro video, on live courses too. The AI app writes the content itself, so it uses no AI "
-        "credits."
+        "live only when an admin approves them in the dashboard. On live courses it adds chapters and DRAFT "
+        "slides and stages edits that learners see only once you publish them. It can also set a course's "
+        "preview image, banner and intro video, on live courses too. The AI app writes the content itself, so "
+        "it uses no AI credits."
     ),
     "course_drip_edits": (
         "Let the connected AI app set content release (drip) rules on courses that are not live yet. Never "
