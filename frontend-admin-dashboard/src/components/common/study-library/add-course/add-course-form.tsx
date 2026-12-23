@@ -10,7 +10,10 @@ import { AddCourseStep1, step1Schema } from './add-course-steps/add-course-step1
 import { AddCourseStep2, step2Schema } from './add-course-steps/add-course-step2';
 import { AddCourseStep3 } from './add-course-steps/add-course-step3';
 import { toast } from 'sonner';
-import { seedBatchStructure } from '@/services/study-library/course-operations/seed-batch-structure';
+import {
+    seedBatchStructure,
+    useSeedBatchStructure,
+} from '@/services/study-library/course-operations/seed-batch-structure';
 import {
     convertToApiCourseFormat,
     convertToApiCourseFormatUpdate,
@@ -171,6 +174,8 @@ export const AddCourseForm = ({
     const navigate = useNavigate();
     const addCourseMutation = useAddCourse();
     const updateCourseMutation = useUpdateCourse();
+    // Edit only: the course page is already loaded, so it needs a refetch after the seed.
+    const seedBatchStructureAndRefresh = useSeedBatchStructure();
     const [step, setStep] = useState(1);
     const [formData, setFormData] = useState<Partial<CourseFormData>>(
         // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -467,7 +472,7 @@ export const AddCourseForm = ({
 
                                 // One DEFAULT chain PER batch (never one shared chain:
                                 // modules / slides added in one batch would show in all).
-                                await seedBatchStructure(packageSessionIdsStr);
+                                await seedBatchStructureAndRefresh(packageSessionIdsStr);
                             } else {
                                 console.log(
                                     'No unmatched batches found - skipping structure creation'

@@ -1,3 +1,5 @@
+import { useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { SEED_BATCH_STRUCTURE } from '@/constants/urls';
 import { getInstituteId } from '@/constants/helper';
@@ -26,4 +28,27 @@ export const seedBatchStructure = async (
         { package_session_ids: ids }
     );
     return response.data;
+};
+
+/**
+ * seedBatchStructure, then a fresh course-init when a batch was seeded. For screens that stay
+ * on (or come back to) an already-loaded course: saving the course refetches course-init
+ * BEFORE the seed runs, so without this the page keeps the new batch with no subject and its
+ * outline shows no add buttons. Batches themselves do not change here, so institute details
+ * are not refetched.
+ */
+export const useSeedBatchStructure = () => {
+    const queryClient = useQueryClient();
+
+    return useCallback(
+        async (packageSessionIds: string[] | string, instituteId?: string) => {
+            const result = await seedBatchStructure(packageSessionIds, instituteId);
+            if (result?.seeded?.length) {
+                void queryClient.invalidateQueries({ queryKey: ['GET_INIT_STUDY_LIBRARY'] });
+                void queryClient.invalidateQueries({ queryKey: ['GET_MODULES_WITH_CHAPTERS'] });
+            }
+            return result;
+        },
+        [queryClient]
+    );
 };
