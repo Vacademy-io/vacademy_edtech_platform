@@ -9,6 +9,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import vacademy.io.auth_service.feature.auth.service.LoginMailPrivacy;
 import vacademy.io.auth_service.feature.notification.constants.NotificationConstant;
 import vacademy.io.auth_service.feature.notification.dto.NotificationDTO;
 import vacademy.io.auth_service.feature.auth.dto.NotificationTemplateConfigDTO;
@@ -22,6 +23,7 @@ import vacademy.io.common.notification.dto.EmailOTPRequest;
 import vacademy.io.common.notification.dto.GenericEmailRequest;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 @Service
 public class NotificationService {
@@ -40,6 +42,10 @@ public class NotificationService {
 
     @Value("${admin.core.service.base_url}")
     private String adminCoreServiceBaseUrl;
+
+    /** What the log keeps of a mail with a person's login; optional so unit tests send as with "keep". */
+    @Autowired(required = false)
+    private LoginMailPrivacy loginMailPrivacy = LoginMailPrivacy.keeping();
 
     public NotificationTemplateConfigDTO getTemplateConfig(
             String eventName, String instituteId, String templateType) {
@@ -196,16 +202,26 @@ public class NotificationService {
     }
 
     /**
-     * Bridge: GenericEmailRequest → unified send.
+     * Bridge: GenericEmailRequest → unified send, for a mail without a person's login.
      * Returns UnifiedSendResponse but callers that check Boolean can use isSuccess().
      */
     public UnifiedSendResponse sendGenericHtmlMailViaUnified(GenericEmailRequest request, String instituteId) {
-        return sendGenericHtmlMailViaUnified(request, instituteId, false);
+        return sendUnified(genericMail(request, instituteId));
     }
 
-    /** @param confidential true for a staff member's login details: the log keeps no text */
+    /**
+     * The same send for a mail with a person's login; {@link LoginMailPrivacy} says what the log keeps of it.
+     *
+     * @param ofStaff true for a staff member's login
+     */
     public UnifiedSendResponse sendGenericHtmlMailViaUnified(GenericEmailRequest request, String instituteId,
-            boolean confidential) {
+            boolean ofStaff) {
+        UnifiedSendRequest mail = genericMail(request, instituteId);
+        loginMailPrivacy.mark(mail.getOptions(), ofStaff);
+        return sendUnified(mail);
+    }
+
+    private static UnifiedSendRequest genericMail(GenericEmailRequest request, String instituteId) {
         String emailType = request.getEmailType() != null ? request.getEmailType() : "UTILITY_EMAIL";
 
         // A caller that names its event (GenericEmailRequest.service) gets that name as the send
@@ -215,7 +231,7 @@ public class NotificationService {
         // explicitly named before an admin can select it as a copy trigger.
         String source = StringUtils.hasText(request.getService()) ? request.getService() : "auth-service";
 
-        return sendUnified(UnifiedSendRequest.builder()
+        return UnifiedSendRequest.builder()
                 .instituteId(instituteId != null ? instituteId : "")
                 .channel("EMAIL")
                 .recipients(List.of(UnifiedSendRequest.Recipient.builder()
@@ -225,16 +241,15 @@ public class NotificationService {
                         .billingClass(BILLING_CLASS_ACCOUNT)
                         .emailBody(request.getBody())
                         .emailType(emailType)
-                        .confidential(confidential ? true : null)
                         .source(source)
                         .build())
-                .build());
+                .build();
     }
 
-    /** The same send under a product's own address, for the mail its self sign-up triggers. */
+    /** As above under a product's own address, for the mail with the login its self sign-up creates. */
     public UnifiedSendResponse sendGenericHtmlMailAs(GenericEmailRequest request, String instituteId,
-            String fromEmail, String fromName, boolean confidential) {
-        return sendUnified(UnifiedSendRequest.builder()
+            String fromEmail, String fromName, boolean ofStaff) {
+        UnifiedSendRequest mail = UnifiedSendRequest.builder()
                 .instituteId(instituteId != null ? instituteId : "")
                 .channel("EMAIL")
                 .recipients(List.of(UnifiedSendRequest.Recipient.builder()
@@ -246,24 +261,29 @@ public class NotificationService {
                         .emailType("UTILITY_EMAIL")
                         .fromEmail(fromEmail)
                         .fromName(fromName)
-                        .confidential(confidential ? true : null)
                         .source("auth-service")
                         .build())
-                .build());
+                .build();
+        loginMailPrivacy.mark(mail.getOptions(), ofStaff);
+        return sendUnified(mail);
     }
 
     /**
      * Bridge: GenericEmailRequest → unified send, returns Boolean for callers that check result.
      */
     public Boolean sendGenericHtmlMailViaUnifiedAsBoolean(GenericEmailRequest request, String instituteId) {
-        return sendGenericHtmlMailViaUnifiedAsBoolean(request, instituteId, false);
+        return accepted(() -> sendGenericHtmlMailViaUnified(request, instituteId));
     }
 
-    /** @param confidential true for a staff member's login details: the log keeps no text */
+    /** As above, for a mail with a person's login. */
     public Boolean sendGenericHtmlMailViaUnifiedAsBoolean(GenericEmailRequest request, String instituteId,
-            boolean confidential) {
+            boolean ofStaff) {
+        return accepted(() -> sendGenericHtmlMailViaUnified(request, instituteId, ofStaff));
+    }
+
+    private static boolean accepted(Supplier<UnifiedSendResponse> send) {
         try {
-            UnifiedSendResponse response = sendGenericHtmlMailViaUnified(request, instituteId, confidential);
+            UnifiedSendResponse response = send.get();
             return response != null && response.getAccepted() > 0;
         } catch (Exception e) {
             return false;
@@ -271,11 +291,12 @@ public class NotificationService {
     }
 
     /**
-     * Bridge: NotificationDTO → unified send.
+     * Bridge: NotificationDTO → unified send, for mails with a person's login; {@link LoginMailPrivacy}
+     * says what the log keeps of them.
      *
-     * @param confidential true when it carries a staff member's login details: the log keeps no text
+     * @param ofStaff true when they are staff members' logins
      */
-    public UnifiedSendResponse sendEmailViaUnified(NotificationDTO dto, String instituteId, boolean confidential) {
+    public UnifiedSendResponse sendEmailViaUnified(NotificationDTO dto, String instituteId, boolean ofStaff) {
         java.util.List<UnifiedSendRequest.Recipient> recipients = new java.util.ArrayList<>();
         if (dto.getUsers() != null) {
             for (var user : dto.getUsers()) {
@@ -287,7 +308,7 @@ public class NotificationService {
             }
         }
 
-        return sendUnified(UnifiedSendRequest.builder()
+        UnifiedSendRequest mail = UnifiedSendRequest.builder()
                 .instituteId(instituteId != null ? instituteId : "")
                 .channel("EMAIL")
                 .recipients(recipients)
@@ -296,10 +317,11 @@ public class NotificationService {
                         .billingClass(BILLING_CLASS_ACCOUNT)
                         .emailBody(dto.getBody())
                         .emailType("UTILITY_EMAIL")
-                        .confidential(confidential ? true : null)
                         .source(dto.getSource())
                         .sourceId(dto.getSourceId())
                         .build())
-                .build());
+                .build();
+        loginMailPrivacy.mark(mail.getOptions(), ofStaff);
+        return sendUnified(mail);
     }
 }

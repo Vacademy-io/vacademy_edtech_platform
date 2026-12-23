@@ -1,5 +1,6 @@
 package vacademy.io.auth_service.feature.notification.dto.unified;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -53,6 +54,9 @@ public class UnifiedSendRequest {
         private String billingClass;
         /** A mail for its reader: notification-service keeps a note in its log instead of the text. */
         private Boolean confidential;
+        /** Beside {@code confidential}: only the text is, the sender's daily limit holds for the mail. */
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private Boolean confidentialTextOnly;
         private String source;
         private String sourceId;
     }
