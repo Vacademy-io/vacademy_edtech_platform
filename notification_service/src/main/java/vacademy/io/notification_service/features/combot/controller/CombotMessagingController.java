@@ -14,6 +14,7 @@ import vacademy.io.notification_service.features.combot.dto.UsersByMessagesReque
 import vacademy.io.notification_service.features.combot.dto.WhatsAppTemplateRequest;
 import vacademy.io.notification_service.features.combot.dto.WhatsAppTemplateResponse;
 import vacademy.io.notification_service.features.combot.service.CombotMessagingService;
+import vacademy.io.notification_service.features.combot.service.MessageFilterChannelGuard;
 import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
 
 import java.util.List;
@@ -30,6 +31,8 @@ public class CombotMessagingController {
 
     private final CombotMessagingService combotMessagingService;
     private final InternalClientGuard internalClientGuard;
+    /** With an {@code instituteId} in the query, a filter whose body names a channel answers for that institute's. */
+    private final MessageFilterChannelGuard messageFilterChannelGuard;
 
     /**
      * {@code security.combot-filters.mode} (env COMBOT_FILTERS_MODE): the user filters below read
@@ -74,9 +77,11 @@ public class CombotMessagingController {
     public ResponseEntity<List<String>> filterInactiveUsers(
             @RequestHeader(value = "clientName", required = false) String clientName,
             @RequestHeader(value = "Signature", required = false) String signature,
+            @RequestParam(value = "instituteId", required = false) String instituteId,
             @RequestBody InactiveUsersRequest request) {
         checkFilterCaller("filter-inactive-users", clientName, signature);
-        List<String> userIds = combotMessagingService.findInactiveUsers(request);
+        List<String> userIds = messageFilterChannelGuard.peopleOfChannel("filter-inactive-users", instituteId,
+                request.getSenderBusinessChannelId(), () -> combotMessagingService.findInactiveUsers(request));
         return ResponseEntity.ok(userIds);
     }
 
@@ -84,9 +89,11 @@ public class CombotMessagingController {
     public ResponseEntity<List<String>> filterUsersByMessages(
             @RequestHeader(value = "clientName", required = false) String clientName,
             @RequestHeader(value = "Signature", required = false) String signature,
+            @RequestParam(value = "instituteId", required = false) String instituteId,
             @RequestBody UsersByMessagesRequest request) {
         checkFilterCaller("filter-users-by-messages", clientName, signature);
-        List<String> userIds = combotMessagingService.findUsersByAllMessages(request);
+        List<String> userIds = messageFilterChannelGuard.peopleOfChannel("filter-users-by-messages", instituteId,
+                request.getSenderBusinessChannelId(), () -> combotMessagingService.findUsersByAllMessages(request));
         return ResponseEntity.ok(userIds);
     }
 

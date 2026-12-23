@@ -8,7 +8,9 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.test.util.ReflectionTestUtils;
 import vacademy.io.common.auth.service.ClientAuthenticationService;
 import vacademy.io.notification_service.features.announcements.security.InternalClientGuard;
+import vacademy.io.notification_service.features.combot.repository.ChannelToInstituteMappingRepository;
 import vacademy.io.notification_service.features.combot.service.CombotMessagingService;
+import vacademy.io.notification_service.features.combot.service.MessageFilterChannelGuard;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -24,8 +26,10 @@ class CombotMessagingControllerTest {
 
     private final CombotMessagingService service = mock(CombotMessagingService.class);
     private final ClientAuthenticationService clients = mock(ClientAuthenticationService.class);
+    private final MessageFilterChannelGuard channelGuard =
+            new MessageFilterChannelGuard(mock(ChannelToInstituteMappingRepository.class), "log");
     private final MockMvc mvc = MockMvcBuilders.standaloneSetup(
-            new CombotMessagingController(service, new InternalClientGuard(clients))).build();
+            new CombotMessagingController(service, new InternalClientGuard(clients), channelGuard)).build();
 
     private static MockHttpServletRequestBuilder call(String route) {
         return post(BASE + route).contentType(MediaType.APPLICATION_JSON).content("{}");
@@ -55,7 +59,8 @@ class CombotMessagingControllerTest {
     private static final String[] FILTERS = {"filter-adjacent-sequence", "filter-inactive-users", "filter-users-by-messages"};
 
     private MockMvc filtersIn(String mode) {
-        CombotMessagingController controller = new CombotMessagingController(service, new InternalClientGuard(clients));
+        CombotMessagingController controller =
+                new CombotMessagingController(service, new InternalClientGuard(clients), channelGuard);
         ReflectionTestUtils.setField(controller, "filtersMode", mode);
         return MockMvcBuilders.standaloneSetup(controller).build();
     }
