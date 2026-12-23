@@ -120,6 +120,10 @@ public final class FreePreviewDTOs {
         private String videoUrl;
         /** The PDF's address. With a limit, a separate file holding only the open pages. */
         private String documentUrl;
+        /** The audio file's address. */
+        private String audioUrl;
+        /** A SCORM lesson's player address (our wrapper; nothing is tracked for a visitor). */
+        private String scormUrl;
         /** A document lesson's body. */
         private String html;
         private List<NextLesson> next;

@@ -37,6 +37,8 @@ public class FreePreviewLessonQuery {
               JOIN slide s ON s.id = cs.slide_id AND s.status IN ('PUBLISHED', 'UNSYNC')
               LEFT JOIN video v ON s.source_type = 'VIDEO' AND v.id = s.source_id
               LEFT JOIN document_slide d ON s.source_type = 'DOCUMENT' AND d.id = s.source_id
+              LEFT JOIN audio_slide a ON s.source_type = 'AUDIO' AND a.id = s.source_id
+              LEFT JOIN scorm_slide sc ON s.source_type = 'SCORM' AND sc.id = s.source_id
              WHERE ps.package_id = :packageId
                AND ps.status IN ('ACTIVE', 'HIDDEN')
             """;
@@ -60,8 +62,14 @@ public class FreePreviewLessonQuery {
         // A document body can be large, so lists ask for everything but the content.
         String content = withContent
                 ? """
-                  CASE WHEN s.source_type = 'VIDEO'
+                  CASE s.source_type
+                       WHEN 'VIDEO'
                        THEN COALESCE(NULLIF(v.published_url, ''), CASE WHEN s.status = 'PUBLISHED' THEN v.url END)
+                       WHEN 'AUDIO'
+                       THEN COALESCE(NULLIF(a.external_url, ''), NULLIF(a.published_audio_file_id, ''),
+                                     CASE WHEN s.status = 'PUBLISHED' THEN NULLIF(a.audio_file_id, '') END)
+                       WHEN 'SCORM'
+                       THEN COALESCE(NULLIF(sc.launch_url, ''), CASE WHEN sc.launch_path LIKE 'http%' THEN sc.launch_path END)
                        ELSE d.published_data END"""
                 : "CAST(NULL AS text)";
         String sql = """
@@ -71,7 +79,7 @@ public class FreePreviewLessonQuery {
                            c.id AS chapter_id, c.chapter_name, cpsm.chapter_order, cs.slide_order,
                 """ + content + """
                  AS content,
-                           COALESCE(v.published_video_length, v.video_length) AS duration,
+                           COALESCE(v.published_video_length, v.video_length, a.published_audio_length_in_millis, a.audio_length_in_millis) AS duration,
                            COALESCE(d.published_document_total_pages, d.total_pages) AS total_pages
                 """ + VISIBLE_LESSONS + """
                        AND s.id IN (:slideIds)
@@ -94,7 +102,7 @@ public class FreePreviewLessonQuery {
                     SELECT DISTINCT ON (s.id)
                            s.id, s.title, s.source_type, d.type AS document_type, c.id AS chapter_id, c.chapter_name,
                            m.module_name, sub.subject_name, ss.subject_order, smm.module_order, cpsm.chapter_order, cs.slide_order,
-                           COALESCE(v.published_video_length, v.video_length) AS duration,
+                           COALESCE(v.published_video_length, v.video_length, a.published_audio_length_in_millis, a.audio_length_in_millis) AS duration,
                            COALESCE(d.published_document_total_pages, d.total_pages) AS total_pages
                       FROM package_session ps
                       JOIN chapter_package_session_mapping cpsm
@@ -109,6 +117,7 @@ public class FreePreviewLessonQuery {
                       JOIN subject sub ON sub.id = ss.subject_id AND sub.status = 'ACTIVE'
                       LEFT JOIN video v ON s.source_type = 'VIDEO' AND v.id = s.source_id
                       LEFT JOIN document_slide d ON s.source_type = 'DOCUMENT' AND d.id = s.source_id
+                      LEFT JOIN audio_slide a ON s.source_type = 'AUDIO' AND a.id = s.source_id
                      WHERE ps.package_id = :packageId AND ps.id = :packageSessionId
                      ORDER BY s.id, ss.subject_order NULLS LAST, smm.module_order NULLS LAST,
                               cpsm.chapter_order NULLS LAST, cs.slide_order NULLS LAST

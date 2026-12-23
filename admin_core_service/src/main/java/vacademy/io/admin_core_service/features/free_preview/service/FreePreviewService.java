@@ -135,7 +135,7 @@ public class FreePreviewService {
             }
             String kind = kindOf(lesson.sourceType(), lesson.documentType());
             if (kind == null) {
-                throw new VacademyException("\"" + lesson.title() + "\" cannot be a free preview. Choose a video, PDF or document lesson.");
+                throw new VacademyException("\"" + lesson.title() + "\" cannot be a free preview. Choose a video, audio, PDF, document or SCORM lesson.");
             }
             Integer limit = limitFor(kind, e.getValue());
             CourseFreePreview row = existing.get(e.getKey());
@@ -211,6 +211,8 @@ public class FreePreviewService {
         LessonContent.LessonContentBuilder out = LessonContent.builder();
         switch (card.getKind()) {
             case "VIDEO" -> out.videoUrl(addressOf(lesson.content()));
+            case "AUDIO" -> out.audioUrl(addressOf(lesson.content()));
+            case "SCORM" -> out.scormUrl(addressOf(lesson.content()));
             case "PDF" -> {
                 if (mark.getLimitValue() == null) {
                     out.documentUrl(addressOf(lesson.content()));
@@ -251,9 +253,12 @@ public class FreePreviewService {
 
     // ── Shared rules ────────────────────────────────────────────────────────
 
-    /** VIDEO, PDF, DOC or HTML; null for a lesson that cannot be previewed. */
+    /**
+     * VIDEO, AUDIO, SCORM, PDF, DOC or HTML; null for a lesson that cannot be previewed. Tests,
+     * quizzes and assignments need a signed-in learner to answer, so they are never free.
+     */
     static String kindOf(String sourceType, String documentType) {
-        if ("VIDEO".equals(sourceType)) return "VIDEO";
+        if ("VIDEO".equals(sourceType) || "AUDIO".equals(sourceType) || "SCORM".equals(sourceType)) return sourceType;
         if ("DOCUMENT".equals(sourceType) && documentType != null
                 && List.of("PDF", "DOC", "HTML").contains(documentType)) return documentType;
         return null;
@@ -271,7 +276,7 @@ public class FreePreviewService {
         String kind = kindOf(l.sourceType(), l.documentType());
         if (kind == null) return null;
         return LessonCard.builder().slideId(l.slideId()).title(l.title()).kind(kind).chapterName(l.chapterName())
-                .durationMillis("VIDEO".equals(kind) ? l.durationMillis() : null)
+                .durationMillis("VIDEO".equals(kind) || "AUDIO".equals(kind) ? l.durationMillis() : null)
                 .totalPages("PDF".equals(kind) ? l.totalPages() : null)
                 .limitValue(mark.getLimitValue()).build();
     }
