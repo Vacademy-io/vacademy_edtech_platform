@@ -230,4 +230,35 @@ describe('the invoice preview', () => {
             fetched(NAMED_FOR_INV_3),
         ]);
     });
+
+    it('takes no notice when the PDF of an invoice it no longer shows arrives late', async () => {
+        let count = 0;
+        const released: string[] = [];
+        URL.createObjectURL = () => `blob:pdf-${++count}`;
+        URL.revokeObjectURL = (url) => {
+            released.push(url);
+        };
+        let bringFirst = () => {};
+        answers({
+            [linkOf('inv-1')]: address(NAMED),
+            [NAMED]: () =>
+                new Promise((resolve) => {
+                    bringFirst = () => resolve(file());
+                }),
+            [linkOf('inv-3')]: address(NAMED_FOR_INV_3),
+            [NAMED_FOR_INV_3]: file,
+        });
+        const first = { id: 'inv-1' };
+        const second = { id: 'inv-3' };
+        const { rerender } = render(<InvoicePreviewDialog invoice={first} onClose={() => {}} />);
+        await waitFor(() => expect(sent()).toHaveLength(2));
+        rerender(<InvoicePreviewDialog invoice={second} onClose={() => {}} />);
+        const frame = await screen.findByTitle('Invoice inv-3');
+        expect(frame.getAttribute('src')).toBe('blob:pdf-1');
+
+        // The first one arrives while the second is shown: it is released, and the second stays.
+        await act(async () => bringFirst());
+        await waitFor(() => expect(released).toEqual(['blob:pdf-2']));
+        expect(screen.getByTitle('Invoice inv-3').getAttribute('src')).toBe('blob:pdf-1');
+    });
 });

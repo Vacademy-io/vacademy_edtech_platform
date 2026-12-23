@@ -174,7 +174,9 @@ function addressIn(text: string): string | null {
  *  - The answer is a redirect, from a server that does not know the parameter, or there is no
  *    HTTP answer: the route is asked once more, without the parameter and with the sign-in
  *    alone, and its redirect is followed. The browser drops Authorization on the way to
- *    storage, which leaves a plain request that it makes without asking storage first.
+ *    storage. Chromium then sends a plain request at once. WebKit (Safari and the iOS app)
+ *    first asks storage whether it may send Authorization, and sends the request, without
+ *    it, only when storage agrees.
  *  - The answer is an HTTP error: that is the answer, and nothing is tried again.
  */
 async function fetchPdfThroughRoute(route: string): Promise<Blob> {

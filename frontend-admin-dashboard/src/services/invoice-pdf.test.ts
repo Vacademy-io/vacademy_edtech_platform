@@ -96,6 +96,7 @@ const NO_USABLE_ADDRESS = [
     ['an empty address', '{"url":""}'],
     ['a null address', '{"url":null}'],
     ['an address that is not text', '{"url":42}'],
+    ['an address inside a list', '{"url":["https://files.example.com/inv-1.pdf"]}'],
     ['a relative address', '{"url":"/files/inv-1.pdf"}'],
     ['a script address', '{"url":"javascript:alert(1)"}'],
     ['a data address', '{"url":"data:application/pdf;base64,JVBERi0="}'],
