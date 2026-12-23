@@ -145,6 +145,22 @@ public class JourneyStatusController {
     }
 
     /**
+     * Fills the reason from the list on stored statuses whose written reason is exactly one of the
+     * status's reasons (imported cases, changes made before the list existed). dry_run (the default)
+     * only counts. Institute admins only; sends nothing and changes no status.
+     */
+    @PostMapping("/fill-reasons")
+    @Auditable(entityType = "INSTITUTE", action = "UPDATE", entityIdExpr = "#instituteId",
+            descriptionExpr = "'filled journey reasons from written reasons (dry run ' + #dryRun + ')'")
+    public ResponseEntity<Map<String, Object>> fillReasons(@RequestParam("instituteId") String instituteId,
+                                                           @RequestParam(value = "dryRun", defaultValue = "true") boolean dryRun,
+                                                           @RequestAttribute("user") CustomUserDetails user) {
+        instituteAccessValidator.requireInstituteAdminOrSuperAdmin(user, instituteId);
+        service.forget(instituteId);
+        return ResponseEntity.ok(service.fillReasonsFromText(instituteId, dryRun));
+    }
+
+    /**
      * Starts a re-entry for one learner-in-batch: Re-entry status (next action = the return date),
      * plus optional extra classes, a one-on-one bridge class and an assessment session, in one
      * transaction. Sends no message. A running pause on the batch is refused unless resume_pause is

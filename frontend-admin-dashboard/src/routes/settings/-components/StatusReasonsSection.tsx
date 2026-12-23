@@ -7,7 +7,9 @@
  * the list of the status that change sets.
  */
 import { useState, type ClipboardEvent, type KeyboardEvent } from 'react';
+import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { Plus, X } from '@phosphor-icons/react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
@@ -22,10 +24,12 @@ import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import { ChipsWrapper } from '@/components/design-system/chips';
 import { JourneyStatusBadge } from '@/components/shared/journey-status-badge';
-import type {
-    JourneyAutoReasonTrigger,
-    JourneyStatusDef,
-    JourneyStatusReasons,
+import {
+    fillJourneyReasons,
+    type FillJourneyReasonsResult,
+    type JourneyAutoReasonTrigger,
+    type JourneyStatusDef,
+    type JourneyStatusReasons,
 } from '@/services/journey-status';
 
 const MAX_REASONS = 40;
@@ -69,7 +73,10 @@ const ReasonList = ({
 }) => {
     const { t } = useTranslation('settingsJourneyStatus');
     const options = reasons?.options ?? [];
-    const [open, setOpen] = useState(options.length > 0);
+    // A status with reasons always shows them (the saved settings arrive after the first render);
+    // one without opens when staff click "Add reasons".
+    const [adding, setAdding] = useState(false);
+    const open = adding || options.length > 0;
     const [draft, setDraft] = useState('');
     const full = options.length >= MAX_REASONS;
     const inputId = `journey-reason-new-${status.key}`;
@@ -127,7 +134,7 @@ const ReasonList = ({
                             buttonType="text"
                             scale="small"
                             disable={disabled}
-                            onClick={() => setOpen(true)}
+                            onClick={() => setAdding(true)}
                         >
                             <Plus className="size-4" />
                             {t('reasons.addList')}
@@ -197,6 +204,92 @@ const ReasonList = ({
     );
 };
 
+/**
+ * Learners already on a status whose written reason (an imported case, a change made before the
+ * list) is exactly one of the list's reasons get it as their reason from the list. Check first
+ * (counts only), then fill. Works on the saved lists; changes no status and sends nothing.
+ */
+const FillFromWritten = ({
+    statuses,
+    unsaved,
+    disabled,
+}: {
+    statuses: JourneyStatusDef[];
+    unsaved: boolean;
+    disabled?: boolean;
+}) => {
+    const { t } = useTranslation('settingsJourneyStatus');
+    const [checked, setChecked] = useState<FillJourneyReasonsResult | null>(null);
+    const fill = useMutation({
+        mutationFn: fillJourneyReasons,
+        onSuccess: (r) => {
+            if (r.dry_run) {
+                setChecked(r);
+            } else {
+                setChecked(null);
+                toast.success(t('reasons.fill.done', { count: r.filled }));
+            }
+        },
+        onError: () => toast.error(t('reasons.fill.failed')),
+    });
+    const breakdown = checked
+        ? Object.entries(checked.by_status)
+              .map(([k, n]) => `${statuses.find((s) => s.key === k)?.label ?? k} ${n}`)
+              .join(', ')
+        : '';
+
+    return (
+        <div className="space-y-2 rounded-lg p-3 ring-1 ring-neutral-200">
+            <div>
+                <p className="text-body font-medium text-neutral-700">{t('reasons.fill.title')}</p>
+                <p className="text-caption text-neutral-500">{t('reasons.fill.hint')}</p>
+            </div>
+            {unsaved ? (
+                <p className="text-caption text-warning-700">{t('reasons.fill.saveFirst')}</p>
+            ) : (
+                <div className="flex flex-wrap items-center gap-3">
+                    <MyButton
+                        type="button"
+                        buttonType="secondary"
+                        scale="small"
+                        disable={disabled}
+                        onAsyncClick={async () => {
+                            await fill.mutateAsync(true);
+                        }}
+                    >
+                        {t('reasons.fill.check')}
+                    </MyButton>
+                    {checked && (
+                        <>
+                            <span className="text-caption text-neutral-600">
+                                {checked.filled > 0
+                                    ? t('reasons.fill.found', {
+                                          count: checked.filled,
+                                          breakdown,
+                                      })
+                                    : t('reasons.fill.noneFound')}
+                            </span>
+                            {checked.filled > 0 && (
+                                <MyButton
+                                    type="button"
+                                    buttonType="primary"
+                                    scale="small"
+                                    disable={disabled}
+                                    onAsyncClick={async () => {
+                                        await fill.mutateAsync(false);
+                                    }}
+                                >
+                                    {t('reasons.fill.apply', { count: checked.filled })}
+                                </MyButton>
+                            )}
+                        </>
+                    )}
+                </div>
+            )}
+        </div>
+    );
+};
+
 export const StatusReasonsSection = ({
     statuses,
     value,
@@ -204,6 +297,7 @@ export const StatusReasonsSection = ({
     autoTargets,
     onChange,
     onAutoChange,
+    unsaved,
     disabled,
 }: {
     statuses: JourneyStatusDef[];
@@ -213,6 +307,8 @@ export const StatusReasonsSection = ({
     autoTargets: Record<JourneyAutoReasonTrigger, string | null>;
     onChange: (next: ReasonMap) => void;
     onAutoChange: (next: AutoMap) => void;
+    /** The page has changes not saved yet (filling uses the saved lists). */
+    unsaved: boolean;
     disabled?: boolean;
 }) => {
     const { t } = useTranslation('settingsJourneyStatus');
@@ -307,6 +403,10 @@ export const StatusReasonsSection = ({
                         })}
                     </div>
                 </div>
+            )}
+
+            {Object.keys(value).length > 0 && (
+                <FillFromWritten statuses={statuses} unsaved={unsaved} disabled={disabled} />
             )}
         </section>
     );

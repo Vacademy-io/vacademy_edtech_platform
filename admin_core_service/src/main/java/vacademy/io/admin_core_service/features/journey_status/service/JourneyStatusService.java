@@ -687,6 +687,37 @@ public class JourneyStatusService {
     }
 
     /**
+     * Stored statuses with no reason from the list whose written reason is one of their status's
+     * reasons (case and spacing ignored) get it as their reason from the list. Imported cases carry
+     * the old system's category as text; this makes them filterable. Changes no status and writes
+     * no timeline event. {@code dryRun} only counts, per status key.
+     */
+    public Map<String, Object> fillReasonsFromText(String instituteId, boolean dryRun) {
+        JourneyStatusConfig cfg = config(instituteId);
+        if (!cfg.enabled()) throw new VacademyException("Journey status is switched off for this institute");
+        Map<String, Integer> byStatus = new LinkedHashMap<>();
+        int filled = 0;
+        for (Map<String, Object> r : jdbc.queryForList("""
+                SELECT id, status_key, reason FROM learner_journey_status
+                 WHERE institute_id = ? AND reason_category IS NULL AND reason IS NOT NULL
+                """, instituteId)) {
+            String match = cfg.matchReason((String) r.get("status_key"), (String) r.get("reason"));
+            if (match == null) continue;
+            if (!dryRun && jdbc.update("""
+                    UPDATE learner_journey_status SET reason_category = ?, updated_at = now()
+                     WHERE id = ? AND reason_category IS NULL
+                    """, match, r.get("id")) == 0) continue;
+            byStatus.merge((String) r.get("status_key"), 1, Integer::sum);
+            filled++;
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("dry_run", dryRun);
+        out.put("filled", filled);
+        out.put("by_status", byStatus);
+        return out;
+    }
+
+    /**
      * Applies "What each status keeps" to every stored status of the institute (rows changed before
      * the rules were saved). {@code dryRun} only counts what would happen per outcome. Rows on the
      * default status without a row need nothing (the default keeps everything unless its rule says

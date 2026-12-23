@@ -113,6 +113,20 @@
         },
         "autoNone": "Sin motivo",
         "autoNeedsList": "Añade motivos a {{status}} para elegir uno.",
-        "autoSets": "Pone {{status}}"
+        "autoSets": "Pone {{status}}",
+        "fill": {
+            "title": "Alumnos que ya tienen estos estados",
+            "hint": "Rellena el motivo de los alumnos cuyo motivo escrito (por ejemplo, de una importación) coincide exactamente con uno de la lista. No cambia ningún estado ni envía nada.",
+            "saveFirst": "Guarda antes tus cambios: se usan las listas guardadas.",
+            "check": "Comprobar",
+            "found_one": "Se puede rellenar {{count}} alumno ({{breakdown}}).",
+            "found_other": "Se pueden rellenar {{count}} alumnos ({{breakdown}}).",
+            "noneFound": "Ningún motivo escrito coincide con un motivo de las listas.",
+            "apply_one": "Rellenar {{count}} alumno",
+            "apply_other": "Rellenar {{count}} alumnos",
+            "done_one": "Motivo rellenado para {{count}} alumno.",
+            "done_other": "Motivo rellenado para {{count}} alumnos.",
+            "failed": "No se pudieron rellenar los motivos. Inténtalo de nuevo."
+        }
     }
 }

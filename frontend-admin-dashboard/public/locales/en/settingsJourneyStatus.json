@@ -113,6 +113,20 @@
         },
         "autoNone": "No reason",
         "autoNeedsList": "Add reasons to {{status}} to choose one.",
-        "autoSets": "Sets {{status}}"
+        "autoSets": "Sets {{status}}",
+        "fill": {
+            "title": "Learners already on these statuses",
+            "hint": "Fills the reason for learners whose written reason (for example from an import) is exactly one on the list. Changes no status and sends nothing.",
+            "saveFirst": "Save your changes first: this uses the saved lists.",
+            "check": "Check",
+            "found_one": "{{count}} learner can be filled ({{breakdown}}).",
+            "found_other": "{{count}} learners can be filled ({{breakdown}}).",
+            "noneFound": "No written reason matches a reason on the lists.",
+            "apply_one": "Fill {{count}} learner",
+            "apply_other": "Fill {{count}} learners",
+            "done_one": "Filled the reason for {{count}} learner.",
+            "done_other": "Filled the reason for {{count}} learners.",
+            "failed": "Could not fill the reasons. Try again."
+        }
     }
 }

@@ -113,6 +113,20 @@
         },
         "autoNone": "Aucun motif",
         "autoNeedsList": "Ajoutez des motifs à {{status}} pour en choisir un.",
-        "autoSets": "Met {{status}}"
+        "autoSets": "Met {{status}}",
+        "fill": {
+            "title": "Apprenants déjà sur ces statuts",
+            "hint": "Renseigne le motif des apprenants dont le motif écrit (par exemple issu d'un import) est exactement l'un de la liste. Ne change aucun statut et n'envoie rien.",
+            "saveFirst": "Enregistrez d'abord vos changements : les listes enregistrées sont utilisées.",
+            "check": "Vérifier",
+            "found_one": "{{count}} apprenant peut être renseigné ({{breakdown}}).",
+            "found_other": "{{count}} apprenants peuvent être renseignés ({{breakdown}}).",
+            "noneFound": "Aucun motif écrit ne correspond à un motif des listes.",
+            "apply_one": "Renseigner {{count}} apprenant",
+            "apply_other": "Renseigner {{count}} apprenants",
+            "done_one": "Motif renseigné pour {{count}} apprenant.",
+            "done_other": "Motif renseigné pour {{count}} apprenants.",
+            "failed": "Impossible de renseigner les motifs. Réessayez."
+        }
     }
 }

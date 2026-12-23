@@ -527,6 +527,7 @@ export default function JourneyStatusSettings() {
                                 }}
                                 onChange={(next) => update({ status_reasons: next })}
                                 onAutoChange={(next) => update({ auto_reasons: next })}
+                                unsaved={hasChanges}
                                 disabled={off}
                             />
 

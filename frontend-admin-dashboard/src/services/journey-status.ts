@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import {
     GET_INSITITUTE_SETTINGS,
+    JOURNEY_STATUS_BASE,
     JOURNEY_STATUS_COUNTS,
     JOURNEY_STATUS_FOR_LEARNER,
     JOURNEY_STATUS_FOR_USERS,
@@ -257,6 +258,24 @@ const cleanStatusReasons = (
         if (options.length) out[key] = { options, required: Boolean(r.required) };
     });
     return out;
+};
+
+export interface FillJourneyReasonsResult {
+    dry_run: boolean;
+    filled: number;
+    /** Per status key. */
+    by_status: Record<string, number>;
+}
+
+/**
+ * Gives stored statuses the reason from the list their written reason matches (imported cases,
+ * changes made before the list). dryRun only counts. Uses the saved lists; sends nothing.
+ */
+export const fillJourneyReasons = async (dryRun: boolean): Promise<FillJourneyReasonsResult> => {
+    const res = await authenticatedAxiosInstance.post(`${JOURNEY_STATUS_BASE}/fill-reasons`, null, {
+        params: { instituteId: getCurrentInstituteId(), dryRun },
+    });
+    return res.data;
 };
 
 export const saveJourneyStatusSettings = async (data: JourneyStatusSettings): Promise<void> => {
