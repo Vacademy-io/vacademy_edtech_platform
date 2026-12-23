@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.community_service.config.LogLines;
 import vacademy.io.community_service.feature.presentation.dto.question.AddPresentationDto;
@@ -19,17 +20,21 @@ import vacademy.io.community_service.feature.rich_text.dto.AssessmentRichTextDat
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 /**
- * Saving a deck: which question a slide shows. Deck-1 has a question slide and an excalidraw slide; deck-2
- * is another deck, with a question of its own.
+ * Saving a deck: which question a slide shows, and which slides a request may name. Deck-1 has a question
+ * slide and an excalidraw slide; deck-2 is another deck, with a question of its own.
  */
 class PresentationCrudManagerSlidesTest {
 
@@ -115,19 +120,25 @@ class PresentationCrudManagerSlidesTest {
     }
 
     private void assertRefused(String message, Consumer<PresentationCrudManager> save) {
-        List<String> before = slidesAndQuestions();
+        List<String> before = store.everything();
 
         assertThatThrownBy(() -> save.accept(manager)).isInstanceOf(VacademyException.class).hasMessage(message);
 
-        assertThat(slidesAndQuestions()).isEqualTo(before);
-        verify(store.questions, never()).saveAll(any());
+        assertThat(store.everything()).isEqualTo(before);
+        assertNothingWritten();
         assertThat(log.warnings()).isEmpty();
     }
 
-    /** The stored rows without decks and without the order of the slides. */
-    private List<String> slidesAndQuestions() {
-        return store.everything().stream().filter(row -> !row.startsWith("deck "))
-                .map(row -> row.startsWith("slide ") ? row.substring(0, row.lastIndexOf(' ')) : row).toList();
+    private void assertNothingWritten() {
+        assertThat(writes()).isZero();
+    }
+
+    /** How many calls so far store something. */
+    private long writes() {
+        return Stream.of(store.presentations, store.slides, store.questions, store.options)
+                .flatMap(table -> mockingDetails(table).getInvocations().stream())
+                .map(call -> call.getMethod().getName())
+                .filter(name -> name.startsWith("save") || name.startsWith("delete") || name.equals("flush")).count();
     }
 
     // ---- the question of a slide ----
@@ -236,6 +247,117 @@ class PresentationCrudManagerSlidesTest {
         assertThatThrownBy(() -> Save.UPDATED_SLIDE.send(manager, quiz("quiz-1", null, null)))
                 .hasMessage("A question slide needs a question");
         assertThat(log.warnings()).isEmpty();
+    }
+
+    // ---- the slides of a request ----
+
+    private static String foreign(String id) {
+        return "Slide " + id + " does not belong to this presentation";
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"question", "excalidraw", "Question"})
+    void aSlideOfAnotherDeckIsRefusedBeforeAnythingIsWritten(String source) {
+        PresentationSlideDto other = slide("quiz-2", source);
+        other.setAddedQuestion(question(null, "Sent text"));
+
+        for (Save save : Save.values()) {
+            assertRefused(foreign("quiz-2"), m -> save.send(m, other));
+        }
+        // The last slide of a request that is fine otherwise.
+        assertRefused(foreign("quiz-2"), m -> m.editPresentation(edit(
+                List.of(quiz(null, null, question(null, "Mine"))),
+                List.of(slide("drawing-1", "excalidraw"), other), List.of())));
+    }
+
+    @Test
+    void aSlideOfAnotherDeckIsNotDeleted() {
+        PresentationSlideDto mine = quiz(null, null, question(null, "Mine"));
+        PresentationSlideDto drawing = slide("drawing-1", "excalidraw");
+        assertRefused(foreign("quiz-2"), m -> m.editPresentation(edit(
+                List.of(mine), List.of(drawing), List.of(slide("quiz-1", null), slide("quiz-2", null)))));
+
+        // The same request without that slide is stored.
+        manager.editPresentation(edit(List.of(mine), List.of(drawing), List.of(slide("quiz-1", null))));
+        assertThat(writes()).isPositive();
+        assertThat(store.stored("quiz-1").getStatus()).isEqualTo("DELETED");
+        assertThat(deck.getTitle()).isEqualTo("Sent deck title");
+    }
+
+    @Test
+    void aNewDeckTakesNoStoredSlide() {
+        for (String source : List.of("question", "excalidraw")) {
+            PresentationSlideDto taken = slide("quiz-1", source);
+            taken.setAddedQuestion(question(null, "Sent text"));
+            assertRefused(foreign("quiz-1"), m -> Save.ADD_DECK.send(m, taken));
+        }
+    }
+
+    @Test
+    void aSlideThatIsNotStoredIsRefusedToSaveAndSkippedToDelete() {
+        for (String source : List.of("question", "excalidraw")) {
+            PresentationSlideDto unknown = slide("no-such-slide", source);
+            unknown.setAddedQuestion(question(null, "Sent text"));
+            for (Save save : Save.values()) {
+                assertRefused("Slide not found: no-such-slide", m -> save.send(m, unknown));
+            }
+        }
+
+        manager.editPresentation(edit(List.of(), List.of(),
+                List.of(slide("no-such-slide", null), slide(null, null), slide("quiz-1", null))));
+        assertThat(store.stored("quiz-1").getStatus()).isEqualTo("DELETED");
+        assertThat(deck.getTitle()).isEqualTo("Sent deck title");
+    }
+
+    /** A deck save reads over a slide of another kind, whatever id it has. */
+    @Test
+    void aSlideOfAnotherKindIsLeftOutOfADeckSave() {
+        for (Save save : List.of(Save.ADD_DECK, Save.ADDED_SLIDE, Save.UPDATED_SLIDE)) {
+            save.send(manager, slide("quiz-2", "video"));
+        }
+        assertThat(store.stored("quiz-2").getPresentation().getId()).isEqualTo("deck-2");
+        assertThat(store.stored("quiz-2").getTitle()).isEqualTo("Title of quiz-2");
+        assertThat(store.everything()).filteredOn(row -> row.startsWith("slide ")).hasSize(3);
+    }
+
+    @Test
+    void theSlidesOfARequestAreReadOnce() {
+        manager.editPresentation(edit(List.of(quiz(null, null, question(null, "New"))),
+                List.of(quiz("quiz-1", null, question(null, "First")), slide("drawing-1", "excalidraw")),
+                List.of(slide("no-such-slide", null))));
+
+        verify(store.slides, times(1)).findAllById(Set.of("quiz-1", "drawing-1", "no-such-slide"));
+        verify(store.slides, never()).findById(any());
+    }
+
+    @Test
+    void theOrdersMoveOnlyForASlideThatIsAdded() {
+        PresentationSlideDto video = slide(null, "video");
+        assertRefused("Unknown slide source: video", m -> m.addSlideAfterIndex("deck-1", 0, video));
+        assertThat(store.stored("drawing-1").getSlideOrder()).isEqualTo(1);
+
+        PresentationSlideDto drawing = slide(null, "excalidraw");
+        drawing.setSourceId("file-9");
+        PresentationSlideDto answer = manager.addSlideAfterIndex("deck-1", 0, drawing).getBody();
+        assertThat(answer.getSlideOrder()).isEqualTo(1);
+        assertThat(answer.getPresentationId()).isEqualTo("deck-1");
+        assertThat(answer.getSourceId()).isEqualTo("file-9");
+        assertThat(store.stored("drawing-1").getSlideOrder()).isEqualTo(2);
+    }
+
+    /** A question that cannot be made leaves the deck, its slides and their order as they are. */
+    @ParameterizedTest
+    @EnumSource(Save.class)
+    void aQuestionThatCannotBeMadeLeavesTheDeckAsItIs(Save save) {
+        QuestionDTO unknownType = question(null, "Sent text");
+        unknownType.setQuestionType("NO_SUCH_TYPE");
+        String id = save == Save.UPDATED_SLIDE ? "quiz-1" : null;
+        List<String> before = store.everything();
+
+        assertThatThrownBy(() -> save.send(manager, quiz(id, null, unknownType)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(store.everything()).isEqualTo(before);
+        assertNothingWritten();
     }
 
     // ---- the line ----

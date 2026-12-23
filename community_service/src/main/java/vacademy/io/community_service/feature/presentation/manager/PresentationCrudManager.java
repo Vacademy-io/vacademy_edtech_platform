@@ -19,7 +19,10 @@ import vacademy.io.community_service.feature.presentation.repository.Presentatio
 import vacademy.io.community_service.feature.presentation.repository.QuestionRepository;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -46,20 +49,16 @@ public class PresentationCrudManager {
 
     public ResponseEntity<AddPresentationDto> addPresentation(AddPresentationDto addPresentationDto, String instituteId) {
         Presentation newPresentation = createPresentation(addPresentationDto, instituteId);
-        newPresentation = presentationRepository.save(newPresentation);
 
         List<PresentationSlideDto> questionSlides = new ArrayList<>();
         List<PresentationSlideDto> excalidrawSlides = new ArrayList<>();
-        for (PresentationSlideDto presentationSlideDto : addPresentationDto.getAddedSlides()) {
-            if (presentationSlideDto.getSource().equalsIgnoreCase("excalidraw")) {
-                excalidrawSlides.add(presentationSlideDto);
-            } else if (presentationSlideDto.getSource().equalsIgnoreCase("question")) {
-                questionSlides.add(presentationSlideDto);
-            }
-        }
+        sortBySource(addPresentationDto.getAddedSlides(), questionSlides, excalidrawSlides);
+        Map<String, PresentationSlide> stored = checkedSlides(newPresentation, questionSlides, excalidrawSlides, List.of());
 
-        addEditQuestionSlides(newPresentation, questionSlides);
-        addEditExcalidrawSlides(newPresentation, excalidrawSlides);
+        List<String> madeQuestionIds = makeQuestions(questionSlides);
+        newPresentation = presentationRepository.save(newPresentation);
+        saveQuestionSlides(newPresentation, questionSlides, madeQuestionIds, stored);
+        saveExcalidrawSlides(newPresentation, excalidrawSlides, stored);
 
         AddPresentationDto presentationDto = new AddPresentationDto();
         presentationDto.setId(newPresentation.getId());
@@ -75,33 +74,78 @@ public class PresentationCrudManager {
         return Presentation.builder().title(addPresentationDto.getTitle()).coverFileId(addPresentationDto.getCoverFileId()).description(addPresentationDto.getDescription()).instituteId(instituteId).status("PUBLISHED").build();
     }
 
-    private List<PresentationSlide> addEditQuestionSlides(Presentation presentation, List<PresentationSlideDto> questionSlides) {
-        List<PresentationSlide> storedSlides = new ArrayList<>();
-        for (PresentationSlideDto presentationSlideDto : questionSlides) {
-            PresentationSlide stored = presentationSlideDto.getId() == null ? null : ownSlide(presentation, presentationSlideDto.getId());
-            requireQuestion(presentationSlideDto, stored);
-            storedSlides.add(stored);
+    private static void sortBySource(List<PresentationSlideDto> slides, List<PresentationSlideDto> questionSlides, List<PresentationSlideDto> excalidrawSlides) {
+        for (PresentationSlideDto presentationSlideDto : slides) {
+            if (presentationSlideDto.getSource().equalsIgnoreCase("excalidraw")) {
+                excalidrawSlides.add(presentationSlideDto);
+            } else if (presentationSlideDto.getSource().equalsIgnoreCase("question")) {
+                questionSlides.add(presentationSlideDto);
+            }
         }
-        noteIgnoredSource(presentation, questionSlides, storedSlides);
+    }
 
-        // The questions first: a stored slide is changed only once every question is stored.
-        List<String> madeQuestionIds = new ArrayList<>();
-        for (PresentationSlideDto presentationSlideDto : questionSlides) {
-            madeQuestionIds.add(makeQuestion(presentationSlideDto));
+    /**
+     * The stored slides a request names, by id, read with one query. What a save is refused for is found
+     * here, before its first write: a slide to save that is unknown or of another deck, a question slide
+     * without a question, a slide to delete that is of another deck.
+     */
+    private Map<String, PresentationSlide> checkedSlides(Presentation presentation, List<PresentationSlideDto> questionSlides, List<PresentationSlideDto> excalidrawSlides, List<PresentationSlideDto> deletedSlides) {
+        Set<String> ids = new LinkedHashSet<>();
+        for (List<PresentationSlideDto> slides : List.of(questionSlides, excalidrawSlides, deletedSlides)) {
+            for (PresentationSlideDto slide : slides) {
+                if (slide.getId() != null) ids.add(slide.getId());
+            }
         }
+        Map<String, PresentationSlide> stored = new HashMap<>();
+        if (!ids.isEmpty()) {
+            presentationSlideRepository.findAllById(ids).forEach(slide -> stored.put(slide.getId(), slide));
+        }
+        for (PresentationSlideDto slide : questionSlides) {
+            requireOwnSlide(presentation, slide.getId(), stored);
+            requireQuestion(slide, stored.get(slide.getId()));
+        }
+        for (PresentationSlideDto slide : excalidrawSlides) {
+            requireOwnSlide(presentation, slide.getId(), stored);
+        }
+        for (PresentationSlideDto slide : deletedSlides) {
+            if (stored.containsKey(slide.getId())) {
+                requireOwnSlide(presentation, slide.getId(), stored);
+            }
+        }
+        return stored;
+    }
 
+    private List<PresentationSlide> saveQuestionSlides(Presentation presentation, List<PresentationSlideDto> questionSlides, List<String> madeQuestionIds, Map<String, PresentationSlide> stored) {
+        noteIgnoredSource(presentation, questionSlides, stored);
         List<PresentationSlide> presentationSlides = new ArrayList<>();
         for (int i = 0; i < questionSlides.size(); i++) {
-            PresentationSlide presentationSlide = storedSlides.get(i);
-            if (presentationSlide != null) {
-                updatePresentationSlide(presentation, questionSlides.get(i), presentationSlide);
-            } else presentationSlide = createNewPresentationSlide(presentation, questionSlides.get(i));
+            PresentationSlide presentationSlide = savedSlide(presentation, questionSlides.get(i), stored);
             if (madeQuestionIds.get(i) != null)
                 presentationSlide.setSourceId(madeQuestionIds.get(i));
             presentationSlides.add(presentationSlide);
         }
 
         return presentationSlideRepository.saveAll(presentationSlides);
+    }
+
+    /** The stored slide with the values of the request, or a new one when the request names no id. */
+    private PresentationSlide savedSlide(Presentation presentation, PresentationSlideDto presentationSlideDto, Map<String, PresentationSlide> stored) {
+        if (presentationSlideDto.getId() != null) {
+            return updatePresentationSlide(presentation, presentationSlideDto, stored.get(presentationSlideDto.getId()));
+        }
+        return createNewPresentationSlide(presentation, presentationSlideDto);
+    }
+
+    /**
+     * The id of the question made for each slide, null for a slide that brings none. Called before the deck
+     * or a slide is changed, so a question that cannot be stored leaves them as they are.
+     */
+    private List<String> makeQuestions(List<PresentationSlideDto> questionSlides) {
+        List<String> madeQuestionIds = new ArrayList<>();
+        for (PresentationSlideDto presentationSlideDto : questionSlides) {
+            madeQuestionIds.add(makeQuestion(presentationSlideDto));
+        }
+        return madeQuestionIds;
     }
 
     /** Stores the question a slide brings and gives its id, or null when it brings none. */
@@ -143,11 +187,11 @@ public class PresentationCrudManager {
      * One line for a request that names another source for a question slide than its stored question. The
      * editor sends the id of the slide's file as both source_id and content; that is not worth a line.
      */
-    private static void noteIgnoredSource(Presentation presentation, List<PresentationSlideDto> questionSlides, List<PresentationSlide> storedSlides) {
-        for (int i = 0; i < questionSlides.size(); i++) {
-            String named = questionSlides.get(i).getSourceId();
-            PresentationSlide stored = storedSlides.get(i);
-            if (StringUtils.hasText(named) && !named.equals(questionSlides.get(i).getContent())
+    private static void noteIgnoredSource(Presentation presentation, List<PresentationSlideDto> questionSlides, Map<String, PresentationSlide> storedSlides) {
+        for (PresentationSlideDto slide : questionSlides) {
+            String named = slide.getSourceId();
+            PresentationSlide stored = storedSlides.get(slide.getId());
+            if (StringUtils.hasText(named) && !named.equals(slide.getContent())
                     && !(stored != null && named.equals(stored.getSourceId()))) {
                 log.warn("PRESENTATION_SLIDE_SOURCE_IGNORED presentation={} slide={}", presentation.getId(),
                         stored == null ? "new" : stored.getId());
@@ -164,32 +208,31 @@ public class PresentationCrudManager {
         presentationSlide.setSource(presentationSlideDto.getSource());
     }
 
-    private List<PresentationSlide> addEditExcalidrawSlides(Presentation presentation, List<PresentationSlideDto> excalidrawSlides) {
+    private List<PresentationSlide> saveExcalidrawSlides(Presentation presentation, List<PresentationSlideDto> excalidrawSlides, Map<String, PresentationSlide> stored) {
         List<PresentationSlide> presentationSlides = new ArrayList<>();
         for (PresentationSlideDto presentationSlideDto : excalidrawSlides) {
-            PresentationSlide presentationSlide = null;
-            if (presentationSlideDto.getId() != null) {
-                presentationSlide = ownSlide(presentation, presentationSlideDto.getId());
-                presentationSlide = updatePresentationSlide(presentation, presentationSlideDto, presentationSlide);
-            } else presentationSlide = createNewPresentationSlide(presentation, presentationSlideDto);
-            presentationSlides.add(presentationSlide);
+            presentationSlides.add(savedSlide(presentation, presentationSlideDto, stored));
         }
 
         return presentationSlideRepository.saveAll(presentationSlides);
     }
 
     /**
-     * The slide with this id, only if it belongs to the deck being edited. A slide id from
-     * another deck (or institute) is refused instead of being moved into this one.
+     * A slide id of a request, when there is one, is that of a stored slide of the deck being edited. A
+     * slide id from another deck (or institute) is refused instead of being moved into this one.
      */
-    private PresentationSlide ownSlide(Presentation presentation, String slideId) {
-        PresentationSlide slide = presentationSlideRepository.findById(slideId)
-                .orElseThrow(() -> new VacademyException("Slide not found: " + slideId));
+    private static void requireOwnSlide(Presentation presentation, String slideId, Map<String, PresentationSlide> stored) {
+        if (slideId == null) {
+            return;
+        }
+        PresentationSlide slide = stored.get(slideId);
+        if (slide == null) {
+            throw new VacademyException("Slide not found: " + slideId);
+        }
         if (slide.getPresentation() == null || presentation.getId() == null
                 || !presentation.getId().equals(slide.getPresentation().getId())) {
             throw new VacademyException("Slide " + slideId + " does not belong to this presentation");
         }
-        return slide;
     }
 
     /** Institute that owns the deck, or null when the deck is unknown. */
@@ -232,6 +275,13 @@ public class PresentationCrudManager {
         if (presentation.isEmpty())
             throw new VacademyException("Presentation not found");
 
+        List<PresentationSlideDto> questionSlides = new ArrayList<>();
+        List<PresentationSlideDto> excalidrawSlides = new ArrayList<>();
+        sortBySource(editPresentationDto.getAddedSlides(), questionSlides, excalidrawSlides);
+        sortBySource(editPresentationDto.getUpdatedSlides(), questionSlides, excalidrawSlides);
+        Map<String, PresentationSlide> stored = checkedSlides(presentation.get(), questionSlides, excalidrawSlides, editPresentationDto.getDeletedSlides());
+        List<String> madeQuestionIds = makeQuestions(questionSlides);
+
         if (editPresentationDto.getTitle() != null) {
             presentation.get().setTitle(editPresentationDto.getTitle());
         }
@@ -246,40 +296,15 @@ public class PresentationCrudManager {
         }
         presentationRepository.save(presentation.get());
 
-        List<PresentationSlideDto> questionSlides = new ArrayList<>();
-        List<PresentationSlideDto> excalidrawSlides = new ArrayList<>();
-        for (PresentationSlideDto presentationSlideDto : editPresentationDto.getAddedSlides()) {
-            if (presentationSlideDto.getSource().equalsIgnoreCase("excalidraw")) {
-                excalidrawSlides.add(presentationSlideDto);
-            } else if (presentationSlideDto.getSource().equalsIgnoreCase("question")) {
-                questionSlides.add(presentationSlideDto);
-            }
-        }
-
-
-        for (PresentationSlideDto presentationSlideDto : editPresentationDto.getUpdatedSlides()) {
-            if (presentationSlideDto.getSource().equalsIgnoreCase("excalidraw")) {
-                excalidrawSlides.add(presentationSlideDto);
-            } else if (presentationSlideDto.getSource().equalsIgnoreCase("question")) {
-                questionSlides.add(presentationSlideDto);
-            }
-        }
-
-
-        addEditQuestionSlides(presentation.get(), questionSlides);
-        addEditExcalidrawSlides(presentation.get(), excalidrawSlides);
+        saveQuestionSlides(presentation.get(), questionSlides, madeQuestionIds, stored);
+        saveExcalidrawSlides(presentation.get(), excalidrawSlides, stored);
 
         List<PresentationSlide> deletedSlides = new ArrayList<>();
         for (PresentationSlideDto presentationSlideDto : editPresentationDto.getDeletedSlides()) {
-            if (presentationSlideDto.getId() == null) continue;
-            Optional<PresentationSlide> presentationSlide = presentationSlideRepository.findById(presentationSlideDto.getId());
-            if(presentationSlide.isEmpty()) continue;
-            if (presentationSlide.get().getPresentation() == null
-                    || !presentation.get().getId().equals(presentationSlide.get().getPresentation().getId())) {
-                throw new VacademyException("Slide " + presentationSlideDto.getId() + " does not belong to this presentation");
-            }
-            presentationSlide.get().setStatus("DELETED");
-            deletedSlides.add(presentationSlide.get());
+            PresentationSlide presentationSlide = stored.get(presentationSlideDto.getId());
+            if (presentationSlide == null) continue;
+            presentationSlide.setStatus("DELETED");
+            deletedSlides.add(presentationSlide);
         }
 
         presentationSlideRepository.saveAll(deletedSlides);
@@ -342,10 +367,21 @@ public class PresentationCrudManager {
         }
         Presentation presentation = presentationOptional.get();
 
-        // 2. Fetch all non-deleted slides, sorted by their current order
+        // 2. Check the slide and store its question before the order of the other slides changes
+        List<PresentationSlideDto> questionSlides = new ArrayList<>();
+        List<PresentationSlideDto> excalidrawSlides = new ArrayList<>();
+        sortBySource(List.of(newSlideDto), questionSlides, excalidrawSlides);
+        if (questionSlides.isEmpty() && excalidrawSlides.isEmpty()) {
+            throw new VacademyException("Unknown slide source: " + newSlideDto.getSource());
+        }
+        newSlideDto.setSlideOrder(afterSlideOrder + 1);
+        Map<String, PresentationSlide> stored = checkedSlides(presentation, questionSlides, excalidrawSlides, List.of());
+        List<String> madeQuestionIds = makeQuestions(questionSlides);
+
+        // 3. Fetch all non-deleted slides, sorted by their current order
         List<PresentationSlide> slides = presentationSlideRepository.findAllByPresentationAndStatusNotOrderBySlideOrderAsc(presentation, "DELETED");
 
-        // 3. Make space for the new slide by incrementing the order of subsequent slides
+        // 4. Make space for the new slide by incrementing the order of subsequent slides
         List<PresentationSlide> slidesToUpdate = new ArrayList<>();
         for (PresentationSlide slide : slides) {
             if (slide.getSlideOrder() != null && slide.getSlideOrder() > afterSlideOrder) {
@@ -355,18 +391,10 @@ public class PresentationCrudManager {
         }
         presentationSlideRepository.saveAll(slidesToUpdate);
 
-        // 4. Set the order for the new slide
-        newSlideDto.setSlideOrder(afterSlideOrder + 1);
-
         // 5. Create and save the new slide using existing logic
-        List<PresentationSlide> newSlides;
-        if (newSlideDto.getSource().equalsIgnoreCase("excalidraw")) {
-            newSlides = addEditExcalidrawSlides(presentation, List.of(newSlideDto));
-        } else if (newSlideDto.getSource().equalsIgnoreCase("question")) {
-            newSlides = addEditQuestionSlides(presentation, List.of(newSlideDto));
-        } else {
-            throw new VacademyException("Unknown slide source: " + newSlideDto.getSource());
-        }
+        List<PresentationSlide> newSlides = questionSlides.isEmpty()
+                ? saveExcalidrawSlides(presentation, excalidrawSlides, stored)
+                : saveQuestionSlides(presentation, questionSlides, madeQuestionIds, stored);
 
         if (newSlides == null || newSlides.isEmpty()) {
             throw new VacademyException("Failed to create the new slide.");
