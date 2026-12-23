@@ -14,10 +14,12 @@ import { convertToLocalDateTime } from '@/constants/helper';
 import { cn, parseHtmlToString } from '@/lib/utils';
 import {
     ChartLineUp,
+    ChatCircleDots,
     CheckCircle,
     Clock,
     CopySimple,
     DownloadSimple,
+    EnvelopeSimple,
     Flame,
     Folders,
     Funnel,
@@ -145,6 +147,7 @@ import { SettingsQuickAccessButton } from '@/components/settings/quick-access/Se
 import { SettingsTabs } from '@/routes/settings/-constants/terms';
 import { DeleteLeadsDialog } from '@/components/shared/leads/delete-leads-dialog';
 import { MigrateLeadsDialog } from '@/components/shared/leads/migrate-leads-dialog';
+import { SendMessageDialog } from '@/routes/audience-manager/list/-components/campaign-users/SendMessageDialog';
 import { useLeadActionVisibility } from '@/lib/display-settings/lead-actions';
 import {
     intakeFilterOptions,
@@ -960,58 +963,60 @@ const RecentLeadsContent = ({
         };
     }, [resolvedAudienceIds]);
 
+    // Everything that decides WHICH leads match — the query key minus page / size / sort.
+    // A change here clears the bulk selection, so a send or assign only ever reaches leads
+    // that match the filters on screen.
+    const leadFilterKey = [
+        'recent-leads',
+        instituteId,
+        duplicateFilter,
+        latestEnquiryDates,
+        reassignedOnTop,
+        appliedRange.from,
+        appliedRange.to,
+        (resolvedAudienceIds ?? []).join(','),
+        // Keeps a type with no audiences (request skipped) from reading the
+        // cached unfiltered list, which has the same empty audience ids.
+        campaignTypeFilters.join(','),
+        appliedSearch,
+        tierFilters.join(','),
+        leadStatusFilters.join(','),
+        leadStatusId,
+        leadStatusExcludeId,
+        leadStatusExcludeId,
+        conversionFilter,
+        audienceStatusFilter,
+        slaFilters.join(','),
+        counsellorFilters.join(','),
+        sourceFilter,
+        bulkAssigned,
+        callHistoryFilter,
+        callCountParam,
+        calledWindow,
+        workedWindow,
+        // The raw yyyy-mm-dd, NOT the derived instants: a preset's instant is
+        // Date.now()-based and would change the key on every single render.
+        calledRange.from,
+        calledRange.to,
+        workedRange.from,
+        workedRange.to,
+        markedKeysParam,
+        markedWindow,
+        markedRange.from,
+        markedRange.to,
+        markedStillParam,
+        customFieldFiltersKey,
+        utmFiltersKey,
+        intakeFilter,
+    ];
+    const leadFilterSignature = JSON.stringify(leadFilterKey);
+
     const {
         data,
         isLoading: leadsLoading,
         error,
     } = useQuery({
-        queryKey: [
-            'recent-leads',
-            instituteId,
-            duplicateFilter,
-            latestEnquiryDates,
-            reassignedOnTop,
-            appliedRange.from,
-            appliedRange.to,
-            (resolvedAudienceIds ?? []).join(','),
-            // Keeps a type with no audiences (request skipped) from reading the
-            // cached unfiltered list, which has the same empty audience ids.
-            campaignTypeFilters.join(','),
-            appliedSearch,
-            tierFilters.join(','),
-            leadStatusFilters.join(','),
-            leadStatusId,
-            leadStatusExcludeId,
-            leadStatusExcludeId,
-            conversionFilter,
-            audienceStatusFilter,
-            slaFilters.join(','),
-            counsellorFilters.join(','),
-            sourceFilter,
-            bulkAssigned,
-            callHistoryFilter,
-            callCountParam,
-            calledWindow,
-            workedWindow,
-            // The raw yyyy-mm-dd, NOT the derived instants: a preset's instant is
-            // Date.now()-based and would change the key on every single render.
-            calledRange.from,
-            calledRange.to,
-            workedRange.from,
-            workedRange.to,
-            markedKeysParam,
-            markedWindow,
-            markedRange.from,
-            markedRange.to,
-            markedStillParam,
-            customFieldFiltersKey,
-            utmFiltersKey,
-            intakeFilter,
-            page,
-            pageSize,
-            sortBy,
-            sortDirection,
-        ],
+        queryKey: [...leadFilterKey, page, pageSize, sortBy, sortDirection],
         queryFn: () =>
             fetchRecentLeads({
                 institute_id: instituteId ?? '',
@@ -1197,8 +1202,30 @@ const RecentLeadsContent = ({
     // can hold several, so keying by user collapsed their rows into one checkbox. The value
     // carries the userId too, because the assign actions operate per person.
     const [selectedLeads, setSelectedLeads] = useState<
-        Map<string, { userId: string; responseId: string; name: string; statusKey?: string | null }>
+        Map<
+            string,
+            {
+                userId: string;
+                responseId: string;
+                name: string;
+                statusKey?: string | null;
+                audienceId?: string;
+            }
+        >
     >(new Map());
+    // Bulk Email / WhatsApp: which channel the send dialog opens on (null = closed).
+    const [bulkSendChannel, setBulkSendChannel] = useState<'EMAIL' | 'WHATSAPP' | null>(null);
+    // The selection can span several lists; the send endpoint is per list, so group by list.
+    const bulkSendGroups = useMemo(() => {
+        const byList = new Map<string, string[]>();
+        selectedLeads.forEach((lead, responseId) => {
+            if (!lead.audienceId) return;
+            const ids = byList.get(lead.audienceId) ?? [];
+            ids.push(responseId);
+            byList.set(lead.audienceId, ids);
+        });
+        return Array.from(byList, ([audienceId, responseIds]) => ({ audienceId, responseIds }));
+    }, [selectedLeads]);
     const [bulkAssignOpen, setBulkAssignOpen] = useState(false);
 
     const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
@@ -1214,11 +1241,12 @@ const RecentLeadsContent = ({
 
     // Selection works in EVERY view (assign, reassign AND bulk-remove need
     // assigned leads too — it was previously Unassigned-only, which made the
-    // dialog's Remove mode unreachable). Drop it when the counsellor filter
-    // changes so stale ids can't leak into an assign.
+    // dialog's Remove mode unreachable). Drop it whenever any filter changes
+    // (date, search, list, status, counsellor…) so leads picked under the old
+    // filters can't leak into an assign, a move or a bulk Email / WhatsApp send.
     useEffect(() => {
         setSelectedLeads(new Map());
-    }, [counsellorFilters]);
+    }, [leadFilterSignature]);
 
     const toggleLeadRow = (responseId: string, vm: LeadCardVM) =>
         setSelectedLeads((prev) => {
@@ -1230,6 +1258,7 @@ const RecentLeadsContent = ({
                     responseId,
                     name: vm.name,
                     statusKey: vm.leadStatusKey ?? vm.leadStatus ?? null,
+                    audienceId: vm.audienceId,
                 });
             return next;
         });
@@ -1245,6 +1274,7 @@ const RecentLeadsContent = ({
                         responseId: v.responseId,
                         name: v.name,
                         statusKey: v.leadStatusKey ?? v.leadStatus ?? null,
+                        audienceId: v.audienceId,
                     });
                 else next.delete(v.responseId);
             });
@@ -1305,7 +1335,13 @@ const RecentLeadsContent = ({
             });
             const map = new Map<
                 string,
-                { userId: string; responseId: string; name: string; statusKey?: string | null }
+                {
+                    userId: string;
+                    responseId: string;
+                    name: string;
+                    statusKey?: string | null;
+                    audienceId?: string;
+                }
             >();
             (res.content ?? []).forEach((lead) => {
                 const uid = lead.user?.id || lead.user_id;
@@ -1316,6 +1352,7 @@ const RecentLeadsContent = ({
                     userId: uid,
                     responseId: lead.response_id,
                     name: lead.user?.full_name || lead.parent_name || uid,
+                    audienceId: lead.audience_id,
                 });
             });
             setSelectedLeads(map);
@@ -1470,6 +1507,16 @@ const RecentLeadsContent = ({
     // Institute custom-field catalog — names the custom-field export columns
     // and seeds the picker options (same source the Lead List page uses).
     const { data: customFieldSetup } = useCustomFieldSetup(instituteId);
+    // Institute fields offered as message variables (Recent Leads spans every list's form).
+    const messageCustomFields = useMemo(
+        () =>
+            (customFieldSetup ?? []).map((f) => ({
+                id: f.custom_field_id,
+                fieldName: f.field_name,
+                fieldKey: f.field_key,
+            })),
+        [customFieldSetup]
+    );
 
     const exportColumnOptions = useMemo<ExportColumnOption[]>(() => {
         const cols: ExportColumnOption[] = [
@@ -2766,6 +2813,27 @@ const RecentLeadsContent = ({
                                         {item.label}
                                     </MyButton>
                                 ))}
+                                {/* Bulk Email / WhatsApp — deleted leads never receive sends. */}
+                                {!showDeleted && (
+                                    <>
+                                        <MyButton
+                                            buttonType="secondary"
+                                            scale="small"
+                                            onClick={() => setBulkSendChannel('EMAIL')}
+                                        >
+                                            <EnvelopeSimple className="size-4" />
+                                            {t('bulk.sendEmail')}
+                                        </MyButton>
+                                        <MyButton
+                                            buttonType="secondary"
+                                            scale="small"
+                                            onClick={() => setBulkSendChannel('WHATSAPP')}
+                                        >
+                                            <ChatCircleDots className="size-4" />
+                                            {t('bulk.sendWhatsapp')}
+                                        </MyButton>
+                                    </>
+                                )}
                                 {/* Bulk AI call for the selection, which may span several
                                     lists. Hidden unless Settings → AI Calling shows AI calls
                                     in lead lists, the same gate as the per-row robot button. */}
@@ -2854,6 +2922,18 @@ const RecentLeadsContent = ({
                         setSelectedLeads(new Map());
                         handleStatusUpdated();
                     }}
+                />
+
+                <SendMessageDialog
+                    open={bulkSendChannel !== null}
+                    onOpenChange={(o) => !o && setBulkSendChannel(null)}
+                    campaignId=""
+                    campaignName=""
+                    instituteId={instituteId ?? ''}
+                    customFields={messageCustomFields}
+                    leadCount={selectedLeads.size}
+                    sendGroups={bulkSendGroups}
+                    initialChannel={bulkSendChannel ?? undefined}
                 />
 
                 <MigrateLeadsDialog

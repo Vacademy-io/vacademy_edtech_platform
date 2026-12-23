@@ -138,6 +138,8 @@
         "resultsCount_other": "из {{count}} результата"
     },
     "bulk": {
+        "sendEmail": "Отправить email",
+        "sendWhatsapp": "Отправить WhatsApp",
         "selectedCount_one": "Выбран {{count}}",
         "selectedCount_few": "Выбрано {{count}}",
         "selectedCount_many": "Выбрано {{count}}",

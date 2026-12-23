@@ -136,6 +136,8 @@
         "resultsCount_other": "sur {{count}} résultats"
     },
     "bulk": {
+        "sendEmail": "Envoyer un e-mail",
+        "sendWhatsapp": "Envoyer WhatsApp",
         "selectedCount_one": "{{count}} sélectionné",
         "selectedCount_many": "{{count}} sélectionnés",
         "selectedCount_other": "{{count}} sélectionnés",

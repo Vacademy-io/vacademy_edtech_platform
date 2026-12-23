@@ -47,6 +47,8 @@ export interface LeadCardVM {
     fieldValues?: Record<string, unknown>;
     /** Audience response id — the key the custom-status mutation writes against. */
     responseId?: string;
+    /** The lead list (audience) this response belongs to — sends are made per list. */
+    audienceId?: string;
     /** Current custom pipeline status (key or label); drives the editable status chip. */
     leadStatus?: string | null;
     /** Its key, when the server sends it: names can repeat ("Other" under two stages). */
@@ -317,6 +319,7 @@ export const recentLeadToVM = (lead: RecentLeadDetail): LeadCardVM => {
         submittedIso: lead.submitted_at_local,
         fieldValues: lead.custom_field_values,
         responseId: lead.response_id,
+        audienceId: lead.audience_id,
         leadStatus: lead.lead_status,
         leadStatusKey: lead.lead_status_key,
         isDuplicate: lead.is_duplicate,

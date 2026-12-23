@@ -146,7 +146,9 @@
         "restoreLeads": "Restore leads",
         "deleteLeads": "Delete leads",
         "moveLeads": "Move to another list",
-        "changeStatus": "Change status"
+        "changeStatus": "Change status",
+        "sendEmail": "Send email",
+        "sendWhatsapp": "Send WhatsApp"
     },
     "emptyState": {
         "errorTitle": "Couldn't load leads",

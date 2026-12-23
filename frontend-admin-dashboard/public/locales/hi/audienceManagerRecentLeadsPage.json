@@ -134,6 +134,8 @@
         "resultsCount_other": "{{count}} परिणामों में से"
     },
     "bulk": {
+        "sendEmail": "ईमेल भेजें",
+        "sendWhatsapp": "WhatsApp भेजें",
         "selectedCount_one": "{{count}} चयनित",
         "selectedCount_other": "{{count}} चयनित",
         "selecting": "चयन हो रहा है…",
