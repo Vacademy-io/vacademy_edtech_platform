@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.config.cache.CacheScope;
 import vacademy.io.admin_core_service.config.cache.ClientCacheable;
+import vacademy.io.admin_core_service.core.security.OpenExtraFieldsAnswer;
 import vacademy.io.admin_core_service.features.catalogue_blog.dto.BlogFeedResponse;
 import vacademy.io.admin_core_service.features.catalogue_blog.dto.BlogLikeRequest;
 import vacademy.io.admin_core_service.features.catalogue_blog.dto.BlogLikeResponse;
@@ -29,6 +30,10 @@ public class PublicCatalogueBlogController {
     @Autowired
     private BlogDestinationService destinationService;
 
+    /** {@code open.extra-fields.answer}: {@code full} unless the deployment says {@code minimal}. */
+    @Autowired
+    OpenExtraFieldsAnswer extraFields = new OpenExtraFieldsAnswer();
+
     @GetMapping("/posts")
     @ClientCacheable(maxAgeSeconds = 300, scope = CacheScope.PUBLIC)
     public ResponseEntity<BlogPostPageResponse> list(@RequestParam String instituteId,
@@ -36,7 +41,11 @@ public class PublicCatalogueBlogController {
                                                      @RequestParam(required = false) String excludeCategories,
                                                      @RequestParam(defaultValue = "0") int page,
                                                      @RequestParam(defaultValue = "12") int size) {
-        return ResponseEntity.ok(service.publicList(instituteId, category, excludeCategories, page, size));
+        BlogPostPageResponse posts = service.publicList(instituteId, category, excludeCategories, page, size);
+        if (extraFields.isMinimal() && posts != null && posts.getContent() != null) {
+            posts.getContent().forEach(PublicCatalogueBlogController::withoutAccountIds);
+        }
+        return ResponseEntity.ok(posts);
     }
 
     @GetMapping("/post")
@@ -44,8 +53,23 @@ public class PublicCatalogueBlogController {
     public ResponseEntity<BlogPostResponse> get(@RequestParam String instituteId,
                                                 @RequestParam String slug) {
         return service.publicGet(instituteId, slug)
+                .map(post -> extraFields.isMinimal() ? withoutAccountIds(post) : post)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    /**
+     * The post without the account ids of its author and of who created and last changed it: the
+     * site prints the author's name and reads none of the three. Each is left the way it looks for
+     * a post that has none (null).
+     */
+    private static BlogPostResponse withoutAccountIds(BlogPostResponse post) {
+        if (post != null) {
+            post.setAuthorUserId(null);
+            post.setCreatedBy(null);
+            post.setUpdatedBy(null);
+        }
+        return post;
     }
 
     /**
