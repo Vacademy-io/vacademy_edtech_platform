@@ -133,6 +133,13 @@ export const ResearchTrailView = ({ trail }: { trail: ResearchTrail }) => {
                     {trail.fills_gap ? ': no post on your website led there before.' : '.'}
                 </p>
             )}
+            {trail.competitors_covering && trail.competitors_covering.length > 0 && (
+                <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                    Competitors already writing about it:{' '}
+                    <span className="font-medium">{trail.competitors_covering.join(', ')}</span>. A better post can
+                    win those readers.
+                </p>
+            )}
             <div>
                 <p className="text-sm font-medium text-neutral-800">
                     What it checked <span className="font-normal text-neutral-500">· score {Math.round(trail.score)} of 100</span>

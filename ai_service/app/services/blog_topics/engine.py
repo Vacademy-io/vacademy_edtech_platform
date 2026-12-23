@@ -138,6 +138,9 @@ class EngineSettings(BaseModel):
     # look like mass-produced content to Google)
     posts_per_run: int = Field(1, ge=1, le=MAX_POSTS_PER_RUN)
     author_name: Optional[str] = Field(None, max_length=120)
+    # a website engine's competitors (their websites): read every week for the topics they cover and the
+    # website does not; empty = the ones the engine found itself
+    competitors: List[str] = Field(default_factory=list, max_length=20)
     updated_by: Optional[str] = None
 
     @model_validator(mode="before")
@@ -165,6 +168,12 @@ class EngineSettings(BaseModel):
             v = split_legacy_mix(v)
         out = {k: max(0, min(100, int(v.get(k, 0) or 0))) for k in MIX_GROUPS}
         return out if sum(out.values()) > 0 else dict(DEFAULT_MIX)
+
+    @field_validator("competitors")
+    @classmethod
+    def _competitors(cls, v: List[str]) -> List[str]:
+        from .competitor_study import MAX_COMPETITORS, host_of
+        return list(dict.fromkeys(h for h in (host_of(c) for c in v) if h))[:MAX_COMPETITORS]
 
     @field_validator("reviewer_emails")
     @classmethod
@@ -403,6 +412,8 @@ SOURCE_LABELS = {
     "local_and_rivals": "Local searches and rivals",
     "site_gap": "Your website's pages with no post yet",
     "search_console": "Searches your site nearly ranks for (Search Console)",
+    "competitor_gap": "Topics your competitors cover and you do not",
+    "competitor_brand": "Competitors people search for by name (Google Trends)",
 }
 
 
@@ -475,6 +486,7 @@ def research_trail(res: Dict[str, Any], top: Dict[str, Any], posts_checked: int)
         "questions": list(top.get("questions_json") or [])[:5],
         "target_page": (top.get("plan_json") or {}).get("target_page"),
         "fills_gap": scoring.fills_gap(top),
+        "competitors_covering": list(m.get("competitor_hosts") or []),
     }
 
 

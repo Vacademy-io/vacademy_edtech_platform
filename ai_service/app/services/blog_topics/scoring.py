@@ -212,7 +212,8 @@ def score(topic: Dict[str, Any], brief: Optional[Dict[str, Any]] = None,
     ev = (topic.get("evidence_json") or {}).get("sources") or {}
     intent_bonus = {"TRANSACTIONAL": 0.25, "COMMERCIAL": 0.25, "INFORMATIONAL": 0.1}.get(topic.get("intent"), 0.0)
     fit = min(1.0, (int(topic.get("buyer_fit") or 0) / 3) * 0.75 + intent_bonus
-              + FORMAT_INTENT.get(topic.get("format"), 0.0) + GAP_BONUS * fills_gap(topic))
+              + FORMAT_INTENT.get(topic.get("format"), 0.0) + GAP_BONUS * fills_gap(topic)
+              + COMPETITOR_BONUS * beats_competitors(topic))
     vol = demand_part(m)
     win = None if m.get("difficulty") is None else 1 - float(m["difficulty"]) / 100
     if win is not None and m.get("own_rank"):
@@ -330,6 +331,8 @@ SOURCE_PHRASES = {
     "maps": "your local rivals show up for it on Google Maps",
     "rival": "people search for it about your rivals",
     "context": "it comes from the context you added",
+    "competitor_gap": "your competitors write about it and your website does not yet",
+    "competitor_brand": "people search for this competitor by name on Google",
 }
 LOSES_ON = {
     "fit": "a weaker link to your courses",
@@ -375,12 +378,21 @@ def competing_with(t: Dict[str, Any], rivals: Optional[List[Dict[str, Any]]]) ->
 
 
 GAP_BONUS = 0.3  # a topic that leads to a selling page no post leads to yet
+COMPETITOR_BONUS = 0.15  # competitors already win buyers with it, or people search the competitor by name
 
 
 def fills_gap(t: Dict[str, Any]) -> bool:
     """A website engine's topic grouped from one of the site's pages with no post yet, and leading to it."""
     sources = (t.get("evidence_json") or {}).get("sources") or {}
     return bool(sources.get("site_gap")) and bool((t.get("plan_json") or {}).get("target_page"))
+
+
+def beats_competitors(t: Dict[str, Any]) -> bool:
+    """Two or more competitors write about it and the website does not, or it answers a competitor people
+    search for by name."""
+    sources = (t.get("evidence_json") or {}).get("sources") or {}
+    return bool(sources.get("competitor_gap") or sources.get("competitor_brand")) or \
+        len((t.get("metrics_json") or {}).get("competitor_hosts") or []) >= 2
 
 
 def reasons(t: Dict[str, Any], brief: Optional[Dict[str, Any]] = None,
@@ -394,6 +406,11 @@ def reasons(t: Dict[str, Any], brief: Optional[Dict[str, Any]] = None,
         out.append(f"It fills a gap on your website: no post leads to {page} yet, and this one sends its readers there")
     elif page:
         out.append(f"It sends its readers to {page}")
+    hosts = list((t.get("metrics_json") or {}).get("competitor_hosts") or [])
+    if hosts:
+        shown = ", ".join(hosts[:3]) + (f" and {len(hosts) - 3} more" if len(hosts) > 3 else "")
+        out.append(f"{len(hosts)} competitor{'s' if len(hosts) > 1 else ''} already write about it ({shown}); "
+                   "a better post can win those readers")
     out += value_reasons((t.get("score_json") or {}).get("value"))
     priority = {p.get("course_id"): p.get("why") for p in (brief.get("strategy") or {}).get("priority_courses") or []}
     cid = (t.get("plan_json") or {}).get("course_id")
