@@ -528,7 +528,7 @@ and the agent registry bridge also record `api:<keyId>` in `institute_setting_hi
   portal link). The mobile number is NOT sent to that call: for an institute whose user
   identifier is PHONE, `AuthService.createUser` looks the user up by mobile first and would
   attach the role to whichever account has the number. It is set afterwards with update-user
-  (digits only, root flag copied — update-user writes `isRootUser` unconditionally).
+  (digits only; update-user keeps the stored root flag whatever the body says).
 - **Existing email** (review 2026-10-19: attaching any platform account let a key read another
   institute's learner's name and mobile): only an account that belongs to THIS institute is
   ever touched. Already a live counsellor here → 200 `created: false` (and a missing mobile from

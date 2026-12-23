@@ -508,8 +508,7 @@ public class UserService {
             user.setAuthorSubtitle(userDTO.getAuthorSubtitle());
         if (userDTO.getAuthorDescription() != null)
             user.setAuthorDescription(userDTO.getAuthorDescription());
-        // isRootUser is primitive boolean, so check if change is desired
-        user.setRootUser(userDTO.isRootUser());
+        // The root flag keeps its stored value: it is not a profile field.
         return userRepository.save(user);
     }
 
