@@ -56,7 +56,9 @@ plist_ref.name = 'GoogleService-Info.plist'
 
 src.resources_build_phase.files.each do |f|
   p = f.file_ref.path.to_s
-  next if p.include?('GoogleServiceConfigs/') || (p.include?('LaunchScreen') && !p.end_with?('LaunchScreen.storyboard'))
+  # The template's own plist, launch storyboard and BrandAssets catalog (its splash) are brand
+  # files; split_brand_assets.rb adds the new brand's catalog afterwards.
+  next if p.include?('GoogleServiceConfigs/') || p.include?('BrandAssets/') || (p.include?('LaunchScreen') && !p.end_with?('LaunchScreen.storyboard'))
   t.resources_build_phase.add_file_reference(f.file_ref)
 end
 t.resources_build_phase.add_file_reference(plist_ref)

@@ -154,6 +154,9 @@ EOF
 
   log "repo: Xcode target + Podfile"
   ruby "$HERE/lib/add_target.rb" "$IOS" "$TARGET" "$KEY" "$BUNDLE" "$CFGDIR" "$DISPLAY" "$TEMPLATE" | sed 's/^/  /'
+  # The splash written above into the shared catalog moves to BrandAssets/$KEY.xcassets, bundled
+  # by this target only (a shared catalog shipped every brand's splash: Guideline 2.5.19).
+  ruby "$HERE/lib/split_brand_assets.rb" "$IOS" | grep -E "$KEY|$TARGET" | sed 's/^/  /' || true
   if ! grep -q "target '$TARGET' do" "$IOS/Podfile"; then
     python3 - "$IOS/Podfile" "$TARGET" <<'EOF'
 import sys; p, t = sys.argv[1:]; s = open(p).read()
