@@ -21,6 +21,7 @@ import vacademy.io.admin_core_service.features.workflow.dto.SendWhatsAppNodeDTO;
 import vacademy.io.admin_core_service.features.workflow.entity.NodeTemplate;
 import vacademy.io.admin_core_service.features.workflow.spel.SpelEvaluator;
 import vacademy.io.admin_core_service.features.workflow.service.WorkflowExecutionLogger;
+import vacademy.io.admin_core_service.features.workflow.util.LoggedValues;
 
 import vacademy.io.admin_core_service.features.workflow.enums.ExecutionLogStatus;
 import vacademy.io.admin_core_service.features.workflow.enums.NodeType;
@@ -670,7 +671,8 @@ public class SendWhatsAppNodeHandler implements NodeHandler {
                         mobileToItemMap.put(sanitizedMobile, item);
 
                     } catch (Exception e) {
-                        log.error("Failed to build WhatsApp request for item {}: {}", item, e.getMessage());
+                        log.error("Failed to build WhatsApp request for item {}: {}", LoggedValues.about(item),
+                                e.getMessage());
                         SentryLogger.SentryEventBuilder.error(e)
                                 .withMessage("Failed to build WhatsApp request for user")
                                 .withTag("workflow.execution.id",
@@ -848,7 +850,8 @@ public class SendWhatsAppNodeHandler implements NodeHandler {
                 log.warn("Eval expression did not return a List or Map. Got: {}", evalResult.getClass().getName());
             }
         } catch (Exception e) {
-            log.error("Error processing forEach operation for item: {}", itemContext.get("item"), e);
+            log.error("Error processing forEach operation for item: {}", LoggedValues.about(itemContext.get("item")),
+                    e);
             SentryLogger.logError(e, "WhatsApp forEach operation failed", Map.of(
                     "operation", "processForEachOperation",
                     "node.type", "SEND_WHATSAPP"));

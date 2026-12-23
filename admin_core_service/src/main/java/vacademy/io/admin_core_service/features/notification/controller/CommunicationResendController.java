@@ -37,12 +37,16 @@ public class CommunicationResendController {
      * <p>The audit row is conditional on the provider actually accepting the send: a WhatsApp
      * rejection comes back inside a 200 with {@code failed: 1}, and logging that would record a
      * message that never left.
+     *
+     * <p>The row says who resent which message (its id), on which channel and to whom. What the
+     * message holds is not in it: neither the text nor the template's values nor the subject.
      */
     @PostMapping("/resend")
     @Auditable(
             entityType = "COMMUNICATION",
             action = "RESEND",
             entityIdExpr = "#request?.sourceLogId",
+            payload = Auditable.PayloadMode.NONE,
             conditionExpr = "@communicationResendService.wasAccepted(#result?.body)",
             descriptionExpr = "@communicationResendService.describe(#request)")
     public ResponseEntity<UnifiedSendResponse> resend(

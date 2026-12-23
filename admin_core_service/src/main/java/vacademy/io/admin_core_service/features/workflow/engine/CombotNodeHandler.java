@@ -15,6 +15,7 @@ import vacademy.io.admin_core_service.features.workflow.dto.CombotNodeDTO;
 import vacademy.io.admin_core_service.features.workflow.dto.ForEachConfigDTO;
 import vacademy.io.admin_core_service.features.workflow.entity.NodeTemplate;
 import vacademy.io.admin_core_service.features.workflow.spel.SpelEvaluator;
+import vacademy.io.admin_core_service.features.workflow.util.LoggedValues;
 import vacademy.io.common.core.internal_api_wrapper.HmacUtils;
 
 import java.util.*;
@@ -106,7 +107,7 @@ public class CombotNodeHandler implements NodeHandler {
                             processedCount++;
                         }
                     } catch (Exception e) {
-                        log.error("Failed to build Combot message for item: {}", item, e);
+                        log.error("Failed to build Combot message for item: {}", LoggedValues.about(item), e);
                     }
                 }
             }
@@ -153,7 +154,7 @@ public class CombotNodeHandler implements NodeHandler {
         List<String> params = (List<String>) data.get("params"); // Body parameters
 
         if (!StringUtils.hasText(userId) || !StringUtils.hasText(toNumber) || !StringUtils.hasText(templateName)) {
-            log.warn("Skipping message: Missing required fields. Data: {}", data);
+            log.warn("Skipping message: Missing required fields. Data: {}", LoggedValues.about(data));
             return null;
         }
 

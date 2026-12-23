@@ -75,7 +75,7 @@ class CommunicationResendServiceTest {
                 .instituteId("inst-1")
                 .channel("EMAIL")
                 .sourceLogId("log-2")
-                .recipient("shristy@gmail.com")
+                .recipient("shristy@example.com")
                 .recipientUserId("user-1")
                 .recipientName("Shristy")
                 .emailSubject("Welcome to Example Academy")
@@ -141,7 +141,7 @@ class CommunicationResendServiceTest {
         UnifiedSendRequest sent = captureSend();
         assertThat(sent.getChannel()).isEqualTo("EMAIL");
         assertThat(sent.getTemplateName()).isNull();
-        assertThat(sent.getRecipients().get(0).getEmail()).isEqualTo("shristy@gmail.com");
+        assertThat(sent.getRecipients().get(0).getEmail()).isEqualTo("shristy@example.com");
         assertThat(sent.getRecipients().get(0).getPhone()).isNull();
         assertThat(sent.getOptions().getEmailSubject()).isEqualTo("Welcome to Example Academy");
         assertThat(sent.getOptions().getEmailBody()).isEqualTo("<p>Dear Shristy</p>");
@@ -194,10 +194,10 @@ class CommunicationResendServiceTest {
     }
 
     @Test
-    @DisplayName("an email resend is described by its subject even when it names a template")
-    void emailDescribedBySubject() {
+    @DisplayName("an email resend is described without its subject")
+    void emailDescribedWithoutSubject() {
         assertThat(service.describe(email().templateName("VTC welcome email").build()))
-                .isEqualTo("resent email \"Welcome to Example Academy\" to Shristy");
+                .isEqualTo("resent email to Shristy (shristy@example.com)");
     }
 
     @Test
@@ -230,12 +230,12 @@ class CommunicationResendServiceTest {
     }
 
     @Test
-    @DisplayName("the log sentence names the channel, the message and the person")
+    @DisplayName("the log sentence names the channel, the template and the person")
     void describesTheAction() {
         assertThat(service.describe(whatsapp().build()))
-                .isEqualTo("resent WhatsApp template unlockx_registration1 to Shristy");
+                .isEqualTo("resent WhatsApp template unlockx_registration1 to Shristy (919000010152)");
         assertThat(service.describe(email().build()))
-                .isEqualTo("resent email \"Welcome to Example Academy\" to Shristy");
+                .isEqualTo("resent email to Shristy (shristy@example.com)");
     }
 
     // Whether the admin changed a variable before resending is the difference between a duplicate
@@ -244,13 +244,13 @@ class CommunicationResendServiceTest {
     @DisplayName("an edited resend says so")
     void describesEditedVariables() {
         assertThat(service.describe(whatsapp().variablesChanged(true).build()))
-                .endsWith(" to Shristy with edited variables");
+                .endsWith(" to Shristy (919000010152) with edited variables");
     }
 
     @Test
     @DisplayName("with no name on file the sentence falls back to the address it went to")
     void describesFallsBackToRecipient() {
         assertThat(service.describe(email().recipientName(null).build()))
-                .endsWith(" to shristy@gmail.com");
+                .endsWith(" to shristy@example.com");
     }
 }

@@ -15,6 +15,7 @@ import vacademy.io.admin_core_service.features.workflow.service.WorkflowExecutio
 import vacademy.io.admin_core_service.features.workflow.enums.ExecutionLogStatus;
 import vacademy.io.admin_core_service.features.workflow.enums.NodeType;
 import vacademy.io.admin_core_service.features.workflow.dto.execution_log.HttpRequestExecutionDetails;
+import vacademy.io.admin_core_service.features.workflow.util.LoggedValues;
 import vacademy.io.common.logging.SentryLogger;
 
 import java.util.HashMap;
@@ -158,7 +159,7 @@ public class HttpRequestNodeHandler implements NodeHandler {
                         }
                 }
                 if (responseResult.containsKey("body")) {
-                    Object body = responseResult.get("body");
+                    Object body = LoggedValues.withoutPasswords(responseResult.get("body"));
                     responseBody = body != null ? body.toString() : null;
                 }
             }
@@ -254,7 +255,8 @@ public class HttpRequestNodeHandler implements NodeHandler {
         if (!failed) {
             return null;
         }
-        return "Response matched failWhen: " + describeBody(responseResult != null ? responseResult.get("body") : null);
+        return "Response matched failWhen: " + describeBody(
+                LoggedValues.withoutPasswords(responseResult != null ? responseResult.get("body") : null));
     }
 
     /** The API's own error text when the body carries one (Moodle: debuginfo, message, errorcode). */

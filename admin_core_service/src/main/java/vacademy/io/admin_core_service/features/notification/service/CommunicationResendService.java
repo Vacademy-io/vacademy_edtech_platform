@@ -141,19 +141,20 @@ public class CommunicationResendService {
                 && !"FAILED".equals(response.getStatus());
     }
 
-    /** Sentence for the activity-log row, e.g. "resent WhatsApp template welcome_v2 to Shristy". */
+    /**
+     * Sentence for the activity-log row, e.g. "resent WhatsApp template welcome_v2 to Person One
+     * (919876543210)". An email's subject belongs to its text, so it is not named.
+     */
     public String describe(ResendCommunicationRequest request) {
         boolean whatsapp = WHATSAPP.equals(normaliseChannel(request.getChannel()));
-        String channel = whatsapp ? "WhatsApp" : "email";
-        // An email names its subject: its template name only labels the log row.
-        String what = whatsapp && StringUtils.hasText(request.getTemplateName())
-                ? " template " + request.getTemplateName()
-                : StringUtils.hasText(request.getEmailSubject()) ? " \"" + request.getEmailSubject() + "\"" : "";
+        String what = !whatsapp ? "email"
+                : StringUtils.hasText(request.getTemplateName()) ? "WhatsApp template " + request.getTemplateName()
+                : "WhatsApp";
         String who = StringUtils.hasText(request.getRecipientName())
-                ? request.getRecipientName()
+                ? request.getRecipientName() + " (" + request.getRecipient() + ")"
                 : request.getRecipient();
         String edited = request.isVariablesChanged() ? " with edited variables" : "";
-        return "resent " + channel + what + " to " + who + edited;
+        return "resent " + what + " to " + who + edited;
     }
 
     /** Full name, else the login name, else null. */

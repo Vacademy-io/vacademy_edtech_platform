@@ -22,6 +22,7 @@ import vacademy.io.admin_core_service.features.workflow.service.WorkflowExecutio
 import vacademy.io.admin_core_service.features.workflow.enums.ExecutionLogStatus;
 import vacademy.io.admin_core_service.features.workflow.enums.NodeType;
 import vacademy.io.admin_core_service.features.workflow.dto.execution_log.EmailExecutionDetails;
+import vacademy.io.admin_core_service.features.workflow.util.LoggedValues;
 import vacademy.io.common.logging.SentryLogger;
 
 import vacademy.io.admin_core_service.features.workflow.service.NotificationRateLimitService;
@@ -797,7 +798,7 @@ public class SendEmailNodeHandler implements NodeHandler {
                 log.warn("Email data is neither a list nor a map: {}", emailDataObj.getClass());
             }
         } catch (Exception e) {
-            log.error("Error processing email data: {}", emailDataObj, e);
+            log.error("Error processing email data: {}", LoggedValues.about(emailDataObj), e);
         }
         return requests;
     }
@@ -935,7 +936,7 @@ public class SendEmailNodeHandler implements NodeHandler {
             }
 
             if (!(emailData instanceof Map)) {
-                log.warn("Email data is not a map: {}", emailData);
+                log.warn("Email data is not a map: {}", LoggedValues.about(emailData));
                 failedEmails.add(EmailExecutionDetails.FailedEmail.builder()
                         .itemData(originalItem)
                         .errorMessage("Email data is not a map")
