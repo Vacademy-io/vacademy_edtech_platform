@@ -66,6 +66,9 @@ public class LearnerAssessmentAttemptStartManager {
     @Autowired
     vacademy.io.assessment_service.features.exam_interface.service.ExamInterfaceService examInterfaceService;
 
+    @Autowired
+    vacademy.io.assessment_service.features.learner_assessment.service.StartAnswerContent startAnswerContent;
+
 
     @Transactional
     public ResponseEntity<LearnerAssessmentStartPreviewResponse> startAssessmentPreview(CustomUserDetails user, String assessmentId, String instituteId, String batchIds, BasicParticipantDTO basicParticipantDTO) {
@@ -217,6 +220,7 @@ public class LearnerAssessmentAttemptStartManager {
             question.fillOptionsOfQuestion(mapping.getQuestion());
             redactHiddenTestExpectedStdout(question);
             redactCbeSecrets(question);
+            startAnswerContent.apply(question);
             questions.add(question);
         }
         return questions;
@@ -258,8 +262,9 @@ public class LearnerAssessmentAttemptStartManager {
                 }
             }
             preview.setEvaluationJson(mapper.writeValueAsString(root));
-        } catch (Exception ignored) {
-            // If parsing fails, fall through and leave the original JSON; the client must still tolerate it.
+        } catch (Exception e) {
+            // A set-up that cannot be read is not sent: the screen shows its note for a missing one either way.
+            preview.setEvaluationJson(null);
         }
     }
 
