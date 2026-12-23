@@ -28,6 +28,7 @@ import vacademy.io.admin_core_service.features.telephony.persistence.repository.
 import vacademy.io.admin_core_service.features.audience.service.AdmissionCourseRuleService;
 import vacademy.io.admin_core_service.features.audience.service.LeadStatusService;
 import vacademy.io.admin_core_service.features.audience.service.UserLeadProfileService;
+import vacademy.io.admin_core_service.features.counselor_pool.service.CounsellorAssignmentMessenger;
 import vacademy.io.admin_core_service.features.call_intelligence.core.CallIntelligenceEnqueueService;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.common.auth.model.CustomUserDetails;
@@ -74,6 +75,7 @@ public class CallDashboardController {
     private final LeadStatusService leadStatusService;
     private final AdmissionCourseRuleService admissionCourseRuleService;
     private final UserLeadProfileService userLeadProfileService;
+    private final CounsellorAssignmentMessenger assignmentMessenger;
     private final CallIntelligenceEnqueueService callIntelligenceEnqueueService;
 
     /** Bulk actions are loops over the single-row services; this caps one request. */
@@ -312,7 +314,9 @@ public class CallDashboardController {
         List<TelephonyCallLog> calls = bulkTargets(req, user);
         java.util.Set<String> done = new java.util.HashSet<>();
         boolean unassign = req.getCounselorId() == null || req.getCounselorId().isBlank();
-        return ResponseEntity.ok(runBulk(calls, c -> {
+        // Each lead commits on its own; one message per counsellor for the whole selection.
+        CounsellorAssignmentMessenger.Batch messages = assignmentMessenger.openBatch();
+        Map<String, Object> outcome = assignmentMessenger.within(messages, () -> runBulk(calls, c -> {
             if (c.getUserId() == null || c.getUserId().isBlank() || "UNKNOWN".equals(c.getUserId())) {
                 throw new VacademyException("call has no lead");
             }
@@ -322,6 +326,8 @@ public class CallDashboardController {
                         unassign ? null : req.getCounselorName());
             }
         }));
+        assignmentMessenger.send(messages);
+        return ResponseEntity.ok(outcome);
     }
 
     /** Queue (re-)analysis for every selected call that has a recording. */

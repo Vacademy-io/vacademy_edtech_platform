@@ -6,7 +6,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vacademy.io.admin_core_service.features.audience.entity.Audience;
 import vacademy.io.admin_core_service.features.audience.repository.AudienceRepository;
-import vacademy.io.admin_core_service.features.audience.service.LeadAssignmentNotifier;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.admin_core_service.features.counselor_pool.entity.CounselorPool;
 import vacademy.io.admin_core_service.features.counselor_pool.entity.CounselorPoolAudience;
@@ -60,7 +59,8 @@ import java.util.stream.Collectors;
  * (see {@code CounselorPoolService.reassignOpenLeadsToBackup}).
  *
  * The resolved counselor user_id is returned to the caller, who is
- * responsible for writing it onto user_lead_profile.assigned_counselor_id.
+ * responsible for writing it onto user_lead_profile.assigned_counselor_id and
+ * for the counselor's new-lead bell: only the caller knows which lead it is.
  */
 @Slf4j
 @Service
@@ -77,7 +77,6 @@ public class CounselorAssignmentService {
     private final CounselorPoolShiftMemberRepository shiftMemberRepository;
     private final AudienceRepository audienceRepository;        // for resolving campaign name in alert text
     private final NotificationService notificationService;      // existing helper that wraps notification_service HTTP call
-    private final LeadAssignmentNotifier leadAssignmentNotifier; // shared bell-alert sender for ALL assignment paths
     private final AuthService authService;                      // is the member still allowed into the institute?
 
     /** How long a "still has access" answer from auth_service is reused before asking again. */
@@ -206,29 +205,12 @@ public class CounselorAssignmentService {
                 picked.getCounselorUserId(),
                 new Timestamp(System.currentTimeMillis()));
 
-        // Step 7: bell-icon notification to the assigned counselor.
-        sendNewLeadNotificationToCounsellor(pool, audienceId, picked.getCounselorUserId());
-
         return Optional.of(picked.getCounselorUserId());
     }
 
     // ────────────────────────────────────────────────────────────────
     // System alert dispatch (best-effort; failures don't break assignment)
     // ────────────────────────────────────────────────────────────────
-
-    /**
-     * Bell-icon notification for a counselor who just got a new lead.
-     * Delegates to {@link LeadAssignmentNotifier} — the shared sender used by
-     * every assignment path (manual, bulk import, reassign, backup) — with
-     * the exact text/settings this method historically produced.
-     */
-    private void sendNewLeadNotificationToCounsellor(CounselorPool pool, String audienceId, String counselorUserId) {
-        if (counselorUserId == null || counselorUserId.isBlank()) {
-            return;
-        }
-        leadAssignmentNotifier.notifyAssigned(
-                pool.getInstituteId(), counselorUserId, null, resolveCampaignName(audienceId));
-    }
 
     /**
      * Alert the pool's creator that a lead which SHOULD have been auto-assigned

@@ -868,7 +868,7 @@ public class AudienceController {
                 return ResponseEntity.ok(
                         userLeadProfileService.getProfileDTO(userId, instituteId).orElse(null));
             }
-            var unassignedProfile = userLeadProfileService.assignCounselor(userId, instituteId, null, null);
+            var unassignedProfile = userLeadProfileService.reassignCounselor(userId, instituteId, null, null);
             try {
                 timelineEventService.logJourneyEvent(
                         "USER_LEAD_PROFILE", unassignedProfile.getId(),

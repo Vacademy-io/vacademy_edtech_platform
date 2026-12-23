@@ -901,7 +901,10 @@ public class AiCallOutcomeProcessor {
                     currentOwner, lead.userId());
             return;
         }
-        userLeadProfileService.assignCounselor(lead.userId(), lead.instituteId(), counselorId.get(), null);
+        UserLeadProfile assigned = userLeadProfileService.assignCounselor(
+                lead.userId(), lead.instituteId(), counselorId.get(), null);
+        audienceService.announceAiAssignment(assigned, lead.userId(), lead.instituteId(),
+                lead.audienceId(), counselorId.get());
         log.info("ai-call assign: lead {} -> counsellor {}{}", lead.userId(), counselorId.get(),
                 currentOwner != null ? " (reassigned from " + currentOwner + ")" : "");
     }

@@ -14,7 +14,7 @@ import java.util.Map;
  * Every path that writes user_lead_profile.assigned_counselor_id funnels
  * through here so the counsellor hears about new work the same way no matter
  * HOW the lead arrived:
- *   - pool auto-assign            (CounselorAssignmentService)
+ *   - pool auto-assign            (AudienceService.assignPoolCounsellor, AiCallOutcomeProcessor)
  *   - manual assign endpoint      (AudienceController)
  *   - CSV/bulk import lead owner  (AudienceService.assignManualCounsellor)
  *   - workbench bulk reassign     (CounsellorReassignService)
@@ -151,6 +151,34 @@ public class LeadAssignmentNotifier {
         }
         body.append(".");
         dispatch(instituteId, counsellorUserId, title, body.toString());
+    }
+
+    /**
+     * Leads a counsellor had are no longer theirs. One alert however many moved. {@code leadName}
+     * (one lead only) and {@code newOwnerName} are optional; {@code unassigned} means nobody has
+     * them now.
+     */
+    public void notifyMovedAway(String instituteId, String counsellorUserId, int count, String leadName,
+                                String newOwnerName, boolean unassigned) {
+        if (counsellorUserId == null || counsellorUserId.isBlank() || count <= 0) {
+            return;
+        }
+        StringBuilder body = new StringBuilder();
+        if (count > 1) {
+            body.append(count).append(" of your leads have been");
+        } else if (leadName != null && !leadName.isBlank()) {
+            body.append("Your lead \"").append(leadName).append("\" has been");
+        } else {
+            body.append("One of your leads has been");
+        }
+        if (unassigned) {
+            body.append(" unassigned from you.");
+        } else if (newOwnerName != null && !newOwnerName.isBlank()) {
+            body.append(" moved to ").append(newOwnerName).append(".");
+        } else {
+            body.append(count > 1 ? " moved to other counsellors." : " moved to another counsellor.");
+        }
+        dispatch(instituteId, counsellorUserId, count > 1 ? "Leads moved" : "Lead moved", body.toString());
     }
 
     /**

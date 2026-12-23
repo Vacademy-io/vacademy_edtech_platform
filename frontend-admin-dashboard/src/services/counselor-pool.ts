@@ -93,6 +93,16 @@ export interface PoolShiftDTO {
     members?: PoolShiftMemberDTO[];
 }
 
+/** Extra ways counsellors hear about a new lead; the portal bell always rings. */
+export interface PoolNotificationSettings {
+    email: boolean;
+    whatsapp: boolean;
+    whatsapp_template_name?: string | null;
+    whatsapp_template_language?: string | null;
+    /** Template placeholder ("1", "name") to message field ("lead_name"). */
+    whatsapp_template_variables?: Record<string, string> | null;
+}
+
 export interface CounselorPoolDTO {
     id: string;
     institute_id: string;
@@ -105,6 +115,7 @@ export interface CounselorPoolDTO {
     shift_aware?: boolean;
     /** Rotation follows one pool-wide order; per-campaign orders are ignored. */
     unified_rotation_order?: boolean;
+    notifications?: PoolNotificationSettings;
     created_by?: string;
     created_at?: string;
     updated_at?: string;
@@ -139,6 +150,8 @@ export interface UpdatePoolRequest {
     shift_aware?: boolean;
     /** Rotate in one pool-wide order instead of each campaign's own. Omit to leave unchanged. */
     unified_rotation_order?: boolean;
+    /** Saved as a whole. Omit to leave unchanged. */
+    notifications?: PoolNotificationSettings;
 }
 
 export interface UpdateMemberStatusRequest {

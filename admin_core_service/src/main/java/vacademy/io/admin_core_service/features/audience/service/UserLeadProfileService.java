@@ -25,6 +25,7 @@ import vacademy.io.admin_core_service.features.audience.repository.LeadStatusHis
 import vacademy.io.admin_core_service.features.audience.repository.LeadStatusRepository;
 import vacademy.io.admin_core_service.features.audience.repository.UserLeadProfileRepository;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
+import vacademy.io.admin_core_service.features.counselor_pool.service.CounsellorAssignmentMessenger;
 import vacademy.io.admin_core_service.features.course_settings.service.LeadConversionPolicyService;
 import vacademy.io.admin_core_service.features.institute_learner.enums.LearnerSessionStatusEnum;
 import vacademy.io.admin_core_service.features.institute_learner.repository.StudentSessionInstituteGroupMappingRepository;
@@ -93,6 +94,11 @@ public class UserLeadProfileService {
     @Autowired
     @Lazy
     private PersonConversionCloseService personConversionCloseService;
+
+    /** Pool email / WhatsApp to the new counsellor, bell to the previous one. */
+    @Autowired
+    @Lazy
+    private CounsellorAssignmentMessenger assignmentMessenger;
 
     // ─────────────────────────────────────────────────────────────────────────
     // Public API
@@ -1015,7 +1021,7 @@ public class UserLeadProfileService {
         String previousId = userLeadProfileRepository.findByUserIdAndInstituteId(userId, instituteId)
                 .map(UserLeadProfile::getAssignedCounselorId)
                 .orElse(null);
-        UserLeadProfile saved = assignCounselor(userId, instituteId, counselorId, counselorName);
+        UserLeadProfile saved = applyCounselor(userId, instituteId, counselorId, counselorName, true);
         String kind = assignmentKind(previousId, counselorId);
         if (kind != null) {
             audienceResponseRepository.markReassignedForUser(instituteId, userId, kind);
@@ -1053,6 +1059,12 @@ public class UserLeadProfileService {
      */
     @Transactional
     public UserLeadProfile assignCounselor(String userId, String instituteId, String counselorId, String counselorName) {
+        return applyCounselor(userId, instituteId, counselorId, counselorName, false);
+    }
+
+    /** @param byAdmin a change made in the portal; see {@link CounsellorAssignmentMessenger.Change} */
+    private UserLeadProfile applyCounselor(String userId, String instituteId, String counselorId,
+                                           String counselorName, boolean byAdmin) {
         UserLeadProfile profile = userLeadProfileRepository
                 .findByUserIdAndInstituteId(userId, instituteId)
                 .orElseGet(() -> UserLeadProfile.builder()
@@ -1073,6 +1085,7 @@ public class UserLeadProfileService {
             counselorName = resolveCounselorName(counselorId);
         }
 
+        String previousId = profile.getAssignedCounselorId();
         profile.setAssignedCounselorId(counselorId);
         profile.setAssignedCounselorName(counselorName);
         profile.setUpdatedAt(new Timestamp(System.currentTimeMillis()));
@@ -1081,14 +1094,52 @@ public class UserLeadProfileService {
         // Emit workflow trigger only on actual assignment (not on clear).
         // Journey event logging (COUNSELOR_ASSIGNED) is done by the caller (AudienceController)
         // to keep TimelineEventService free of circular dependencies.
+        Map<String, Object> ctx = Map.of();
         if (counselorId != null && !counselorId.isBlank()) {
-            Map<String, Object> ctx = leadTriggerContextBuilder.forUser(
-                    instituteId, userId, counselorId, counselorName);
+            ctx = leadTriggerContextBuilder.forUser(instituteId, userId, counselorId, counselorName);
             enrichWithLeadContact(ctx, userId);
+            useNewestList(ctx, instituteId, userId);
             enrichTatInfo(ctx, instituteId);
             safeEmit(WorkflowTriggerEvent.LEAD_ASSIGNED_TO_COUNSELOR.name(), userId, instituteId, ctx);
         }
+        if (assignmentMessenger != null) {
+            try {
+                assignmentMessenger.changed(new CounsellorAssignmentMessenger.Change(
+                        instituteId, userId, previousId, counselorId, counselorName, byAdmin, ctx));
+            } catch (Exception e) {
+                log.warn("Counsellor messages for lead {} not queued: {}", userId, e.getMessage());
+            }
+        }
         return saved;
+    }
+
+    /**
+     * Which list (and so which pool and campaign name) an assignment is about, for someone who
+     * enquired on several: their newest live enquiry in this institute. Leaves ctx as it is when
+     * there is none.
+     */
+    private void useNewestList(Map<String, Object> ctx, String instituteId, String userId) {
+        try {
+            List<AudienceResponse> rows =
+                    audienceResponseRepository.findAllByInstituteAndUserOrStudent(instituteId, userId);
+            if (rows == null || rows.isEmpty()) return;
+            // created_at is filled by the database, so the enquiry being saved right now has none yet.
+            AudienceResponse newest = rows.stream()
+                    .filter(r -> r.getAudienceId() != null)
+                    .max(Comparator.comparing((AudienceResponse r) -> "ACTIVE".equals(r.getAudienceStatus()))
+                            .thenComparing(AudienceResponse::getCreatedAt,
+                                    Comparator.nullsLast(Comparator.naturalOrder())))
+                    .orElse(null);
+            if (newest == null || newest.getAudienceId().equals(ctx.get("audienceId"))) return;
+            ctx.put("audienceId", newest.getAudienceId());
+            ctx.remove("poolId");
+            leadTriggerContextBuilder.put(ctx, "poolId",
+                    leadTriggerContextBuilder.resolvePoolId(newest.getAudienceId()));
+            audienceRepository.findById(newest.getAudienceId())
+                    .ifPresent(a -> ctx.put("campaignName", a.getCampaignName()));
+        } catch (Exception e) {
+            log.warn("[LeadTrigger] Could not find the newest list of user {}: {}", userId, e.getMessage());
+        }
     }
 
     /**

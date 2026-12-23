@@ -1,6 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-export type PoolEditorTab = 'overview' | 'audiences' | 'counselors' | 'order' | 'schedule';
+export type PoolEditorTab =
+    | 'overview'
+    | 'audiences'
+    | 'counselors'
+    | 'order'
+    | 'schedule'
+    | 'notifications';
 
 const ALLOWED_TABS: PoolEditorTab[] = [
     'overview',
@@ -8,6 +14,7 @@ const ALLOWED_TABS: PoolEditorTab[] = [
     'counselors',
     'order',
     'schedule',
+    'notifications',
 ];
 
 export const Route = createFileRoute('/settings/leads/pools/$poolId')({

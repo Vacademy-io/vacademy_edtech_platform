@@ -121,6 +121,9 @@ public class CounselorPoolService {
         if (request.getUnifiedRotationOrder() != null) {
             pool.setUnifiedRotationOrder(request.getUnifiedRotationOrder());
         }
+        if (request.getNotifications() != null) {
+            PoolNotificationSettings.apply(pool, request.getNotifications());
+        }
         poolRepository.save(pool);
 
         return getPool(poolId);
@@ -747,6 +750,7 @@ public class CounselorPoolService {
                 .schedulePattern(p.getSchedulePattern())
                 .shiftAware(p.getShiftAware())
                 .unifiedRotationOrder(p.getUnifiedRotationOrder())
+                .notifications(PoolNotificationSettings.of(p))
                 .createdBy(p.getCreatedBy())
                 .createdAt(p.getCreatedAt())
                 .updatedAt(p.getUpdatedAt())

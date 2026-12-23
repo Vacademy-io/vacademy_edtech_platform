@@ -43,4 +43,7 @@ public class UpdatePoolRequest {
      */
     @JsonProperty("unified_rotation_order")
     private Boolean unifiedRotationOrder;
+
+    /** Email / WhatsApp to the counsellor on assignment. Null means "leave unchanged". */
+    private PoolNotificationSettingsDTO notifications;
 }

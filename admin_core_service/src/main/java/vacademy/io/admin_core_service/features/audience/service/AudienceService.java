@@ -100,6 +100,8 @@ import java.util.*;
 import java.util.Random;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import vacademy.io.admin_core_service.features.audience.entity.UserLeadProfile;
+import vacademy.io.admin_core_service.features.counselor_pool.service.CounsellorAssignmentMessenger;
 import vacademy.io.admin_core_service.features.timeline.enums.LeadJourneyActionType;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.admin_core_service.features.live_activity.core.LiveActivityLeadRecorder;
@@ -285,6 +287,9 @@ public class AudienceService {
     /** Shared bell-alert sender — same notification every assignment path uses. */
     @Autowired
     private LeadAssignmentNotifier leadAssignmentNotifier;
+
+    @Autowired
+    private CounsellorAssignmentMessenger assignmentMessenger;
 
     @Autowired
     private vacademy.io.admin_core_service.features.audience.service.LeadSlaConfigService leadSlaConfigService;
@@ -2083,7 +2088,8 @@ public class AudienceService {
                 logger.warn("Could not fetch counsellor name for {}: {}", counsellorId, e.getMessage());
             }
         }
-        userLeadProfileService.assignCounselor(leadUserId, instituteId, counsellorId, name);
+        logIntakeAssignment(userLeadProfileService.assignCounselor(leadUserId, instituteId, counsellorId, name),
+                leadUserId, counsellorId, name, "Assigned when the lead came in", "INTAKE_OWNER");
 
         // Bell notification to the new owner — mirrors the pool auto-assign
         // alert so a bulk-imported lead owner hears about their lead too.
@@ -2129,7 +2135,8 @@ public class AudienceService {
         // column renders a name (an id without a name shows up as Unassigned).
         try {
             counselorAssignmentService.assignCounselorOnIntake(savedResponse.getAudienceId())
-                    .ifPresent(counselorUserId -> assignPoolCounsellor(leadUserId, instituteId, counselorUserId));
+                    .ifPresent(counselorUserId -> assignPoolCounsellor(leadUserId, instituteId,
+                            counselorUserId, leadFullName, campaignName));
         } catch (Exception e) {
             logger.error("Failed to auto-assign counselor for response {}: {}",
                     savedResponse.getId(), e.getMessage());
@@ -2137,7 +2144,8 @@ public class AudienceService {
     }
 
     /** Owner = the pool's pick, with the name the Counsellor column renders. */
-    private void assignPoolCounsellor(String leadUserId, String instituteId, String counselorUserId) {
+    private void assignPoolCounsellor(String leadUserId, String instituteId, String counselorUserId,
+            String leadFullName, String campaignName) {
         String counselorName = null;
         try {
             List<UserDTO> fetched = authService.getUsersFromAuthServiceByUserIds(List.of(counselorUserId));
@@ -2148,7 +2156,50 @@ public class AudienceService {
             logger.warn("Could not fetch counselor name for {}: {}",
                     counselorUserId, nameLookupFailure.getMessage());
         }
-        userLeadProfileService.assignCounselor(leadUserId, instituteId, counselorUserId, counselorName);
+        logIntakeAssignment(
+                userLeadProfileService.assignCounselor(leadUserId, instituteId, counselorUserId, counselorName),
+                leadUserId, counselorUserId, counselorName, "Assigned by the counsellor pool", "POOL");
+        leadAssignmentNotifier.notifyAssigned(instituteId, counselorUserId, leadFullName, campaignName, leadUserId);
+    }
+
+    /** Journey row and bell for a counsellor the pool picked after an AI call. Never throws. */
+    public void announceAiAssignment(UserLeadProfile profile, String leadUserId, String instituteId,
+            String audienceId, String counsellorId) {
+        logIntakeAssignment(profile, leadUserId, counsellorId,
+                profile != null ? profile.getAssignedCounselorName() : null,
+                "Assigned by the counsellor pool after an AI call", "POOL_AFTER_AI_CALL");
+        String leadName = null;
+        String campaignName = null;
+        try {
+            campaignName = audienceRepository.findById(audienceId).map(Audience::getCampaignName).orElse(null);
+            List<UserDTO> users = authService.getUsersFromAuthServiceByUserIds(List.of(leadUserId));
+            leadName = users == null || users.isEmpty() ? null : users.get(0).getFullName();
+        } catch (Exception e) {
+            logger.warn("AI-call assignment: could not name lead {}: {}", leadUserId, e.getMessage());
+        }
+        leadAssignmentNotifier.notifyAssigned(instituteId, counsellorId, leadName, campaignName, leadUserId);
+    }
+
+    /**
+     * The Lead Journey row of an automatic assignment. It carries NO actor: with one it would count
+     * as a person having acted on the lead and stop the first-response (TAT) clock on arrival.
+     */
+    private void logIntakeAssignment(UserLeadProfile profile, String leadUserId, String counsellorId,
+            String counsellorName, String description, String trigger) {
+        if (profile == null || profile.getId() == null) {
+            return;
+        }
+        try {
+            timelineEventService.logJourneyEvent("USER_LEAD_PROFILE", profile.getId(),
+                    LeadJourneyActionType.COUNSELOR_ASSIGNED, "SYSTEM", null, null,
+                    "Counselor assigned", description,
+                    Map.of("counselor_id", counsellorId,
+                            "counselor_name", counsellorName != null ? counsellorName : "",
+                            "trigger", trigger),
+                    leadUserId);
+        } catch (Exception e) {
+            logger.warn("Failed to log COUNSELOR_ASSIGNED for lead {}: {}", leadUserId, e.getMessage());
+        }
     }
 
     /**
@@ -2184,7 +2235,8 @@ public class AudienceService {
             return;
         }
         if (repeatLeadSettings.discardedToNewCounsellor()
-                && assignNewCounsellorForDiscardedRepeat(savedResponse, leadUserId, instituteId, email, phone)) {
+                && assignNewCounsellorForDiscardedRepeat(savedResponse, leadUserId, instituteId, email, phone,
+                        leadFullName, campaignName)) {
             return;
         }
         switch (repeatLeadSettings.counsellorMode()) {
@@ -2218,7 +2270,7 @@ public class AudienceService {
      *         so the caller applies the counsellorMode as before
      */
     private boolean assignNewCounsellorForDiscardedRepeat(AudienceResponse savedResponse, String leadUserId,
-            String instituteId, String email, String phone) {
+            String instituteId, String email, String phone, String leadFullName, String campaignName) {
         if (savedResponse == null || savedResponse.getId() == null) {
             return false;
         }
@@ -2245,7 +2297,9 @@ public class AudienceService {
                 return false;
             }
             if (!picked.equals(currentOwner)) {
-                assignPoolCounsellor(leadUserId, instituteId, picked);
+                assignPoolCounsellor(leadUserId, instituteId, picked, leadFullName, campaignName);
+            } else {
+                leadAssignmentNotifier.notifyAssigned(instituteId, picked, leadFullName, campaignName, leadUserId);
             }
             if (!previousOwners.contains(picked)) {
                 closeEarlierOwnersFollowUps(savedResponse.getId(), instituteId, leadUserId, previousOwners);
@@ -8632,15 +8686,19 @@ public class AudienceService {
             toSubmit.add(i);
         }
 
-        // Pass 2: create the leads.
+        // Pass 2: create the leads. Every row commits on its own; the batch keeps an upload from
+        // sending a counsellor one email / WhatsApp per row.
+        CounsellorAssignmentMessenger.Batch messages = assignmentMessenger.openBatch();
         List<List<Integer>> groups = groupBulkRowsBySamePerson(rows, toSubmit);
         if (leadBulkImportParallelism <= 1 || groups.size() <= 1) {
             for (int i : toSubmit) {
-                results[i] = submitBulkLeadRow(i, rows.get(i));
+                int row = i;
+                results[i] = assignmentMessenger.within(messages, () -> submitBulkLeadRow(row, rows.get(row)));
             }
         } else {
-            submitBulkLeadGroupsInParallel(groups, rows, results);
+            submitBulkLeadGroupsInParallel(groups, rows, results, messages);
         }
+        assignmentMessenger.send(messages);
 
         int success = 0;
         int failed = 0;
@@ -8733,7 +8791,7 @@ public class AudienceService {
      * down) runs right here on the request thread instead, so no row is ever dropped.
      */
     private void submitBulkLeadGroupsInParallel(List<List<Integer>> groups, List<SubmitLeadRequestDTO> rows,
-            BulkSubmitLeadResultItemDTO[] results) {
+            BulkSubmitLeadResultItemDTO[] results, CounsellorAssignmentMessenger.Batch messages) {
         RequestAttributes callerRequest = RequestContextHolder.getRequestAttributes();
         if (callerRequest instanceof org.springframework.web.context.request.ServletRequestAttributes servlet) {
             // Tomcat parses parameters and cookies lazily and not thread-safely: force it here,
@@ -8749,7 +8807,7 @@ public class AudienceService {
         for (List<Integer> group : groups) {
             Runnable work = () -> {
                 for (int i : group) {
-                    results[i] = submitBulkLeadRow(i, rows.get(i));
+                    results[i] = assignmentMessenger.within(messages, () -> submitBulkLeadRow(i, rows.get(i)));
                 }
             };
             try {

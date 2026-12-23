@@ -46,6 +46,9 @@ public class CounselorPoolDTO {
     @JsonProperty("unified_rotation_order")
     private Boolean unifiedRotationOrder;
 
+    /** Email / WhatsApp to the counsellor on assignment, on top of the bell. */
+    private PoolNotificationSettingsDTO notifications;
+
     @JsonProperty("created_by")
     private String createdBy;
 

@@ -11,6 +11,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.stereotype.Service;
 import vacademy.io.admin_core_service.features.common.enums.StatusEnum;
 import vacademy.io.admin_core_service.features.workflow.entity.WorkflowTrigger;
+import vacademy.io.admin_core_service.features.workflow.enums.WorkflowTriggerEvent;
 import vacademy.io.admin_core_service.features.workflow.repository.WorkflowTriggerRepository;
 import vacademy.io.common.logging.SentryLogger;
 
@@ -76,6 +77,26 @@ public class WorkflowTriggerService {
             return List.of();
         }
         return workflowTriggerRepository.findSpecificTriggers(instituteId, invite.toString(), eventName, activeStatuses);
+    }
+
+    /**
+     * LEAD_ASSIGNED_TO_COUNSELOR is emitted with the LEAD as its eventId (EVENT_BASED idempotency
+     * must dedup per lead, not per list), but the builder scopes that trigger to a lead list. Those
+     * rows could never match the eventId lookup, so such a workflow never ran. Look them up by the
+     * list named on the context.
+     */
+    private List<WorkflowTrigger> findListScopedTriggers(String eventName, String instituteId,
+            Map<String, Object> contextData, List<String> activeStatuses) {
+        if (!WorkflowTriggerEvent.LEAD_ASSIGNED_TO_COUNSELOR.name().equals(eventName) || contextData == null) {
+            return List.of();
+        }
+        // The enquiry / walk-in emitters use the snake_case key.
+        Object list = contextData.get("audienceId") != null
+                ? contextData.get("audienceId") : contextData.get("audience_id");
+        if (list == null || list.toString().isBlank()) {
+            return List.of();
+        }
+        return workflowTriggerRepository.findSpecificTriggers(instituteId, list.toString(), eventName, activeStatuses);
     }
 
     /**
@@ -148,6 +169,9 @@ public class WorkflowTriggerService {
                 List<WorkflowTrigger> inviteTriggers = triggers.isEmpty()
                         ? findInviteScopedTriggers(eventName, instituteId, contextData, activeStatuses)
                         : List.of();
+                List<WorkflowTrigger> listTriggers = triggers.isEmpty()
+                        ? findListScopedTriggers(eventName, instituteId, contextData, activeStatuses)
+                        : List.of();
 
                 if (!triggers.isEmpty()) {
                     log.info("Found {} SPECIFIC triggers for eventId='{}'. Global triggers will be skipped.",
@@ -155,6 +179,10 @@ public class WorkflowTriggerService {
                 } else if (!inviteTriggers.isEmpty()) {
                     triggers = inviteTriggers;
                     log.info("Found {} ENROLL_INVITE-scoped triggers for event='{}'. Global triggers will be skipped.",
+                            triggers.size(), eventName);
+                } else if (!listTriggers.isEmpty()) {
+                    triggers = listTriggers;
+                    log.info("Found {} list-scoped triggers for event='{}'. Global triggers will be skipped.",
                             triggers.size(), eventName);
                 } else if (isLeadAgentLead(contextData)) {
                     // Organisations the Lead Agent found are cold B2B prospects: an institute-wide
