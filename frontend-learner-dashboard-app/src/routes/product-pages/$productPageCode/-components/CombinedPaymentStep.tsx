@@ -59,7 +59,7 @@ export const CombinedPaymentStep = ({
     const courseTermFor = (count: number) => (count === 1 ? course : coursePlural).toLocaleLowerCase();
     const {
         selectedPsOptionIds, registrationData, userId, couponCode, discountAmount,
-        clearCoupon, finalPrice, utmParams, setLoginCode,
+        clearCoupon, finalPrice, utmParams, setLoginCode, setPaymentSettled,
     } = useProductPageStore();
 
     const razorpayRef = useRef<RazorpayCheckoutFormRef | null>(null);
@@ -270,6 +270,7 @@ export const CombinedPaymentStep = ({
         }
 
         setLoginCode(result.login_code ?? null);
+        setPaymentSettled(outcome.paid);
         pushCombinedEnrollmentSuccess(payable, selectedPsOptionIds.length, utmParams, currency, {
             paid: outcome.paid,
             transactionId: result.payment_log_id || undefined,

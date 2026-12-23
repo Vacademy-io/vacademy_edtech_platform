@@ -236,6 +236,7 @@
         "title": "تم تسجيلك بنجاح!",
         "defaultMessage": "تم تسجيلك بنجاح في {{count}} {{course}}. ابدأ التعلم الآن.",
         "totalPaid": "إجمالي المدفوع",
+        "amountDue": "المبلغ المستحق",
         "youSaved": "لقد وفّرت {{amount}}",
         "access": {
             "oneYear": "الوصول لمدة سنة واحدة",

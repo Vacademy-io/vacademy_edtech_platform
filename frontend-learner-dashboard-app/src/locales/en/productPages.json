@@ -233,6 +233,7 @@
         "title": "You're enrolled!",
         "defaultMessage": "Successfully enrolled in {{count}} {{course}}. Start learning right away.",
         "totalPaid": "Total paid",
+        "amountDue": "Amount to pay",
         "youSaved": "You saved {{amount}}",
         "access": {
             "oneYear": "1 year access",

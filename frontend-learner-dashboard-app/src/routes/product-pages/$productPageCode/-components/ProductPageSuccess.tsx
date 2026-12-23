@@ -52,8 +52,9 @@ export const ProductPageSuccess = ({ pageData }: ProductPageSuccessProps) => {
   const { t } = useTranslation("productPages");
   const course = getTerminology(ContentTerms.Course, SystemTerms.Course);
   const coursePlural = getTerminologyPlural(ContentTerms.Course, SystemTerms.Course);
-  const { selectedPsOptionIds, utmParams, finalPrice, totalPrice, loginCode, registrationData } =
-    useProductPageStore();
+  const {
+    selectedPsOptionIds, utmParams, finalPrice, totalPrice, loginCode, registrationData, paymentSettled,
+  } = useProductPageStore();
 
   const settings: ProductPageSettings = pageData.settings_json
     ? (() => {
@@ -281,7 +282,8 @@ export const ProductPageSuccess = ({ pageData }: ProductPageSuccessProps) => {
           <div className="rounded-xl border bg-white p-4 shadow-sm">
             <div className="flex items-center justify-between gap-3">
               <span className="text-sm font-medium text-gray-900">
-                {t("success.totalPaid")}
+                {/* Not paid yet (offline / manual payment): never read as paid. */}
+                {paymentSettled ? t("success.totalPaid") : t("success.amountDue")}
               </span>
               <span className="text-sm font-semibold text-gray-900">
                 {formatPriceAmount(amountPaid, currency)}

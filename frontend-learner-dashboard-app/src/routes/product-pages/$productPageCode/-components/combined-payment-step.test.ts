@@ -427,6 +427,8 @@ describe('answers that already worked keep working exactly as before', () => {
 
         expect(onSuccess).toHaveBeenCalledTimes(1);
         expect(mocks.clearPurchased).not.toHaveBeenCalled();
+        // The success screen must not call it paid.
+        expect(useProductPageStore.getState().paymentSettled).toBe(false);
     });
 
     it('a Cashfree session opens Cashfree checkout — never the success screen', async () => {
