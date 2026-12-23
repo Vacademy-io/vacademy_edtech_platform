@@ -129,7 +129,7 @@ public class ReportProfileService {
 
     // bound_end_time is a UTC timestamp without zone, so it is compared in the database,
     // the same way AutoResultReleaseJob does it.
-    static final String SOLUTIONS_HELD_SQL = """
+    public static final String SOLUTIONS_HELD_SQL = """
             SELECT id FROM assessment
             WHERE id = ?
               AND (report_options ->> 'solutions_after_end' = 'true'

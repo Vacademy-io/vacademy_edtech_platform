@@ -99,10 +99,12 @@ class LeaderboardAccessTest {
     }
 
     /** The caller is registered for the test, through this institute. */
-    private void registeredAt(String institute) {
+    private AssessmentUserRegistration registeredAt(String institute) {
         AssessmentUserRegistration registration = new AssessmentUserRegistration();
+        registration.setId("reg-" + institute);
         registration.setInstituteId(institute);
         when(registrations.findTopByUserIdAndAssessmentId("u-1", TEST)).thenReturn(Optional.of(registration));
+        return registration;
     }
 
     private void assertAnswered(LeaderboardAccess rule, CustomUserDetails user, String clientId, String named) {
@@ -271,11 +273,40 @@ class LeaderboardAccessTest {
         verifyNoInteractions(service);
 
         route(service, access("log")).getStudentLeaderboard(learner, A, TEST, A);
-        verify(service).getStudentLeaderboard(learner, TEST, A);
+        verify(service).getStudentLeaderboard(learner, TEST, A, LeaderboardCaller.OTHER);
 
-        registeredAt(A);
+        AssessmentUserRegistration registration = registeredAt(A);
         LearnerReportService forParticipant = mock(LearnerReportService.class);
         route(forParticipant, access).getStudentLeaderboard(learner, A, TEST, A);
-        verify(forParticipant).getStudentLeaderboard(learner, TEST, A);
+        verify(forParticipant).getStudentLeaderboard(learner, TEST, A, LeaderboardCaller.learner(registration));
+    }
+
+    @Test
+    void itSaysWhoAsksInBothModes() {
+        testOf(A);
+        for (String mode : new String[] {"log", "enforce"}) {
+            assertThat(access(mode).check(user("TEACHER"), A, TEST, A)).as(mode).isEqualTo(LeaderboardCaller.STAFF);
+        }
+        // Answered in log mode only.
+        LeaderboardAccess logging = access("log");
+        assertThat(logging.check(user("STUDENT"), A, TEST, A)).isEqualTo(LeaderboardCaller.OTHER);
+        assertThat(logging.check(user("TEACHER"), B, TEST, A)).isEqualTo(LeaderboardCaller.OTHER);
+        assertThat(logging.check(user("TEACHER"), A, TEST, B)).isEqualTo(LeaderboardCaller.OTHER);
+        assertThat(logging.check(null, A, TEST, A)).isEqualTo(LeaderboardCaller.OTHER);
+        try (MockedStatic<SuperAdminAuthUtil> util = mockStatic(SuperAdminAuthUtil.class)) {
+            util.when(() -> SuperAdminAuthUtil.isSuperAdminUserId("u-1")).thenReturn(true);
+            assertThat(access.check(user(), null, TEST, B)).isEqualTo(LeaderboardCaller.SUPER_ADMIN);
+        }
+        // Registered: a learner whatever roles they hold, also when they name another institute.
+        AssessmentUserRegistration registration = registeredAt(A);
+        for (CustomUserDetails registered : List.of(user("STUDENT"), user("TEACHER"), user())) {
+            for (LeaderboardCaller caller : List.of(access.check(registered, A, TEST, A), logging.check(registered, A, TEST, B))) {
+                assertThat(caller.kind()).isEqualTo(LeaderboardCaller.Kind.LEARNER);
+                assertThat(caller.registration()).isSameAs(registration);
+            }
+        }
+        when(registrations.findTopByUserIdAndAssessmentId(anyString(), anyString()))
+                .thenThrow(new IllegalStateException("db"));
+        assertThat(logging.check(user("STUDENT"), A, TEST, A)).isEqualTo(LeaderboardCaller.UNKNOWN);
     }
 }

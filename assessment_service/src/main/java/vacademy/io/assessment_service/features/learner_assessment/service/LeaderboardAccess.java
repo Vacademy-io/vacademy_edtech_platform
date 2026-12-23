@@ -50,17 +50,22 @@ public class LeaderboardAccess {
         this.instituteGuard = instituteGuard;
     }
 
-    /** Returns normally when the leaderboard may be answered; throws only in enforce mode. */
-    public void check(CustomUserDetails user, String clientId, String assessmentId, String instituteId) {
-        String reason;
+    /** {@code reason} null = allowed. */
+    private record Found(String reason, LeaderboardCaller caller) {
+    }
+
+    /** Returns who asks when the leaderboard may be answered; throws only in enforce mode. */
+    public LeaderboardCaller check(CustomUserDetails user, String clientId, String assessmentId, String instituteId) {
+        Found found;
         try {
-            reason = refusal(user, clientId, assessmentId, instituteId);
+            found = find(user, clientId, assessmentId, instituteId);
         } catch (RuntimeException e) {
             log.warn("Leaderboard check could not be made: {}", e.getClass().getSimpleName());
-            reason = "check_failed";
+            found = new Found("check_failed", LeaderboardCaller.UNKNOWN);
         }
+        String reason = found.reason();
         if (reason == null) {
-            return;
+            return found.caller();
         }
         log.warn("LEADERBOARD_NOT_PARTICIPANT user={} assessment={} institute={} reason={} mode={}",
                 safe(user == null ? null : user.getUserId()), safe(assessmentId), safe(instituteId), reason, mode);
@@ -69,30 +74,33 @@ public class LeaderboardAccess {
                     ? "This assessment does not belong to this institute"
                     : "You are not registered for this assessment");
         }
+        return found.caller();
     }
 
-    /** Null = allowed. */
-    private String refusal(CustomUserDetails user, String clientId, String assessmentId, String instituteId) {
+    private Found find(CustomUserDetails user, String clientId, String assessmentId, String instituteId) {
         if (user == null || user.getUserId() == null) {
-            return "no_user";
+            return new Found("no_user", LeaderboardCaller.OTHER);
         }
         if (AssessmentInstituteGuard.isSuperAdmin(user)) {
-            return null;
+            return new Found(null, LeaderboardCaller.SUPER_ADMIN);
         }
         if (assessmentId == null || instituteId == null) {
-            return "assessment_not_in_institute";
+            return new Found("assessment_not_in_institute", LeaderboardCaller.OTHER);
         }
         Optional<AssessmentUserRegistration> registration = registrationRepository
                 .findTopByUserIdAndAssessmentId(user.getUserId(), assessmentId);
+        LeaderboardCaller caller = registration.map(LeaderboardCaller::learner).orElse(LeaderboardCaller.OTHER);
         boolean ownInstitute = registration.map(r -> instituteId.equals(r.getInstituteId())).orElse(false)
                 || assessmentInstituteMappingRepository.findByAssessmentIdAndInstituteId(assessmentId, instituteId).isPresent();
         if (!ownInstitute) {
-            return "assessment_not_in_institute";
+            return new Found("assessment_not_in_institute", caller);
         }
         if (registration.isPresent()) {
-            return null;
+            return new Found(null, caller);
         }
-        return instituteId.equals(clientId) && instituteGuard.isStaffOf(user, clientId) ? null : "not_a_participant";
+        return instituteId.equals(clientId) && instituteGuard.isStaffOf(user, clientId)
+                ? new Found(null, LeaderboardCaller.STAFF)
+                : new Found("not_a_participant", caller);
     }
 
     private static String safe(String id) {

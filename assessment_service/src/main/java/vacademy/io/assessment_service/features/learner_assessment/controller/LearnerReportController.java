@@ -12,6 +12,7 @@ import vacademy.io.assessment_service.features.learner_assessment.dto.SmartLeade
 import vacademy.io.assessment_service.features.learner_assessment.dto.StudentComparisonDto;
 import vacademy.io.assessment_service.features.learner_assessment.scope.LearnerReportListFilter;
 import vacademy.io.assessment_service.features.learner_assessment.service.LeaderboardAccess;
+import vacademy.io.assessment_service.features.learner_assessment.service.LeaderboardCaller;
 import vacademy.io.assessment_service.features.learner_assessment.service.LearnerReportService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
@@ -79,8 +80,8 @@ public class LearnerReportController {
             @RequestHeader(value = "clientId", required = false) String clientId,
             @RequestParam(name = "assessmentId") String assessmentId,
             @RequestParam(name = "instituteId") String instituteId) {
-        leaderboardAccess.check(user, clientId, assessmentId, instituteId);
-        return learnerReportService.getStudentLeaderboard(user, assessmentId, instituteId);
+        LeaderboardCaller caller = leaderboardAccess.check(user, clientId, assessmentId, instituteId);
+        return learnerReportService.getStudentLeaderboard(user, assessmentId, instituteId, caller);
     }
 
     @GetMapping("/option-distribution")

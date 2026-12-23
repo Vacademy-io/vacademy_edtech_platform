@@ -51,6 +51,10 @@ public class AssessmentSurveyManager {
         @Autowired
         SectionRepository sectionRepository;
 
+        /** The learner's own survey report is for surveys; other tests follow the result routes' rule. */
+        @Autowired
+        vacademy.io.assessment_service.features.learner_assessment.service.SurveyReportScope surveyReportScope;
+
         public ResponseEntity<SurveyOverviewDetailDto> getOverViewDetailsForInstitute(
                         CustomUserDetails userDetails,
                         String instituteId,
@@ -209,6 +213,7 @@ public class AssessmentSurveyManager {
 
         public ResponseEntity<StudentSurveyReportResponse> getStudentSurveyReport(CustomUserDetails userDetails,
                         String assessmentId, String userId, String instituteId) {
+                VacademyException refused;
                 try {
                         // Get assessment details
                         Optional<Assessment> assessmentOpt = assessmentService.getAssessmentFromId(assessmentId);
@@ -228,14 +233,19 @@ public class AssessmentSurveyManager {
                                                                 + assessmentId);
                         }
 
-                        // Build the comprehensive response
-                        StudentSurveyReportResponse response = buildStudentSurveyReportResponse(assessment,
-                                        studentResponses);
+                        refused = surveyReportScope.refusal(userDetails, assessmentId, assessment, studentResponses);
+                        if (refused == null) {
+                                // Build the comprehensive response
+                                StudentSurveyReportResponse response = buildStudentSurveyReportResponse(assessment,
+                                                studentResponses);
 
-                        return ResponseEntity.ok(response);
+                                return ResponseEntity.ok(response);
+                        }
                 } catch (Exception e) {
                         throw new VacademyException("Error fetching student survey report: " + e.getMessage());
                 }
+                // Outside the try, so the refusal keeps its own status.
+                throw refused;
         }
 
         private StudentSurveyReportResponse buildStudentSurveyReportResponse(Assessment assessment,

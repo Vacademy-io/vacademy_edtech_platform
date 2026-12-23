@@ -35,6 +35,7 @@ import vacademy.io.assessment_service.features.learner_assessment.dto.context.Se
 import vacademy.io.assessment_service.features.learner_assessment.dto.context.SectionSnapshot;
 import vacademy.io.assessment_service.features.learner_assessment.entity.QuestionWiseMarks;
 import vacademy.io.assessment_service.features.learner_assessment.repository.QuestionWiseMarksRepository;
+import vacademy.io.assessment_service.features.learner_assessment.repository.ReleasedClassFiguresRepository;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
 
@@ -96,6 +97,19 @@ public class LearnerReportService {
     @Autowired
     private QuestionAssessmentSectionMappingService questionAssessmentSectionMappingService;
 
+    /** The rules of the learner result routes; each class names its switch. */
+    @Autowired
+    private ResultBeforeEnd resultBeforeEnd;
+
+    @Autowired
+    private ReportInstitute reportInstitute;
+
+    @Autowired
+    private LeaderboardRelease leaderboardRelease;
+
+    @Autowired
+    private ReleasedClassFiguresRepository releasedClassFigures;
+
     private static final int TOP_RANKS_COUNT = 2;
     private static final int SURROUNDING_WINDOW = 3;
 
@@ -110,7 +124,7 @@ public class LearnerReportService {
      * not AI-evaluated.
      */
     public LearnerAnnotatedCopyDto getAnnotatedCopy(CustomUserDetails user, String assessmentId, String attemptId) {
-        validateOwnershipAndAccess(user.getUserId(), assessmentId, attemptId);
+        ownAttempt("annotated-copy", user, assessmentId, attemptId);
 
         com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
 
@@ -153,7 +167,24 @@ public class LearnerReportService {
                 .build();
     }
 
-    private AssessmentUserRegistration validateOwnershipAndAccess(String userId, String assessmentId, String attemptId) {
+    /** What the shared check has loaded: the caller's registration for the test, and their attempt. */
+    private record OwnAttempt(AssessmentUserRegistration registration, StudentAttempt attempt) {
+        Assessment test() {
+            return registration.getAssessment();
+        }
+    }
+
+    /** The shared check of the result routes, then {@link ResultBeforeEnd} under the route's name. */
+    private OwnAttempt ownAttempt(String route, CustomUserDetails user, String assessmentId, String attemptId) {
+        OwnAttempt own = validateOwnershipAndAccess(user.getUserId(), assessmentId, attemptId);
+        VacademyException refused = resultBeforeEnd.refusal(route, user, assessmentId, own.test(), own.attempt());
+        if (refused != null) {
+            throw refused;
+        }
+        return own;
+    }
+
+    private OwnAttempt validateOwnershipAndAccess(String userId, String assessmentId, String attemptId) {
         Optional<AssessmentUserRegistration> registration = registrationRepository
                 .findTopByUserIdAndAssessmentId(userId, assessmentId);
 
@@ -184,7 +215,7 @@ public class LearnerReportService {
             throw new VacademyException(HttpStatus.FORBIDDEN, "Result has not been released yet");
         }
 
-        return registration.get();
+        return new OwnAttempt(registration.get(), attempt.get());
     }
 
     static boolean isHeldManualResult(Assessment assessment, StudentAttempt attempt) {
@@ -264,13 +295,14 @@ public class LearnerReportService {
      */
     public ResponseEntity<StudentReportOverallDetailDto> getStudentReportDetail(CustomUserDetails user, String assessmentId,
                                                                                  String attemptId, String instituteId) {
-        validateOwnershipAndAccess(user.getUserId(), assessmentId, attemptId);
+        OwnAttempt own = ownAttempt("detail", user, assessmentId, attemptId);
+        String institute = reportInstitute.resolve("detail", user, assessmentId, own.registration(), instituteId);
 
         StudentReportOverallDetailDto reportDetail = assessmentParticipantsManager
-                .createStudentReportDetailResponse(assessmentId, attemptId, instituteId);
+                .createStudentReportDetailResponse(assessmentId, attemptId, institute);
         // The assessment's report options decide what leaves the server, not just
         // what the app draws: a hidden correct answer must not be in the payload.
-        reportProfileService.reportOptions(assessmentId, instituteId).stripFrom(reportDetail);
+        reportProfileService.reportOptions(assessmentId, institute).stripFrom(reportDetail);
 
         return ResponseEntity.ok(reportDetail);
     }
@@ -280,12 +312,22 @@ public class LearnerReportService {
      */
     public ResponseEntity<StudentComparisonDto> getComparisonData(CustomUserDetails user, String assessmentId,
                                                                     String attemptId, String instituteId) {
-        validateOwnershipAndAccess(user.getUserId(), assessmentId, attemptId);
-        StudentComparisonDto comparison = self.buildComparisonData(user.getUserId(), assessmentId, attemptId, instituteId);
+        OwnAttempt own = ownAttempt("comparison", user, assessmentId, attemptId);
+        String institute = reportInstitute.resolve("comparison", user, assessmentId, own.registration(), instituteId);
+        LeaderboardRelease.Rows rows = leaderboardRelease.rows("comparison", user, assessmentId, own.test(), own.attempt());
+        StudentComparisonDto comparison = comparisonData(user.getUserId(), assessmentId, attemptId, institute, rows);
         if (comparison != null) {
-            comparison.setQuestionWiseHidden(reportProfileService.hideQuestionWise(assessmentId, instituteId));
+            comparison.setQuestionWiseHidden(reportProfileService.hideQuestionWise(assessmentId, institute));
         }
         return ResponseEntity.ok(comparison);
+    }
+
+    /** The cached comparison of the rows asked for. */
+    private StudentComparisonDto comparisonData(String userId, String assessmentId, String attemptId,
+                                                String instituteId, LeaderboardRelease.Rows rows) {
+        return rows.ended()
+                ? self.buildEndedComparisonData(userId, assessmentId, attemptId, instituteId, rows.releasedOnly())
+                : self.buildComparisonData(userId, assessmentId, attemptId, instituteId);
     }
 
     /**
@@ -314,6 +356,22 @@ public class LearnerReportService {
     }
 
     /**
+     * {@link #buildComparisonData} with the class figures built from ended attempts whose result
+     * is open (see {@link LeaderboardRelease}). Kept under keys of its own, which carry the
+     * institute and the release flag, so the two kinds never answer for each other; an empty
+     * answer is not kept.
+     */
+    @Cacheable(value = "comparisonData", unless = "#result == null",
+            key = "'ended:' + #assessmentId + ':' + #attemptId + ':' + #instituteId + ':' + #releasedOnly")
+    public StudentComparisonDto buildEndedComparisonData(String userId, String assessmentId, String attemptId,
+                                                         String instituteId, boolean releasedOnly) {
+        LeaderboardRelease.Rows rows = new LeaderboardRelease.Rows(true, releasedOnly);
+        ReportClassContext ctx = loadClassContext(assessmentId, instituteId, rows);
+        if (ctx == null || ctx.getOverview() == null) return null;
+        return buildComparisonFromContext(ctx, attemptId, userId, rows);
+    }
+
+    /**
      * Builds the assessment-wide (class-level) context once. ~7 queries plus
      * two best-effort external calls (option distribution, branding). Not
      * @Transactional — each call is a discrete, fully-materialised repository
@@ -326,8 +384,14 @@ public class LearnerReportService {
      * buildComparisonData, which is @Cacheable per-attempt.
      */
     public ReportClassContext loadClassContext(String assessmentId, String instituteId) {
-        AssessmentOverviewDto overviewProjection = studentAttemptRepository
-                .findAssessmentOverviewDetails(assessmentId, instituteId);
+        return loadClassContext(assessmentId, instituteId, LeaderboardRelease.Rows.EVERY_STARTED);
+    }
+
+    /** {@code rows} chooses the attempts the class figures are built from; the steps are the same. */
+    private ReportClassContext loadClassContext(String assessmentId, String instituteId, LeaderboardRelease.Rows rows) {
+        AssessmentOverviewDto overviewProjection = rows.ended()
+                ? releasedClassFigures.findAssessmentOverviewDetails(assessmentId, instituteId, rows.releasedOnly())
+                : studentAttemptRepository.findAssessmentOverviewDetails(assessmentId, instituteId);
         if (overviewProjection == null) {
             return ReportClassContext.builder()
                     .assessmentId(assessmentId)
@@ -336,19 +400,19 @@ public class LearnerReportService {
         }
         AssessmentOverviewSnapshot overview = AssessmentOverviewSnapshot.from(overviewProjection);
 
-        List<MarksRankDto> marksDistributionRaw = studentAttemptRepository
-                .findMarkRankForAssessment(assessmentId, instituteId);
+        List<MarksRankDto> marksDistributionRaw = rows.ended()
+                ? releasedClassFigures.findMarkRankForAssessment(assessmentId, instituteId, rows.releasedOnly())
+                : studentAttemptRepository.findMarkRankForAssessment(assessmentId, instituteId);
         List<MarksRankDto> marksDistribution = marksDistributionRaw.stream()
                 .map(m -> (MarksRankDto) MarksRankSnapshot.from(m))
                 .collect(Collectors.toList());
 
-        List<LeaderBoardDto> fullLeaderboardRaw = studentAttemptRepository
-                .findLeaderBoardForAssessmentAndInstituteId(assessmentId, instituteId, List.of("ACTIVE"));
+        List<LeaderBoardDto> fullLeaderboardRaw = leaderboardRows(assessmentId, instituteId, rows);
         List<LeaderBoardDto> fullLeaderboard = fullLeaderboardRaw.stream()
                 .map(l -> (LeaderBoardDto) LeaderBoardSnapshot.from(l))
                 .collect(Collectors.toList());
 
-        StructuralData structural = loadStructuralData(assessmentId, instituteId);
+        StructuralData structural = loadStructuralData(assessmentId, instituteId, rows);
         List<SectionSnapshot> sections = structural.sections();
         Map<String, SectionAggregateSnapshot> sectionAggregation = structural.sectionAggregation();
 
@@ -412,6 +476,10 @@ public class LearnerReportService {
      * {@link #loadClassContext} just to discard the snapshotted half.
      */
     public StructuralData loadStructuralData(String assessmentId, String instituteId) {
+        return loadStructuralData(assessmentId, instituteId, LeaderboardRelease.Rows.EVERY_STARTED);
+    }
+
+    private StructuralData loadStructuralData(String assessmentId, String instituteId, LeaderboardRelease.Rows rows) {
         List<Section> sectionEntities = sectionRepository.findByAssessmentIdAndStatusNotIn(assessmentId, List.of("DELETED"));
         List<String> sectionIds = sectionEntities.stream().map(Section::getId).collect(Collectors.toList());
         List<SectionSnapshot> sections = sectionEntities.stream()
@@ -420,13 +488,14 @@ public class LearnerReportService {
 
         Map<String, SectionAggregateSnapshot> sectionAggregation = new HashMap<>();
         if (!sectionIds.isEmpty()) {
-            List<Object[]> aggregations = questionWiseMarksRepository
-                    .findSectionWiseAggregation(assessmentId, instituteId, sectionIds);
+            List<Object[]> aggregations = rows.ended()
+                    ? releasedClassFigures.findSectionWiseAggregation(assessmentId, instituteId, sectionIds, rows.releasedOnly())
+                    : questionWiseMarksRepository.findSectionWiseAggregation(assessmentId, instituteId, sectionIds);
             for (Object[] row : aggregations) {
                 SectionAggregateSnapshot snap = SectionAggregateSnapshot.from(row);
                 sectionAggregation.put(snap.sectionId(), snap);
             }
-            applyChoiceToSectionFigures(assessmentId, instituteId, sectionIds, sectionAggregation);
+            applyChoiceToSectionFigures(assessmentId, instituteId, sectionIds, sectionAggregation, rows);
         }
 
         Map<String, Integer> questionOrderByQuestionAndSection = new HashMap<>();
@@ -438,7 +507,9 @@ public class LearnerReportService {
 
         Map<String, Map<String, Double>> optionDistribution = new HashMap<>();
         try {
-            optionDistribution = self.computeOptionDistribution(assessmentId);
+            optionDistribution = rows.ended()
+                    ? self.computeEndedOptionDistribution(assessmentId, rows.releasedOnly())
+                    : self.computeOptionDistribution(assessmentId);
         } catch (Exception e) {
             log.warn("[report-context] Failed to compute option distribution for assessment {}: {}", assessmentId, e.getMessage());
         }
@@ -448,11 +519,15 @@ public class LearnerReportService {
 
     /** Under "any N of M" the class's section figures leave each learner's extra answers out. */
     private void applyChoiceToSectionFigures(String assessmentId, String instituteId, List<String> sectionIds,
-                                             Map<String, SectionAggregateSnapshot> sectionAggregation) {
+                                             Map<String, SectionAggregateSnapshot> sectionAggregation,
+                                             LeaderboardRelease.Rows rows) {
         if (choiceGroups == null) return;
         var groups = choiceGroups.groups(assessmentId);
         if (groups.isEmpty()) return;
-        var answers = questionWiseMarksRepository.findSectionAnswerMarks(assessmentId, instituteId, sectionIds).stream()
+        List<Object[]> answerRows = rows.ended()
+                ? releasedClassFigures.findSectionAnswerMarks(assessmentId, instituteId, sectionIds, rows.releasedOnly())
+                : questionWiseMarksRepository.findSectionAnswerMarks(assessmentId, instituteId, sectionIds);
+        var answers = answerRows.stream()
                 .map(r -> new vacademy.io.assessment_service.features.assessment.service.evaluation_ai.DashboardChoiceGroups.Answer((String) r[0], (String) r[1], (String) r[2],
                         r[3] == null ? 0.0 : ((Number) r[3]).doubleValue(),
                         r[4] == null ? null : ((Number) r[4]).doubleValue()))
@@ -496,8 +571,16 @@ public class LearnerReportService {
      * comparison). Not cached — the caller already holds the context.
      */
     public StudentComparisonDto buildComparisonFromContext(ReportClassContext ctx, String attemptId, String userId) {
-        ParticipantsQuestionOverallDetailDto studentDetail = studentAttemptRepository
-                .findParticipantsQuestionOverallDetails(ctx.getAssessmentId(), ctx.getInstituteId(), attemptId);
+        return buildComparisonFromContext(ctx, attemptId, userId, LeaderboardRelease.Rows.EVERY_STARTED);
+    }
+
+    private StudentComparisonDto buildComparisonFromContext(ReportClassContext ctx, String attemptId, String userId,
+                                                            LeaderboardRelease.Rows rows) {
+        ParticipantsQuestionOverallDetailDto studentDetail = rows.ended()
+                ? releasedClassFigures.findParticipantsQuestionOverallDetails(ctx.getAssessmentId(),
+                        ctx.getInstituteId(), attemptId, rows.releasedOnly())
+                : studentAttemptRepository.findParticipantsQuestionOverallDetails(ctx.getAssessmentId(),
+                        ctx.getInstituteId(), attemptId);
         if (studentDetail == null) return null;
 
         SmartLeaderboardDto smartLeaderboard = buildSmartLeaderboard(ctx.getFullLeaderboard(), userId);
@@ -534,14 +617,23 @@ public class LearnerReportService {
     }
 
     /**
-     * Get student-facing smart leaderboard.
+     * Get student-facing smart leaderboard. {@code caller} is who asks, as {@link LeaderboardAccess} found them.
      */
     public ResponseEntity<SmartLeaderboardDto> getStudentLeaderboard(CustomUserDetails user, String assessmentId,
-                                                                      String instituteId) {
-        List<LeaderBoardDto> fullLeaderboard = studentAttemptRepository
-                .findLeaderBoardForAssessmentAndInstituteId(assessmentId, instituteId, List.of("ACTIVE"));
+                                                                      String instituteId, LeaderboardCaller caller) {
+        LeaderboardRelease.Rows rows = leaderboardRelease.leaderboardRows(user, assessmentId, caller,
+                () -> assessmentRepository.findById(assessmentId).orElse(null));
+        List<LeaderBoardDto> fullLeaderboard = leaderboardRows(assessmentId, instituteId, rows);
         SmartLeaderboardDto smartLeaderboard = buildSmartLeaderboard(fullLeaderboard, user.getUserId());
         return ResponseEntity.ok(smartLeaderboard);
+    }
+
+    private List<LeaderBoardDto> leaderboardRows(String assessmentId, String instituteId, LeaderboardRelease.Rows rows) {
+        return rows.ended()
+                ? releasedClassFigures.findLeaderBoardForAssessmentAndInstituteId(assessmentId, instituteId,
+                        List.of("ACTIVE"), rows.releasedOnly())
+                : studentAttemptRepository.findLeaderBoardForAssessmentAndInstituteId(assessmentId, instituteId,
+                        List.of("ACTIVE"));
     }
 
     /**
@@ -549,7 +641,8 @@ public class LearnerReportService {
      */
     public ResponseEntity<byte[]> getStudentReportPdf(CustomUserDetails user, String assessmentId,
                                                         String attemptId, String instituteId) {
-        validateOwnershipAndAccess(user.getUserId(), assessmentId, attemptId);
+        OwnAttempt own = ownAttempt("pdf", user, assessmentId, attemptId);
+        String institute = reportInstitute.resolve("pdf", user, assessmentId, own.registration(), instituteId);
 
         // Always render fresh. There IS a pre-generated PDF on the attempt
         // (report_pdf_file_id, produced at result-release time for the email
@@ -559,7 +652,7 @@ public class LearnerReportService {
         // look forever. The generation below is the same builder, so the only
         // cost of re-rendering is CPU on an explicit user download.
         StudentReportOverallDetailDto reportDetail = assessmentParticipantsManager
-                .createStudentReportDetailResponse(assessmentId, attemptId, instituteId);
+                .createStudentReportDetailResponse(assessmentId, attemptId, institute);
 
         Optional<Assessment> assessmentOptional = assessmentRepository.findById(assessmentId);
         if (assessmentOptional.isEmpty()) throw new VacademyException("Assessment Not Found");
@@ -569,10 +662,18 @@ public class LearnerReportService {
         // report-profile pages if it has any.
         byte[] pdfBytes;
         try {
-            pdfBytes = aiReportPdfService.renderStudentReport(user.getUserId(), assessmentId, attemptId, instituteId,
-                    reportDetail, null, () -> reportPdfRenderService.render(reportDetail,
-                            comparisonOrNull(user.getUserId(), assessmentId, attemptId, instituteId),
-                            loadClassContext(assessmentId, instituteId)));
+            pdfBytes = aiReportPdfService.renderStudentReport(user.getUserId(), assessmentId, attemptId, institute,
+                    reportDetail, null, () -> {
+                        LeaderboardRelease.Rows rows = leaderboardRelease.rows("pdf", user, assessmentId, own.test(),
+                                own.attempt());
+                        StudentComparisonDto comparison = comparisonOrNull(user.getUserId(), assessmentId, attemptId,
+                                institute, rows);
+                        if (rows.ended()) {
+                            rankAsIn(comparison, reportDetail);
+                        }
+                        return reportPdfRenderService.render(reportDetail, comparison,
+                                loadClassContext(assessmentId, institute, rows));
+                    });
         } catch (Exception e) {
             log.error("Error generating student report PDF for attempt {}", attemptId, e);
             throw new VacademyException("Failed to generate report PDF");
@@ -589,13 +690,41 @@ public class LearnerReportService {
      * case; the learner download threw instead, so the student got "Failed to generate
      * report PDF" for the same attempt the admin could download.
      */
-    private StudentComparisonDto comparisonOrNull(String userId, String assessmentId, String attemptId, String instituteId) {
+    private StudentComparisonDto comparisonOrNull(String userId, String assessmentId, String attemptId, String instituteId,
+                                                  LeaderboardRelease.Rows rows) {
         try {
-            return self.buildComparisonData(userId, assessmentId, attemptId, instituteId);
+            return comparisonData(userId, assessmentId, attemptId, instituteId, rows);
         } catch (Exception e) {
             log.warn("[report-pdf] class comparison unavailable for attempt {}: {}", attemptId, e.getMessage());
             return null;
         }
+    }
+
+    /**
+     * The normal report prints the learner's rank and percentile next to the class figures, so
+     * they are counted among the same attempts: taken from the comparison, or left out without one.
+     */
+    private static void rankAsIn(StudentComparisonDto comparison, StudentReportOverallDetailDto reportDetail) {
+        ParticipantsQuestionOverallDetailDto own = reportDetail.getQuestionOverallDetailDto();
+        if (own == null) return;
+        reportDetail.setQuestionOverallDetailDto(CountedQuestionOverallDetail.builder()
+                .attemptId(own.getAttemptId())
+                .userId(own.getUserId())
+                .completionTimeInSeconds(own.getCompletionTimeInSeconds())
+                .achievedMarks(own.getAchievedMarks())
+                .startTime(own.getStartTime())
+                .submitTime(own.getSubmitTime())
+                .subjectId(own.getSubjectId())
+                .percentile(comparison == null ? null : comparison.getStudentPercentile())
+                .correctAttempt(own.getCorrectAttempt())
+                .wrongAttempt(own.getWrongAttempt())
+                .partialCorrectAttempt(own.getPartialCorrectAttempt())
+                .skippedCount(own.getSkippedCount())
+                .totalCorrectMarks(own.getTotalCorrectMarks())
+                .totalIncorrectMarks(own.getTotalIncorrectMarks())
+                .totalPartialMarks(own.getTotalPartialMarks())
+                .rank(comparison == null ? null : comparison.getStudentRank())
+                .build());
     }
 
     /** The normal report's per-question review, which the AI report also renders; null on failure. */
@@ -613,8 +742,18 @@ public class LearnerReportService {
      */
     public ResponseEntity<Map<String, Map<String, Double>>> getOptionDistribution(
             CustomUserDetails user, String assessmentId, String attemptId, String instituteId) {
-        validateOwnershipAndAccess(user.getUserId(), assessmentId, attemptId);
-        return ResponseEntity.ok(self.computeOptionDistribution(assessmentId));
+        OwnAttempt own = ownAttempt("option-distribution", user, assessmentId, attemptId);
+        LeaderboardRelease.Rows rows = leaderboardRelease.rows("option-distribution", user, assessmentId, own.test(),
+                own.attempt());
+        if (!rows.ended()) {
+            return ResponseEntity.ok(self.computeOptionDistribution(assessmentId));
+        }
+        // The institute whose options apply is found inside this read, whatever the mode of ReportInstitute.
+        if (leaderboardRelease.questionWiseHidden(user, assessmentId, own.registration().getInstituteId(), instituteId,
+                own.test(), own.attempt())) {
+            return ResponseEntity.ok(Map.of());
+        }
+        return ResponseEntity.ok(self.computeEndedOptionDistribution(assessmentId, rows.releasedOnly()));
     }
 
     /**
@@ -623,8 +762,20 @@ public class LearnerReportService {
      */
     @Cacheable(value = "comparisonData", key = "'optdist:' + #assessmentId")
     public Map<String, Map<String, Double>> computeOptionDistribution(String assessmentId) {
-        List<Object[]> rows = questionWiseMarksRepository.findOptionResponsesByAssessmentId(assessmentId);
+        return optionPercentages(questionWiseMarksRepository.findOptionResponsesByAssessmentId(assessmentId));
+    }
 
+    /**
+     * {@link #computeOptionDistribution} counted from ended attempts whose result is open (see
+     * {@link LeaderboardRelease}), under keys of its own.
+     */
+    @Cacheable(value = "comparisonData", key = "'optdist-ended:' + #assessmentId + ':' + #releasedOnly")
+    public Map<String, Map<String, Double>> computeEndedOptionDistribution(String assessmentId, boolean releasedOnly) {
+        return optionPercentages(releasedClassFigures.findOptionResponsesByAssessmentId(assessmentId, releasedOnly));
+    }
+
+    /** questionId -> { optionId -> percentage } of the stored responses (question_id, response_json). */
+    private static Map<String, Map<String, Double>> optionPercentages(List<Object[]> rows) {
         Map<String, List<String>> responsesByQuestion = new HashMap<>();
         for (Object[] row : rows) {
             String questionId = (String) row[0];
@@ -819,7 +970,11 @@ public class LearnerReportService {
         try {
             // The attempt first: the AI analysis must be the one written for it, never the
             // learner's other attempt's (a re-attempt's report printed the old score in its summary).
-            String resolvedAttemptId = resolveAiReportAttempt(user.getUserId(), assessmentId, attemptId);
+            AiReportAttempt target = resolveAiReportAttempt("ai-pdf", user, assessmentId, attemptId);
+            String resolvedAttemptId = target.attemptId();
+            OwnAttempt own = target.own();
+            String institute = reportInstitute.resolve("ai-pdf", user, assessmentId,
+                    own != null ? own.registration() : null, instituteId);
             String processedJson = adminCoreServiceClient.getProcessedAIReport(user.getUserId(), assessmentId, resolvedAttemptId);
             if (processedJson == null || processedJson.isEmpty()) {
                 throw new VacademyException("AI report not yet available for this assessment");
@@ -833,7 +988,7 @@ public class LearnerReportService {
             ReportBrandingDto branding = ReportBrandingDto.builder().build();
             try {
                 // null means "couldn't read branding" — keep the defaults rather than NPE downstream.
-                ReportBrandingDto fetched = adminCoreServiceClient.getReportBranding(instituteId);
+                ReportBrandingDto fetched = adminCoreServiceClient.getReportBranding(institute);
                 if (fetched != null) branding = fetched;
             } catch (Exception e) {
                 log.warn("Failed to fetch branding for AI report PDF: {}", e.getMessage());
@@ -846,7 +1001,7 @@ public class LearnerReportService {
             if (aiReportPdfService.isEnabled() && resolvedAttemptId != null && !resolvedAttemptId.isEmpty()) {
                 try {
                     byte[] pdf = aiReportPdfService.renderStudentReport(user.getUserId(), assessmentId, resolvedAttemptId,
-                            instituteId, reviewDetailOrNull(assessmentId, resolvedAttemptId, instituteId), processedJson, null);
+                            institute, reviewDetailOrNull(assessmentId, resolvedAttemptId, institute), processedJson, null);
                     return ResponseEntity.ok()
                             .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
                                     "attachment; filename=ai-report-" + assessmentId + ".pdf")
@@ -862,7 +1017,9 @@ public class LearnerReportService {
 
             if (resolvedAttemptId != null && !resolvedAttemptId.isEmpty()) {
                 try {
-                    comparison = self.buildComparisonData(user.getUserId(), assessmentId, resolvedAttemptId, instituteId);
+                    LeaderboardRelease.Rows rows = leaderboardRelease.rows("ai-pdf", user, assessmentId, own.test(),
+                            own.attempt());
+                    comparison = comparisonData(user.getUserId(), assessmentId, resolvedAttemptId, institute, rows);
                 } catch (Exception e) {
                     log.warn("Failed to fetch comparison for AI report PDF: {}", e.getMessage());
                 }
@@ -871,7 +1028,7 @@ public class LearnerReportService {
             // Build HTML and convert to PDF
             // The assessment's report options apply to this older layout too.
             String html = aiReportHtmlBuilder.generateAiReportHtml(assessmentName, processedJson, branding, comparison,
-                    reportProfileService.reportOptions(assessmentId, instituteId));
+                    reportProfileService.reportOptions(assessmentId, institute));
 
             java.io.ByteArrayOutputStream pdfOutputStream = new java.io.ByteArrayOutputStream();
             com.itextpdf.html2pdf.ConverterProperties converterProperties = new com.itextpdf.html2pdf.ConverterProperties();
@@ -898,9 +1055,10 @@ public class LearnerReportService {
      */
     public ResponseEntity<Map<String, String>> getAiReportWebHtml(CustomUserDetails user, String assessmentId,
                                                                   String attemptId, String instituteId) {
-        String html = onScreenAiReport(user, assessmentId, attemptId, (resolvedAttemptId, processedJson) ->
-                aiReportPdfService.renderWebHtml(user.getUserId(), assessmentId, resolvedAttemptId, instituteId,
-                        reviewDetailOrNull(assessmentId, resolvedAttemptId, instituteId), processedJson));
+        String html = onScreenAiReport("ai-html", user, assessmentId, attemptId, instituteId,
+                (resolvedAttemptId, processedJson, institute) ->
+                        aiReportPdfService.renderWebHtml(user.getUserId(), assessmentId, resolvedAttemptId, institute,
+                                reviewDetailOrNull(assessmentId, resolvedAttemptId, institute), processedJson));
         return ResponseEntity.ok(Map.of("html", html));
     }
 
@@ -910,20 +1068,23 @@ public class LearnerReportService {
      */
     public ResponseEntity<vacademy.io.assessment_service.features.assessment.service.aireport.AiReportWebData> getAiReportWebData(CustomUserDetails user, String assessmentId,
                                                               String attemptId, String instituteId) {
-        return ResponseEntity.ok(onScreenAiReport(user, assessmentId, attemptId, (resolvedAttemptId, processedJson) ->
-                aiReportPdfService.renderWebData(user.getUserId(), assessmentId, resolvedAttemptId, instituteId,
-                        reviewDetailOrNull(assessmentId, resolvedAttemptId, instituteId), processedJson)));
+        return ResponseEntity.ok(onScreenAiReport("ai-data", user, assessmentId, attemptId, instituteId,
+                (resolvedAttemptId, processedJson, institute) ->
+                        aiReportPdfService.renderWebData(user.getUserId(), assessmentId, resolvedAttemptId, institute,
+                                reviewDetailOrNull(assessmentId, resolvedAttemptId, institute), processedJson)));
     }
 
     @FunctionalInterface
     private interface OnScreenRender<T> {
-        T render(String resolvedAttemptId, String processedJson) throws Exception;
+        T render(String resolvedAttemptId, String processedJson, String instituteId) throws Exception;
     }
 
     /** The checks every on-screen AI report goes through: report exists, attempt is the learner's own and released. */
-    private <T> T onScreenAiReport(CustomUserDetails user, String assessmentId, String attemptId, OnScreenRender<T> render) {
+    private <T> T onScreenAiReport(String route, CustomUserDetails user, String assessmentId, String attemptId,
+                                   String instituteId, OnScreenRender<T> render) {
         try {
-            String resolvedAttemptId = resolveAiReportAttempt(user.getUserId(), assessmentId, attemptId);
+            AiReportAttempt target = resolveAiReportAttempt(route, user, assessmentId, attemptId);
+            String resolvedAttemptId = target.attemptId();
             if (resolvedAttemptId == null || resolvedAttemptId.isEmpty()) {
                 throw new VacademyException("No attempt found for this assessment");
             }
@@ -935,7 +1096,8 @@ public class LearnerReportService {
             if (!aiReportPdfService.isEnabled()) {
                 throw new VacademyException("The on-screen AI report is not available");
             }
-            return render.render(resolvedAttemptId, processedJson);
+            return render.render(resolvedAttemptId, processedJson,
+                    reportInstitute.resolve(route, user, assessmentId, target.own().registration(), instituteId));
         } catch (VacademyException e) {
             throw e;
         } catch (Exception e) {
@@ -949,7 +1111,9 @@ public class LearnerReportService {
      * is none). The attempt id comes from the client, so it must be this learner's own attempt,
      * and a result still held for release must not be readable through the AI report.
      */
-    private String resolveAiReportAttempt(String userId, String assessmentId, String attemptId) {
+    private AiReportAttempt resolveAiReportAttempt(String route, CustomUserDetails user, String assessmentId,
+                                                   String attemptId) {
+        String userId = user.getUserId();
         String resolvedAttemptId = attemptId;
         if (resolvedAttemptId == null || resolvedAttemptId.isEmpty()) {
             try {
@@ -965,9 +1129,14 @@ public class LearnerReportService {
                 log.warn("Failed to resolve attemptId for AI report: {}", e.getMessage());
             }
         }
+        OwnAttempt own = null;
         if (resolvedAttemptId != null && !resolvedAttemptId.isEmpty()) {
-            validateOwnershipAndAccess(userId, assessmentId, resolvedAttemptId);
+            own = ownAttempt(route, user, assessmentId, resolvedAttemptId);
         }
-        return resolvedAttemptId;
+        return new AiReportAttempt(resolvedAttemptId, own);
+    }
+
+    /** {@code own} is null when no attempt was found; the id is then the one the request gave, if any. */
+    private record AiReportAttempt(String attemptId, OwnAttempt own) {
     }
 }

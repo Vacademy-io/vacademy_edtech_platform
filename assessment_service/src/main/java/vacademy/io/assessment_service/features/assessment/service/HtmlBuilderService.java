@@ -606,7 +606,7 @@ public class HtmlBuilderService {
             html.append("<div class=\"score-label\">Rank</div></div></td>");
             // Percentile
             html.append("<td width=\"20%\"><div class=\"score-card\">");
-            html.append("<div class=\"score-value\" style=\"color: #00B894;\">").append(SYM_PERCENTILE).append(" ").append(formatNumber(detail.getPercentile())).append("%</div>");
+            html.append("<div class=\"score-value\" style=\"color: #00B894;\">").append(SYM_PERCENTILE).append(" ").append(detail.getPercentile() != null ? formatNumber(detail.getPercentile()) + "%" : "-").append("</div>");
             html.append("<div class=\"score-label\">Percentile</div></div></td>");
             // Time (only show if time data exists)
             if (detail.getCompletionTimeInSeconds() != null && detail.getCompletionTimeInSeconds() > 0) {
