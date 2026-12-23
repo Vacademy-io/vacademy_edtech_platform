@@ -525,14 +525,14 @@ class InstituteSettingsCopyAddressesTest {
         String copies = "{\"enabled\":false,\"mode\":\"BCC\",\"global_cc\":null,\"triggers\":{},\"senders\":null}";
         storedRow(COPIES);
         InstituteAnnouncementSettingsResponse ofTheService = service.createOrUpdateSettings(bodyWithCopies(copies));
-        String storedToday = mapper.writeValueAsString(row.getSettings());
+        String stored = mapper.writeValueAsString(row.getSettings());
 
         storedRow(COPIES);
         answer("full");
         ResponseEntity<InstituteAnnouncementSettingsResponse> given = save(bodyWithCopies(copies));
 
         assertThat(given.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(mapper.writeValueAsString(row.getSettings())).isEqualTo(storedToday);
+        assertThat(mapper.writeValueAsString(row.getSettings())).isEqualTo(stored);
         // The answer carries the time of the save; the rest is compared.
         ofTheService.setUpdatedAt(null);
         given.getBody().setUpdatedAt(null);
@@ -764,7 +764,7 @@ class InstituteSettingsCopyAddressesTest {
 
     @Test
     @DisplayName("the save is refused for the same callers with both values")
-    void saveIsRefusedAsBefore() throws Exception {
+    void saveIsRefused() throws Exception {
         for (String value : new String[] {"full", "minimal"}) {
             storedRow(COPIES);
             answer(value);

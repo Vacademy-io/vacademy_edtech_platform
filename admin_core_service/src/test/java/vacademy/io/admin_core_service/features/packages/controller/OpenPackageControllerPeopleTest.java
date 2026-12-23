@@ -345,7 +345,7 @@ class OpenPackageControllerPeopleTest {
     }
 
     @Test
-    @DisplayName("minimal: the keys of an instructor are the keys of built, the withheld ones empty")
+    @DisplayName("minimal: an instructor has the keys of a whole account, the withheld ones empty")
     void anInstructorKeepsItsKeys() throws Exception {
         for (String answer : ANSWERS) {
             JsonNode whole = instructor(open("full", answer).json(), 0, 0);
