@@ -346,7 +346,9 @@ export const OrderSummaryPanel = ({
                   courses: coursesTerm,
                 })}
               </span>
-              <span className="tabular-nums">{money(itemTotal)}</span>
+              <span className="tabular-nums">
+                {itemTotal > 0 ? money(itemTotal) : t("common.free")}
+              </span>
             </div>
 
             {/* The per-class detail, only when the basket really did split —
@@ -369,7 +371,7 @@ export const OrderSummaryPanel = ({
                         {money(line.baseAmount)}
                       </span>
                     )}{" "}
-                    {money(line.amount)}
+                    {line.amount > 0 ? money(line.amount) : t("common.free")}
                   </span>
                 </div>
               ))}

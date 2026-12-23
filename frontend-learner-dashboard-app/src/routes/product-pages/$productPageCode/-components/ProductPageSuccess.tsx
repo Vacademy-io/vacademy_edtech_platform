@@ -286,7 +286,9 @@ export const ProductPageSuccess = ({ pageData }: ProductPageSuccessProps) => {
                 {paymentSettled ? t("success.totalPaid") : t("success.amountDue")}
               </span>
               <span className="text-sm font-semibold text-gray-900">
-                {formatPriceAmount(amountPaid, currency)}
+                {amountPaid > 0
+                  ? formatPriceAmount(amountPaid, currency)
+                  : t("common.free")}
               </span>
             </div>
             {saved > 0 && (

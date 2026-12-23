@@ -406,10 +406,12 @@ export const CombinedPaymentStep = ({
                             course: courseTermFor(selectedPsOptionIds.length),
                         })}
                         {' · '}
-                        {t('combinedPaymentStep.amountPayable', {
-                            currency,
-                            amount: payable.toLocaleString(i18n.language),
-                        })}
+                        {payable > 0
+                            ? t('combinedPaymentStep.amountPayable', {
+                                  currency,
+                                  amount: payable.toLocaleString(i18n.language),
+                              })
+                            : t('common.free')}
                     </p>
 
                     {paymentError && (
