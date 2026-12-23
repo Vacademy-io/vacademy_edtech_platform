@@ -7,6 +7,7 @@ import vacademy.io.auth_service.feature.user.dto.ModifyUserRolesDTO;
 import vacademy.io.auth_service.feature.user.dto.UserRoleFilterDTO;
 import vacademy.io.auth_service.feature.user.service.AdminRoleGrantGuard;
 import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.GrantRoute;
+import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.TeamRoute;
 import vacademy.io.auth_service.feature.user.service.RoleService;
 import vacademy.io.auth_service.feature.user.service.UserAccountAccessGuard;
 import vacademy.io.common.auth.dto.PagedUserWithRolesResponse;
@@ -71,9 +72,14 @@ public class RoleController {
         userAccountAccessGuard.requireNotPlatformAccount(customUserDetails, removeUserRolesDTO.getUserId());
         adminRoleGrantGuard.requireAdminToRemoveAdmin(customUserDetails, removeUserRolesDTO.getInstituteId(),
                 removeUserRolesDTO.getRoles());
+        // Staged (security.team-writes.mode): an admin of the institute, and the rows are kept.
+        userAccountAccessGuard.requireTeamAdmin(TeamRoute.REMOVE_USER_ROLES, customUserDetails,
+                removeUserRolesDTO.getInstituteId());
         userAccountAccessGuard.noteRoleChangeOfColleague(GrantRoute.REMOVE_USER_ROLES, customUserDetails,
                 removeUserRolesDTO.getInstituteId(), removeUserRolesDTO.getUserId(), removeUserRolesDTO.getRoles());
-        String response = roleService.removeRolesFromUser(removeUserRolesDTO, customUserDetails);
+        String response = userAccountAccessGuard.teamWritesEnforced()
+                ? roleService.markRolesDeleted(removeUserRolesDTO, customUserDetails)
+                : roleService.removeRolesFromUser(removeUserRolesDTO, customUserDetails);
         return ResponseEntity.ok(response);
     }
 

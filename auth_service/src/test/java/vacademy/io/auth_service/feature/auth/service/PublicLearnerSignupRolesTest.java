@@ -273,6 +273,26 @@ class PublicLearnerSignupRolesTest {
         assertEquals(Set.of(), rolesInToken());
     }
 
+    // ── the root flag ───────────────────────────────────────────────────────
+
+    @Test
+    void theRootFlagOfTheAccountIsTheCodesNotTheBodys() {
+        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
+        existing("known@example.com");
+        for (String email : List.of("new@example.com", "known@example.com")) {
+            // false is also what a body without the field carries.
+            for (boolean sent : new boolean[] {false, true}) {
+                UserDTO body = body(email, List.of("STUDENT"));
+                body.setRootUser(sent);
+                org.mockito.Mockito.clearInvocations(userRepository);
+                manager.registerLearner(request(INSTITUTE, body));
+                verify(userRepository, org.mockito.Mockito.atLeastOnce()).save(saved.capture());
+                assertEquals(email, saved.getValue().getEmail());
+                assertTrue(saved.getValue().isRootUser());
+            }
+        }
+    }
+
     // ── what the real callers send ──────────────────────────────────────────
 
     @Test

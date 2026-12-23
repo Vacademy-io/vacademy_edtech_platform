@@ -16,6 +16,8 @@ import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleReposit
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository.UserRoleRow;
 import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.GrantRoute;
 import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.Mode;
+import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.TeamRoute;
+import vacademy.io.common.auth.dto.organization.OrgTeamDTO;
 import vacademy.io.common.auth.enums.UserRoleStatus;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.auth.service.UserRoleService;
@@ -70,7 +72,7 @@ import java.util.stream.Collectors;
  * <p>A platform super-admin's account is outside all of that: only that person and other platform
  * super-admins see its login or change it, whatever institute it also belongs to.
  *
- * <p>Three staged rules ({@link MembershipRuleModes}) sit on top, each after the rules above have
+ * <p>Five staged rules ({@link MembershipRuleModes}) sit on top, each after the rules above have
  * let a request through, so in {@code log} they change no answer and in {@code enforce} they only
  * ever refuse more:
  * <ul>
@@ -84,7 +86,10 @@ import java.util.stream.Collectors;
  *       institute the person joined first ({@link #firstInstitutes});</li>
  *   <li>{@code security.role-grants.mode}: {@link #requireCanAddRoles},
  *       {@link #requireRoleStatusInUse}, {@link #requireNoOwnRoleChange} and the two notes
- *       {@link #noteRoleChangeOfColleague} and {@link #noteInviteOfExistingAccount}.</li>
+ *       {@link #noteRoleChangeOfColleague} and {@link #noteInviteOfExistingAccount};</li>
+ *   <li>{@code security.team-writes.mode}: {@link #requireTeamAdmin}, {@link #requireCanJoinTeam} and
+ *       {@link #requireDeviceLimitInRange};</li>
+ *   <li>{@code security.account-edit.mode}: {@link #requireCanChangeLoginIdentity}.</li>
  * </ul>
  */
 @Component
@@ -106,6 +111,9 @@ public class UserAccountAccessGuard {
     private static final String CHANGE_LOGIN = "updatePassword";
     private static final String END_LOGINS = "endLogins";
     private static final String OTHER_ROUTE = "other";
+
+    /** The status of an organization team until it is deleted. */
+    private static final String TEAM_IN_USE = "ACTIVE";
 
     private static final Logger log = LoggerFactory.getLogger(UserAccountAccessGuard.class);
 
@@ -146,7 +154,7 @@ public class UserAccountAccessGuard {
         this.modes = modes;
     }
 
-    /** With the three staged rules in {@code log}, as when no property is set. */
+    /** With every staged rule in {@code log}, as when no property is set. */
     public UserAccountAccessGuard(UserInstituteRoleRepository userInstituteRoleRepository,
                                   UserInstituteLinkClient userInstituteLinkClient,
                                   InstitutePolicyService institutePolicyService) {
@@ -174,6 +182,42 @@ public class UserAccountAccessGuard {
         if (!withheldByLoginSwitches(OTHER_ROUTE, caller.getUserId(), callerRoles, Map.of(targetUserId, target),
                 callerRoles::isAdmin, false).isEmpty()) {
             throw forbidden("You can only change your own account, or that of a member of an institute you administer");
+        }
+    }
+
+    /**
+     * PUT /user-details/update-user, after {@link #requireCanEditAccount}
+     * ({@code security.account-edit.mode}, reason {@code login_identity}): the username, email or
+     * mobile number of another person changes only as {@link #mayChangeLoginIdentity} allows. The
+     * request names no institute, so that is an ADMIN of every institute the person belongs to.
+     *
+     * @param loginIdentityChanges compares the request with the stored account; asked only when the
+     *                             caller is not such an ADMIN
+     */
+    public void requireCanChangeLoginIdentity(CustomUserDetails caller, String targetUserId,
+                                              BooleanSupplier loginIdentityChanges) {
+        Mode mode = modes.accountEdit();
+        if (mode == Mode.OFF || isSelfOrSuperAdmin(caller, targetUserId)) {
+            return;
+        }
+        boolean allowed;
+        try {
+            allowed = mayChangeLoginIdentity(callerMemberships(caller), targetMemberships(rows(targetUserId)), null)
+                    || !loginIdentityChanges.getAsBoolean();
+        } catch (RuntimeException e) {
+            if (mode == Mode.ENFORCE) {
+                throw e;
+            }
+            modes.accountEditCheckFailed(caller.getUserId(), e);
+            return;
+        }
+        if (allowed) {
+            return;
+        }
+        modes.loginIdentity(caller.getUserId(), targetUserId);
+        if (mode == Mode.ENFORCE) {
+            throw forbidden("Only an admin of every institute this user belongs to can change their username, "
+                    + "email or mobile number");
         }
     }
 
@@ -769,6 +813,104 @@ public class UserAccountAccessGuard {
             return false;
         }
         return callerMemberships(caller).isAdmin(instituteId);
+    }
+
+    /**
+     * The rule of {@link #requireAdminOf} for an institute's teams, its device limit and DELETE
+     * /user-roles/remove-user-roles ({@code security.team-writes.mode}, reason {@code admin_needed}),
+     * after the staff check each of these routes makes in every mode.
+     */
+    public void requireTeamAdmin(TeamRoute route, CustomUserDetails caller, String instituteId) {
+        Mode mode = modes.teamWrites();
+        if (mode == Mode.OFF) {
+            return;
+        }
+        boolean admin;
+        try {
+            admin = isAdminOf(caller, instituteId);
+        } catch (RuntimeException e) {
+            if (mode == Mode.ENFORCE) {
+                throw e;
+            }
+            modes.teamWriteCheckFailed(route, userId(caller), e);
+            return;
+        }
+        if (!admin) {
+            refuseTeamWrite(route, caller, instituteId, "admin_needed", "Only an admin of this institute can do this");
+        }
+    }
+
+    /**
+     * A person is added to a team ({@code security.team-writes.mode}): the team is not deleted
+     * (reason {@code team_deleted}), and the person holds a live role row in its institute
+     * ({@code member_not_here}). A platform super-admin passes.
+     *
+     * @param caller null on the signed route, which has no signed-in person
+     * @param team   looks the team up; asked only when the switch is not off
+     */
+    public void requireCanJoinTeam(TeamRoute route, CustomUserDetails caller, String memberUserId,
+                                   Supplier<OrgTeamDTO> team) {
+        Mode mode = modes.teamWrites();
+        if (mode == Mode.OFF || isBlank(memberUserId) || isSuperAdmin(caller)) {
+            return;
+        }
+        OrgTeamDTO joined;
+        boolean here;
+        try {
+            joined = team.get();
+            here = targetMemberships(rows(memberUserId)).live.contains(joined.getInstituteId());
+        } catch (RuntimeException e) {
+            if (mode == Mode.ENFORCE) {
+                throw e;
+            }
+            modes.teamWriteCheckFailed(route, userId(caller), e);
+            return;
+        }
+        if (!TEAM_IN_USE.equals(joined.getStatus())) {
+            refuseTeamWrite(route, caller, joined.getInstituteId(), "team_deleted", "This team has been deleted");
+        }
+        if (!here) {
+            refuseTeamWrite(route, caller, joined.getInstituteId(), "member_not_here",
+                    "Only a member of this institute can be added to its teams");
+        }
+    }
+
+    /**
+     * On how many devices a person may be signed in at once ({@code security.team-writes.mode}, reason
+     * {@code range}): a whole number from 0, which means no limit. A platform super-admin passes.
+     */
+    public void requireDeviceLimitInRange(TeamRoute route, CustomUserDetails caller, String instituteId,
+                                          Object maxSessions) {
+        if (modes.teamWrites() == Mode.OFF || isWholeNumberFromZero(maxSessions) || isSuperAdmin(caller)) {
+            return;
+        }
+        refuseTeamWrite(route, caller, instituteId, "range", "The device limit must be a whole number, 0 or more");
+    }
+
+    /** Whether DELETE /user-roles/remove-user-roles keeps the rows, marked DELETED. */
+    public boolean teamWritesEnforced() {
+        return modes.teamWrites() == Mode.ENFORCE;
+    }
+
+    /** Writes the line, and refuses when the rule is enforced. */
+    private void refuseTeamWrite(TeamRoute route, CustomUserDetails caller, String instituteId, String reason,
+                                 String message) {
+        modes.teamWrite(route, userId(caller), instituteId, reason);
+        if (teamWritesEnforced()) {
+            throw forbidden(message);
+        }
+    }
+
+    private static boolean isWholeNumberFromZero(Object value) {
+        try {
+            return value != null && Integer.parseInt(value.toString()) >= 0;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    private static String userId(CustomUserDetails caller) {
+        return caller == null ? null : caller.getUserId();
     }
 
     /**

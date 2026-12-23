@@ -7,6 +7,7 @@ import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import vacademy.io.auth_service.feature.auth.service.LoginCutoffService;
+import vacademy.io.auth_service.feature.auth.service.UserDetailsCacheService;
 import vacademy.io.auth_service.feature.admin_core_service.service.InstitutePolicyService;
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.repository.UserRepository;
@@ -123,7 +124,7 @@ public class UserCredentialUpdateService {
      * this user for the rest of the 5-minute TTL — i.e. a username an admin just
      * revoked stays usable across the platform.
      *
-     * <p>Keyed {@code username + '_' + instituteId}, so one entry per institute
+     * <p>Keyed by {@link UserDetailsCacheService#cacheKey}, so one entry per institute
      * the user belongs to, plus the {@code null} institute variant the login
      * path uses when the username carries no {@code institute@} prefix. That is a
      * handful of precise deletes. The alternative, {@code allEntries = true},
@@ -143,10 +144,10 @@ public class UserCredentialUpdateService {
             if (cache == null) {
                 return;
             }
-            cache.evict(oldUsername + "_" + null);
+            cache.evict(UserDetailsCacheService.cacheKey(oldUsername, null));
             List<String> instituteIds = userRoleRepository.findDistinctInstituteIdsByUserId(userId);
             for (String instituteId : instituteIds) {
-                cache.evict(oldUsername + "_" + instituteId);
+                cache.evict(UserDetailsCacheService.cacheKey(oldUsername, instituteId));
             }
         } catch (Exception e) {
             log.warn("Could not evict authUserDetails for '{}' (expires within its 5-minute TTL): {}",

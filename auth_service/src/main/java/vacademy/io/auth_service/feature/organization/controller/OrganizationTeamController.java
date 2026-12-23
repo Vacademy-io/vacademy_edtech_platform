@@ -1,5 +1,6 @@
 package vacademy.io.auth_service.feature.organization.controller;
 
+import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.TeamRoute;
 import vacademy.io.auth_service.feature.user.service.UserAccountAccessGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -35,8 +36,17 @@ public class OrganizationTeamController {
     private final UserAccountAccessGuard accessGuard;
 
     /** An institute's teams are for its staff; the institute comes from the team, not from the caller. */
-    private void staffOfTeam(CustomUserDetails user, String teamId) {
-        accessGuard.requireWorksIn(user, service.getTeam(teamId).getInstituteId());
+    private OrgTeamDTO staffOfTeam(CustomUserDetails user, String teamId) {
+        OrgTeamDTO team = service.getTeam(teamId);
+        accessGuard.requireWorksIn(user, team.getInstituteId());
+        return team;
+    }
+
+    /** Staged (security.team-writes.mode): the teams are changed by an admin of the institute. */
+    private OrgTeamDTO adminOfTeam(TeamRoute route, CustomUserDetails user, String teamId) {
+        OrgTeamDTO team = staffOfTeam(user, teamId);
+        accessGuard.requireTeamAdmin(route, user, team.getInstituteId());
+        return team;
     }
 
     // ── Teams ──────────────────────────────────────────────────────
@@ -46,6 +56,7 @@ public class OrganizationTeamController {
             @RequestBody CreateTeamRequest request,
             @RequestAttribute("user") CustomUserDetails user) {
         accessGuard.requireWorksIn(user, request.getInstituteId());
+        accessGuard.requireTeamAdmin(TeamRoute.CREATE_TEAM, user, request.getInstituteId());
         return ResponseEntity.ok(service.createTeam(request, user.getUserId()));
     }
 
@@ -53,13 +64,13 @@ public class OrganizationTeamController {
     public ResponseEntity<OrgTeamDTO> updateTeam(
             @PathVariable String teamId,
             @RequestBody UpdateTeamRequest request, @RequestAttribute("user") CustomUserDetails user) {
-        staffOfTeam(user, teamId);
+        adminOfTeam(TeamRoute.UPDATE_TEAM, user, teamId);
         return ResponseEntity.ok(service.updateTeam(teamId, request));
     }
 
     @DeleteMapping("/{teamId}")
     public ResponseEntity<String> deleteTeam(@PathVariable String teamId, @RequestAttribute("user") CustomUserDetails user) {
-        staffOfTeam(user, teamId);
+        adminOfTeam(TeamRoute.DELETE_TEAM, user, teamId);
         service.deleteTeam(teamId);
         return ResponseEntity.ok("Team deleted");
     }
@@ -89,7 +100,8 @@ public class OrganizationTeamController {
             @PathVariable String teamId,
             @RequestBody AddMemberRequest request,
             @RequestAttribute("user") CustomUserDetails user) {
-        staffOfTeam(user, teamId);
+        OrgTeamDTO team = adminOfTeam(TeamRoute.ADD_MEMBER, user, teamId);
+        accessGuard.requireCanJoinTeam(TeamRoute.ADD_MEMBER, user, request.getUserId(), () -> team);
         return ResponseEntity.ok(service.addMember(teamId, request, user.getUserId()));
     }
 
@@ -98,7 +110,7 @@ public class OrganizationTeamController {
             @PathVariable String teamId,
             @PathVariable String mappingId,
             @RequestBody UpdateMemberRequest request, @RequestAttribute("user") CustomUserDetails user) {
-        staffOfTeam(user, teamId);
+        adminOfTeam(TeamRoute.UPDATE_MEMBER, user, teamId);
         return ResponseEntity.ok(service.updateMember(teamId, mappingId, request));
     }
 
@@ -106,7 +118,7 @@ public class OrganizationTeamController {
     public ResponseEntity<String> removeMember(
             @PathVariable String teamId,
             @PathVariable String mappingId, @RequestAttribute("user") CustomUserDetails user) {
-        staffOfTeam(user, teamId);
+        adminOfTeam(TeamRoute.REMOVE_MEMBER, user, teamId);
         service.removeMember(teamId, mappingId);
         return ResponseEntity.ok("Member removed");
     }

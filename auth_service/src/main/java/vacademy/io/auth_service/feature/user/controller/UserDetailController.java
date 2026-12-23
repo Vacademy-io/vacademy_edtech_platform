@@ -100,6 +100,30 @@ public class UserDetailController {
                 || differs(request.getMobileNumber(), current.getMobileNumber());
     }
 
+    /**
+     * Mirrors {@link #updateUser}, which writes a username, email and mobile number that has text; the
+     * username is compared as {@link UserCredentialUpdateService#updateCredentials} compares it.
+     */
+    private boolean loginIdentityChanges(UserDTO request, String userId) {
+        String username = textOrNull(request.getUsername());
+        String email = textOrNull(request.getEmail());
+        String mobileNumber = textOrNull(request.getMobileNumber());
+        if (username == null && email == null && mobileNumber == null) {
+            return false;
+        }
+        User current = userService.getOptionalUserById(userId).orElse(null);
+        if (current == null) {
+            return false;
+        }
+        return (username != null && !username.trim().equals(current.getUsername()))
+                || differs(email, current.getEmail())
+                || differs(mobileNumber, current.getMobileNumber());
+    }
+
+    private static String textOrNull(String value) {
+        return StringUtils.hasText(value) ? value : null;
+    }
+
     private static boolean differs(String requested, String current) {
         if (requested == null) {
             return false;
@@ -160,6 +184,9 @@ public class UserDetailController {
         // userId comes from the query: without this anyone could set anyone's username and
         // password. Both UIs only ever send the caller's own id.
         userAccountAccessGuard.requireCanEditAccount(customUserDetails, userId);
+        // Staged (security.account-edit.mode): the username, email and mobile number of another person.
+        userAccountAccessGuard.requireCanChangeLoginIdentity(customUserDetails, userId,
+                () -> loginIdentityChanges(userDTO, userId));
         try {
             userDTO.setId(userId);
 

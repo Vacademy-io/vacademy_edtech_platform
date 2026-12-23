@@ -37,7 +37,6 @@ import vacademy.io.auth_service.feature.institute.InstituteInternalService;
 import vacademy.io.auth_service.feature.institute.service.InstituteSettingsService;
 import vacademy.io.auth_service.feature.notification.service.NotificationEmailBody;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
-import vacademy.io.auth_service.feature.util.UsernameGenerator;
 import vacademy.io.auth_service.feature.admin_core_service.dto.InstituteSignupPolicy;
 import vacademy.io.auth_service.feature.admin_core_service.service.InstitutePolicyService;
 import vacademy.io.auth_service.feature.login_link.service.LoginCodeService;
@@ -346,32 +345,6 @@ public class LearnerAuthManager {
 
         static boolean isEnforcing(String mode) {
                 return mode != null && "enforce".equalsIgnoreCase(mode.trim());
-        }
-
-        private User createUser(UserDTO userDTO) {
-                User user = new User();
-
-                user.setUsername(
-                                StringUtils.hasText(userDTO.getUsername())
-                                                ? userDTO.getUsername()
-                                                : UsernameGenerator.generateUsername(userDTO.getFullName()));
-
-                user.setPassword(
-                                StringUtils.hasText(userDTO.getPassword())
-                                                ? userDTO.getPassword()
-                                                : UsernameGenerator.generatePassword(8));
-
-                user.setEmail(userDTO.getEmail());
-                user.setFullName(userDTO.getFullName());
-                user.setAddressLine(userDTO.getAddressLine());
-                user.setCity(userDTO.getCity());
-                user.setPinCode(userDTO.getPinCode());
-                user.setMobileNumber(userDTO.getMobileNumber());
-                user.setDateOfBirth(userDTO.getDateOfBirth());
-                user.setGender(userDTO.getGender());
-                user.setRootUser(userDTO.isRootUser());
-
-                return userRepository.save(user);
         }
 
         public void sendWelcomeMailToUser(User user) {

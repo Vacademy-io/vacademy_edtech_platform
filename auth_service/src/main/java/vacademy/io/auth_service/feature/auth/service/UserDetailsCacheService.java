@@ -25,10 +25,20 @@ public class UserDetailsCacheService {
     private final LoginCutoffService loginCutoffService;
 
     /**
-     * Resolve CustomUserDetails for the given username (without institute) and instituteId.
-     * Cached for 5 minutes via Caffeine per CacheConfiguration.
+     * The key of one lookup in the {@code authUserDetails} cache, for the lookup itself and for
+     * everything that evicts it. The username's length in front marks where it ends, so no two pairs
+     * share a key whatever characters they hold; without an institute nothing follows the username.
      */
-    @Cacheable(value = "authUserDetails", key = "#usernameWithoutInstitute + '_' + #instituteId")
+    public static String cacheKey(String username, String instituteId) {
+        String name = username == null ? "-" : username.length() + ":" + username;
+        return instituteId == null ? name : name + "_" + instituteId;
+    }
+
+    /**
+     * Resolve CustomUserDetails for the given username (without institute) and instituteId.
+     * Cached for 5 minutes via Redis per CacheConfig.
+     */
+    @Cacheable(value = "authUserDetails", key = "#root.target.cacheKey(#usernameWithoutInstitute, #instituteId)")
     @Transactional(readOnly = true)
     public CustomUserDetails getCustomUserDetails(String usernameWithoutInstitute, String instituteId) {
         Optional<User> user = userRepository.findByUsername(usernameWithoutInstitute);

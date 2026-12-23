@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vacademy.io.auth_service.feature.admin_core_service.service.CounselorPoolSyncClient;
+import vacademy.io.auth_service.feature.auth.service.UserDetailsCacheService;
 import vacademy.io.auth_service.feature.user.audit.RoleStatusAuditClient;
 import vacademy.io.auth_service.feature.user.dto.ModifyUserRolesDTO;
 import vacademy.io.auth_service.feature.user.dto.UserRoleFilterDTO;
@@ -237,6 +238,38 @@ public class RoleService {
      */
     @Transactional
     public String removeRolesFromUser(ModifyUserRolesDTO modifyUserRolesDTO, CustomUserDetails customUserDetails) {
+        List<UserRole> rows = rowsToRemove(modifyUserRolesDTO);
+        userRoleRepository.deleteAll(rows);
+        evictCachedIdentities(modifyUserRolesDTO.getInstituteId(), List.of(modifyUserRolesDTO.getUserId()));
+        return "Roles removed successfully";
+    }
+
+    /**
+     * {@link #removeRolesFromUser}, except that the rows stay with status DELETED and the change goes to
+     * the activity log, as {@link #updateUserRoleStatusByInstituteIdAndUserId} does for all of a
+     * member's rows. Not transactional: the log entry is made once the new status is stored.
+     */
+    public String markRolesDeleted(ModifyUserRolesDTO modifyUserRolesDTO, CustomUserDetails customUserDetails) {
+        String deleted = UserRoleStatus.DELETED.name();
+        List<UserRole> rows = rowsToRemove(modifyUserRolesDTO).stream()
+                .filter(row -> !deleted.equals(row.getStatus())).toList();
+        String instituteId = modifyUserRolesDTO.getInstituteId();
+        List<String> userIds = List.of(modifyUserRolesDTO.getUserId());
+        Map<String, RoleStatusAuditClient.RoleRowState> before = roleStatusAuditClient != null
+                ? roleStatusAuditClient.snapshot(instituteId, userIds)
+                : Map.of();
+        rows.forEach(row -> row.setStatus(deleted));
+        userRoleRepository.saveAll(rows);
+        evictCachedIdentities(instituteId, userIds);
+        if (roleStatusAuditClient != null && !before.isEmpty()) {
+            roleStatusAuditClient.record(customUserDetails, instituteId, deleted, before,
+                    roleStatusAuditClient.snapshot(instituteId, userIds));
+        }
+        return "Roles removed successfully";
+    }
+
+    /** The user's rows of the named roles in the named institute. */
+    private List<UserRole> rowsToRemove(ModifyUserRolesDTO modifyUserRolesDTO) {
         String instituteId = modifyUserRolesDTO.getInstituteId();
         if (instituteId == null || instituteId.isBlank()) {
             throw new VacademyException(HttpStatus.BAD_REQUEST, "institute_id is required to remove roles");
@@ -250,9 +283,7 @@ public class RoleService {
                 rows.add(ur);
             }
         }
-        userRoleRepository.deleteAll(rows);
-        evictCachedIdentities(instituteId, List.of(user.getId()));
-        return "Roles removed successfully";
+        return rows;
     }
 
     /**
@@ -383,7 +414,7 @@ public class RoleService {
     private CounselorPoolSyncClient counselorPoolSyncClient;
 
     /**
-     * Drops the cached caller identity ({@code username_instituteId}) that
+     * Drops the cached caller identity ({@link UserDetailsCacheService#cacheKey}) that
      * /auth-service/v1/internal/user serves to every other service, so a disable blocks the
      * member's very next request instead of after the 5-minute TTL. Other services keep their
      * own short-lived copies; those expire on their own. Best effort: a cache that cannot be
@@ -400,7 +431,7 @@ public class RoleService {
             }
             for (User member : userRepository.findAllById(userIds)) {
                 if (member.getUsername() != null) {
-                    cache.evict(member.getUsername() + "_" + instituteId);
+                    cache.evict(UserDetailsCacheService.cacheKey(member.getUsername(), instituteId));
                 }
             }
         } catch (Exception ignored) {

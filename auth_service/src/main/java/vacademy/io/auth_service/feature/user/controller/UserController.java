@@ -262,17 +262,6 @@ public class UserController {
         }
     }
 
-    @PostMapping("/internal/update/details")
-    public ResponseEntity<String> updateUserDetails(@RequestBody UserTopLevelDto request,
-            @RequestParam("userId") String userId,
-            @RequestParam("instituteId") String instituteId) {
-        if (SuperAdminAuthUtil.isSuperAdminUserId(userId)) {
-            request.setEmail(null);
-            request.setMobileNumber(null);
-        }
-        return ResponseEntity.ok(userService.updateUserDetails(null, request, userId, instituteId));
-    }
-
     @GetMapping("/internal/get/details")
     public ResponseEntity<UserTopLevelDto> getUserDetails(@RequestParam("userId") String userId,
             @RequestParam("instituteId") String instituteId) {

@@ -17,6 +17,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -24,9 +25,16 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Every route of these controllers asks the guard, so one added later without a check fails here. */
 class StaffOnlyInstituteRoutesTest {
 
+    /** These refuse nobody under their setting's default, so none of them stands in for the staff check. */
+    private static final Set<String> RULES_WITH_A_SETTING =
+            Set.of("requireTeamAdmin", "requireCanJoinTeam", "requireDeviceLimitInRange");
+
     @TestFactory
     Stream<DynamicTest> everyRouteRefusesSomeoneWhoDoesNotWorkThere() {
         UserAccountAccessGuard refusing = Mockito.mock(UserAccountAccessGuard.class, call -> {
+            if (RULES_WITH_A_SETTING.contains(call.getMethod().getName())) {
+                return null;
+            }
             throw new VacademyException(HttpStatus.FORBIDDEN, "refused");
         });
         UserActivityAnalyticsController analytics = new UserActivityAnalyticsController();

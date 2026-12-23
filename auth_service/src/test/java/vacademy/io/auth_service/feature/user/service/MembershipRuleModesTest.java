@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.GrantRoute;
 import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.Mode;
+import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.TeamRoute;
 
 import java.lang.reflect.Constructor;
 import java.util.Arrays;
@@ -21,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The three switches of {@link MembershipRuleModes}: each is off, log or enforce, log unless the
+ * The five switches of {@link MembershipRuleModes}: each is off, log or enforce, log unless the
  * deployment says otherwise, named once when the service starts, and its lines carry ids, counts,
  * role names and fixed words in a fixed alphabet.
  */
@@ -58,19 +59,24 @@ class MembershipRuleModesTest {
                 properties.getProperty("security.login-membership.live-rows.mode"));
         assertEquals("${SECURITY_LOGIN_MEMBERSHIP_SHARED_ACCOUNTS_MODE:log}",
                 properties.getProperty("security.login-membership.shared-accounts.mode"));
+        assertEquals("${SECURITY_TEAM_WRITES_MODE:log}", properties.getProperty("security.team-writes.mode"));
+        assertEquals("${SECURITY_ACCOUNT_EDIT_MODE:log}", properties.getProperty("security.account-edit.mode"));
 
         // Without the property at all the code falls back to log as well.
-        Constructor<MembershipRuleModes> injected =
-                MembershipRuleModes.class.getConstructor(String.class, String.class, String.class);
+        Constructor<MembershipRuleModes> injected = MembershipRuleModes.class.getConstructor(String.class,
+                String.class, String.class, String.class, String.class);
         List<String> placeholders = Arrays.stream(injected.getParameters())
                 .map(parameter -> parameter.getAnnotation(Value.class).value()).toList();
         assertEquals(List.of("${security.role-grants.mode:log}", "${security.login-membership.live-rows.mode:log}",
-                "${security.login-membership.shared-accounts.mode:log}"), placeholders);
+                "${security.login-membership.shared-accounts.mode:log}", "${security.team-writes.mode:log}",
+                "${security.account-edit.mode:log}"), placeholders);
 
         MembershipRuleModes untouched = MembershipRuleModes.allLog();
         assertEquals(Mode.LOG, untouched.roleGrants());
         assertEquals(Mode.LOG, untouched.liveRows());
         assertEquals(Mode.LOG, untouched.sharedAccounts());
+        assertEquals(Mode.LOG, untouched.teamWrites());
+        assertEquals(Mode.LOG, untouched.accountEdit());
     }
 
     @Test
@@ -92,12 +98,15 @@ class MembershipRuleModesTest {
 
     @Test
     void eachSwitchIsNamedOnceWhenTheServiceStarts() {
-        MembershipRuleModes modes = new MembershipRuleModes("enforce", " OFF ", "not-a-mode");
+        MembershipRuleModes modes = new MembershipRuleModes("enforce", " OFF ", "not-a-mode", "Off", " enforce");
         assertEquals(Mode.ENFORCE, modes.roleGrants());
         assertEquals(Mode.OFF, modes.liveRows());
         assertEquals(Mode.LOG, modes.sharedAccounts());
+        assertEquals(Mode.OFF, modes.teamWrites());
+        assertEquals(Mode.ENFORCE, modes.accountEdit());
         assertEquals(List.of("security.role-grants.mode=enforce", "security.login-membership.live-rows.mode=off",
-                "security.login-membership.shared-accounts.mode=log"), lines(Level.INFO));
+                "security.login-membership.shared-accounts.mode=log", "security.team-writes.mode=off",
+                "security.account-edit.mode=enforce"), lines(Level.INFO));
     }
 
     @Test
@@ -107,6 +116,12 @@ class MembershipRuleModesTest {
         assertEquals(Mode.ENFORCE, modes.roleGrants());
         assertEquals(Mode.OFF, modes.liveRows());
         assertEquals(Mode.LOG, modes.sharedAccounts());
+        assertEquals(Mode.LOG, modes.teamWrites());
+        assertEquals(Mode.LOG, modes.accountEdit());
+        modes = MembershipRuleModes.of(null, null, null, Mode.ENFORCE, Mode.OFF);
+        assertEquals(Mode.LOG, modes.roleGrants());
+        assertEquals(Mode.ENFORCE, modes.teamWrites());
+        assertEquals(Mode.OFF, modes.accountEdit());
         assertEquals(List.of(), lines(Level.INFO));
     }
 
@@ -144,6 +159,30 @@ class MembershipRuleModesTest {
     }
 
     @Test
+    void aTeamWriteLineNamesTheRouteTheCallerTheInstituteTheReasonAndTheMode() {
+        MembershipRuleModes modes = MembershipRuleModes.of(Mode.LOG, Mode.LOG, Mode.LOG, Mode.ENFORCE, Mode.LOG);
+        modes.teamWrite(TeamRoute.ADD_MEMBER, "caller-1", "inst-1", "member_not_here");
+        // A signed route has no signed-in person.
+        modes.teamWrite(TeamRoute.SYNC_MAX_SESSIONS, null, "inst 1\n", "range");
+        assertEquals(List.of(
+                "TEAM_WRITE_WOULD_REFUSE route=add_member user=caller-1 institute=inst-1 reason=member_not_here"
+                        + " mode=enforce",
+                "TEAM_WRITE_WOULD_REFUSE route=sync_max_sessions user=- institute=inst1 reason=range mode=enforce"),
+                lines(Level.WARN));
+        assertEquals(List.of("create_team", "update_team", "delete_team", "add_member", "update_member",
+                "remove_member", "add_member_internal", "update_max_sessions", "sync_max_sessions",
+                "remove_user_roles"), Arrays.stream(TeamRoute.values()).map(TeamRoute::word).toList());
+    }
+
+    @Test
+    void anAccountEditLineNamesTheTwoPeopleAndTheMode() {
+        MembershipRuleModes.of(Mode.LOG, Mode.LOG, Mode.LOG, Mode.LOG, Mode.ENFORCE)
+                .loginIdentity("caller-1", "someone@example.com");
+        assertEquals(List.of("ACCOUNT_EDIT_WOULD_REFUSE route=update_user user=caller-1 target=someoneexample.com"
+                + " reason=login_identity mode=enforce"), lines(Level.WARN));
+    }
+
+    @Test
     void aLineKeepsIdsAndRoleNamesToAFixedAlphabet() {
         assertEquals("-", MembershipRuleModes.plainId(null));
         assertEquals("-", MembershipRuleModes.plainId(" \n"));
@@ -176,8 +215,13 @@ class MembershipRuleModesTest {
         MembershipRuleModes modes = MembershipRuleModes.allLog();
         modes.roleGrantCheckFailed(GrantRoute.INVITE, "caller-1", new IllegalStateException("someone@example.com"));
         modes.sharedAccountsCheckFailed("credentialsList", "viewer-1", new IllegalStateException("secret"));
+        modes.teamWriteCheckFailed(TeamRoute.ADD_MEMBER_INTERNAL, null, new IllegalStateException("secret"));
+        modes.accountEditCheckFailed("caller-1", new IllegalStateException("someone@example.com"));
         assertEquals(List.of("ROLE_GRANT_CHECK_FAILED route=invite user=caller-1 error=IllegalStateException mode=log",
                 "LOGIN_MEMBERSHIP_CHECK_FAILED route=credentialsList viewer=viewer-1 error=IllegalStateException"
-                        + " mode=log"), lines(Level.WARN));
+                        + " mode=log",
+                "TEAM_WRITE_CHECK_FAILED route=add_member_internal user=- error=IllegalStateException mode=log",
+                "ACCOUNT_EDIT_CHECK_FAILED route=update_user user=caller-1 error=IllegalStateException mode=log"),
+                lines(Level.WARN));
     }
 }

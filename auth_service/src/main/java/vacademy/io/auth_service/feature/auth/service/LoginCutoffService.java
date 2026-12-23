@@ -184,7 +184,7 @@ public class LoginCutoffService {
             }
             List<String> institutes = new ArrayList<>(userRoleRepository.findDistinctInstituteIdsByUserId(userId));
             institutes.add(null);
-            institutes.forEach(institute -> cache.evict(username + "_" + institute));
+            institutes.forEach(institute -> cache.evict(UserDetailsCacheService.cacheKey(username, institute)));
         } catch (RuntimeException e) {
             log.warn("Could not drop the cached identity of user {}: {}", userId, e.getMessage());
         }

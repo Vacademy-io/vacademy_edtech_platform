@@ -89,11 +89,12 @@ class LoginCutoffServiceTest {
     void theUsersOwnDeviceIsKeptAndNothingCanBeRenewed() {
         String mine = token(user);
         requestWith(mine);
-        caches.getCache("authUserDetails").put("priya_inst-a", "cached");
+        String cached = UserDetailsCacheService.cacheKey("priya", "inst-a");
+        caches.getCache("authUserDetails").put(cached, "cached");
         service.passwordChanged("u-1");
         assertEquals(LoginCutoff.fingerprint(mine), keptLogin());
         verify(refreshTokens).deleteAllRefreshToken(user);
-        assertNull(caches.getCache("authUserDetails").get("priya_inst-a"));
+        assertNull(caches.getCache("authUserDetails").get(cached));
     }
 
     @Test

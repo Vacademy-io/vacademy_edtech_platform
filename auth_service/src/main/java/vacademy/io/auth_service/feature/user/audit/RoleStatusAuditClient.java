@@ -19,7 +19,8 @@ import java.util.Objects;
 
 /**
  * Reports member access changes (PUT /user-roles/update-role-status: delete, disable,
- * enable, cancel invite) to admin_core's activity log. Until this existed, the only trace
+ * enable, cancel invite; DELETE /user-roles/remove-user-roles where it marks the rows
+ * DELETED) to admin_core's activity log. Until this existed, the only trace
  * of "who deleted this teacher" was a user_activity_log row naming the caller and the
  * endpoint, without the member or the status, so the answer had to be pieced together
  * from timestamps.

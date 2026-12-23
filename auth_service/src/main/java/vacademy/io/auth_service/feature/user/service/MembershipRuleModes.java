@@ -12,7 +12,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Three staged rules about the people of an institute. Each is {@code off}, {@code log} or
+ * Five staged rules about the people of an institute. Each is {@code off}, {@code log} or
  * {@code enforce}, read once at start-up; any other value reads as {@code log}.
  * <ul>
  *   <li>{@code security.role-grants.mode} (env SECURITY_ROLE_GRANTS_MODE): who may be given a role,
@@ -25,7 +25,13 @@ import java.util.Set;
  *       {@code LOGIN_MEMBERSHIP_WOULD_REFUSE reason=row_not_live};</li>
  *   <li>{@code security.login-membership.shared-accounts.mode} (env
  *       SECURITY_LOGIN_MEMBERSHIP_SHARED_ACCOUNTS_MODE): the login of a person who belongs to
- *       more than one institute. Line {@code LOGIN_MEMBERSHIP_WOULD_REFUSE reason=later_institute}.</li>
+ *       more than one institute. Line {@code LOGIN_MEMBERSHIP_WOULD_REFUSE reason=later_institute};</li>
+ *   <li>{@code security.team-writes.mode} (env SECURITY_TEAM_WRITES_MODE): who may change an
+ *       institute's teams and its device limit and take roles away with remove-user-roles, and who
+ *       may be put in a team. Line {@code TEAM_WRITE_WOULD_REFUSE};</li>
+ *   <li>{@code security.account-edit.mode} (env SECURITY_ACCOUNT_EDIT_MODE): the username, email and
+ *       mobile number of another person through update-user. Line
+ *       {@code ACCOUNT_EDIT_WOULD_REFUSE}.</li>
  * </ul>
  * {@code off}: the rule is not looked at and nothing is written. {@code log}: every request is
  * answered as it is without the rule, and the line is written where the rule would have refused.
@@ -40,9 +46,13 @@ public class MembershipRuleModes {
     public static final String ROLE_GRANTS_PROPERTY = "security.role-grants.mode";
     public static final String LIVE_ROWS_PROPERTY = "security.login-membership.live-rows.mode";
     public static final String SHARED_ACCOUNTS_PROPERTY = "security.login-membership.shared-accounts.mode";
+    public static final String TEAM_WRITES_PROPERTY = "security.team-writes.mode";
+    public static final String ACCOUNT_EDIT_PROPERTY = "security.account-edit.mode";
 
     static final String ROLE_GRANT_MARKER = "ROLE_GRANT_WOULD_REFUSE";
     static final String LOGIN_MARKER = "LOGIN_MEMBERSHIP_WOULD_REFUSE";
+    static final String TEAM_WRITE_MARKER = "TEAM_WRITE_WOULD_REFUSE";
+    static final String ACCOUNT_EDIT_MARKER = "ACCOUNT_EDIT_WOULD_REFUSE";
 
     private static final int MAX_ID_LENGTH = 64;
     private static final int MAX_ROLE_NAMES = 5;
@@ -90,29 +100,57 @@ public class MembershipRuleModes {
         }
     }
 
+    /**
+     * The routes {@code TEAM_WRITE_WOULD_REFUSE} names, by the constant in lower case.
+     * ADD_MEMBER_INTERNAL and SYNC_MAX_SESSIONS are the signed ones.
+     */
+    public enum TeamRoute {
+        CREATE_TEAM, UPDATE_TEAM, DELETE_TEAM, ADD_MEMBER, UPDATE_MEMBER, REMOVE_MEMBER, ADD_MEMBER_INTERNAL,
+        UPDATE_MAX_SESSIONS, SYNC_MAX_SESSIONS, REMOVE_USER_ROLES;
+
+        public String word() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
+
     private final Mode roleGrants;
     private final Mode liveRows;
     private final Mode sharedAccounts;
+    private final Mode teamWrites;
+    private final Mode accountEdit;
 
     @Autowired
     public MembershipRuleModes(@Value("${" + ROLE_GRANTS_PROPERTY + ":log}") String roleGrants,
                                @Value("${" + LIVE_ROWS_PROPERTY + ":log}") String liveRows,
-                               @Value("${" + SHARED_ACCOUNTS_PROPERTY + ":log}") String sharedAccounts) {
-        this(Mode.parse(roleGrants), Mode.parse(liveRows), Mode.parse(sharedAccounts));
+                               @Value("${" + SHARED_ACCOUNTS_PROPERTY + ":log}") String sharedAccounts,
+                               @Value("${" + TEAM_WRITES_PROPERTY + ":log}") String teamWrites,
+                               @Value("${" + ACCOUNT_EDIT_PROPERTY + ":log}") String accountEdit) {
+        this(Mode.parse(roleGrants), Mode.parse(liveRows), Mode.parse(sharedAccounts), Mode.parse(teamWrites),
+                Mode.parse(accountEdit));
         log.info("{}={}", ROLE_GRANTS_PROPERTY, this.roleGrants.word());
         log.info("{}={}", LIVE_ROWS_PROPERTY, this.liveRows.word());
         log.info("{}={}", SHARED_ACCOUNTS_PROPERTY, this.sharedAccounts.word());
+        log.info("{}={}", TEAM_WRITES_PROPERTY, this.teamWrites.word());
+        log.info("{}={}", ACCOUNT_EDIT_PROPERTY, this.accountEdit.word());
     }
 
-    private MembershipRuleModes(Mode roleGrants, Mode liveRows, Mode sharedAccounts) {
+    private MembershipRuleModes(Mode roleGrants, Mode liveRows, Mode sharedAccounts, Mode teamWrites,
+                                Mode accountEdit) {
         this.roleGrants = roleGrants == null ? Mode.LOG : roleGrants;
         this.liveRows = liveRows == null ? Mode.LOG : liveRows;
         this.sharedAccounts = sharedAccounts == null ? Mode.LOG : sharedAccounts;
+        this.teamWrites = teamWrites == null ? Mode.LOG : teamWrites;
+        this.accountEdit = accountEdit == null ? Mode.LOG : accountEdit;
     }
 
     /** The given modes, for a guard built by hand. Nothing is written at construction. */
     public static MembershipRuleModes of(Mode roleGrants, Mode liveRows, Mode sharedAccounts) {
-        return new MembershipRuleModes(roleGrants, liveRows, sharedAccounts);
+        return of(roleGrants, liveRows, sharedAccounts, Mode.LOG, Mode.LOG);
+    }
+
+    public static MembershipRuleModes of(Mode roleGrants, Mode liveRows, Mode sharedAccounts, Mode teamWrites,
+                                         Mode accountEdit) {
+        return new MembershipRuleModes(roleGrants, liveRows, sharedAccounts, teamWrites, accountEdit);
     }
 
     /** Every rule in {@code log}, as when no property is set. */
@@ -130,6 +168,14 @@ public class MembershipRuleModes {
 
     public Mode sharedAccounts() {
         return sharedAccounts;
+    }
+
+    public Mode teamWrites() {
+        return teamWrites;
+    }
+
+    public Mode accountEdit() {
+        return accountEdit;
     }
 
     /**
@@ -186,6 +232,33 @@ public class MembershipRuleModes {
     void sharedAccountsCheckFailed(String route, String viewerUserId, RuntimeException error) {
         log.warn("LOGIN_MEMBERSHIP_CHECK_FAILED route={} viewer={} error={} mode={}", route, plainId(viewerUserId),
                 error.getClass().getSimpleName(), sharedAccounts.word());
+    }
+
+    /**
+     * {@code TEAM_WRITE_WOULD_REFUSE}: one request the team-writes rule refuses or would refuse.
+     * {@code callerUserId} is null on a signed route, which has no signed-in person.
+     */
+    void teamWrite(TeamRoute route, String callerUserId, String instituteId, String reason) {
+        log.warn("{} route={} user={} institute={} reason={} mode={}", TEAM_WRITE_MARKER, route.word(),
+                plainId(callerUserId), plainId(instituteId), reason, teamWrites.word());
+    }
+
+    /** {@code ACCOUNT_EDIT_WOULD_REFUSE} for one update-user request that changes how another person logs in. */
+    void loginIdentity(String callerUserId, String targetUserId) {
+        log.warn("{} route=update_user user={} target={} reason=login_identity mode={}", ACCOUNT_EDIT_MARKER,
+                plainId(callerUserId), plainId(targetUserId), accountEdit.word());
+    }
+
+    /** A team-writes rule that could not be worked out, answered as {@link #roleGrantCheckFailed} says. */
+    void teamWriteCheckFailed(TeamRoute route, String callerUserId, RuntimeException error) {
+        log.warn("TEAM_WRITE_CHECK_FAILED route={} user={} error={} mode={}", route.word(), plainId(callerUserId),
+                error.getClass().getSimpleName(), teamWrites.word());
+    }
+
+    /** The same for the account-edit rule. */
+    void accountEditCheckFailed(String callerUserId, RuntimeException error) {
+        log.warn("ACCOUNT_EDIT_CHECK_FAILED route=update_user user={} error={} mode={}", plainId(callerUserId),
+                error.getClass().getSimpleName(), accountEdit.word());
     }
 
     /** An id as it goes into a line: letters, digits, dot, underscore and hyphen, at most 64; {@code -} for none. */

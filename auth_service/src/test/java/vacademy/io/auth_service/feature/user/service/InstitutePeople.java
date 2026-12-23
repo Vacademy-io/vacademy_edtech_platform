@@ -22,6 +22,7 @@ import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -205,8 +206,12 @@ public final class InstitutePeople implements AutoCloseable {
     }
 
     public UserAccountAccessGuard accessGuard(Mode roleGrants, Mode liveRows, Mode sharedAccounts) {
+        return accessGuard(MembershipRuleModes.of(roleGrants, liveRows, sharedAccounts));
+    }
+
+    public UserAccountAccessGuard accessGuard(MembershipRuleModes modes) {
         return new UserAccountAccessGuard(roleRows, mock(UserInstituteLinkClient.class),
-                mock(InstitutePolicyService.class), MembershipRuleModes.of(roleGrants, liveRows, sharedAccounts));
+                mock(InstitutePolicyService.class), modes);
     }
 
     public AdminRoleGrantGuard grantGuard(Mode roleGrants) {
@@ -221,10 +226,22 @@ public final class InstitutePeople implements AutoCloseable {
         return new CustomUserDetails(user, A, List.of());
     }
 
-    /** The lines of the three staged rules written since the last {@link #forgetLines()}, in order. */
+    /**
+     * The lines of the role-grants and login-membership rules written since the last
+     * {@link #forgetLines()}, in order.
+     */
     public List<String> lines() {
+        return linesOf("ROLE_GRANT_", "LOGIN_MEMBERSHIP_");
+    }
+
+    /** The same for the team-writes and account-edit rules. */
+    public List<String> writeLines() {
+        return linesOf("TEAM_WRITE_", "ACCOUNT_EDIT_");
+    }
+
+    private List<String> linesOf(String... prefixes) {
         return written.list.stream().map(ILoggingEvent::getFormattedMessage)
-                .filter(line -> line.startsWith("ROLE_GRANT_") || line.startsWith("LOGIN_MEMBERSHIP_")).toList();
+                .filter(line -> Arrays.stream(prefixes).anyMatch(line::startsWith)).toList();
     }
 
     public void forgetLines() {
