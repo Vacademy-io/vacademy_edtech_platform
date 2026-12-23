@@ -43,7 +43,7 @@ public class SSEController {
             caller = details.getUserId();
         } else if (token != null && !token.isBlank()) {
             try {
-                Object user = vacademy.io.common.auth.service.JwtService.parseSignedClaims(token.trim()).get("user");
+                Object user = vacademy.io.common.auth.service.JwtService.parseSignInClaims(token.trim()).get("user");
                 caller = user == null ? null : user.toString();
                 if (caller == null) {
                     reason = "invalid_token";
