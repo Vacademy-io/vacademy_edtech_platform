@@ -260,15 +260,17 @@ public class RecordInstituteResolver {
                 + "WHERE m.user_id IN (:ids)", List.of(learnerUserId));
     }
 
-    /** Institutes a person is known in: as a learner, or as a lead of one of their lists. */
+    /**
+     * Institutes a person is known in: those of {@link #ofLearnerOrLead}, and for someone with
+     * neither an enrolment nor a form response the institutes they have a lead profile in. Next
+     * to an enrolment or a form response a lead profile adds no institute.
+     */
     public List<String> ofPerson(String userId) {
-        if (!StringUtils.hasText(userId)) {
-            return List.of();
+        List<String> onRecord = ofLearnerOrLead(userId);
+        if (!onRecord.isEmpty() || !StringUtils.hasText(userId)) {
+            return onRecord;
         }
-        return institutes("SELECT m.institute_id FROM student_session_institute_group_mapping m WHERE m.user_id IN (:ids) "
-                + "UNION SELECT a.institute_id FROM audience_response ar JOIN audience a ON a.id = ar.audience_id "
-                + "WHERE ar.user_id IN (:ids) OR ar.student_user_id IN (:ids) "
-                + "UNION SELECT p.institute_id FROM user_lead_profile p WHERE p.user_id IN (:ids)", List.of(userId));
+        return institutes("SELECT p.institute_id FROM user_lead_profile p WHERE p.user_id IN (:ids)", List.of(userId));
     }
 
     /**

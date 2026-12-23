@@ -99,14 +99,21 @@ class PersonInstitutesDbTest {
     }
 
     @Test
-    @DisplayName("a lead profile counts for ofPerson and not for ofLearnerOrLead")
+    @DisplayName("a lead profile counts for ofPerson when the person has no other row, and never for ofLearnerOrLead")
     void aLeadProfile() {
         db.update("INSERT INTO user_lead_profile VALUES (?, ?)", PERSON, INSTITUTE);
         assertEquals(List.of(INSTITUTE), records.ofPerson(PERSON));
         assertEquals(List.of(), records.ofLearnerOrLead(PERSON));
 
-        response("form-1", PERSON, null);
-        assertEquals(List.of(INSTITUTE), records.ofLearnerOrLead(PERSON));
+        // A form response to another institute: the lead profile places them nowhere else.
+        response("form-2", PERSON, null);
+        assertEquals(List.of(OTHER_INSTITUTE), records.ofPerson(PERSON));
+        assertEquals(List.of(OTHER_INSTITUTE), records.ofLearnerOrLead(PERSON));
+
+        // The same next to an enrolment row, also one that has ended.
+        db.update("DELETE FROM audience_response WHERE user_id = ?", PERSON);
+        enrolled(PERSON, OTHER_INSTITUTE, "INACTIVE");
+        assertEquals(List.of(OTHER_INSTITUTE), records.ofPerson(PERSON));
     }
 
     @Test
@@ -121,6 +128,7 @@ class PersonInstitutesDbTest {
         assertEquals(Set.of(INSTITUTE, OTHER_INSTITUTE), Set.copyOf(institutes));
 
         for (String none : new String[]{null, "", " ", "nobody-1"}) {
+            assertEquals(List.of(), records.ofPerson(none));
             assertEquals(List.of(), records.ofLearnerOrLead(none));
         }
     }
