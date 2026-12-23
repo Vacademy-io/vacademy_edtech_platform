@@ -35,6 +35,11 @@ does not help: the code itself must not be in the binary.
 Every app that does not set the new flags behaves exactly as before: web, Android, desktop and
 OTA builds never run the plugin, and existing apps keep OTA.
 
+For a Mac App Store package, the build script can also write the brand into
+`electron/electron-flavor.json` (`appId`, `appName`, `iconBase`) and `"webOta": false`; the
+package config then leaves out `build/src/flavors.js` and other brands' icons
+(see `electron/build-mas-cbspd.sh` and `electron/electron-builder.cbspd-mas.json`).
+
 On the native side, each brand's splash lives in `ios/App/App/BrandAssets/<Key>.xcassets`,
 bundled only by that brand's target (`scripts/ios-brand/lib/split_brand_assets.rb`; the brand
 tool runs it after adding a target).

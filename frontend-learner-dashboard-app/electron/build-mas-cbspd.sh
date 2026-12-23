@@ -95,7 +95,11 @@ cd "$SCRIPT_DIR"
 # otaAppId is the STORE bundle id, which is what OTA target_app_ids match on, so
 # a bundle targeting e-CBSPD reaches the iOS app and this Mac app alike.
 echo -e "${BLUE}📝 Writing electron-flavor.json...${NC}"
-echo '{"flavor":"cbspd","otaAppId":"com.cbspd.app"}' > "$SCRIPT_DIR/electron-flavor.json"
+# The brand is written here in full and the package leaves out build/src/flavors.js and the
+# other brands' icons (electron-builder.cbspd-mas.json), so it names no other organisation.
+# webOta false: the shared OTA bundle would bring back the payment code and other brands that
+# the store build removed (Guideline 2.5.19); this app updates through the Mac App Store.
+echo '{"flavor":"cbspd","otaAppId":"com.cbspd.app","appId":"com.cbspd.app","appName":"e-CBSPD","iconBase":"cbspd","webOta":false}' > "$SCRIPT_DIR/electron-flavor.json"
 echo -e "${GREEN}✅ Flavor file written${NC}"
 echo ""
 

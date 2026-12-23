@@ -6,8 +6,10 @@
     "output": "dist-mas-cbspd"
   },
   "files": [
-    "assets/**/*",
+    "assets/cbspd.*",
+    "assets/splash.*",
     "build/**/*",
+    "!build/src/flavors.js",
     "app/**/*",
     "capacitor.config.*",
     "electron-flavor.json",
