@@ -25,9 +25,9 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 /**
- * Rubric template writes and AI rubric generation are for institute staff; template reads are
- * unchanged. The manual attempt sweep and reminder-mail triggers are for platform super admins
- * (SUPER_ADMIN_USER_IDS is unset in tests, so everyone is refused).
+ * Rubric templates, read or written, and AI rubric generation are for institute staff. The manual
+ * attempt sweep and reminder-mail triggers are for platform super admins (SUPER_ADMIN_USER_IDS is
+ * unset in tests, so everyone is refused).
  */
 class OperationalRoutesAccessTest {
 
@@ -62,7 +62,7 @@ class OperationalRoutesAccessTest {
     }
 
     @Test
-    void staffCanChangeRubricTemplatesAndEveryoneCanRead() {
+    void staffReadAndChangeRubricTemplates() {
         CustomUserDetails teacher = user("TEACHER");
         CreateCriteriaTemplateRequest body = new CreateCriteriaTemplateRequest();
         controller.createTemplate(body, teacher);
@@ -75,7 +75,7 @@ class OperationalRoutesAccessTest {
         verify(aiService).generateCriteria(any(), eq(false), eq("u-1"));
 
         when(criteriaService.getTemplatesBySubjectAndType(null, null)).thenReturn(List.of());
-        assertThat(controller.getTemplates(null, null).getStatusCode().is2xxSuccessful()).isTrue();
+        assertThat(controller.getTemplates(null, null, teacher).getStatusCode().is2xxSuccessful()).isTrue();
     }
 
     @Test

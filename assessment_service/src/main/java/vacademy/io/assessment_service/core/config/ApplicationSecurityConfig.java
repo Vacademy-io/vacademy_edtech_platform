@@ -60,7 +60,7 @@ public class ApplicationSecurityConfig {
             // arbitrary attempts, stop other tenants' runs, and read student PII from
             // progress. They now require a valid JWT (fall through to anyRequest()
             // .authenticated()); evaluation-ai enforces institute ownership in
-            // EvaluationAccessValidator and evaluation-criteria writes require staff. The copy-check callback path below stays open
+            // EvaluationAccessValidator and evaluation-criteria routes require staff. The copy-check callback path below stays open
             // because it is authenticated by a shared X-Internal-Service-Token instead.
             // Copy-check callbacks: deliberately NOT under /internal/** because
             // InternalAuthFilter (common_service) intercepts anything whose URI

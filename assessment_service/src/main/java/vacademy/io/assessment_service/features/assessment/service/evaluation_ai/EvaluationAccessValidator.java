@@ -150,8 +150,8 @@ public class EvaluationAccessValidator {
 
     /**
      * Assert the caller is institute staff, for AI-evaluation mutations (trigger,
-     * stop, review override, rubric writes, copy intake). Membership alone lets a
-     * STUDENT of the institute through. Call after the membership/ownership check;
+     * stop, review override, rubric writes, copy intake) and for reading the rubric
+     * templates. Membership alone lets a STUDENT of the institute through. Call after the membership/ownership check;
      * authorities are already scoped to the request's institute.
      *
      * <p>Mirrors admin_core {@code InstituteAccessValidator.requireStaffAccess}; the root
@@ -174,7 +174,7 @@ public class EvaluationAccessValidator {
             }
         }
         if (!isStaff(authorities)) {
-            log.warn("Blocked non-staff AI-evaluation mutation: user={}", user.getUserId());
+            log.warn("AI evaluation: refused, a staff role is needed: user={}", user.getUserId());
             throw new ForbiddenException("Only institute staff can do this");
         }
     }

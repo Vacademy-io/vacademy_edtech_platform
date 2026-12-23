@@ -35,12 +35,16 @@ public class EvaluationCriteriaController {
         @GetMapping("/templates")
         public ResponseEntity<List<EvaluationCriteriaTemplateDto>> getTemplates(
                         @RequestParam(required = false) String subject,
-                        @RequestParam(required = false) String questionType) {
+                        @RequestParam(required = false) String questionType,
+                        @AuthenticationPrincipal CustomUserDetails userDetails) {
+                accessValidator.requireStaffRole(userDetails);
                 return ResponseEntity.ok(evaluationCriteriaService.getTemplatesBySubjectAndType(subject, questionType));
         }
 
         @GetMapping("/template/{id}")
-        public ResponseEntity<EvaluationCriteriaTemplateDto> getTemplateById(@PathVariable String id) {
+        public ResponseEntity<EvaluationCriteriaTemplateDto> getTemplateById(@PathVariable String id,
+                        @AuthenticationPrincipal CustomUserDetails userDetails) {
+                accessValidator.requireStaffRole(userDetails);
                 return evaluationCriteriaService.getTemplateById(id)
                                 .map(ResponseEntity::ok)
                                 .orElse(ResponseEntity.notFound().build());
