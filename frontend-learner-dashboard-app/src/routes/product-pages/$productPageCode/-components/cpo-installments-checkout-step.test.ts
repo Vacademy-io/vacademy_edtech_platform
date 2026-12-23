@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
     lastFormProps: null as FormProps | null,
     clearPurchased: vi.fn(async () => undefined),
     notePending: vi.fn(async () => undefined),
+    openCashfree: vi.fn(async (): Promise<{ ok: true } | { ok: false; message: string | null }> => ({ ok: true })),
 }));
 
 vi.mock('react-i18next', () => ({
@@ -59,6 +60,8 @@ vi.mock('../-utils/site-cart-housekeeping', async (importOriginal: () => Promise
     clearPurchasedFromSiteCart: mocks.clearPurchased,
     notePendingSiteCartPurchase: mocks.notePending,
 }));
+
+vi.mock('../-utils/cashfree-checkout', () => ({ openCashfreeCheckout: mocks.openCashfree }));
 
 import { CpoInstallmentsCheckoutStep } from './CpoInstallmentsCheckoutStep';
 import { useProductPageStore } from '../-stores/product-page-store';
@@ -287,6 +290,67 @@ describe('other failures', () => {
 
         expect(text()).toContain('cpoInstallments.paymentConfirmationFailed');
         expect(text()).not.toContain('Request failed with status code');
+        expect(onSuccess).not.toHaveBeenCalled();
+    });
+});
+
+describe('what the gateway answered (response_data)', () => {
+    const enrolled = () => mocks.enrollCpo.mockResolvedValueOnce({ user_id: 'user-1', user_plan_id: 'up-1' });
+
+    it('opens the Razorpay order the server made', async () => {
+        enrolled();
+        mocks.pay.mockResolvedValueOnce({
+            order_id: 'log-1',
+            response_data: { razorpayOrderId: 'order_9', razorpayKeyId: 'rzp_key', paymentStatus: 'PAYMENT_PENDING' },
+        });
+        await mount('RAZORPAY');
+
+        await pay();
+
+        expect(mocks.opened).toEqual([expect.objectContaining({ razorpayOrderId: 'order_9', razorpayKeyId: 'rzp_key' })]);
+        expect(onSuccess).not.toHaveBeenCalled();
+    });
+
+    it('opens Cashfree checkout for a session — never the success screen', async () => {
+        enrolled();
+        mocks.pay.mockResolvedValueOnce({
+            order_id: 'log-2',
+            response_data: { paymentSessionId: 'session_1', environment: 'production', paymentStatus: 'PAYMENT_PENDING' },
+        });
+        await mount('CASHFREE');
+
+        await pay();
+
+        expect(mocks.openCashfree).toHaveBeenCalledWith(
+            { kind: 'cashfree', paymentSessionId: 'session_1', environment: 'production' },
+            { orderId: 'log-2', instituteId: 'inst-1' }
+        );
+        expect(mocks.notePending).toHaveBeenCalledWith(expect.objectContaining({ paymentLogId: 'log-2' }));
+        expect(onSuccess).not.toHaveBeenCalled();
+    });
+
+    it("follows a hosted page named redirectUrl (Easebuzz, PhonePe)", async () => {
+        enrolled();
+        mocks.pay.mockResolvedValueOnce({
+            order_id: 'log-3',
+            response_data: { redirectUrl: 'http://localhost:3000/#easebuzz', paymentStatus: 'PAYMENT_PENDING' },
+        });
+        await mount('EASEBUZZ');
+
+        await pay();
+
+        expect(window.location.hash).toBe('#easebuzz');
+        expect(onSuccess).not.toHaveBeenCalled();
+    });
+
+    it('a gateway answer with nothing to pay on is an error, not a success', async () => {
+        enrolled();
+        mocks.pay.mockResolvedValueOnce({ order_id: 'log-4', response_data: { paymentStatus: 'PAYMENT_PENDING' } });
+        await mount('CASHFREE');
+
+        await pay();
+
+        expect(text()).toContain('common.genericPaymentFailed');
         expect(onSuccess).not.toHaveBeenCalled();
     });
 });
