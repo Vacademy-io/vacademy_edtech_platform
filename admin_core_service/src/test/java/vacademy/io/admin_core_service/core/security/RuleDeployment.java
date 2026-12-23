@@ -12,6 +12,7 @@ import vacademy.io.common.core.exception.GlobalExceptionHandler;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
 
@@ -37,6 +38,19 @@ public final class RuleDeployment implements AutoCloseable {
 
     /** The service's property file under these environment variables. */
     public static RuleDeployment with(Map<String, Object> environment) {
+        return new RuleDeployment(environment, true);
+    }
+
+    /**
+     * The service's property file with SECURITY_READS_MODE on {@code mode} (null: not set) and every
+     * line of the read rule written, so that a test reads the line of each request it sends.
+     */
+    public static RuleDeployment readingIn(String mode) {
+        Map<String, Object> environment = new HashMap<>();
+        environment.put("SECURITY_READS_SAME_LINE_MINUTES", "0");
+        if (mode != null) {
+            environment.put("SECURITY_READS_MODE", mode);
+        }
         return new RuleDeployment(environment, true);
     }
 
