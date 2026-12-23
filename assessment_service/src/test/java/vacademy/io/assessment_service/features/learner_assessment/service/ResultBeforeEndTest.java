@@ -13,6 +13,7 @@ import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.time.Duration;
+import java.util.Date;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -29,8 +30,10 @@ import static vacademy.io.assessment_service.features.learner_assessment.service
 import static vacademy.io.assessment_service.features.learner_assessment.service.ReportRuleFixtures.user;
 
 /**
- * A learner's result routes answer about an attempt that has ended. Off, the rule does nothing;
- * in log mode it writes one line and the route answers; in enforce mode the route gets a 403.
+ * A learner's result routes answer about an attempt that has ended, and about one that has not
+ * when its result is released. Off, the rule does nothing; in log mode it writes one line for an
+ * attempt that has not ended and the route answers; in enforce mode it writes the same line and
+ * the route gets a 403, unless the result is released.
  */
 class ResultBeforeEndTest {
 
@@ -126,15 +129,51 @@ class ResultBeforeEndTest {
             for (String resultType : new String[] {"AUTO_AFTER_SUBMISSION", "AUTO_AFTER_ASSESSMENT_END", "MANUAL",
                     "NO_AUTO_RELEASE", null}) {
                 Assessment test = assessment("as-1", playMode, resultType, NEVER);
-                StudentAttempt live = own(test, "LIVE", "RELEASED");
+                StudentAttempt live = own(test, "LIVE", null);
                 String what = playMode + "/" + resultType;
                 assertThat(rule("enforce").refusal("comparison", learner, "as-1", test, live)).as(what).isNotNull();
                 assertThat(rule("log").refusal("comparison", learner, "as-1", test, live)).as(what).isNull();
                 assertThat(rule("off").refusal("comparison", learner, "as-1", test, live)).as(what).isNull();
-                StudentAttempt ended = own(test, "ENDED", "RELEASED");
-                assertThat(rule("enforce").refusal("comparison", learner, "as-1", test, ended)).as(what).isNull();
+                for (StudentAttempt open : List.of(own(test, "LIVE", "RELEASED"), own(test, "ENDED", null),
+                        own(test, "ENDED", "RELEASED"))) {
+                    assertThat(rule("enforce").refusal("comparison", learner, "as-1", test, open))
+                            .as(what + " " + open.getStatus() + " " + open.getReportReleaseStatus()).isNull();
+                }
             }
         }
+    }
+
+    /** A release of a whole test marks every attempt of it, also those of learners who are still sitting it. */
+    @Test
+    void aReleasedResultIsAnsweredBeforeTheEndInEveryModeAndTheLineSaysSo() {
+        for (Date end : new Date[] {NEXT_WEEK, LAST_WEEK, NEVER, null}) {
+            Assessment test = assessment("as-1", "EXAM", "MANUAL", end);
+            for (String status : new String[] {"LIVE", "PREVIEW"}) {
+                String what = status + ", the test ends " + end;
+                String line = "RESULT_BEFORE_END route=detail user=u-1 assessment=as-1 attempt=att-1 attempt_status="
+                        + status + " release_status=RELEASED result_type=MANUAL play_mode=EXAM mode=";
+
+                lines.clear();
+                assertThat(rule("off").refusal("detail", learner, "as-1", test, own(test, status, "RELEASED"))).as(what).isNull();
+                assertThat(written()).as(what).isEmpty();
+                for (String mode : new String[] {"log", "enforce"}) {
+                    lines.clear();
+                    assertThat(rule(mode).refusal("detail", learner, "as-1", test, own(test, status, "RELEASED")))
+                            .as(mode + " " + what).isNull();
+                    assertThat(written()).as(mode + " " + what).containsExactly(line + mode + " reason=released_not_ended");
+                }
+            }
+        }
+    }
+
+    @Test
+    void onlyTheReleaseMarkLetsAnAttemptThatHasNotEndedThrough() {
+        for (String mark : new String[] {null, "", "PENDING", "released", "RELEASED ", "RELEASE"}) {
+            lines.clear();
+            assertThat(rule("enforce").refusal("detail", learner, "as-1", exam, own("LIVE", mark))).as(mark).isNotNull();
+            assertThat(written()).as(mark).singleElement().asString().endsWith(" mode=enforce reason=not_ended");
+        }
+        assertThat(rule("enforce").refusal("detail", learner, "as-1", exam, own("LIVE", "RELEASED"))).isNull();
     }
 
     @Test
@@ -163,22 +202,9 @@ class ResultBeforeEndTest {
         rule("log").refusal("annotated-copy", learner, "as-1", null, own("LIVE", "PENDING"));
         assertThat(written()).containsExactly(
                 "RESULT_BEFORE_END route=ai-data user=u-1 assessment=as-1 attempt=att-9 attempt_status=PREVIEW"
-                        + " release_status=RELEASED result_type=- play_mode=PRACTICE mode=log reason=not_ended",
+                        + " release_status=RELEASED result_type=- play_mode=PRACTICE mode=log reason=released_not_ended",
                 "RESULT_BEFORE_END route=annotated-copy user=u-1 assessment=as-1 attempt=att-1 attempt_status=LIVE"
                         + " release_status=PENDING result_type=- play_mode=- mode=log reason=not_ended");
-    }
-
-    @Test
-    void forTheSurveyReportItWritesTheLineWithThatRoutesModeAndRefusesNothing() {
-        String line = "RESULT_BEFORE_END route=survey user=u-1 assessment=as-1 attempt=att-1 attempt_status=LIVE"
-                + " release_status=- result_type=AUTO_AFTER_SUBMISSION play_mode=EXAM mode=enforce reason=not_ended";
-        rule("off").note("survey", learner, "as-1", exam, own("LIVE", null), "enforce");
-        assertThat(written()).isEmpty();
-        for (String mode : new String[] {"log", "enforce"}) {
-            lines.clear();
-            rule(mode).note("survey", learner, "as-1", exam, own("LIVE", null), "enforce");
-            assertThat(written()).as(mode).containsExactly(line);
-        }
     }
 
     @Test
@@ -206,9 +232,14 @@ class ResultBeforeEndTest {
         assertThat(rule.refusal("detail", learner, "as-1", exam,
                 attempt("att-2", registration("reg-1", "u-1", "inst-a", exam), "LIVE", null))).isNotNull();
         assertThat(written()).hasSize(3);
+        // Released in the meantime: another reason, another line, and no refusal.
+        for (int i = 0; i < 50; i++) {
+            assertThat(rule.refusal("detail", learner, "as-1", exam, own("LIVE", "RELEASED"))).isNull();
+        }
+        assertThat(written()).hasSize(4);
         nanos.addAndGet(Duration.ofMinutes(10).plusSeconds(1).toNanos());
         assertThat(rule.refusal("detail", learner, "as-1", exam, own("LIVE", null))).isNotNull();
-        assertThat(written()).hasSize(4);
+        assertThat(written()).hasSize(5);
     }
 
     @Test

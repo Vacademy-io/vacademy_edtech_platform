@@ -25,6 +25,7 @@ import vacademy.io.assessment_service.features.assessment.service.AssessmentSurv
 import vacademy.io.assessment_service.features.assessment.service.assessment_get.AssessmentService;
 import vacademy.io.assessment_service.features.learner_assessment.entity.QuestionWiseMarks;
 import vacademy.io.assessment_service.features.learner_assessment.repository.QuestionWiseMarksRepository;
+import vacademy.io.assessment_service.features.learner_assessment.service.SurveyReportScope;
 import vacademy.io.assessment_service.features.assessment.repository.SectionRepository;
 import vacademy.io.assessment_service.features.question_core.entity.Question;
 import vacademy.io.assessment_service.features.rich_text.dto.AssessmentRichTextDataDTO;
@@ -51,9 +52,9 @@ public class AssessmentSurveyManager {
         @Autowired
         SectionRepository sectionRepository;
 
-        /** The learner's own survey report is for surveys; other tests follow the result routes' rule. */
+        /** The learner's own survey report is for surveys, and made of the answers to that survey. */
         @Autowired
-        vacademy.io.assessment_service.features.learner_assessment.service.SurveyReportScope surveyReportScope;
+        SurveyReportScope surveyReportScope;
 
         public ResponseEntity<SurveyOverviewDetailDto> getOverViewDetailsForInstitute(
                         CustomUserDetails userDetails,
@@ -227,17 +228,19 @@ public class AssessmentSurveyManager {
                                         .findStudentSurveyResponsesByAssessmentAndUser(assessmentId, userId,
                                                         instituteId);
 
-                        if (studentResponses.isEmpty()) {
-                                throw new VacademyException(
-                                                "No survey responses found for user: " + userId + " in assessment: "
-                                                                + assessmentId);
-                        }
-
-                        refused = surveyReportScope.refusal(userDetails, assessmentId, assessment, studentResponses);
+                        SurveyReportScope.Decision decision = surveyReportScope.decide(userDetails, assessmentId,
+                                        assessment, studentResponses);
+                        refused = decision.refusal();
                         if (refused == null) {
+                                if (decision.rows().isEmpty()) {
+                                        throw new VacademyException(
+                                                        "No survey responses found for user: " + userId
+                                                                        + " in assessment: " + assessmentId);
+                                }
+
                                 // Build the comprehensive response
                                 StudentSurveyReportResponse response = buildStudentSurveyReportResponse(assessment,
-                                                studentResponses);
+                                                decision.rows());
 
                                 return ResponseEntity.ok(response);
                         }

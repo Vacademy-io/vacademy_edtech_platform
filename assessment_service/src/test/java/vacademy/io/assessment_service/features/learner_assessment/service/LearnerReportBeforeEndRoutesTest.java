@@ -22,7 +22,8 @@ import static vacademy.io.assessment_service.features.learner_assessment.service
 /**
  * The learner result routes with {@code assessment.result-before-end.mode} off, log and enforce:
  * a table of the caller's own attempt in every state, for each play mode and result type, with
- * what each route answers today written out next to what it answers in enforce mode.
+ * what each route answers today written out next to what it answers in enforce mode. An attempt
+ * that has not ended is refused there, unless its result is released.
  */
 class LearnerReportBeforeEndRoutesTest extends LearnerReportRoutesSupport {
 
@@ -44,10 +45,13 @@ class LearnerReportBeforeEndRoutesTest extends LearnerReportRoutesSupport {
         return new Case(playMode, resultType, end, status, release, "200", NOT_RELEASED, reason);
     }
 
+    private static Case releasedBeforeItEnds(String playMode, String resultType, Date end, String status) {
+        return new Case(playMode, resultType, end, status, "RELEASED", "200", "200", "released_not_ended");
+    }
+
     private static final List<Case> OWN = List.of(
             // Running: answered today unless the result is held.
             untilItEnds("EXAM", "AUTO_AFTER_SUBMISSION", NEXT_WEEK, "LIVE", null, "not_ended"),
-            untilItEnds("EXAM", "AUTO_AFTER_SUBMISSION", NEXT_WEEK, "LIVE", "RELEASED", "not_ended"),
             untilItEnds("EXAM", null, NEXT_WEEK, "LIVE", null, "not_ended"),
             untilItEnds("EXAM", null, null, "LIVE", null, "not_ended"),
             untilItEnds("EXAM", null, LAST_WEEK, "LIVE", null, "past_end"),
@@ -62,12 +66,25 @@ class LearnerReportBeforeEndRoutesTest extends LearnerReportRoutesSupport {
             untilItEnds("MANUAL_UPLOAD_EXAM", null, null, "LIVE", null, "not_ended"),
             untilItEnds(null, null, null, "LIVE", null, "not_ended"),
             untilItEnds("EXAM", "AUTO_AFTER_SUBMISSION", NEXT_WEEK, "PREVIEW", null, "not_ended"),
-            untilItEnds("EXAM", "MANUAL", NEXT_WEEK, "LIVE", "RELEASED", "not_ended"),
+            // Running, and the result is released: answered in every mode, with the line.
+            releasedBeforeItEnds("EXAM", "AUTO_AFTER_SUBMISSION", NEXT_WEEK, "LIVE"),
+            releasedBeforeItEnds("EXAM", "AUTO_AFTER_ASSESSMENT_END", NEXT_WEEK, "LIVE"),
+            releasedBeforeItEnds("EXAM", "MANUAL", NEXT_WEEK, "LIVE"),
+            releasedBeforeItEnds("EXAM", "MANUAL", LAST_WEEK, "LIVE"),
+            releasedBeforeItEnds("EXAM", "NO_AUTO_RELEASE", LAST_WEEK, "LIVE"),
+            releasedBeforeItEnds("EXAM", null, null, "LIVE"),
+            releasedBeforeItEnds("EXAM", "MANUAL", NEXT_WEEK, "PREVIEW"),
+            releasedBeforeItEnds("MOCK", "AUTO_AFTER_ASSESSMENT_END", null, "LIVE"),
+            releasedBeforeItEnds("PRACTICE", "MANUAL", NEVER, "LIVE"),
+            releasedBeforeItEnds("SURVEY", null, null, "LIVE"),
+            releasedBeforeItEnds("MANUAL_UPLOAD_EXAM", "MANUAL", null, "LIVE"),
+            releasedBeforeItEnds(null, null, null, "LIVE"),
             // Running, and the result is held: refused today.
             refused("EXAM", "MANUAL", NEXT_WEEK, "LIVE", null),
             refused("EXAM", "NO_AUTO_RELEASE", NEXT_WEEK, "LIVE", null),
             refused("EXAM", "AUTO_AFTER_ASSESSMENT_END", NEXT_WEEK, "LIVE", null),
             refused("PRACTICE", "AUTO_AFTER_SUBMISSION", NEVER, "LIVE", "PENDING"),
+            refused("EXAM", "AUTO_AFTER_SUBMISSION", NEXT_WEEK, "LIVE", "PENDING"),
             // Ended, and the result is held: refused today.
             refused("EXAM", "MANUAL", LAST_WEEK, "ENDED", null),
             refused("EXAM", "MANUAL", LAST_WEEK, "ENDED", "PENDING"),
@@ -176,9 +193,36 @@ class LearnerReportBeforeEndRoutesTest extends LearnerReportRoutesSupport {
                 assertThat(outcome(answer(route, routes("enforce"), learner, none, A))).as(route.name()).isEqualTo(NOT_RELEASED);
             }
         }
-        ownAttempt(exam(), A, "ENDED", null);
-        for (Route route : List.of(AI_PDF, AI_HTML, AI_DATA)) {
-            assertThat(outcome(answer(route, routes("enforce"), learner, null, A))).as(route.name()).isEqualTo("200");
+        for (String[] open : new String[][] {{"ENDED", null}, {"LIVE", "RELEASED"}}) {
+            ownAttempt(exam(), A, open[0], open[1]);
+            for (Route route : List.of(AI_PDF, AI_HTML, AI_DATA)) {
+                assertThat(outcome(answer(route, routes("enforce"), learner, null, A))).as(route + " " + open[0])
+                        .isEqualTo("200");
+            }
+        }
+    }
+
+    /** The rules about the institute and the class figures enforced too: a released result is answered all the same. */
+    @Test
+    void aReleasedResultIsAnsweredBeforeTheEndWithEveryRuleEnforced() {
+        classFigures();
+        for (String status : new String[] {"LIVE", "PREVIEW"}) {
+            for (String resultType : new String[] {"AUTO_AFTER_SUBMISSION", "MANUAL"}) {
+                Assessment test = ReportRuleFixtures.assessment(TEST, "EXAM", resultType, NEXT_WEEK);
+                for (Route route : RESULT_ROUTES) {
+                    String what = route + " " + status + " " + resultType;
+                    ownAttempt(test, A, status, "RELEASED");
+                    forget();
+                    assertThat(outcome(answer(route, routes("enforce")))).as(what).isEqualTo("200");
+                    assertThat(reads()).as(what).isLessThanOrEqualTo(1);
+                    assertThat(lines.of("RESULT_BEFORE_END")).as(what).singleElement().asString()
+                            .startsWith("RESULT_BEFORE_END route=" + route + " ")
+                            .endsWith(" mode=enforce reason=released_not_ended");
+                    // The same attempt without the mark is refused.
+                    ownAttempt(test, A, status, null);
+                    assertThat(outcome(answer(route, routes("enforce")))).as(what).isEqualTo(NOT_RELEASED);
+                }
+            }
         }
     }
 

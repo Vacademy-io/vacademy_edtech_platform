@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import vacademy.io.assessment_service.core.security.AssessmentInstituteGuard;
 import vacademy.io.assessment_service.features.assessment.entity.Assessment;
 import vacademy.io.assessment_service.features.assessment.entity.StudentAttempt;
+import vacademy.io.assessment_service.features.assessment.enums.ReleaseResultStatusEnum;
 import vacademy.io.assessment_service.features.learner_assessment.enums.AssessmentAttemptEnum;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
@@ -15,22 +16,30 @@ import vacademy.io.common.exceptions.VacademyException;
 import java.util.Date;
 
 /**
- * A learner's result routes answer about an attempt that has ended. This rule runs after the
- * shared check of those routes (own attempt, result not held) and looks at the attempt's status
- * only; it reads nothing. Every play mode follows it; platform super admins do not.
+ * A learner's result routes answer about an attempt that has ended, and about one that has not
+ * when staff have released its result. This rule runs after the shared check of those routes (own
+ * attempt, result not held) and looks at the attempt's status and release mark only; it reads
+ * nothing. Every play mode follows it; platform super admins do not.
  *
  * <p>{@code assessment.result-before-end.mode} (env ASSESSMENT_RESULT_BEFORE_END_MODE):
  * {@code off} = no check; {@code log} (default, and any unknown value) = write
- * {@code RESULT_BEFORE_END} and answer; {@code enforce} = 403 with the message of a result that
- * is not released yet. The line carries ids and stored words only, at most once in ten minutes
- * for an attempt, route and reason. Its {@code reason} is {@code past_end} when the test's own
- * end time has passed (an attempt that was not handed in) and {@code not_ended} otherwise.
+ * {@code RESULT_BEFORE_END} for an attempt that has not ended, and answer; {@code enforce} = write
+ * the same line, and answer only when its {@code reason} is {@code released_not_ended}, else 403
+ * with the message of a result that is not released yet. The line carries ids and stored words
+ * only, at most once in ten minutes for an attempt, route and reason. The {@code reason} is
+ * {@code released_not_ended} when the attempt is marked {@code RELEASED}; without that mark it is
+ * {@code past_end} when the test's own end time has passed (an attempt that was not handed in)
+ * and {@code not_ended} otherwise.
  */
 @Slf4j
 @Component
 public class ResultBeforeEnd {
 
     static final String PROPERTY = "assessment.result-before-end.mode";
+
+    private static final String RELEASED_NOT_ENDED = "released_not_ended";
+    private static final String PAST_END = "past_end";
+    private static final String NOT_ENDED = "not_ended";
 
     private final String mode;
     private final ReportRuleLines lines;
@@ -47,36 +56,40 @@ public class ResultBeforeEnd {
     }
 
     /**
-     * Null when the route goes on; in enforce mode the refusal for an attempt that has not ended.
-     * {@code route} is one of detail, comparison, option-distribution, pdf, ai-pdf, ai-html,
-     * ai-data, annotated-copy.
+     * Null when the route goes on; in enforce mode the refusal for an attempt that has not ended
+     * and whose result is not released. {@code route} is one of detail, comparison,
+     * option-distribution, pdf, ai-pdf, ai-html, ai-data, annotated-copy.
      */
     public VacademyException refusal(String route, CustomUserDetails user, String assessmentId,
                                      Assessment assessment, StudentAttempt attempt) {
         if (ReportRuleLines.OFF.equals(mode)) {
             return null;
         }
+        String reason;
         try {
             if (user == null || attempt == null || ended(attempt) || AssessmentInstituteGuard.isSuperAdmin(user)) {
                 return null;
             }
-            line(route, user, assessmentId, assessment, attempt, mode);
+            reason = reason(assessment, attempt);
+            line(route, user, assessmentId, assessment, attempt, mode, reason);
         } catch (RuntimeException e) {
             lines.failed(log, PROPERTY, e);
             return null;
         }
-        return ReportRuleLines.ENFORCE.equals(mode) ? notReleasedYet() : null;
+        return ReportRuleLines.ENFORCE.equals(mode) && !RELEASED_NOT_ENDED.equals(reason)
+                ? new VacademyException(HttpStatus.FORBIDDEN, "Result has not been released yet") : null;
     }
 
     /**
-     * Writes this rule's line for a route that decides by a switch of its own: the survey report
-     * ({@link SurveyReportScope}). {@code routeMode} is the mode of that switch, so the line says
-     * what the route did. Nothing is refused here, and nothing is written while this rule is off.
+     * Writes this rule's line for the survey report of a survey ({@link SurveyReportScope}), which
+     * decides by a switch of its own and answers in every state of the attempt: only a result
+     * released before the attempt has ended is written. {@code routeMode} is the mode of that
+     * switch. Nothing is written while this rule is off.
      */
-    void note(String route, CustomUserDetails user, String assessmentId, Assessment assessment,
-              StudentAttempt attempt, String routeMode) {
-        if (!ReportRuleLines.OFF.equals(mode)) {
-            line(route, user, assessmentId, assessment, attempt, routeMode);
+    void noteReleased(String route, CustomUserDetails user, String assessmentId, Assessment assessment,
+                      StudentAttempt attempt, String routeMode) {
+        if (!ReportRuleLines.OFF.equals(mode) && !ended(attempt) && released(attempt)) {
+            line(route, user, assessmentId, assessment, attempt, routeMode, RELEASED_NOT_ENDED);
         }
     }
 
@@ -84,15 +97,21 @@ public class ResultBeforeEnd {
         return AssessmentAttemptEnum.ENDED.name().equals(attempt.getStatus());
     }
 
-    /** The refusal the result routes give for a result that is held. */
-    static VacademyException notReleasedYet() {
-        return new VacademyException(HttpStatus.FORBIDDEN, "Result has not been released yet");
+    static boolean released(StudentAttempt attempt) {
+        return ReleaseResultStatusEnum.RELEASED.name().equals(attempt.getReportReleaseStatus());
+    }
+
+    /** Why an attempt that has not ended is written. */
+    private static String reason(Assessment assessment, StudentAttempt attempt) {
+        if (released(attempt)) {
+            return RELEASED_NOT_ENDED;
+        }
+        Date end = ReportRuleLines.end(assessment);
+        return end != null && new Date().after(end) ? PAST_END : NOT_ENDED;
     }
 
     private void line(String route, CustomUserDetails user, String assessmentId, Assessment assessment,
-                      StudentAttempt attempt, String shownMode) {
-        Date end = ReportRuleLines.end(assessment);
-        String reason = end != null && new Date().after(end) ? "past_end" : "not_ended";
+                      StudentAttempt attempt, String shownMode, String reason) {
         if (lines.first(route, ReportRuleLines.id(attempt.getId()), reason)) {
             log.warn("RESULT_BEFORE_END route={} user={} assessment={} attempt={} attempt_status={}"
                             + " release_status={} result_type={} play_mode={} mode={} reason={}",
