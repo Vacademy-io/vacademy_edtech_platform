@@ -25,6 +25,7 @@ import vacademy.io.assessment_service.features.learner_assessment.dto.LearnerAss
 import vacademy.io.assessment_service.features.learner_assessment.dto.LearnerAssessmentStartPreviewResponse;
 import vacademy.io.assessment_service.features.learner_assessment.dto.StartAssessmentRequest;
 import vacademy.io.assessment_service.features.learner_assessment.enums.AssessmentAttemptEnum;
+import vacademy.io.assessment_service.features.learner_assessment.service.StartRegistrationRule;
 import vacademy.io.assessment_service.features.learner_assessment.service.UserRegistrationService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.core.utils.DateUtil;
@@ -69,9 +70,13 @@ public class LearnerAssessmentAttemptStartManager {
     @Autowired
     vacademy.io.assessment_service.features.learner_assessment.service.StartAnswerContent startAnswerContent;
 
+    @Autowired
+    StartRegistrationRule startRegistrationRule;
 
+
+    /** {@code opening} is what {@link StartRegistrationRule#opening} answered for this request. */
     @Transactional
-    public ResponseEntity<LearnerAssessmentStartPreviewResponse> startAssessmentPreview(CustomUserDetails user, String assessmentId, String instituteId, String batchIds, BasicParticipantDTO basicParticipantDTO) {
+    public ResponseEntity<LearnerAssessmentStartPreviewResponse> startAssessmentPreview(CustomUserDetails user, String assessmentId, String instituteId, String batchIds, BasicParticipantDTO basicParticipantDTO, StartRegistrationRule.Opening opening) {
 
         Optional<Assessment> assessment = assessmentRepository.findByAssessmentIdAndInstituteId(assessmentId, instituteId);
         if (assessment.isEmpty()) {
@@ -79,7 +84,7 @@ public class LearnerAssessmentAttemptStartManager {
         }
 
         Optional<AssessmentUserRegistration> assessmentUserRegistration = userRegistrationService.findByAssessmentIdAndUserId(assessmentId, user.getUserId());
-        AssessmentUserRegistration newAssessmentUserRegistration = verifyAssessmentRegistration(assessment.get(), assessmentUserRegistration, batchIds, basicParticipantDTO);
+        AssessmentUserRegistration newAssessmentUserRegistration = verifyAssessmentRegistration(user, assessment.get(), assessmentUserRegistration, batchIds, basicParticipantDTO, opening);
         verifyAssessmentStart(assessment.get());
 
         // Reuse a leftover PREVIEW attempt (learner opened the instructions but
@@ -156,7 +161,7 @@ public class LearnerAssessmentAttemptStartManager {
         }
     }
 
-    AssessmentUserRegistration verifyAssessmentRegistration(Assessment assessment, Optional<AssessmentUserRegistration> assessmentUserRegistration, String batchIds, BasicParticipantDTO basicParticipantDTO) {
+    AssessmentUserRegistration verifyAssessmentRegistration(CustomUserDetails user, Assessment assessment, Optional<AssessmentUserRegistration> assessmentUserRegistration, String batchIds, BasicParticipantDTO basicParticipantDTO, StartRegistrationRule.Opening opening) {
         if (assessmentUserRegistration.isPresent()) return assessmentUserRegistration.get();
         if (!StringUtils.hasText(batchIds)) throw new VacademyException("Batch ids not found");
         List<String> batchIdList = Arrays.stream(batchIds.split(",")).toList();
@@ -164,19 +169,28 @@ public class LearnerAssessmentAttemptStartManager {
         List<AssessmentBatchRegistration> assessmentBatchRegistrations = assessment.getBatchRegistrations().stream().toList();
         List<String> assessmentBatchIds = assessmentBatchRegistrations.stream().map(AssessmentBatchRegistration::getBatchId).toList();
 
-        // Find the first matching assessment batch registration
-        Optional<AssessmentBatchRegistration> matchingBatchRegistration = assessmentBatchRegistrations.stream()
+        // Find the matching assessment batch registrations; the first one is taken
+        List<AssessmentBatchRegistration> matchingBatchRegistrations = assessmentBatchRegistrations.stream()
                 .filter(registration -> batchIdList.contains(registration.getBatchId()))
-                .findFirst();
+                .toList();
 
-        if (matchingBatchRegistration.isEmpty())
+        if (matchingBatchRegistrations.isEmpty())
             throw new VacademyException("Assessment batch not found"); // TODO: Add error()
 
-        var newAssessmentUserRegistration = createAssessmentUserRegistration(assessment, basicParticipantDTO, matchingBatchRegistration.get());
-        return assessmentUserRegistrationRepository.save(newAssessmentUserRegistration);
+        if (startRegistrationRule.isEnforced()) {
+            // Outside the assessment's window the answer is about the window, whoever opens it.
+            verifyAssessmentStart(assessment);
+            AssessmentBatchRegistration batchOfTheCaller = startRegistrationRule.batchFor(opening, matchingBatchRegistrations, basicParticipantDTO);
+            return assessmentUserRegistrationRepository.save(createAssessmentUserRegistration(assessment, basicParticipantDTO, batchOfTheCaller, user.getUserId()));
+        }
+
+        var newAssessmentUserRegistration = createAssessmentUserRegistration(assessment, basicParticipantDTO, matchingBatchRegistrations.get(0), basicParticipantDTO.getUserId());
+        AssessmentUserRegistration saved = assessmentUserRegistrationRepository.save(newAssessmentUserRegistration);
+        startRegistrationRule.registered(opening, matchingBatchRegistrations, basicParticipantDTO);
+        return saved;
     }
 
-    private AssessmentUserRegistration createAssessmentUserRegistration(Assessment assessment, BasicParticipantDTO basicParticipantDTO, AssessmentBatchRegistration matchingBatchRegistration) {
+    private AssessmentUserRegistration createAssessmentUserRegistration(Assessment assessment, BasicParticipantDTO basicParticipantDTO, AssessmentBatchRegistration matchingBatchRegistration, String userId) {
         AssessmentUserRegistration newAssessmentUserRegistration = new AssessmentUserRegistration();
         newAssessmentUserRegistration.setAssessment(assessment);
         newAssessmentUserRegistration.setUserEmail(basicParticipantDTO.getEmail());
@@ -190,7 +204,7 @@ public class LearnerAssessmentAttemptStartManager {
         newAssessmentUserRegistration.setRegistrationTime(new Date());
         newAssessmentUserRegistration.setFaceFileId(basicParticipantDTO.getFileId());
         newAssessmentUserRegistration.setInstituteId(matchingBatchRegistration.getInstituteId());
-        newAssessmentUserRegistration.setUserId(basicParticipantDTO.getUserId());
+        newAssessmentUserRegistration.setUserId(userId);
         return newAssessmentUserRegistration;
     }
 

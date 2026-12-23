@@ -48,6 +48,12 @@ public class AssessmentInstituteGuard {
                         List<String> papersChanged, List<String> questionsUsed, List<String> questionsChanged) {
     }
 
+    /** What {@link #staffOf} answers. */
+    public enum Staff { YES, NO, UNKNOWN }
+
+    /** Never written: only the roles the institute assigned can tell, and they are not known. */
+    private static final String ROLES_NOT_KNOWN = "roles_not_known";
+
     private static final Set<String> LEARNER = Set.of("STUDENT", "PARENT", "GUARDIAN");
     private static final Set<String> COMMERCE = Set.of("COMMERCE_STORE_MANAGER",
             "COMMERCE_WAREHOUSE_STAFF", "COMMERCE_POS_CASHIER", "COMMERCE_ACCOUNTANT");
@@ -97,6 +103,20 @@ public class AssessmentInstituteGuard {
     public boolean isStaffOf(CustomUserDetails user, String clientId) {
         return user != null && user.getUserId() != null && clientId != null && !clientId.isBlank()
                 && notStaffReason(user, clientId) == null;
+    }
+
+    /**
+     * {@link #isStaffOf} for a caller given by id and {@link #authorities}, with a third answer:
+     * {@code UNKNOWN} when only the roles the institute assigned can tell and {@code reader} could
+     * not read them. Without a reader (null) nothing is read.
+     */
+    public Staff staffOf(String userId, Set<String> authorities, String clientId, InstituteRoleLookup.Reader reader) {
+        if (userId == null || clientId == null || clientId.isBlank()) {
+            return Staff.NO;
+        }
+        String reason = notStaffReason(userId, new HashSet<>(authorities), clientId,
+                reader == null ? null : roleLookup.through(reader));
+        return reason == null ? Staff.YES : ROLES_NOT_KNOWN.equals(reason) ? Staff.UNKNOWN : Staff.NO;
     }
 
     private boolean allowed(String route, CustomUserDetails user, String clientId, Supplier<Claim> claim) {
@@ -176,18 +196,24 @@ public class AssessmentInstituteGuard {
         rest.removeAll(COMMERCE);
         rest.remove("");
         return !rest.isEmpty() && (!learner || rest.stream().anyMatch(OVERRIDES_LEARNER::contains)
-                || outweighsLearner(rest, instituteId));
+                || outweighsLearner(rest, instituteId, roleLookup));
     }
 
     /** Sign-up grants TEACHER where learners may create courses, so there it says nothing. */
-    private boolean outweighsLearner(Set<String> assigned, String instituteId) {
+    private static boolean outweighsLearner(Set<String> assigned, String instituteId, InstituteRoleLookup lookup) {
         return assigned.stream().anyMatch(role -> !"TEACHER".equals(role))
-                || !roleLookup.learnersMayCreateCourses(instituteId);
+                || !lookup.learnersMayCreateCourses(instituteId);
     }
 
     /** Null = staff of {@code clientId}; the authorities were minted for that institute. */
     private String notStaffReason(CustomUserDetails user, String clientId) {
-        Set<String> names = authorities(user);
+        String reason = notStaffReason(user.getUserId(), authorities(user), clientId, roleLookup);
+        // Assigned roles that cannot be read make nobody staff.
+        return ROLES_NOT_KNOWN.equals(reason) ? "learner_with_other_authority" : reason;
+    }
+
+    /** As above; {@link #ROLES_NOT_KNOWN} when the assigned roles decide and {@code lookup} is null or cannot read them. */
+    private static String notStaffReason(String userId, Set<String> names, String clientId, InstituteRoleLookup lookup) {
         if (names.isEmpty()) {
             return "no_role_in_institute";
         }
@@ -201,26 +227,34 @@ public class AssessmentInstituteGuard {
         if (!learner || rest.stream().anyMatch(OVERRIDES_LEARNER::contains)) {
             return null;
         }
-        return staffRoleAssigned(user, clientId, rest) ? null : "learner_with_other_authority";
+        return switch (staffRoleAssigned(userId, clientId, rest, lookup)) {
+            case YES -> null;
+            case NO -> "learner_with_other_authority";
+            case UNKNOWN -> ROLES_NOT_KNOWN;
+        };
     }
 
     /** Authorities mix role and permission names; only a role the institute assigned outweighs a learner role. */
-    private boolean staffRoleAssigned(CustomUserDetails user, String clientId, Set<String> rest) {
-        if (!ID.matcher(clientId).matches() || !ID.matcher(user.getUserId()).matches()) {
-            return false;
+    private static Staff staffRoleAssigned(String userId, String clientId, Set<String> rest, InstituteRoleLookup lookup) {
+        if (!ID.matcher(clientId).matches() || !ID.matcher(userId).matches()) {
+            return Staff.NO;
+        }
+        if (lookup == null) {
+            return Staff.UNKNOWN;
         }
         try {
             Set<String> assigned = new HashSet<>();
-            roleLookup.activeRoles(clientId, user.getUserId()).forEach(r -> assigned.add(upper(r)));
+            lookup.activeRoles(clientId, userId).forEach(r -> assigned.add(upper(r)));
             assigned.retainAll(rest);
-            return !assigned.isEmpty() && outweighsLearner(assigned, clientId);
+            return !assigned.isEmpty() && outweighsLearner(assigned, clientId, lookup) ? Staff.YES : Staff.NO;
         } catch (RuntimeException e) {
             log.warn("Roles at institute {} could not be read: {}", safe(clientId), e.getClass().getSimpleName());
-            return false;
+            return Staff.UNKNOWN;
         }
     }
 
-    private static Set<String> authorities(CustomUserDetails user) {
+    /** The names of the caller's authorities as the rule compares them: trimmed, in upper case. */
+    public static Set<String> authorities(CustomUserDetails user) {
         Set<String> names = new HashSet<>();
         if (user.getAuthorities() != null) {
             for (GrantedAuthority authority : user.getAuthorities()) {

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
@@ -21,14 +22,19 @@ import java.util.Set;
 @Component
 public class InstituteRoleLookup {
 
-    private final InternalClientUtils internalClientUtils;
+    /** Asks one internal GET route of a service, with this service's HMAC headers, for the body of its answer. */
+    public interface Reader {
+        String get(String baseUrl, String route);
+    }
+
+    private final Reader reader;
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private final Cache<String, Set<String>> roles = Caffeine.newBuilder()
-            .expireAfterWrite(Duration.ofSeconds(60)).maximumSize(5_000).build();
-    private final Cache<String, Map<String, Set<String>>> memberships = Caffeine.newBuilder()
-            .expireAfterWrite(Duration.ofSeconds(60)).maximumSize(5_000).build();
-    private final Cache<String, Boolean> learnersCreateCourses = Caffeine.newBuilder()
-            .expireAfterWrite(Duration.ofMinutes(5)).maximumSize(2_000).build();
+    private final Cache<String, Set<String>> roles =
+            Caffeine.newBuilder().expireAfterWrite(Duration.ofSeconds(60)).maximumSize(5_000).build();
+    private final Cache<String, Map<String, Set<String>>> memberships =
+            Caffeine.newBuilder().expireAfterWrite(Duration.ofSeconds(60)).maximumSize(5_000).build();
+    private final Cache<String, Boolean> learnersCreateCourses =
+            Caffeine.newBuilder().expireAfterWrite(Duration.ofMinutes(5)).maximumSize(2_000).build();
 
     @Value("${spring.application.name:assessment_service}")
     private String clientName;
@@ -37,8 +43,26 @@ public class InstituteRoleLookup {
     @Value("${admin.core.service.baseurl:http://localhost:8072}")
     private String adminCoreServiceBaseUrl;
 
+    @Autowired
     public InstituteRoleLookup(InternalClientUtils internalClientUtils) {
-        this.internalClientUtils = internalClientUtils;
+        this.reader = (baseUrl, route) -> {
+            ResponseEntity<String> response = internalClientUtils.makeHmacRequest(clientName, "GET", baseUrl, route, null);
+            return response == null ? null : response.getBody();
+        };
+    }
+
+    private InstituteRoleLookup(InstituteRoleLookup same, Reader reader) {
+        this.reader = reader;
+        this.authServerBaseUrl = same.authServerBaseUrl;
+        this.adminCoreServiceBaseUrl = same.adminCoreServiceBaseUrl;
+    }
+
+    /**
+     * This lookup asking through {@code reader}, with a memory of its own: what is read this way is
+     * not what the staff routes are answered from.
+     */
+    public InstituteRoleLookup through(Reader reader) {
+        return new InstituteRoleLookup(this, reader);
     }
 
     /** The user's ACTIVE role names at the institute (roles only, unlike the authorities). Throws when unreadable. */
@@ -94,8 +118,7 @@ public class InstituteRoleLookup {
     }
 
     private <T> T read(String baseUrl, String route, TypeReference<T> type) {
-        ResponseEntity<String> response = internalClientUtils.makeHmacRequest(clientName, "GET", baseUrl, route, null);
-        String body = response == null ? null : response.getBody();
+        String body = reader.get(baseUrl, route);
         if (body == null || body.isBlank()) {
             return null;
         }
