@@ -275,7 +275,7 @@ public class LearnerAssessmentAttemptStatusManager {
                         if (!stored) {
                                 // The attempt was handed in or ended while this save was on its way: there
                                 // is nothing to score. The app gets the answer of any other save.
-                                log.debug("Live sync not stored, attempt submitted meanwhile: attemptId={}", attemptId);
+                                log.debug("Live sync not stored, attempt no longer running: attemptId={}", attemptId);
                         } else if (isManualEvaluation(assessment)) {
                                 log.debug("Skipping live-sync marks calculation for MANUAL assessment: assessmentId={}, attemptId={}",
                                                 assessmentId, attemptId);

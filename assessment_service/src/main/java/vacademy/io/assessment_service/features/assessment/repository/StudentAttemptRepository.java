@@ -873,13 +873,26 @@ public interface StudentAttemptRepository extends CrudRepository<StudentAttempt,
                                  @Param("totalTimeInSeconds") Long totalTimeInSeconds);
 
     /**
-     * Row lock on an attempt that is still running, with the minutes it is allowed by now: no
-     * hand-in is written before the caller commits. Null, and no lock, when it was handed in or ended.
+     * Row lock on an attempt that is still running, with what its row says by now: no save and no
+     * hand-in is written before the caller commits. Null when it was handed in or ended.
      */
     @QueryHints(@QueryHint(name = HibernateHints.HINT_FLUSH_MODE, value = "COMMIT"))
-    @Query(value = "SELECT max_time FROM student_attempt WHERE id = :id AND submit_time IS NULL AND status <> 'ENDED' FOR UPDATE",
+    @Query(value = "SELECT max_time AS maxTime, start_time AS startTime, server_last_sync AS serverLastSync "
+            + "FROM student_attempt WHERE id = :id AND submit_time IS NULL AND status <> 'ENDED' FOR UPDATE",
             nativeQuery = true)
-    Integer lockWhileRunning(@Param("id") String id);
+    RunningAttemptRow lockWhileRunning(@Param("id") String id);
+
+    /**
+     * The minutes a running attempt is allowed, and the two times that tell one state of its paper
+     * from the next: a save and a restart set serverLastSync, a start sets startTime.
+     */
+    interface RunningAttemptRow {
+        Integer getMaxTime();
+
+        Date getStartTime();
+
+        Date getServerLastSync();
+    }
 
     /**
      * List the most-recent attempt per assessment for a student within an institute and optional

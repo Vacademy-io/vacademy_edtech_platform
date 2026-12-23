@@ -75,16 +75,17 @@ public class AssessmentAttemptEndTaskExecutor implements TaskExecutor {
     private void createTaskExecutionAuditFromAttemptsAndUpdateAttemptStatus(SchedulerActivityLog activityLog, List<StudentAttempt> attempts, String source) {
         AtomicReference<String> activityLogStatus = new AtomicReference<>(SchedulerStatusEnum.FINISHED.name());
         List<TaskExecutionAudit> allTasks =  new ArrayList<>();
-        Map<String, CompletableFuture<Optional<StudentAttempt>>> endings = new HashMap<>();
+        // Only whether each attempt was ended: the ended attempt itself carries its whole paper.
+        Map<String, CompletableFuture<Boolean>> endings = new HashMap<>();
 
         attempts.forEach(attempt->{
             // TIME_EXPIRED: this executor only picks up attempts whose clock ran out
             // (isAttemptTimeOver), so it is the one caller that can honestly label the
             // ASSESSMENT_END it causes. The ending asks the same rule again of the attempt as
-            // it is by then: empty when it was handed in, ended or given more time meanwhile.
+            // it is by then: empty when it was handed in, ended, saved again or given more time.
             CompletableFuture<Optional<StudentAttempt>> ending = studentAttemptService
                     .endAttemptIfTimeIsOverAsync(attempt.getId(), this::isAttemptTimeOver, "TIME_EXPIRED");
-            endings.put(attempt.getId(), ending);
+            endings.put(attempt.getId(), ending.thenApply(Optional::isPresent));
             sendAnalysisDataOnceMarked(attempt, ending);
             queueTypedAiEvaluationOnceMarked(attempt, ending);
             allTasks.add(TaskExecutionAudit.builder()
@@ -103,13 +104,13 @@ public class AssessmentAttemptEndTaskExecutor implements TaskExecutor {
 
     /**
      * The tasks are stored while the endings still run, so an ending that left its attempt as it
-     * is corrects its task afterwards. The task stays FINISHED: a FAILED one is retried, and there
-     * is nothing left to do for this attempt.
+     * is corrects its task afterwards. The task stays FINISHED: a FAILED one is retried, and an
+     * attempt that is still running is looked at again by the next run.
      */
-    private void noteWhenLeftAlone(TaskExecutionAudit task, CompletableFuture<Optional<StudentAttempt>> ending) {
+    private void noteWhenLeftAlone(TaskExecutionAudit task, CompletableFuture<Boolean> ending) {
         ending.thenAccept(ended -> {
-            if (ended.isEmpty()) {
-                task.setStatusMessage("Not ended by this run: handed in, ended or given more time meanwhile");
+            if (!ended) {
+                task.setStatusMessage("Not ended by this run: handed in, ended, saved again, or its time is not over any more");
                 taskExecutionAuditRepository.save(task);
             }
         });
@@ -132,8 +133,8 @@ public class AssessmentAttemptEndTaskExecutor implements TaskExecutor {
     }
 
     /**
-     * An attempt that was left alone is not queued here: a hand-in queues it itself. One whose
-     * marks calculation failed is queued from the copy the sweep loaded.
+     * An attempt that was left alone is not queued here: its hand-in, or the run that ends it,
+     * does that. One whose marks calculation failed is queued from the copy the sweep loaded.
      */
     private void queueTypedAiEvaluationOnceMarked(StudentAttempt attempt,
                                                   CompletableFuture<Optional<StudentAttempt>> marked) {

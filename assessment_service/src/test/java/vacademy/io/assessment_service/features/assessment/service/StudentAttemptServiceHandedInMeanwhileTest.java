@@ -5,6 +5,8 @@ import org.hibernate.Session;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
@@ -20,16 +22,20 @@ import vacademy.io.assessment_service.features.assessment.entity.Assessment;
 import vacademy.io.assessment_service.features.assessment.entity.AssessmentUserRegistration;
 import vacademy.io.assessment_service.features.assessment.entity.StudentAttempt;
 import vacademy.io.assessment_service.features.assessment.repository.StudentAttemptRepository;
+import vacademy.io.assessment_service.features.assessment.repository.StudentAttemptRepository.RunningAttemptRow;
 import vacademy.io.assessment_service.features.assessment.service.evaluation_ai.TypedAnswerEvaluation;
 
+import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.inOrder;
@@ -143,9 +149,18 @@ class StudentAttemptServiceHandedInMeanwhileTest {
         attempt.setStatus("LIVE");
         attempt.setMaxTime(60);
         attempt.setAttemptData("{}");
+        attempt.setStartTime(new Date(500));
         attempt.setServerLastSync(new Date(1_000));
         attempt.setClientLastSync(new Date(2_000));
         return attempt;
+    }
+
+    /** What the row says once it is locked. */
+    private record Row(Integer getMaxTime, Date getStartTime, Date getServerLastSync) implements RunningAttemptRow {
+        /** With the times of the attempt that was marked. */
+        static Row with(int minutes) {
+            return new Row(minutes, new Date(500), new Date(1_000));
+        }
     }
 
     // ---- the marks job of an autosave
@@ -235,7 +250,7 @@ class StudentAttemptServiceHandedInMeanwhileTest {
     @Test
     void anEndingReadsTheAttemptMarksItLocksItsRowAndSavesInThisOrder() {
         when(repo.findById(ID)).thenReturn(Optional.of(attempt));
-        when(repo.lockWhileRunning(ID)).thenReturn(60);
+        when(repo.lockWhileRunning(ID)).thenReturn(Row.with(60));
 
         Optional<StudentAttempt> ended = jobs.endAttemptIfTimeIsOverAsync(ID, OVER, "TIME_EXPIRED").join();
 
@@ -282,7 +297,7 @@ class StudentAttemptServiceHandedInMeanwhileTest {
     @ValueSource(ints = 120)
     void anEndingWhoseAttemptIsNotOverAnyMoreOnceItIsMarkedIsRolledBackWithoutAnError(Integer minutesByNow) {
         when(repo.findById(ID)).thenReturn(Optional.of(attempt));
-        when(repo.lockWhileRunning(ID)).thenReturn(minutesByNow);
+        when(repo.lockWhileRunning(ID)).thenReturn(minutesByNow == null ? null : Row.with(minutesByNow));
 
         assertThat(jobs.endAttemptIfTimeIsOverAsync(ID, OVER, "TIME_EXPIRED").join()).isEmpty();
 
@@ -292,6 +307,45 @@ class StudentAttemptServiceHandedInMeanwhileTest {
         verifyNoMoreInteractions(repo);     // no save, no result notice
         verifyNoInteractions(events);
         assertThat(transactions.ends).containsExactly("rollback");
+    }
+
+    private static Stream<Arguments> timesOfTheMarkedCopyAndOfTheRow() {
+        Date start = new Date(500);
+        Date saved = new Date(1_000);
+        Timestamp sameMillisecond = new Timestamp(1_000);
+        sameMillisecond.setNanos(999_999);
+        return Stream.of(
+                arguments("saved once", start, saved, new Timestamp(500), sameMillisecond, true),
+                arguments("never saved", start, null, new Timestamp(500), null, true),
+                arguments("saved again", start, saved, start, new Date(1_001), false),
+                arguments("saved for the first time", start, null, start, saved, false),
+                arguments("its save is not there any more", start, saved, start, null, false),
+                arguments("started", start, saved, new Date(501), saved, false));
+    }
+
+    /** A save, a restart and a start each move one of the two times: the marks are those of an older paper. */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("timesOfTheMarkedCopyAndOfTheRow")
+    void anEndingStoresItsMarksOnlyWhenTheRowHasTheTimesOfThePaperItMarked(String what, Date start, Date saved,
+                                                                          Date startByNow, Date savedByNow, boolean ends) {
+        attempt.setStartTime(start);
+        attempt.setServerLastSync(saved);
+        when(repo.findById(ID)).thenReturn(Optional.of(attempt));
+        when(repo.lockWhileRunning(ID)).thenReturn(new Row(60, startByNow, savedByNow));
+
+        assertThat(jobs.endAttemptIfTimeIsOverAsync(ID, OVER, "TIME_EXPIRED").join().isPresent()).isEqualTo(ends);
+
+        verify(service).calculateTotalMarksForAttemptAndUpdateQuestionWiseMarks(any());
+        verify(repo).findById(ID);
+        verify(repo).lockWhileRunning(ID);
+        if (ends) {
+            verify(repo).save(attempt);
+            verify(events).publishAssessmentEnd(attempt, "TIME_EXPIRED");
+        } else {
+            verifyNoMoreInteractions(repo);
+            verifyNoInteractions(events);
+        }
+        assertThat(transactions.ends).containsExactly(ends ? "commit" : "rollback");
     }
 
     @Test

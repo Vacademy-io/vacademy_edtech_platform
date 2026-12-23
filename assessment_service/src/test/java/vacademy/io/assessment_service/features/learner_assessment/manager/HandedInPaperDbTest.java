@@ -8,7 +8,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
@@ -23,6 +25,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.core.task.AsyncTaskExecutor;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.orm.jpa.support.OpenEntityManagerInViewInterceptor;
 import org.springframework.scheduling.annotation.EnableAsync;
@@ -44,6 +47,7 @@ import vacademy.io.assessment_service.features.assessment.service.evaluation_ai.
 import vacademy.io.assessment_service.features.assessment.service.evaluation_ai.TypedAnswerEvaluation;
 import vacademy.io.assessment_service.features.exam_interface.service.ExamInterfaceService;
 import vacademy.io.assessment_service.features.learner_assessment.dto.AssessmentAttemptUpdateRequest;
+import vacademy.io.assessment_service.features.learner_assessment.dto.StartAssessmentRequest;
 import vacademy.io.assessment_service.features.learner_assessment.dto.response.AssessmentRestartResponse;
 import vacademy.io.assessment_service.features.learner_assessment.dto.response.LearnerUpdateStatusResponse;
 import vacademy.io.assessment_service.features.learner_assessment.service.AssessmentLLMAnalyticsService;
@@ -59,6 +63,8 @@ import vacademy.io.common.scheduler.entity.SchedulerActivityLog;
 import vacademy.io.common.scheduler.repository.SchedulerActivityRepository;
 import vacademy.io.common.scheduler.service.SchedulingService;
 
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -95,7 +101,8 @@ import static org.mockito.Mockito.when;
  * of an autosave, the autosave itself, a restart, and the job that ends attempts after their time.
  * Real manager, services, repositories and sessions against a real Postgres. A request keeps one
  * session for its whole length (open-in-view); jobs run on threads of their own unless a test
- * says otherwise.
+ * says otherwise. And a paper that is saved, or an attempt that is started, while the job that
+ * ends attempts works out the marks: the next run of the job ends that attempt.
  *
  * <p>An overlap stops the writer between its reads and its first write, hands the paper in
  * through the learner's own route, lets the writer go on and compares every stored column. Each
@@ -325,12 +332,15 @@ class HandedInPaperDbTest {
     // ---- the exam --------------------------------------------------------------------------------
 
     private static final String CLIENT_TIME = "2026-11-05T08:30:15.250Z";
+    /** Later than any save: a restart stores its paper only when it is newer than the last save. */
+    private static final String LATER_CLIENT_TIME = "2099-11-05T08:30:15.250Z";
     private static final String RIGHT = "right";
     private static final String WRONG = "wrong";
     private static final String NONE = "";
-    private static final String LEFT_ALONE = "Not ended by this run: handed in, ended or given more time meanwhile";
+    private static final String LEFT_ALONE = "Not ended by this run: handed in, ended, saved again, or its time is not over any more";
 
     @Autowired LearnerAssessmentAttemptStatusManager manager;
+    @Autowired LearnerAssessmentAttemptStartManager starts;
     @Autowired StudentAttemptService service;
     @Autowired StudentAttemptRepository attempts;
     @Autowired AssessmentAttemptEndTaskExecutor endingJob;
@@ -481,7 +491,11 @@ class HandedInPaperDbTest {
 
     /** Until the call has its answer, or a session of this database waits for a row another one holds. */
     private void awaitDoneOrWaitingForTheRow(CompletableFuture<?> call) {
-        await("the call is done or waits", () -> call.isDone() || jdbc.queryForObject("SELECT count(*) FROM pg_stat_activity "
+        awaitDoneOrWaitingForTheRow(call::isDone);
+    }
+
+    private void awaitDoneOrWaitingForTheRow(BooleanSupplier done) {
+        await("the call is done or waits", () -> done.getAsBoolean() || jdbc.queryForObject("SELECT count(*) FROM pg_stat_activity "
                 + "WHERE datname = current_database() AND wait_event_type = 'Lock'", Integer.class) > 0);
     }
 
@@ -768,6 +782,33 @@ class HandedInPaperDbTest {
         assertThat(stored()).isEqualTo(afterHandIn);
     }
 
+    @ParameterizedTest
+    @CsvSource({"SECTION,false", "SECTION,true", "QUESTION,false", "QUESTION,true"})
+    void aRestartAnswersWithTheTimeLeftForEachPartWhetherItIsOvertakenByTheHandInOrNot(String part, boolean overtaken) {
+        jdbc.update("UPDATE assessment SET duration_distribution = ? WHERE id = ?", part, test);
+        String saved = paper(120, WRONG, WRONG);
+        Stop save = stop("late-call", ITS_FIRST_WRITE);
+        CompletableFuture<AssessmentRestartResponse> late = late(() -> restart(saved));
+        save.awaitReached();
+        if (overtaken) handIn(paper(180, RIGHT, RIGHT));
+        jobs.awaitDone();
+        Stored meanwhile = stored();
+
+        save.letGo();
+
+        assertThat(of(late).getAttemptDataJson()).isEqualTo(saved);
+        assertThat(timeLeft(of(late))).isEqualTo(part.equals("SECTION")
+                ? List.of("ASSESSMENT " + test + " 50 min", "SECTION " + section + " 50 min")
+                : List.of("ASSESSMENT " + test + " 50 min", "QUESTION " + first + " 25 min", "QUESTION " + second + " 25 min"));
+        assertThat(stored().equals(meanwhile)).as("nothing is stored after the hand-in").isEqualTo(overtaken);
+    }
+
+    /** What the answer gives the test and each of its parts, to the nearest five minutes. */
+    private static List<String> timeLeft(AssessmentRestartResponse answer) {
+        return answer.getUpdateStatusResponse().getDuration().stream().map(part -> part.getType() + " " + part.getId() + " "
+                + Math.round(part.getNewMaxTimeInSeconds() / 300.0) * 5 + " min").toList();
+    }
+
     @Test
     void aRestartStoresThePaperAndItsTimesAndAnswersWithIt() {
         Stored before = stored();
@@ -974,6 +1015,157 @@ class HandedInPaperDbTest {
 
         assertEndedWithBothAnswersRight(newer);
         assertThat(taskMessages()).containsExactly("FINISHED: Completed Successfully");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void aSaveStoredWhileTheEndingWorksOutTheMarksIsKept(boolean rowsExist) {
+        timeIsOver(paper(60, WRONG, WRONG), rowsExist);
+        Stop ending = stop("job-", ITS_FIRST_WRITE);
+        theEndingJobRuns();
+        ending.awaitReached();
+
+        String newer = paper(120, RIGHT, RIGHT);
+        autosave(newer);
+        jobs.awaitDoneBut(1);
+
+        assertKeptAndEndedByTheNextRun(ending, newer);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void aRestartStoredWhileTheEndingWorksOutTheMarksIsKept(boolean rowsExist) {
+        timeIsOver(paper(60, WRONG, WRONG), rowsExist);
+        Stop ending = stop("job-", ITS_FIRST_WRITE);
+        theEndingJobRuns();
+        ending.awaitReached();
+
+        String newer = paper(120, RIGHT, RIGHT).replace(CLIENT_TIME, LATER_CLIENT_TIME);
+        assertThat(restart(newer).getAttemptDataJson()).isEqualTo(newer);
+
+        assertKeptAndEndedByTheNextRun(ending, newer);
+    }
+
+    /** The ending goes on and changes nothing; the next run ends the attempt with the paper that is stored by now. */
+    private void assertKeptAndEndedByTheNextRun(Stop ending, String newer) {
+        Stored running = stored();
+        assertThat(running.attempt()).containsEntry("status", "LIVE").containsEntry("submit_time", null)
+                .containsEntry("attempt_data", newer);
+
+        ending.letGo();
+        jobs.awaitDone();
+        assertThat(stored()).isEqualTo(running);
+        assertTheEndingLeftItAlone(0);
+
+        theEndingJobRuns();
+        jobs.awaitDone();
+        assertEndedWithBothAnswersRight(newer);
+        assertThat(stored().attempt()).containsEntry("total_marks", 8.0).containsEntry("submit_time", null)
+                .containsEntry("server_last_sync", running.attempt().get("server_last_sync"));
+        verify(events, times(1)).publishAssessmentEnd(any(), eq("TIME_EXPIRED"));
+        verify(analysisData, times(1)).sendNow(attempt);
+        assertTheAiQueueIsAskedAbout(newer);
+        assertThat(taskMessages()).containsExactlyInAnyOrder("FINISHED: " + LEFT_ALONE, "FINISHED: Completed Successfully");
+    }
+
+    @Test
+    void aStartStoredWhileTheEndingWorksOutTheMarksIsKept() {
+        // Its instructions are open for longer than the test takes.
+        jdbc.update("UPDATE student_attempt SET status = 'PREVIEW', start_time = now() - interval '90 minutes' WHERE id = ?", attempt);
+        Stop ending = stop("job-", ITS_FIRST_WRITE);
+        theEndingJobRuns();
+        ending.awaitReached();
+
+        long asked = System.currentTimeMillis();
+        StartAssessmentRequest start = new StartAssessmentRequest();
+        start.setAssessmentId(test);
+        start.setAttemptId(attempt);
+        request(() -> starts.startAssessment(learner, start));
+        Stored started = stored();
+        assertThat(started.attempt()).containsEntry("status", "LIVE").containsEntry("submit_time", null);
+        assertThat(time(started.attempt().get("start_time"))).isBetween(asked, System.currentTimeMillis());
+
+        ending.letGo();
+        jobs.awaitDone();
+        assertThat(stored()).isEqualTo(started);
+        assertTheEndingLeftItAlone(0);
+        theEndingJobRuns();     // its time has only begun: this run does not pick it
+        jobs.awaitDone();
+        assertThat(stored()).isEqualTo(started);
+        assertThat(taskMessages()).hasSize(1);
+
+        String newer = paper(120, RIGHT, RIGHT);
+        timeIsOver(newer, true);
+        theEndingJobRuns();
+        jobs.awaitDone();
+        assertEndedWithBothAnswersRight(newer);
+        assertTheAiQueueIsAskedAbout(newer);
+    }
+
+    @Test
+    void anEndingThatWaitsForTheRowEndsTheAttemptOnceItIsFree() throws SQLException {
+        String saved = paper(120, RIGHT, RIGHT);
+        timeIsOver(saved, true);
+
+        try (Connection other = jdbc.getDataSource().getConnection()) {
+            other.setAutoCommit(false);
+            JdbcTemplate another = new JdbcTemplate(new SingleConnectionDataSource(other, true));
+            another.queryForList("SELECT id FROM student_attempt WHERE id = ? FOR UPDATE", attempt);
+            theEndingJobRuns();
+            awaitDoneOrWaitingForTheRow(() -> jobs.busy.get() == 0);
+            assertThat(jobs.busy.get()).as("the ending waits").isEqualTo(1);
+            other.rollback();
+        }
+        jobs.awaitDone();
+
+        assertEndedWithBothAnswersRight(saved);
+        assertThat(taskMessages()).containsExactly("FINISHED: Completed Successfully");
+    }
+
+    /** Another connection stores one of these while the ending waits for the row. */
+    @ParameterizedTest
+    @ValueSource(strings = {"attempt_data = '{}', server_last_sync = now()", "status = 'LIVE', start_time = now()",
+            "max_time = 120", "status = 'ENDED', submit_time = now()"})
+    void anEndingThatWaitsForTheRowGoesByWhatIsStoredThen(String meanwhile) throws SQLException {
+        timeIsOver(paper(120, RIGHT, RIGHT), true);
+        Stored before = stored();
+        Map<String, Object> stored;
+
+        try (Connection other = jdbc.getDataSource().getConnection()) {
+            other.setAutoCommit(false);
+            JdbcTemplate another = new JdbcTemplate(new SingleConnectionDataSource(other, true));
+            another.update("UPDATE student_attempt SET " + meanwhile + " WHERE id = ?", attempt);
+            stored = another.queryForMap("SELECT * FROM student_attempt WHERE id = ?", attempt);
+            theEndingJobRuns();
+            awaitDoneOrWaitingForTheRow(() -> jobs.busy.get() == 0);
+            assertThat(jobs.busy.get()).as("the ending waits").isEqualTo(1);
+            other.commit();
+        }
+        jobs.awaitDone();
+
+        assertThat(stored()).isEqualTo(new Stored(stored, before.rows()));
+        assertThat(stored).isNotEqualTo(before.attempt());
+        assertTheEndingLeftItAlone(0);
+    }
+
+    @Test
+    void theAiQueueIsAskedAboutTheStoredPaper() {
+        timeIsOver(paper(60, WRONG, WRONG), true);
+        theEndingJobPicksItsAttempts();     // the copies in its list hold this paper
+        String newer = paper(120, RIGHT, RIGHT);
+        autosave(newer);
+        jobs.awaitDone();
+
+        jobs.startKept();
+        jobs.awaitDone();
+
+        assertTheAiQueueIsAskedAbout(newer);
+    }
+
+    private void assertTheAiQueueIsAskedAbout(String paper) {
+        ArgumentCaptor<StudentAttempt> asked = ArgumentCaptor.forClass(StudentAttempt.class);
+        verify(aiQueue, times(1)).enqueueIfEnabled(asked.capture(), any());
+        assertThat(asked.getValue().getAttemptData()).isEqualTo(paper);
     }
 
     private void assertEndedWithBothAnswersRight(String paper) {

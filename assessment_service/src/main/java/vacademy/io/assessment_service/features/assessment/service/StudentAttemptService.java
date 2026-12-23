@@ -229,7 +229,9 @@ public class StudentAttemptService {
      * learner hands it in first. The caller picks its attempts from a list that can be minutes old
      * when this runs, so the attempt is read again before anything is worked out, and its row is
      * locked before anything is written. An attempt that was handed in, ended or given more time
-     * by then is left exactly as it is.
+     * by then is left exactly as it is. So is one that was started, restarted or saved again since
+     * it was read: the marks are those of an older paper, and the caller's next run ends it with
+     * the newer one.
      *
      * @param timeIsOver the caller's rule, asked of the attempt as it is now
      * @return the ended attempt, or empty when it was left alone
@@ -255,14 +257,20 @@ public class StudentAttemptService {
         Long timeElapsedInSeconds = attemptDataParserService.getTimeElapsedInSecondsFromAttemptData(attempt.getAttemptData());
         double totalMarks = calculateTotalMarksForAttemptAndUpdateQuestionWiseMarks(Optional.of(attempt));
 
-        Integer minutesAllowed = studentAttemptRepository.lockWhileRunning(attemptId);
-        if (minutesAllowed != null) attempt.setMaxTime(minutesAllowed);
-        if (minutesAllowed == null || !timeIsOver.test(attempt)) {
+        StudentAttemptRepository.RunningAttemptRow row = studentAttemptRepository.lockWhileRunning(attemptId);
+        if (row != null) attempt.setMaxTime(row.getMaxTime());
+        if (row == null || !sameTime(row.getStartTime(), attempt.getStartTime())
+                || !sameTime(row.getServerLastSync(), attempt.getServerLastSync()) || !timeIsOver.test(attempt)) {
             rollBackQuietly();
             return CompletableFuture.completedFuture(Optional.empty());
         }
         return CompletableFuture.completedFuture(
                 Optional.of(storeResult(attempt, totalMarks, timeElapsedInSeconds, endSource)));
+    }
+
+    /** To the millisecond, whatever kind of Date each of them is. */
+    private static boolean sameTime(Date one, Date other) {
+        return one == null || other == null ? one == other : one.getTime() == other.getTime();
     }
 
     @CacheEvict(value = "comparisonData", allEntries = true)
@@ -505,7 +513,7 @@ public class StudentAttemptService {
             return attempt;
         }
         if (studentAttemptRepository.updateTotalsWhileRunning(attempt.getId(), totalMarks, timeElapsedInSeconds) == 0) {
-            log.debug("Rolling back live-sync marks, attempt submitted meanwhile: attemptId={}", attempt.getId());
+            log.debug("Rolling back live-sync marks, attempt no longer running: attemptId={}", attempt.getId());
             rollBackQuietly();
             return attempt;
         }

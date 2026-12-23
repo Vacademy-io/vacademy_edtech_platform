@@ -38,9 +38,9 @@ public class StudentAttempt {
 
     /**
      * Minutes allowed for this attempt. Written on insert only: entity saves never update it.
-     * The live autosave and its async marks pass save the whole row from a copy loaded seconds
-     * earlier, so an admin's extra time added in between would be silently put back. Change it
-     * through StudentAttemptRepository.addMinutesToLiveAttempt / overwriteMaxTime instead.
+     * An entity save writes the whole row from a copy loaded earlier, so extra time added in
+     * between would be put back. Change it through
+     * StudentAttemptRepository.addMinutesToLiveAttempt / overwriteMaxTime instead.
      */
     @Column(name = "max_time", nullable = false, updatable = false)
     private Integer maxTime;

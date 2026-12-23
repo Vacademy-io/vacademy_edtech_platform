@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
@@ -16,6 +17,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import vacademy.io.assessment_service.features.assessment.entity.StudentAttempt;
+import vacademy.io.assessment_service.features.assessment.repository.StudentAttemptRepository.RunningAttemptRow;
 
 import java.util.Date;
 import java.util.Map;
@@ -78,11 +81,31 @@ class StudentAttemptWhileRunningDbTest {
                 status, handedIn, attempt);
         Map<String, Object> before = row();
 
-        assertThat(attempts.lockWhileRunning(attempt)).isEqualTo(running ? 60 : null);
+        assertThat(attempts.lockWhileRunning(attempt) != null).isEqualTo(running);
         assertThat(attempts.updatePaperWhileRunning(attempt, "{}", new Date(), new Date())).isEqualTo(running ? 1 : 0);
         assertThat(attempts.updateTotalsWhileRunning(attempt, 3.0, 5L)).isEqualTo(running ? 1 : 0);
 
         assertThat(row().equals(before)).isEqualTo(!running);
+    }
+
+    /** With and without a fraction of a millisecond, and in another zone than the one this runs in. */
+    @ParameterizedTest
+    @ValueSource(strings = {"NULL", "now()", "'2026-06-30 23:59:59.999999+09:00'", "'2026-07-01 00:00:00.001-03:30'"})
+    void theLockedRowHasTheMinutesAndTheTimesOfTheAttempt(String lastSync) {
+        jdbc.update("UPDATE student_attempt SET max_time = 75, start_time = now() - interval '90 minutes', server_last_sync = "
+                + lastSync + " WHERE id = ?", attempt);
+        StudentAttempt read = attempts.findById(attempt).orElseThrow();
+
+        RunningAttemptRow row = attempts.lockWhileRunning(attempt);
+
+        assertThat(row.getMaxTime()).isEqualTo(75);
+        assertThat(row.getStartTime()).hasSameTimeAs(read.getStartTime());
+        if (lastSync.equals("NULL")) {
+            assertThat(row.getServerLastSync()).isNull();
+            assertThat(read.getServerLastSync()).isNull();
+        } else {
+            assertThat(row.getServerLastSync()).hasSameTimeAs(read.getServerLastSync());
+        }
     }
 
     @Test

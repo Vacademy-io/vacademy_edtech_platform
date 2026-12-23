@@ -16,6 +16,8 @@ import vacademy.io.common.scheduler.entity.TaskExecutionAudit;
 import vacademy.io.common.scheduler.repository.TaskExecutionAuditRepository;
 import vacademy.io.common.scheduler.service.SchedulingService;
 
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
@@ -27,11 +29,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 /**
  * The hourly sweep that ends attempts whose clock ran out. It must leave
@@ -202,9 +206,41 @@ class AssessmentAttemptEndTaskExecutorTest {
         verify(enqueuer, never()).enqueueIfEnabled(eq(handedIn), any());
         assertThat(stored).extracting(TaskExecutionAudit::getSourceId, TaskExecutionAudit::getStatus, TaskExecutionAudit::getStatusMessage)
                 .containsExactly(tuple("exam-expired", "FINISHED", "Completed Successfully"),
-                        tuple("exam-handed-in", "FINISHED", "Not ended by this run: handed in, ended or given more time meanwhile"));
+                        tuple("exam-handed-in", "FINISHED", "Not ended by this run: handed in, ended, saved again, or its time is not over any more"));
         verify(tasks).save(stored.get(1));
         verify(tasks, never()).save(stored.get(0));
+    }
+
+    /** It carries its whole paper, and one run can end thousands of them. */
+    @Test
+    void anEndedAttemptIsNotKeptUntilTheEndOfTheRun() {
+        StudentAttempt expired = attempt("exam-expired", 60, 90);
+        StudentAttempt another = attempt("exam-expired-too", 60, 90);
+        when(attempts.getAllLiveAttempt()).thenReturn(List.of(expired, another));
+        when(attempts.getOpenUntimedAttemptIds()).thenReturn(Set.of());
+        // A mock keeps what it is called with, unless it is told not to.
+        ReflectionTestUtils.setField(executor, "typedAnswerEvaluation", mock(TypedAnswerEvaluation.class, withSettings().stubOnly()));
+        List<WeakReference<StudentAttempt>> ended = new ArrayList<>();
+        doAnswer(ending -> {
+            StudentAttempt saved = attempt(ending.getArgument(0), 60, 90);
+            ended.add(new WeakReference<>(saved));
+            return CompletableFuture.completedFuture(Optional.of(saved));
+        }).when(attempts).endAttemptIfTimeIsOverAsync(any(), any(), any());
+        when(tasks.saveAll(any())).thenAnswer(stored -> {
+            assertThat(ended).hasSize(2);
+            for (int i = 0; i < 100 && ended.get(0).get() != null; i++) {
+                System.gc();
+                Thread.sleep(20);
+            }
+            assertThat(ended.get(0).get()).as("the first ended attempt, while the run goes on").isNull();
+            return stored.getArgument(0);
+        });
+
+        executor.execute(new SchedulerActivityLog(), "TEST");
+
+        verify(reportData).sendNow("exam-expired");
+        verify(reportData).sendNow("exam-expired-too");
+        assertThat(storedTasks()).extracting(TaskExecutionAudit::getStatusMessage).containsOnly("Completed Successfully");
     }
 
     @Test
