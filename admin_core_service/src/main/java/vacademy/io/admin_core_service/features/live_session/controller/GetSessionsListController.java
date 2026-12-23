@@ -5,6 +5,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.core.security.ReadRule;
+import vacademy.io.admin_core_service.core.security.ReadTestsGetSessions;
 import vacademy.io.admin_core_service.features.live_session.dto.GetSessionDetailsBySessionIdResponseDTO;
 import vacademy.io.admin_core_service.features.live_session.dto.GroupedSessionsByDateDTO;
 import vacademy.io.admin_core_service.features.live_session.dto.LearnerPastSessionsResponseDTO;
@@ -33,26 +35,32 @@ public class GetSessionsListController {
     private final LiveSessionVisibilityService visibilityService;
     private final LiveSessionAttendanceOnlyModeService attendanceOnlyModeService;
     private final vacademy.io.admin_core_service.features.class_start.service.ClassStartService classStartService;
+    private final ReadRule readRule;
+    private final ReadTestsGetSessions readTests;
 
     @GetMapping("/live")
     @ClientCacheable(maxAgeSeconds = 60, scope = CacheScope.PRIVATE, varyHeaders = {"X-Institute-Id", "X-User-Id"})
     ResponseEntity<List<LiveSessionListDTO>> getLiveSessions(@RequestParam("instituteId") String instituteId , @RequestAttribute("user") CustomUserDetails user) {
+        readRule.require("getSessions.live", "not_staff", user, () -> readTests.staffOf(user, instituteId));
         return ResponseEntity.ok( getLiveSessionService.getLiveSession( instituteId , user));
     }
 
     @GetMapping("/upcoming")
     @ClientCacheable(maxAgeSeconds = 60, scope = CacheScope.PRIVATE, varyHeaders = {"X-Institute-Id", "X-User-Id"})
     ResponseEntity<List<GroupedSessionsByDateDTO>> getUpcomingSessions(@RequestParam("instituteId") String instituteId , @RequestAttribute("user") CustomUserDetails user) {
+        readRule.require("getSessions.upcoming", "not_staff", user, () -> readTests.staffOf(user, instituteId));
         return ResponseEntity.ok( getLiveSessionService.getUpcomingSession( instituteId , user));
     }
     @GetMapping("/past")
     @ClientCacheable(maxAgeSeconds = 60, scope = CacheScope.PRIVATE, varyHeaders = {"X-Institute-Id", "X-User-Id"})
     ResponseEntity<List<GroupedSessionsByDateDTO>> getPreviousSessions(@RequestParam("instituteId") String instituteId , @RequestAttribute("user") CustomUserDetails user) {
+        readRule.require("getSessions.past", "not_staff", user, () -> readTests.staffOf(user, instituteId));
         return ResponseEntity.ok( getLiveSessionService.getPreviousSession( instituteId , user));
     }
     @GetMapping("/draft")
     @ClientCacheable(maxAgeSeconds = 60, scope = CacheScope.PRIVATE, varyHeaders = {"X-Institute-Id", "X-User-Id"})
     ResponseEntity<List<LiveSessionListDTO>> getDraftedSessions(@RequestParam("instituteId") String instituteId , @RequestAttribute("user") CustomUserDetails user) {
+        readRule.require("getSessions.draft", "not_staff", user, () -> readTests.staffOf(user, instituteId));
         return ResponseEntity.ok( getLiveSessionService.getDraftedSession( instituteId , user));
     }
 

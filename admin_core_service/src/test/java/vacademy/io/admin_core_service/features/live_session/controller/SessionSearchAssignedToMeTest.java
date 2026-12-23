@@ -22,7 +22,7 @@ class SessionSearchAssignedToMeTest {
 
     private SessionSearchRequest search(String body) throws Exception {
         GetLiveSessionService service = mock(GetLiveSessionService.class);
-        GetSessionsListController controller = new GetSessionsListController(service, null, null, null, null, null);
+        GetSessionsListController controller = new GetSessionsListController(service, null, null, null, null, null, null, null);
         CustomUserDetails user = mock(CustomUserDetails.class);
         when(user.getUserId()).thenReturn("teacher-1");
 
