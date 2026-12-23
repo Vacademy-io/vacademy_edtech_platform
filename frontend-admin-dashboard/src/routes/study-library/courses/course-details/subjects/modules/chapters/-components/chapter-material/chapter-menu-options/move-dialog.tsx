@@ -4,12 +4,16 @@ import {
     type CopyMoveDestination,
 } from '@/components/common/study-library/copy-move/copy-move-destination-picker';
 import {
+    moduleListingChapter,
     useCopyChapter,
     useMoveChapter,
 } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/-services/copy-move-chapter';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { useSelectedSessionStore } from '@/stores/study-library/selected-session-store';
-import { ChapterWithSlides } from '@/stores/study-library/use-modules-with-chapters-store';
+import {
+    ChapterWithSlides,
+    useModulesWithChaptersStore,
+} from '@/stores/study-library/use-modules-with-chapters-store';
 import { useRouter } from '@tanstack/react-router';
 import { Dispatch, SetStateAction, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -27,6 +31,7 @@ export const MoveToDialog = ({ openDialog, setOpenDialog, chapter }: MoveTo) => 
     const copyChapterMutation = useCopyChapter();
     const { getPackageSessionId } = useInstituteDetailsStore();
     const { selectedSession } = useSelectedSessionStore();
+    const { modulesWithChaptersData } = useModulesWithChaptersStore();
     const router = useRouter();
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -61,8 +66,17 @@ export const MoveToDialog = ({ openDialog, setOpenDialog, chapter }: MoveTo) => 
         let moved = false;
         try {
             await moveChapterMutation.mutateAsync({
+                // Where the chapter is now: the batch and subject of this page, and the
+                // module that lists the chapter (else the module in the page address).
                 existingPackageSessionId,
+                oldSubjectId: searchParams.subjectId || '',
+                oldModuleId:
+                    moduleListingChapter(modulesWithChaptersData, chapter.chapter.id) ||
+                    searchParams.moduleId ||
+                    '',
+                // Where it goes.
                 newPackageSessionId: moveTarget.packageSessionId,
+                subjectId: moveTarget.subjectId,
                 moduleId: moveTarget.moduleId,
                 chapterId: chapter.chapter.id,
             });
