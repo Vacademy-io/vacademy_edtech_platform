@@ -86,6 +86,7 @@ public class RecordingAssessmentService {
     private final ObjectMapper objectMapper;
     private final RestTemplate restTemplate;
     private final InternalClientUtils internalClientUtils;
+    private final RecordingRouteGuard routeGuard;
 
     @Value("${spring.application.name:admin_core_service}")
     private String clientName;
@@ -104,6 +105,7 @@ public class RecordingAssessmentService {
     // -----------------------------------------------------------------------
 
     public AssessmentArtifactDto createFromRecording(
+            String scheduleId,
             String recordingId,
             CreateAssessmentFromRecordingDto body,
             CustomUserDetails user) {
@@ -114,6 +116,7 @@ public class RecordingAssessmentService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "No transcription source for recording " + recordingId +
                                 " — process the recording first."));
+        routeGuard.requireStaffAndDate(RecordingRouteGuard.CREATE_ASSESSMENT, user, scheduleId, recordingId, source);
 
         // 2. Locate the completed Whisper extraction.
         AiContentExtraction extraction = extractionRepo
@@ -226,12 +229,15 @@ public class RecordingAssessmentService {
     // Read endpoint — list previously-generated artifacts for a recording
     // -----------------------------------------------------------------------
 
-    public List<AssessmentArtifactDto> listForRecording(String recordingId) {
+    public List<AssessmentArtifactDto> listForRecording(
+            String scheduleId, String recordingId, CustomUserDetails user) {
         Optional<AiContentSource> source = sourceRepo
                 .findBySourceTypeAndSourceId(SOURCE_TYPE_BBB_RECORDING, recordingId);
         if (source.isEmpty()) {
             return Collections.emptyList();
         }
+        routeGuard.requireStaffAndDate(RecordingRouteGuard.LIST_ASSESSMENTS, user, scheduleId, recordingId,
+                source.get());
         List<AiGeneratedArtifact> rows = artifactRepo
                 .findBySourceIdOrderByCreatedAtDesc(source.get().getId());
         return rows.stream()
@@ -258,6 +264,9 @@ public class RecordingAssessmentService {
         AiGeneratedArtifact artifact = artifactRepo.findById(artifactId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Artifact not found: " + artifactId));
+        AiContentSource sourceOfArtifact = routeGuard.requireStaffAndArtifact(
+                RecordingRouteGuard.PUBLISH_ASSESSMENT, user, recordingId,
+                () -> sourceRepo.findById(artifact.getSourceId()));
 
         if (!"COMPLETED".equals(artifact.getStatus()) && !"PUBLISHED".equals(artifact.getStatus())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -330,7 +339,8 @@ public class RecordingAssessmentService {
         int effectiveNegMark  = negEnabled ? negMark : 0;
 
         // 3. Resolve attached batches via the source row.
-        AiContentSource source = sourceRepo.findById(artifact.getSourceId())
+        AiContentSource source = Optional.ofNullable(sourceOfArtifact)
+                .or(() -> sourceRepo.findById(artifact.getSourceId()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                         "Source row missing for artifact " + artifactId));
         String sessionId = extractSessionIdFromMetadata(source);

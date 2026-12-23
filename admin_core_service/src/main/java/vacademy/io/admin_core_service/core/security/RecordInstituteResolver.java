@@ -255,6 +255,20 @@ public class RecordInstituteResolver {
                 + "JOIN live_session ls ON ls.id = ss.session_id WHERE ss.id IN (:ids)", List.of(scheduleId));
     }
 
+    /**
+     * The recordings of a class date, as the JSON text they are stored in. Null when there is no
+     * such date or it has none.
+     */
+    public String recordingsOfLiveSessionSchedule(String scheduleId) {
+        if (!StringUtils.hasText(scheduleId)) {
+            return null;
+        }
+        List<String> stored = jdbcStrings(
+                "SELECT ss.provider_recordings_json FROM session_schedules ss WHERE ss.id = :id",
+                Map.of("id", scheduleId));
+        return stored.isEmpty() ? null : stored.get(0);
+    }
+
     /** Campaigns (audiences): their institutes. */
     public List<String> ofAudiences(Collection<String> audienceIds) {
         List<String> ids = clean(audienceIds);

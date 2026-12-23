@@ -69,6 +69,7 @@ public class CallerRouteRules implements WebMvcConfigurer, HandlerInterceptor {
             "/learner-tracking/activity-log/v1/learner-activity",
             "/learner-tracking/activity-log/assignment-slide/grade",
             "/learner-tracking/activity-log/quiz-slide/save-question-feedback",
+            "/live-sessions/schedule/*/recording/**", "/live-sessions/recording/*/assessment/*/publish",
             "/lms/v1/**", "/lms-report-setting/**", "/migration/**",
             "/rating/get-source-ratings-admin", "/slide-activity/admin/v1/**", "/tag-management/**",
             "/timeline/v1/**", "/translations/v1/**", "/v1/application/stage", "/v1/automations/**",
@@ -275,19 +276,27 @@ public class CallerRouteRules implements WebMvcConfigurer, HandlerInterceptor {
      * institute, a role in the token counts while it is among the loaded ones. No institute named:
      * staff of any.
      */
-    private static boolean isStaffInToken(HttpServletRequest request, CustomUserDetails user, String institute) {
+    public static boolean isStaffInToken(HttpServletRequest request, CustomUserDetails user, String institute) {
+        String selected = request.getHeader("clientId");
+        return staffIn(authoritiesInToken(request), institute, (of, role) -> !of.equals(selected) || holds(user, role));
+    }
+
+    /** Whether the signed token lists {@code institute}, with whatever role. */
+    public static boolean isListedInToken(HttpServletRequest request, String institute) {
+        return authoritiesInToken(request) instanceof Map<?, ?> map && map.containsKey(institute);
+    }
+
+    /** The roles by institute in the signed token; null when the request carries none that can be read. */
+    private static Object authoritiesInToken(HttpServletRequest request) {
         String header = request.getHeader("Authorization");
         if (header == null || !header.startsWith("Bearer ")) {
-            return false;
+            return null;
         }
-        Object authorities;
         try {
-            authorities = JwtService.parseSignedClaims(header.substring(7)).get("authorities");
+            return JwtService.parseSignedClaims(header.substring(7)).get("authorities");
         } catch (RuntimeException e) {
-            return false;
+            return null;
         }
-        String selected = request.getHeader("clientId");
-        return staffIn(authorities, institute, (of, role) -> !of.equals(selected) || holds(user, role));
     }
 
     /** @param stillHeld of an institute and one of the caller's roles there: whether that role counts */
@@ -301,7 +310,7 @@ public class CallerRouteRules implements WebMvcConfigurer, HandlerInterceptor {
     }
 
     private static boolean holds(CustomUserDetails user, String role) {
-        return user.getAuthorities() != null && user.getAuthorities().stream().anyMatch(authority -> authority != null
+        return user != null && user.getAuthorities() != null && user.getAuthorities().stream().anyMatch(authority -> authority != null
                 && authority.getAuthority() != null && authority.getAuthority().trim().equalsIgnoreCase(role.trim()));
     }
 
