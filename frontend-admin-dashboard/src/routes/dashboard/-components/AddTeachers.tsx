@@ -14,6 +14,8 @@ import { useState, useEffect, lazy, Suspense, useMemo } from 'react';
 import { CircleNotch, MagnifyingGlass, UserPlus, Users } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { toast } from 'sonner';
+import { serverErrorText } from '@/lib/server-error-text';
 
 const LazyBatchSubjectForm = lazy(() =>
     import('./BatchAndSubjectSelection').catch(() => {
@@ -140,6 +142,11 @@ const AddTeachers = ({
             .finally(() => setLoadingMembers(false));
     }, [open, instituteId]);
 
+    // The dialog stays open with what was entered; the toast says why nothing was added.
+    const showAddFailed = (error: unknown) => {
+        toast.error(serverErrorText(error) || t('toast.addFailed'));
+    };
+
     const handleInviteUsersMutation = useMutation({
         mutationFn: ({
             instituteId,
@@ -153,7 +160,7 @@ const AddTeachers = ({
             queryClient.invalidateQueries({ queryKey: ['facultyList'] });
             setOpen(false);
         },
-        onError: () => {},
+        onError: showAddFailed,
     });
 
     const assignExistingMutation = useMutation({
@@ -191,6 +198,7 @@ const AddTeachers = ({
             queryClient.invalidateQueries({ queryKey: ['facultyList'] });
             setOpen(false);
         },
+        onError: showAddFailed,
     });
 
     function onSubmit(values: inviteUsersFormValues) {

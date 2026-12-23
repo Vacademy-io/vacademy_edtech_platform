@@ -2,5 +2,6 @@
     "toggle": {
         "switchToInstructorView": "Switch to Instructor View",
         "switchToLearnerView": "Switch to Learner View"
-    }
+    },
+    "slideOrderSaveFailed": "Could not save the new order. Please try again."
 }

@@ -24,6 +24,8 @@ import { useNavigate } from '@tanstack/react-router';
 import { CaretLeft, CaretRight } from '@phosphor-icons/react';
 import React, { useEffect, useRef, useState, useMemo, useCallback, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+import { serverErrorText } from '@/lib/server-error-text';
 import { SaveDraftProvider } from '../-context/saveDraftContext';
 import { useStudyLibraryStore } from '@/stores/study-library/use-study-library-store';
 import { useModulesWithChaptersStore } from '@/stores/study-library/use-modules-with-chapters-store';
@@ -150,9 +152,10 @@ export function AdminSlidesView({
                 });
             } catch (error) {
                 console.error('Error updating slide order: ', error);
+                toast.error(serverErrorText(error) || t('slideOrderSaveFailed'));
             }
         },
-        [chapterId, updateSlideOrder]
+        [chapterId, updateSlideOrder, t]
     );
 
     useEffect(() => {

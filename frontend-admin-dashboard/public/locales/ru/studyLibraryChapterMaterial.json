@@ -3,5 +3,6 @@
     "manageChapterDescription": "Просматривайте главы и управляйте ими. Нажмите на главу, чтобы открыть электронные книги, видеолекции и учебные материалы, или добавьте новые, чтобы обогатить обучение.",
     "session": "Сессия: {{sessionName}}",
     "chapterDeletedSuccessfully": "Глава удалена",
-    "failedToDeleteChapter": "Не удалось удалить главу"
+    "failedToDeleteChapter": "Не удалось удалить главу",
+    "failedToSaveChapterOrder": "Не удалось сохранить новый порядок. Повторите попытку."
 }

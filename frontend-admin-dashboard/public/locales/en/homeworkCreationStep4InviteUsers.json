@@ -16,5 +16,8 @@
         "emailRequired": "Email is required",
         "invalidEmail": "Invalid email format",
         "roleTypeRequired": "At least one role type is required"
+    },
+    "toast": {
+        "inviteFailed": "Could not send the invite. Please try again."
     }
 }

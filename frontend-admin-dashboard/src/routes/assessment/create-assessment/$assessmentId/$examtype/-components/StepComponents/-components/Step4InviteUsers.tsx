@@ -14,6 +14,8 @@ import { handleInviteUsers } from '@/routes/dashboard/-services/dashboard-servic
 import { mapRoleToCustomName } from '@/utils/roleUtils';
 import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+import { serverErrorText } from '@/lib/server-error-text';
 
 export const inviteUsersSchema = z.object({
     name: z.string().min(1, i18next.t('assessmentStep4InviteUsers:validation.nameRequired')),
@@ -62,7 +64,7 @@ const Step4InviteUsers = ({ refetchData }: { refetchData: () => void }) => {
             refetchData();
         },
         onError: (error: unknown) => {
-            throw error;
+            toast.error(serverErrorText(error) || t('toast.inviteFailed'));
         },
     });
 

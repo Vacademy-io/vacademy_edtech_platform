@@ -37,6 +37,8 @@ import { PreviewChangesButton } from '@/components/study-library/course-comparis
 import { getDisplaySettingsFromCache } from '@/services/display-settings';
 import { getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+import { serverErrorText } from '@/lib/server-error-text';
 import { useLectureScope } from '@/services/content-scope';
 import {
     LectureReadOnlyProvider,
@@ -179,10 +181,10 @@ export function NonAdminSlidesView({
                     slideOrderPayload: slideOrderPayload,
                 });
             } catch (error) {
-                // Silently handle error
+                toast.error(serverErrorText(error) || t('slideOrderSaveFailed'));
             }
         },
-        [chapterId, updateSlideOrder, isReadOnlyMode]
+        [chapterId, updateSlideOrder, isReadOnlyMode, t]
     );
 
     useEffect(() => {

@@ -28,5 +28,8 @@
         "nameRequired": "El nombre completo es obligatorio",
         "emailRequired": "El correo electrónico es obligatorio",
         "emailInvalid": "Formato de correo electrónico no válido"
+    },
+    "toast": {
+        "addFailed": "No se pudo agregar al miembro del equipo. Inténtelo de nuevo."
     }
 }

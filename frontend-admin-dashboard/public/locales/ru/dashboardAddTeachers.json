@@ -28,5 +28,8 @@
         "nameRequired": "Укажите полное имя",
         "emailRequired": "Укажите email",
         "emailInvalid": "Неверный формат email"
+    },
+    "toast": {
+        "addFailed": "Не удалось добавить участника команды. Повторите попытку."
     }
 }

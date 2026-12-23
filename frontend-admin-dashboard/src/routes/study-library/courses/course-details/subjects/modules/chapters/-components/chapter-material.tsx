@@ -19,6 +19,7 @@ import { useUpdateChapterOrder } from '@/routes/study-library/courses/course-det
 import { useDeleteChapter } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/-services/delete-chapter';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { toast } from 'sonner';
+import { serverErrorText } from '@/lib/server-error-text';
 
 export interface FormValues {
     chapters: ChapterWithSlides[];
@@ -71,7 +72,10 @@ export const ChapterMaterial = ({ currentModuleId }: { currentModuleId: string }
     };
 
     const handleChapterOrderChange = (orderPayload: orderChapterPayloadType[]) => {
-        updateChapterOrderMutation.mutate(orderPayload);
+        // The promise form reports every failed save, also one that finishes after a newer drop.
+        updateChapterOrderMutation.mutateAsync(orderPayload).catch((error: unknown) => {
+            toast.error(serverErrorText(error) || t('failedToSaveChapterOrder'));
+        });
     };
 
     useEffect(() => {

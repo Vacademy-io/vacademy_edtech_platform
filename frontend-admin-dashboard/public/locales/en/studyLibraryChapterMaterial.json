@@ -3,5 +3,6 @@
     "manageChapterDescription": "Explore and manage chapters. Click on a chapter to view and access eBooks, video lectures, and study resources, or add new materials to enhance your learning experience.",
     "session": "Session: {{sessionName}}",
     "chapterDeletedSuccessfully": "Chapter deleted successfully",
-    "failedToDeleteChapter": "Failed to delete chapter"
+    "failedToDeleteChapter": "Failed to delete chapter",
+    "failedToSaveChapterOrder": "Could not save the new order. Please try again."
 }

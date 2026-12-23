@@ -22,5 +22,8 @@
         "emailRequired": "L'e-mail est requis",
         "emailInvalid": "Format d'e-mail invalide",
         "roleTypeRequired": "Au moins un type de rôle est requis"
+    },
+    "toast": {
+        "inviteFailed": "Impossible d'envoyer l'invitation. Veuillez réessayer."
     }
 }

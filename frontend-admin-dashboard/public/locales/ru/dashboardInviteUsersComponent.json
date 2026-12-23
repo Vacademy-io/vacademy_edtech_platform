@@ -18,5 +18,8 @@
         "emailRequired": "Укажите email",
         "emailInvalid": "Неверный формат email",
         "roleRequired": "Нужно указать хотя бы один тип роли"
+    },
+    "toast": {
+        "inviteFailed": "Не удалось отправить приглашение. Повторите попытку."
     }
 }

@@ -15,6 +15,8 @@ import { CircleNotch } from '@phosphor-icons/react';
 import { mapRoleToCustomName } from '@/utils/roleUtils';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { toast } from 'sonner';
+import { serverErrorText } from '@/lib/server-error-text';
 
 const LazyBatchSubjectForm = lazy(() =>
     import('./BatchAndSubjectSelection').catch(() => {
@@ -100,7 +102,7 @@ const InviteUsersComponent = ({ refetchData, availableRoles }: { refetchData: ()
             refetchData();
         },
         onError: (error: unknown) => {
-            throw error;
+            toast.error(serverErrorText(error) || t('toast.inviteFailed'));
         },
     });
 

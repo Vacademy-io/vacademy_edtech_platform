@@ -64,6 +64,8 @@ import {
     normalizeHtmlForDirtyCompare,
 } from './slide-operations/doc-slide-integrity/reload';
 import { handleConvertAndUpload } from './slide-operations/handleConvertUpload';
+import { autosavePresentationSlide } from './slide-operations/autosave-presentation';
+import { createAutosaveFailureNotice } from './slide-operations/autosave-failure-notice';
 import { HtmlDocAiAuthor } from './html-doc/html-doc-ai-author';
 import { HTML_DOC_TYPE, isHtmlDocEmpty } from './html-doc/html-doc-utils';
 const SlideEditor = React.lazy(() =>
@@ -450,6 +452,8 @@ export const SlideMaterial = ({
     const router = useRouter();
     const [content, setContent] = useState<JSX.Element | null>(null);
     const isAutoSavingRef = useRef(false);
+    // A failed autosave is shown once per slide, not again with every further attempt.
+    const [autosaveFailureNotice] = useState(createAutosaveFailureNotice);
     const getCurrentExcalidrawStateRef = useRef<
         (() => { elements: any[]; appState: any; files: any }) | null
     >(null);
@@ -2091,83 +2095,27 @@ export const SlideMaterial = ({
 
                 isAutoSavingRef.current = true;
 
-                // Determine the correct status based on current state
-                let newStatus = activeItem.status || 'DRAFT';
-
-                // For non-admin users with hidePublishButtons=true, auto-publish presentations
-                if (hidePublishButtons) {
-                    newStatus = 'PUBLISHED';
-                    console.log('🎨 Auto-publishing presentation for non-admin user');
-                    // Show toast notification for auto-publish and trigger approval button
-                    if (activeItem.status !== 'PUBLISHED') {
-                        import('sonner').then(({ toast }) => {
-                            toast.success(t('slideEditor:presentation.autoPublished'));
-                        });
-                        // Trigger approval button for non-admin users
-                        localStorage.setItem('triggerApprovalButton', Date.now().toString());
-                    }
-                } else if (activeItem.status === 'PUBLISHED') {
-                    // If the slide is PUBLISHED and being edited, change status to UNSYNC
-                    newStatus = 'UNSYNC';
-                }
                 try {
-                    await addUpdateDocumentSlide({
-                        id: activeItem.id,
-                        title: activeItem.title || '',
-                        image_file_id: '',
-                        description: activeItem.description || '',
-                        slide_order: null,
-                        document_slide: {
-                            id: activeItem.document_slide?.id || '',
-                            type: 'PRESENTATION',
-                            data: fileId, // Store S3 file ID in data field
-                            title: activeItem.document_slide?.title || '',
-                            cover_file_id: '',
-                            total_pages: 1,
-                            published_data:
-                                newStatus === 'PUBLISHED'
-                                    ? fileId
-                                    : activeItem.document_slide?.published_data || null, // Set published_data for non-admin auto-publish
-                            published_document_total_pages: 1,
-                        },
-                        status: newStatus, // Use the determined status
-                        new_slide: false,
-                        notify: false,
+                    // Non-admin users with hidePublishButtons=true auto-publish presentations.
+                    // The toast (published for review, or why the save failed) is shown
+                    // there, after the server has answered.
+                    const savedItem = await autosavePresentationSlide({
+                        slide: activeItem,
+                        fileId,
+                        autoPublish: hidePublishButtons,
+                        save: addUpdateDocumentSlide,
+                        notice: autosaveFailureNotice,
+                        t,
                     });
 
                     // Update local activeItem state with the new fileId and status
                     // Only update if Excalidraw is not performing intensive operations
-                    if (!isExcalidrawBusyRef.current) {
-                        const updatedActiveItem = {
-                            ...activeItem,
-                            status: newStatus,
-                            document_slide: activeItem.document_slide
-                                ? {
-                                      ...activeItem.document_slide,
-                                      data: fileId, // Update local state with new fileId
-                                      published_data:
-                                          newStatus === 'PUBLISHED'
-                                              ? fileId
-                                              : activeItem.document_slide.published_data, // Update published_data for auto-publish
-                                  }
-                                : undefined,
-                        };
-                        setActiveItem(updatedActiveItem);
-                    } else {
-                        pendingStateUpdateRef.current = {
-                            ...activeItem,
-                            status: newStatus,
-                            document_slide: activeItem.document_slide
-                                ? {
-                                      ...activeItem.document_slide,
-                                      data: fileId,
-                                      published_data:
-                                          newStatus === 'PUBLISHED'
-                                              ? fileId
-                                              : activeItem.document_slide.published_data, // Update published_data for auto-publish
-                                  }
-                                : undefined,
-                        };
+                    if (savedItem) {
+                        if (!isExcalidrawBusyRef.current) {
+                            setActiveItem(savedItem);
+                        } else {
+                            pendingStateUpdateRef.current = savedItem;
+                        }
                     }
                 } catch (error) {
                     console.error('Error auto-saving Excalidraw:', error);
@@ -3342,8 +3290,9 @@ export const SlideMaterial = ({
      * Persist an 'HTML' (Tiptap) document slide. Draft-only semantics: a
      * PUBLISHED slide flips to UNSYNC (the published snapshot is preserved) —
      * publishing is always an explicit action.
-     * silent=true (autosave) never toasts and skips the 409 confirm dialog;
-     * the explicit Save Draft path surfaces both.
+     * silent=true (autosave) skips the 409 confirm dialog and shows any other
+     * failure once per slide, not with every attempt; the explicit Save Draft
+     * path shows the dialog and a toast each time.
      */
     const saveHtmlDocDraft = async (
         slide: Slide,
@@ -3396,6 +3345,7 @@ export const SlideMaterial = ({
 
         try {
             await doSave(false);
+            autosaveFailureNotice.saved(slide.id);
             return true;
         } catch (error) {
             const response = (
@@ -3416,10 +3366,17 @@ export const SlideMaterial = ({
                 );
                 if (!confirmed) return false;
                 await doSave(true);
+                autosaveFailureNotice.saved(slide.id);
                 return true;
             }
             if (!silent) toast.error(serverMessage || t('slideEditor:slide.saveErrorGeneric'));
-            else console.error('[html-doc] autosave failed:', error);
+            else {
+                console.error('[html-doc] autosave failed:', error);
+                autosaveFailureNotice.failed(
+                    slide.id,
+                    serverMessage || t('slideEditor:doc.autoSaveFailed')
+                );
+            }
             return false;
         }
     };

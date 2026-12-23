@@ -18,5 +18,8 @@
         "emailRequired": "El correo electrónico es obligatorio",
         "emailInvalid": "Formato de correo electrónico no válido",
         "roleRequired": "Se requiere al menos un tipo de rol"
+    },
+    "toast": {
+        "inviteFailed": "No se pudo enviar la invitación. Inténtelo de nuevo."
     }
 }

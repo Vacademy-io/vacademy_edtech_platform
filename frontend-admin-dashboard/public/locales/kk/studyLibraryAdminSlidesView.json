@@ -2,5 +2,6 @@
     "toggle": {
         "switchToInstructorView": "Оқытушы көрінісіне ауысу",
         "switchToLearnerView": "Білім алушы көрінісіне ауысу"
-    }
+    },
+    "slideOrderSaveFailed": "Жаңа ретті сақтау мүмкін болмады. Қайталап көріңіз."
 }

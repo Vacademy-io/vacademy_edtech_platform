@@ -2,5 +2,6 @@
     "toggle": {
         "switchToInstructorView": "التبديل إلى عرض المدرّب",
         "switchToLearnerView": "التبديل إلى عرض المتعلم"
-    }
+    },
+    "slideOrderSaveFailed": "تعذّر حفظ الترتيب الجديد. يرجى المحاولة مرة أخرى."
 }

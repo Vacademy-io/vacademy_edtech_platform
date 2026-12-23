@@ -14,6 +14,8 @@ import { handleInviteUsers } from '@/routes/dashboard/-services/dashboard-servic
 import { mapRoleToCustomName } from '@/utils/roleUtils';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { toast } from 'sonner';
+import { serverErrorText } from '@/lib/server-error-text';
 
 export const buildInviteUsersSchema = (t: TFunction) =>
     z.object({
@@ -59,7 +61,7 @@ const Step4InviteUsers = ({ refetchData }: { refetchData: () => void }) => {
             refetchData();
         },
         onError: (error: unknown) => {
-            throw error;
+            toast.error(serverErrorText(error) || t('toast.inviteFailed'));
         },
     });
 
