@@ -1,9 +1,11 @@
 package vacademy.io.community_service.feature.presentation.manager;
 
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.community_service.feature.presentation.dto.question.AddPresentationDto;
 import vacademy.io.community_service.feature.presentation.dto.question.EditPresentationDto;
@@ -21,6 +23,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+/**
+ * Stores and reads decks. A question slide shows the question made from the request, or keeps the one it
+ * is stored with; the {@code source_id} of a request names the file of an excalidraw slide.
+ */
+@Slf4j
 @Component
 public class PresentationCrudManager {
 
@@ -69,27 +76,92 @@ public class PresentationCrudManager {
     }
 
     private List<PresentationSlide> addEditQuestionSlides(Presentation presentation, List<PresentationSlideDto> questionSlides) {
-        List<PresentationSlide> presentationSlides = new ArrayList<>();
+        List<PresentationSlide> storedSlides = new ArrayList<>();
         for (PresentationSlideDto presentationSlideDto : questionSlides) {
-            PresentationSlide presentationSlide = null;
-            if (presentationSlideDto.getId() != null) {
-                presentationSlide = ownSlide(presentation, presentationSlideDto.getId());
-                updatePresentationSlide(presentation, presentationSlideDto, presentationSlide);
-            } else presentationSlide = createNewPresentationSlide(presentation, presentationSlideDto);
-            if (presentationSlideDto.getAddedQuestion() != null) {
-                List<Question> addedQuestions = addQuestionManager.addQuestions(List.of(presentationSlideDto.getAddedQuestion()));
-                if (addedQuestions != null && !addedQuestions.isEmpty())
-                    presentationSlide.setSourceId(addedQuestions.get(0).getId());
-            }
-            if (presentationSlideDto.getUpdatedQuestion() != null) {
-                List<Question> updatedQuestions = addQuestionManager.saveEditQuestions(List.of(presentationSlideDto.getUpdatedQuestion()));
-                if (updatedQuestions != null && !updatedQuestions.isEmpty())
-                    presentationSlide.setSourceId(updatedQuestions.get(0).getId());
-            }
+            PresentationSlide stored = presentationSlideDto.getId() == null ? null : ownSlide(presentation, presentationSlideDto.getId());
+            requireQuestion(presentationSlideDto, stored);
+            storedSlides.add(stored);
+        }
+        noteIgnoredSource(presentation, questionSlides, storedSlides);
+
+        // The questions first: a stored slide is changed only once every question is stored.
+        List<String> madeQuestionIds = new ArrayList<>();
+        for (PresentationSlideDto presentationSlideDto : questionSlides) {
+            madeQuestionIds.add(makeQuestion(presentationSlideDto));
+        }
+
+        List<PresentationSlide> presentationSlides = new ArrayList<>();
+        for (int i = 0; i < questionSlides.size(); i++) {
+            PresentationSlide presentationSlide = storedSlides.get(i);
+            if (presentationSlide != null) {
+                updatePresentationSlide(presentation, questionSlides.get(i), presentationSlide);
+            } else presentationSlide = createNewPresentationSlide(presentation, questionSlides.get(i));
+            if (madeQuestionIds.get(i) != null)
+                presentationSlide.setSourceId(madeQuestionIds.get(i));
             presentationSlides.add(presentationSlide);
         }
 
         return presentationSlideRepository.saveAll(presentationSlides);
+    }
+
+    /** Stores the question a slide brings and gives its id, or null when it brings none. */
+    private String makeQuestion(PresentationSlideDto presentationSlideDto) {
+        String madeQuestionId = null;
+        if (presentationSlideDto.getAddedQuestion() != null) {
+            List<Question> addedQuestions = addQuestionManager.addQuestions(List.of(presentationSlideDto.getAddedQuestion()));
+            if (addedQuestions != null && !addedQuestions.isEmpty())
+                madeQuestionId = addedQuestions.get(0).getId();
+        }
+        if (presentationSlideDto.getUpdatedQuestion() != null) {
+            List<Question> updatedQuestions = addQuestionManager.saveEditQuestions(List.of(presentationSlideDto.getUpdatedQuestion()));
+            if (updatedQuestions != null && !updatedQuestions.isEmpty())
+                madeQuestionId = updatedQuestions.get(0).getId();
+        }
+        return madeQuestionId;
+    }
+
+    /** The question of a slide is made from the request, or is the one the stored slide shows. */
+    private static void requireQuestion(PresentationSlideDto slide, PresentationSlide stored) {
+        String shown = stored != null && isQuestion(stored.getSource()) && StringUtils.hasText(stored.getSourceId())
+                ? stored.getSourceId() : null;
+        QuestionDTO updated = slide.getUpdatedQuestion();
+        if (updated != null && (shown == null || !shown.equals(updated.getId()))) {
+            throw new VacademyException("Question not found");
+        }
+        // AddQuestionManager makes no question from an added one that has an id.
+        boolean made = slide.getAddedQuestion() != null && slide.getAddedQuestion().getId() == null;
+        if (!made && shown == null) {
+            throw new VacademyException("A question slide needs a question");
+        }
+    }
+
+    private static boolean isQuestion(String source) {
+        return "question".equalsIgnoreCase(source);
+    }
+
+    /**
+     * One line for a request that names another source for a question slide than its stored question. The
+     * editor sends the id of the slide's file as both source_id and content; that is not worth a line.
+     */
+    private static void noteIgnoredSource(Presentation presentation, List<PresentationSlideDto> questionSlides, List<PresentationSlide> storedSlides) {
+        for (int i = 0; i < questionSlides.size(); i++) {
+            String named = questionSlides.get(i).getSourceId();
+            PresentationSlide stored = storedSlides.get(i);
+            if (StringUtils.hasText(named) && !named.equals(questionSlides.get(i).getContent())
+                    && !(stored != null && named.equals(stored.getSourceId()))) {
+                log.warn("PRESENTATION_SLIDE_SOURCE_IGNORED presentation={} slide={}", presentation.getId(),
+                        stored == null ? "new" : stored.getId());
+                return;
+            }
+        }
+    }
+
+    /** A question slide has no source id until its question is made, and keeps the one it is stored with. */
+    private static void setSource(PresentationSlide presentationSlide, PresentationSlideDto presentationSlideDto) {
+        if (!isQuestion(presentationSlideDto.getSource())) {
+            presentationSlide.setSourceId(presentationSlideDto.getSourceId());
+        }
+        presentationSlide.setSource(presentationSlideDto.getSource());
     }
 
     private List<PresentationSlide> addEditExcalidrawSlides(Presentation presentation, List<PresentationSlideDto> excalidrawSlides) {
@@ -132,8 +204,7 @@ public class PresentationCrudManager {
         PresentationSlide presentationSlide = new PresentationSlide();
         presentationSlide.setPresentation(presentation);
         presentationSlide.setTitle(presentationSlideDto.getTitle());
-        presentationSlide.setSourceId(presentationSlideDto.getSourceId());
-        presentationSlide.setSource(presentationSlideDto.getSource());
+        setSource(presentationSlide, presentationSlideDto);
         presentationSlide.setInteractionStatus(presentationSlideDto.getInteractionStatus());
         presentationSlide.setDefaultTime(presentationSlideDto.getDefaultTime());
         presentationSlide.setStatus("PUBLISHED");
@@ -145,8 +216,7 @@ public class PresentationCrudManager {
     private PresentationSlide updatePresentationSlide(Presentation presentation, PresentationSlideDto presentationSlideDto, PresentationSlide presentationSlide) {
         presentationSlide.setPresentation(presentation);
         presentationSlide.setTitle(presentationSlideDto.getTitle());
-        presentationSlide.setSourceId(presentationSlideDto.getSourceId());
-        presentationSlide.setSource(presentationSlideDto.getSource());
+        setSource(presentationSlide, presentationSlideDto);
         presentationSlide.setInteractionStatus(presentationSlideDto.getInteractionStatus());
         presentationSlide.setDefaultTime(presentationSlideDto.getDefaultTime());
         presentationSlide.setContent(presentationSlideDto.getContent());
