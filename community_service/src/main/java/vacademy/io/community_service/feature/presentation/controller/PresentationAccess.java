@@ -37,7 +37,7 @@ public class PresentationAccess {
         this.mode = mode == null ? "log" : mode.trim().toLowerCase(Locale.ROOT);
     }
 
-    void toPresentation(String presentationId, String clientId) {
+    public void toPresentation(String presentationId, String clientId) {
         if (!"off".equals(mode) && presentationId != null) {
             check(presentations.findById(presentationId).map(Presentation::getInstituteId).orElse(null), clientId);
         }
@@ -49,9 +49,43 @@ public class PresentationAccess {
         }
     }
 
-    private void check(String instituteId, String clientId) {
+    /**
+     * Whether the caller may see a deck's answer keys: staff of the deck's institute. Anyone else
+     * (the public viewer, a learner, another institute) gets the sanitised deck instead of a 403.
+     */
+    public boolean mayReadAnswers(String presentationId, String clientId) {
+        CustomUserDetails user = currentUser();
+        if (user == null) {
+            return false;
+        }
+        // Same rule as saving (toPresentation): whoever may save the deck must get its answer keys,
+        // or the editor would load it without them and wipe them on the next save. So outside
+        // enforce mode any signed-in caller reads them, and for old decks with no institute any staff.
+        if (!"enforce".equals(mode)) {
+            return true;
+        }
+        String instituteId = presentationId == null ? null
+                : presentations.findById(presentationId).map(Presentation::getInstituteId).orElse(null);
+        return reason(user, instituteId, clientId) == null;
+    }
+
+    /** True when the signed-in caller is staff of {@code instituteId} (named in the clientId header). */
+    public static boolean isStaffOf(String instituteId, String clientId) {
+        return instituteId != null && reason(currentUser(), instituteId, clientId) == null;
+    }
+
+    /** Any role other than a learner-side one (student, parent, guardian). */
+    public static boolean isStaffRole(String role) {
+        return role != null && !role.isBlank() && !LEARNER_ROLES.contains(role.trim().toUpperCase(Locale.ROOT));
+    }
+
+    private static CustomUserDetails currentUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        CustomUserDetails user = auth != null && auth.getPrincipal() instanceof CustomUserDetails details ? details : null;
+        return auth != null && auth.getPrincipal() instanceof CustomUserDetails details ? details : null;
+    }
+
+    private void check(String instituteId, String clientId) {
+        CustomUserDetails user = currentUser();
         String reason = reason(user, instituteId, clientId);
         if (reason == null) {
             return;
@@ -65,7 +99,7 @@ public class PresentationAccess {
     }
 
     /** Null when the caller may go on. */
-    static String reason(CustomUserDetails user, String instituteId, String clientId) {
+    public static String reason(CustomUserDetails user, String instituteId, String clientId) {
         if (user == null) {
             return "not_signed_in";
         }

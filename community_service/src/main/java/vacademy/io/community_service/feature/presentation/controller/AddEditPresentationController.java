@@ -8,6 +8,7 @@ import vacademy.io.community_service.feature.presentation.dto.question.AddPresen
 import vacademy.io.community_service.feature.presentation.dto.question.EditPresentationDto;
 import vacademy.io.community_service.feature.presentation.dto.question.PresentationSlideDto;
 import vacademy.io.community_service.feature.presentation.manager.PresentationCrudManager;
+import vacademy.io.community_service.feature.presentation.util.AnswerKeySanitizer;
 
 import java.util.List;
 
@@ -33,9 +34,17 @@ public class AddEditPresentationController {
         return presentationCrudManager.editPresentation(editPresentationDto);
     }
 
+    /**
+     * Staff of the deck's institute get the full deck (the editor needs the answers). Everyone
+     * else, including the anonymous public viewer, gets it without answer keys.
+     */
     @GetMapping("/get-presentation")
-    public ResponseEntity<AddPresentationDto> getPresentation(@RequestParam String presentationId) {
-        return presentationCrudManager.getPresentation(presentationId);
+    public ResponseEntity<?> getPresentation(@RequestParam String presentationId, @RequestHeader(value = "clientId", required = false) String clientId) {
+        ResponseEntity<AddPresentationDto> full = presentationCrudManager.getPresentation(presentationId);
+        if (access.mayReadAnswers(presentationId, clientId)) {
+            return full;
+        }
+        return ResponseEntity.ok(AnswerKeySanitizer.sanitizedPresentation(full.getBody()));
     }
 
     @GetMapping("/get-all-presentation")
