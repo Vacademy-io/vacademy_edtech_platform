@@ -49,6 +49,7 @@ class CentreScopeGuardTest {
     private final InstituteSettingService settings = mock(InstituteSettingService.class);
     @SuppressWarnings("unchecked")
     private final ObjectProvider<InstituteSettingService> settingsProvider = mock(ObjectProvider.class);
+    private final jakarta.persistence.EntityManager em = mock(jakarta.persistence.EntityManager.class);
     private CentreScopeGuard guard;
 
     private static CustomUserDetails principal(String userId, String... authorities) {
@@ -63,8 +64,14 @@ class CentreScopeGuardTest {
     @BeforeEach
     void setUp() {
         when(settingsProvider.getObject()).thenReturn(settings);
+        // The stored settings text is parsed by the service's own code.
+        when(settings.getSettingData(any(), anyString())).thenCallRealMethod();
+        when(settings.getSpecificSetting(any(vacademy.io.common.institute.entity.Institute.class), anyString()))
+                .thenCallRealMethod();
+        when(settings.getAllSettings(any(vacademy.io.common.institute.entity.Institute.class))).thenCallRealMethod();
         guard = spy(new CentreScopeGuard(branchScope, validator, resolver, settingsProvider,
                 mock(org.springframework.beans.factory.ObjectProvider.class), new ObjectMapper()));
+        org.springframework.test.util.ReflectionTestUtils.setField(guard, "entityManager", em);
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
     }
 
@@ -79,19 +86,80 @@ class CentreScopeGuardTest {
 
     // ---- who is narrowed
 
+    /** Stored settings text as the application writes it, with the centre setting as given. */
+    private static String settingsText(String centreSettingData) {
+        return "{\"institute_id\":\"" + INSTITUTE + "\",\"setting\":{"
+                + "\"NAMING_SETTING\":{\"key\":\"NAMING_SETTING\",\"name\":\"Naming\",\"data\":{\"a\":1}}"
+                + (centreSettingData == null ? "" : ",\"CENTRE_SETTING\":{\"key\":\"CENTRE_SETTING\","
+                        + "\"name\":\"Centre\",\"data\":" + centreSettingData + "}")
+                + "}}";
+    }
+
+    /** What the settings read finds for the institute: a row with this text, or no row for null. */
+    private jakarta.persistence.Query storedSettings(String text) {
+        jakarta.persistence.Query query = mock(jakarta.persistence.Query.class);
+        when(em.createNativeQuery(org.mockito.ArgumentMatchers.contains("FROM institutes "))).thenReturn(query);
+        when(query.setParameter(anyString(), any())).thenReturn(query);
+        when(query.getResultList()).thenReturn(text == null ? List.of() : List.of(text));
+        return query;
+    }
+
     @Test
     void settingAbsentOrFalseMeansOff() {
-        when(settings.getSettingByInstituteIdAndKey(INSTITUTE, "CENTRE_SETTING")).thenReturn(null);
+        // No row: the settings do not name the setting at all.
+        storedSettings(null);
         assertEquals(false, guard.scopeEnabled(INSTITUTE));
-        when(settings.getSettingByInstituteIdAndKey(INSTITUTE, "CENTRE_SETTING"))
-                .thenReturn(Map.of("scopeFinanceToCentre", false));
+        verify(settings, never()).getSettingData(any(), anyString());
+
+        storedSettings(settingsText("{\"scopeFinanceToCentre\":false,\"centreFeePlanEnrolment\":true}"));
         assertEquals(false, guard.scopeEnabled(INSTITUTE));
-        when(settings.getSettingByInstituteIdAndKey(INSTITUTE, "CENTRE_SETTING"))
-                .thenReturn(Map.of("scopeFinanceToCentre", true));
+        // The words appear in the text, but not as this setting.
+        storedSettings(settingsText(null).replace("\"a\":1", "\"scopeFinanceToCentre\":true"));
+        assertEquals(false, guard.scopeEnabled(INSTITUTE));
+        storedSettings(settingsText("{\"centreFeePlanEnrolment\":true}") + " scopeFinanceToCentre");
+        assertEquals(false, guard.scopeEnabled(INSTITUTE));
+
+        storedSettings(settingsText("{\"scopeFinanceToCentre\":true,\"centreFeePlanEnrolment\":true}"));
         assertEquals(true, guard.scopeEnabled(INSTITUTE));
-        when(settings.getSettingByInstituteIdAndKey(INSTITUTE, "CENTRE_SETTING"))
-                .thenThrow(new IllegalStateException("unreadable"));
+
+        // Unreadable text, and a read that fails, both mean off.
+        storedSettings("{ scopeFinanceToCentre not json");
         assertEquals(false, guard.scopeEnabled(INSTITUTE));
+        when(storedSettings("x").getResultList()).thenThrow(new IllegalStateException("unreadable"));
+        assertEquals(false, guard.scopeEnabled(INSTITUTE));
+
+        assertEquals(false, guard.scopeEnabled(null));
+        assertEquals(false, guard.scopeEnabled(" "));
+    }
+
+    @Test
+    void theSettingReadWritesOutNothingThatIsPending() {
+        jakarta.persistence.Query query = storedSettings(settingsText("{\"scopeFinanceToCentre\":true}"));
+
+        assertEquals(true, guard.scopeEnabled(INSTITUTE));
+
+        org.mockito.InOrder asked = org.mockito.Mockito.inOrder(query);
+        asked.verify(query).setFlushMode(jakarta.persistence.FlushModeType.COMMIT);
+        asked.verify(query).getResultList();
+    }
+
+    @Test
+    void theSettingIsReadAsOnePlainValueAndNoInstituteRecordIsLoaded() {
+        jakarta.persistence.Query query =
+                storedSettings(settingsText("{\"scopeFinanceToCentre\":true}"));
+
+        assertEquals(true, guard.scopeEnabled(INSTITUTE));
+
+        org.mockito.ArgumentCaptor<String> sql = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(em).createNativeQuery(sql.capture());
+        assertEquals("SELECT CAST(i.setting_json AS text) FROM institutes i WHERE i.id = :id"
+                + " AND i.setting_json LIKE :mark", sql.getValue());
+        verify(query).setParameter("id", INSTITUTE);
+        verify(query).setParameter("mark", "%scopeFinanceToCentre%");
+        // Not through the route that loads the institute, and nothing else is asked of the store.
+        verify(settings, never()).getSettingByInstituteIdAndKey(anyString(), anyString());
+        verify(em, never()).find(any(), any());
+        org.mockito.Mockito.verifyNoMoreInteractions(em);
     }
 
     @Test
@@ -106,7 +174,7 @@ class CentreScopeGuardTest {
     void settingOffNarrowsNobodyAndNeverAsksForTheRole() {
         CustomUserDetails staff = principal("staff", "CENTRE MANAGER");
         when(validator.isStaffPrincipal(staff)).thenReturn(true);
-        when(settings.getSettingByInstituteIdAndKey(INSTITUTE, "CENTRE_SETTING")).thenReturn(null);
+        storedSettings(settingsText("{\"scopeFinanceToCentre\":false}"));
         assertNull(guard.callerCentres(staff, INSTITUTE));
         verify(branchScope, never()).isAdminIn(any(), anyString());
     }
@@ -115,10 +183,11 @@ class CentreScopeGuardTest {
     void anInstituteAdminIsNeverNarrowed() {
         CustomUserDetails admin = principal("admin", "ADMIN");
         when(validator.isStaffPrincipal(admin)).thenReturn(true);
-        when(settings.getSettingByInstituteIdAndKey(INSTITUTE, "CENTRE_SETTING"))
-                .thenReturn(Map.of("scopeFinanceToCentre", true));
+        storedSettings(settingsText("{\"scopeFinanceToCentre\":true}"));
         when(branchScope.isAdminIn(admin, INSTITUTE)).thenReturn(true);
         assertNull(guard.callerCentres(admin, INSTITUTE));
+        // The setting was on, so it is the admin role that leaves them unlimited.
+        verify(branchScope).isAdminIn(admin, INSTITUTE);
     }
 
     // ---- lists and totals
@@ -186,5 +255,82 @@ class CentreScopeGuardTest {
         assertDoesNotThrow(() -> guard.requireLearner(admin, INSTITUTE, "anyone"));
         assertDoesNotThrow(() -> guard.refuseIfNarrowed(admin, INSTITUTE, "no"));
         verifyNoInteractions(resolver);
+    }
+
+    // ---- many invoices and bills at once
+
+    private jakarta.persistence.EntityManager stored(String table, List<Object[]> rows) {
+        jakarta.persistence.Query query = mock(jakarta.persistence.Query.class);
+        when(em.createNativeQuery(org.mockito.ArgumentMatchers.contains("FROM " + table + " "))).thenReturn(query);
+        when(query.setParameter(anyString(), any())).thenReturn(query);
+        when(query.getResultList()).thenReturn(rows);
+        return em;
+    }
+
+    @Test
+    void eachInvoiceGoesByItsOwnCentreAndOnlyWithoutOneByItsLearner() {
+        // A receipt issued at another centre for a learner of this one, and a receipt issued
+        // here for a learner who has since left: the receipt's own centre decides both.
+        stored("invoice", List.of(
+                new Object[] {"issued-elsewhere", "c2", "learner-here"},
+                new Object[] {"issued-here", "c1", "learner-gone"},
+                new Object[] {"no-centre-here", null, "learner-here"},
+                new Object[] {"no-centre-gone", null, "learner-gone"},
+                new Object[] {"no-centre-here-2", null, "learner-here"},
+                // A blank centre is no centre.
+                new Object[] {"blank-centre-here", " ", "learner-here"},
+                new Object[] {"empty-centre-gone", "", "learner-gone"}));
+        Set<String> own = Set.of("c1");
+        when(resolver.learnerInAnyCentre("learner-here", own)).thenReturn(true);
+        when(resolver.learnerInAnyCentre("learner-gone", own)).thenReturn(false);
+
+        assertEquals(Set.of("issued-here", "no-centre-here", "no-centre-here-2", "blank-centre-here"),
+                guard.invoicesWithin(own, List.of("issued-elsewhere", "issued-here", "no-centre-here", "no-centre-gone",
+                        "no-centre-here-2", "blank-centre-here", "empty-centre-gone", "names-nothing")));
+        // Each learner is asked about once.
+        verify(resolver, org.mockito.Mockito.times(1)).learnerInAnyCentre("learner-here", own);
+        verify(resolver, org.mockito.Mockito.times(1)).learnerInAnyCentre("learner-gone", own);
+    }
+
+    @Test
+    void eachBillGoesByItsCentreElseItsPlansElseItsLearner() {
+        stored("student_fee_payment", List.of(
+                new Object[] {"stamped-here", "c1", "plan-9", "learner-gone"},
+                new Object[] {"stamped-elsewhere", "c2", "plan-1", "learner-here"},
+                new Object[] {"plan-here", null, "plan-1", "learner-gone"},
+                new Object[] {"plan-elsewhere", null, "plan-2", "learner-here"},
+                new Object[] {"plan-without-centre", null, "plan-3", "learner-here"},
+                new Object[] {"no-plan", null, null, "learner-gone"},
+                // A blank centre is no centre, and such a bill goes by its learner, not by its plan:
+                // the first one's plan is elsewhere, the second one's plan is here.
+                new Object[] {"blank-centre-here", " ", "plan-2", "learner-here"},
+                new Object[] {"empty-centre-gone", "", "plan-1", "learner-gone"}));
+        Set<String> own = Set.of("c1");
+        when(resolver.centresOfPlans(List.of("plan-1", "plan-2", "plan-3")))
+                .thenReturn(Map.of("plan-1", "c1", "plan-2", "c2"));
+        when(resolver.learnerInAnyCentre("learner-here", own)).thenReturn(true);
+        when(resolver.learnerInAnyCentre("learner-gone", own)).thenReturn(false);
+
+        assertEquals(Set.of("stamped-here", "plan-here", "plan-without-centre", "blank-centre-here"),
+                guard.billsWithinEach(own, List.of("stamped-here", "stamped-elsewhere", "plan-here", "plan-elsewhere",
+                        "plan-without-centre", "no-plan", "blank-centre-here", "empty-centre-gone", "names-nothing")));
+        // The plans of bills with no centre of their own are looked up together, once.
+        verify(resolver, org.mockito.Mockito.times(1)).centresOfPlans(any());
+        // The routes that open one record decide a blank centre the same way.
+        CustomUserDetails staff = principal("staff", "CENTRE MANAGER");
+        narrowedTo(staff, "c1");
+        assertDoesNotThrow(() -> guard.requireRecord(staff, INSTITUTE, " ", "learner-here"));
+        assertThrows(ForbiddenException.class, () -> guard.requireRecord(staff, INSTITUTE, "", "learner-gone"));
+    }
+
+    @Test
+    void nothingIsLookedUpWithoutCentresOrIds() {
+        jakarta.persistence.EntityManager em = stored("invoice", List.of());
+        assertEquals(Set.of(), guard.invoicesWithin(null, List.of("a")));
+        assertEquals(Set.of(), guard.invoicesWithin(Set.of(), List.of("a")));
+        assertEquals(Set.of(), guard.invoicesWithin(Set.of("c1"), List.of()));
+        assertEquals(Set.of(), guard.billsWithinEach(null, List.of("a")));
+        assertEquals(Set.of(), guard.billsWithinEach(Set.of("c1"), null));
+        verifyNoInteractions(em, resolver);
     }
 }

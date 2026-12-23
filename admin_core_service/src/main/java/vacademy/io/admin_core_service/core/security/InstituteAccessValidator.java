@@ -892,8 +892,13 @@ public class InstituteAccessValidator {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private vacademy.io.admin_core_service.features.live_session.client.InstituteRoleUserClient instituteRoleUserClient;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private vacademy.io.admin_core_service.features.institute.repository.InstituteRepository instituteRepository;
+    /** For plain-value reads; absent in tests that build this class by hand. */
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
+
+    /** The settings text of one institute. */
+    private static final String INSTITUTE_SETTINGS_SQL =
+            "SELECT CAST(i.setting_json AS text) FROM institutes i WHERE i.id = :id";
 
     /**
      * The role names (not permission names) {@code userId} holds ACTIVE at {@code instituteId},
@@ -906,16 +911,28 @@ public class InstituteAccessValidator {
         return instituteRoleUserClient.findRolesOfUser(instituteId, userId);
     }
 
-    /** Whether the institute lets learners hand themselves TEACHER at signup (course creation by learners). */
+    /**
+     * Whether the institute lets learners hand themselves TEACHER at signup (course creation by
+     * learners). The institute's settings are read as one plain value, so the check loads no
+     * institute record: a record loaded here would stay with the request and be handed to
+     * whatever reads the institute next. True when there is no such institute, when it has no
+     * settings, and when they cannot be read.
+     */
     protected boolean learnersMayCreateCourses(String instituteId) {
-        if (instituteRepository == null) {
+        if (entityManager == null) {
             return true;
         }
         try {
-            return instituteRepository.findById(instituteId)
-                    .map(vacademy.io.common.institute.entity.Institute::getSetting)
-                    .map(vacademy.io.admin_core_service.features.institute.utils.InstituteSettingUtils::isAllowLearnersToCreateCoursesEnabled)
-                    .orElse(true);
+            jakarta.persistence.Query settings = entityManager.createNativeQuery(INSTITUTE_SETTINGS_SQL);
+            // A read only: changes pending in a transaction around it are not written out for it.
+            settings.setFlushMode(jakarta.persistence.FlushModeType.COMMIT);
+            List<?> stored = settings.setParameter("id", instituteId).getResultList();
+            if (stored.isEmpty() || stored.get(0) == null) {
+                return true;
+            }
+            Boolean allowed = vacademy.io.admin_core_service.features.institute.utils.InstituteSettingUtils
+                    .isAllowLearnersToCreateCoursesEnabled(stored.get(0).toString());
+            return allowed == null || allowed;
         } catch (RuntimeException e) {
             // Unknown: treat TEACHER as possibly self-assigned.
             return true;

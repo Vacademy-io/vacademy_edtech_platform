@@ -2,7 +2,9 @@ package vacademy.io.admin_core_service.features.centre.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.FlushModeType;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Query;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
@@ -16,11 +18,13 @@ import vacademy.io.admin_core_service.features.institute.enums.SettingKeyEnums;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingService;
 import vacademy.io.admin_core_service.features.live_session.client.InstituteRoleUserClient;
 import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.common.institute.entity.Institute;
 import vacademy.io.common.exceptions.ForbiddenException;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -53,6 +57,9 @@ import java.util.Set;
 public class CentreScopeGuard {
 
     private static final String SETTING_NODE = "scopeFinanceToCentre";
+    /** The settings text of one institute, only when it names {@link #SETTING_NODE}. */
+    private static final String SETTING_SQL =
+            "SELECT CAST(i.setting_json AS text) FROM institutes i WHERE i.id = :id AND i.setting_json LIKE :mark";
     private static final String REQUEST_KEY = "centreScope.callerCentres.";
     static final String REFUSED = "Access denied: this record belongs to another centre";
 
@@ -79,13 +86,35 @@ public class CentreScopeGuard {
 
     // ------------------------------------------------------------------ the rule
 
-    /** {@code CENTRE_SETTING.scopeFinanceToCentre}; false when absent or unreadable. */
+    /**
+     * {@code CENTRE_SETTING.scopeFinanceToCentre}; false when absent or unreadable.
+     *
+     * <p>The institute's settings are read as one plain value, and only where they name this
+     * setting at all, so the check loads no institute record: a record loaded here would stay
+     * with the request and be handed to whatever reads the institute next. Outside a transaction
+     * the read uses the same connection pool as the record lookups of this class; inside one it
+     * does not write out what is pending there.
+     */
     public boolean scopeEnabled(String instituteId) {
         if (!StringUtils.hasText(instituteId)) {
             return false;
         }
         try {
-            Object raw = instituteSettingService.getObject().getSettingByInstituteIdAndKey(instituteId,
+            Query settings = entityManager.createNativeQuery(SETTING_SQL);
+            // A read only: changes pending in a transaction around it are not written out for it.
+            settings.setFlushMode(FlushModeType.COMMIT);
+            @SuppressWarnings("unchecked")
+            List<Object> stored = settings
+                    .setParameter("id", instituteId)
+                    .setParameter("mark", "%" + SETTING_NODE + "%")
+                    .getResultList();
+            if (stored.isEmpty() || stored.get(0) == null) {
+                return false;
+            }
+            Institute settingsOnly = new Institute();
+            settingsOnly.setId(instituteId);
+            settingsOnly.setSetting(stored.get(0).toString());
+            Object raw = instituteSettingService.getObject().getSettingData(settingsOnly,
                     SettingKeyEnums.CENTRE_SETTING.name());
             if (raw == null) {
                 return false;
@@ -340,6 +369,68 @@ public class CentreScopeGuard {
             }
         }
         return true;
+    }
+
+    /**
+     * {@link #recordWithin} for many invoices at once: the ids of those within {@code centres}.
+     * An invoice goes by its stamped centre; one with no centre is judged by its learner. An id
+     * that names no invoice is left out.
+     */
+    public Set<String> invoicesWithin(Set<String> centres, Collection<String> invoiceIds) {
+        Set<String> within = new LinkedHashSet<>();
+        if (centres == null || centres.isEmpty() || invoiceIds == null || invoiceIds.isEmpty()) {
+            return within;
+        }
+        @SuppressWarnings("unchecked")
+        List<Object[]> invoices = entityManager.createNativeQuery(
+                        "SELECT i.id, i.sub_org_id, i.user_id FROM invoice i WHERE i.id IN (:ids)")
+                .setParameter("ids", invoiceIds)
+                .getResultList();
+        Map<String, Boolean> learners = new HashMap<>();
+        for (Object[] invoice : invoices) {
+            if (within(centres, str(invoice[1]), str(invoice[2]), learners)) {
+                within.add(str(invoice[0]));
+            }
+        }
+        return within;
+    }
+
+    /**
+     * {@link #recordWithin} for many bills at once: the ids of those within {@code centres}. A
+     * bill goes by its stamped centre, else its plan's; one with no centre is judged by its
+     * learner. An id that names no bill is left out.
+     */
+    public Set<String> billsWithinEach(Set<String> centres, Collection<String> billIds) {
+        Set<String> within = new LinkedHashSet<>();
+        if (centres == null || centres.isEmpty() || billIds == null || billIds.isEmpty()) {
+            return within;
+        }
+        @SuppressWarnings("unchecked")
+        List<Object[]> bills = entityManager.createNativeQuery(
+                        "SELECT b.id, b.sub_org_id, b.user_plan_id, b.user_id FROM student_fee_payment b WHERE b.id IN (:ids)")
+                .setParameter("ids", billIds)
+                .getResultList();
+        List<String> plans = bills.stream().filter(bill -> bill[1] == null && bill[2] != null)
+                .map(bill -> str(bill[2])).distinct().toList();
+        Map<String, String> planCentres = plans.isEmpty() ? Map.of() : centreResolver.centresOfPlans(plans);
+        Map<String, Boolean> learners = new HashMap<>();
+        for (Object[] bill : bills) {
+            String centre = bill[1] != null ? str(bill[1]) : bill[2] == null ? null : planCentres.get(str(bill[2]));
+            if (within(centres, centre, str(bill[3]), learners)) {
+                within.add(str(bill[0]));
+            }
+        }
+        return within;
+    }
+
+    /** {@link #recordWithin}, asking about each learner once. */
+    private boolean within(Set<String> centres, String recordCentreId, String learnerUserId,
+            Map<String, Boolean> learners) {
+        if (StringUtils.hasText(recordCentreId)) {
+            return centres.contains(recordCentreId);
+        }
+        return learners.computeIfAbsent(learnerUserId == null ? "" : learnerUserId,
+                key -> centreResolver.learnerInAnyCentre(learnerUserId, centres));
     }
 
     /** Refuses a narrowed caller outright, for routes that only work on the whole institute. */
