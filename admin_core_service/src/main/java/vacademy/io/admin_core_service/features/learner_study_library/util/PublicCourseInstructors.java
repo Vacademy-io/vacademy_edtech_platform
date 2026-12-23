@@ -57,4 +57,14 @@ public final class PublicCourseInstructors {
         profile.setRoleLabel(user.getRoleLabel());
         return profile;
     }
+
+    /** Each instructor as {@link #publicProfile}, in the same order; an empty place stays empty. */
+    public static List<UserDTO> publicProfiles(List<UserDTO> instructors) {
+        if (instructors == null) {
+            return null;
+        }
+        return instructors.stream()
+                .map(instructor -> instructor == null ? null : publicProfile(instructor))
+                .toList();
+    }
 }
