@@ -308,11 +308,12 @@ public class AdminSessionController {
 
     /**
      * The ?token= JWT (an access token we signed) holds a staff role in the institute. Read from
-     * its signed authorities claim: {instituteId: {roles: [...]}}.
+     * its signed authorities claim: {instituteId: {roles: [...]}}. security.jwt.token-kind.mode
+     * decides about a token of another kind (JwtService.parseSignInClaims).
      */
     static boolean tokenIsStaffOf(String token, String instituteId) {
         try {
-            io.jsonwebtoken.Claims claims = vacademy.io.common.auth.service.JwtService.parseSignedClaims(token);
+            io.jsonwebtoken.Claims claims = vacademy.io.common.auth.service.JwtService.parseSignInClaims(token);
             Object user = claims.get("user");
             if (user != null && vacademy.io.common.auth.util.SuperAdminAuthUtil.isSuperAdminUserId(String.valueOf(user))) {
                 return true;
@@ -328,9 +329,13 @@ public class AdminSessionController {
         }
     }
 
+    /**
+     * The ?token= JWT is one we signed for a user. security.jwt.token-kind.mode decides about a
+     * token that is not an access token (JwtService.parseSignInClaims).
+     */
     static boolean tokenNamesUser(String token) {
         try {
-            return vacademy.io.common.auth.service.JwtService.parseSignedClaims(token).get("user") != null;
+            return vacademy.io.common.auth.service.JwtService.parseSignInClaims(token).get("user") != null;
         } catch (Exception e) {
             return false;
         }
