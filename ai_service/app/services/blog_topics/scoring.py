@@ -185,7 +185,7 @@ def score(topic: Dict[str, Any], brief: Optional[Dict[str, Any]] = None,
     ev = (topic.get("evidence_json") or {}).get("sources") or {}
     intent_bonus = {"TRANSACTIONAL": 0.25, "COMMERCIAL": 0.25, "INFORMATIONAL": 0.1}.get(topic.get("intent"), 0.0)
     fit = min(1.0, (int(topic.get("buyer_fit") or 0) / 3) * 0.75 + intent_bonus
-              + FORMAT_INTENT.get(topic.get("format"), 0.0))
+              + FORMAT_INTENT.get(topic.get("format"), 0.0) + GAP_BONUS * fills_gap(topic))
     vol = volume_part(m.get("volume_total"))
     win = None if m.get("difficulty") is None else 1 - float(m["difficulty"]) / 100
     if win is not None and m.get("own_rank"):
@@ -345,12 +345,26 @@ def competing_with(t: Dict[str, Any], rivals: Optional[List[Dict[str, Any]]]) ->
     return out[:3]
 
 
+GAP_BONUS = 0.3  # a topic that leads to a selling page no post leads to yet
+
+
+def fills_gap(t: Dict[str, Any]) -> bool:
+    """A website engine's topic grouped from one of the site's pages with no post yet, and leading to it."""
+    sources = (t.get("evidence_json") or {}).get("sources") or {}
+    return bool(sources.get("site_gap")) and bool((t.get("plan_json") or {}).get("target_page"))
+
+
 def reasons(t: Dict[str, Any], brief: Optional[Dict[str, Any]] = None,
             rivals: Optional[List[Dict[str, Any]]] = None) -> List[str]:
     """The plain reasons a topic is worth writing, strongest first."""
     out: List[str] = []
     brief = brief or {}
     text = f"{t.get('primary_keyword') or ''} {t.get('title') or ''}"
+    page = (t.get("plan_json") or {}).get("target_page")
+    if fills_gap(t):
+        out.append(f"It fills a gap on your website: no post leads to {page} yet, and this one sends its readers there")
+    elif page:
+        out.append(f"It sends its readers to {page}")
     out += value_reasons((t.get("score_json") or {}).get("value"))
     priority = {p.get("course_id"): p.get("why") for p in (brief.get("strategy") or {}).get("priority_courses") or []}
     cid = (t.get("plan_json") or {}).get("course_id")

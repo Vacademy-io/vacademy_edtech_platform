@@ -252,7 +252,8 @@ def test_cluster_rows_check_signals_existing_keywords_and_refresh_targets():
     assert rows[1]["primary_keyword"] == "neet dropper batch fees" and rows[1]["expires_at"] is not None
     assert rows[1]["evidence"]["sources"] == {"call": 1}
     assert rows[1]["plan"] == {"audience": None, "competitors": ["Allen", "allen", "Aakash"],
-                               "angle": "Batch fees side by side.", "course_id": None, "stage": "LEARNING"}
+                               "angle": "Batch fees side by side.", "course_id": None, "stage": "LEARNING",
+                               "target_page": None}
     assert rows[0]["plan"]["competitors"] == [] and rows[0]["plan"]["angle"] == ""
 
 

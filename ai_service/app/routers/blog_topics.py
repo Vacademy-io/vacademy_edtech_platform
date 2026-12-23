@@ -28,7 +28,7 @@ from ..schemas.auth import PinnedPrincipal
 from ..services.blog_topics import brief as brief_mod
 from ..services.blog_topics import db as btdb
 from ..services.blog_topics import context as context_mod
-from ..services.blog_topics import engine, finder, flags, form, store, writer
+from ..services.blog_topics import engine, finder, flags, form, site_learn, store, writer
 
 router = APIRouter(prefix="/blog-topics/v1", tags=["blog-topics"])
 
@@ -355,7 +355,7 @@ async def write_status(job_id: str, engine_id: Optional[str] = Query(None, max_l
 # blog engine (autopilot)
 # ----------------------------------------------------------------------
 # A run's steps in order, as the Blog engine page shows its progress (engine, then finder, then writer).
-ENGINE_STEPS = ("find", "context", "brief", "plan", "collect", "group", "measure", "rank",
+ENGINE_STEPS = ("find", "learn", "context", "brief", "plan", "collect", "group", "measure", "rank",
                 "research", "outline", "write", "check", "images", "seo", "save")
 
 def _engine_view(agent: Dict[str, Any], job: Optional[Dict[str, Any]],
@@ -393,7 +393,8 @@ async def _engine_state(s: Staff, engine_id: Optional[str] = None) -> Dict[str, 
                     if agent.get("destination_id") else [])
             return job, posts, (site[0]["blog_url"] if site else None)
     job, posts, blog_url = await asyncio.to_thread(load)
-    return {**_engine_view(agent, job, engine.live_runs(runs, posts, blog_url)), "engine": _engine_summary(agent)}
+    return {**_engine_view(agent, job, engine.live_runs(runs, posts, blog_url)), "engine": _engine_summary(agent),
+            "site": site_learn.summary(agent)}
 
 
 @router.get("/engine")
@@ -411,6 +412,15 @@ async def put_engine(body: engine.EngineSettings, engine_id: Optional[str] = Que
     settings = body.model_copy(update={"updated_by": s.user_id, "schedule": sched}).model_dump()
     await asyncio.to_thread(_db, store.update_agent, agent["id"], status="ACTIVE", settings={"engine": settings})
     return await _engine_state(s, engine_id)
+
+
+@router.post("/engine/learn", status_code=202)
+async def learn_website(engine_id: Optional[str] = Query(None, max_length=64), s: Staff = Depends(admin)):
+    """Read the website again now: its posts, selling pages, gaps and house style (no AI credits)."""
+    agent = await _agent_or_404(s, engine_id)
+    if not agent.get("destination_id"):
+        raise _err(400, "not_a_website", "Only a website's engine learns from its website.")
+    return {"learning": site_learn.start(agent) or agent["id"] in site_learn._LEARNING}
 
 
 @router.post("/engine/run", status_code=202)
@@ -479,6 +489,7 @@ async def add_engine(body: EngineIn, s: Staff = Depends(admin)):
     agent, site = await asyncio.to_thread(make)
     if agent is None:
         raise _err(404, "no_website", "No such website. Add it under Blog, Websites first.")
+    site_learn.start(agent)  # read the website: its posts, selling pages, gaps and house style
     return {"engine": _engine_summary(agent, site)}
 
 

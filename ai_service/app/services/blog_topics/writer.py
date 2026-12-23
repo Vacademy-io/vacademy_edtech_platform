@@ -30,7 +30,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from . import db as btdb
 from . import form as form_mod
 from . import images as images_mod
-from . import llm, providers, site_posts, store
+from . import llm, providers, site_learn, site_posts, store
 from .cost import RunCost
 from .providers import Counter, ProviderFailed, ProviderUnavailable
 
@@ -290,7 +290,8 @@ def _esc(s: str) -> str:
 
 
 def assemble(article: Article, research: Dict[str, Any], *, course: Optional[Dict[str, Any]],
-             site: Optional[str], today: str) -> str:
+             site: Optional[str], today: str, cta: Optional[Dict[str, Any]] = None,
+             brand: Optional[str] = None) -> str:
     """The body plus the parts built here, not by the AI: FAQ, an enquiry section and a dated Sources list
     of the pages whose facts the post links."""
     parts = [article.html.strip()]
@@ -301,6 +302,11 @@ def assemble(article: Article, research: Dict[str, Any], *, course: Optional[Dic
         link = f' <a href="{_esc(site)}">Enquire now</a>' if site else ""
         parts.append(f"<h2>Interested in {_esc(course['name'])}?</h2><p>Talk to us about batches, fees and "
                      f"admission.{link}</p>")
+    elif cta and cta.get("url"):
+        # a website engine's post: send the reader to the page that sells what the post is about
+        name = _esc(cta.get("title") or brand or "it")
+        parts.append(f"<h2>Next step</h2><p>See how {_esc(brand or 'we')} handles this: "
+                     f'<a href="{_esc(cta["url"])}">{name}</a>.</p>')
     used = [p for p in research.get("pages") or [] if p["url"] in article.html]
     if used:
         parts.append("<h2>Sources</h2><ul>" + "".join(
@@ -334,6 +340,9 @@ async def write(agent: Dict[str, Any], topic: Dict[str, Any], *, cost: RunCost,
     rivals = (agent.get("cursor_json") or {}).get("rivals") or []
     f = form_mod.prefill(topic, brief, agent.get("settings_json") or {})
     words = WORDS.get(options.length or f.get("length") or "STANDARD", 1500)
+    house = site_learn.learned(agent).get("style") or {}
+    if not options.length and house.get("median_words"):
+        words = max(800, min(3000, int(house["median_words"])))  # as long as the website's own posts
     if econ is None and agent.get("destination_id"):
         econ = {}  # a website's engine sells that website's product, not the institute's courses
     elif econ is None:
@@ -355,10 +364,16 @@ async def write(agent: Dict[str, Any], topic: Dict[str, Any], *, cost: RunCost,
                     if p.get("status") == "PUBLISHED"]
     own_posts = await asyncio.to_thread(posts)
     # Articles already on the institute's websites: linked like its own posts, and their slugs taken.
-    on_site = await site_posts.existing_site_posts(institute_id, {p["slug"] for p in own_posts},
-                                                   destination_id=agent.get("destination_id"))
+    on_site = ([p for p in site_learn.learned_posts(agent) if p["slug"] not in {q["slug"] for q in own_posts}]
+               or await site_posts.existing_site_posts(institute_id, {p["slug"] for p in own_posts},
+                                                       destination_id=agent.get("destination_id")))
     own_posts = own_posts + on_site
     ctx_text = _context(topic, brief, research, course, own_posts)
+    target = site_learn.target_for(agent, topic)
+    if target:
+        ctx_text += (f"\n\nTHE PAGE THIS POST LEADS TO: {target['url']} ({target.get('title') or target['path']}). "
+                     "Link to it once where it helps the reader decide; the call to action at the end points there.")
+    ctx_text += site_learn.style_brief(agent)
 
     await step("outline")
     outline = await _outline(ctx_text, topic, words, ctx)
@@ -389,7 +404,8 @@ async def write(agent: Dict[str, Any], topic: Dict[str, Any], *, cost: RunCost,
     hosts = brief.get("own_hosts") or []
     site = f"https://{hosts[0]}" if hosts else None
     today = datetime.now(timezone.utc).strftime("%d %b %Y")
-    html = _sanitize(assemble(article, research, course=course, site=site, today=today))
+    html = _sanitize(assemble(article, research, course=course, site=site, today=today,
+                              cta=target, brand=brief.get("brand")))
     tags = list(dict.fromkeys([topic["primary_keyword"]] + [t.strip() for t in article.tags if t.strip()]))[:6]
     return {
         "title": _trim(article.title or outline.title or topic["title"], 200),

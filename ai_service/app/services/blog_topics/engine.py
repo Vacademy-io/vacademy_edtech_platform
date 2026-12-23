@@ -29,7 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from . import db as btdb
 from . import context as context_mod
-from . import finder, llm, scoring, store, writer
+from . import finder, llm, scoring, site_learn, store, writer
 from .images import ImageOptions
 from .cost import RunCost
 
@@ -458,12 +458,16 @@ def research_trail(res: Dict[str, Any], top: Dict[str, Any], posts_checked: int)
                         for r in (m.get("top_results") or [])[:5] if isinstance(r, dict)],
         "keyword": top.get("primary_keyword"),
         "questions": list(top.get("questions_json") or [])[:5],
+        "target_page": (top.get("plan_json") or {}).get("target_page"),
+        "fills_gap": scoring.fills_gap(top),
     }
 
 
 async def _posts_checked(agent: Dict[str, Any]) -> int:
     """How many existing posts the topic was checked against (its own and the website's)."""
-    from . import site_posts
+    from . import site_learn, site_posts
+
+    known = site_learn.learned_posts(agent)
 
     def own():
         with btdb.session() as db:
@@ -471,7 +475,8 @@ async def _posts_checked(agent: Dict[str, Any]) -> int:
                                              destination_id=agent.get("destination_id")))
     try:
         mine = await asyncio.to_thread(own)
-        on_site = await site_posts.existing_site_posts(agent["institute_id"], destination_id=agent.get("destination_id"))
+        on_site = known or await site_posts.existing_site_posts(agent["institute_id"],
+                                                                destination_id=agent.get("destination_id"))
         return mine + len(on_site)
     except Exception:  # noqa: BLE001 - only a number on the page
         return 0
@@ -557,6 +562,9 @@ async def run_once(agent: Dict[str, Any], *, by: Optional[str] = None) -> Option
 
     last: Optional[Dict[str, Any]] = None
     try:
+        if agent.get("destination_id") and site_learn.stale(agent):
+            await step("learn")  # what the website published, sells and how it writes (weekly)
+            await site_learn.learn_for(agent)
         brief_ctx, ctx_id, ctx_cost = None, None, RunCost()
         if s.context_sources:
             await step("context")

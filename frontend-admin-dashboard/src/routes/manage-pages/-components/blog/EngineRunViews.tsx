@@ -13,6 +13,7 @@ import { TopicWhy } from './TopicWhy';
 
 const STEP_LABEL: Record<string, string> = {
     find: 'Starting',
+    learn: 'Learning your website: its posts, pages and style',
     context: 'Reading what you asked it to write about',
     brief: 'Understanding your business',
     plan: 'Working out what makes you money',
@@ -31,7 +32,13 @@ const STEP_LABEL: Record<string, string> = {
 
 /** The steps a person sees: the engine's own "find" start and an unused context step are left out. */
 export const visibleSteps = (steps: string[], hasContext: boolean, isWebsite: boolean) =>
-    steps.filter((s) => s !== 'find' && (s !== 'context' || hasContext) && (s !== 'plan' || !isWebsite));
+    steps.filter(
+        (s) =>
+            s !== 'find' &&
+            (s !== 'context' || hasContext) &&
+            (s !== 'plan' || !isWebsite) &&
+            (s !== 'learn' || isWebsite)
+    );
 
 const elapsed = (since?: string | null, now = Date.now()) => {
     if (!since) return null;
@@ -120,6 +127,12 @@ export const ResearchTrailView = ({ trail }: { trail: ResearchTrail }) => {
                     {trail.posts_checked === 1 ? '' : 's'} so it is not a repeat.
                 </p>
             </div>
+            {trail.target_page && (
+                <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+                    Leads readers to <span className="font-medium">{trail.target_page}</span>
+                    {trail.fills_gap ? ': no post on your website led there before.' : '.'}
+                </p>
+            )}
             <div>
                 <p className="text-sm font-medium text-neutral-800">
                     What it checked <span className="font-normal text-neutral-500">· score {Math.round(trail.score)} of 100</span>
