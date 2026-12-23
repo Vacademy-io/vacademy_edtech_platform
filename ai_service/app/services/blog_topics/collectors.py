@@ -359,7 +359,8 @@ def competitor_domains(brief: Dict[str, Any], cursor: Dict[str, Any]) -> List[st
 
 async def competitors(agent: Dict[str, Any], brief: Dict[str, Any], cursor: Dict[str, Any]) -> Result:
     out: List[Dict[str, Any]] = []
-    for domain in competitor_domains(brief, cursor):
+    from .competitor_study import domains as chosen_competitors
+    for domain in list(dict.fromkeys(chosen_competitors(agent) + competitor_domains(brief, cursor)))[:10]:
         items = [i for i in await _competitor_urls(domain) if _contentish(i.get("url") or "")]
         if not items:
             continue

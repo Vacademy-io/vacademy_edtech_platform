@@ -26,7 +26,8 @@ from decimal import Decimal
 from typing import Any, Dict, List, Optional, Sequence
 
 from . import brief as brief_mod
-from . import clustering, collectors, llm, scoring, search_console, site_learn, store, strategy, trends
+from . import (clustering, collectors, competitor_study, llm, scoring, search_console, site_learn, store, strategy,
+               trends)
 from . import db as btdb
 from .cost import RunCost
 from .providers import Counter
@@ -240,6 +241,11 @@ async def demand(agent: Dict[str, Any], pool: List[Dict[str, Any]], brief: Dict[
             if q:
                 saves.setdefault(t["id"], {}).update(gsc_impressions=q["impressions"], gsc_clicks=q["clicks"],
                                                      gsc_position=q["position"], gsc_query=q["query"])
+    if competitor_study.data(agent):
+        for t in pool[:MEASURE_TOP]:
+            hosts = competitor_study.covering(agent, t["primary_keyword"], t.get("title") or "")
+            if hosts:
+                saves.setdefault(t["id"], {}).update(competitor_hosts=hosts)
     top = pool[:TRENDS_TOP]
     got = await trends.interest([t["primary_keyword"] for t in top], geo=(brief.get("country") or "in"))
     for t in top:
@@ -303,8 +309,9 @@ async def research(agent: Dict[str, Any], exclude: Sequence[str], step, *, cost:
 
     gaps = site_learn.gap_signals(agent)  # a website engine: its pages with no post yet
     gsc = search_console.signals(agent, [agent.get("name") or ""])  # searches it nearly ranks for
-    if gaps or gsc:
-        await asyncio.to_thread(_db, store.add_signals, agent_id, gaps + gsc)
+    rivals_say = competitor_study.signals(agent)  # what competitors cover and the website does not
+    if gaps or gsc or rivals_say:
+        await asyncio.to_thread(_db, store.add_signals, agent_id, gaps + gsc + rivals_say)
 
     await step("collect")
     found = await _collect(agent, run_brief, cursor, counter, only_context=only)
@@ -312,6 +319,10 @@ async def research(agent: Dict[str, Any], exclude: Sequence[str], step, *, cost:
         found["site_gap"] = len(gaps)
     if gsc:
         found["search_console"] = len(gsc)
+    for src in ("competitor_gap", "competitor_brand"):
+        n = sum(1 for s in rivals_say if s["source"] == src)
+        if n:
+            found[src] = n
     rivals = cursor.get("rivals") or []
 
     await step("group")

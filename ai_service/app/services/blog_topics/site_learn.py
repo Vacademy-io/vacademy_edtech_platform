@@ -297,6 +297,13 @@ async def learn_for(agent: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     cursor = dict(agent.get("cursor_json") or {})
     cursor["site"] = result
     agent["cursor_json"] = cursor
+    # what the competitors write, against the posts just read (same weekly beat, no AI credits)
+    from . import competitor_study
+    try:
+        await competitor_study.refresh(agent, result["posts"], competitor_study.brand_of(site["host"]),
+                                       geo=((agent.get("brief_json") or {}).get("country") or "IN"))
+    except Exception as exc:  # noqa: BLE001 - competitors never stop the website's own learning
+        logger.warning("blog engine: reading competitors for %s failed: %s", site["host"], exc)
     return result
 
 

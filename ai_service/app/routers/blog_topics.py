@@ -28,7 +28,7 @@ from ..schemas.auth import PinnedPrincipal
 from ..services.blog_topics import brief as brief_mod
 from ..services.blog_topics import db as btdb
 from ..services.blog_topics import context as context_mod
-from ..services.blog_topics import engine, finder, flags, form, search_console, site_learn, store, writer
+from ..services.blog_topics import competitor_study, engine, finder, flags, form, search_console, site_learn, store, writer
 
 router = APIRouter(prefix="/blog-topics/v1", tags=["blog-topics"])
 
@@ -395,7 +395,8 @@ async def _engine_state(s: Staff, engine_id: Optional[str] = None) -> Dict[str, 
     job, posts, blog_url = await asyncio.to_thread(load)
     return {**_engine_view(agent, job, engine.live_runs(runs, posts, blog_url)), "engine": _engine_summary(agent),
             "site": site_learn.summary(agent),
-            "search_console": search_console.summary(agent) if agent.get("destination_id") else None}
+            "search_console": search_console.summary(agent) if agent.get("destination_id") else None,
+            "competition": competitor_study.summary(agent) if agent.get("destination_id") else None}
 
 
 @router.get("/engine")
@@ -412,6 +413,9 @@ async def put_engine(body: engine.EngineSettings, engine_id: Optional[str] = Que
         sched = sched.model_copy(update={"start_date": engine.local_now(agent).date().isoformat()})
     settings = body.model_copy(update={"updated_by": s.user_id, "schedule": sched}).model_dump()
     await asyncio.to_thread(_db, store.update_agent, agent["id"], status="ACTIVE", settings={"engine": settings})
+    if agent.get("destination_id") and settings["competitors"] != engine.settings_of(agent).competitors:
+        fresh = await asyncio.to_thread(_db, store.get_agent_by_id, agent["id"])  # read the new competitors
+        site_learn.start(fresh or agent)
     return await _engine_state(s, engine_id)
 
 

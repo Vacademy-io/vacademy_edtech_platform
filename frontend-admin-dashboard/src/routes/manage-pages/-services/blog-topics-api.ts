@@ -384,6 +384,8 @@ export interface EngineSettings {
     author_name: string | null;
     /** Posts written each time the engine runs (1 to 3), each on its own topic. */
     posts_per_run?: number;
+    /** a website engine's competitors (their websites); empty = the ones the engine found itself */
+    competitors?: string[];
 }
 
 /** What the engine researched and checked before picking a topic (runs from 22 Dec 2026 on). */
@@ -400,6 +402,8 @@ export interface ResearchTrail {
     /** The website page the post leads to, and whether no post led there before. */
     target_page?: string | null;
     fills_gap?: boolean;
+    /** competitors already writing about this topic */
+    competitors_covering?: string[];
 }
 
 /** What a website's engine learned from the website (its pages and posts, no AI credits). */
@@ -465,6 +469,35 @@ export type EngineContext =
           read_credits: number;
       };
 
+/** What a website engine learned from its competitors' websites (read weekly, no AI credits). */
+export interface CompetitionSummary {
+    /** the competitors read: the listed ones, else the ones the engine found */
+    listed: string[];
+    read_at: string | null;
+    competitors: {
+        host: string;
+        ok: boolean;
+        posts: number;
+        types: Record<string, number>;
+        /** Google Trends for the competitor's name (India by default) */
+        search?: CompetitorSearch | null;
+    }[];
+    own_search?: CompetitorSearch | null;
+    /** topics two or more competitors write about and the website does not: picked first */
+    gaps: { title: string; hosts: string[]; posts: number }[];
+    /** a searched competitor's pricing and alternatives */
+    brand_topics: { host: string; kind: 'pricing' | 'alternatives'; text: string; trend: string }[];
+    groups: number;
+}
+
+export interface CompetitorSearch {
+    name: string;
+    avg: number;
+    trend: 'rising' | 'falling' | 'steady';
+    change: number;
+    searched: boolean;
+}
+
 /** A website's Google Search Console: the real searches it shows up for (last 28 days). */
 export interface SearchConsoleSummary {
     /** the platform has a Google account to read Search Console with */
@@ -503,6 +536,7 @@ export interface EngineState {
     /** A website's engine: what it learned from the website. */
     site?: SiteLearning | null;
     search_console?: SearchConsoleSummary | null;
+    competition?: CompetitionSummary | null;
     credits_this_month: number;
     next_group: EngineGroup;
     tz: string;

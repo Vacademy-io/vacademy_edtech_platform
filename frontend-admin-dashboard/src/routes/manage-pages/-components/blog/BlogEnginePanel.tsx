@@ -8,6 +8,7 @@ import { ContextModePicker, ContextSourcesEditor } from './ContextSourcesEditor'
 import { RunProgress, RunRow } from './EngineRunViews';
 import { SiteLearningCard } from './SiteLearningCard';
 import { SearchDemandCard } from './SearchDemandCard';
+import { CompetitorsCard } from './CompetitorsCard';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CircleNotch, Robot } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
@@ -680,6 +681,21 @@ export const BlogEnginePanel = ({
                         )
                     )}
                 </Card>
+
+                {engineId && (
+                    <Card title="Competitors">
+                        <CompetitorsCard
+                            value={draft.competitors ?? []}
+                            onChange={(hosts) => setDraft((d) => (d ? { ...d, competitors: hosts } : d))}
+                            summary={state.competition}
+                            editable={canManage}
+                            unsaved={
+                                (draft.competitors ?? []).join(',') !== (state.settings.competitors ?? []).join(',')
+                            }
+                            websiteName={websiteName}
+                        />
+                    </Card>
+                )}
 
                 <Card title="Topic mix">
                     <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="How topics are picked">

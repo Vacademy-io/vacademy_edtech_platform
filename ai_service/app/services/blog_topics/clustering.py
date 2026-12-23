@@ -115,8 +115,9 @@ def _prompt(brief: Dict[str, Any], signals: List[Dict[str, Any]], topics: List[D
             posts: List[Dict[str, Any]], rivals: Optional[List[Dict[str, Any]]] = None,
             plan: Optional[Dict[str, Any]] = None, courses: Optional[Dict[str, Dict[str, Any]]] = None,
             context: Optional[Dict[str, Any]] = None, context_only: bool = False,
-            pages: Optional[List[Dict[str, Any]]] = None, gaps: Optional[List[Dict[str, Any]]] = None) -> str:
-    lines = []
+            pages: Optional[List[Dict[str, Any]]] = None, gaps: Optional[List[Dict[str, Any]]] = None,
+            competition: Optional[List[str]] = None) -> str:
+    lines = list(competition or [])
     if pages:
         gap_paths = {g["path"] for g in gaps or []}
         lines += ["WEBSITE PAGES (path | kind | title | NO POST = no post leads to it yet). Prefer topics whose "
@@ -228,6 +229,8 @@ async def run(agent: Dict[str, Any], brief: Dict[str, Any], *, ctx: llm.CallCont
                or await site_posts.existing_site_posts(agent["institute_id"], destination_id=agent.get("destination_id")))
     pages = site_learn.money_pages(agent)
     gaps = site_learn.learned(agent).get("gaps") or []
+    from . import competitor_study
+    competition = competitor_study.prompt_lines(agent)
     for _ in range(max_batches):
         def load():
             with btdb.session() as db:
@@ -240,7 +243,7 @@ async def run(agent: Dict[str, Any], brief: Dict[str, Any], *, ctx: llm.CallCont
         if not signals:
             break
         out = await llm.ask(SYSTEM, _prompt(brief, signals, topics, posts, rivals, plan, courses, context, context_only,
-                                            pages=pages, gaps=gaps), ClusterOut, purpose="cluster", ctx=ctx)
+                                            pages=pages, gaps=gaps, competition=competition), ClusterOut, purpose="cluster", ctx=ctx)
         rows = to_rows(out, signals, topics, posts, course_ids=set(courses or {}),
                        page_paths={p["path"] for p in pages})
         if context_only and context_id:
