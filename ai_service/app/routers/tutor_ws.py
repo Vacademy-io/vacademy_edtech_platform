@@ -479,10 +479,10 @@ async def tutor_socket(websocket: WebSocket, tutor_session_id: str) -> None:
             first = {}
         token = str(first.get("token") or "")
         claims = decode_access_token(token) if first.get("type") == "auth" else None
-        # A guest lesson has no login behind its token; every other token is checked once, here.
-        if claims and not claims.get("demo") and await ended_login_refused(token, claims, "tutor_socket"):
-            claims = None
-        if not claims or str(claims.get("user") or "") != str(user_id):
+        # auth-service is asked about the login last, once per socket, and only about a caller
+        # this lesson would otherwise take.
+        if (not claims or str(claims.get("user") or "") != str(user_id)
+                or await ended_login_refused(token, claims, "tutor_socket")):
             await _fatal("Authentication required", 4401)
             return
         hold_opening = client_holds_opening(first)

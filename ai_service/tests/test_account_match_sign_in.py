@@ -26,7 +26,7 @@ from starlette.requests import Request
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app import config, dependencies  # noqa: E402
-from app.core import account_match, chat_auth, security  # noqa: E402
+from app.core import account_match, chat_auth, recent_keys, security  # noqa: E402
 from app.mcp import principal as mcp_principal  # noqa: E402
 from app.routers import engagement_plan, tutor_ws  # noqa: E402
 from app.services.course_knowledge import auth as course_knowledge  # noqa: E402
@@ -93,8 +93,9 @@ class Directory:
 
 @pytest.fixture(autouse=True)
 def fresh(monkeypatch):
-    """The switch unset, no line written yet, and no settings or database of the machine in use."""
+    """The switch unset, no line written and no login on record yet, and no settings or database of the machine in use."""
     monkeypatch.delenv(MODE, raising=False)
+    monkeypatch.setattr(security, "_ended_logins", recent_keys.RecentKeys(60, 100))
     monkeypatch.setattr(account_match, "_failed_line_at", {})
     monkeypatch.setattr(account_match, "_client_id_line_at", None)
     monkeypatch.setattr(security, "get_settings", lambda: SETTINGS)
@@ -439,16 +440,31 @@ def test_the_planning_role_is_read_from_the_tokens_own_account(directory):
     assert engagement_plan._actor(required(token("asha", user="u-2")), None) == ("u-2", INSTITUTE, "ADMIN")
 
 
-def test_sign_ins_that_read_only_the_token_make_no_lookup(directory):
+def test_sign_ins_that_read_only_the_token_never_take_the_account_from_a_lookup(directory, lines):
+    """Who the caller is comes from the token. auth-service is asked whether the login was ended, and nothing else."""
     directory.add("asha", "u-2")
     access_token = token("asha")
     assert security.decode_access_token(access_token)["user"] == "u-1"
     assert security.jwt_institute_roles(bearer(access_token), INSTITUTE) == {"ADMIN"}
-    caller = chat_auth.get_chat_caller(http_request(), authorization=bearer(access_token))
-    assert caller.user_id == "u-1" and caller.institute_ids == frozenset({INSTITUTE})
-    # Without CLIENT_SECRET nothing is asked either: the caller is the token's.
+    assert directory.requests == []
+
+    app = FastAPI()
+
+    @app.get("/ai-service/chat-agent/caller")
+    def chat_caller(caller=Depends(chat_auth.get_chat_caller)):
+        return {"user_id": caller.user_id, "institutes": sorted(caller.institute_ids)}
+
+    own = {"user_id": "u-1", "institutes": [INSTITUTE]}
+    client = TestClient(app)
+    assert client.get("/ai-service/chat-agent/caller", headers={"Authorization": bearer(access_token)}).json() == own
+    assert directory.lookups == ["null@asha"]
+    assert lines(FAILED) == ["ACCOUNT_MATCH_FAILED mode=enforce path=- token_user=u-1 found_user=u-2"]
+
+
+def test_without_a_service_secret_nothing_is_asked(directory):
+    directory.add("asha", "u-2")
     no_secret = SimpleNamespace(**{**vars(SETTINGS), "client_secret": ""})
-    user = asyncio.run(security._verify_and_fetch_user(bearer(access_token), INSTITUTE, no_secret))
+    user = asyncio.run(security._verify_and_fetch_user(bearer(token("asha")), INSTITUTE, no_secret))
     assert user.user_id == "u-1" and user.username == "asha"
     assert directory.requests == []
 

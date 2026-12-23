@@ -211,6 +211,8 @@ async def voice_session(websocket: WebSocket, session_id: str):
             or get_platform_setting("chatbot.voice.require_auth", default=False, db=db)
         )
         is_authenticated = False
+        # Whether auth-service has been asked if this caller's login was ended.
+        login_asked = False
         # Set by a valid auth message for this user AND this institute; only
         # then may a doubt call search the learner's course.
         course_verified = False
@@ -413,15 +415,19 @@ async def voice_session(websocket: WebSocket, session_id: str):
             elif msg_type == "auth":
                 token = msg.get("token") or ""
                 claims = decode_access_token(token)
-                # Asked once, when the socket identifies its caller.
-                if claims and await ended_login_refused(token, claims, "voice_socket"):
-                    claims = None
+                token_user = str((claims or {}).get("user") or "")
+                other_user = bool(token_user and user_id and token_user != str(user_id))
+                # auth-service is asked about the login once per socket: for the first auth
+                # message, and only when its token is valid and not another user's.
+                if claims and not other_user and not login_asked:
+                    login_asked = True
+                    if await ended_login_refused(token, claims, "voice_socket"):
+                        claims = None
                 if not claims:
                     await _send({"type": "error", "message": "Invalid credentials"})
                     await websocket.close(code=4401)
                     return
-                token_user = str(claims.get("user") or "")
-                if token_user and user_id and token_user != str(user_id):
+                if other_user:
                     logger.warning(
                         f"Voice socket for session {session_id} presented a token for a "
                         f"different user — closing"

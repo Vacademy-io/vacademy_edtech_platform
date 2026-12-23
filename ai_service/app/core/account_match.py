@@ -20,6 +20,9 @@ read each time one fails:
   whose token was rejected;
 - `log`: the caller is built from the answer.
 
+The check for an ended login (security.ended_login_refused) uses the token's own account only,
+whatever this variable says: about another account it cannot tell.
+
 Both modes write, at most once per token user in a minute:
 
     ACCOUNT_MATCH_FAILED mode=<log|enforce> path=<request path or -> token_user=<id> found_user=<id>
@@ -119,26 +122,37 @@ def issued_to(username: Optional[str], token_user_id: Optional[str], found: Any)
     return token_user_id is None or found_user_id is None or token_user_id == found_user_id
 
 
-def accepts(claims: Any, found: Any) -> bool:
-    """
-    Whether the caller may be built from `found`, auth-service's answer for the token with
-    these claims: True when the answer is the token's own account, and in log mode. False
-    means the caller is not signed in. A failed comparison writes ACCOUNT_MATCH_FAILED.
-    """
+def is_own_account(claims: Any, found: Any) -> bool:
+    """`issued_to` for the claims of a token as they are. Writes nothing."""
     claims = claims if isinstance(claims, dict) else {}
     subject = claims.get("sub")
-    token_user_id = claimed_user_id(claims.get("user"))
-    if issued_to(clean_identifier(subject) if isinstance(subject, str) else None, token_user_id, found):
+    return issued_to(clean_identifier(subject) if isinstance(subject, str) else None,
+                     claimed_user_id(claims.get("user")), found)
+
+
+def matches(claims: Any, found: Any) -> bool:
+    """
+    Whether `found`, auth-service's answer for the token with these claims, is the token's own
+    account, in both modes. A failed comparison writes ACCOUNT_MATCH_FAILED.
+    """
+    if is_own_account(claims, found):
         return True
-    current = mode()
-    token_user = _loggable_id(token_user_id)
+    token_user = loggable_id(claimed_user_id(claims.get("user")) if isinstance(claims, dict) else None)
     if _due_for(token_user):
         logger.warning(
             "ACCOUNT_MATCH_FAILED mode=%s path=%s token_user=%s found_user=%s",
-            current, _lookup_path.get(), token_user,
-            _loggable_id(found.get("userId") if isinstance(found, dict) else None),
+            mode(), _lookup_path.get(), token_user,
+            loggable_id(found.get("userId") if isinstance(found, dict) else None),
         )
-    return current != ENFORCE
+    return False
+
+
+def accepts(claims: Any, found: Any) -> bool:
+    """
+    Whether the caller may be built from `found`: True when it `matches`, and in log mode.
+    False means the caller is not signed in.
+    """
+    return matches(claims, found) or mode() == LOG
 
 
 def note_client_id(client_id: Optional[str]) -> None:
@@ -190,7 +204,7 @@ def _due_for(token_user: str) -> bool:
         return True
 
 
-def _loggable_id(value: Any) -> str:
+def loggable_id(value: Any) -> str:
     """An id as one bounded word of the characters ids are made of; "-" when there is none."""
     if isinstance(value, bool) or not isinstance(value, (str, int)):
         return "-"
@@ -204,5 +218,5 @@ def _loggable(text: Any, limit: int) -> str:
     return "".join(c if " " < c < "\x7f" else "_" for c in text[:limit])
 
 
-__all__ = ["MODE_ENV", "mode", "clean_identifier", "claimed_user_id", "issued_to", "accepts",
-           "note_client_id", "lookup_for"]
+__all__ = ["MODE_ENV", "mode", "clean_identifier", "claimed_user_id", "issued_to", "is_own_account", "matches",
+           "accepts", "note_client_id", "lookup_for", "loggable_id"]

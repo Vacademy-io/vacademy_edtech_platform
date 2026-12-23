@@ -3,9 +3,11 @@ import hashlib
 import json
 import logging
 import re
+import ssl
 import threading
 import time
 from contextvars import ContextVar
+from functools import lru_cache
 from typing import Optional, Annotated
 
 from fastapi import Depends, HTTPException, status, Request, Header
@@ -19,13 +21,19 @@ from ..config import (
 )
 from ..schemas.auth import CustomUserDetails, AuthError, PinnedPrincipal
 from . import account_match
+from . import caller_rules
 from . import demo_read_only
+from .recent_keys import RecentKeys
 
 logger = logging.getLogger(__name__)
 
 
 class AuthServiceUnavailable(Exception):
     """auth-service could not answer, which says nothing about the token."""
+
+
+class AuthServiceUnreachable(AuthServiceUnavailable):
+    """No answer came at all (no connection, or none in time): asking again would only wait again."""
 
 
 def _auth_service_could_not_answer(response: httpx.Response) -> bool:
@@ -271,6 +279,19 @@ def _login_key(token: str) -> str:
     return format(value, "x")
 
 
+def _fingerprint(token: str) -> str:
+    """A login's token as one line of hex: what auth-service keeps of a login, and the key of _ended_logins."""
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+# Logins auth-service's answer has shown to be ended, by the fingerprint of the token, for a
+# minute: a screen that reconnects every second is answered from here. A login that is live,
+# or that could not be checked, is never on it.
+ENDED_LOGIN_KEPT_S = 60.0
+ENDED_LOGINS_KEPT = 10_000
+_ended_logins = RecentKeys(ENDED_LOGIN_KEPT_S, ENDED_LOGINS_KEPT)
+
+
 def _login_was_ended(token: str, claims: dict, user: dict) -> bool:
     """
     Same rule as common_service LoginCutoff: auth-service's answer for the user carries the
@@ -286,7 +307,7 @@ def _login_was_ended(token: str, claims: dict, user: dict) -> bool:
         return False
     if int(issued_at) >= int(valid_after) // 1000:
         return False
-    return user.get("keptLogin") != hashlib.sha256(token.encode("utf-8")).hexdigest()
+    return user.get("keptLogin") != _fingerprint(token)
 
 
 def decode_access_token(token: str) -> Optional[dict]:
@@ -307,59 +328,69 @@ def decode_access_token(token: str) -> Optional[dict]:
 
 
 def _lookup_name(claims: dict) -> Optional[str]:
-    """What auth-service finds the token's user by: one of the token's institutes, '@', the username."""
-    username = claims.get("sub")
-    if not username:
-        return None
-    authorities = claims.get("authorities")
-    institute = next(iter(authorities), None) if isinstance(authorities, dict) else None
-    return f"{institute}@{username}" if institute else str(username)
+    """
+    What auth-service finds the token's account by, whatever the token says about institutes:
+    "null", '@', the username. This is the name common_service JwtAuthFilter sends for a
+    request without a clientId header. auth-service answers it for every account, a member
+    switched off in one institute included, and keeps the visit under no institute. None when
+    the token names nobody.
+    """
+    subject = claims.get("sub")
+    username = account_match.clean_identifier(subject) if isinstance(subject, str) else None
+    return f"null@{username}" if username else None
 
 
 async def ended_login_refused(token: str, claims: dict, route: str) -> bool:
     """
-    For the routes that check a token themselves with decode_access_token: True when the
-    token is to be answered like one that is not valid, because its login was ended (logout,
-    password change, "log out everywhere"). auth-service's answer for the user and
-    _login_was_ended decide, as they do for get_current_user.
+    For the places that read a verified token without asking auth-service who the caller is
+    (decode_access_token and the table of core/caller_rules.py): True when the token is to be
+    answered like one that is not valid, because its login was ended (logout, password change,
+    "log out everywhere"). auth-service's answer for the token's account and _login_was_ended
+    decide, as they do for get_current_user. `route` names the place in the lines.
 
     AI_ENDED_LOGIN_CHECK_MODE=enforce gives True for an ended login. log (the default) writes
-    AI_ENDED_LOGIN_TOKEN and gives False, so the route serves the request. A login that could
-    not be checked counts as live.
+    AI_ENDED_LOGIN_TOKEN and gives False, so the request is served. A login that could not be
+    checked counts as live: no answer in time, an answer about another account
+    (core/account_match.py) or an answer without a user id. The token of a guest lesson
+    (services/tutor/demo.py) has no login to ask about.
 
-    auth-service is asked on each call, as get_current_user asks it on each request; a socket
-    calls this once, when it authenticates.
+    auth-service is asked on every call, except about a login it has shown to be ended within
+    the last minute (_ended_logins). A socket calls this once.
     """
     settings = get_settings()
-    full_username = _lookup_name(claims)
-    if not full_username or not getattr(settings, "client_secret", None):
+    lookup_name = _lookup_name(claims)
+    if lookup_name is None or claims.get("demo") or not getattr(settings, "client_secret", None):
         return False
-    user_id = str(claims.get("user") or "-")
-    ended, unchecked = False, None
-    try:
-        async with httpx.AsyncClient() as client:
-            response = await _fetch_auth_user(client, full_username, settings)
-        if response.status_code != 200:
-            unchecked = f"auth-service answered {response.status_code}"
-        else:
-            user = response.json()
-            # A username can pass to another account while a token is still alive.
-            if user.get("userId") and claims.get("user") and str(user.get("userId")) != user_id:
-                unchecked = "auth-service answered for another account"
+    user_id = account_match.loggable_id(claims.get("user"))
+    login = _fingerprint(token)
+    remembered = login in _ended_logins
+    if not remembered:
+        ended, unchecked = False, None
+        try:
+            response = await _fetch_auth_user(lookup_name, settings)
+            if response.status_code != 200:
+                unchecked = f"auth-service answered {response.status_code}"
             else:
-                ended = _login_was_ended(token, claims, user)
-    except Exception as e:  # noqa: BLE001 - not being able to check never refuses anyone
-        unchecked = type(e).__name__
-    if unchecked:
-        logger.warning("Login of user %s could not be checked on %s (%s); counted as live",
-                       user_id, route, unchecked)
-        return False
-    if not ended:
-        return False
+                found = response.json()
+                if not account_match.matches(claims, found):
+                    unchecked = "auth-service answered for another account"
+                elif not isinstance(found.get("userId"), str):
+                    unchecked = "auth-service answered without a user id"
+                else:
+                    ended = _login_was_ended(token, claims, found)
+        except Exception as e:  # noqa: BLE001 - not being able to check never refuses anyone
+            unchecked = type(e).__name__
+        if unchecked:
+            logger.warning("Login of user %s could not be checked on %s (%s); counted as live",
+                           user_id, route, unchecked)
+        if not ended:
+            return False
+        _ended_logins.put(login)
     if ended_login_check_mode(settings) != "enforce":
         logger.warning("AI_ENDED_LOGIN_TOKEN route=%s user=%s", route, user_id)
         return False
-    logger.info("Login was ended before its token ran out (route=%s user=%s)", route, user_id)
+    if not remembered:
+        logger.info("Login was ended before its token ran out (route=%s user=%s)", route, user_id)
     return True
 
 
@@ -439,19 +470,30 @@ async def get_optional_user(
     Extract and verify user from JWT token if present.
     Returns None if token is missing or invalid (no exception raised).
     This allows the endpoint to work for both authenticated and unauthenticated users.
+
+    On a route of the table in core/caller_rules.py, which has taken the token for a sign-in
+    and leaves the login to this lookup, a caller without a user here is asked about once
+    more (caller_rules.refuse_ended_login): a login that was ended is then refused.
     """
-    if not authorization:
-        return None
-
-    _note_route(request)
-    demo_read_only.enforce_request(request, authorization)
-
-    try:
-        with account_match.lookup_for(request):
-            return await _verify_and_fetch_user(authorization, _client_id_from_request(request), settings)
-    except Exception as e:
-        logger.warning(f"Optional auth failed: {e}")
-        return None
+    left_to_us = caller_rules.login_left_to_the_route(request)
+    user = None
+    if authorization:
+        _note_route(request)
+        demo_read_only.enforce_request(request, authorization)
+        verify_options = {"raise_on_unavailable": True} if left_to_us else {}
+        try:
+            with account_match.lookup_for(request):
+                user = await _verify_and_fetch_user(authorization, _client_id_from_request(request), settings,
+                                                    **verify_options)
+        except AuthServiceUnreachable:
+            return None
+        except AuthServiceUnavailable:
+            pass
+        except Exception as e:
+            logger.warning(f"Optional auth failed: {e}")
+    if user is None and left_to_us:
+        await caller_rules.refuse_ended_login(request)
+    return user
 
 
 async def get_current_user(
@@ -495,7 +537,16 @@ def _client_id_from_request(request: Request) -> Optional[str]:
     return request.headers.get("clientId") or request.headers.get("client_id")
 
 
-async def _fetch_auth_user(client: httpx.AsyncClient, full_username: str, settings: Settings) -> httpx.Response:
+@lru_cache(maxsize=1)
+def _tls_settings() -> ssl.SSLContext:
+    """
+    httpx's own TLS settings, made once. Reading the trusted certificates takes many times
+    longer than the rest of a client, and it would hold up the event loop on every lookup.
+    """
+    return httpx.create_ssl_context()
+
+
+async def _fetch_auth_user(full_username: str, settings: Settings) -> httpx.Response:
     """auth-service's answer for one user: the lookup every token check is made with."""
     headers = {
         "clientName": settings.client_name,
@@ -510,7 +561,8 @@ async def _fetch_auth_user(client: httpx.AsyncClient, full_username: str, settin
         "serviceName": settings.client_name
     }
 
-    return await client.get(url, headers=headers, params=params, timeout=5.0)
+    async with httpx.AsyncClient(verify=_tls_settings()) as client:
+        return await client.get(url, headers=headers, params=params, timeout=5.0)
 
 
 async def _verify_and_fetch_user(
@@ -526,8 +578,8 @@ async def _verify_and_fetch_user(
     an HTTP request in hand (the MCP server, which replays a stored token) reuse
     exactly this verification path.
 
-    With raise_on_unavailable, an unreachable or failing auth-service raises
-    AuthServiceUnavailable instead of returning None like a rejected token.
+    With raise_on_unavailable, a failing auth-service raises AuthServiceUnavailable, and an
+    unreachable one AuthServiceUnreachable, instead of returning None like a rejected token.
 
     The account auth-service returns becomes the caller only when it is the token's own
     (core/account_match.py). When it is not, and AI_ACCOUNT_MATCH_MODE is enforce, the
@@ -573,40 +625,41 @@ async def _verify_and_fetch_user(
          full_username = f"{client_id}@{username}"
 
     try:
-        async with httpx.AsyncClient() as client:
-            response = await _fetch_auth_user(client, full_username, settings)
-            
-            if response.status_code == 200:
-                data = response.json()
-                # Before anything of the answer is used: it must be the token's own account.
-                if not account_match.accepts(payload, data):
-                    return None
-                if _login_was_ended(token, payload, data):
-                    logger.info("Login was ended before its token ran out (user=%s)", data.get("userId"))
-                    return None
-                # Java serializes isRootUser as "rootUser" (Jackson boolean convention)
-                is_root = data.get("rootUser", False) or data.get("isRootUser", False) or data.get("is_root_user", False)
-                return CustomUserDetails(
-                    username=data.get("username", username),
-                    user_id=data.get("userId"),
-                    institute_id=client_id,
-                    enabled=data.get("enabled", True),
-                    is_root_user=bool(is_root),
-                    roles=data.get("roles") or [],
-                    authorities=data.get("authorities") or []
-                )
-            else:
-                 logger.warning(f"Auth Service returned {response.status_code} for user {full_username}: {response.text}")
-                 # Fallback to JWT if Auth Service fails? 
-                 # User said "verify via auth service". If verification fails, we should fail.
-                 if raise_on_unavailable and _auth_service_could_not_answer(response):
-                     raise AuthServiceUnavailable(f"auth-service answered {response.status_code}")
-                 return None
-                 
+        response = await _fetch_auth_user(full_username, settings)
+
+        if response.status_code == 200:
+            data = response.json()
+            # Before anything of the answer is used: it must be the token's own account.
+            if not account_match.accepts(payload, data):
+                return None
+            if _login_was_ended(token, payload, data):
+                logger.info("Login was ended before its token ran out (user=%s)", data.get("userId"))
+                if account_match.is_own_account(payload, data):
+                    _ended_logins.put(_fingerprint(token))
+                return None
+            # Java serializes isRootUser as "rootUser" (Jackson boolean convention)
+            is_root = data.get("rootUser", False) or data.get("isRootUser", False) or data.get("is_root_user", False)
+            return CustomUserDetails(
+                username=data.get("username", username),
+                user_id=data.get("userId"),
+                institute_id=client_id,
+                enabled=data.get("enabled", True),
+                is_root_user=bool(is_root),
+                roles=data.get("roles") or [],
+                authorities=data.get("authorities") or []
+            )
+        else:
+             logger.warning(f"Auth Service returned {response.status_code} for user {full_username}: {response.text}")
+             # Fallback to JWT if Auth Service fails? 
+             # User said "verify via auth service". If verification fails, we should fail.
+             if raise_on_unavailable and _auth_service_could_not_answer(response):
+                 raise AuthServiceUnavailable(f"auth-service answered {response.status_code}")
+             return None
+
     except httpx.RequestError as e:
         logger.error(f"Failed to connect to Auth Service: {e}")
         if raise_on_unavailable:
-            raise AuthServiceUnavailable(type(e).__name__) from e
+            raise AuthServiceUnreachable(type(e).__name__) from e
         return None
 
 def _create_user_from_jwt_payload(payload: dict) -> CustomUserDetails:
