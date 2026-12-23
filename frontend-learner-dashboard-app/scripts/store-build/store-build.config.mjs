@@ -139,3 +139,12 @@ export const forbiddenPatterns = [
  */
 export const warnBrandNames = ["Code Circle", "codecircle.org", "Tutezy", "tutezy.ai", "shikshanation.com"];
 
+/**
+ * Two flavor.config.ts appNames name the same brand. Entries for one brand are not spelt
+ * the same everywhere ("the7cs" / "The 7Cs", "SSDC HORIZON" / "SSDC Horizon"), so compare
+ * lower-case letters and digits only, ignoring a leading "the".
+ */
+export const sameBrand = (a, b) => {
+    const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "").replace(/^the/, "");
+    return norm(a) === norm(b);
+};

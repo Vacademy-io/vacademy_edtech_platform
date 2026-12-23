@@ -12,7 +12,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { brandPublicFiles, forbiddenPatterns, paymentHosts, warnBrandNames } from "./store-build.config.mjs";
+import { brandPublicFiles, forbiddenPatterns, paymentHosts, sameBrand, warnBrandNames } from "./store-build.config.mjs";
 
 const TEXT_EXT = new Set([".js", ".mjs", ".cjs", ".css", ".html", ".json", ".txt", ".webmanifest", ".svg", ".xml", ".map"]);
 
@@ -46,9 +46,9 @@ export function verifyWebDir({ dir, appId, flavorConfig }) {
     if (!own) return { errors: [`appId ${appId} is not in flavor.config.ts`], warnings };
 
     const otherIds = Object.entries(flavorConfig)
-        .filter(([, v]) => v.appName !== own.appName)
+        .filter(([, v]) => !sameBrand(v.appName, own.appName))
         .map(([k]) => k);
-    const otherNames = [...new Set(Object.values(flavorConfig).map((v) => v.appName))].filter((n) => n !== own.appName);
+    const otherNames = [...new Set(Object.values(flavorConfig).map((v) => v.appName))].filter((n) => !sameBrand(n, own.appName));
 
     const checks = [
         ...paymentHosts.map((h) => ({ id: `payment host ${h}`, re: new RegExp(escapeRe(h)) })),
@@ -61,7 +61,7 @@ export function verifyWebDir({ dir, appId, flavorConfig }) {
     const rel = (p) => path.relative(dir, p);
 
     for (const [file, owner] of Object.entries(brandPublicFiles)) {
-        if (owner !== own.appName && fs.existsSync(path.join(dir, file))) errors.push(`other brand file: ${file} (${owner})`);
+        if (!sameBrand(owner, own.appName) && fs.existsSync(path.join(dir, file))) errors.push(`other brand file: ${file} (${owner})`);
     }
 
     const hits = new Map(); // check id -> files

@@ -8,13 +8,14 @@ import type { Plugin, ResolvedConfig } from "vite";
 import {
     brandPublicFiles,
     paymentHosts,
+    sameBrand,
     stripModules,
     stubPackages,
     webOnlyPublicPaths,
 } from "./store-build.config.mjs";
 import { report, verifyWebDir } from "./verify-store-build.mjs";
 
-type FlavorConfig = Record<string, { appName: string } & Record<string, unknown>>;
+type FlavorConfig = Record<string, { appName: string }>;
 
 const INERT_ID = "virtual:store-build-inert";
 const RESOLVED_INERT_ID = "\0" + INERT_ID;
@@ -157,7 +158,7 @@ export function storeBuild(opts: { appId?: string; root: string; flavorConfig: F
             const outDir = path.resolve(config.root, config.build.outDir);
             if (!fs.existsSync(path.join(outDir, "index.html"))) return; // failed build, nothing to check
             for (const [file, owner] of Object.entries(brandPublicFiles)) {
-                if (owner !== own.appName) fs.rmSync(path.join(outDir, file), { force: true });
+                if (!sameBrand(owner, own.appName)) fs.rmSync(path.join(outDir, file), { force: true });
             }
             for (const p of webOnlyPublicPaths) fs.rmSync(path.join(outDir, p), { recursive: true, force: true });
             console.log(`[store-build] stubbed ${stubbed} modules, blanked gateway URLs in ${neutralized} modules`);
