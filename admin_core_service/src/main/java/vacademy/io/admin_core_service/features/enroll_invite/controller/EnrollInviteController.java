@@ -11,6 +11,7 @@ import vacademy.io.admin_core_service.features.enroll_invite.dto.EnrollInviteFil
 import vacademy.io.admin_core_service.features.enroll_invite.dto.EnrollInviteListItemDTO;
 import vacademy.io.admin_core_service.features.enroll_invite.dto.UpdateEnrollInvitePackageSessionPaymentOptionDTO;
 import vacademy.io.admin_core_service.features.enroll_invite.service.EnrollInviteService;
+import vacademy.io.admin_core_service.features.enroll_invite.service.InviteReferralOptions;
 import vacademy.io.admin_core_service.features.enroll_invite.service.InviteSubOrgGuard;
 import vacademy.io.admin_core_service.features.enroll_invite.service.PackageSessionEnrollInviteToPaymentOptionService;
 import vacademy.io.common.auth.config.PageConstants;
@@ -30,11 +31,14 @@ public class EnrollInviteController {
     @Autowired
     private InviteSubOrgGuard inviteSubOrgGuard;
 
-    // `user` is optional on the three mutations below on purpose: it only feeds
-    // created_by / updated_by, the rule for role names (InviteRoleNamesGuard) and the
-    // line of the rule asked on create, and a caller without the JWT attribute must
-    // keep getting the same response it
-    // always did, not a 400.
+    @Autowired
+    private InviteReferralOptions inviteReferralOptions;
+
+    // `user` is optional on the mutations below on purpose: a request without the
+    // JWT attribute is not answered with a 400 for that. It feeds created_by /
+    // updated_by, the rule for role names (InviteRoleNamesGuard) and the rules asked
+    // here; the referral option rule counts a request without one as a caller who
+    // works in no institute.
     @PostMapping
     @Auditable(
             entityType = "ENROLL_INVITE",
@@ -45,6 +49,7 @@ public class EnrollInviteController {
             @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
         // Asked here, before the service's transaction begins: a lookup that fails cannot end the save.
         inviteSubOrgGuard.checkCreate(user, enrollInviteDTO);
+        inviteReferralOptions.checkCreate(user, enrollInviteDTO);
         return ResponseEntity.ok(enrollInviteService.createEnrollInvite(enrollInviteDTO, user));
     }
 
@@ -125,7 +130,9 @@ public class EnrollInviteController {
             descriptionExpr = "'updated payment plans of ' + (@enrollInviteService.auditLabel("
                     + "#updateEnrollInvitePackageSessionPaymentOptionDTO.![enrollInviteId]) ?: 'invite link(s)')")
     public ResponseEntity<String> updateEnrollInvitePaymentOption(
-            @RequestBody List<UpdateEnrollInvitePackageSessionPaymentOptionDTO> updateEnrollInvitePackageSessionPaymentOptionDTO) {
+            @RequestBody List<UpdateEnrollInvitePackageSessionPaymentOptionDTO> updateEnrollInvitePackageSessionPaymentOptionDTO,
+            @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
+        inviteReferralOptions.checkPaymentOptions(user, updateEnrollInvitePackageSessionPaymentOptionDTO);
         return ResponseEntity.ok(
                 enrollInviteService.updatePaymentOptionsForInvites(updateEnrollInvitePackageSessionPaymentOptionDTO));
     }
@@ -139,6 +146,7 @@ public class EnrollInviteController {
             descriptionExpr = "'updated invite link ' + (#enrollInviteDTO?.name ?: #enrollInviteDTO?.id)")
     public ResponseEntity<String> updateEnrollInvite(@RequestBody EnrollInviteDTO enrollInviteDTO,
             @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
+        inviteReferralOptions.checkUpdate(user, enrollInviteDTO);
         return ResponseEntity.ok(enrollInviteService.updateEnrollInvite(enrollInviteDTO, user));
     }
 

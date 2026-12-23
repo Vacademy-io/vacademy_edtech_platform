@@ -19,6 +19,7 @@ import vacademy.io.admin_core_service.features.user_subscription.enums.ReferralO
 import vacademy.io.admin_core_service.features.user_subscription.repository.CouponCodeRepository;
 import vacademy.io.admin_core_service.features.user_subscription.repository.ReferralOptionRepository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -194,6 +195,11 @@ public class ReferralOptionService {
 
     public Optional<ReferralOption> getReferralOption(String referralOptionId) {
         return referralOptionRepository.findById(referralOptionId);
+    }
+
+    /** The stored options among these ids, in one statement; none is sent for no ids. */
+    public List<ReferralOption> findAllNamed(Collection<String> referralOptionIds) {
+        return referralOptionIds.isEmpty() ? List.of() : referralOptionRepository.findByIdIn(referralOptionIds);
     }
 
     private ReferralOptionSettingDTO parseReferralOptionSettings(ReferralOption referralOption) {

@@ -23,14 +23,18 @@ import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 /**
- * Who may list, add, change and delete referral options ({@code /v1/referral-option}): someone who
- * works in the institute the option belongs to, which need not be the one the caller has selected
+ * Who may list, add, change and delete referral options ({@code /v1/referral-option}), and name
+ * one in the body of an invite route ({@code /v1/enroll-invite}): someone who works in the
+ * institute the option belongs to, which need not be the one the caller has selected
  * ({@link InstituteStaffCheck} says who that is), or a platform super admin.
  * <ul>
  *   <li>change: the institute of the stored option and, when the body names another source or
  *       source id, the institute the option would then belong to;</li>
  *   <li>delete: the institute of every option found; one that is not the caller's keeps them all;</li>
- *   <li>add and list: the institute the request names by its source id.</li>
+ *   <li>add and list: the institute the request names by its source id;</li>
+ *   <li>an invite that is created or changed with options named for its payment plans: the
+ *       institute of every option found, as for delete; one that is not the caller's keeps the
+ *       whole request.</li>
  * </ul>
  * An option belongs to the institute in its source id when its source is INSTITUTE. One with
  * another source, without a source id or with a source id no institute has belongs to none: it is
@@ -38,9 +42,10 @@ import java.util.function.Supplier;
  *
  * <p>{@code security.referral-option.mode} (env SECURITY_REFERRAL_OPTION_MODE), read at startup:
  * {@code log} (default) answers every caller and writes
- * {@code REFERRAL_OPTION_WOULD_REFUSE route=update|delete|add|list user=... institute=... reason=... mode=...}
- * for a request outside the rule; {@code enforce} writes the same line and answers 403 before
- * anything is stored; {@code off} does neither. Any other value means log.
+ * {@code REFERRAL_OPTION_WOULD_REFUSE route=... user=... institute=... reason=... mode=...} for a
+ * request outside the rule, where the route is update, delete, add or list, or invite-create,
+ * invite-update or invite-payment-option for an invite; {@code enforce} writes the same line and
+ * answers 403 before anything is stored; {@code off} does neither. Any other value means log.
  * <ul>
  *   <li>{@code not_staff}: the caller does not work in that institute; with the institute selected
  *       this includes a learner role next to TEACHER where the institute lets learners create
@@ -123,10 +128,17 @@ public class ReferralOptionInstituteGuard implements InitializingBean {
 
     /** Call with every option found for the ids of the request, before any of them is changed. */
     public void checkDelete(CustomUserDetails user, List<ReferralOption> stored) {
-        check("delete", user, () -> stored.stream()
-                .map(option -> instituteOf(option.getSource(), option.getSourceId())).distinct()
-                .map(institute -> refusal(user, institute, INSTITUTE_UNRESOLVED))
-                .filter(Objects::nonNull).findFirst().orElse(null));
+        check("delete", user, () -> firstRefusal(user, stored));
+    }
+
+    /**
+     * Call before an invite route stores anything, with what reads the stored options its body names:
+     * a save links them to the invite's payment plans. Nothing is read when the rule is off.
+     *
+     * @param route the route in the line: invite-create, invite-update or invite-payment-option
+     */
+    public void checkNamedInInvite(String route, CustomUserDetails user, Supplier<List<ReferralOption>> named) {
+        check(route, user, () -> firstRefusal(user, named.get()));
     }
 
     /** Call before the option is stored. Leaving out an id that came with it is the route's part. */
@@ -146,6 +158,14 @@ public class ReferralOptionInstituteGuard implements InitializingBean {
 
     /** What the line says: why, and the institute when there is one. */
     private record Refusal(String reason, String institute) {
+    }
+
+    /** The refusal for the first institute among these options that the caller does not work in, or null. */
+    private Refusal firstRefusal(CustomUserDetails user, List<ReferralOption> stored) {
+        return stored.stream()
+                .map(option -> instituteOf(option.getSource(), option.getSourceId())).distinct()
+                .map(institute -> refusal(user, institute, INSTITUTE_UNRESOLVED))
+                .filter(Objects::nonNull).findFirst().orElse(null);
     }
 
     /** The institute an option belongs to, or null. */

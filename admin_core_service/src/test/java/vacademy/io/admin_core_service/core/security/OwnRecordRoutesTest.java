@@ -70,7 +70,8 @@ class OwnRecordRoutesTest {
                 + "is stored under a new id", "VideoSlideQuestionDTO.id", "VideoSlideQuestionOptionDTO.id");
         leftOut("answer only", "guestId", "SlideDTO.sourceId", "BookingTypeDTO.id", "DripConditionItemDTO.id");
         leftOut("a line of the institute's own settings; the field it is for is looked at", "CustomFieldDto.id");
-        leftOut("its route asks for the institute it belongs to", "zoomAccountId", "providerAccountId", "postId", "catalogueId", "linkId",
+        leftOut("a row of our own table, looked up together with the institute", "providerAccountId");
+        leftOut("its route asks for the institute it belongs to", "zoomAccountId", "postId", "catalogueId", "linkId",
                 "BrandKitDTO.id", "StudioAvatarDTO.id", "/vimotion/v1/avatars/{id}", "/vimotion/v1/brand-kits/{id}",
                 "/vimotion/v1/brand-kits/{id}/set-default");
         leftOut("its route looks it up inside the record named with it", "historyId", "recordingId", "parentId", "SubjectNode.id",
@@ -78,8 +79,10 @@ class OwnRecordRoutesTest {
         leftOut("a filter of a list for one institute", "SessionSearchRequest.batchIds", "SessionSearchRequest.bookingTypeIds",
                 "SessionSearchRequest.instructorUserIds", "SessionSearchRequest.scheduleIds", "SessionSearchRequest.sessionIds",
                 "SessionSearchRequest.sourceId", "SessionSearchRequest.userIds");
-        leftOut("ReferralOptionController has a rule of its own; inside an invite it is not compared", "ReferralOptionDTO.id",
-                "ReferralOptionDTO.sourceId");
+        leftOut("ReferralOptionController has a rule of its own, switch security.referral-option.mode; an invite route asks "
+                + "that rule about the stored option a payment plan of its body names; in any other body it is not read",
+                "ReferralOptionDTO.id");
+        leftOut("ReferralOptionController has a rule of its own; in any other body it is not read", "ReferralOptionDTO.sourceId");
         leftOut("of the assessment service; ASSESSMENT_IN_SLIDES on the route that removes its slides", "assessmentId");
     }
 

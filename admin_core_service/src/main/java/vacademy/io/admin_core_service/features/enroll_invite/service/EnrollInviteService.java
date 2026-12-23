@@ -812,6 +812,7 @@ public class EnrollInviteService {
                 if (Objects.nonNull(planDTO.getReferralOption())
                         && StringUtils.hasText(planDTO.getReferralOption().getId())) {
                     Optional<PaymentPlan> optionalPlan = paymentPlanService.findById(planDTO.getId());
+                    // The route has asked the referral option rule about this id (InviteReferralOptions).
                     Optional<ReferralOption> optionalReferral = referralOptionService
                             .getReferralOption(planDTO.getReferralOption().getId());
 
