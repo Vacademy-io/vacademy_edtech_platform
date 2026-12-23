@@ -595,11 +595,19 @@ public interface ActivityLogRepository extends JpaRepository<ActivityLog, String
                      ELSE 'PENDING'
                    END AS reviewStatus,
                    BOOL_OR(COALESCE(ast.late_submission, FALSE)) AS lateSubmission
-            FROM activity_log a
+            FROM (
+                SELECT al.id, al.user_id, al.engaged_ms, al.updated_at
+                FROM activity_log al
+                WHERE al.slide_id = :slideId
+                UNION ALL
+                SELECT CAST(NULL AS varchar), p.user_id, CAST(NULL AS bigint), p.updated_at
+                FROM scorm_learner_progress p
+                JOIN slide sl ON sl.id = p.slide_id AND sl.source_type = 'SCORM'
+                WHERE p.slide_id = :slideId
+            ) a
             JOIN student s ON a.user_id = s.user_id
             LEFT JOIN assignment_slide_tracked ast ON ast.activity_id = a.id
-            WHERE a.slide_id = :slideId
-              AND (CAST(:packageSessionId AS text) IS NULL OR EXISTS (
+            WHERE (CAST(:packageSessionId AS text) IS NULL OR EXISTS (
                     SELECT 1 FROM student_session_institute_group_mapping ssigm
                     WHERE ssigm.user_id = a.user_id
                       AND ssigm.package_session_id = :packageSessionId
@@ -615,10 +623,15 @@ public interface ActivityLogRepository extends JpaRepository<ActivityLog, String
              """,
             countQuery = """
             SELECT COUNT(DISTINCT a.user_id)
-            FROM activity_log a
+            FROM (
+                SELECT al.user_id FROM activity_log al WHERE al.slide_id = :slideId
+                UNION ALL
+                SELECT p.user_id FROM scorm_learner_progress p
+                JOIN slide sl ON sl.id = p.slide_id AND sl.source_type = 'SCORM'
+                WHERE p.slide_id = :slideId
+            ) a
             JOIN student s ON a.user_id = s.user_id
-            WHERE a.slide_id = :slideId
-              AND (CAST(:packageSessionId AS text) IS NULL OR EXISTS (
+            WHERE (CAST(:packageSessionId AS text) IS NULL OR EXISTS (
                     SELECT 1 FROM student_session_institute_group_mapping ssigm
                     WHERE ssigm.user_id = a.user_id
                       AND ssigm.package_session_id = :packageSessionId
