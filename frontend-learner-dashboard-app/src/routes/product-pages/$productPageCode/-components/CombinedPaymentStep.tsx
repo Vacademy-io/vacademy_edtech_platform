@@ -25,7 +25,7 @@ import { useCheckoutTax } from '@/components/common/checkout-tax/use-checkout-ta
 import { getEasebuzzReturnUrl } from '@/services/easebuzz-payment';
 import { getCashfreeReturnUrl } from '@/services/cashfree-payment';
 import { getPhonePeReturnUrl } from '@/services/phonepe-payment';
-import { load as loadCashfree } from '@cashfreepayments/cashfree-js';
+import { openCashfreeCheckout } from '../-utils/cashfree-checkout';
 import { taxBreakup } from '@/components/common/checkout-tax/checkout-tax';
 import {
     clearPurchasedFromSiteCart,
@@ -216,30 +216,11 @@ export const CombinedPaymentStep = ({
                 instituteIds: cartInstituteIds,
                 packageSessionIds: purchasedPackageSessionIds(result, selectedPageMappings),
             });
-            // The SDK mode must match the environment the session was made in:
-            // a sandbox SDK rejects a production session ("Broken Link!").
-            const mode =
-                outcome.environment === 'sandbox' || outcome.environment === 'production'
-                    ? outcome.environment
-                    : import.meta.env.VITE_CASHFREE_SANDBOX === 'true'
-                      ? 'sandbox'
-                      : 'production';
-            const cashfree = await loadCashfree({ mode });
-            if (!cashfree) {
-                failCheckout(null, fallback);
-                return;
-            }
-            // Cashfree brings the learner back to /payment-result, which waits
-            // for the payment to be confirmed.
-            const checkoutResult = await cashfree.checkout({
-                paymentSessionId: outcome.paymentSessionId,
-                returnUrl: `${getCashfreeReturnUrl()}?orderId=${encodeURIComponent(
-                    result.payment_log_id
-                )}&instituteId=${encodeURIComponent(pageData.institute_id)}`,
+            const opened = await openCashfreeCheckout(outcome, {
+                orderId: result.payment_log_id,
+                instituteId: pageData.institute_id,
             });
-            if (checkoutResult?.error) {
-                failCheckout(null, checkoutResult.error.message || fallback);
-            }
+            if (!opened.ok) failCheckout(null, opened.message || fallback);
             return;
         }
 
