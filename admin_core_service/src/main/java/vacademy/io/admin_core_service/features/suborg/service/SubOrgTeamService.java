@@ -104,7 +104,8 @@ public class SubOrgTeamService {
 
     /** Enforces the per-role "Manage team members" capability. Only constrains callers
      *  whose channel-partner access comes from a ROLE grant — admins and sub-org admins
-     *  are governed by their existing model and pass through untouched. */
+     *  are governed by their existing model and pass through untouched for their own
+     *  institute (see SubOrgAccessScopeService#assertRolePermission). */
     @Autowired
     private SubOrgAccessScopeService subOrgAccessScopeService;
 
