@@ -392,5 +392,6 @@ export const mergeWithDefaults = (settings: Partial<CourseSettingsData>): Course
             sendPaymentConfirmationEmail:
                 settings.enrollmentNotifications?.sendPaymentConfirmationEmail ?? true,
         },
+        copiedSlideStatus: settings.copiedSlideStatus ?? DEFAULT_COURSE_SETTINGS.copiedSlideStatus,
     };
 };
