@@ -218,8 +218,9 @@ def backend(monkeypatch):
     def _slide(c, slide_id):
         if slide_id != "sl-1":
             return None
-        return {**_chapter(c, "ch-1"), "slide_id": "sl-1", "title": "What is a cell", "source_type": "DOCUMENT",
-                "source_id": "doc-1", "slide_status": "DRAFT", "slide_order": 1}
+        return {**_chapter(c, "ch-1"), "slide_id": "sl-1", "title": "What is a cell",
+                "source_type": getattr(b, "slide_source", "DOCUMENT"), "source_id": "doc-1",
+                "slide_status": getattr(b, "slide_status", "DRAFT"), "slide_order": 1}
     monkeypatch.setattr(cbd, "slide_context", _slide)
     monkeypatch.setattr(cbd, "course_editor_url", lambda c, cid: f"https://dash/c/{cid}")
     b.existing_field_keys = {}
@@ -247,6 +248,17 @@ def backend(monkeypatch):
 
 async def edit(args):
     return json.loads(await execute_course_edit(args, ctx()))
+
+
+PUBLISH_ON = {"enabled_tools": ["course_edits", "course_publish"], "role_overrides": {}}
+PUBLISH_OFF = {"enabled_tools": ["course_edits"], "role_overrides": {}}
+
+
+async def edit_as(args, gate):
+    """course_edit through the settings gate, as execute_tool runs it (may_use reads `gate`)."""
+    c = ctx()
+    c.gate_setting, c.gate_checked = gate, True
+    return json.loads(await execute_course_edit(args, c))
 
 
 async def drip(args):
@@ -401,13 +413,108 @@ async def test_invalid_inline_slide_creates_nothing(backend):
 
 
 @pytest.mark.asyncio
-async def test_slide_writes_refused_on_courses_that_are_not_draft(backend):
-    backend.course["status"] = "ACTIVE"
+async def test_slide_writes_refused_on_courses_in_review(backend):
+    backend.course["status"] = "IN_REVIEW"
     out = await edit({"action": "add_slide", "chapter_id": "ch-1",
                       "slide": {"type": "document", "title": "New", "html": GOOD_HTML}})
     assert out["error"] == "course_not_draft" and not backend.calls
+    out = await edit({"action": "add_chapter", "course_id": "course-1", "name": "Tissues"})
+    assert out["error"] == "course_not_draft" and not backend.calls
+    out = await edit({"action": "update_slide", "slide_id": "sl-1",
+                      "slide": {"type": "document", "title": "What is a cell", "html": GOOD_HTML}})
+    assert out["error"] == "not_draft" and not backend.calls
+    out = await edit({"action": "reorder", "chapter_id": "ch-1", "slide_ids": ["sl-1"]})
+    assert out["error"] == "course_not_draft" and not backend.calls
     out = await edit({"action": "discard_slide", "slide_id": "sl-1"})
-    assert out["error"] == "not_draft"
+    assert out["error"] == "not_draft" and not backend.calls
+
+
+@pytest.mark.asyncio
+async def test_live_course_gets_new_chapters_and_draft_slides(backend):
+    backend.course["status"] = "ACTIVE"
+    out = await edit({"action": "add_chapter", "course_id": "course-1", "name": "Tissues"})
+    assert out["chapter"]["name"] == "Tissues" and "learners see this chapter" in out["note"]
+    out = await edit({"action": "add_slide", "chapter_id": "ch-1",
+                      "slide": {"type": "document", "title": "New", "html": GOOD_HTML}})
+    body = backend.calls[-1]["body"]
+    assert out["slide"]["status"] == "DRAFT" == body["status"]
+    assert body["document_slide"]["published_data"] is None
+    assert "learners don't see it" in out["note"]
+
+
+@pytest.mark.asyncio
+async def test_live_slide_edit_is_staged_unsync_and_keeps_the_published_copy(backend):
+    backend.course["status"] = "ACTIVE"
+    backend.slide_status = "PUBLISHED"
+    for status in (None, "DRAFT"):
+        args = {"action": "update_slide", "slide_id": "sl-1",
+                "slide": {"type": "document", "title": "What is a cell", "html": GOOD_HTML}}
+        if status:
+            args["status"] = status
+        out = await edit(args)
+        body = backend.calls[-1]["body"]
+        # Never DRAFT: that would hide the slide from learners. UNSYNC keeps their published copy.
+        assert out["slide"]["status"] == "UNSYNC" == body["status"] and out["slide"]["was"] == "PUBLISHED"
+        assert body["document_slide"]["published_data"] is None and body["document_slide"]["data"]
+        assert "learners still see the slide's published version" in out["note"]
+
+
+@pytest.mark.asyncio
+async def test_live_slide_published_only_when_asked(backend):
+    backend.course["status"] = "ACTIVE"
+    backend.slide_status = "UNSYNC"
+    out = await edit_as({"action": "update_slide", "slide_id": "sl-1", "status": "PUBLISHED",
+                         "slide": {"type": "document", "title": "What is a cell", "html": GOOD_HTML}}, PUBLISH_ON)
+    body = backend.calls[-1]["body"]
+    assert out["slide"]["status"] == "PUBLISHED" == body["status"]
+    assert body["document_slide"]["published_data"] == body["document_slide"]["data"]
+    assert "learners can see this slide now" in out["note"]
+
+
+@pytest.mark.asyncio
+async def test_live_quiz_without_a_draft_copy_changes_only_with_published(backend):
+    backend.course["status"] = "ACTIVE"
+    backend.slide_status = "PUBLISHED"
+    backend.slide_source = "QUIZ"
+    quiz = {"type": "quiz", "title": "Cell quiz", "questions": [
+        {"type": "MCQS", "question": "Powerhouse of the cell?", "options": ["Mitochondria", "Nucleus"],
+         "correct": [0], "explanation": "ATP."}]}
+    out = await edit({"action": "update_slide", "slide_id": "sl-1", "slide": quiz})
+    assert out["error"] == "live_slide" and not backend.calls
+    out = await edit_as({"action": "update_slide", "slide_id": "sl-1", "slide": quiz, "status": "PUBLISHED"},
+                        PUBLISH_OFF)
+    assert out["error"] == "publish_not_permitted" and not backend.calls
+    out = await edit_as({"action": "update_slide", "slide_id": "sl-1", "slide": quiz, "status": "PUBLISHED"},
+                        PUBLISH_ON)
+    assert out["slide"]["status"] == "PUBLISHED" == backend.calls[-1]["body"]["status"]
+
+
+@pytest.mark.asyncio
+async def test_draft_slide_of_a_live_course_is_edited_and_discarded_freely(backend):
+    backend.course["status"] = "ACTIVE"
+    out = await edit({"action": "update_slide", "slide_id": "sl-1",
+                      "slide": {"type": "document", "title": "What is a cell", "html": GOOD_HTML}})
+    assert out["slide"]["status"] == "DRAFT" == backend.calls[-1]["body"]["status"]
+    out = await edit({"action": "reorder", "chapter_id": "ch-1", "slide_ids": ["sl-1"]})
+    assert out["order"] == ["sl-1"]
+    out = await edit({"action": "discard_slide", "slide_id": "sl-1"})
+    assert out["discarded"]["id"] == "sl-1" and backend.calls[-1]["params"]["status"] == "DELETED"
+
+
+@pytest.mark.asyncio
+async def test_slide_learners_see_is_never_discarded_from_here(backend):
+    backend.course["status"] = "ACTIVE"
+    for status in ("PUBLISHED", "UNSYNC"):
+        backend.slide_status = status
+        out = await edit({"action": "discard_slide", "slide_id": "sl-1"})
+        assert out["error"] == "live_slide" and not backend.calls
+
+
+@pytest.mark.asyncio
+async def test_submit_for_review_still_needs_a_draft_course(backend):
+    backend.course["status"] = "ACTIVE"
+    out = await edit({"action": "submit_for_review", "course_id": "course-1"})
+    assert out["error"] == "course_not_draft" and not backend.calls
 
 
 @pytest.mark.asyncio
@@ -710,9 +817,71 @@ async def test_publish_slides_skips_published_and_rejects_foreign_ids(backend):
 
 
 @pytest.mark.asyncio
+async def test_publish_slides_pushes_unsync_edits_only_when_listed(backend):
+    backend.course["status"] = "ACTIVE"
+    backend.tree[0]["modules"][0]["chapters"][0]["slides"][0]["status"] = "UNSYNC"
+    # A course-wide publish never sweeps a pending edit (maybe a teacher's, half done) onto learners.
+    out = await edit_as({"action": "publish_slides", "course_id": "course-1"}, PUBLISH_ON)
+    assert out["published"] == [] and not any(c["method"] == "POST" for c in backend.calls)
+    assert out["edits_not_published"] == [{"id": "sl-1", "title": "What is a cell"}]
+    out = await edit_as({"action": "publish_slides", "course_id": "course-1", "slide_ids": ["sl-1"]}, PUBLISH_ON)
+    body = backend.calls[-1]["body"]
+    assert out["published"] and out["already_published"] == [] and "edits_not_published" not in out
+    assert body["status"] == "PUBLISHED" and body["document_slide"]["published_data"] == "<html>cell</html>"
+
+
+@pytest.mark.asyncio
+async def test_publishing_on_a_live_course_needs_the_publish_switch(backend):
+    backend.course["status"] = "ACTIVE"
+    out = await edit_as({"action": "publish_slides", "course_id": "course-1"}, PUBLISH_OFF)
+    assert out["error"] == "publish_not_permitted" and "publish to learners" in out["message"]
+    out = await edit_as({"action": "add_slide", "chapter_id": "ch-1", "status": "PUBLISHED",
+                         "slide": {"type": "document", "title": "New", "html": GOOD_HTML}}, PUBLISH_OFF)
+    assert out["error"] == "publish_not_permitted"
+    out = await edit_as({"action": "update_slide", "slide_id": "sl-1", "status": "PUBLISHED",
+                         "slide": {"type": "document", "title": "What is a cell", "html": GOOD_HTML}}, PUBLISH_OFF)
+    assert out["error"] == "publish_not_permitted" and not backend.calls
+    # Drafts and staged edits need no switch.
+    out = await edit_as({"action": "add_slide", "chapter_id": "ch-1",
+                         "slide": {"type": "document", "title": "New", "html": GOOD_HTML}}, PUBLISH_OFF)
+    assert out["slide"]["status"] == "DRAFT"
+    out = await edit_as({"action": "add_slide", "chapter_id": "ch-1", "status": "PUBLISHED",
+                         "slide": {"type": "document", "title": "Newer", "html": GOOD_HTML}}, PUBLISH_ON)
+    assert out["slide"]["status"] == "PUBLISHED" == backend.calls[-1]["body"]["status"]
+
+
+@pytest.mark.asyncio
+async def test_publishing_inside_a_draft_course_needs_no_switch(backend):
+    # Nothing reaches learners before approval, so the existing build flow is unchanged.
+    out = await edit_as({"action": "publish_slides", "course_id": "course-1"}, PUBLISH_OFF)
+    assert out["published"] == [{"id": "sl-1", "title": "What is a cell", "chapter": "Cells"}]
+    out = await edit_as({"action": "add_slide", "chapter_id": "ch-1", "status": "PUBLISHED",
+                         "slide": {"type": "document", "title": "New", "html": GOOD_HTML}}, PUBLISH_OFF)
+    assert out["slide"]["status"] == "PUBLISHED"
+
+
+@pytest.mark.asyncio
+async def test_course_publish_tool_is_an_opt_in_door_to_publish_slides(backend):
+    from app.services.assistant_tools_course_edit import execute_course_publish
+    spec = ASSISTANT_TOOLS["course_publish"]
+    assert spec.opt_in and not spec.default_enabled and not spec.default_roles and spec.mode == "WRITE"
+    assert spec.key() == "course_publish"
+    p = principal()
+    assert not is_tool_allowed("course_publish", p, PUBLISH_OFF)
+    assert is_tool_allowed("course_publish", p, PUBLISH_ON)
+    backend.course["status"] = "ACTIVE"
+    c = ctx()
+    c.gate_setting, c.gate_checked = PUBLISH_ON, True
+    out = json.loads(await execute_course_publish({"action": "publish_slides", "course_id": "course-1"}, c))
+    assert out["action"] == "publish_slides" and out["published"] and "learners can see" in out["note"]
+    out = json.loads(await execute_course_publish({"action": "discard_slide", "slide_id": "sl-1"}, c))
+    assert out["error"] == "unknown_action"
+
+
+@pytest.mark.asyncio
 async def test_publish_slides_on_a_live_course_says_learners_see_it(backend):
     backend.course["status"] = "ACTIVE"
-    out = await edit({"action": "publish_slides", "course_id": "course-1", "slide_ids": ["sl-1"]})
+    out = await edit_as({"action": "publish_slides", "course_id": "course-1", "slide_ids": ["sl-1"]}, PUBLISH_ON)
     assert out["published"] and "learners can see these slides now" in out["note"]
 
 

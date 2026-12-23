@@ -8,10 +8,18 @@ admin-core with the caller's JWT. No model runs here and no AI credits are used.
 
 Safety (MCP has no confirm card): every course created here is DRAFT and kept
 off the catalogue, and slides are DRAFT unless the admin asks for them to be
-published; edits / discards are refused on courses that are not DRAFT. A course
-goes live only via ``submit_for_review`` → an admin approves it in the dashboard.
+published. A course goes live only via ``submit_for_review`` → an admin approves
+it in the dashboard. Content edits work on DRAFT and live (ACTIVE) courses, never
+IN_REVIEW. On a live course they follow the dashboard: new slides are DRAFT, an
+edit to a slide learners see is saved UNSYNC (documents / videos keep their
+published copy until ``publish_slides``; quizzes / questions / assignments have
+none, so they change only with an explicit status='PUBLISHED'), and a slide
+learners see is never discarded from here.
 ``publish_slides`` is the one action that can reach learners (on a live course)
-and runs only when the admin asks to publish / approve slides. ``update_media``
+and runs only when the admin asks to publish / approve slides. Anything that
+reaches learners on a live course (publish_slides, a slide saved PUBLISHED) also
+needs the opt-in ``course_publish`` switch (COURSE_PUBLISH_LABEL), off by default;
+the ``course_publish`` tool is that switch's own door to publish_slides. ``update_media``
 also works on a live course (the admin's choice): it only changes the course's
 images and fills the course's invites' EMPTY image slots, never one set on purpose.
 
@@ -19,14 +27,14 @@ Actions
     create_course      outline (+ optional inline slides) → a DRAFT course with its structure; copy_from
                        seeds it with an independent copy of another course's content; the creator is
                        its instructor
-    add_chapter        one more chapter in a DRAFT course
+    add_chapter        one more chapter in a DRAFT or live course
     add_slide          one slide (document / video / pdf / quiz / question / assignment); DRAFT unless asked
-    update_slide       replace a slide of a DRAFT course (status DRAFT unless asked)
+    update_slide       replace a slide (status DRAFT unless asked; a live slide of a live course → UNSYNC)
     reorder            slide order inside a chapter
     import_image       public https image → institute media URL (for document HTML)
     import_pdf         public https PDF → media file id (for a pdf slide)
-    discard_slide      mark a slide of a DRAFT course DELETED
-    publish_slides     publish DRAFT slides (course / chapter / listed) — the admin's "approve slides"
+    discard_slide      mark a slide DELETED (a DRAFT course's, or a DRAFT slide of a live course)
+    publish_slides     publish DRAFT / UNSYNC slides (course / chapter / listed) — the admin's "approve slides"
     submit_for_review  DRAFT course → IN_REVIEW (an admin approves it in the dashboard)
     update_media       a course's preview image, banner and intro media (any status)
     create_pdf_course  a course that is one PDF, in one call: PDF + thumbnail + price link (default invite) →
@@ -46,6 +54,11 @@ logger = logging.getLogger(__name__)
 
 COURSE_EDIT_TOOL_NAME = "course_edit"
 COURSE_EDIT_GROUP_KEY = "course_edits"
+#: Publishing to learners on a LIVE course is its own switch in AI access settings, off by default
+#: (opt-in): course_edit stages DRAFT / UNSYNC content there, this group lets the AI app make it visible.
+COURSE_PUBLISH_TOOL_NAME = "course_publish"
+COURSE_PUBLISH_GROUP_KEY = "course_publish"
+COURSE_PUBLISH_LABEL = "Courses: publish to learners"
 COURSE_EDIT_ACTIONS = (
     "create_course", "add_chapter", "add_slide", "update_slide", "reorder",
     "import_image", "import_pdf", "discard_slide", "publish_slides", "submit_for_review", "update_media",
@@ -98,18 +111,28 @@ COURSE_EDIT_SCHEMA: Dict[str, Any] = {
             "keeps the source's depth, chapters/modules/subjects you also send are added after the copied ones, and "
             "you extend it afterwards with add_chapter / add_slide. A source with several batches needs batch_id "
             "(the error lists them).\n"
+            "LIVE courses (status ACTIVE; not IN_REVIEW) can be edited too, the way the dashboard does it: "
+            "add_chapter, add_slide (DRAFT unless asked), update_slide, reorder and discard_slide of DRAFT slides. "
+            "update_slide on a document / video learners can see saves the change UNSYNC: learners keep the "
+            "published version until publish_slides. Quiz / question / assignment slides learners can see change "
+            "at once, so update them only with status='PUBLISHED' after the admin confirms. A slide learners can "
+            "see is never discarded from here. Anything that reaches learners on a live course (publish_slides, "
+            "status='PUBLISHED') also needs '" + COURSE_PUBLISH_LABEL + "' switched on in AI access settings (off "
+            "by default); without it, save DRAFT and tell the admin to publish in the dashboard.\n"
             "- add_chapter (course_id, name, module_id?): another chapter (depth ≥ 3).\n"
             "- add_slide (chapter_id, slide:{type, title, …}, position?, status?): one slide.\n"
-            "- update_slide (slide_id, slide:{type, title, …}, status?): replace a slide of a DRAFT course (same type).\n"
+            "- update_slide (slide_id, slide:{type, title, …}, status?): replace a slide (same type).\n"
             "- reorder (chapter_id, slide_ids:[…]): the chapter's full slide order.\n"
             "- import_image (url): public https image → institute media URL to use in document HTML.\n"
             "- import_pdf (url): public https PDF → file_id for a {type:'pdf'} slide.\n"
             "Files come as public https links: a Google Drive share link works once the file is shared as 'Anyone "
             "with the link'. A file attached in the chat never reaches this tool — ask the admin for its link.\n"
-            "- discard_slide (slide_id): remove a slide of a DRAFT course.\n"
-            "- publish_slides (course_id, chapter_id?, slide_ids?): publish DRAFT slides (all of the course, one "
+            "- discard_slide (slide_id): remove a slide of a DRAFT course, or a DRAFT slide of a live course.\n"
+            "- publish_slides (course_id, chapter_id?, slide_ids?): publish DRAFT and UNSYNC (edited) slides "
+            "(all of the course, one "
             "chapter, or the listed ones) — ONLY when the admin asks to publish / approve slides. On a live course "
-            "learners see them immediately, so confirm with the admin first.\n"
+            "learners see them immediately, so confirm with the admin first. UNSYNC slides (edits waiting on a "
+            "live slide) are published only when listed in slide_ids.\n"
             "Slide STATUS (create_course slides, add_slide, update_slide): status='PUBLISHED' only when the admin asks "
             "for the slide to be published / public; status='DRAFT' when they ask for a draft; when they say nothing, "
             "it is saved as DRAFT. A status may be set per slide (slide.status) or for the call (status).\n"
@@ -204,11 +227,37 @@ def _status_of(spec: Dict[str, Any], args: Dict[str, Any]) -> Tuple[Optional[str
     return status, None
 
 
-def _draft_course(ctx: ToolContext, course_id: Any) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
+#: Course statuses whose content can be edited from here. A live (ACTIVE) course is editable the
+#: way the dashboard edits it: new slides are DRAFT, an edit to a slide learners can see is saved
+#: UNSYNC (their published copy stays until publish_slides), and a live slide is never removed.
+#: IN_REVIEW stays closed: an admin is approving that exact content. Literals (= cbd.STATUS_DRAFT /
+#: STATUS_ACTIVE): this module loads while course_builder_data is still initialising.
+_EDITABLE_COURSE_STATUSES = ("DRAFT", "ACTIVE")
+
+#: Slide statuses learners see (UNSYNC = published, with pending draft edits).
+_LIVE_SLIDE_STATUSES = ("PUBLISHED", "UNSYNC")
+
+#: Slide types with a separate published copy (published_data / published_url): an edit can be
+#: staged UNSYNC without touching what learners see. Quizzes, questions and assignments have none.
+_STAGED_SOURCES = ("DOCUMENT", "VIDEO")
+
+
+def _not_editable(ctx: ToolContext, status: str, course_id: str) -> Dict[str, Any]:
+    return _err("course_not_draft",
+                message=f"This course is {status}; only DRAFT and live (ACTIVE) courses can be edited from here. "
+                        "Edit it in the dashboard.",
+                editor_url=cbd.course_editor_url(ctx, course_id))
+
+
+def _draft_course(ctx: ToolContext, course_id: Any, *,
+                  allow_live: bool = False) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
     course = cbd.course_row(ctx, str(course_id or ""))
     if not course:
         return None, _err("unknown_course", message="No such course in this institute. Use courses(action='list').")
-    if course["status"] != cbd.STATUS_DRAFT:
+    allowed = _EDITABLE_COURSE_STATUSES if allow_live else (cbd.STATUS_DRAFT,)
+    if course["status"] not in allowed:
+        if allow_live:
+            return None, _not_editable(ctx, course["status"], course["id"])
         return None, _err("course_not_draft",
                           message=f"This course is {course['status']}; only DRAFT courses can be edited from here. "
                                   "Edit it in the dashboard.",
@@ -216,16 +265,29 @@ def _draft_course(ctx: ToolContext, course_id: Any) -> Tuple[Optional[Dict[str, 
     return course, None
 
 
-def _draft_chapter(ctx: ToolContext, chapter_id: Any) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
+def _editable_chapter(ctx: ToolContext, chapter_id: Any) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
     chapter = cbd.chapter_context(ctx, chapter_id)
     if not chapter:
         return None, _err("unknown_chapter", message="No such chapter in this institute's courses. "
                                                      "Use courses(action='get') for chapter ids.")
-    if chapter["course_status"] != cbd.STATUS_DRAFT:
-        return None, _err("course_not_draft", message="That chapter belongs to a course that is not a DRAFT; "
-                                                      "edit it in the dashboard.",
-                          editor_url=cbd.course_editor_url(ctx, chapter["course_id"]))
+    if chapter["course_status"] not in _EDITABLE_COURSE_STATUSES:
+        return None, _not_editable(ctx, chapter["course_status"], chapter["course_id"])
     return chapter, None
+
+
+def _is_live(course_status: Any) -> bool:
+    return course_status == cbd.STATUS_ACTIVE
+
+
+def _live_publish_refused(ctx: ToolContext, course_status: Any, course_id: str) -> Optional[Dict[str, Any]]:
+    """An error when this would reach learners of a live course without the course_publish switch, else None."""
+    if not _is_live(course_status) or ctx.may_use(COURSE_PUBLISH_TOOL_NAME):
+        return None
+    return _err("publish_not_permitted",
+                message=f"Publishing to learners on a live course needs '{COURSE_PUBLISH_LABEL}' switched on for this "
+                        "connection (AI access settings; off by default). Nothing was changed. Save the slide as "
+                        "DRAFT instead and tell the admin to publish it in the dashboard, or to switch that on.",
+                editor_url=cbd.course_editor_url(ctx, course_id))
 
 
 async def _save_slide(ctx: ToolContext, chapter: Dict[str, Any], request: Dict[str, Any]) -> Any:
@@ -544,7 +606,7 @@ async def _action_add_chapter(args: Dict[str, Any], ctx: ToolContext) -> Dict[st
     name = cc.clean_title(args.get("name"))
     if not name:
         return _err("missing_argument", action="add_chapter", needs=["course_id", "name"])
-    course, error = _draft_course(ctx, args.get("course_id"))
+    course, error = _draft_course(ctx, args.get("course_id"), allow_live=True)
     if error:
         return error
     depth = int(course.get("depth") or 3)
@@ -573,13 +635,15 @@ async def _action_add_chapter(args: Dict[str, Any], ctx: ToolContext) -> Dict[st
         return _err("create_failed", message="The chapter could not be created.",
                     detail=chapter.get("message") if isinstance(chapter, dict) else None)
     return {"chapter": {"id": chapter_id, "name": name}, "course_id": course["id"],
+            **({"note": "The course is live: learners see this chapter's name now; it stays empty for them until "
+                        "its slides are published."} if _is_live(course["status"]) else {}),
             "next": "Add its slides with add_slide(chapter_id=…)."}
 
 
 async def _action_add_slide(args: Dict[str, Any], ctx: ToolContext) -> Dict[str, Any]:
     if not args.get("chapter_id") or not isinstance(args.get("slide"), dict):
         return _err("missing_argument", action="add_slide", needs=["chapter_id", "slide"])
-    chapter, error = _draft_chapter(ctx, args.get("chapter_id"))
+    chapter, error = _editable_chapter(ctx, args.get("chapter_id"))
     if error:
         return error
     existing = _chapter_slides(ctx, chapter)
@@ -594,6 +658,10 @@ async def _action_add_slide(args: Dict[str, Any], ctx: ToolContext) -> Dict[str,
     status, problem = _status_of(spec, args)
     if problem:
         return _err("invalid_slide", message=problem)
+    if status == "PUBLISHED":
+        refused = _live_publish_refused(ctx, chapter["course_status"], chapter["course_id"])
+        if refused:
+            return refused
     request, report = cc.build_slide_request(spec, slide_order=max_order + 1, status=status)
     if request is None:
         return _err("invalid_slide", message=report.get("problem"), see="courses(action='schema') → slides")
@@ -611,8 +679,19 @@ async def _action_add_slide(args: Dict[str, Any], ctx: ToolContext) -> Dict[str,
         "slide": {"id": slide_id, "title": request["title"], "type": request["type"], "status": status,
                   "position": position if moved else len(existing) + 1},
         "chapter_id": chapter["chapter_id"],
+        **({"note": _live_slide_note(status)} if _is_live(chapter["course_status"]) else {}),
         **({"report": report} if report else {}),
     }
+
+
+def _live_slide_note(status: str) -> str:
+    if status == "PUBLISHED":
+        return "The course is live: learners can see this slide now."
+    if status == "UNSYNC":
+        return ("The course is live: learners still see the slide's published version; this change reaches them "
+                "once the admin asks to publish it (publish_slides with this slide's id in slide_ids).")
+    return ("The course is live but this slide is a DRAFT: learners don't see it until the admin asks to publish it "
+            "(publish_slides).")
 
 
 async def _action_update_slide(args: Dict[str, Any], ctx: ToolContext) -> Dict[str, Any]:
@@ -621,10 +700,11 @@ async def _action_update_slide(args: Dict[str, Any], ctx: ToolContext) -> Dict[s
     info = cbd.slide_context(ctx, args["slide_id"])
     if not info:
         return _err("unknown_slide", message="No such slide in this institute's courses.")
-    # Inside a DRAFT course nothing is visible to learners, so any slide may be edited.
-    if info["course_status"] != cbd.STATUS_DRAFT:
-        return _err("not_draft", message="Only slides of DRAFT courses can be changed from here; "
-                                         "edit a live course's content in the dashboard.",
+    # Inside a DRAFT course nothing is visible to learners, so any slide may be edited. In a live
+    # course a DRAFT slide is just as free; a slide learners see is edited like the dashboard does it.
+    if info["course_status"] not in _EDITABLE_COURSE_STATUSES:
+        return _err("not_draft", message=f"This course is {info['course_status']}; only slides of DRAFT and live "
+                                         "(ACTIVE) courses can be changed from here.",
                     editor_url=cbd.course_editor_url(ctx, info["course_id"]))
     spec = dict(args["slide"])
     status, problem = _status_of(spec, args)
@@ -634,6 +714,20 @@ async def _action_update_slide(args: Dict[str, Any], ctx: ToolContext) -> Dict[s
     if _SPEC_TO_SOURCE.get(stype) != info["source_type"]:
         return _err("type_mismatch", message=f"This slide is a {info['source_type'].lower()} slide; discard it and "
                                              "add a new one to change its type.")
+    live = _is_live(info["course_status"])
+    if status == "PUBLISHED":
+        refused = _live_publish_refused(ctx, info["course_status"], info["course_id"])
+        if refused:
+            return refused
+    staged = live and info["slide_status"] in _LIVE_SLIDE_STATUSES and status != "PUBLISHED"
+    if staged and info["source_type"] not in _STAGED_SOURCES:
+        # No separate published copy: any save reaches learners at once (and DRAFT would hide it).
+        return _err("live_slide",
+                    message=f"Learners can see this {info['source_type'].lower()} slide and it has no separate draft "
+                            "copy, so any change reaches them at once. Save it with status='PUBLISHED' only after "
+                            "the admin confirms they want the live slide changed now; otherwise edit it in the "
+                            "dashboard.",
+                    editor_url=cbd.course_editor_url(ctx, info["course_id"]))
     if stype == "pdf" or stype == "document":
         current = await cbd.admin_core(ctx, "GET", "/admin-core-service/slide/v1/slide",
                                        params={"slideId": info["slide_id"]})
@@ -645,11 +739,17 @@ async def _action_update_slide(args: Dict[str, Any], ctx: ToolContext) -> Dict[s
                                              status=status)
     if request is None:
         return _err("invalid_slide", message=report.get("problem"), see="courses(action='schema') → slides")
+    if staged:
+        # The dashboard's "edit a published slide": UNSYNC. admin-core then writes only the draft
+        # columns (data / url) and keeps published_data / published_url, which learners read.
+        status = "UNSYNC"
+        request["body"]["status"] = status
     saved = await _save_slide(ctx, info, request)
     if cbd.is_error(saved):
         return _err("save_failed", message=saved.get("message") or "admin-core rejected the change.")
     return {"slide": {"id": info["slide_id"], "title": request["title"], "type": stype, "status": status,
                       "was": info["slide_status"]},
+            **({"note": _live_slide_note(status)} if live else {}),
             **({"report": report} if report else {})}
 
 
@@ -664,7 +764,7 @@ async def _action_reorder(args: Dict[str, Any], ctx: ToolContext) -> Dict[str, A
     ids = [str(x) for x in (args.get("slide_ids") or []) if x]
     if not args.get("chapter_id") or not ids:
         return _err("missing_argument", action="reorder", needs=["chapter_id", "slide_ids"])
-    chapter, error = _draft_chapter(ctx, args.get("chapter_id"))
+    chapter, error = _editable_chapter(ctx, args.get("chapter_id"))
     if error:
         return error
     existing = [s["id"] for s in _chapter_slides(ctx, chapter)]
@@ -681,8 +781,13 @@ async def _action_discard_slide(args: Dict[str, Any], ctx: ToolContext) -> Dict[
     info = cbd.slide_context(ctx, args.get("slide_id"))
     if not info:
         return _err("unknown_slide", message="No such slide in this institute's courses.")
-    if info["course_status"] != cbd.STATUS_DRAFT:
-        return _err("not_draft", message="Only slides of DRAFT courses can be discarded from here.")
+    if info["course_status"] not in _EDITABLE_COURSE_STATUSES:
+        return _err("not_draft", message=f"This course is {info['course_status']}; only slides of DRAFT and live "
+                                         "(ACTIVE) courses can be discarded from here.")
+    if _is_live(info["course_status"]) and info["slide_status"] in _LIVE_SLIDE_STATUSES:
+        return _err("live_slide", message="Learners can see this slide; a live slide is removed in the dashboard, "
+                                          "never from here. Only DRAFT slides of a live course can be discarded.",
+                    editor_url=cbd.course_editor_url(ctx, info["course_id"]))
     done = await cbd.admin_core(
         ctx, "PUT", "/admin-core-service/slide/v1/update-status",
         params={"chapterId": info["chapter_id"], "slideId": info["slide_id"],
@@ -739,6 +844,9 @@ async def _action_publish_slides(args: Dict[str, Any], ctx: ToolContext) -> Dict
     course = cbd.course_row(ctx, str(args.get("course_id") or ""))
     if not course:
         return _err("unknown_course", message="No such course in this institute. Use courses(action='list').")
+    refused = _live_publish_refused(ctx, course["status"], course["id"])
+    if refused:
+        return refused
     batch = cbd.active_batch_id(ctx, course["id"])
     chapters = cbd.flatten_chapters(cbd.course_tree(ctx, course["id"], batch)) if batch else []
     chapter_id = str(args.get("chapter_id") or "").strip()
@@ -755,7 +863,13 @@ async def _action_publish_slides(args: Dict[str, Any], ctx: ToolContext) -> Dict
                         slide_ids=sorted(unknown))
         pool = [(c, s) for c, s in pool if s["id"] in wanted]
     already = [s["title"] for _, s in pool if s.get("status") == "PUBLISHED"]
-    targets = [(c, s) for c, s in pool if s.get("status") == "DRAFT"]
+    # UNSYNC = a live slide with pending edits (update_slide here, or a teacher's unpublished edit in the
+    # dashboard). Pushed only when the caller names the slide: a course / chapter publish never sweeps
+    # someone's half-done edit onto learners' screens.
+    targets = [(c, s) for c, s in pool
+               if s.get("status") == "DRAFT" or (s.get("status") == "UNSYNC" and s["id"] in wanted)]
+    pending = [{"id": s["id"], "title": s["title"]} for _, s in pool
+               if s.get("status") == "UNSYNC" and s["id"] not in wanted]
 
     published, skipped = [], []
     for c, s in targets:
@@ -780,6 +894,9 @@ async def _action_publish_slides(args: Dict[str, Any], ctx: ToolContext) -> Dict
         "published": published,
         "already_published": already[:50],
         "skipped": skipped,
+        **({"edits_not_published": pending[:50],
+            "edits_note": "These live slides have edits learners don't see yet; they are published only when listed "
+                          "in slide_ids (after the admin confirms)."} if pending else {}),
         "note": ("The course is live: learners can see these slides now." if live else
                  "The course is not live yet; these slides become visible to learners once it is approved."),
         "editor_url": cbd.course_editor_url(ctx, course["id"]),
@@ -1137,6 +1254,42 @@ async def execute_course_edit(args: Dict[str, Any], ctx: ToolContext) -> str:
     return json.dumps(result, ensure_ascii=False, default=str)
 
 
+COURSE_PUBLISH_SCHEMA: Dict[str, Any] = {
+    "type": "function",
+    "function": {
+        "name": COURSE_PUBLISH_TOOL_NAME,
+        "description": (
+            "Publish a course's slides to learners — ONLY when the admin asks to publish / approve them. On a live "
+            "course learners see them at once, so confirm with the admin first. publish_slides (course_id, "
+            "chapter_id?, slide_ids?): publishes the DRAFT slides of the course, one chapter or the listed ones; "
+            "UNSYNC slides (edits waiting on a live slide, e.g. from course_edit(update_slide)) only when listed in "
+            "slide_ids. This switch also lets course_edit save slides of a live course as PUBLISHED."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "action": {"type": "string", "enum": ["publish_slides"]},
+                "course_id": {"type": "string"},
+                "chapter_id": {"type": "string", "description": "Only this chapter's slides."},
+                "slide_ids": {"type": "array", "items": {"type": "string"},
+                              "description": "Only these slides (needed for UNSYNC edits)."},
+            },
+            "required": ["action", "course_id"],
+        },
+    },
+}
+
+
+async def execute_course_publish(args: Dict[str, Any], ctx: ToolContext) -> str:
+    action = str((args or {}).get("action") or "").strip()
+    if action != "publish_slides":
+        return json.dumps(_err("unknown_action", action=action, available=["publish_slides"]))
+    result = await _action_publish_slides(args or {}, ctx)
+    if isinstance(result, dict) and "action" not in result:
+        result = {"action": action, **result}
+    return json.dumps(result, ensure_ascii=False, default=str)
+
+
 COURSE_EDIT_TOOLS: Dict[str, ToolSpec] = {
     COURSE_EDIT_TOOL_NAME: ToolSpec(
         name=COURSE_EDIT_TOOL_NAME,
@@ -1150,16 +1303,30 @@ COURSE_EDIT_TOOLS: Dict[str, ToolSpec] = {
         phase=3,
         mode="WRITE",
     ),
+    COURSE_PUBLISH_TOOL_NAME: ToolSpec(
+        name=COURSE_PUBLISH_TOOL_NAME,
+        schema=COURSE_PUBLISH_SCHEMA,
+        executor=execute_course_publish,
+        required_permission=None,
+        setting_key=COURSE_PUBLISH_GROUP_KEY,
+        default_enabled=False,
+        default_roles=None,
+        phase=3,
+        mode="WRITE",
+        opt_in=True,   # turned on one by one, never by the Courses area's Edit level or a preset
+    ),
 }
 
 
 def _register() -> None:
     from .assistant_tool_registry import ASSISTANT_TOOLS, GROUP_LABELS
     ASSISTANT_TOOLS.update(COURSE_EDIT_TOOLS)
-    GROUP_LABELS.update({COURSE_EDIT_GROUP_KEY: "Courses: build drafts"})
+    GROUP_LABELS.update({COURSE_EDIT_GROUP_KEY: "Courses: build drafts",
+                         COURSE_PUBLISH_GROUP_KEY: COURSE_PUBLISH_LABEL})
 
 
 _register()
 
 __all__ = ["COURSE_EDIT_TOOLS", "COURSE_EDIT_TOOL_NAME", "COURSE_EDIT_GROUP_KEY", "COURSE_EDIT_ACTIONS",
-           "COURSE_EDIT_SCHEMA", "execute_course_edit"]
+           "COURSE_EDIT_SCHEMA", "execute_course_edit", "COURSE_PUBLISH_TOOL_NAME", "COURSE_PUBLISH_GROUP_KEY",
+           "COURSE_PUBLISH_SCHEMA", "execute_course_publish"]
