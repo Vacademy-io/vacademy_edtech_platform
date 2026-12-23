@@ -273,6 +273,31 @@ class PasswordLabelTest {
         assertFalse(PasswordLabel.showsAValue(text));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "<a href=\"https://learn.example.com/login?user=a&amp;password=«kestrel-42»\">Go</a>",
+            "<a href=\"https://learn.example.com/login?password = «kestrel-42»&amp;user=a\">Go</a>",
+            "<img alt=\"the password is «kestrel-42»\" src=\"https://learn.example.com/i.png\">",
+            "<img alt=\"password is: «kestrel-42»\" src=\"https://learn.example.com/i.png\">"})
+    @DisplayName("inside a tag a word has its value after its sign, or after \"is\"")
+    void aWordInsideATag(String tag) {
+        String text = tag.replaceAll("[«»]", "");
+        assertEquals(tag.replaceAll("«[^»]*»", "[not kept]"), PasswordLabel.withoutValues(text));
+        assertTrue(PasswordLabel.in(text));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            // what follows the tag is not what the word inside it names
+            "<td class=\"password\">kestrel-42</td>", "<span data-kind=\"password\"></span><b>kestrel-42</b>",
+            "<a title=\"password<b>\">: kestrel-42</a>", "<a password<b>: kestrel-42</b>>x</a>",
+            "<img alt=password\n>kestrel-42"})
+    @DisplayName("from a word inside a tag no other tag is passed")
+    void fromInsideATag(String text) {
+        assertFalse(PasswordLabel.in(text), text);
+        assertSame(text, PasswordLabel.withoutValues(text), text);
+    }
+
     @Test
     void noText() {
         assertFalse(PasswordLabel.in(null));
@@ -304,6 +329,8 @@ class PasswordLabelTest {
                 "&pwd=", "?pwd=x&", "https://zoom.us/j/1?pwd=x&pwd=y ", "://a?pwd=", "zoom.us?pwd=x://",
                 "<td><b><i><u>your password</u></i></b></td><td></td>", "<p " + "a".repeat(390) + ">your password\tx ",
                 ">your password <b>", "<td>your password</td><td>",
+                // words inside one long tag, which each of them would pass again
+                "password<a ", "password <a x", "password:<a ", "password is<a ",
                 // no space between the words, so that all of the mail stands after each label
                 "password\u200bis\u200b", "password\u200b>", "password: x<")) {
             String mail = part.repeat(500_000 / part.length()) + end;
@@ -311,6 +338,14 @@ class PasswordLabelTest {
                 PasswordLabel.in(mail);
                 PasswordLabel.withoutValues(mail);
             }, () -> "a mail of " + part);
+        }
+        // Words inside one tag, and after it the tags and the spaces that each of them would read again.
+        for (String word : List.of("password<a ", "password <!-- ", "pwd<td ", "password:<a ", "<td>password</td><a ")) {
+            String mail = word.repeat(40_000) + ">" + (" ".repeat(20_000) + "</td>").repeat(13) + end;
+            assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
+                PasswordLabel.in(mail);
+                PasswordLabel.withoutValues(mail);
+            }, () -> "words inside a tag: " + word);
         }
         // Passwords that each could have a link after them, which would only end with the mail.
         String values = IntStream.range(0, 60_000).mapToObj(i -> "password: w" + i + "x<").collect(Collectors.joining());

@@ -15,7 +15,8 @@ import java.util.regex.Pattern;
  * "Passcode", which the invitation to a meeting has, and the "pwd=" in the link that opens one.
  * <p>
  * One flat pattern finds the words and what stands around them is read character by character, a value
- * only up to {@link #LONGEST_PASSWORD}, so the time goes with the length of the text, whatever it holds.
+ * only up to {@link #LONGEST_PASSWORD}, and from a word inside a tag no other tag is passed, so the time
+ * goes with the length of the text, whatever it holds.
  */
 final class PasswordLabel {
 
@@ -113,8 +114,10 @@ final class PasswordLabel {
         PasswordLabel labels = new PasswordLabel(text);
         Matcher word = WORD.matcher(text);
         while (word.find()) {
-            if (labels.isALabel(word) && (labels.hasSeparator(word.end()) || labels.isAloneInItsCell(word)
-                    || labels.valueInALineOfItsOwn(word) != null)) {
+            if (!labels.isALabel(word)) continue;
+            if (labels.insideATag(word.start()) ? labels.hasSeparatorInATag(word.end())
+                    : labels.hasSeparator(word.end()) || labels.isAloneInItsCell(word)
+                    || labels.valueInALineOfItsOwn(word) != null) {
                 return true;
             }
         }
@@ -223,6 +226,12 @@ final class PasswordLabel {
         return isASign(at) || isIs(at);
     }
 
+    /** Inside a tag only spaces stand between a word and its sign: no other tag is passed from there. */
+    private boolean hasSeparatorInATag(int end) {
+        int at = spacesAfter(end);
+        return isASign(at) || isIs(at);
+    }
+
     private boolean isASign(int at) {
         return at < text.length() && (text.charAt(at) == ':' || text.charAt(at) == '=');
     }
@@ -288,6 +297,7 @@ final class PasswordLabel {
 
     /** Where the password after a label starts and ends; null when none stands there. */
     private int[] valueAfter(Matcher word) {
+        if (insideATag(word.start())) return valueInATag(word.end());
         int at = gapAfter(word.end()).end();
         boolean inASentence = isIs(at);
         if (inASentence) {
@@ -299,13 +309,29 @@ final class PasswordLabel {
         } else {
             return valueInALineOfItsOwn(word);
         }
-        if (insideATag(word.start())) return valueOfAnAttribute(at);
 
         Gap gap = gapAfterADash(gapAfter(at));
         int[] value = passwordAt(gap.end());
         // "password is ..." goes on in many ways: only what looks like a password, or is set apart, is one.
         boolean setApart = opens(gap) || value != null && !Character.isLetterOrDigit(text.charAt(value[0]));
         return !inASentence || setApart || looksLikeAPassword(value) ? value : null;
+    }
+
+    /**
+     * The value of a word that stands inside a tag, in a link or another attribute: after its sign, or
+     * after "is". Only spaces stand between them, so no other tag is passed from inside one.
+     */
+    private int[] valueInATag(int end) {
+        int at = spacesAfter(end);
+        if (isIs(at)) {
+            int sign = spacesAfter(at + 2);
+            at = isASign(sign) ? sign + 1 : at + 2;
+        } else if (isASign(at)) {
+            at++;
+        } else {
+            return null;
+        }
+        return valueOfAnAttribute(at);
     }
 
     /** In a link or another attribute the value ends where the attribute does. */
@@ -441,6 +467,17 @@ final class PasswordLabel {
             }
         }
         return new Gap(at, tag, tab);
+    }
+
+    /** Past the spaces after {@code at}, and nothing else. */
+    private int spacesAfter(int at) {
+        while (at < text.length()) {
+            char c = text.charAt(at);
+            if (isASpace(c) || Character.getType(c) == Character.FORMAT) at++;
+            else if (isASpaceInHtml(at)) at += NBSP.length();
+            else break;
+        }
+        return at;
     }
 
     /** Past the dash of "Password:- ..." and "Password - ...", when it stands alone. */
