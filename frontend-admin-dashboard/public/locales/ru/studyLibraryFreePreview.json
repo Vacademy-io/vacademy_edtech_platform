@@ -18,6 +18,8 @@
     "minutesLong": "{{count}} мин",
     "pagesLong": "Страниц: {{count}}",
     "document": "Документ",
+    "audio": "Аудио",
+    "scorm": "Интерактив (SCORM)",
     "first": "Первые",
     "all": "Все",
     "minutes": "мин",

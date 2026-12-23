@@ -18,6 +18,8 @@
     "minutesLong": "{{count}} मिनट",
     "pagesLong": "{{count}} पेज",
     "document": "दस्तावेज़",
+    "audio": "ऑडियो",
+    "scorm": "इंटरैक्टिव (SCORM)",
     "first": "पहले",
     "all": "सभी",
     "minutes": "मिनट",

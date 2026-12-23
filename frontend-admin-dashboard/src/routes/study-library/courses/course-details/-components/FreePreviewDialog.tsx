@@ -2,7 +2,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { ArrowSquareOut, FilePdf, FileText, PlayCircle, Prohibit, Warning } from '@phosphor-icons/react';
+import {
+    ArrowSquareOut,
+    FilePdf,
+    FileText,
+    Package,
+    PlayCircle,
+    Prohibit,
+    SpeakerHigh,
+    Warning,
+} from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -25,7 +34,14 @@ import {
     type FreePreviewDraft,
 } from '../-utils/free-preview-draft';
 
-const KIND_ICON = { VIDEO: PlayCircle, PDF: FilePdf, DOC: FileText, HTML: FileText } as const;
+const KIND_ICON = {
+    VIDEO: PlayCircle,
+    AUDIO: SpeakerHigh,
+    SCORM: Package,
+    PDF: FilePdf,
+    DOC: FileText,
+    HTML: FileText,
+} as const;
 
 interface FreePreviewDialogProps {
     open: boolean;
@@ -249,13 +265,18 @@ export const FreePreviewDialog = ({
                                                     <span className="text-caption text-neutral-500">
                                                         {!lesson.kind
                                                             ? t('notSupported')
-                                                            : lesson.kind === 'VIDEO' && lesson.duration_millis
+                                                            : (lesson.kind === 'VIDEO' || lesson.kind === 'AUDIO') &&
+                                                                lesson.duration_millis
                                                               ? t('minutesLong', {
                                                                     count: Math.max(1, Math.round(lesson.duration_millis / 60_000)),
                                                                 })
                                                               : lesson.kind === 'PDF' && lesson.total_pages
                                                                 ? t('pagesLong', { count: lesson.total_pages })
-                                                                : t('document')}
+                                                                : lesson.kind === 'AUDIO'
+                                                                  ? t('audio')
+                                                                  : lesson.kind === 'SCORM'
+                                                                    ? t('scorm')
+                                                                    : t('document')}
                                                     </span>
                                                 </span>
                                             </label>

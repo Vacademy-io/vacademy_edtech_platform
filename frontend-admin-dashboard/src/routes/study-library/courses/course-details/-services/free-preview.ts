@@ -2,7 +2,7 @@ import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { getInstituteId } from '@/constants/helper';
 import { BASE_URL, GET_CATALOGUE_TAGS } from '@/constants/urls';
 
-export type FreePreviewKind = 'VIDEO' | 'PDF' | 'DOC' | 'HTML';
+export type FreePreviewKind = 'VIDEO' | 'AUDIO' | 'SCORM' | 'PDF' | 'DOC' | 'HTML';
 
 export interface FreePreviewMark {
     slide_id: string;
