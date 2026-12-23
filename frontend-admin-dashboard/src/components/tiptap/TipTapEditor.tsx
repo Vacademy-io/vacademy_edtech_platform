@@ -47,6 +47,7 @@ import { sanitizeMermaidCode } from '@/routes/study-library/ai-copilot/shared/ut
 import { UploadFileInS3, getPublicUrl } from '@/services/upload_file';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 
 type TipTapEditorProps = {
@@ -230,7 +231,7 @@ export function TipTapEditor({
   const getAuthContext = useCallback(() => {
     const accessToken = getTokenFromCookie(TokenKey.accessToken);
     const data = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = data && data.authorities ? Object.keys(data.authorities)[0] : undefined;
+    const INSTITUTE_ID = getCurrentInstituteId();
     const USER_ID = (data && ((data as unknown as { userId?: string; sub?: string }).userId || data?.sub)) || 'your-user-id';
     return { INSTITUTE_ID, USER_ID };
   }, []);

@@ -6,6 +6,7 @@ import { MyInput } from '@/components/design-system/input';
 import { UploadFileInS3, getPublicUrl } from '@/services/upload_file';
 import { getTokenFromCookie, getTokenDecodedData } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { cn } from '@/lib/utils';
 import { UploadSimple, FileArrowDown, Link as LinkIcon } from '@phosphor-icons/react';
 import type {
@@ -27,7 +28,7 @@ async function uploadToS3(file: File): Promise<string | null> {
     try {
         const accessToken = getTokenFromCookie(TokenKey.accessToken);
         const data = getTokenDecodedData(accessToken);
-        const instituteId = (data && Object.keys(data.authorities)[0]) || '';
+        const instituteId = getCurrentInstituteId() || '';
         const userId = data?.sub || 'unknown-user';
         const fileId = await UploadFileInS3(file, () => {}, userId, instituteId, 'STUDENTS', true);
         if (!fileId) return null;

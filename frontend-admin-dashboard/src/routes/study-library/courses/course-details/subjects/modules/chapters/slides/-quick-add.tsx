@@ -5,8 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from '@tanstack/react-router';
 import { MyButton } from '@/components/design-system/button';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useSlidesMutations } from './-hooks/use-slides';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { useGetPackageSessionIdFromCourseInit } from '@/utils/helpers/study-library-helpers.ts/get-list-from-stores/getPackageSessionIdFromCourseInit';
@@ -607,9 +606,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
         }
         setIsPublishing(true);
         try {
-            const accessToken = getTokenFromCookie(TokenKey.accessToken);
-            const decoded = getTokenDecodedData(accessToken);
-            const INSTITUTE_ID = decoded && Object.keys(decoded.authorities)[0];
+            const INSTITUTE_ID = getCurrentInstituteId();
 
             const createdIds: string[] = [];
 

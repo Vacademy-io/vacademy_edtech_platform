@@ -11,6 +11,7 @@ import { useSlides } from '@/routes/study-library/courses/course-details/subject
 import { useRouter } from '@tanstack/react-router';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useContentStore } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-stores/chapter-sidebar-store';
 import * as pdfjs from 'pdfjs-dist';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
@@ -45,10 +46,10 @@ export async function convertPptToPdf(file: File): Promise<File> {
         // 1. Upload the presentation straight to S3 (bypasses the request-size limit).
         const accessToken = getTokenFromCookie(TokenKey.accessToken);
         const decoded = getTokenDecodedData(accessToken) as
-            | { userId?: string; sub?: string; authorities?: Record<string, unknown> }
+            | { userId?: string; sub?: string }
             | undefined;
         const userId = decoded?.userId || decoded?.sub || '';
-        const instituteId = (decoded?.authorities && Object.keys(decoded.authorities)[0]) || 'STUDENTS';
+        const instituteId = getCurrentInstituteId() || 'STUDENTS';
 
         const fileId = await UploadFileInS3(file, () => {}, userId, 'PPT_TO_PDF', instituteId, false);
         if (!fileId) {
@@ -105,7 +106,7 @@ export const AddPptDialog = ({
     const { t } = useTranslation('studyLibraryAddPptDialog');
     const accessToken = getTokenFromCookie(TokenKey.accessToken);
     const data = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = data && Object.keys(data.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
     const [file, setFile] = useState<File | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [uploadProgress, setUploadProgress] = useState(0);

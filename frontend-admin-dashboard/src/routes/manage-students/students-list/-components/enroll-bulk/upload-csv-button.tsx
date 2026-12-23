@@ -20,8 +20,7 @@ import {
     enrollBulkFormType,
 } from '@/routes/manage-students/students-list/-schemas/student-bulk-enroll/enroll-bulk-schema';
 import { parseApiResponse, getUploadStats } from './utils/parse-api-response-string';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useBulkUploadMutation } from '@/routes/manage-students/students-list/-hooks/enroll-student-bulk/useBulkUploadMutation';
 import { PreviewDialog } from './preview-dialog';
 import { toast } from 'sonner';
@@ -68,9 +67,7 @@ export const UploadCSVButton = ({
     const [uploadResponse, setUploadResponse] = useState<SchemaFields[] | null>(null);
     const [isUploading, setIsUploading] = useState(false);
     const { mutateAsync } = useBulkUploadMutation();
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const tokenData = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = tokenData && Object.keys(tokenData.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
     const { csvData, setCsvData, csvErrors, setCsvErrors } = useBulkUploadStore();
     const { getPackageSessionId } = useInstituteDetailsStore();
     const packageSessionId = getPackageSessionId({

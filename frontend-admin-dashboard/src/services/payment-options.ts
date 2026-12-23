@@ -7,8 +7,7 @@ import {
     UPDATE_INVITE_PAYMENT_OPTION_URL,
     DELETE_PAYMENT_OPTION_URL,
 } from '@/constants/urls';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import {
     PaymentPlan,
     PaymentPlanTag,
@@ -69,22 +68,14 @@ export interface UpdatePaymentOptionRequest {
     }>;
 }
 
-// Get institute ID from token
+// The institute being worked in (selected; the token's first only when none is selected)
 const getInstituteId = (): string => {
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const tokenData = getTokenDecodedData(accessToken);
-    const instituteIds = Object.keys(tokenData?.authorities || {});
-
-    if (instituteIds.length === 0) {
+    const instituteId = getCurrentInstituteId();
+    if (!instituteId) {
         throw new Error('No institute ID found in token');
     }
 
-    const firstInstituteId = instituteIds[0];
-    if (!firstInstituteId) {
-        throw new Error('No institute ID found in token');
-    }
-
-    return firstInstituteId;
+    return instituteId;
 };
 
 // Save payment option

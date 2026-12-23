@@ -7,8 +7,7 @@ import { MyButton } from '@/components/design-system/button';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useLiveSessionSettings } from '@/hooks/useLiveSessionSettings';
 import { useSessionSearch } from '@/routes/study-library/live-session/-hooks/useLiveSessions';
 import type { SessionSearchRequest } from '@/routes/study-library/live-session/-services/utils';
@@ -16,8 +15,7 @@ import CompactSessionCard from './compact-session-card';
 
 const getInstituteId = (): string => {
     try {
-        const tokenData = getTokenDecodedData(getTokenFromCookie(TokenKey.accessToken));
-        return (tokenData && Object.keys(tokenData.authorities)[0]) || '';
+        return getCurrentInstituteId() || '';
     } catch {
         return '';
     }

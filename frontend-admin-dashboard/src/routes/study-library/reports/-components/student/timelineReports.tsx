@@ -24,8 +24,7 @@ import { fetchLearnersReport, fetchSlideWiseProgress } from '../../-services/uti
 import { resolveInstituteLogoUrl } from '../live/-utils/instituteLogo';
 import { exportLearnerLearningPdf } from '../../-utils/exportLearningPdf';
 import { useLearnerDetailsForBatches } from '../../-store/useLearnersDetails';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import {
     LearnersReportResponse,
@@ -121,9 +120,7 @@ export default function TimelineReports() {
     ]);
     const METRIC_INFO = buildMetricInfo(t);
     const { getPackageSessionId } = useInstituteDetailsStore();
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const tokenData = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = tokenData && Object.keys(tokenData.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
     const instituteDetails = useInstituteDetailsStore((s) => s.instituteDetails);
     const batchLookup = useBatchLookup();
     const batchTerm = getTerminology(ContentTerms.Batch, SystemTerms.Batch);

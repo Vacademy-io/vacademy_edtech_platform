@@ -23,8 +23,7 @@ import {
 } from '@/routes/assessment/assessment-list/-services/assessment-services';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { ScheduleTestTab } from '@/types/assessments/assessment-list';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { NoCourseDialog } from '@/components/common/students/no-course-dialog';
 import { useRefetchStoreAssessment } from '@/routes/assessment/assessment-list/-global-store/refetch-store';
@@ -45,10 +44,8 @@ export interface SelectedQuestionPaperFilters {
 
 export const ScheduleTestMainComponent = () => {
     const { t } = useTranslation('evaluationScheduleTestMainComponent');
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
     const [isOpen, setIsOpen] = useState(false);
-    const data = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = data && Object.keys(data.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
     const { setNavHeading } = useNavHeadingStore();
     const [selectedTab, setSelectedTab] = useState('liveTests');
     const { data: initData } = useSuspenseQuery(useInstituteQuery());

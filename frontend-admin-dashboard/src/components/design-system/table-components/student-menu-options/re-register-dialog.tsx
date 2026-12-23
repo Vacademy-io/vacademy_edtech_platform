@@ -16,8 +16,7 @@ import {
     ReRegisterStudentRequestType,
     useReRegisterStudent,
 } from '@/routes/manage-students/students-list/-services/reRegisterStudent';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 
@@ -54,9 +53,7 @@ export const ReRegisterDialog = ({ trigger, open, onOpenChange }: ReRegisterDial
     const addSessionMutation = useAddSession();
     const reRegisterMutation = useReRegisterStudent();
     const router = useRouter();
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const data = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = data && Object.keys(data.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
 
     // Bulk action: the learners come from bulkActionInfo (selectedStudent is only set by the row menu).
     const bulkStudents = isBulkAction ? bulkActionInfo?.selectedStudents ?? [] : [];

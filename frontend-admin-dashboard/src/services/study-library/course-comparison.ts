@@ -5,8 +5,7 @@ import {
     INIT_COURSE_STUDY_LIBRARY,
     GET_SLIDES, // Added for direct slides API
 } from '@/constants/urls';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import {
     ModulesWithChaptersResponse,
     ChaptersWithSlidesResponse,
@@ -84,9 +83,7 @@ export const fetchSlidesDirectly = async (chapterId: string): Promise<any[]> => 
 export const fetchSubjectsForComparison = async (courseId: string) => {
     // This would typically come from the study library data
     // Using the course-init API for course-specific data
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const tokenData = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = tokenData && Object.keys(tokenData.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
 
     const response = await authenticatedAxiosInstance.get(INIT_COURSE_STUDY_LIBRARY, {
         params: {
@@ -567,10 +564,8 @@ export const getPackageSessionsForCourse = async (
     try {
         console.log('🔄 Fetching package sessions for course:', courseId);
 
-        // Get institute ID from token (same as existing study library service)
-        const accessToken = getTokenFromCookie(TokenKey.accessToken);
-        const tokenData = getTokenDecodedData(accessToken);
-        const INSTITUTE_ID = tokenData && Object.keys(tokenData.authorities)[0];
+        // The institute being worked in (same as the study library service)
+        const INSTITUTE_ID = getCurrentInstituteId();
 
         if (!INSTITUTE_ID) {
             console.error('❌ No institute ID found in token');

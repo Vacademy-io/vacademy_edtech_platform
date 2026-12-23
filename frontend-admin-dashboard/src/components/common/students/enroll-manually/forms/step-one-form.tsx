@@ -13,8 +13,7 @@ import { useState, useRef, useEffect, Fragment } from 'react';
 import { useFileUpload } from '@/hooks/use-file-upload';
 import { FileUploadComponent } from '@/components/design-system/file-upload';
 import { MyButton } from '@/components/design-system/button';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { StudentTable } from '@/types/student-table-types';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { Menu, Transition } from '@headlessui/react';
@@ -31,9 +30,7 @@ export const StepOneForm = ({
     handleNextButtonDisable: (value: boolean) => void;
     submitFn: (fn: () => void) => void;
 }) => {
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const data = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = data && Object.keys(data.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
     const [isUploading, setIsUploading] = useState(false);
     const { uploadFile, getPublicUrl, isUploading: isUploadingFile } = useFileUpload();
     const { stepOneData, setStepOneData, nextStep } = useFormStore();

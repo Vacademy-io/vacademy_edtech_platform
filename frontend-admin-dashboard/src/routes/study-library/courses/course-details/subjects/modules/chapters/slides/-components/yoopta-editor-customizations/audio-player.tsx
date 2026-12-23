@@ -9,6 +9,7 @@ import {
 import { UploadFileInS3, getPublicUrl } from '@/services/upload_file';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { commitBlockProps } from './commitBlockProps';
 
 export function AudioPlayerBlock({ element, attributes, children, blockId }: PluginElementRenderProps) {
@@ -72,7 +73,7 @@ export function AudioPlayerBlock({ element, attributes, children, blockId }: Plu
         try {
             const accessToken = getTokenFromCookie(TokenKey.accessToken);
             const data = getTokenDecodedData(accessToken);
-            const instituteId = data && Object.keys(data.authorities)[0];
+            const instituteId = getCurrentInstituteId();
             const userId = data?.sub || 'unknown-user';
 
             const fileId = await UploadFileInS3(

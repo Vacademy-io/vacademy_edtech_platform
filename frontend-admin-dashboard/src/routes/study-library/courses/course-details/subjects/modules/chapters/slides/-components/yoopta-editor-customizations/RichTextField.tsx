@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { getPublicUrl, UploadFileInS3 } from '@/services/upload_file';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 
 // Shared rich-text editor for Yoopta custom blocks (quiz, tabbed content, …).
 // A lightweight controlled contentEditable with its own compact toolbar
@@ -26,7 +27,7 @@ async function uploadImage(file: File): Promise<string | null> {
     try {
         const accessToken = getTokenFromCookie(TokenKey.accessToken);
         const data = getTokenDecodedData(accessToken);
-        const INSTITUTE_ID = (data && Object.keys(data.authorities)[0]) || undefined;
+        const INSTITUTE_ID = getCurrentInstituteId();
         const userId = data?.sub || 'unknown-user';
         const fileId = await UploadFileInS3(file, () => {}, userId, INSTITUTE_ID, 'STUDENTS', true);
         if (!fileId) return null;

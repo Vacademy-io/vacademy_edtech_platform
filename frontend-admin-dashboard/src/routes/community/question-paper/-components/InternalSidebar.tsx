@@ -2,8 +2,7 @@ import { MyButton } from '@/components/design-system/button';
 import { getTageByQuestionPaperId, addPublicQuestionPaperToPrivate } from '../-service/utils';
 import { useEffect, useState } from 'react';
 import { QuestionPaperData } from '@/types/community/filters/types';
-import { getTokenFromCookie, getTokenDecodedData } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 
@@ -19,9 +18,7 @@ export function InternalSidebar({ id }: { id: string }) {
     }, []);
 
     const addToPrivateQuestionBank = async () => {
-        const accessToken = getTokenFromCookie(TokenKey.accessToken);
-        const tokenData = getTokenDecodedData(accessToken);
-        const INSTITUTE_ID = tokenData && Object.keys(tokenData.authorities)[0];
+        const INSTITUTE_ID = getCurrentInstituteId();
         let response;
         if (INSTITUTE_ID) response = await addPublicQuestionPaperToPrivate(INSTITUTE_ID, id);
         if (response) toast.message(t('addedToPrivateCollection'));

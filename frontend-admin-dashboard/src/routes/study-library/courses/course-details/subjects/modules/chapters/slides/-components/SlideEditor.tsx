@@ -8,6 +8,7 @@ import type React from 'react';
 import { useRef, useCallback, useEffect, useState } from 'react';
 import { getTokenFromCookie, getTokenDecodedData } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useTranslation } from 'react-i18next';
 
 interface SlideEditorProps {
@@ -51,7 +52,7 @@ const SlideEditor: React.FC<SlideEditorProps> = ({
     // Get user and institute info for S3 uploads
     const accessToken = getTokenFromCookie(TokenKey.accessToken);
     const data = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = data && Object.keys(data.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
     const USER_ID = data?.sub;
 
     // Upload Excalidraw JSON to S3

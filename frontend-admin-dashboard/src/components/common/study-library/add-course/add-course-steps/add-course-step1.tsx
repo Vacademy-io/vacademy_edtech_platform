@@ -1,6 +1,5 @@
-import { TokenKey } from '@/constants/auth/tokens';
 import { useFileUpload } from '@/hooks/use-file-upload';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -218,9 +217,7 @@ export const AddCourseStep1 = ({
 }) => {
     const { instituteDetails } = useInstituteDetailsStore();
     const courseTerm = getTerminology(ContentTerms.Course, SystemTerms.Course);
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const data = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = data && Object.keys(data.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
 
     const { uploadFile, getPublicUrl } = useFileUpload();
 

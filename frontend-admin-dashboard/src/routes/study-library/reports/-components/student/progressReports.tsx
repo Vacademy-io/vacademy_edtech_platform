@@ -9,8 +9,7 @@ import { MyButton } from '@/components/design-system/button';
 import { SearchableSelect } from '@/components/design-system/searchable-select';
 import ReportRecipientsDialogBox from './reportRecipientsDialogBox';
 import { useLearnerDetailsForBatches } from '../../-store/useLearnersDetails';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { MyTable } from '@/components/design-system/table';
 import {
     SubjectProgressResponse,
@@ -114,9 +113,7 @@ export default function ProgressReports() {
     const subjectTerm = getTerminology(ContentTerms.Subject, SystemTerms.Subject);
     const moduleTerm = getTerminology(ContentTerms.Module, SystemTerms.Module);
 
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const tokenData = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = tokenData && Object.keys(tokenData.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
     const search = useSearch({ from: Route.id });
 
     const [applied, setApplied] = useState<Applied | null>(null);

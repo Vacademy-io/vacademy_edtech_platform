@@ -4,6 +4,7 @@ import { YooptaPlugin, useYooptaEditor, Elements, PluginElementRenderProps } fro
 import { UploadFileInS3, getPublicUrl } from '@/services/upload_file';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import SimplePDFViewer from '@/components/common/simple-pdf-viewer';
 
 export function PdfViewerBlock({ element, attributes, children, blockId }: PluginElementRenderProps) {
@@ -50,7 +51,7 @@ export function PdfViewerBlock({ element, attributes, children, blockId }: Plugi
         try {
             const accessToken = getTokenFromCookie(TokenKey.accessToken);
             const data = getTokenDecodedData(accessToken);
-            const instituteId = data && Object.keys(data.authorities)[0];
+            const instituteId = getCurrentInstituteId();
             const userId = data?.sub || 'unknown-user';
 
             const fileId = await UploadFileInS3(

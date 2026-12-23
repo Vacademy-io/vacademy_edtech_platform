@@ -16,8 +16,7 @@ import type { CbeSheet } from '@/components/cbe/types';
 import { cn } from '@/lib/utils';
 import { useFileUpload } from '@/hooks/use-file-upload';
 import { getPublicUrl } from '@/services/upload_file';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import type { Slide } from '../../-hooks/use-slides';
 import { useContentStore } from '../../-stores/chapter-sidebar-store';
 import {
@@ -167,9 +166,7 @@ export function SpreadsheetSlideEditor({
         setReplacing(true);
         try {
             const converted = await convertSpreadsheetFile(file);
-            const accessToken = getTokenFromCookie(TokenKey.accessToken);
-            const tokenData = getTokenDecodedData(accessToken);
-            const instituteId = tokenData && Object.keys(tokenData.authorities)[0];
+            const instituteId = getCurrentInstituteId();
             const next = await uploadConvertedSpreadsheet({
                 original: file,
                 converted,

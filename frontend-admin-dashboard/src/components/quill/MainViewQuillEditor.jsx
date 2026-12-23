@@ -19,6 +19,7 @@ import { ALL_OPERATORS } from './Operators';
 import { UploadFileInS3, getPublicUrl } from '@/services/upload_file';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 
 // Function to resize an image to 300x300 px
 const resizeImage = (file, callback) => {
@@ -147,8 +148,7 @@ export const MainViewQuillEditor = ({
     const getInstituteAndUser = () => {
         const accessToken = getTokenFromCookie(TokenKey.accessToken);
         const data = getTokenDecodedData(accessToken);
-        const INSTITUTE_ID =
-            data && data.authorities ? Object.keys(data.authorities)[0] : undefined;
+        const INSTITUTE_ID = getCurrentInstituteId();
         const USER_ID = (data && (data.userId || data.sub || data.id)) || 'your-user-id';
         return { INSTITUTE_ID, USER_ID };
     };

@@ -4131,7 +4131,7 @@ export const SlideMaterial = ({
             // Get user and institute info for S3 upload
             const accessToken = getTokenFromCookie(TokenKey.accessToken);
             const tokenData = getTokenDecodedData(accessToken);
-            const INSTITUTE_ID = tokenData && Object.keys(tokenData.authorities)[0];
+            const INSTITUTE_ID = getInstituteId();
             const USER_ID = tokenData?.sub;
 
             const publishedFileId = await UploadFileInS3(

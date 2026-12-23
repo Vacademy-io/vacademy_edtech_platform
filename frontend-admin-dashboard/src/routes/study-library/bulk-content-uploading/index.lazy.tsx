@@ -15,8 +15,7 @@ import {
     SearchableSelect,
     type SearchableSelectOption,
 } from '@/components/design-system/searchable-select';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
     getTerminology,
@@ -121,10 +120,7 @@ function BulkContentUploadingPage() {
         );
     }, [courseId, sessionId, levelId, getPsIdFromInstitute]);
 
-    const instituteId = useMemo(() => {
-        const tokenData = getTokenDecodedData(getTokenFromCookie(TokenKey.accessToken));
-        return (tokenData && Object.keys(tokenData.authorities)[0]) || '';
-    }, []);
+    const instituteId = getCurrentInstituteId() || '';
 
     const context: BulkUploadContext | null = useMemo(() => {
         if (!courseId || !sessionId || !levelId || !packageSessionId || !instituteId) return null;

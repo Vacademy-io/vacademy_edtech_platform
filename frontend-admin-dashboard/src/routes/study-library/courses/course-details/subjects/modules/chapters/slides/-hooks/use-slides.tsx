@@ -17,8 +17,7 @@ import {
     UPDATE_QUESTION_ORDER,
     UPDATE_ASSIGNMENT_ORDER,
 } from '@/constants/urls';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useContentStore } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-stores/chapter-sidebar-store';
 import { SlideQuestionsDataInterface } from '@/types/study-library/study-library-slides-type';
 import { cleanVideoQuestions } from '../-helper/helper';
@@ -585,9 +584,7 @@ export const useSlidesMutations = (
     packageSessionId?: string
 ) => {
     const queryClient = useQueryClient();
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const data = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = data && Object.keys(data.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
 
     const addUpdateExcalidrawSlide = async (slideData: {
         id: string;

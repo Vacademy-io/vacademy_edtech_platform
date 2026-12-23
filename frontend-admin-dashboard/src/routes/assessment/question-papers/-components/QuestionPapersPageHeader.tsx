@@ -4,8 +4,7 @@ import { Clock, Files, Plus, Star } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useQuestionPaperStats } from '../-utils/question-paper-list';
 import { useAddPaperFlowStore } from '../-global-states/add-paper-flow-store';
 
@@ -49,9 +48,7 @@ const StatCard = ({
 export const QuestionPapersPageHeader = () => {
     const { t } = useTranslation('assessmentQuestionPapersPage');
     const setChooserOpen = useAddPaperFlowStore((s) => s.setChooserOpen);
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const tokenData = getTokenDecodedData(accessToken);
-    const instituteId = tokenData && Object.keys(tokenData.authorities)[0];
+    const instituteId = getCurrentInstituteId();
     const { data: stats, isLoading } = useQuestionPaperStats(instituteId);
 
     const delta = stats ? stats.thisWeek - stats.lastWeek : 0;

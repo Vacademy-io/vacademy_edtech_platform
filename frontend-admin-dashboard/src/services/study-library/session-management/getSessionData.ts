@@ -1,12 +1,9 @@
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { GET_SESSION_DETAILS } from '@/constants/urls';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 
 export const getSessionData = async () => {
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const tokenData = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = tokenData && Object.keys(tokenData.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
     const response = await authenticatedAxiosInstance.get(GET_SESSION_DETAILS, {
         params: {
             instituteId: INSTITUTE_ID,

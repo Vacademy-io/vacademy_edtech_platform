@@ -16,8 +16,7 @@ import {
     updateQuestionPaper,
 } from '../-utils/question-paper-services';
 import { SubjectTagInput } from './SubjectTagInput';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { MyButton } from '@/components/design-system/button';
 import { commitCbeEditors } from '@/components/cbe/commit-registry';
 import {
@@ -97,9 +96,7 @@ export function QuestionPaperTemplate({
     watch(`questions.${currentQuestionIndex}.questionType`);
     watch(`questions.${currentQuestionIndex}.tags`);
 
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const tokenData = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = tokenData && Object.keys(tokenData.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
     const { data: questionTags } = useQuery(getQuestionTagsQuery(INSTITUTE_ID));
     const tagSuggestions = (questionTags ?? []).map((tag) => tag.tag_name);
 

@@ -10,8 +10,7 @@ import { Form } from '@/components/ui/form';
 import { Progress } from '@/components/ui/progress';
 import type { FileType } from '@/types/common/file-upload';
 import { useFileUpload } from '@/hooks/use-file-upload';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { useSlidesMutations, type Slide } from '../../-hooks/use-slides';
 import { useContentStore } from '../../-stores/chapter-sidebar-store';
@@ -95,9 +94,7 @@ export const AddDocumentQuizDialog = ({ mode, onDone }: AddDocumentQuizDialogPro
         }
         setStatus(t('status.uploading'));
         setProgress(60);
-        const accessToken = getTokenFromCookie(TokenKey.accessToken);
-        const tokenData = getTokenDecodedData(accessToken);
-        const instituteId = tokenData && Object.keys(tokenData.authorities)[0];
+        const instituteId = getCurrentInstituteId();
         const fileId = await uploadFile({
             file: pdf,
             setIsUploading,

@@ -10,8 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { useFileUpload } from '@/hooks/use-file-upload';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { useSlidesMutations } from '../../-hooks/use-slides';
 import { useContentStore } from '../../-stores/chapter-sidebar-store';
@@ -124,9 +123,7 @@ export const AddSpreadsheetDialog = ({
         if (!picked) return;
         setSaving(true);
         try {
-            const accessToken = getTokenFromCookie(TokenKey.accessToken);
-            const tokenData = getTokenDecodedData(accessToken);
-            const instituteId = tokenData && Object.keys(tokenData.authorities)[0];
+            const instituteId = getCurrentInstituteId();
             // The workbook (for download) and the grid JSON (what learners see)
             // are both media files; the slide keeps only their ids.
             let slideData: SpreadsheetSlideData;

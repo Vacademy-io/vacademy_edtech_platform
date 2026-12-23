@@ -385,8 +385,7 @@ export default function ManageVolt() {
                 setIsProcessingDelete(false);
                 return;
             }
-            const tokenData = getTokenDecodedData(accessToken);
-            const INSTITUTE_ID = tokenData?.authorities && Object.keys(tokenData.authorities)[0];
+            const INSTITUTE_ID = getInstituteId();
             if (!INSTITUTE_ID) {
                 toast.error('Institute ID not found. Cannot delete volt.');
                 setIsProcessingDelete(false);

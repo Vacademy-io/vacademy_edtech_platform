@@ -84,9 +84,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
-
 import { bulkSessionFormSchema, type BulkSessionForm, type BulkSessionRow } from '../-schema/bulkSchema';
 import { buildTimezoneOptions, buildStreamingOptions } from '../-constants/options';
 import { useLiveSessionSettings } from '@/hooks/useLiveSessionSettings';
@@ -938,10 +935,7 @@ export function BulkScheduleGrid() {
         form,
     ]);
 
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const tokenData = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID =
-        (tokenData?.authorities && Object.keys(tokenData.authorities)[0]) || '';
+    const INSTITUTE_ID = getInstId() || '';
 
     // Staff directory behind the Teacher column, fetched once for the whole
     // grid rather than per row. Non-students only, the same people the

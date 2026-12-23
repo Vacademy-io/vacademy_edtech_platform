@@ -95,7 +95,7 @@ export async function createCourseWithContent(
         INSTITUTE_ID = getInstituteId();
     }
 
-    // Get token data for user info and institute ID
+    // Get token data for user info
     const accessToken = getTokenFromCookie(TokenKey.accessToken);
     if (!accessToken) {
         throw new Error(
@@ -108,11 +108,6 @@ export async function createCourseWithContent(
         throw new Error(
             t('courseCreation.errors.tokenDecodeFailed', 'Failed to decode token data. Please log in again.')
         );
-    }
-
-    // If INSTITUTE_ID not found yet, try to get from token
-    if (!INSTITUTE_ID && tokenData.authorities) {
-        INSTITUTE_ID = Object.keys(tokenData.authorities)[0];
     }
 
     if (!INSTITUTE_ID) {

@@ -25,6 +25,7 @@ import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { ImageSquare, PencilSimpleLine } from '@phosphor-icons/react';
 import { TokenKey } from '@/constants/auth/tokens';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { Info } from '@phosphor-icons/react';
 import MultiEmailInput, {
     MultiEmailInputHandle,
@@ -387,7 +388,7 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
     const campaignImageRef = useRef<HTMLInputElement>(null);
     const accessToken = getTokenFromCookie(TokenKey.accessToken);
     const tokenData = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = tokenData && Object.keys(tokenData.authorities || {})[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
     const userId =
         (tokenData as any)?.sub || (tokenData as any)?.userId || (tokenData as any)?.id || '';
 

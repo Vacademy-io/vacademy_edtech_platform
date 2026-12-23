@@ -26,8 +26,7 @@ import { z } from 'zod';
 import sectionDetailsSchema from '../../create-assessment/$assessmentId/$examtype/-utils/section-details-schema';
 import { UseFormReturn } from 'react-hook-form';
 import { Dispatch, Fragment, SetStateAction, useEffect, useMemo, useState } from 'react';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import ExportQuestionPaper from './export-question-paper/ExportQuestionPaper';
 import { AssignmentFormType } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-form-schemas/assignmentFormSchema';
@@ -119,9 +118,7 @@ export const QuestionPapersList = ({
     sortOrder?: PaperSort;
 }) => {
     const { t, i18n } = useTranslation('assessmentQuestionPapersList');
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const data = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = data && Object.keys(data.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
 
     const { setIsSavedQuestionPaperDialogOpen } = useDialogStore();
     const { instituteDetails } = useInstituteDetailsStore();

@@ -13,8 +13,7 @@ import { cn } from '@/lib/utils';
 import LiveSessionCard from './live-session-card';
 import { useNavigate } from '@tanstack/react-router';
 import { useSessionSearch } from '../-hooks/useLiveSessions';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { SessionSearchRequest, SessionSearchResponse, searchSessions } from '../-services/utils';
 import PreviousSessionCard from './previous-session-card';
 import DraftSessionCard from './draft-session-card';
@@ -52,9 +51,7 @@ export default function SessionListPage() {
     const navigate = useNavigate();
 
     // Auth institute id
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const tokenData = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = (tokenData && Object.keys(tokenData.authorities)[0]) || '';
+    const INSTITUTE_ID = getCurrentInstituteId() || '';
 
     // Tab + filter + pagination state all live in the in-memory list-state
     // store rather than component state: opening a class detail unmounts this

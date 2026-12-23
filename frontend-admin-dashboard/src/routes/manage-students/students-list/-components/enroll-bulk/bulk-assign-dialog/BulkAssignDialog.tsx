@@ -3,8 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogHeader } from '@/components/ui/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { toast } from 'sonner';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useBulkAssign } from '../../../-hooks/useBulkAssign';
 import {
     useParentLink,
@@ -203,9 +202,7 @@ export const BulkAssignDialog = ({
     const { mutateAsync: linkGuardian } = useParentLink();
     const { mutateAsync: linkNewGuardian } = useLinkNewGuardian();
 
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const tokenData = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = tokenData && Object.keys(tokenData.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
 
     const buildRequest = (dryRun: boolean): BulkAssignRequest => {
         // Defensive: a chip flagged 'is_guardian' must never be enrolled — its

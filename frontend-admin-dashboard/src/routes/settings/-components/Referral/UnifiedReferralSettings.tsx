@@ -42,8 +42,7 @@ import { useFileUpload } from '@/hooks/use-file-upload';
 import { useForm } from 'react-hook-form';
 import { Form } from '@/components/ui/form';
 import { FileUploadComponent } from '@/components/design-system/file-upload';
-import { getTokenFromCookie, getTokenDecodedData } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { TemplateSelector, TemplatePreview } from '@/components/templates';
 import { MessageTemplate } from '@/types/message-template-types';
 
@@ -805,9 +804,7 @@ const ContentEditor: React.FC<ContentEditorProps> = ({ content, onChange }) => {
 
     // Get user and institute info for file upload
     const getUploadData = () => {
-        const accessToken = getTokenFromCookie(TokenKey.accessToken);
-        const data = getTokenDecodedData(accessToken);
-        const instituteId = data && Object.keys(data.authorities)[0];
+        const instituteId = getCurrentInstituteId();
         return { instituteId, userId: 'referral-content-upload' };
     };
 

@@ -12,6 +12,7 @@ import {
 import type { OfflinePaymentDetails } from '@/services/offline-payment-modes';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import type { PolicyDetails } from '@/types/membership-expiry';
 
 export interface UserPlanPaymentLog {
@@ -223,12 +224,7 @@ export const getUserPlans = async (
         const tokenData = getTokenDecodedData(accessToken);
 
         const finalUserId = userId || (tokenData?.user as string | undefined);
-        const finalInstituteId =
-            instituteId ||
-            (() => {
-                const instituteIds = Object.keys(tokenData?.authorities || {});
-                return instituteIds[0];
-            })();
+        const finalInstituteId = instituteId || getCurrentInstituteId();
 
         if (!finalUserId || !finalInstituteId) {
             throw new Error('Missing user_id or institute_id');

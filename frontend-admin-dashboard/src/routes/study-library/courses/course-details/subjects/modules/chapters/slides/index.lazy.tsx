@@ -1,6 +1,7 @@
 import { createLazyFileRoute, useSearch } from '@tanstack/react-router';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { AdminSlidesView } from './admin/AdminSlidesView';
 import { NonAdminSlidesView } from './non-admin/NonAdminSlidesView';
 import { useStudyLibraryStore } from '@/stores/study-library/use-study-library-store';
@@ -46,8 +47,7 @@ function RouteComponent(): JSX.Element {
 
         // Find the institute from studyLibraryData to get the correct institute ID
         const courseData = studyLibraryData?.find((item) => item.course.id === courseId);
-        const currentInstituteId =
-            courseData?.course?.institute_id || Object.keys(tokenData.authorities)[0]; // fallback to first institute
+        const currentInstituteId = courseData?.course?.institute_id || getCurrentInstituteId();
 
         if (!currentInstituteId || !tokenData.authorities[currentInstituteId]) {
             return { userRole: null };

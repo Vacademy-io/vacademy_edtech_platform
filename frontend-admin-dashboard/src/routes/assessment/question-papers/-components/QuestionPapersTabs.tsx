@@ -39,8 +39,7 @@ import { useFilterDataForAssesment } from '../../assessment-list/-utils.ts/useFi
 import { z } from 'zod';
 import sectionDetailsSchema from '../../create-assessment/$assessmentId/$examtype/-utils/section-details-schema';
 import { UseFormReturn } from 'react-hook-form';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { AssignmentFormType } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-form-schemas/assignmentFormSchema';
 import { useAddPaperWays } from './AddQuestionPaperFlow';
 import { useAddPaperFlowStore } from '../-global-states/add-paper-flow-store';
@@ -118,9 +117,7 @@ const QuestionPapersTabsBody = ({
     // The Question Papers page itself (not the "pick a saved paper" pickers inside
     // assessment / homework / assignment creation, which all pass isAssessment).
     const isPage = !isAssessment;
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const data = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = data && Object.keys(data.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
     const queryClient = useQueryClient();
     const { data: instituteDetails } = useSuspenseQuery(useInstituteQuery());
     const [selectedTab, setSelectedTab] = useState('ACTIVE');

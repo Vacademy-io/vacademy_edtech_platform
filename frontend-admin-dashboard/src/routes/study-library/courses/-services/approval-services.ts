@@ -1,7 +1,7 @@
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
-import { getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
+import { getActiveRoleDisplaySettingsKey, getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { getDisplaySettingsFromCache } from '@/services/display-settings';
 import {
     TEACHER_MY_COURSES,
@@ -23,12 +23,6 @@ const getUserData = () => {
     const accessToken = getTokenFromCookie(TokenKey.accessToken);
     const tokenData = getTokenDecodedData(accessToken);
     return tokenData;
-};
-
-// Helper to get institute ID
-const getInstituteId = () => {
-    const tokenData = getUserData();
-    return tokenData && Object.keys(tokenData.authorities)[0];
 };
 
 // Teacher APIs
@@ -143,7 +137,7 @@ export const getMyCourseHistory = async (courseId: string) => {
 
 // Admin APIs
 export const getAllPendingApprovalCourses = async () => {
-    const instituteId = getInstituteId();
+    const instituteId = getCurrentInstituteId();
     const response = await authenticatedAxiosInstance.get(ADMIN_PENDING_APPROVAL_COURSES, {
         params: {
             instituteId,

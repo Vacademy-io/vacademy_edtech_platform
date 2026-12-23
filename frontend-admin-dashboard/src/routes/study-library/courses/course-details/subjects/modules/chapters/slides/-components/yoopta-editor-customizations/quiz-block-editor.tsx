@@ -12,6 +12,7 @@ import { encodeBlockData, decodeBlockData } from './RichTextField';
 import { getPublicUrl, UploadFileInS3 } from '@/services/upload_file';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 
 interface QuizOption {
     id?: string; // stable key (survives add/remove/reorder)
@@ -81,7 +82,7 @@ async function uploadQuizImage(file: File): Promise<string | null> {
     try {
         const accessToken = getTokenFromCookie(TokenKey.accessToken);
         const data = getTokenDecodedData(accessToken);
-        const INSTITUTE_ID = (data && Object.keys(data.authorities)[0]) || undefined;
+        const INSTITUTE_ID = getCurrentInstituteId();
         const userId = data?.sub || 'unknown-user';
         const fileId = await UploadFileInS3(file, () => {}, userId, INSTITUTE_ID, 'STUDENTS', true);
         if (!fileId) return null;

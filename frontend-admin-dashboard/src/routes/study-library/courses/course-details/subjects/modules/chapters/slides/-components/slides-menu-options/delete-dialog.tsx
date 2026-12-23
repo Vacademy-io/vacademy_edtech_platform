@@ -2,8 +2,7 @@ import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Info } from '@phosphor-icons/react';
-import { TokenKey } from '@/constants/auth/tokens';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useRouter } from '@tanstack/react-router';
 import { Dispatch, SetStateAction, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -28,9 +27,7 @@ export const DeleteDialog = ({ openDialog, setOpenDialog }: DeleteProps) => {
     const { activeItem } = useContentStore();
     const slideId: string = activeItem?.id || '';
     const { updateSlideStatus } = useSlidesMutations(chapterId);
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const data = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = data && Object.keys(data.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
 
     // An assessment slide is only a launcher — the assessment itself lives in
     // assessment_service and survives the slide unless we delete it too. Default

@@ -1886,10 +1886,7 @@ export const CourseStructureDetails = ({
                                         levelId,
                                         packageSessionId: packageSessionIds,
                                         courseDepth: courseStructure,
-                                        instituteId:
-                                            (tokenData &&
-                                                Object.keys(tokenData.authorities)[0]) ||
-                                            '',
+                                        instituteId: getInstituteId() || '',
                                     }}
                                     onCompleted={async () => {
                                         const updatedSubjects = getCourseSubjects(

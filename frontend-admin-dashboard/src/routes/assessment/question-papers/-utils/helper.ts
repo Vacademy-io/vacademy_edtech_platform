@@ -7,8 +7,6 @@ import {
     MyQuestionPaperFormInterface,
 } from '../../../../types/assessments/question-paper-form';
 import { useMutation } from '@tanstack/react-query';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
 import { QuestionType, QUESTION_TYPES } from '@/constants/dummy-data';
 import { getInstituteId } from '@/constants/helper';
 import { renderLatexDelimiters } from '@/lib/latex-delimiters';
@@ -265,9 +263,7 @@ export function transformQuestionPaperDataAI(data: MyQuestionPaperFormInterface)
 }
 
 export function transformQuestionPaperData(data: MyQuestionPaperFormInterface) {
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const tokenData = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = tokenData && Object.keys(tokenData.authorities)[0];
+    const INSTITUTE_ID = getInstituteId();
     return {
         title: data.title || '',
         institute_id: INSTITUTE_ID, // Assuming there's no direct mapping for institute_id
@@ -599,9 +595,7 @@ export function transformQuestionPaperEditData(
     data: MyQuestionPaperFormInterface,
     previousQuestionPaperData: MyQuestionPaperFormEditInterface
 ) {
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const tokenData = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = tokenData && Object.keys(tokenData.authorities)[0];
+    const INSTITUTE_ID = getInstituteId();
 
     return {
         id: data.questionPaperId,
@@ -929,9 +923,7 @@ export const handleRefetchData = (
     pageNo: number,
     selectedQuestionPaperFilters: Record<string, FilterOption[]>
 ) => {
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const data = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = data && Object.keys(data.authorities)[0];
+    const INSTITUTE_ID = getInstituteId();
     getFilteredFavouriteData.mutate({
         pageNo,
         pageSize: 10,

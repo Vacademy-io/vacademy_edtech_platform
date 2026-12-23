@@ -32,8 +32,7 @@ import { currentWeeklyDates, transformFormToDTOStep1, timeOptions } from '../../
 import { createLiveSessionStep1 } from '../-services/utils';
 import { useNavigate } from '@tanstack/react-router';
 import { useLiveSessionStore } from '../-store/sessionIdstore';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { UploadFileInS3, getPublicUrl } from '@/services/upload_file';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -1216,9 +1215,7 @@ export default function ScheduleStep1() {
     const meetingType = useWatch({ control, name: 'meetingType' });
 
     // Auth and Institute Data
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const tokenData = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = (tokenData?.authorities && Object.keys(tokenData.authorities)[0]) || '';
+    const INSTITUTE_ID = getCurrentInstituteId() || '';
 
     // Event Handlers
     const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {

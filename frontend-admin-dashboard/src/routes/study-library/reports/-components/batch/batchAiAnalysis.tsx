@@ -9,10 +9,8 @@ import DateRangeFilter from '@/components/design-system/date-range-filter';
 import { usePacageDetails } from '../../-store/usePacageDetails';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import BatchMultiSelect, { useBatchLookup } from '../batchMultiSelect';
 import { buildReportCsv, csvFileName, downloadCsv } from '../../-utils/reportCsv';
-import { TokenKey } from '@/constants/auth/tokens';
 import { fetchStudents } from '@/routes/manage-students/students-list/-services/getStudentTable';
 import {
     initiateStudentAnalysis,
@@ -122,10 +120,7 @@ export default function BatchAiAnalysis({ fixedPackageSessionId }: BatchAiAnalys
     const [viewProcessId, setViewProcessId] = useState<string | null>(null);
     const [viewName, setViewName] = useState<string | undefined>(undefined);
 
-    const instituteId = (() => {
-        const tokenData = getTokenDecodedData(getTokenFromCookie(TokenKey.accessToken));
-        return (tokenData && Object.keys(tokenData.authorities)[0]) || '';
-    })();
+    const instituteId = getInstituteId() || '';
 
     const {
         handleSubmit,

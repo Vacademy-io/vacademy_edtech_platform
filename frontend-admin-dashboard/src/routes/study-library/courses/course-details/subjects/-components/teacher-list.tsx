@@ -3,8 +3,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { MyTable } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
 import { useTeacherList } from '@/routes/dashboard/-hooks/useTeacherList';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { FacultyFilterParams } from '@/routes/dashboard/-services/dashboard-services';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -30,9 +29,7 @@ export const TeachersList = ({ packageSessionId }: { packageSessionId: string })
     const { t } = useTranslation('studyLibraryTeacherList');
     const [page, setPage] = useState(0);
     const pageSize = 10;
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const tokenData = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = (tokenData?.authorities && Object.keys(tokenData.authorities)[0]) ?? '';
+    const INSTITUTE_ID = getCurrentInstituteId() ?? '';
     const queryClient = useQueryClient();
 
     const filters: FacultyFilterParams = {
