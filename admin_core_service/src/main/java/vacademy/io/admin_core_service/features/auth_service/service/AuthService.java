@@ -998,7 +998,7 @@ public class AuthService {
                     new TypeReference<List<vacademy.io.common.auth.dto.UserCredentials>>() {
                     });
         } catch (Exception e) {
-            throw new VacademyException("Failed to fetch user credentials: " + e.getMessage());
+            throw new VacademyException("Failed to fetch user credentials", e);
         }
     }
 

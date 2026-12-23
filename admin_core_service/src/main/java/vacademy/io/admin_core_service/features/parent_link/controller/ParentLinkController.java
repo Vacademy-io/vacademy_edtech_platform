@@ -5,6 +5,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable;
+import vacademy.io.admin_core_service.features.learner_credentials.service.CredentialSendGuard;
 import vacademy.io.admin_core_service.features.parent_link.dto.BackfillSummaryDTO;
 import vacademy.io.admin_core_service.features.parent_link.dto.CredentialTemplateConfigDTO;
 import vacademy.io.admin_core_service.features.parent_link.dto.NewGuardianLinkRequestDTO;
@@ -34,6 +35,9 @@ public class ParentLinkController {
 
     @Autowired
     private InstituteAccessValidator instituteAccessValidator;
+
+    @Autowired
+    private CredentialSendGuard credentialSendGuard;
 
     /** Reading a learner's guardian link from the dashboard is for institute staff. */
     @Autowired
@@ -185,6 +189,8 @@ public class ParentLinkController {
     public ResponseEntity<Void> setCredentialTemplate(@RequestAttribute("user") CustomUserDetails userDetails,
             @RequestParam("instituteId") String instituteId, @RequestParam("templateId") String templateId) {
         instituteAccessValidator.requireInstituteStaff(userDetails, instituteId);
+        credentialSendGuard.requireOwnTemplates(CredentialSendGuard.GUARDIAN_SET_TEMPLATE, userDetails,
+                instituteId, null, () -> List.of(templateId));
         parentLinkService.setCredentialTemplate(instituteId, templateId);
         return ResponseEntity.ok().build();
     }

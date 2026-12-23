@@ -86,6 +86,7 @@ public class CredentialSendGuard {
     public static final String LEARNER_PORTAL_SEND_CRED = "learnerPortal.sendCred";
     public static final String GUARDIAN_SHARE_CREDENTIALS = "parentLink.shareCredentials";
     public static final String GUARDIAN_EXPORT_CREDENTIALS = "parentLink.exportCredentials";
+    public static final String GUARDIAN_SET_TEMPLATE = "parentLink.setCredentialTemplate";
 
     static final String NOT_STAFF = "not_staff";
     static final String NOT_MEMBER = "not_member";

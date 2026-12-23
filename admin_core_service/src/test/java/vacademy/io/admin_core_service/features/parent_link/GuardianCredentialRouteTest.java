@@ -5,18 +5,23 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
+import vacademy.io.admin_core_service.features.institute.entity.Template;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
+import vacademy.io.admin_core_service.features.institute.repository.TemplateRepository;
 import vacademy.io.admin_core_service.features.institute_learner.entity.Student;
 import vacademy.io.admin_core_service.features.institute_learner.repository.InstituteStudentRepository;
 import vacademy.io.admin_core_service.features.institute_learner.repository.StudentSessionInstituteGroupMappingRepository;
 import vacademy.io.admin_core_service.features.learner.service.LearnerProfileEditGuard;
 import vacademy.io.admin_core_service.features.learner_credentials.CredentialSendFixture;
 import vacademy.io.admin_core_service.features.learner_credentials.service.CredentialSendGuard;
+import vacademy.io.admin_core_service.features.notification.entity.NotificationEventConfig;
 import vacademy.io.admin_core_service.features.notification.enums.NotificationEventType;
 import vacademy.io.admin_core_service.features.notification.enums.NotificationTemplateType;
+import vacademy.io.admin_core_service.features.notification.repository.NotificationEventConfigRepository;
 import vacademy.io.admin_core_service.features.notification.service.DynamicNotificationService;
 import vacademy.io.admin_core_service.features.parent_link.controller.ParentLinkController;
 import vacademy.io.admin_core_service.features.parent_link.dto.ShareCredentialsResultDTO;
@@ -42,6 +47,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -59,14 +65,16 @@ import static vacademy.io.admin_core_service.features.learner_credentials.Creden
 import static vacademy.io.admin_core_service.features.learner_credentials.CredentialSendFixture.refusedLine;
 
 /**
- * POST /admin-core-service/parent-link/v1/share-credentials and GET .../v1/export-credentials,
- * from the controller down to what is asked of auth-service and handed to the sender, with the
- * three values of security.credential-sends.mode. The real guard, validator and role-row test run.
+ * POST /admin-core-service/parent-link/v1/share-credentials, GET .../v1/export-credentials and
+ * POST .../v1/credential-template, from the controller down to what is asked of auth-service, handed
+ * to the sender and stored, with the three values of security.credential-sends.mode. The real guard,
+ * validator and role-row test run.
  */
 class GuardianCredentialRouteTest {
 
     private static final String SHARE = CredentialSendGuard.GUARDIAN_SHARE_CREDENTIALS;
     private static final String EXPORT = CredentialSendGuard.GUARDIAN_EXPORT_CREDENTIALS;
+    private static final String SET_TEMPLATE = CredentialSendGuard.GUARDIAN_SET_TEMPLATE;
     private static final String STAFF = "staff-1";
     private static final String STUDENT = "student-1";
     private static final String GUARDIAN = "guardian-1";
@@ -82,6 +90,8 @@ class GuardianCredentialRouteTest {
     private StudentSessionInstituteGroupMappingRepository enrolments;
     private InstituteStudentRepository students;
     private InstituteRepository institutes;
+    private TemplateRepository templates;
+    private NotificationEventConfigRepository bindings;
     /** The template bound for the guardian mail of the institute. */
     private String boundTemplate = OWN_TEMPLATE;
     private CustomUserDetails teacher;
@@ -94,6 +104,10 @@ class GuardianCredentialRouteTest {
         enrolments = mock(StudentSessionInstituteGroupMappingRepository.class);
         students = mock(InstituteStudentRepository.class);
         institutes = mock(InstituteRepository.class);
+        // Every template id names a template; whose it is, the record lookup says.
+        templates = mock(TemplateRepository.class);
+        when(templates.findById(anyString())).thenReturn(Optional.of(new Template()));
+        bindings = mock(NotificationEventConfigRepository.class);
         // No setting saved: the mail goes to the student's address.
         when(institutes.findById(anyString())).thenReturn(Optional.empty());
         when(sender.templateIdForSend(eq(NotificationEventType.GUARDIAN_ACCOUNT_CREATED), eq(INSTITUTE),
@@ -133,11 +147,14 @@ class GuardianCredentialRouteTest {
         ReflectionTestUtils.setField(service, "instituteRepository", institutes);
         ReflectionTestUtils.setField(service, "objectMapper", new ObjectMapper());
         ReflectionTestUtils.setField(service, "dynamicNotificationService", sender);
+        ReflectionTestUtils.setField(service, "templateRepository", templates);
+        ReflectionTestUtils.setField(service, "notificationEventConfigRepository", bindings);
         ReflectionTestUtils.setField(service, "learnerProfileEditGuard", new LearnerProfileEditGuard(fx.authService));
         ReflectionTestUtils.setField(service, "credentialSendGuard", fx.guard(mode));
         ParentLinkController controller = new ParentLinkController();
         ReflectionTestUtils.setField(controller, "parentLinkService", service);
         ReflectionTestUtils.setField(controller, "instituteAccessValidator", fx.validator);
+        ReflectionTestUtils.setField(controller, "credentialSendGuard", fx.guard(mode));
         return controller;
     }
 
@@ -151,7 +168,7 @@ class GuardianCredentialRouteTest {
 
     /** Forgets what was called and written so far; what auth-service and the sender answer stays. */
     private void startAgain() {
-        clearInvocations(fx.authService, fx.records, sender);
+        clearInvocations(fx.authService, fx.records, sender, bindings);
         fx.clearLines();
     }
 
@@ -353,6 +370,46 @@ class GuardianCredentialRouteTest {
                 fx.written());
         verifyNothingSent();
         verifyNoInteractions(fx.authService);
+    }
+
+    @Test
+    @DisplayName("choosing a template of another institute: off and log store it, enforce answers 403 and stores nothing")
+    void choosingATemplateOfAnotherInstitute() {
+        controller("off").setCredentialTemplate(teacher, INSTITUTE, OTHER_TEMPLATE);
+        assertEquals(List.of(OTHER_TEMPLATE), storedTemplates());
+        verify(fx.records, never()).ofTemplate(anyString());
+        assertEquals(List.of(), fx.written());
+
+        startAgain();
+        controller("log").setCredentialTemplate(teacher, INSTITUTE, OTHER_TEMPLATE);
+        assertEquals(List.of(OTHER_TEMPLATE), storedTemplates());
+        assertEquals(List.of(refusedLine(SET_TEMPLATE, STAFF, "-", "other_institute_template", "log")), fx.written());
+
+        startAgain();
+        ForbiddenException refused = assertThrows(ForbiddenException.class,
+                () -> controller("enforce").setCredentialTemplate(teacher, INSTITUTE, OTHER_TEMPLATE));
+        assertEquals("This template does not belong to this institute", refused.getMessage());
+        assertEquals(List.of(refusedLine(SET_TEMPLATE, STAFF, "-", "other_institute_template", "enforce")),
+                fx.written());
+        assertEquals(List.of(), storedTemplates());
+
+        // The institute's own and a platform template are stored with every value.
+        fx.templateOf("template-platform", "DEFAULT");
+        for (String template : List.of(OWN_TEMPLATE, "template-platform")) {
+            for (String mode : MODES) {
+                startAgain();
+                controller(mode).setCredentialTemplate(teacher, INSTITUTE, template);
+                assertEquals(List.of(template), storedTemplates(), template + " " + mode);
+                assertEquals(List.of(), fx.written(), template + " " + mode);
+            }
+        }
+    }
+
+    /** The templates bound for the guardian mail since the last {@link #startAgain}. */
+    private List<String> storedTemplates() {
+        ArgumentCaptor<NotificationEventConfig> stored = ArgumentCaptor.forClass(NotificationEventConfig.class);
+        verify(bindings, atLeast(0)).save(stored.capture());
+        return stored.getAllValues().stream().map(NotificationEventConfig::getTemplateId).toList();
     }
 
     @Test

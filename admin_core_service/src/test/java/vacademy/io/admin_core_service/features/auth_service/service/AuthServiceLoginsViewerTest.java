@@ -19,6 +19,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -125,5 +126,13 @@ class AuthServiceLoginsViewerTest {
         verify(client).makeHmacRequest("admin_core_service", "POST", "http://auth",
                 "/auth-service/v1/user/internal/users-credential", List.of("u1", "u2"));
         verifyNoMoreInteractions(client);
+
+        // An answer that is no list: one sentence, with nothing of the answer in it.
+        when(client.makeHmacRequest(anyString(), anyString(), anyString(), anyString(), any()))
+                .thenReturn(ResponseEntity.ok("{\"password\":\"asha-pw\"}"));
+        VacademyException error = assertThrows(VacademyException.class,
+                () -> authService.getUsersCredentials(List.of("u1")));
+        assertEquals("Failed to fetch user credentials", error.getMessage());
+        assertNotNull(error.getCause());
     }
 }
