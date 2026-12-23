@@ -24,6 +24,7 @@ import vacademy.io.admin_core_service.features.user_subscription.entity.PaymentP
 import vacademy.io.admin_core_service.features.institute_learner.dto.InstituteStudentDetails;
 import vacademy.io.admin_core_service.features.institute_learner.enums.LearnerStatusEnum;
 import vacademy.io.admin_core_service.features.institute_learner.service.LearnerBatchEnrollService;
+import vacademy.io.admin_core_service.features.learner.service.PublicEnrollRoleGuard;
 import vacademy.io.admin_core_service.features.payments.service.PaymentService;
 import vacademy.io.admin_core_service.features.user_subscription.entity.PaymentOption;
 import vacademy.io.admin_core_service.features.user_subscription.entity.UserPlan;
@@ -148,6 +149,7 @@ public class SchoolEnrollService {
                 // sendCred = false: skip welcome email from auth_service during school
                 // enrollment
                 // Notifications for school enrollment should be handled separately
+                List<String> askedRoles = request.getUser().getRoles();
                 UserDTO createdUser = authService.createUserFromAuthService(
                                 request.getUser(),
                                 request.getInstituteId(),
@@ -227,8 +229,15 @@ public class SchoolEnrollService {
                                 .userPlanId(userPlan.getId())
                                 .build());
 
+                // The account's answer lists its role names in every institute, and the
+                // batch step posts its user to auth-service again: that post carries the
+                // role names this request asked for, and nothing else. Id, e-mail, name and
+                // phone are the account's.
+                UserDTO userForBatch = PublicEnrollRoleGuard.copyWithRoles(createdUser,
+                                PublicEnrollRoleGuard.askedRolesOnly(askedRoles, createdUser.getRoles(),
+                                                request.getInstituteId()));
                 learnerBatchEnrollService.checkAndCreateStudentAndAddToBatch(
-                                createdUser,
+                                userForBatch,
                                 request.getInstituteId(),
                                 instituteStudentDetails,
                                 request.getCustomFieldValues(),

@@ -28,6 +28,7 @@ import vacademy.io.admin_core_service.features.user_subscription.service.coupon.
 import vacademy.io.admin_core_service.features.user_subscription.service.coupon.CouponDiscountUtil;
 import vacademy.io.admin_core_service.features.learner.dto.SubOrgEnrollRequestDTO;
 import vacademy.io.admin_core_service.features.learner.dto.SubOrgEnrollResponseDTO;
+import vacademy.io.admin_core_service.features.learner.service.PublicEnrollRoleGuard;
 import vacademy.io.admin_core_service.features.learner.service.SubOrgLearnerService;
 import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.auth.dto.learner.LearnerEnrollRequestDTO;
@@ -173,6 +174,7 @@ public class AdminDirectEnrollService {
 
     private LearnerEnrollResponseDTO adminEnrollLearnerDirect(LearnerEnrollRequestDTO request, CustomUserDetails admin) {
         requireManualPaymentDateAllowed(request);
+        List<String> askedRoles = request.getUser() != null ? request.getUser().getRoles() : null;
         UserDTO user = createUserOrGetExistingUser(request.getUser(),request.getInstituteId());
         LearnerPackageSessionsEnrollDTO enrollDTO = request.getLearnerPackageSessionEnroll();
         String instituteId = request.getInstituteId();
@@ -240,8 +242,13 @@ public class AdminDirectEnrollService {
                     .build());
         }
 
+        // The account's answer lists its role names in every institute, and the batch step
+        // posts its user to auth-service again: that post carries the role names this request
+        // asked for, and nothing else. Id, e-mail, name and phone are the account's.
+        UserDTO userForBatch = PublicEnrollRoleGuard.copyWithRoles(user,
+                PublicEnrollRoleGuard.askedRolesOnly(askedRoles, user.getRoles(), instituteId));
         UserDTO createdUser = learnerBatchEnrollService.checkAndCreateStudentAndAddToBatch(
-                user,
+                userForBatch,
                 instituteId,
                 instituteStudentDetails,
                 enrollDTO.getCustomFieldValues(),
