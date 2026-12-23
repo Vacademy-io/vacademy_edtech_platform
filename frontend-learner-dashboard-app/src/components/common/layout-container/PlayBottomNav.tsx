@@ -287,10 +287,11 @@ export const PlayBottomNav: React.FC<PlayBottomNavProps> = ({
   const items: BottomNavItem[] = configuredItems ?? sidebarItems;
   const router = useRouter();
   const isPlay = usePlayTheme();
-  // Play keeps its own green/gold press grammar; every other skin (Cleaner
-  // Play, and default / vibrant / corporate once a layout puts the bar
-  // there) uses the brand primary, since the play-* tokens exist only under
-  // .ui-play.
+  // Play keeps its own press grammar (a lipped disc, a soft active tile) in
+  // the institute's colour as Play draws it (play-brand-*); every other skin
+  // (Cleaner Play, and default / vibrant / corporate once a layout puts the
+  // bar there) uses the brand primary, since the play-* tokens exist only
+  // under .ui-play.
   const primaryTone = !isPlay;
   const { isMobile, setOpenMobile } = useSidebar();
   // Fun: whether the institute shows the sidebar at all (the top bar reads the same setting).
@@ -369,11 +370,11 @@ export const PlayBottomNav: React.FC<PlayBottomNavProps> = ({
                 <span
                   className={cn(
                     "-mt-8 flex size-16 items-center justify-center rounded-full text-white shadow-lg ring-4 ring-white transition-transform duration-150 group-active:scale-95",
-                    // Play: the same chunky green press-button as its START CTA;
+                    // Play: the same chunky press-button as its START CTA;
                     // other skins: the institute's brand colour.
                     primaryTone
                       ? "bg-gradient-to-br from-primary-400 to-primary-500"
-                      : "border-b-4 border-play-success-deep bg-play-success",
+                      : "border-b-4 border-play-brand-deep bg-play-brand text-play-brand-fg",
                     isActive && "scale-105"
                   )}
                 >
@@ -383,7 +384,7 @@ export const PlayBottomNav: React.FC<PlayBottomNavProps> = ({
                   <span
                     className={cn(
                       "max-w-full truncate px-0.5 text-2xs font-bold leading-none",
-                      primaryTone ? "text-primary-500" : "text-play-success-soft-ink"
+                      primaryTone ? "text-primary-500" : "text-play-brand-ink"
                     )}
                   >
                     {shortLabel}
@@ -409,7 +410,7 @@ export const PlayBottomNav: React.FC<PlayBottomNavProps> = ({
                   isActive
                     ? primaryTone
                       ? "bg-primary/10 text-primary"
-                      : "bg-play-success-soft text-play-success-soft-ink group-active:translate-y-0.5"
+                      : "bg-play-brand-soft text-play-brand-ink group-active:translate-y-0.5"
                     : "text-muted-foreground"
                 )}
               >
@@ -427,7 +428,7 @@ export const PlayBottomNav: React.FC<PlayBottomNavProps> = ({
                     isActive
                       ? primaryTone
                         ? "text-primary"
-                        : "text-play-success-soft-ink"
+                        : "text-play-brand-ink"
                       : "text-muted-foreground"
                   )}
                 >
@@ -490,7 +491,7 @@ export const PlayBottomNav: React.FC<PlayBottomNavProps> = ({
                         isActive
                           ? primaryTone
                             ? "bg-primary/5"
-                            : "bg-play-gold-soft"
+                            : "bg-play-brand-soft"
                           : "hover:bg-muted"
                       )}
                     >
@@ -500,7 +501,7 @@ export const PlayBottomNav: React.FC<PlayBottomNavProps> = ({
                           isActive
                             ? primaryTone
                               ? "bg-primary/10 text-primary"
-                              : "bg-play-success-soft text-play-success-soft-ink"
+                              : "bg-white text-play-brand-ink"
                             : "bg-muted text-muted-foreground"
                         )}
                       >
@@ -605,7 +606,7 @@ export const PlayNavRail: React.FC<PlayNavRailProps> = ({
         const label = item.fullLabel ? item.title : shortLabelFor(item.title, t);
 
         if (item.highlight) {
-          // The rail's big action: a filled brand / play-green tile.
+          // The rail's big action: a filled brand tile (lipped in Play).
           return (
             <NavEntry
               key={i}
@@ -617,7 +618,7 @@ export const PlayNavRail: React.FC<PlayNavRailProps> = ({
                   "flex size-14 items-center justify-center rounded-2xl text-white shadow-md transition-transform duration-150 group-active:scale-95",
                   primaryTone
                     ? "bg-gradient-to-br from-primary-400 to-primary-500"
-                    : "border-b-4 border-play-success-deep bg-play-success"
+                    : "border-b-4 border-play-brand-deep bg-play-brand text-play-brand-fg"
                 )}
               >
                 {Icon && React.createElement(Icon, { size: 28, weight: "fill" })}
@@ -626,7 +627,7 @@ export const PlayNavRail: React.FC<PlayNavRailProps> = ({
                 <span
                   className={cn(
                     "max-w-full truncate text-2xs font-bold leading-none",
-                    primaryTone ? "text-primary-500" : "text-play-success-soft-ink"
+                    primaryTone ? "text-primary-500" : "text-play-brand-ink"
                   )}
                 >
                   {label}
@@ -648,7 +649,7 @@ export const PlayNavRail: React.FC<PlayNavRailProps> = ({
                 isActive
                   ? primaryTone
                     ? "bg-primary/10 text-primary"
-                    : "bg-play-success-soft text-play-success-soft-ink group-active:translate-y-0.5"
+                    : "bg-play-brand-soft text-play-brand-ink group-active:translate-y-0.5"
                   : "text-muted-foreground group-hover:bg-muted"
               )}
             >
@@ -665,7 +666,7 @@ export const PlayNavRail: React.FC<PlayNavRailProps> = ({
                   isActive
                     ? primaryTone
                       ? "text-primary"
-                      : "text-play-success-soft-ink"
+                      : "text-play-brand-ink"
                     : "text-muted-foreground"
                 )}
               >

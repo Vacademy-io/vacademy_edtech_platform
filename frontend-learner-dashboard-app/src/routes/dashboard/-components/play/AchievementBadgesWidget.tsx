@@ -28,7 +28,7 @@ const BadgeItem: React.FC<{ badge: PlayBadge }> = ({ badge }) => {
     <div className="flex w-16 flex-col items-center gap-1" title={tooltip}>
       <div
         className={cn(
-          "relative flex h-11 w-11 items-center justify-center rounded-full transition-all",
+          "relative flex size-12 items-center justify-center rounded-full transition-all",
           unlocked ? "bg-play-accent-soft" : "bg-play-ink/5 grayscale"
         )}
       >
@@ -40,11 +40,11 @@ const BadgeItem: React.FC<{ badge: PlayBadge }> = ({ badge }) => {
           className={unlocked ? "text-play-accent-deep" : "text-play-ink/50"}
         />
         {!unlocked && (
-          <Lock
-            weight="fill"
-            size={10}
-            className="absolute -bottom-0.5 -end-0.5 rounded-full bg-white p-0.5 text-play-ink"
-          />
+          // The padlock sits on its own white disc so it reads as a lock,
+          // not a speck, at this size.
+          <span className="absolute -bottom-1 -end-1 flex size-4 items-center justify-center rounded-full border border-play-line bg-white text-play-ink/60">
+            <Lock weight="fill" size={10} aria-hidden="true" />
+          </span>
         )}
         {awarded ? (
           <span className="absolute -top-1 -end-1 flex h-4 w-4 items-center justify-center rounded-full bg-play-gold ring-2 ring-white">
@@ -81,12 +81,12 @@ export const AchievementBadgesWidget: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="h-full min-h-36 animate-pulse rounded-play-card border border-play-line bg-white shadow-play-card" />
+      <div className="min-h-36 animate-pulse rounded-play-card border border-play-line bg-white shadow-play-card" />
     );
   }
 
   return (
-    <div className="flex h-full flex-col gap-4 rounded-play-card border border-play-line bg-white p-4 shadow-play-card sm:p-5">
+    <div className="flex flex-col gap-4 rounded-play-card border border-play-line bg-white p-4 shadow-play-card sm:p-5">
       <div className="flex items-center gap-3">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-accent-soft">
           <img src={iconBadges} alt="" aria-hidden="true" className="size-8 object-contain" />
@@ -104,7 +104,7 @@ export const AchievementBadgesWidget: React.FC = () => {
           </p>
         </div>
       </div>
-      <div className="flex flex-wrap gap-2.5">
+      <div className="flex flex-wrap gap-x-2.5 gap-y-3">
         {badges.map((badge) => <BadgeItem key={badge.id} badge={badge} />)}
       </div>
     </div>

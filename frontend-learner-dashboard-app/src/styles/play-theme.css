@@ -70,19 +70,21 @@
   /* Pastel "soft" pair per role: a light tint SURFACE + a saturated INK for
      icons/text/accents on top of it — same tint+ink grammar as the Cleaner
      Play skin's --cp-*-tint tokens. Additive only: the bold -deep tokens
-     above are untouched and still used by any non-Dashboard Play surface. */
+     above are untouched and still used by any non-Dashboard Play surface.
+     Every ink reads at 4.5:1 or better on its own tint and on white, so a
+     small coloured label is as legible as the body text beside it. */
   --play-c-success-soft: #eff7e9;
   --play-c-success-soft-ink: #417915;
   --play-c-info-soft: #e9f6fb;
-  --play-c-info-soft-ink: #0e78aa;
+  --play-c-info-soft-ink: #0e75a5;
   --play-c-danger-soft: #feecec;
-  --play-c-danger-soft-ink: #db2424;
+  --play-c-danger-soft-ink: #d22323;
   --play-c-warn-soft: #fef4e7;
-  --play-c-warn-soft-ink: #c2750a;
+  --play-c-warn-soft-ink: #9e5f08;
   --play-c-accent-soft: #f6effb;
   --play-c-accent-soft-ink: #9241c8;
   --play-c-gold-soft: #fdf8e7;
-  --play-c-gold-soft-ink: #b6910c;
+  --play-c-gold-soft-ink: #896d09;
   --play-c-navy-soft: #edf1f8;
   --play-c-navy-soft-ink: #224777;
 
@@ -864,6 +866,29 @@
     transform: none !important;
   }
 
+}
+
+/* ── One hairline for every white box ─────────────────────────────────
+   index.css forces a 1.5px half-tone border (with !important) on any
+   white, bordered, rounded box, and Tailwind copies that rule for boxes
+   that are only white in Play ([.ui-play_&]:bg-white). Cards built on the
+   shared Card therefore came out with a different edge from cards built
+   by hand. In Play both families take the Play hairline. The html prefix
+   is what lets this win over the copied rule wherever it lands in the
+   bundle. A box that must have no edge in Play should not be white-on-
+   white with these classes (see the chart area in LineChartComponent). */
+html.ui-play .bg-white.border.rounded,
+html.ui-play .bg-white.border.rounded-md,
+html.ui-play .bg-white.border.rounded-lg,
+html.ui-play .bg-white.border.rounded-xl,
+html.ui-play .bg-white.border.rounded-2xl,
+html.ui-play [class~="[.ui-play_&]:bg-white"].border.rounded,
+html.ui-play [class~="[.ui-play_&]:bg-white"].border.rounded-md,
+html.ui-play [class~="[.ui-play_&]:bg-white"].border.rounded-lg,
+html.ui-play [class~="[.ui-play_&]:bg-white"].border.rounded-xl,
+html.ui-play [class~="[.ui-play_&]:bg-white"].border.rounded-2xl {
+  border-width: 1px !important;
+  border-color: var(--play-line) !important;
 }
 
 /* (SIDEBAR OVERRIDES block removed 2026-06-11: its !important rules MASKED

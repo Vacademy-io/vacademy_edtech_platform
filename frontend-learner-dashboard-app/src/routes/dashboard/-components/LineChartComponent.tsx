@@ -33,7 +33,7 @@ export const LineChartComponent = ({ userActivity }: { userActivity: UserActivit
             <div className={cn(
                 "rounded-lg border border-border bg-muted/40 p-6 text-center sm:rounded-xl",
                 isCleanerPlay && "!border-cp-border !bg-cp-bg-deep",
-                isPlay && "!bg-white/60 !border-transparent"
+                isPlay && "!rounded-play-card-sm !border-transparent !bg-play-brand-soft"
             )}>
                 <p className="text-sm font-medium text-muted-foreground">
                     {t("activityChart.emptyMessage")}
@@ -44,9 +44,9 @@ export const LineChartComponent = ({ userActivity }: { userActivity: UserActivit
 
     // ONE data accent: the learner's own line. The batch comparison line is
     // neutral in every mode so the chart reads "you vs a quiet reference".
-    const userLineColor = isPlay ? "var(--play-c-info)" : "hsl(var(--primary))";
+    const userLineColor = isPlay ? "var(--play-brand)" : "hsl(var(--primary))";
     const batchLineColor = isPlay ? "var(--play-c-muted)" : "hsl(var(--muted-foreground))";
-    const gridColor = isPlay ? "var(--play-c-surface)" : "hsl(var(--border))";
+    const gridColor = isPlay ? "var(--play-line)" : "hsl(var(--border))";
     const bgColor = "hsl(var(--background))";
 
     const chartConfig = {
@@ -103,16 +103,16 @@ export const LineChartComponent = ({ userActivity }: { userActivity: UserActivit
             {/* Status and averages (the widget's own header carries the title) */}
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-end gap-stack sm:gap-4">
                 <div className="flex flex-col sm:flex-row sm:items-center space-y-2 sm:space-y-0 sm:space-x-3">
-                    <Badge className={`${performanceStatus.color} border text-xs sm:text-sm font-medium px-2 sm:px-3 py-1 [.ui-play_&]:font-black [.ui-play_&]:rounded-full [.ui-play_&]:shadow-play-badge`}>
+                    <Badge className={`${performanceStatus.color} border text-xs sm:text-sm font-medium px-2 sm:px-3 py-1 [.ui-play_&]:font-black [.ui-play_&]:rounded-full [.ui-play_&]:shadow-none [.ui-play_&]:w-fit [.ui-play_&]:self-start sm:[.ui-play_&]:self-auto`}>
                         {performanceStatus.text}
                     </Badge>
                     {hasActivity && chartData.length > 0 && (
                         <div className={cn(
-                            "hidden md:flex items-center space-x-4 bg-muted/40 rounded-lg px-3 sm:px-4 py-2 border border-border [.ui-play_&]:rounded-xl",
+                            "hidden md:flex items-center space-x-4 bg-muted/40 rounded-lg px-3 sm:px-4 py-2 border border-border [.ui-play_&]:rounded-full [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft",
                             isCleanerPlay && "!bg-cp-bg-deep !border-cp-border !rounded-xl"
                         )}>
                             <div className="flex items-center space-x-2 text-xs sm:text-sm">
-                                <div className="w-2 sm:w-3 h-2 sm:h-3 rounded-full bg-primary [.ui-play_&]:bg-play-info"></div>
+                                <div className="w-2 sm:w-3 h-2 sm:h-3 rounded-full bg-primary [.ui-play_&]:bg-play-brand"></div>
                                 <span className="text-foreground font-medium tabular-nums [.ui-play_&]:text-play-ink">
                                     {t("activityChart.avgLabel", { time: formatTimeFromMillis(avgUserTime * 60 * 1000, 'minutes') })}
                                 </span>
@@ -131,11 +131,12 @@ export const LineChartComponent = ({ userActivity }: { userActivity: UserActivit
 
             {/* Enhanced Legend */}
             <div className={cn(
-                "flex flex-wrap items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-muted/40 rounded-lg sm:rounded-xl border border-border [.ui-play_&]:rounded-xl",
+                // Play: a plain legend line, not another box inside the card.
+                "flex flex-wrap items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-muted/40 rounded-lg sm:rounded-xl border border-border [.ui-play_&]:border-0 [.ui-play_&]:bg-transparent [.ui-play_&]:p-0",
                 isCleanerPlay && "!bg-cp-bg-deep !border-cp-border"
             )}>
                 <div className="flex items-center space-x-2">
-                    <div className="w-3 sm:w-4 h-0.5 sm:h-1 rounded-full bg-primary [.ui-play_&]:bg-play-info"></div>
+                    <div className="w-3 sm:w-4 h-0.5 sm:h-1 rounded-full bg-primary [.ui-play_&]:bg-play-brand"></div>
                     <span className="text-xs sm:text-sm font-medium text-foreground [.ui-play_&]:text-play-ink">{t("activityChart.yourStudyTime")}</span>
                 </div>
                 <div className="flex items-center space-x-2">
@@ -154,7 +155,7 @@ export const LineChartComponent = ({ userActivity }: { userActivity: UserActivit
                 <div className="absolute inset-0 rounded-lg sm:rounded-xl bg-transparent"></div>
 
                 <div className={cn(
-                    "relative bg-white/50 backdrop-blur-sm rounded-lg sm:rounded-xl border border-gray-200/40 p-2 sm:p-4 overflow-hidden w-full max-w-full [.ui-play_&]:bg-white [.ui-play_&]:border-play-surface [.ui-play_&]:rounded-xl",
+                    "relative bg-white/50 backdrop-blur-sm rounded-lg sm:rounded-xl border border-gray-200/40 p-2 sm:p-4 overflow-hidden w-full max-w-full [.ui-play_&]:rounded-none [.ui-play_&]:border-0 [.ui-play_&]:bg-transparent [.ui-play_&]:p-0 [.ui-play_&]:backdrop-blur-none",
                     isCleanerPlay && "!bg-cp-surface !border-cp-border"
                 )}>
                     <ResponsiveContainer width="100%" height={280}>
@@ -332,7 +333,7 @@ export const LineChartComponent = ({ userActivity }: { userActivity: UserActivit
                 hasActivity ? (
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-stack sm:gap-4">
                         <div className={cn(
-                            "bg-muted/40 rounded-lg p-3 sm:p-4 border border-border [.ui-play_&]:rounded-xl",
+                            "bg-muted/40 rounded-lg p-3 sm:p-4 border border-border [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft",
                             isCleanerPlay && "!bg-cp-bg-deep !border-cp-border !rounded-xl"
                         )}>
                             <div className="flex items-center space-x-2 mb-1">
@@ -345,7 +346,7 @@ export const LineChartComponent = ({ userActivity }: { userActivity: UserActivit
                         </div>
 
                         <div className={cn(
-                            "bg-muted/40 rounded-lg p-3 sm:p-4 border border-border [.ui-play_&]:rounded-xl",
+                            "bg-muted/40 rounded-lg p-3 sm:p-4 border border-border [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft",
                             isCleanerPlay && "!bg-cp-bg-deep !border-cp-border !rounded-xl"
                         )}>
                             <div className="flex items-center space-x-2 mb-1">
@@ -358,7 +359,7 @@ export const LineChartComponent = ({ userActivity }: { userActivity: UserActivit
                         </div>
 
                         <div className={cn(
-                            "bg-muted/40 rounded-lg p-3 sm:p-4 border border-border [.ui-play_&]:rounded-xl",
+                            "bg-muted/40 rounded-lg p-3 sm:p-4 border border-border [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft",
                             isCleanerPlay && "!bg-cp-bg-deep !border-cp-border !rounded-xl"
                         )}>
                             <div className="flex items-center space-x-2 mb-1">

@@ -135,7 +135,7 @@ export function PlayDashboardHero(props: PlayDashboardHeroProps): JSX.Element {
       <section className="relative isolate overflow-hidden rounded-play-card border border-play-brand-tint bg-play-brand-soft">
         {/* Decoration only: flat shapes in the deeper wash, never a gradient. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-          <span className="absolute -bottom-24 -start-12 size-64 rounded-full bg-play-brand-tint" />
+          <span className="absolute -start-12 -top-14 size-44 rounded-full bg-play-brand-tint md:-bottom-24 md:top-auto md:size-64" />
           <span className="absolute -end-10 -top-20 hidden size-48 rounded-full border-8 border-play-brand-tint sm:block" />
           <span className="absolute bottom-6 end-1/2 hidden size-3 rounded-full bg-play-brand-tint md:block" />
           <Sparkle weight="fill" className="absolute end-6 top-5 size-5 text-play-brand-tint md:end-1/3" />
@@ -143,17 +143,20 @@ export function PlayDashboardHero(props: PlayDashboardHeroProps): JSX.Element {
         </div>
 
         <div className="flex flex-col gap-4 p-4 sm:p-6 md:flex-row md:items-center md:gap-6 lg:px-8">
-          {/* Mascot + greeting + chips */}
-          <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-5">
+          {/* Mascot + greeting + chips. On a phone the chips and the streak
+              note drop under the mascot and take the full width (the text
+              column dissolves into the wrapping row); from sm up they sit
+              in the column beside the mascot. */}
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3 sm:flex-nowrap sm:gap-5">
             <img
               src={heroGreeting}
               alt=""
               aria-hidden="true"
               className="play-float -my-2 h-24 w-auto shrink-0 sm:h-32 lg:h-36"
             />
-            <div className="min-w-0">
-              <h1 className="text-h2 font-bold text-play-ink">{greeting}!</h1>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
+            <div className="contents sm:block sm:min-w-0">
+              <h1 className="min-w-0 flex-1 text-h2 font-bold text-play-ink">{greeting}!</h1>
+              <div className="flex w-full flex-wrap items-center gap-2 sm:mt-3">
                 {/* Streak flame chip: the server streak, with its kept /
                     at-risk / zero states (filled, outlined, muted flame). */}
                 {showGamification && (
@@ -203,7 +206,7 @@ export function PlayDashboardHero(props: PlayDashboardHeroProps): JSX.Element {
                 )}
               </div>
               {prompt && (
-                <p className="mt-3 inline-flex items-start gap-1.5 rounded-play-btn bg-play-warn-soft px-2.5 py-1.5 text-caption font-bold text-play-warn-soft-ink">
+                <p className="flex w-full items-start gap-1.5 rounded-play-btn bg-play-warn-soft px-2.5 py-1.5 text-caption font-bold text-play-warn-soft-ink sm:mt-3 sm:inline-flex sm:w-auto">
                   <Timer aria-hidden="true" weight="fill" className="mt-px size-4 shrink-0" />
                   <span>
                     {prompt}

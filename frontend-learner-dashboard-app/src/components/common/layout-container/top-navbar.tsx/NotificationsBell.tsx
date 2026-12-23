@@ -90,8 +90,9 @@ export const NotificationsBell: React.FC<{ className?: string }> = ({
             'text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-neutral-700',
             'hover:text-primary-700 dark:hover:text-primary-300 transition-colors duration-200',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
-            // Play: slightly chunkier rounded-full button
-            '[.ui-play_&]:rounded-full [.ui-play_&]:bg-primary/10 [.ui-play_&]:border [.ui-play_&]:border-border',
+            // Play: the round white hairline button every top-bar control shares
+            '[.ui-play_&]:rounded-full [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:text-play-ink/70',
+            '[.ui-play_&]:hover:bg-play-brand-soft [.ui-play_&]:hover:text-play-brand-ink',
             className,
           )}
         >
@@ -102,7 +103,7 @@ export const NotificationsBell: React.FC<{ className?: string }> = ({
           {unseenCount > 0 && (
             <span
               aria-hidden="true"
-              className="absolute -top-0.5 -end-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-500 px-1 text-caption font-semibold leading-none text-white tabular-nums"
+              className="absolute -top-0.5 -end-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-500 px-1 text-caption font-semibold leading-none text-white tabular-nums [.ui-play_&]:-end-1 [.ui-play_&]:-top-1 [.ui-play_&]:h-5 [.ui-play_&]:min-w-5 [.ui-play_&]:bg-play-brand [.ui-play_&]:text-3xs [.ui-play_&]:font-black [.ui-play_&]:text-play-brand-fg [.ui-play_&]:ring-2 [.ui-play_&]:ring-white"
             >
               {unseenCount > 9 ? '9+' : unseenCount}
             </span>
@@ -113,7 +114,7 @@ export const NotificationsBell: React.FC<{ className?: string }> = ({
       <PopoverContent
         align="end"
         sideOffset={8}
-        className="w-80 p-0 [.ui-play_&]:rounded-2xl [.ui-play_&]:border [.ui-play_&]:border-border"
+        className="w-80 p-0 [.ui-play_&]:rounded-2xl [.ui-play_&]:border [.ui-play_&]:border-play-line"
       >
         <div className="border-b border-border px-4 py-3">
           <h3 className="text-sm font-semibold text-foreground">

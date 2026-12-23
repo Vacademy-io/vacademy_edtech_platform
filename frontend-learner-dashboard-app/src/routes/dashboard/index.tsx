@@ -1482,8 +1482,21 @@ function DashboardComponent() {
             "max-sm:[.ui-cleaner-play_&]:grid-cols-2 max-sm:[.ui-play_&]:grid-cols-2 max-sm:[.ui-cleaner-play_&]:[&>*:last-child:nth-child(odd)]:col-span-2 max-sm:[.ui-play_&]:[&>*:last-child:nth-child(odd)]:col-span-2"
         )}
       >
-        {statCards.map((w) => (
-          <div key={w.id}>{w.render(statCardLayout)}</div>
+        {statCards.map((w, i) => (
+          // An odd last card takes the whole row on a phone in the play skins;
+          // the marker lets the Play tile lie flat there instead of standing
+          // tall in a wide box.
+          <div
+            key={w.id}
+            className={cn(
+              statCards.length > 1 &&
+                statCards.length % 2 === 1 &&
+                i === statCards.length - 1 &&
+                "play-stat-span"
+            )}
+          >
+            {w.render(statCardLayout)}
+          </div>
         ))}
       </div>
     ),

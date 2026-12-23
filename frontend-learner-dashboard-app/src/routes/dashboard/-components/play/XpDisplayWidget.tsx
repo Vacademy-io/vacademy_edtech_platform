@@ -25,12 +25,12 @@ export const XpDisplayWidget: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="h-full min-h-36 animate-pulse rounded-play-card border border-play-line bg-white shadow-play-card" />
+      <div className="min-h-36 animate-pulse rounded-play-card border border-play-line bg-white shadow-play-card" />
     );
   }
 
   return (
-    <div className="flex h-full flex-col gap-4 rounded-play-card border border-play-line bg-white p-4 shadow-play-card sm:p-5">
+    <div className="flex flex-col gap-4 rounded-play-card border border-play-line bg-white p-4 shadow-play-card sm:p-5">
       {hasXp ? (
         <>
           <div className="flex items-center gap-3">

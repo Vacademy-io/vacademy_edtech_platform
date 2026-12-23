@@ -88,13 +88,15 @@ const PlayInlineStat = ({
   value: string;
   icon: React.ComponentType<{ size?: number | string; className?: string }>;
 }) => (
-  <div className="flex items-center gap-2">
-    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-play-brand-soft text-play-brand-ink">
+  <div className="flex min-w-0 items-center gap-2 rounded-play-card-sm bg-play-brand-soft px-2.5 py-2">
+    {/* No room for the icon in three chips across a phone: the figure and
+        its label get the width instead. */}
+    <div className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-play-brand-ink sm:flex">
       <Icon size={14} />
     </div>
-    <div>
-      <span className="text-caption font-black text-play-ink">{value}</span>
-      <span className="ms-1 text-3xs font-bold text-play-ink/60">{label}</span>
+    <div className="min-w-0 leading-tight">
+      <span className="block truncate text-caption font-black tabular-nums text-play-ink">{value}</span>
+      <span className="block truncate text-3xs font-bold text-play-ink/60">{label}</span>
     </div>
   </div>
 );
@@ -221,8 +223,10 @@ export const PastLearningInsights = () => {
   if (isPlay) {
     return (
       <div className="animate-fade-in-up overflow-hidden rounded-play-card border border-play-line bg-white shadow-play-card">
-        <div className="flex flex-col gap-stack border-b border-play-line p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-          <div className="flex items-center gap-3">
+        {/* Title and the chart / table switch share one line; the three
+            figures sit under them as chips, so nothing wraps mid-header. */}
+        <div className="flex items-center justify-between gap-3 border-b border-play-line p-4 sm:px-5">
+          <div className="flex min-w-0 items-center gap-3">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-accent-soft">
               <img
                 src={iconProgress}
@@ -231,7 +235,7 @@ export const PastLearningInsights = () => {
                 className="size-8 object-contain"
               />
             </span>
-            <div>
+            <div className="min-w-0">
               <p className="text-body font-black uppercase tracking-wide text-play-ink">{t("learningInsights.title")}</p>
               <p className="text-caption font-bold text-play-ink/60">
                 {t("learningInsights.subtitle", { batch: getTerminology(ContentTerms.Batch, SystemTerms.Batch).toLowerCase() })}
@@ -239,18 +243,9 @@ export const PastLearningInsights = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 flex-wrap">
-            {hasActivity && (
-              <>
-                <PlayInlineStat label={t("learningInsights.avgLabel")} value={avgTimeSpent} icon={Clock} />
-                <PlayInlineStat label={t("learningInsights.sessionsLabel")} value={totalSessions.toString()} icon={Target} />
-                <PlayInlineStat label={t("learningInsights.streakLabel", { count: streakDays })} value={streakDays.toString()} icon={Medal} />
-              </>
-            )}
-
-            {/* Nothing to switch between until there is some activity. */}
-            {hasActivity && (
-            <div className="flex items-center gap-0.5 rounded-full bg-play-brand-soft p-0.5">
+          {/* Nothing to switch between until there is some activity. */}
+          {hasActivity && (
+            <div className="flex shrink-0 items-center gap-0.5 rounded-full bg-play-brand-soft p-1">
               <button
                 onClick={(e) => { e.stopPropagation(); setActiveView("chart"); }}
                 className={cn(
@@ -259,7 +254,7 @@ export const PastLearningInsights = () => {
                 )}
                 title={t("learningInsights.chartViewTitle")}
               >
-                <ChartBarHorizontal size={14} />
+                <ChartBarHorizontal size={16} />
               </button>
               <button
                 onClick={(e) => { e.stopPropagation(); setActiveView("table"); }}
@@ -269,14 +264,20 @@ export const PastLearningInsights = () => {
                 )}
                 title={t("learningInsights.tableViewTitle")}
               >
-                <Table size={14} />
+                <Table size={16} />
               </button>
             </div>
-            )}
-          </div>
+          )}
         </div>
 
-        <div className="p-4 sm:p-5">
+        <div className="space-y-4 p-4 sm:p-5">
+          {hasActivity && (
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <PlayInlineStat label={t("learningInsights.avgLabel")} value={avgTimeSpent} icon={Clock} />
+              <PlayInlineStat label={t("learningInsights.sessionsLabel")} value={totalSessions.toString()} icon={Target} />
+              <PlayInlineStat label={t("learningInsights.streakLabel", { count: streakDays })} value={streakDays.toString()} icon={Medal} />
+            </div>
+          )}
           {insightsContent}
         </div>
       </div>

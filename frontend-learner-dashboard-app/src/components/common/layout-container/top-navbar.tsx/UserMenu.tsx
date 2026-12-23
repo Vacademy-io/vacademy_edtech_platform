@@ -194,11 +194,11 @@ export const UserMenu = ({
             className,
           )}
         >
-          <Avatar className="h-8 w-8 [.ui-play_&]:ring-2 [.ui-play_&]:ring-primary/20">
+          <Avatar className="h-8 w-8 [.ui-play_&]:size-9 [.ui-play_&]:border [.ui-play_&]:border-play-brand-tint">
             {profileImageUrl && (
               <AvatarImage src={profileImageUrl} alt={displayName} />
             )}
-            <AvatarFallback className="bg-primary-100 text-xs font-semibold text-primary-500">
+            <AvatarFallback className="bg-primary-100 text-xs font-semibold text-primary-500 [.ui-play_&]:bg-play-brand-soft [.ui-play_&]:font-black [.ui-play_&]:text-play-brand-ink">
               {initials}
             </AvatarFallback>
           </Avatar>

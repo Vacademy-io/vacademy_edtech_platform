@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import {
   AppleLogo,
   AppStoreLogo,
+  ArrowUpRight,
   DeviceMobile,
   Globe,
   GooglePlayLogo,
@@ -10,6 +11,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import useSidebarStore from "@/components/common/layout-container/sidebar/useSidebar";
 import { cn } from "@/lib/utils";
+import iconDownloads from "@/assets/cleaner-play/icon-downloads.webp";
 
 /**
  * "Get the app" dashboard widget.
@@ -70,18 +72,25 @@ export function GetAppWidget() {
   if (entries.length === 0) return null;
 
   return (
-    <Card className="[.ui-play_&]:rounded-2xl [.ui-play_&]:border-2 [.ui-play_&]:border-primary-200">
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-body font-semibold">
-          <DeviceMobile className="size-5 text-primary-500" weight="duotone" />
+    <Card className="[.ui-play_&]:rounded-play-card [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card">
+      <CardHeader className="pb-3 [.ui-play_&]:p-4 [.ui-play_&]:pb-3 sm:[.ui-play_&]:p-5 sm:[.ui-play_&]:pb-3">
+        <CardTitle className="flex items-center gap-2 text-body font-semibold [.ui-play_&]:gap-3 [.ui-play_&]:font-black [.ui-play_&]:uppercase [.ui-play_&]:tracking-wide [.ui-play_&]:text-play-ink">
+          <DeviceMobile className="size-5 text-primary-500 [.ui-play_&]:hidden" weight="duotone" />
+          {/* Play: the clay icon on its tinted square, as on every other card. */}
+          <span
+            aria-hidden="true"
+            className="hidden size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-info-soft [.ui-play_&]:flex"
+          >
+            <img src={iconDownloads} alt="" className="size-8 object-contain" />
+          </span>
           {t("getApp.title")}
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-2">
-        <p className="text-caption text-muted-foreground">
+      <CardContent className="flex flex-col gap-2 [.ui-play_&]:gap-3 [.ui-play_&]:px-4 [.ui-play_&]:pb-4 sm:[.ui-play_&]:px-5 sm:[.ui-play_&]:pb-5">
+        <p className="text-caption text-muted-foreground [.ui-play_&]:font-semibold [.ui-play_&]:text-play-ink/60">
           {t("getApp.subtitle")}
         </p>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1 [.ui-play_&]:gap-2">
           {entries.map((entry) => (
             <a
               key={entry.label}
@@ -91,15 +100,20 @@ export function GetAppWidget() {
               className={cn(
                 "flex items-center gap-3 rounded-lg px-2 py-2 text-body transition-colors",
                 "hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                "[.ui-play_&]:rounded-xl [.ui-play_&]:hover:bg-primary-50"
+                "[.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:px-3 [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink [.ui-play_&]:shadow-play-lip-sm [.ui-play_&]:transition-transform [.ui-play_&]:hover:bg-play-brand-soft [.ui-play_&]:active:translate-y-0.5 [.ui-play_&]:active:shadow-none"
               )}
             >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted/60 [.ui-play_&]:rounded-full [.ui-play_&]:bg-primary-100">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted/60 [.ui-play_&]:rounded-full [.ui-play_&]:bg-play-brand-soft">
                 {entry.icon}
               </span>
-              <span className="min-w-0 flex-1 truncate font-medium">
+              <span className="min-w-0 flex-1 truncate font-medium [.ui-play_&]:font-bold">
                 {entry.label}
               </span>
+              <ArrowUpRight
+                aria-hidden="true"
+                weight="bold"
+                className="hidden size-4 shrink-0 text-play-ink/40 [.ui-play_&]:block rtl:-scale-x-100"
+              />
             </a>
           ))}
         </div>

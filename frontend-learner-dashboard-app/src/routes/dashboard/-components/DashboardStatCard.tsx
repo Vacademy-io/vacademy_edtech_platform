@@ -177,10 +177,19 @@ export const StatCard = ({
                 <div
                     className={cn(
                         "flex h-full p-3 sm:p-4",
-                        isRow ? "flex-row items-center gap-3 sm:gap-4" : "flex-col gap-3"
+                        isRow
+                            ? "flex-row items-center gap-3 sm:gap-4"
+                            : // A tile left alone on a phone row lies flat: icon,
+                              // text, chevron (its icon row dissolves into the tile).
+                              "flex-col gap-3 max-sm:[.play-stat-span_&]:flex-row max-sm:[.play-stat-span_&]:items-center"
                     )}
                 >
-                    <div className={cn("flex items-center", isRow ? "shrink-0" : "justify-between")}>
+                    <div
+                        className={cn(
+                            "flex items-center",
+                            isRow ? "shrink-0" : "justify-between max-sm:[.play-stat-span_&]:contents"
+                        )}
+                    >
                         <span className="play-stat-tile flex size-11 shrink-0 items-center justify-center rounded-play-card-sm">
                             {cleanerIllustrationSrc ? (
                                 <img
@@ -197,11 +206,17 @@ export const StatCard = ({
                             <CaretRight
                                 size={16}
                                 weight="bold"
-                                className="text-play-ink/30 transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-play-ink/70 rtl:-scale-x-100"
+                                className="text-play-ink/30 transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-play-ink/70 rtl:-scale-x-100 max-sm:[.play-stat-span_&]:order-last max-sm:[.play-stat-span_&]:shrink-0"
                             />
                         )}
                     </div>
-                    <div className={cn(isRow && "min-w-0 flex-1")}>
+                    <div
+                        className={cn(
+                            isRow
+                                ? "min-w-0 flex-1"
+                                : "max-sm:[.play-stat-span_&]:min-w-0 max-sm:[.play-stat-span_&]:flex-1"
+                        )}
+                    >
                         <div className="flex h-8 items-end">
                             {showAction ? (
                                 <span className="inline-flex items-center gap-1 text-subtitle font-black leading-tight text-play-brand-ink">

@@ -225,38 +225,43 @@ export function AttendanceWidget() {
               {t("attendance.title")}
             </p>
           </div>
-          <div className="flex items-center gap-1">
-            {!isEmpty &&
-              (Object.keys(PERIOD_LABELS) as AttendancePeriod[]).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setPeriod(p);
-                  }}
-                  className={cn(
-                    "rounded-full px-2.5 py-1 text-3xs font-black uppercase tracking-wide transition-colors",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-play-ink/30",
-                    period === p ? "bg-play-brand-soft text-play-brand-ink" : "text-play-ink/50"
-                  )}
-                >
-                  {PERIOD_LABELS[p]}
-                </button>
-              ))}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                goToAttendance();
-              }}
-              aria-label={t("attendance.viewDetailsAria")}
-              className="ms-1 rounded-full p-1 text-play-ink/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-play-ink/30"
-            >
-              <CaretRight size={14} weight="bold" className="rtl:-scale-x-100" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              goToAttendance();
+            }}
+            aria-label={t("attendance.viewDetailsAria")}
+            className="rounded-full p-1.5 text-play-ink/40 transition-colors hover:bg-play-brand-soft hover:text-play-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-play-ink/30"
+          >
+            <CaretRight size={16} weight="bold" className="rtl:-scale-x-100" />
+          </button>
         </div>
+
+        {/* The period switch has its own row: beside the title it ran out of
+            the card in a narrow side column. */}
+        {!isEmpty && (
+          <div className="grid grid-cols-3 gap-1 rounded-full bg-play-brand-soft p-1">
+            {(Object.keys(PERIOD_LABELS) as AttendancePeriod[]).map((p) => (
+              <button
+                key={p}
+                type="button"
+                aria-pressed={period === p}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPeriod(p);
+                }}
+                className={cn(
+                  "truncate rounded-full px-2 py-1.5 text-3xs font-black uppercase tracking-wide transition-colors",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-play-ink/30",
+                  period === p ? "bg-white text-play-brand-ink shadow-sm" : "text-play-ink/50"
+                )}
+              >
+                {PERIOD_LABELS[p]}
+              </button>
+            ))}
+          </div>
+        )}
 
         {isEmpty ? (
           <div className="space-y-1.5 rounded-play-card-sm bg-play-brand-soft px-3 py-5 text-center">

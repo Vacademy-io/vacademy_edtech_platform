@@ -67,7 +67,7 @@ export const LanguageDropdown = ({
     <div className={className}>
       <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
         <DropdownMenuTrigger
-          className="flex items-center gap-1.5 rounded-md border border-neutral-300 bg-neutral-50 px-2.5 py-1 text-sm text-neutral-600 outline-none hover:bg-neutral-100"
+          className="flex items-center gap-1.5 rounded-md border border-neutral-300 bg-neutral-50 px-2.5 py-1 text-sm text-neutral-600 outline-none hover:bg-neutral-100 [.ui-play_&]:h-9 [.ui-play_&]:rounded-full [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:px-3 [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink/80 [.ui-play_&]:hover:bg-play-brand-soft"
           aria-label={t("languageDropdown.changeLanguage")}
         >
           <Globe className="size-4 shrink-0" />

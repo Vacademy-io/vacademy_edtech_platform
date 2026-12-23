@@ -88,21 +88,21 @@ export function AchievementsPill({ className }: { className?: string }) {
         aria-label={t("achievements.title")}
         title={t("achievements.title")}
         className={cn(
-          "flex h-9 items-center gap-2 rounded-full border border-primary-200/50 bg-white px-2.5 transition-colors duration-200 hover:border-primary-300 hover:bg-primary-50 dark:border-neutral-700 dark:bg-neutral-800 dark:hover:bg-neutral-700 [.ui-play_&]:rounded-full [.ui-play_&]:border-border",
+          "flex h-9 items-center gap-2 rounded-full border border-primary-200/50 bg-white px-2.5 transition-colors duration-200 hover:border-primary-300 hover:bg-primary-50 dark:border-neutral-700 dark:bg-neutral-800 dark:hover:bg-neutral-700 [.ui-play_&]:rounded-full [.ui-play_&]:border-play-line [.ui-play_&]:hover:border-play-line [.ui-play_&]:hover:bg-play-brand-soft",
           "[.ui-corporate_&]:rounded-md [.ui-corporate_&]:border-border [.ui-corporate_&]:hover:border-border [.ui-corporate_&]:hover:bg-muted",
           className
         )}
       >
         <span className="flex items-center gap-1">
-          <Trophy weight={isCorporate ? "regular" : "fill"} className="h-4 w-4 text-warning-500 [.ui-corporate_&]:text-muted-foreground" />
-          <span className="text-caption font-semibold text-foreground">{badgeCount}</span>
+          <Trophy weight={isCorporate ? "regular" : "fill"} className="h-4 w-4 text-warning-500 [.ui-corporate_&]:text-muted-foreground [.ui-play_&]:text-play-warn" />
+          <span className="text-caption font-semibold text-foreground [.ui-play_&]:font-black [.ui-play_&]:text-play-ink">{badgeCount}</span>
         </span>
-        <span className="hidden items-center gap-1 border-s border-primary-200/50 ps-2 dark:border-neutral-700 sm:flex [.ui-corporate_&]:border-border">
-          <Star weight={isCorporate ? "regular" : "fill"} className="h-4 w-4 text-primary-500 [.ui-corporate_&]:text-muted-foreground" />
+        <span className="hidden items-center gap-1 border-s border-primary-200/50 ps-2 dark:border-neutral-700 sm:flex [.ui-corporate_&]:border-border [.ui-play_&]:border-play-line">
+          <Star weight={isCorporate ? "regular" : "fill"} className="h-4 w-4 text-primary-500 [.ui-corporate_&]:text-muted-foreground [.ui-play_&]:text-play-gold" />
           <span
             key={popXp ? awardSeq : "xp"}
             className={cn(
-              "text-caption font-semibold tabular-nums text-foreground",
+              "text-caption font-semibold tabular-nums text-foreground [.ui-play_&]:font-black [.ui-play_&]:text-play-ink",
               popXp && "play-xp-pop"
             )}
           >

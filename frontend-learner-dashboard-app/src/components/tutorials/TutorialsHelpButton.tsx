@@ -134,7 +134,8 @@ export const TutorialsHelpButton = ({ className }: { className?: string }) => {
             'text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-neutral-700',
             'hover:text-primary-700 dark:hover:text-primary-300 transition-colors duration-200',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
-            '[.ui-play_&]:rounded-full [.ui-play_&]:bg-primary/10 [.ui-play_&]:border [.ui-play_&]:border-border',
+            '[.ui-play_&]:rounded-full [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:text-play-ink/70',
+            '[.ui-play_&]:hover:bg-play-brand-soft [.ui-play_&]:hover:text-play-brand-ink',
             className
           )}
         >
