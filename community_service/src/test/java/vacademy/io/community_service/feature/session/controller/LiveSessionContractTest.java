@@ -14,8 +14,10 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import vacademy.io.common.core.exception.GlobalExceptionHandler;
+import vacademy.io.community_service.feature.presentation.controller.PresentationReadAccess;
 import vacademy.io.community_service.feature.presentation.dto.question.AddPresentationDto;
 import vacademy.io.community_service.feature.presentation.manager.PresentationCrudManager;
+import vacademy.io.community_service.feature.presentation.repository.PresentationRepository;
 import vacademy.io.community_service.feature.presentation.util.AnswerKeySanitizer;
 import vacademy.io.community_service.feature.session.dto.admin.EmailRequestDto;
 import vacademy.io.community_service.feature.session.manager.LiveSessionPersistenceService;
@@ -111,6 +113,8 @@ class LiveSessionContractTest {
         ReflectionTestUtils.setField(admin, "liveSessionService", sessions);
         ReflectionTestUtils.setField(admin, "presenterKeyService", new PresenterKeyService());
         ReflectionTestUtils.setField(admin, "persistenceService", mock(LiveSessionPersistenceService.class));
+        ReflectionTestUtils.setField(admin, "presentationReadAccess",
+                new PresentationReadAccess(mock(PresentationRepository.class), "log"));
         ReflectionTestUtils.setField(admin, "sseHeartbeatScheduler", heartbeats);
 
         ParticipantSessionController learner = new ParticipantSessionController();

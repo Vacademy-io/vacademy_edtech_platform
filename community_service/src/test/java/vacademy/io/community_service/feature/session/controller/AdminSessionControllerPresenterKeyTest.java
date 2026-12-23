@@ -15,9 +15,11 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import vacademy.io.common.core.exception.GlobalExceptionHandler;
 import vacademy.io.common.logging.SentrySensitiveDataScrubber;
+import vacademy.io.community_service.feature.presentation.controller.PresentationReadAccess;
 import vacademy.io.community_service.feature.presentation.dto.question.AddPresentationDto;
 import vacademy.io.community_service.feature.presentation.dto.question.PresentationSlideDto;
 import vacademy.io.community_service.feature.presentation.manager.PresentationCrudManager;
+import vacademy.io.community_service.feature.presentation.repository.PresentationRepository;
 import vacademy.io.community_service.feature.session.dto.admin.CreateSessionV2ResponseDto;
 import vacademy.io.community_service.feature.session.dto.admin.LiveSessionDto;
 import vacademy.io.community_service.feature.session.manager.LiveSessionPersistenceService;
@@ -107,6 +109,8 @@ class AdminSessionControllerPresenterKeyTest {
         presenterKeys = spy(new PresenterKeyService());
         ReflectionTestUtils.setField(admin, "presenterKeyService", presenterKeys);
         ReflectionTestUtils.setField(admin, "persistenceService", mock(LiveSessionPersistenceService.class));
+        ReflectionTestUtils.setField(admin, "presentationReadAccess",
+                new PresentationReadAccess(mock(PresentationRepository.class), "log"));
         ReflectionTestUtils.setField(admin, "sseHeartbeatScheduler", heartbeats);
 
         ParticipantSessionController learner = new ParticipantSessionController();

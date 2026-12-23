@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import vacademy.io.community_service.feature.presentation.controller.PresentationAccess;
+import vacademy.io.community_service.feature.presentation.controller.PresentationReadAccess;
 import vacademy.io.community_service.feature.presentation.dto.question.PresentationSlideDto;
 import vacademy.io.community_service.feature.session.dto.admin.*;
 import vacademy.io.community_service.feature.session.manager.LiveSessionPersistenceService;
@@ -48,11 +49,17 @@ public class AdminSessionController {
     PresentationAccess presentationAccess;
 
     @Autowired
+    PresentationReadAccess presentationReadAccess;
+
+    @Autowired
     @Qualifier("sseHeartbeatScheduler")
     private ScheduledExecutorService sseHeartbeatScheduler;
 
+    /** The deck named in source_id, whatever source says, is for staff of its institute ({@link PresentationReadAccess}). */
     @PostMapping("/create")
-    public ResponseEntity<LiveSessionDto> createSession(@RequestBody CreateSessionDto createSessionDto) {
+    public ResponseEntity<LiveSessionDto> createSession(@RequestBody CreateSessionDto createSessionDto,
+            @RequestHeader(value = "clientId", required = false) String clientId) {
+        presentationReadAccess.toDeck(PresentationReadAccess.CREATE, createSessionDto.getSourceId(), clientId);
         LiveSessionDto sessionDto = liveSessionService.createSession(createSessionDto);
         return ResponseEntity.ok(sessionDto);
     }
@@ -63,7 +70,9 @@ public class AdminSessionController {
      * accept it as ?presenter_token=.
      */
     @PostMapping("/v2/create")
-    public ResponseEntity<CreateSessionV2ResponseDto> createSessionV2(@RequestBody CreateSessionDto createSessionDto) {
+    public ResponseEntity<CreateSessionV2ResponseDto> createSessionV2(@RequestBody CreateSessionDto createSessionDto,
+            @RequestHeader(value = "clientId", required = false) String clientId) {
+        presentationReadAccess.toDeck(PresentationReadAccess.CREATE_V2, createSessionDto.getSourceId(), clientId);
         LiveSessionDto sessionDto = liveSessionService.createSession(createSessionDto);
         String presenterKey = presenterKeyService.issue(sessionDto.getSessionId());
         return ResponseEntity.ok(new CreateSessionV2ResponseDto(sessionDto, presenterKey));

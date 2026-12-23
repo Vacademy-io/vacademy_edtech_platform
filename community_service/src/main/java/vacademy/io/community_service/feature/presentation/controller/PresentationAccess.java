@@ -79,7 +79,8 @@ public class PresentationAccess {
         return role != null && !role.isBlank() && !LEARNER_ROLES.contains(role.trim().toUpperCase(Locale.ROOT));
     }
 
-    private static CustomUserDetails currentUser() {
+    /** The signed-in user of the request, or null when nobody is signed in. */
+    public static CustomUserDetails currentUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         return auth != null && auth.getPrincipal() instanceof CustomUserDetails details ? details : null;
     }
