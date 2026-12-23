@@ -2,16 +2,16 @@ import { CapacitorUpdater } from "@capgo/capacitor-updater";
 import { App } from "@/utils/app-plugin";
 import { Capacitor } from "@capacitor/core";
 import { BACKEND_BASE_URL } from "@/config/baseUrl";
+import { flavorConfig } from "../../flavor.config";
 
 const OTA_CHECK_URL = `${BACKEND_BASE_URL}/admin-core-service/public/ota/v1/check`;
 
-// App ids that OPT OUT of OTA entirely — they are distributed only via the app
-// store and must never ride the shared learner OTA stream (whose fleet-wide
-// "all apps" bundles would otherwise surface as an update banner). Sadbhavana
-// is a newly-registered App Store app the user releases manually, not via OTA.
-const OTA_DISABLED_APP_IDS = new Set<string>([
-  "io.sadbhavana.com",
-]);
+// Apps that OPT OUT of OTA entirely carry `otaDisabled: true` in flavor.config.ts
+// — they are distributed only via the app store and must never ride the shared
+// learner OTA stream (whose fleet-wide "all apps" bundles would otherwise surface
+// as an update banner). Sadbhavana is one. Kept there rather than as a list of
+// ids here so an Apple store build, which keeps only its own flavor entry,
+// carries no other app's bundle id.
 
 // How a native app surfaces an available OTA bundle. Two live modes:
 //   "auto"   — show a non-dismissible "Updating app…" loader dialog on launch,
@@ -21,7 +21,7 @@ const OTA_DISABLED_APP_IDS = new Set<string>([
 //   "banner" — surface a dismissible "Update X available" banner (or a blocking
 //              "Update Required" overlay for force updates) and let the user tap
 //              to apply.
-// Apps that must not OTA at all are handled earlier via OTA_DISABLED_APP_IDS.
+// Apps that must not OTA at all are handled earlier via flavor `otaDisabled`.
 //
 // NOTE (bootstrap): the mode ships IN the bundle, so the FIRST OTA a device
 // receives is still handled by whatever JS it currently runs; every update
@@ -95,6 +95,13 @@ export async function checkForOtaUpdate(): Promise<OtaCheckResponse> {
     return { update_available: false };
   }
 
+  // Apple store builds (iOS / Mac App Store) never take OTA bundles: the shared
+  // OTA bundle carries payment gateways and every brand, i.e. exactly what the
+  // store build removed (Guideline 2.5.19). They update through the App Store.
+  if (__STORE_BUILD__) {
+    return { update_available: false };
+  }
+
   const platform = Capacitor.getPlatform();
   if (platform !== "android" && platform !== "ios") {
     return { update_available: false };
@@ -103,7 +110,7 @@ export async function checkForOtaUpdate(): Promise<OtaCheckResponse> {
   const appInfo = await App.getInfo();
 
   // Opt-out apps (e.g. Sadbhavana) never show the OTA banner.
-  if (OTA_DISABLED_APP_IDS.has(appInfo.id)) {
+  if (flavorConfig[appInfo.id]?.otaDisabled) {
     return { update_available: false };
   }
 
