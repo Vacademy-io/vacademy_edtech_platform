@@ -235,6 +235,11 @@ export const RunRow = ({ run: r, onOpenPost }: RunRowProps) => {
                         {when(r.at)} · {r.by === 'schedule' ? 'on schedule' : 'run now'}
                         {r.posts && r.posts > 1 ? ` · post ${r.post_no} of ${r.posts}` : ''}
                         {r.credits ? ` · ${r.credits} credits` : ''}
+                        {r.traffic
+                            ? ` · ${r.traffic.visitors.toLocaleString('en-IN')} readers in 30 days` +
+                              (r.traffic.from_search ? ` (${r.traffic.from_search.toLocaleString('en-IN')} from search)` : '') +
+                              (r.traffic.google ? ` · Google: ${r.traffic.google.clicks} clicks` : '')
+                            : ''}
                         {r.reason ? ` · ${r.reason}` : ''}
                         {r.needs_review && r.post_status !== 'published' ? ' · the fact check flagged a few things' : ''}
                     </p>

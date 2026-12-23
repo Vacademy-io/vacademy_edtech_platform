@@ -293,6 +293,20 @@ public class CatalogueBlogService {
         return new BlogLikeResponse(liked, count == null ? 0 : count);
     }
 
+    /**
+     * A reader opened a post (a Vacademy site or an external website built from
+     * the feed). Only a post the public can read is counted; anything else is
+     * ignored quietly, so a stale page or a bad request never shows an error.
+     */
+    @Transactional
+    public void publicRecordView(String postId, String visitorKey, boolean fromSearch) {
+        if (blank(postId) || postId.length() > 36 || visitorKey == null || !VISITOR_KEY.matcher(visitorKey).matches()) {
+            return;
+        }
+        repository.findById(postId).filter(this::isPublic)
+                .ifPresent(p -> repository.recordVisit(p.getId(), visitorKey, fromSearch));
+    }
+
     /* ── helpers ───────────────────────────────────────────────────────── */
 
     /** The websites a post change concerns: a null entry means every website. */

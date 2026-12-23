@@ -11,6 +11,18 @@ const publicAxios = axios.create({ withCredentials: false });
 
 const API_BASE = `${BASE_URL}/admin-core-service/public/catalogue-blog/v1`;
 
+/** The reader came from a search engine (Google, Bing, DuckDuckGo, Yahoo, Yandex, Baidu). */
+export const cameFromSearch = (referrer: string): boolean =>
+  /(^|\.)(google|bing|duckduckgo|yahoo|yandex|baidu)\.[a-z.]+$/i.test(
+    (() => {
+      try {
+        return new URL(referrer).hostname;
+      } catch {
+        return "";
+      }
+    })()
+  );
+
 export interface BlogPostSummary {
   id: string;
   slug: string;
@@ -77,6 +89,29 @@ export class BlogService {
     } catch (err) {
       if (axios.isAxiosError(err) && err.response?.status === 404) return null;
       throw err;
+    }
+  }
+
+  /**
+   * A reader opened the post (counted once per visitor a day, repeats up to a
+   * cap). A beacon as text/plain: a JSON body would need a CORS preflight,
+   * which beacons cannot pass, and the count would be silently lost.
+   */
+  static recordView(postId: string, visitorKey: string, referrer: string): void {
+    const body = JSON.stringify({
+      post_id: postId,
+      visitor_key: visitorKey,
+      from_search: cameFromSearch(referrer),
+    });
+    const url = `${API_BASE}/post/view`;
+    try {
+      const blob = new Blob([body], { type: "text/plain" });
+      if (typeof navigator !== "undefined" && navigator.sendBeacon?.(url, blob)) return;
+      void fetch(url, { method: "POST", body, headers: { "Content-Type": "text/plain" }, keepalive: true }).catch(
+        () => undefined
+      );
+    } catch {
+      // counting a view never breaks the page
     }
   }
 

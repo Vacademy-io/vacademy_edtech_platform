@@ -396,9 +396,12 @@ async def _engine_state(s: Staff, engine_id: Optional[str] = None) -> Dict[str, 
             posts = store.post_states(db, s.institute_id, [r.get("post_id") for r in runs])
             site = (store.destination_sites(db, s.institute_id, agent["destination_id"], active_only=False)
                     if agent.get("destination_id") else [])
-            return job, posts, (site[0]["blog_url"] if site else None)
-    job, posts, blog_url = await asyncio.to_thread(load)
-    return {**_engine_view(agent, job, engine.live_runs(runs, posts, blog_url)), "engine": _engine_summary(agent),
+            traffic = store.post_traffic(db, s.institute_id, [r.get("post_id") for r in runs], engine.TRAFFIC_DAYS)
+            return job, posts, (site[0]["blog_url"] if site else None), traffic
+    job, posts, blog_url, traffic = await asyncio.to_thread(load)
+    live = engine.live_runs(runs, posts, blog_url)
+    results = engine.with_traffic(agent, live, traffic)  # adds each run's numbers too
+    return {**_engine_view(agent, job, live), "engine": _engine_summary(agent), "traffic": results,
             "site": site_learn.summary(agent),
             "search_console": search_console.summary(agent) if agent.get("destination_id") else None,
             "competition": competitor_study.summary(agent) if agent.get("destination_id") else None}

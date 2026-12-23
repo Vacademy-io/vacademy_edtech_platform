@@ -161,4 +161,16 @@ public interface CatalogueBlogPostRepository extends JpaRepository<CatalogueBlog
 
     @Query(value = "SELECT like_count FROM catalogue_blog_post WHERE id = :postId", nativeQuery = true)
     Integer likeCount(@Param("postId") String postId);
+
+    /** A reader opened the post today: one row per visitor and day, repeat opens counted up to 50. */
+    @Modifying
+    @Query(value = """
+            INSERT INTO catalogue_blog_post_visit (post_id, day, visitor_key, from_search)
+            VALUES (:postId, CURRENT_DATE, :visitorKey, :fromSearch)
+            ON CONFLICT (post_id, day, visitor_key) DO UPDATE
+               SET views = LEAST(catalogue_blog_post_visit.views + 1, 50),
+                   from_search = catalogue_blog_post_visit.from_search OR EXCLUDED.from_search
+            """, nativeQuery = true)
+    int recordVisit(@Param("postId") String postId, @Param("visitorKey") String visitorKey,
+                    @Param("fromSearch") boolean fromSearch);
 }

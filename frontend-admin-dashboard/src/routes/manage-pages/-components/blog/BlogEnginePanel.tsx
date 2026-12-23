@@ -10,6 +10,7 @@ import { SiteLearningCard } from './SiteLearningCard';
 import { SearchDemandCard } from './SearchDemandCard';
 import { CompetitorsCard } from './CompetitorsCard';
 import { NextTopicsCard } from './NextTopicsCard';
+import { TrafficCard } from './TrafficCard';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CircleNotch, Robot } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
@@ -374,6 +375,8 @@ export const BlogEnginePanel = ({
                     isWebsite={!!engineId}
                 />
             )}
+
+            {state.traffic && <TrafficCard traffic={state.traffic} isWebsite={!!engineId} />}
 
             <NextTopicsCard
                 queue={state.queue ?? []}
