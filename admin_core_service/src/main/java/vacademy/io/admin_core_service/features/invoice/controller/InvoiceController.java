@@ -59,9 +59,19 @@ public class InvoiceController {
     @Autowired
     private vacademy.io.admin_core_service.features.invoice.service.InvoicePaymentStartGuard invoicePaymentStartGuard;
 
+    // Staff of the institute a record belongs to (security.institute-guards.enforce).
+    @Autowired
+    private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
+
     private void centreInvoice(CustomUserDetails user, String instituteId, String invoiceId) {
         if (centreScopeGuard != null) {
             centreScopeGuard.requireInvoice(user, instituteId, invoiceId);
+        }
+    }
+
+    private void centreBill(CustomUserDetails user, String billId) {
+        if (centreScopeGuard != null) {
+            centreScopeGuard.requireBill(user, null, billId);
         }
     }
 
@@ -118,6 +128,9 @@ public class InvoiceController {
      *
      * <p>Request: {@code POST /v1/invoices/sfp/{sfpId}/send-reminder}
      * (no body — the SFP id is enough to derive recipient/amount/dueDate).
+     *
+     * <p>For staff of the institute the installment belongs to
+     * (security.institute-guards.enforce), within their centres.
      */
     @PostMapping("/sfp/{sfpId}/send-reminder")
     @vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable(
@@ -128,6 +141,8 @@ public class InvoiceController {
     public ResponseEntity<java.util.Map<String, Object>> sendManualReminder(
             @PathVariable String sfpId,
             @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfBill("invoices.sendManualReminder", userDetails, sfpId);
+        centreBill(userDetails, sfpId);
         String triggeredBy = userDetails != null ? userDetails.getUserId() : null;
         return ResponseEntity.ok(manualReminderService.triggerReminderForSfp(sfpId, triggeredBy));
     }
@@ -621,6 +636,9 @@ public class InvoiceController {
      * succeeded so the FE can toast precisely.
      *
      * <p>{@code POST /v1/invoices/{invoiceId}/send-reminder}
+     *
+     * <p>For staff of the institute the invoice was issued under, within their centres. An id
+     * that names no invoice is answered as the service answers it.
      */
     @PostMapping("/{invoiceId}/send-reminder")
     @vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable(
@@ -631,6 +649,8 @@ public class InvoiceController {
     public ResponseEntity<java.util.Map<String, Object>> sendInvoiceReminder(
             @PathVariable String invoiceId,
             @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
+        instituteAccessValidator.guardStaff("invoices.sendInvoiceReminder", userDetails,
+                invoiceService.invoiceInstituteIdBeforeAWrite(invoiceId));
         centreInvoice(userDetails, null, invoiceId);
         return ResponseEntity.ok(invoiceService.sendInvoiceReminder(invoiceId, userDetails));
     }

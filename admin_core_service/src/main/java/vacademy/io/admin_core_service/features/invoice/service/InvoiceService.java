@@ -4978,6 +4978,22 @@ public class InvoiceService {
     }
 
     /**
+     * The institute an invoice was issued under, any document type, for the access check in front
+     * of an action that writes. Read as a plain value in a read-write transaction: it comes from
+     * the primary and no entity is loaded, so the action that follows reads the invoice itself as
+     * it always did. An id that names no invoice, or an invoice without an institute, is answered
+     * as {@link #getInvoiceInstituteId} answers it.
+     */
+    @Transactional
+    public String invoiceInstituteIdBeforeAWrite(String invoiceId) {
+        List<String> found = invoiceRepository.findInvoiceInstituteId(invoiceId);
+        if (found.isEmpty() || found.get(0) == null) {
+            throw new VacademyException("Invoice not found: " + invoiceId);
+        }
+        return found.get(0);
+    }
+
+    /**
      * The institute of the invoice the PDF route serves; empty when the id names no such invoice
      * (a shop document counts as none, as in {@link #getInvoiceById}). Read as a plain value in
      * a read-write transaction: it comes from the primary and no entity is loaded, so the route

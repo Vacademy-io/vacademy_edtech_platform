@@ -187,6 +187,13 @@ public interface InvoiceRepository extends JpaRepository<Invoice, String> {
        List<String> findCourseInvoiceInstituteId(@Param("id") String id);
 
        /**
+        * The institute of one invoice of any document type, as a plain value: no entity is loaded.
+        * Empty for an id that names no invoice.
+        */
+       @Query("SELECT i.instituteId FROM Invoice i WHERE i.id = :id")
+       List<String> findInvoiceInstituteId(@Param("id") String id);
+
+       /**
         * Takes the row lock on one invoice until the transaction ends, so two credit notes
         * against it are worked out one after the other. Returns the id, or null when the
         * invoice is not of the institute.
