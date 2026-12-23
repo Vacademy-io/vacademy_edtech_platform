@@ -415,7 +415,8 @@ async def voice_session(websocket: WebSocket, session_id: str):
                 token = msg.get("token") or ""
                 claims = decode_access_token(token)
                 token_user = str((claims or {}).get("user") or "")
-                other_user = bool(token_user and user_id and token_user != str(user_id))
+                # A token that names no user is not the session's user either.
+                other_user = bool(user_id and token_user != str(user_id))
                 # auth-service is asked about the login once per socket: for the first auth
                 # message, and only when its token is valid and not another user's.
                 if claims and not other_user and not login_asked:

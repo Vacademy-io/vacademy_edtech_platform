@@ -445,6 +445,7 @@ async def tutor_socket(websocket: WebSocket, tutor_session_id: str) -> None:
     audio_buffer = bytearray()
     started_at = time.time()
     last_activity = time.time()
+    authenticated = False      # set by the auth step below
     reached_ready = False
     turn_times: Deque[float] = deque()
     turns = 0
@@ -485,6 +486,7 @@ async def tutor_socket(websocket: WebSocket, tutor_session_id: str) -> None:
                 or await ended_login_refused(token, claims, "tutor_socket")):
             await _fatal("Authentication required", 4401)
             return
+        authenticated = True
         hold_opening = client_holds_opening(first)
         warmup_client = client_supports_warmup(first)
         begin_event = asyncio.Event()
@@ -1954,7 +1956,9 @@ async def tutor_socket(websocket: WebSocket, tutor_session_id: str) -> None:
         if meter_task is not None and not meter_task.done():
             meter_task.cancel()
         try:
-            owner = svc.session_owner(tutor_session_id)
+            # Closing the socket ends the session for a caller who passed the auth step; a
+            # connection that did not leaves the session as it is.
+            owner = svc.session_owner(tutor_session_id) if authenticated else None
             if owner is not None and owner["status"] == "ACTIVE":
                 ts_status = "ABANDONED" if reached_ready else "ENDED"
                 res = svc.end_session(tutor_session_id=tutor_session_id, user_id=owner["user_id"],

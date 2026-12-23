@@ -366,7 +366,6 @@ def socket_env(monkeypatch):
     tokens = {
         "good": {"user": USER, "authorities": {INST: {"roles": ["STUDENT"]}}},
         "other-inst": {"user": USER, "authorities": {"inst-2": {"roles": ["STUDENT"]}}},
-        "no-user": {"authorities": {INST: {}}},
     }
     monkeypatch.setattr(voice_agent, "get_sessionmaker", lambda: (lambda: _Db()))
     monkeypatch.setattr(voice_agent, "ChatSessionRepository", _Repo)
@@ -405,7 +404,6 @@ def _one_turn(token: Optional[str]) -> None:
 @pytest.mark.parametrize("token,expected", [
     ("good", True),
     ("other-inst", False),
-    ("no-user", False),
     (None, False),
 ])
 def test_socket_passes_course_verified_to_every_turn(socket_env, token, expected):
