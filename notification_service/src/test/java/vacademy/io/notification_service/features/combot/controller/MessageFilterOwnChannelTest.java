@@ -89,7 +89,6 @@ class MessageFilterOwnChannelTest {
         channel("ch-2", "inst-2", true);
         when(messages.findInactiveUsers(any(), any(), any(), any())).thenReturn(List.of("u-inactive"));
         when(messages.findUsersByAllMessages(any(), any(), any(), any())).thenReturn(List.of("u-wrote"));
-        when(messages.findUserIdsByAdjacentMessagePair(any(), any(), any(), any())).thenReturn(List.of("u-answered"));
     }
 
     @AfterEach
@@ -244,12 +243,12 @@ class MessageFilterOwnChannelTest {
     @Test
     void theCallersSignatureIsAskedForFirst() throws Exception {
         MockMvc filters = filtersIn("enforce");
-        for (String route : ANSWERS.keySet()) {
+        for (String route : List.of(INACTIVE, BY_MESSAGES, SEQUENCE)) {
             filters.perform(post(BASE + route).contentType(MediaType.APPLICATION_JSON).content(body(route, "ch-2"))
                     .param("instituteId", "inst-1")).andExpect(status().isUnauthorized());
         }
         assertEquals(List.of(), lines());
-        verifyNoInteractions(channels);
+        verifyNoInteractions(channels, messages);
     }
 
     @Test
@@ -408,16 +407,183 @@ class MessageFilterOwnChannelTest {
 
     // ── the filter whose body names none ──────────────────────────────────────
 
+    private static final String OUT = "WHATSAPP_MESSAGE_OUTGOING";
+    private static final String IN = "WHATSAPP_MESSAGE_INCOMING";
+
+    /** Whom the messages of every channel name, and whom those stored for inst-1. */
+    private void answered(List<String> all, List<String> own) {
+        when(messages.findUserIdsByAdjacentMessagePair(OUT, "Challenge", IN, "I'm in")).thenReturn(all);
+        when(messages.findUserIdsByAdjacentMessagePairOfInstitute("inst-1", OUT, "Challenge", IN, "I'm in")).thenReturn(own);
+    }
+
+    private void verifyOnlyAllMessagesRead() {
+        verify(messages, never()).findUserIdsByAdjacentMessagePairOfInstitute(any(), any(), any(), any(), any());
+    }
+
+    private void verifyOnlyTheInstitutesMessagesRead() {
+        verify(messages, never()).findUserIdsByAdjacentMessagePair(any(), any(), any(), any());
+    }
+
+    private static final String OTHERS_IN_THE_SEQUENCE =
+            "MESSAGE_FILTER_OTHER_CHANNEL instituteId=inst-1 route=filter-adjacent-sequence mode=log";
+
     @Test
-    void theSequenceFilterNamesNoChannelAndIsAnsweredInEveryMode() throws Exception {
-        for (String mode : List.of("off", "log", "enforce")) {
-            for (String instituteId : new String[] {null, "inst-1"}) {
-                filtersIn(mode).perform(call(SEQUENCE, instituteId, null))
-                        .andExpect(status().isOk()).andExpect(content().json("[\"u-answered\"]", true));
-            }
+    void whenEnforcedTheSequenceFilterAnswersFromTheMessagesOfTheInstitute() throws Exception {
+        answered(List.of("u-other", "u-own"), List.of("u-own"));
+        for (String instituteId : List.of("inst-1", " inst-1 ")) {
+            filtersIn("enforce").perform(call(SEQUENCE, instituteId, null))
+                    .andExpect(status().isOk()).andExpect(content().string("[\"u-own\"]"));
         }
+        verifyOnlyTheInstitutesMessagesRead();
         assertEquals(List.of(), lines());
         verifyNoInteractions(channels);
+    }
+
+    @Test
+    void inLogModeTheSequenceFilterAnswersFromAllMessagesAndTheLineSaysThatTheInstitutesNameOthers() throws Exception {
+        // Somebody of another institute, somebody another institute's message hides, and nobody of its own.
+        for (List<String> own : List.of(List.of("u-own"), List.of("u-other", "u-own", "u-hidden"), List.<String>of())) {
+            answered(List.of("u-other", "u-own"), own);
+            filtersIn("log").perform(call(SEQUENCE, "inst-1", null))
+                    .andExpect(status().isOk()).andExpect(content().string("[\"u-other\",\"u-own\"]"));
+            assertEquals(List.of(OTHERS_IN_THE_SEQUENCE), lines(), own.toString());
+            logs.list.clear();
+        }
+        verifyNoInteractions(channels);
+    }
+
+    @Test
+    void inLogModeTheSameSequenceAnswerInAnyOrderWritesNoLine() throws Exception {
+        for (List<String> own : List.of(List.of("u-own", "u-2"), List.of("u-2", "u-own"))) {
+            answered(List.of("u-2", "u-own"), own);
+            filtersIn("log").perform(call(SEQUENCE, "inst-1", null))
+                    .andExpect(status().isOk()).andExpect(content().string("[\"u-2\",\"u-own\"]"));
+        }
+        assertEquals(List.of(), lines());
+        verify(messages, times(2)).findUserIdsByAdjacentMessagePairOfInstitute(any(), any(), any(), any(), any());
+    }
+
+    /** The messages are stored with the id as it is, so the comparison asks for it without the blanks around it. */
+    @Test
+    void inLogModeTheSequenceIsComparedForTheInstituteWithoutTheBlanksAroundItsId() throws Exception {
+        answered(List.of("u-2", "u-own"), List.of("u-own", "u-2"));
+        filtersIn("log").perform(call(SEQUENCE, " inst-1 ", null))
+                .andExpect(status().isOk()).andExpect(content().string("[\"u-2\",\"u-own\"]"));
+        assertEquals(List.of(), lines());
+        verify(messages).findUserIdsByAdjacentMessagePairOfInstitute("inst-1", OUT, "Challenge", IN, "I'm in");
+    }
+
+    @Test
+    void whenOffAndWithoutAnInstituteTheSequenceFilterReadsAllMessages() throws Exception {
+        answered(List.of("u-other", "u-own"), List.of("u-own"));
+        filtersIn("off").perform(call(SEQUENCE, "inst-1", null))
+                .andExpect(status().isOk()).andExpect(content().string("[\"u-other\",\"u-own\"]"));
+        for (String mode : List.of("off", "log", "enforce")) {
+            for (String none : new String[] {null, "", " "}) {
+                filtersIn(mode).perform(call(SEQUENCE, none, null))
+                        .andExpect(status().isOk()).andExpect(content().string("[\"u-other\",\"u-own\"]"));
+            }
+        }
+        verifyOnlyAllMessagesRead();
+        assertEquals(List.of(), lines());
+    }
+
+    @Test
+    void theInstitutesMessagesThatCannotBeReadStopTheSequenceFilterOnlyWhenEnforced() throws Exception {
+        answered(List.of("u-other", "u-own"), List.of());
+        when(messages.findUserIdsByAdjacentMessagePairOfInstitute(any(), any(), any(), any(), any()))
+                .thenThrow(new IllegalStateException("cancelled for u-own"));
+        filtersIn("log").perform(call(SEQUENCE, "inst-1", null))
+                .andExpect(status().isOk()).andExpect(content().string("[\"u-other\",\"u-own\"]"));
+        assertEquals(List.of("MESSAGE_FILTER_LOOKUP_FAILED instituteId=inst-1 route=filter-adjacent-sequence "
+                + "error=IllegalStateException mode=log"), lines());
+        clearInvocations(messages);
+        filtersIn("enforce").perform(call(SEQUENCE, "inst-1", null)).andExpect(status().is5xxServerError());
+        verifyOnlyTheInstitutesMessagesRead();
+    }
+
+    @Test
+    void inLogModeTheSequenceFilterAnswersBeforeItsComparisonStarts() throws Exception {
+        answered(List.of("u-other", "u-own"), List.of("u-own"));
+        List<Runnable> leftForLater = new ArrayList<>();
+        // Off reads the messages of every channel and enforce those of the institute: neither compares.
+        for (String mode : List.of("off", "enforce")) {
+            filtersWith(guardThatReadsOn(mode, leftForLater::add)).perform(call(SEQUENCE, "inst-1", null))
+                    .andExpect(status().isOk());
+        }
+        assertEquals(0, leftForLater.size());
+        clearInvocations(messages);
+
+        filtersWith(guardThatReadsOn("log", leftForLater::add)).perform(call(SEQUENCE, "inst-1", null))
+                .andExpect(status().isOk()).andExpect(content().string("[\"u-other\",\"u-own\"]"));
+        // The request has its answer, and the messages stored for the institute have not been read.
+        verifyOnlyAllMessagesRead();
+        assertEquals(List.of(), lines());
+        assertEquals(1, leftForLater.size());
+
+        leftForLater.get(0).run();
+        verify(messages).findUserIdsByAdjacentMessagePairOfInstitute("inst-1", OUT, "Challenge", IN, "I'm in");
+        assertEquals(List.of(OTHERS_IN_THE_SEQUENCE), lines());
+    }
+
+    @Test
+    void inLogModeAComparisonThatWaitsHoldsNoRequest() throws Exception {
+        SlowRead slow = new SlowRead();
+        answered(List.of("u-other", "u-own"), List.of("u-own"));
+        when(messages.findUserIdsByAdjacentMessagePairOfInstitute("inst-1", OUT, "Challenge", IN, "I'm in"))
+                .thenAnswer(read -> slow.answer(List.of("u-own")));
+        assertReadOnItsOwnThreadForOneRequestAtATime(call(SEQUENCE, "inst-1", null), "[\"u-other\",\"u-own\"]", slow,
+                OTHERS_IN_THE_SEQUENCE);
+        verify(messages, times(1)).findUserIdsByAdjacentMessagePairOfInstitute(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void whenNoMessageCanBeReadTheSequenceFilterFailsAsWithoutAnInstitute() throws Exception {
+        when(messages.findUserIdsByAdjacentMessagePair(any(), any(), any(), any()))
+                .thenThrow(new IllegalStateException("no connection"));
+        for (String instituteId : new String[] {null, "inst-1"}) {
+            filtersIn("log").perform(call(SEQUENCE, instituteId, null)).andExpect(status().is5xxServerError());
+        }
+        verifyOnlyAllMessagesRead();
+        assertEquals(List.of(), lines());
+    }
+
+    @Test
+    void aSequenceWithoutItsTextsIsAnsweredWithAnEmptyListInEveryMode() throws Exception {
+        for (String mode : List.of("off", "log", "enforce")) {
+            for (String missing : List.of("\"anchorMessageBody\":\"Challenge\"", "\"reactionMessageBody\":\"I'm in\"")) {
+                filtersIn(mode).perform(call(SEQUENCE, "inst-1", null).content("{" + missing + "}"))
+                        .andExpect(status().isOk()).andExpect(content().string("[]"));
+            }
+        }
+        verifyNoInteractions(messages);
+        assertEquals(List.of(), lines());
+    }
+
+    @Test
+    void readingTheInstitutesMessagesWritesNoLineOfItsOwn() throws Exception {
+        answered(List.of("u-own"), List.of("u-own"));
+        Logger service = (Logger) LoggerFactory.getLogger(CombotMessagingService.class);
+        ListAppender<ILoggingEvent> written = new ListAppender<>();
+        service.setLevel(Level.ALL);
+        written.start();
+        service.addAppender(written);
+        try {
+            for (String request : List.of(body(SEQUENCE, null), "{}")) {
+                filtersIn("log").perform(call(SEQUENCE, null, null).content(request)).andExpect(status().isOk());
+                List<String> withoutAnInstitute = written.list.stream().map(ILoggingEvent::getFormattedMessage).toList();
+                assertFalse(withoutAnInstitute.isEmpty());
+                written.list.clear();
+                filtersIn("log").perform(call(SEQUENCE, "inst-1", null).content(request)).andExpect(status().isOk());
+                assertEquals(withoutAnInstitute, written.list.stream().map(ILoggingEvent::getFormattedMessage).toList());
+                written.list.clear();
+                filtersIn("enforce").perform(call(SEQUENCE, "inst-1", null).content(request)).andExpect(status().isOk());
+                assertEquals(0, written.list.size());
+            }
+        } finally {
+            service.detachAppender(written);
+            service.setLevel(null);
+        }
     }
 
     // ── the setting ───────────────────────────────────────────────────────────
@@ -434,7 +600,7 @@ class MessageFilterOwnChannelTest {
         read.put(null, "log");
         for (Map.Entry<String, String> value : read.entrySet()) {
             ReflectionTestUtils.invokeMethod(new MessageFilterChannelGuard(channels, value.getKey()), "logSetting");
-            expected.add("Sender channel named to a message filter: message-filters.own-channel.mode=" + value.getValue() + ".");
+            expected.add("Message filters asked for one institute: message-filters.own-channel.mode=" + value.getValue() + ".");
         }
         assertEquals(expected, lines());
         assertTrue(logs.list.stream().allMatch(event -> event.getLevel() == Level.INFO));

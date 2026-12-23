@@ -278,6 +278,23 @@ public class CombotMessagingService {
     }
 
     /**
+     * {@link #filterUsersByStrictSequence(LogSequenceRequest)} among the messages stored for one institute.
+     * Writes nothing to the log: MessageFilterChannelGuard says what is written for such a request.
+     */
+    public List<String> filterUsersByStrictSequence(LogSequenceRequest request, String instituteId) {
+        if (request.getAnchorMessageBody() == null || request.getReactionMessageBody() == null) {
+            return Collections.emptyList();
+        }
+        return notificationLogRepository.findUserIdsByAdjacentMessagePairOfInstitute(
+                instituteId,
+                request.getAnchorMessageType(),
+                request.getAnchorMessageBody(),
+                request.getReactionMessageType(),
+                request.getReactionMessageBody()
+        );
+    }
+
+    /**
      * Find inactive users who received a template but didn't respond within X days
      * @param request Contains messageType, senderBusinessChannelId, days, templateName
      * @return List of user IDs who didn't respond

@@ -1,11 +1,13 @@
 package vacademy.io.notification_service.features.notification_log.repository;
 
+import jakarta.persistence.QueryHint;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
@@ -205,6 +207,48 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
                     AND anchor.user_id IS NOT NULL
             """, nativeQuery = true)
     List<String> findUserIdsByAdjacentMessagePair(
+            @Param("anchorType") String anchorType,
+            @Param("anchorBody") String anchorBody,
+            @Param("reactionType") String reactionType,
+            @Param("reactionBody") String reactionBody
+    );
+
+    /**
+     * {@link #findUserIdsByAdjacentMessagePair} among the messages stored for one institute: the anchor, the
+     * reaction and an anchor sent between them all carry its {@code institute_id}
+     * (idx_notification_log_institute_channel). A message stored without an institute is not among them.
+     * The statement is cancelled when it has run for 10 seconds; waiting for a connection before that is not
+     * counted. MessageFilterChannelGuard answers a request with it in enforce mode, and the request fails
+     * then, although a workflow would wait 30 seconds for the answer. In log mode it runs after the answer,
+     * on the guard's own thread, and keeps that thread and its connection no longer.
+     */
+    @QueryHints(@QueryHint(name = "jakarta.persistence.query.timeout", value = "10000"))
+    @Query(value = """
+                SELECT DISTINCT anchor.user_id
+                FROM notification_log anchor
+                INNER JOIN notification_log reaction
+                    ON reaction.channel_id = anchor.channel_id
+                    AND reaction.institute_id = :instituteId
+                WHERE anchor.institute_id = :instituteId
+                    AND anchor.notification_type = :anchorType
+                    AND anchor.body LIKE CONCAT('%', CAST(:anchorBody AS text), '%')
+                    AND reaction.notification_type = :reactionType
+                    AND reaction.body = :reactionBody
+                    AND reaction.created_at > anchor.created_at
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM notification_log intermediate
+                        WHERE intermediate.institute_id = :instituteId
+                          AND intermediate.channel_id = anchor.channel_id
+                          AND intermediate.notification_type = :anchorType
+                          AND intermediate.body LIKE CONCAT('%', CAST(:anchorBody AS text), '%')
+                          AND intermediate.created_at > anchor.created_at
+                          AND intermediate.created_at < reaction.created_at
+                    )
+                    AND anchor.user_id IS NOT NULL
+            """, nativeQuery = true)
+    List<String> findUserIdsByAdjacentMessagePairOfInstitute(
+            @Param("instituteId") String instituteId,
             @Param("anchorType") String anchorType,
             @Param("anchorBody") String anchorBody,
             @Param("reactionType") String reactionType,

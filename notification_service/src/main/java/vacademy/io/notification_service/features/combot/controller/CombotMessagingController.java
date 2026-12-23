@@ -31,7 +31,10 @@ public class CombotMessagingController {
 
     private final CombotMessagingService combotMessagingService;
     private final InternalClientGuard internalClientGuard;
-    /** With an {@code instituteId} in the query, a filter whose body names a channel answers for that institute's. */
+    /**
+     * With an {@code instituteId} in the query, the user filters below answer for that institute: from one of
+     * its channels when the body names a channel, else from the messages stored for it.
+     */
     private final MessageFilterChannelGuard messageFilterChannelGuard;
 
     /**
@@ -67,9 +70,12 @@ public class CombotMessagingController {
     public ResponseEntity<List<String>> filterUsersByAdjacentSequence(
             @RequestHeader(value = "clientName", required = false) String clientName,
             @RequestHeader(value = "Signature", required = false) String signature,
+            @RequestParam(value = "instituteId", required = false) String instituteId,
             @RequestBody LogSequenceRequest request) {
         checkFilterCaller("filter-adjacent-sequence", clientName, signature);
-        List<String> userIds = combotMessagingService.filterUsersByStrictSequence(request);
+        List<String> userIds = messageFilterChannelGuard.peopleOf("filter-adjacent-sequence", instituteId,
+                () -> combotMessagingService.filterUsersByStrictSequence(request),
+                institute -> combotMessagingService.filterUsersByStrictSequence(request, institute));
         return ResponseEntity.ok(userIds);
     }
 
