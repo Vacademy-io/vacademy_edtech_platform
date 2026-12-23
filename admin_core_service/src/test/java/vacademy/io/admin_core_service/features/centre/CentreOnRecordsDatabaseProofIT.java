@@ -167,6 +167,35 @@ class CentreOnRecordsDatabaseProofIT {
         Method m = Class.forName(COMMERCE_PROOF).getDeclaredMethod("database", DynamicPropertyRegistry.class);
         m.setAccessible(true);
         m.invoke(null, registry);
+        registry.add("spring.jpa.properties.hibernate.session_factory.statement_inspector", Statements.class::getName);
+    }
+
+    /** The statements the persistence layer prepares on the thread that asks, in order. */
+    public static class Statements implements org.hibernate.resource.jdbc.spi.StatementInspector {
+        private static final ThreadLocal<List<String>> SEEN = new ThreadLocal<>();
+
+        public Statements() {
+        }
+
+        @Override
+        public String inspect(String sql) {
+            List<String> seen = SEEN.get();
+            if (seen != null) {
+                seen.add(sql.replaceAll("\\s+", " ").trim());
+            }
+            return sql;
+        }
+
+        static List<String> during(Runnable work) {
+            List<String> seen = new ArrayList<>();
+            SEEN.set(seen);
+            try {
+                work.run();
+            } finally {
+                SEEN.remove();
+            }
+            return seen;
+        }
     }
 
     @Autowired private JdbcTemplate db;
@@ -1299,6 +1328,632 @@ class CentreOnRecordsDatabaseProofIT {
         for (JsonNode invoice : invoices.path("content")) {
             assertEquals(centreA, invoice.path("sub_org_id").asText());
             assertEquals("Centre A " + run, invoice.path("sub_org_name").asText());
+        }
+    }
+
+    // ------------------------------------------------------------------ 7. the per-learner list of invoices
+
+    @Autowired private vacademy.io.admin_core_service.features.centre.service.CentreScopeGuard centreScopeGuard;
+    @Autowired private vacademy.io.admin_core_service.core.security.InstituteAccessValidator accessValidator;
+    @Autowired private vacademy.io.admin_core_service.features.institute.repository.InstituteRepository instituteRepository;
+
+    private final CustomUserDetails centreBUser = principal("centre-b-staff-" + run, "CENTRE MANAGER");
+    /** One learner with installments and receipts of both centres. */
+    private final String listLearner = "l-list-" + run;
+    private String planListA, planListB;
+    private String billA1, billA2, billA3, billB1, billB2, billB3;
+    private String receiptCounter, receiptPart, receiptRest, receiptB1, invoiceOwn;
+    /** Every invoice of the learner: its number by its id. */
+    private final Map<String, String> invoiceNumbers = new HashMap<>();
+    /** The installments whose newest payment each invoice is for. */
+    private final Map<String, List<String>> settledLastBy = new HashMap<>();
+
+    private void pdfAddresses() {
+        when(mediaService.getFilePublicUrlById(any())).thenAnswer(call -> "https://files.example.com/" + call.getArgument(0));
+    }
+
+    /** Sets security.invoice-pdf.mode on the controller; answers the value it had. */
+    private String invoicePdfMode(String mode) {
+        String before = (String) org.springframework.test.util.ReflectionTestUtils.getField(invoiceController, "invoicePdfMode");
+        org.springframework.test.util.ReflectionTestUtils.setField(invoiceController, "invoicePdfMode", mode);
+        return before;
+    }
+
+    private List<InvoiceDTO> invoiceList(CustomUserDetails caller) {
+        return invoiceList(listLearner, caller);
+    }
+
+    private List<InvoiceDTO> invoiceList(String learner, CustomUserDetails caller) {
+        as(inst);
+        return inRequestSession(() -> invoiceController.getInvoicesByUser(learner, inst, caller).getBody());
+    }
+
+    private boolean opens(Runnable route) {
+        as(inst);
+        try {
+            route.run();
+            return true;
+        } catch (ForbiddenException refused) {
+            return false;
+        }
+    }
+
+    /** The route that reads one invoice. */
+    private boolean opensInvoice(CustomUserDetails caller, String invoiceId) {
+        return opens(() -> inRequestSession(() -> invoiceController.getInvoice(invoiceId, caller)));
+    }
+
+    /** A route that reads one installment. */
+    private boolean opensBill(CustomUserDetails caller, String billId) {
+        return opens(() -> feeController.getAdjustmentHistory(billId, 0, 20, caller));
+    }
+
+    private static String amount(BigDecimal value) {
+        return value == null ? null : value.stripTrailingZeros().toPlainString();
+    }
+
+    /** What a row shows of the records behind it. */
+    private static String shown(InvoiceDTO row) {
+        return row.getId() + " | " + row.getInvoiceNumber() + " | " + amount(row.getTotalAmount()) + " | " + row.getStatus()
+                + " | " + row.getPdfFileId() + " | " + row.getPdfUrl() + " | " + row.getReceiptNumber()
+                + " | " + amount(row.getAmountPaid());
+    }
+
+    private static Set<String> ids(List<InvoiceDTO> rows) {
+        Set<String> ids = rows.stream().map(InvoiceDTO::getId).collect(Collectors.toCollection(TreeSet::new));
+        assertEquals(rows.size(), ids.size(), "one row per id");
+        return ids;
+    }
+
+    private static InvoiceDTO row(List<InvoiceDTO> rows, String rowId) {
+        return rows.stream().filter(r -> rowId.equals(r.getId())).findFirst()
+                .orElseThrow(() -> new AssertionError("no row " + rowId));
+    }
+
+    /** The invoices a list shows something of: an id, a number, a receipt number or a PDF. */
+    private Set<String> invoicesIn(List<InvoiceDTO> rows) {
+        Set<String> found = new TreeSet<>();
+        invoiceNumbers.forEach((invoiceId, number) -> {
+            for (InvoiceDTO row : rows) {
+                if (invoiceId.equals(row.getId()) || number.equals(row.getInvoiceNumber())
+                        || number.equals(row.getReceiptNumber()) || ("pdf-" + invoiceId).equals(row.getPdfFileId())
+                        || (row.getPdfUrl() != null && row.getPdfUrl().contains(invoiceId))) {
+                    found.add(invoiceId);
+                }
+            }
+        });
+        return found;
+    }
+
+    /** The installments a list shows figures of: those with a row of their own and those a receipt's row adds up. */
+    private Set<String> billsIn(List<InvoiceDTO> rows) {
+        Set<String> found = new TreeSet<>();
+        for (InvoiceDTO row : rows) {
+            if (row.getId().startsWith("sfp:")) {
+                assertTrue(found.add(row.getId().substring(4)), "an installment is listed once");
+                assertNull(row.getPdfFileId(), "an installment without a receipt has no document");
+                assertNull(row.getPdfUrl());
+                assertNull(row.getReceiptNumber());
+            } else if (row.getSource() == null) {
+                // An installment row under its receipt; an invoice listed for itself says where it comes from.
+                for (String bill : settledLastBy.get(row.getId())) {
+                    assertTrue(found.add(bill), "an installment is listed once");
+                }
+            }
+        }
+        return found;
+    }
+
+    /** The order of the list: by due date, rows without one last and the newest of those first. */
+    private static void assertInListOrder(List<InvoiceDTO> rows) {
+        for (int i = 1; i < rows.size(); i++) {
+            InvoiceDTO a = rows.get(i - 1);
+            InvoiceDTO b = rows.get(i);
+            if (a.getDueDate() != null && b.getDueDate() != null) {
+                assertFalse(a.getDueDate().isAfter(b.getDueDate()), "by due date: " + ids(rows));
+            } else {
+                assertFalse(a.getDueDate() == null && b.getDueDate() != null, "rows without a due date last");
+            }
+        }
+    }
+
+    /**
+     * A caller's list holds something of an invoice or an installment exactly when the whole list
+     * shows it and the route that reads that one record opens it for the caller.
+     */
+    private void assertMadeOfTheRecordsTheCallerMayOpen(CustomUserDetails caller, List<InvoiceDTO> whole,
+            List<InvoiceDTO> theirs, Set<String> invoicesOpen, Set<String> billsOpen) {
+        Set<String> openInvoices = new TreeSet<>();
+        for (String invoiceId : invoiceNumbers.keySet()) {
+            if (opensInvoice(caller, invoiceId)) {
+                openInvoices.add(invoiceId);
+            }
+        }
+        Set<String> openBills = new TreeSet<>();
+        for (String bill : List.of(billA1, billA2, billA3, billB1, billB2, billB3)) {
+            if (opensBill(caller, bill)) {
+                openBills.add(bill);
+            }
+        }
+        assertEquals(new TreeSet<>(invoicesOpen), openInvoices, "the invoices the single-invoice route opens");
+        assertEquals(new TreeSet<>(billsOpen), openBills, "the installments the installment route opens");
+
+        Set<String> invoices = invoicesIn(whole);
+        invoices.retainAll(openInvoices);
+        assertEquals(invoices, invoicesIn(theirs), "invoices in the list");
+        Set<String> bills = billsIn(whole);
+        bills.retainAll(openBills);
+        assertEquals(bills, billsIn(theirs), "installments in the list");
+        assertInListOrder(theirs);
+    }
+
+    private ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent> listLines() {
+        ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent> lines =
+                new ch.qos.logback.core.read.ListAppender<>();
+        lines.start();
+        ((ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(InvoiceController.class)).addAppender(lines);
+        return lines;
+    }
+
+    private static List<String> listLines(ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent> lines) {
+        return lines.list.stream().map(ch.qos.logback.classic.spi.ILoggingEvent::getFormattedMessage)
+                .filter(line -> line.startsWith("INVOICE_LIST_")).collect(Collectors.toList());
+    }
+
+    private String listLine(String event, CustomUserDetails caller, int rows, int of) {
+        return listLine(event, caller, listLearner, rows, of);
+    }
+
+    private String listLine(String event, CustomUserDetails caller, String learner, int rows, int of) {
+        return event + " reason=outside_centre user=" + caller.getUserId() + " institute=" + inst
+                + " learner=" + learner + " rows=" + rows + " of=" + of;
+    }
+
+    /** A gateway payment on a plan as its webhook leaves it, and the invoice issued for it: that invoice's id. */
+    private String gatewayPayment(String planId, String amount, String number, boolean settlesInstallments) {
+        return gatewayPayment(listLearner, planId, amount, number, settlesInstallments);
+    }
+
+    private String gatewayPayment(String learner, String planId, String amount, String number, boolean settlesInstallments) {
+        String payment = paymentLogService.createPaymentLog(learner, Double.parseDouble(amount), "RAZORPAY", "rzp", "INR",
+                userPlanRepository.findById(planId).orElseThrow());
+        db.update("UPDATE payment_log SET payment_status = 'PAID', status = 'SUCCESS' WHERE id = ?", payment);
+        if (settlesInstallments) {
+            allocation.allocatePayment(payment, new BigDecimal(amount), planId);
+        }
+        InvoiceData data = invoiceData(number);
+        data.setSubtotal(new BigDecimal(amount));
+        data.setTotalAmount(new BigDecimal(amount));
+        return invoiceService.saveInvoiceWithMultiplePaymentLogs(data, number, null,
+                List.of(paymentLogRepository.findById(payment).orElseThrow()), inst).getId();
+    }
+
+    /**
+     * One learner, records of two centres, every one written by the services that write them.
+     * Fee plan of centre A: the first installment paid at the counter (the receipt is listed as an
+     * invoice, the installment as a paid installment); the second part-paid at the gateway and,
+     * after the learner's enrolment went to centre B, paid off at the gateway (its newest receipt
+     * is centre B's, the bill stays centre A's); the third unpaid, so it followed the learner to
+     * centre B. Fee plan of centre B: one installment paid at the gateway, one with a blank
+     * centre and one with no centre. And an invoice that no installment stands for.
+     */
+    @Test
+    @Order(60)
+    void aLearnersInvoiceListIsMadeOfTheRecordsEachCallerMayOpen() {
+        pdfAddresses();
+        db.update("INSERT INTO faculty_subject_package_session_mapping (id, user_id, package_session_id, name, status, "
+                        + "user_type, access_type, access_id, linkage_type, suborg_id) "
+                        + "VALUES (?, ?, ?, 'Centre staff', 'ACTIVE', 'ROLE', 'PACKAGE_SESSION', ?, 'SUB_ORG', ?)",
+                id(), centreBUser.getUserId(), batchB, batchB, centreB);
+
+        planListA = plan(listLearner, inviteHo, paymentOption, null);
+        enrol(listLearner, inst, batchA, planListA, centreA);
+        planListB = plan(listLearner, inviteB, paymentOption, null);
+        enrol(listLearner, inst, batchB, planListB, null);
+        billGeneration.generateFeeBills(planListA, cpo, listLearner, inst);
+        billGeneration.generateFeeBills(planListB, cpo, listLearner, inst);
+        assertEquals(same(centreA, 3), billCentres(planListA));
+        assertEquals(same(centreB, 3), billCentres(planListB));
+        billA1 = billIds(planListA).get(0);
+        billA2 = billIds(planListA).get(1);
+        billA3 = billIds(planListA).get(2);
+        billB1 = billIds(planListB).get(0);
+        billB2 = billIds(planListB).get(1);
+        billB3 = billIds(planListB).get(2);
+
+        // Centre A: the first installment at the counter, 400 of the second at the gateway.
+        receiptCounter = allocation.allocatePaymentForSelectedInstallments(listLearner, inst, List.of(billA1),
+                new BigDecimal("1000"), "counter");
+        receiptPart = gatewayPayment(planListA, "400", "LP-" + run, true);
+        assertEquals("PARTIAL_PAID", db.queryForObject("SELECT status FROM student_fee_payment WHERE id = ?", String.class, billA2));
+
+        // The enrolment goes to centre B: the unpaid installment follows, the two with money on them stay.
+        as(inst);
+        assertEquals(SubOrgMemberMoveService.Outcome.MOVED,
+                moveService.moveActiveEnrollment(listLearner, batchA, inst, centreB, assignedAdmin));
+        assertEquals(List.of(centreA, centreA, centreB), billCentres(planListA));
+
+        // The rest of the second installment at the gateway: this payment is opened under centre B.
+        receiptRest = gatewayPayment(planListA, "600", "LT-" + run, true);
+        assertEquals("PAID", db.queryForObject("SELECT status FROM student_fee_payment WHERE id = ?", String.class, billA2));
+
+        // Centre B's fee plan: one installment paid, one with a blank centre, one with none.
+        receiptB1 = gatewayPayment(planListB, "1000", "LB-" + run, true);
+        assertEquals("PAID", db.queryForObject("SELECT status FROM student_fee_payment WHERE id = ?", String.class, billB1));
+        db.update("UPDATE student_fee_payment SET sub_org_id = '' WHERE id = ?", billB2);
+        db.update("UPDATE student_fee_payment SET sub_org_id = NULL WHERE id = ?", billB3);
+
+        // An invoice no installment stands for: its payment settles none.
+        invoiceOwn = gatewayPayment(planListB, "250", "LO-" + run, false);
+
+        // What the writers stamped; then one receipt is left with no centre and one invoice with a blank one.
+        assertEquals(centreA, centreOf("invoice", receiptCounter));
+        assertEquals(centreA, centreOf("invoice", receiptPart));
+        assertEquals(centreB, centreOf("invoice", receiptRest), "the centre its payment was opened under");
+        assertEquals(centreA, centreOf("student_fee_payment", billA2), "money was taken on it: it stays");
+        assertEquals(centreB, centreOf("invoice", receiptB1));
+        assertEquals(centreB, centreOf("invoice", invoiceOwn));
+        db.update("UPDATE invoice SET sub_org_id = NULL WHERE id = ?", receiptB1);
+        db.update("UPDATE invoice SET sub_org_id = '' WHERE id = ?", invoiceOwn);
+        // Each invoice has a document of its own.
+        db.update("UPDATE invoice SET pdf_file_id = 'pdf-' || id WHERE user_id = ? AND institute_id = ?", listLearner, inst);
+        for (Map<String, Object> invoice : db.queryForList(
+                "SELECT id, invoice_number FROM invoice WHERE user_id = ? AND institute_id = ?", listLearner, inst)) {
+            invoiceNumbers.put((String) invoice.get("id"), (String) invoice.get("invoice_number"));
+        }
+        assertEquals(Set.of(receiptCounter, receiptPart, receiptRest, receiptB1, invoiceOwn), invoiceNumbers.keySet());
+        assertEquals(5, new java.util.HashSet<>(invoiceNumbers.values()).size(), "five numbers");
+        settledLastBy.put(receiptRest, List.of(billA2));
+        settledLastBy.put(receiptB1, List.of(billB1));
+
+        ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent> lines = listLines();
+        String modeBefore = invoicePdfMode("enforce");
+        scoping(true);
+        try {
+            // The whole list: a caller who is not limited gets what the service builds.
+            JsonNode built = json(inRequestSession(() -> invoiceService.getInvoicesByUserId(listLearner, inst)));
+            List<InvoiceDTO> whole = invoiceList(admin);
+            assertEquals(built, json(whole));
+            assertEquals(Set.of(receiptCounter, "sfp:" + billA1, receiptRest, "sfp:" + billA3, receiptB1, "sfp:" + billB2,
+                    "sfp:" + billB3, invoiceOwn), ids(whole));
+            assertEquals(receiptRest + " | LT-" + run + " | 1000 | PAID | pdf-" + receiptRest
+                            + " | https://files.example.com/pdf-" + receiptRest + " | null | null",
+                    shown(row(whole, receiptRest)), "the second installment under its newest receipt");
+            assertEquals(Set.of(receiptCounter, receiptRest, receiptB1, invoiceOwn), invoicesIn(whole),
+                    "the receipt of the part payment is shown to nobody");
+            assertEquals(Set.of(billA1, billA2, billA3, billB1, billB2, billB3), billsIn(whole));
+            assertInListOrder(whole);
+            assertEquals(List.of(), listLines(lines));
+
+            // Centre A's staff, while the learner is enrolled in centre B only.
+            List<InvoiceDTO> forA = invoiceList(centreUser);
+            assertEquals(Set.of(receiptCounter, "sfp:" + billA1, "sfp:" + billA2), ids(forA));
+            assertEquals(json(row(whole, receiptCounter)), json(row(forA, receiptCounter)));
+            assertEquals(json(row(whole, "sfp:" + billA1)), json(row(forA, "sfp:" + billA1)));
+            assertEquals("sfp:" + billA2 + " | PAID-" + billA2 + " | 1000 | PAID | null | null | null | null",
+                    shown(row(forA, "sfp:" + billA2)), "their installment, without the receipt of the other centre");
+            assertMadeOfTheRecordsTheCallerMayOpen(centreUser, whole, forA,
+                    Set.of(receiptCounter, receiptPart), Set.of(billA1, billA2));
+
+            // Centre B's staff.
+            List<InvoiceDTO> forB = invoiceList(centreBUser);
+            assertEquals(Set.of(receiptRest, "sfp:" + billA3, receiptB1, "sfp:" + billB2, "sfp:" + billB3, invoiceOwn),
+                    ids(forB));
+            assertEquals(json(inRequestSession(() -> invoiceService.getInvoiceById(receiptRest))),
+                    json(row(forB, receiptRest)), "their receipt, as the invoice it is: the installment is not theirs");
+            assertEquals("600", amount(row(forB, receiptRest).getTotalAmount()));
+            for (String kept : List.of("sfp:" + billA3, receiptB1, "sfp:" + billB2, "sfp:" + billB3, invoiceOwn)) {
+                assertEquals(json(row(whole, kept)), json(row(forB, kept)));
+            }
+            assertMadeOfTheRecordsTheCallerMayOpen(centreBUser, whole, forB,
+                    Set.of(receiptRest, receiptB1, invoiceOwn), Set.of(billA3, billB1, billB2, billB3));
+            assertEquals(List.of(listLine("INVOICE_LIST_NARROWED", centreUser, 6, 8),
+                    listLine("INVOICE_LIST_NARROWED", centreBUser, 3, 8)), listLines(lines));
+
+            // The PDF route, as a redirect and as a link, follows the same invoices.
+            as(inst);
+            var link = invoiceController.invoicePdfLink(receiptCounter, centreUser);
+            assertEquals(200, link.getStatusCode().value());
+            assertEquals(Map.of("url", "https://files.example.com/pdf-" + receiptCounter), link.getBody());
+            as(inst);
+            var redirect = invoiceController.downloadInvoice(receiptCounter, centreUser);
+            assertEquals(302, redirect.getStatusCode().value());
+            assertEquals("https://files.example.com/pdf-" + receiptCounter, redirect.getHeaders().getFirst("Location"));
+            as(inst);
+            assertThrows(ForbiddenException.class, () -> invoiceController.invoicePdfLink(receiptRest, centreUser));
+            as(inst);
+            assertThrows(ForbiddenException.class, () -> invoiceController.downloadInvoice(receiptRest, centreUser));
+            as(inst);
+            assertEquals(Map.of("url", "https://files.example.com/pdf-" + receiptRest),
+                    invoiceController.invoicePdfLink(receiptRest, centreBUser).getBody());
+
+            // The learner is now enrolled in centre A as well: what goes by the learner opens for
+            // centre A's staff; what goes by its own centre or by its plan's does not.
+            enrol(listLearner, inst, batchHo, plan(listLearner, inviteHo, paymentOption, null), centreA);
+            assertEquals(json(whole), json(invoiceList(admin)));
+            List<InvoiceDTO> forAThen = invoiceList(centreUser);
+            assertEquals(Set.of(receiptCounter, "sfp:" + billA1, "sfp:" + billA2, receiptB1, "sfp:" + billB2, invoiceOwn),
+                    ids(forAThen));
+            assertEquals(json(inRequestSession(() -> invoiceService.getInvoiceById(receiptB1))),
+                    json(row(forAThen, receiptB1)), "a receipt with no centre, as the invoice it is");
+            assertEquals(json(row(whole, "sfp:" + billB2)), json(row(forAThen, "sfp:" + billB2)), "a blank centre goes by the learner");
+            assertEquals(json(row(whole, invoiceOwn)), json(row(forAThen, invoiceOwn)));
+            assertMadeOfTheRecordsTheCallerMayOpen(centreUser, whole, forAThen,
+                    Set.of(receiptCounter, receiptPart, receiptB1, invoiceOwn), Set.of(billA1, billA2, billB2));
+            assertEquals(json(forB), json(invoiceList(centreBUser)));
+
+            // Log mode: the whole list for everyone, and a line that says what enforcing changes.
+            lines.list.clear();
+            invoicePdfMode("log");
+            assertEquals(json(whole), json(invoiceList(centreUser)));
+            assertEquals(json(whole), json(invoiceList(centreBUser)));
+            assertEquals(json(whole), json(invoiceList(admin)));
+            assertEquals(List.of(listLine("INVOICE_LIST_WOULD_NARROW", centreUser, 4, 8),
+                    listLine("INVOICE_LIST_WOULD_NARROW", centreBUser, 3, 8)), listLines(lines));
+            invoicePdfMode("off");
+            assertEquals(json(whole), json(invoiceList(centreUser)));
+
+            // Without the institute's setting nobody is limited.
+            invoicePdfMode("enforce");
+            scoping(false);
+            assertEquals(json(whole), json(invoiceList(centreUser)));
+            assertEquals(2, listLines(lines).size());
+        } finally {
+            invoicePdfMode(modeBefore);
+            scoping(false);
+            ((ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(InvoiceController.class)).detachAppender(lines);
+        }
+    }
+
+    /** The statements of the centre rule by what they read; any other statement as its own text. */
+    private static String kind(String sql) {
+        if (sql.startsWith("SELECT CAST(i.setting_json AS text) FROM institutes i WHERE i.id = ? AND i.setting_json LIKE ?")) {
+            return "setting";
+        }
+        if (sql.startsWith("SELECT DISTINCT f.suborg_id FROM faculty_subject_package_session_mapping f")) {
+            return "assigned centres";
+        }
+        if (sql.startsWith("SELECT i.id, i.sub_org_id, i.user_id FROM invoice i WHERE i.id IN")) {
+            return "invoices";
+        }
+        if (sql.startsWith("SELECT b.id, b.sub_org_id, b.user_plan_id, b.user_id FROM student_fee_payment b WHERE b.id IN")) {
+            return "installments";
+        }
+        if (sql.startsWith("SELECT up.id, COALESCE(")) {
+            return "plan centres";
+        }
+        if (sql.startsWith("SELECT 1 FROM student_session_institute_group_mapping m")) {
+            return "learner";
+        }
+        return sql;
+    }
+
+    private List<String> statementsOfTheList(CustomUserDetails caller, int rows) {
+        return Statements.during(() -> assertEquals(rows, invoiceList(caller).size()));
+    }
+
+    /** The statements a request ran after those of the same request without the rule. */
+    private static List<String> added(List<String> without, List<String> with) {
+        assertTrue(with.size() >= without.size(), "nothing is left out");
+        assertEquals(without, with.subList(0, without.size()), "the list is built by the same statements");
+        return with.subList(without.size(), with.size()).stream().map(CentreOnRecordsDatabaseProofIT::kind)
+                .collect(Collectors.toList());
+    }
+
+    @Test
+    @Order(61)
+    void theListsRuleAddsAFixedNumberOfStatementsForLimitedStaffAndNoneForAnyoneElse() {
+        pdfAddresses();
+        List<String> forLimitedStaff = List.of("setting", "assigned centres", "invoices", "learner", "installments",
+                "plan centres", "learner");
+        String modeBefore = invoicePdfMode("off");
+        scoping(true);
+        try {
+            statementsOfTheList(centreUser, 8);
+            List<String> without = statementsOfTheList(centreUser, 8);
+            assertEquals(without, statementsOfTheList(centreUser, 8), "the same request runs the same statements");
+            assertEquals(without, statementsOfTheList(admin, 8), "whoever asks");
+            assertTrue(without.stream().noneMatch(sql -> !kind(sql).equals(sql)), "the rule is not asked when switched off");
+
+            invoicePdfMode("log");
+            assertEquals(List.of("setting"), added(without, statementsOfTheList(admin, 8)));
+            assertEquals(forLimitedStaff, added(without, statementsOfTheList(centreUser, 8)));
+            assertEquals(forLimitedStaff, added(without, statementsOfTheList(centreBUser, 8)));
+            invoicePdfMode("enforce");
+            assertEquals(List.of("setting"), added(without, statementsOfTheList(admin, 8)));
+            assertEquals(List.of("setting"), added(without, statementsOfTheList(assignedAdmin, 8)),
+                    "an admin who also holds centre assignments");
+            assertEquals(forLimitedStaff, added(without, statementsOfTheList(centreUser, 6)));
+            assertEquals(forLimitedStaff, added(without, statementsOfTheList(centreBUser, 6)));
+
+            // Twelve more installments on four more fee plans, none stamped with a centre.
+            for (int i = 0; i < 4; i++) {
+                String more = plan(listLearner, inviteB, paymentOption, null);
+                billGeneration.generateFeeBills(more, cpo, listLearner, inst);
+                assertEquals(same(centreB, 3), billCentres(more));
+                db.update("UPDATE student_fee_payment SET sub_org_id = NULL WHERE user_plan_id = ?", more);
+            }
+            invoicePdfMode("off");
+            List<String> withoutLonger = statementsOfTheList(centreUser, 20);
+            assertTrue(withoutLonger.size() >= without.size(), "a longer list is not built by fewer statements");
+            invoicePdfMode("log");
+            assertEquals(forLimitedStaff, added(withoutLonger, statementsOfTheList(centreUser, 20)));
+            invoicePdfMode("enforce");
+            assertEquals(forLimitedStaff, added(withoutLonger, statementsOfTheList(centreUser, 6)),
+                    "the installments of the other centre's plans stay out, for the same statements");
+            assertEquals(forLimitedStaff, added(withoutLonger, statementsOfTheList(centreBUser, 18)));
+            assertEquals(List.of("setting"), added(withoutLonger, statementsOfTheList(admin, 20)));
+
+            // Staff with no centre assignment are not limited: the setting and their assignments are read.
+            CustomUserDetails office = principal("office-staff-" + run, "ACCOUNTANT");
+            assertEquals(List.of("setting", "assigned centres"), added(withoutLonger, statementsOfTheList(office, 20)));
+
+            // Without the institute's setting: one read, then nobody is limited.
+            scoping(false);
+            assertEquals(List.of("setting"), added(withoutLonger, statementsOfTheList(centreUser, 20)));
+        } finally {
+            invoicePdfMode(modeBefore);
+            scoping(false);
+        }
+    }
+
+    @Test
+    @Order(62)
+    void readingASettingForAnAccessCheckWritesOutNothingThatIsPending() {
+        org.springframework.transaction.support.TransactionTemplate tx =
+                new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+        scoping(true);
+        try {
+            List<String> seen = new ArrayList<>();
+            tx.executeWithoutResult(status -> {
+                UserPlan pending = userPlanRepository.findById(planListA).orElseThrow();
+                pending.setStatus("PAUSED");
+                seen.addAll(Statements.during(() -> {
+                    assertTrue(centreScopeGuard.scopeEnabled(inst));
+                    assertFalse((Boolean) org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+                            accessValidator, "learnersMayCreateCourses", inst));
+                }));
+                status.setRollbackOnly();
+            });
+            assertEquals(List.of("setting", "SELECT CAST(i.setting_json AS text) FROM institutes i WHERE i.id = ?"),
+                    seen.stream().map(CentreOnRecordsDatabaseProofIT::kind).collect(Collectors.toList()));
+            assertEquals("ACTIVE", db.queryForObject("SELECT status FROM user_plan WHERE id = ?", String.class, planListA));
+        } finally {
+            scoping(false);
+        }
+    }
+
+    /** What the settings of an institute record answer for the course setting; no record or no text means yes. */
+    private boolean courseSettingOfTheRecord(String instituteId) {
+        return instituteRepository.findById(instituteId)
+                .map(vacademy.io.common.institute.entity.Institute::getSetting)
+                .map(vacademy.io.admin_core_service.features.institute.utils.InstituteSettingUtils::isAllowLearnersToCreateCoursesEnabled)
+                .orElse(true);
+    }
+
+    @Test
+    @Order(63)
+    void theCourseSettingForTheStaffCheckIsReadAsOneValueAndAnswersAsTheRecordsSettings() {
+        String probe = id();
+        db.update("INSERT INTO institutes (id, name) VALUES (?, ?)", probe, "Setting Proof " + run);
+        String allowed = "{\"permissions\":{\"allowLearnersToCreateCourses\":true}}";
+        Map<String, String> values = new java.util.LinkedHashMap<>();
+        values.put("no settings text", null);
+        values.put("empty text", "");
+        values.put("blank text", "  ");
+        values.put("empty object", "{}");
+        values.put("no settings", "{\"institute_id\":\"" + probe + "\",\"setting\":{}}");
+        values.put("allowed", courseSetting(allowed));
+        values.put("not allowed", courseSetting("{\"permissions\":{\"allowLearnersToCreateCourses\":false}}"));
+        values.put("text true", courseSetting("{\"permissions\":{\"allowLearnersToCreateCourses\":\"true\"}}"));
+        values.put("number 1", courseSetting("{\"permissions\":{\"allowLearnersToCreateCourses\":1}}"));
+        values.put("flag missing", courseSetting("{\"permissions\":{\"other\":true}}"));
+        values.put("data null", courseSetting("null"));
+        values.put("flag in another setting", "{\"setting\":{\"NAMING_SETTING\":{\"key\":\"NAMING_SETTING\",\"name\":\"N\","
+                + "\"data\":" + allowed + "}}}");
+        values.put("key written with an escape", courseSetting("{\"permissions\":{\"allowLearners\\u0054oCreateCourses\":true}}"));
+        values.put("not json", "{ allowLearnersToCreateCourses not json");
+        values.put("a long text", courseSetting("{\"note\":\"" + "x".repeat(200_000) + "\",\"permissions\":"
+                + "{\"allowLearnersToCreateCourses\":true}}"));
+
+        Map<String, Boolean> answers = new java.util.LinkedHashMap<>();
+        for (Map.Entry<String, String> value : values.entrySet()) {
+            db.update("UPDATE institutes SET setting_json = ? WHERE id = ?", value.getValue(), probe);
+            boolean[] answer = new boolean[1];
+            List<String> seen = Statements.during(() -> answer[0] = (Boolean) org.springframework.test.util.ReflectionTestUtils
+                    .invokeMethod(accessValidator, "learnersMayCreateCourses", probe));
+            assertEquals(courseSettingOfTheRecord(probe), answer[0], value.getKey());
+            assertEquals(List.of("SELECT CAST(i.setting_json AS text) FROM institutes i WHERE i.id = ?"), seen, value.getKey());
+            answers.put(value.getKey(), answer[0]);
+        }
+        assertEquals(List.of("no settings text", "allowed", "text true", "number 1", "key written with an escape", "a long text"),
+                answers.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey).collect(Collectors.toList()));
+        String unknown = id();
+        assertEquals(courseSettingOfTheRecord(unknown), org.springframework.test.util.ReflectionTestUtils
+                .invokeMethod(accessValidator, "learnersMayCreateCourses", unknown));
+        assertTrue(courseSettingOfTheRecord(unknown));
+
+        // No institute record is loaded for it: within one request a later read of the record still goes to the database.
+        List<String> oneRequest = Statements.during(() -> inRequestSession(() -> {
+            org.springframework.test.util.ReflectionTestUtils.invokeMethod(accessValidator, "learnersMayCreateCourses", probe);
+            return instituteRepository.findById(probe).isPresent();
+        }));
+        assertEquals(2, oneRequest.size(), oneRequest.toString());
+        assertEquals("SELECT CAST(i.setting_json AS text) FROM institutes i WHERE i.id = ?", oneRequest.get(0));
+    }
+
+    private static String courseSetting(String data) {
+        return "{\"setting\":{\"COURSE_SETTING\":{\"key\":\"COURSE_SETTING\",\"name\":\"Course\",\"data\":" + data + "}}}";
+    }
+
+    /**
+     * One receipt for installments of two centres, written by the services that write them: 400
+     * of the first installment is paid while the learner is in centre A; the enrolment goes to
+     * centre B; one payment there pays off the first installment (which stays centre A's) and
+     * settles the other two (centre B's). The list shows the three under that receipt as one row.
+     */
+    @Test
+    @Order(64)
+    void aReceiptForInstallmentsOfTwoCentresIsListedWithTheInstallmentsEachCallerMayOpen() {
+        pdfAddresses();
+        String learner = "l-two-" + run;
+        String plan = plan(learner, inviteHo, paymentOption, null);
+        enrol(learner, inst, batchA, plan, centreA);
+        billGeneration.generateFeeBills(plan, cpo, learner, inst);
+        String first = billIds(plan).get(0);
+        String second = billIds(plan).get(1);
+        String third = billIds(plan).get(2);
+        String receiptOfA = gatewayPayment(learner, plan, "400", "TA-" + run, true);
+        as(inst);
+        assertEquals(SubOrgMemberMoveService.Outcome.MOVED,
+                moveService.moveActiveEnrollment(learner, batchA, inst, centreB, assignedAdmin));
+        String receiptOfB = gatewayPayment(learner, plan, "2600", "TB-" + run, true);
+        assertEquals(List.of(centreA, centreB, centreB), billCentres(plan));
+        assertEquals(List.of("PAID", "PAID", "PAID"), db.queryForList(
+                "SELECT status FROM student_fee_payment WHERE user_plan_id = ? ORDER BY due_date", String.class, plan));
+        assertEquals(centreA, centreOf("invoice", receiptOfA));
+        assertEquals(centreB, centreOf("invoice", receiptOfB));
+        db.update("UPDATE invoice SET pdf_file_id = 'pdf-' || id WHERE user_id = ? AND institute_id = ?", learner, inst);
+        String document = " | PAID | pdf-" + receiptOfB + " | https://files.example.com/pdf-" + receiptOfB + " | null | null";
+
+        ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent> lines = listLines();
+        String modeBefore = invoicePdfMode("enforce");
+        scoping(true);
+        try {
+            List<InvoiceDTO> whole = invoiceList(learner, admin);
+            assertEquals(Set.of(receiptOfB), ids(whole));
+            assertEquals(receiptOfB + " | TB-" + run + " | 3000" + document, shown(row(whole, receiptOfB)),
+                    "the three installments under the receipt");
+
+            // Centre A's staff: their installment, without the receipt of the other centre.
+            assertTrue(opensBill(centreUser, first) && !opensBill(centreUser, second) && !opensBill(centreUser, third));
+            assertTrue(opensInvoice(centreUser, receiptOfA) && !opensInvoice(centreUser, receiptOfB));
+            List<InvoiceDTO> forA = invoiceList(learner, centreUser);
+            assertEquals(Set.of("sfp:" + first), ids(forA));
+            assertEquals("sfp:" + first + " | PAID-" + first + " | 1000 | PAID | null | null | null | null",
+                    shown(row(forA, "sfp:" + first)));
+
+            // Centre B's staff: the receipt with their two installments.
+            assertTrue(!opensBill(centreBUser, first) && opensBill(centreBUser, second) && opensBill(centreBUser, third));
+            assertTrue(opensInvoice(centreBUser, receiptOfB) && !opensInvoice(centreBUser, receiptOfA));
+            List<InvoiceDTO> forB = invoiceList(learner, centreBUser);
+            assertEquals(Set.of(receiptOfB), ids(forB));
+            assertEquals(receiptOfB + " | TB-" + run + " | 2000" + document, shown(row(forB, receiptOfB)),
+                    "their two installments, not the 2600 the receipt is for");
+            assertEquals(List.of(listLine("INVOICE_LIST_NARROWED", centreUser, learner, 1, 1),
+                    listLine("INVOICE_LIST_NARROWED", centreBUser, learner, 1, 1)), listLines(lines));
+
+            // Log mode: the whole list, and the same counts.
+            lines.list.clear();
+            invoicePdfMode("log");
+            assertEquals(json(whole), json(invoiceList(learner, centreUser)));
+            assertEquals(json(whole), json(invoiceList(learner, centreBUser)));
+            assertEquals(List.of(listLine("INVOICE_LIST_WOULD_NARROW", centreUser, learner, 1, 1),
+                    listLine("INVOICE_LIST_WOULD_NARROW", centreBUser, learner, 1, 1)), listLines(lines));
+        } finally {
+            invoicePdfMode(modeBefore);
+            scoping(false);
+            ((ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(InvoiceController.class)).detachAppender(lines);
         }
     }
 }
