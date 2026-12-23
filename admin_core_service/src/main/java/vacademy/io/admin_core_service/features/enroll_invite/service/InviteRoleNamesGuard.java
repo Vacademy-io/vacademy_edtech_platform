@@ -21,10 +21,10 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Who puts ADMIN, HR_ADMIN or HR_MANAGER into an invite, for the people who use it to get: an ADMIN
- * of the institute the invite belongs to, which need not be the one the caller has selected
- * ({@link InstituteStaffCheck#isAdminIn}), or a platform super admin. Names the stored invite gives
- * already do not count, so that other staff can go on editing the rest of it.
+ * ADMIN, HR_ADMIN and HR_MANAGER are put into an invite by an ADMIN of the institute it belongs to,
+ * or by a platform super admin. That institute need not be the one the caller has selected
+ * ({@link InstituteStaffCheck#isAdminIn}). Names the stored invite gives already do not count, so
+ * that other staff can go on editing the rest of it.
  *
  * <p>{@code security.invite-role-names.mode} (env SECURITY_INVITE_ROLE_NAMES_MODE), read at startup:
  * {@code log} (default) lets every request go on and writes
@@ -32,8 +32,8 @@ import java.util.Optional;
  * a caller outside the rule, with the names that count; {@code enforce} writes the same line and
  * answers 403 before anything is stored; {@code off} does neither. Any other value means log.
  *
- * <p>A call the server makes for itself (a registration that is approved, the default invite of a
- * course) has no caller and passes. The rule reads nothing from the database.
+ * <p>The routes ask this rule; code that stores an invite by itself does not come through here.
+ * The rule reads nothing from the database.
  */
 @Slf4j
 @Component

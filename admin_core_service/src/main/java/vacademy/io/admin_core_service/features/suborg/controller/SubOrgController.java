@@ -184,7 +184,7 @@ public class SubOrgController {
             @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
         subOrgAccessScopeService.assertRolePermission(user, parentInstituteId,
                 SubOrgAccessScopeService.PERM_CREATE);
-        // Asked here: a registration that is approved calls the service without a caller.
+        // Asked here and not in the service, which registrations call too.
         inviteRoleNames.check("subOrgs.createWithSubscription", user, parentInstituteId, null,
                 request.getAuthRoles(), null);
         return ResponseEntity.ok(

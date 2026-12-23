@@ -115,6 +115,11 @@ class RolesOfEnrolledPeopleRoutesTest {
             return body.formatted(person(roles));
         }
 
+        /** The route as the line names it: the method and the path as it is mapped. */
+        String word() {
+            return "POST:" + url.replace("/inst-1/", "/{instituteId}/");
+        }
+
         boolean takesAList() {
             return body.contains("[%s]");
         }
@@ -250,8 +255,9 @@ class RolesOfEnrolledPeopleRoutesTest {
         return lines.with(LINE);
     }
 
-    private static String line(String user, String role, String mode) {
-        return "WARN " + LINE + " user=" + user + " institute=" + INSTITUTE + " role=" + role + " mode=" + mode;
+    private static String line(Route route, String user, String role, String mode) {
+        return "WARN " + LINE + " route=" + route.word() + " user=" + user + " institute=" + INSTITUTE + " role=" + role
+                + " mode=" + mode;
     }
 
     @Test
@@ -262,7 +268,7 @@ class RolesOfEnrolledPeopleRoutesTest {
                 in("enforce");
                 send(route, teacher(), role).andExpect(status().isForbidden()).andExpect(jsonPath("$.ex").value(NOT_ADMIN));
                 assertEquals(List.of(), handedOn, route + " " + role);
-                assertEquals(List.of(line("teacher-1", role, "enforce")), written(), route + " " + role);
+                assertEquals(List.of(line(route, "teacher-1", role, "enforce")), written(), route + " " + role);
             }
         }
         verifyNoInteractions(school, dashboard, bulk, migration);
@@ -276,7 +282,7 @@ class RolesOfEnrolledPeopleRoutesTest {
                 in("log");
                 send(route, teacher(), role).andExpect(status().isOk());
                 assertEquals(List.of(List.of(List.of(role))), handedOn, route + " " + role);
-                assertEquals(List.of(line("teacher-1", role, "log")), written(), route + " " + role);
+                assertEquals(List.of(line(route, "teacher-1", role, "log")), written(), route + " " + role);
             }
         }
     }
@@ -350,11 +356,13 @@ class RolesOfEnrolledPeopleRoutesTest {
                 in("enforce");
                 send(mvc, Route.ADD_MEMBER, branchAdmin, clientId, body).andExpect(status().isForbidden());
                 assertEquals(List.of(), handedOn, clientId + " " + role);
-                assertEquals(List.of(line("branch-admin-1", role, "enforce")), written(), clientId + " " + role);
+                assertEquals(List.of(line(Route.ADD_MEMBER, "branch-admin-1", role, "enforce")), written(),
+                        clientId + " " + role);
                 in("log");
                 send(mvc, Route.ADD_MEMBER, branchAdmin, clientId, body).andExpect(status().isOk());
                 assertEquals(List.of(List.of(List.of("STUDENT", role))), handedOn, clientId + " " + role);
-                assertEquals(List.of(line("branch-admin-1", role, "log")), written(), clientId + " " + role);
+                assertEquals(List.of(line(Route.ADD_MEMBER, "branch-admin-1", role, "log")), written(),
+                        clientId + " " + role);
             }
             for (String mode : MODES) {
                 in(mode);
@@ -373,7 +381,7 @@ class RolesOfEnrolledPeopleRoutesTest {
     void theInstituteTheRolesAreFor() throws Exception {
         for (Route route : List.of(Route.SCHOOL_ENROL, Route.DASHBOARD_ENROL, Route.BULK_ASSIGN)) {
             String body = route.body("HR_ADMIN").replace(INSTITUTE, OTHER_INSTITUTE);
-            String expected = line("admin-1", "HR_ADMIN", "enforce").replace(INSTITUTE, OTHER_INSTITUTE);
+            String expected = line(route, "admin-1", "HR_ADMIN", "enforce").replace(INSTITUTE, OTHER_INSTITUTE);
             in("enforce");
             send(mvc, route, principal("admin-1", "ADMIN"), INSTITUTE, body).andExpect(status().isForbidden());
             assertEquals(List.of(), handedOn, route.toString());
@@ -423,12 +431,12 @@ class RolesOfEnrolledPeopleRoutesTest {
             in("log");
             send(mvc, route, teacher(), INSTITUTE, route.body.formatted(several)).andExpect(status().isOk());
             assertEquals(1, handedOn.size(), route.toString());
-            assertEquals(List.of(line("teacher-1", "ADMIN,HR_MANAGER", "log")), written(), route.toString());
+            assertEquals(List.of(line(route, "teacher-1", "ADMIN,HR_MANAGER", "log")), written(), route.toString());
 
             in("enforce");
             send(mvc, route, teacher(), INSTITUTE, route.body.formatted(several)).andExpect(status().isForbidden());
             assertEquals(List.of(), handedOn, route.toString());
-            assertEquals(List.of(line("teacher-1", "ADMIN,HR_MANAGER", "enforce")), written(), route.toString());
+            assertEquals(List.of(line(route, "teacher-1", "ADMIN,HR_MANAGER", "enforce")), written(), route.toString());
         }
     }
 

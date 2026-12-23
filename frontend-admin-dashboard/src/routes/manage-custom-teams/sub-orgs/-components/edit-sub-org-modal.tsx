@@ -369,7 +369,8 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
             // the rest failed — refresh it so a retry starts from what is stored.
             queryClient.invalidateQueries({ queryKey: ['sub-orgs-with-details', instituteId] });
             toast.error(
-                err?.response?.data?.message ||
+                err?.response?.data?.ex ||
+                    err?.response?.data?.message ||
                     t('toasts.updateFailed', { term: subOrgTerm.toLowerCase() })
             );
         },

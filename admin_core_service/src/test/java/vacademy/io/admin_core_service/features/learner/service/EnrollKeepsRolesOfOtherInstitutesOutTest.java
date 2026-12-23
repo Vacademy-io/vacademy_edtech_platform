@@ -44,7 +44,7 @@ import static org.mockito.Mockito.when;
  */
 class EnrollKeepsRolesOfOtherInstitutesOutTest {
 
-    private static final String VICTIM = "inst-victim";
+    private static final String ENROLLING = "inst-enrolling";
 
     private static UserDTO user(String id, String... roles) {
         UserDTO user = new UserDTO();
@@ -82,25 +82,25 @@ class EnrollKeepsRolesOfOtherInstitutesOutTest {
     @Test
     void whatWasAskedForReplacesWhatCameBack() {
         assertEquals(List.of("STUDENT"), PublicEnrollRoleGuard.askedRolesOnly(
-                List.of("STUDENT"), List.of("ADMIN", "STUDENT"), VICTIM));
+                List.of("STUDENT"), List.of("ADMIN", "STUDENT"), ENROLLING));
         assertEquals(List.of("STUDENT", "TEACHER"), PublicEnrollRoleGuard.askedRolesOnly(
-                List.of("STUDENT", "TEACHER"), List.of("STUDENT", "TEACHER", "EVALUATOR"), VICTIM));
+                List.of("STUDENT", "TEACHER"), List.of("STUDENT", "TEACHER", "EVALUATOR"), ENROLLING));
         // a sub-org invite's own list, which the server chose
         assertEquals(List.of("ADMIN"), PublicEnrollRoleGuard.askedRolesOnly(
-                List.of("ADMIN"), List.of("ADMIN", "STUDENT"), VICTIM));
+                List.of("ADMIN"), List.of("ADMIN", "STUDENT"), ENROLLING));
     }
 
     @Test
     void whenNothingWasAskedForAnAccountWithRolesElsewhereEnrolsAsALearner() {
-        assertEquals(List.of("STUDENT"), PublicEnrollRoleGuard.askedRolesOnly(null, List.of("ADMIN"), VICTIM));
+        assertEquals(List.of("STUDENT"), PublicEnrollRoleGuard.askedRolesOnly(null, List.of("ADMIN"), ENROLLING));
         assertEquals(List.of("STUDENT"), PublicEnrollRoleGuard.askedRolesOnly(
-                List.of(), List.of("TEACHER", "STUDENT", "ADMIN"), VICTIM));
+                List.of(), List.of("TEACHER", "STUDENT", "ADMIN"), ENROLLING));
         // the usual learner: nothing changes
         assertEquals(List.of("STUDENT"), PublicEnrollRoleGuard.askedRolesOnly(
-                List.of(), List.of("STUDENT", "STUDENT"), VICTIM));
+                List.of(), List.of("STUDENT", "STUDENT"), ENROLLING));
         // an account with no role anywhere gains none
-        assertEquals(List.of(), PublicEnrollRoleGuard.askedRolesOnly(List.of(), List.of(), VICTIM));
-        assertNull(PublicEnrollRoleGuard.askedRolesOnly(null, null, VICTIM));
+        assertEquals(List.of(), PublicEnrollRoleGuard.askedRolesOnly(List.of(), List.of(), ENROLLING));
+        assertNull(PublicEnrollRoleGuard.askedRolesOnly(null, null, ENROLLING));
     }
 
     @Test
@@ -135,7 +135,7 @@ class EnrollKeepsRolesOfOtherInstitutesOutTest {
         LearnerPackageSessionsEnrollDTO enroll = new LearnerPackageSessionsEnrollDTO();
         enroll.setEnrollInviteId("invite-1");
         LearnerEnrollRequestDTO request = new LearnerEnrollRequestDTO();
-        request.setInstituteId(VICTIM);
+        request.setInstituteId(ENROLLING);
         request.setUser(sent);
         request.setLearnerPackageSessionEnroll(enroll);
 
@@ -149,7 +149,7 @@ class EnrollKeepsRolesOfOtherInstitutesOutTest {
     private static EnrollInvite invite() {
         EnrollInvite invite = new EnrollInvite();
         invite.setId("invite-1");
-        invite.setInstituteId(VICTIM);
+        invite.setInstituteId(ENROLLING);
         return invite;
     }
 
@@ -189,7 +189,7 @@ class EnrollKeepsRolesOfOtherInstitutesOutTest {
         when(((AuthService) field(service, "authService")).getUsersFromAuthServiceByUserIds(List.of("user-1")))
                 .thenReturn(List.of(lookedUp));
         MultiPackageLearnerEnrollRequestDTO request = new MultiPackageLearnerEnrollRequestDTO();
-        request.setInstituteId(VICTIM);
+        request.setInstituteId(ENROLLING);
         request.setUserId("user-1");
 
         // no course lines: the request stops right after the user is resolved
@@ -233,7 +233,7 @@ class EnrollKeepsRolesOfOtherInstitutesOutTest {
 
         ArgumentCaptor<UserDTO> posted = ArgumentCaptor.forClass(UserDTO.class);
         verify((AsyncEnrollmentEmailService) field(service, "asyncEnrollmentEmailService"))
-                .sendCredentialEmailForPaidEnrollment(posted.capture(), eq(VICTIM), any());
+                .sendCredentialEmailForPaidEnrollment(posted.capture(), eq(ENROLLING), any());
         assertEquals("user-1", posted.getValue().getId());
         assertEquals(List.of("STUDENT"), posted.getValue().getRoles());
         assertEquals(List.of("ADMIN", "STUDENT"), lookedUp.getRoles());

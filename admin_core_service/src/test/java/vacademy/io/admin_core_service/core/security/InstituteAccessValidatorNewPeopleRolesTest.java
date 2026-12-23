@@ -120,7 +120,9 @@ class InstituteAccessValidatorNewPeopleRolesTest {
             String word = name.trim().toUpperCase(Locale.ROOT);
             assertThrows(ForbiddenException.class,
                     () -> in("enforce").guardRolesOfNewPeople(TEACHER, INSTITUTE, List.of("TEACHER", name)), name);
-            assertEquals(List.of(LINE + " user=teacher-1 institute=inst-1 role=" + word + " mode=enforce"), written());
+            assertEquals(
+                    List.of(LINE + " route=unknown user=teacher-1 institute=inst-1 role=" + word + " mode=enforce"),
+                    written());
             assertDoesNotThrow(() -> in("enforce").guardRolesOfNewPeople(ADMIN, INSTITUTE, List.of(name)), name);
             assertEquals(List.of(), written());
         }
@@ -140,20 +142,21 @@ class InstituteAccessValidatorNewPeopleRolesTest {
     void oneLinePerRequest() {
         in("log").guardRolesOfNewPeople(TEACHER, INSTITUTE,
                 Arrays.asList("hr_manager", null, "HR_MANAGER", "TEACHER", " admin", "asha.rao@example.com"));
-        assertEquals(List.of(LINE + " user=teacher-1 institute=inst-1 role=ADMIN,HR_MANAGER mode=log"), written());
+        assertEquals(List.of(LINE + " route=unknown user=teacher-1 institute=inst-1 role=ADMIN,HR_MANAGER mode=log"),
+                written());
         assertEquals(Level.WARN, logs.list.get(0).getLevel());
 
         in("log").guardRolesOfNewPeople(principal("u 1\nx", "TEACHER"), "inst 1\r\n" + LINE, List.of("HR_ADMIN"));
-        assertEquals(List.of(LINE + " user=invalid institute=invalid role=HR_ADMIN mode=log"), written());
+        assertEquals(List.of(LINE + " route=unknown user=invalid institute=invalid role=HR_ADMIN mode=log"), written());
     }
 
     @Test
     @DisplayName("a request without a caller or an institute goes on in log mode and gets the reader's answer in enforce")
     void noCallerOrNoInstitute() {
         in("log").guardRolesOfNewPeople(null, INSTITUTE, List.of("ADMIN"));
-        assertEquals(List.of(LINE + " user=null institute=inst-1 role=ADMIN mode=log"), written());
+        assertEquals(List.of(LINE + " route=unknown user=null institute=inst-1 role=ADMIN mode=log"), written());
         in("log").guardRolesOfNewPeople(ADMIN, " ", List.of("ADMIN"));
-        assertEquals(List.of(LINE + " user=admin-1 institute=invalid role=ADMIN mode=log"), written());
+        assertEquals(List.of(LINE + " route=unknown user=admin-1 institute=invalid role=ADMIN mode=log"), written());
 
         assertThrows(VacademyException.class,
                 () -> in("enforce").guardRolesOfNewPeople(null, INSTITUTE, List.of("ADMIN")));
@@ -216,6 +219,6 @@ class InstituteAccessValidatorNewPeopleRolesTest {
         // An instance no context has set up is on log too.
         logs.list.clear();
         new InstituteAccessValidator().guardRolesOfNewPeople(TEACHER, INSTITUTE, List.of("ADMIN"));
-        assertEquals(List.of(LINE + " user=teacher-1 institute=inst-1 role=ADMIN mode=log"), written());
+        assertEquals(List.of(LINE + " route=unknown user=teacher-1 institute=inst-1 role=ADMIN mode=log"), written());
     }
 }

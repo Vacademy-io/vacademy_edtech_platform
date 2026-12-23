@@ -536,7 +536,9 @@ export function AddUserToSubOrgSection({
             resetForm();
         },
         onError: (error: any) => {
-            toast.error(error?.response?.data?.message || t('addUser.addError'));
+            toast.error(
+                error?.response?.data?.ex || error?.response?.data?.message || t('addUser.addError')
+            );
         },
     });
 

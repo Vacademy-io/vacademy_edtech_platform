@@ -27,8 +27,9 @@ public class EnrollInviteController {
     private PackageSessionEnrollInviteToPaymentOptionService packageSessionEnrollInviteToPaymentOptionService;
 
     // `user` is optional on the three mutations below on purpose: it only feeds
-    // created_by / updated_by, and a caller without the JWT attribute must keep
-    // getting the same response it always did, not a 400.
+    // created_by / updated_by and the rule for role names (InviteRoleNamesGuard), and
+    // a caller without the JWT attribute must keep getting the same response it
+    // always did, not a 400.
     @PostMapping
     @Auditable(
             entityType = "ENROLL_INVITE",

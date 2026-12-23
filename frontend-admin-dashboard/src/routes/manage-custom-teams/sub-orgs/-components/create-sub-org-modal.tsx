@@ -300,7 +300,11 @@ export function CreateSubOrgModal({ open, onOpenChange, onSuccess }: CreateSubOr
             if (onSuccess) onSuccess();
         },
         onError: (error: any) => {
-            toast.error(error?.response?.data?.message || t('toast.createFailed'));
+            toast.error(
+                error?.response?.data?.ex ||
+                    error?.response?.data?.message ||
+                    t('toast.createFailed')
+            );
         },
     });
 

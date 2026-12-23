@@ -9,6 +9,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.features.enroll_invite.service.InviteRoleNamesGuard;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.live_session.client.InstituteRoleUserClient;
 import vacademy.io.admin_core_service.features.suborg.registration.dto.CreateRegistrationTemplateDTO;
@@ -37,6 +38,7 @@ public class SubOrgRegistrationAdminController {
     private final SubOrgRegistrationTemplateService templateService;
     private final InstituteRoleUserClient instituteRoleUserClient;
     private final InstituteRepository instituteRepository;
+    private final InviteRoleNamesGuard inviteRoleNames;
 
     @PostMapping("/template/create")
     public ResponseEntity<Map<String, Object>> createTemplate(
@@ -44,6 +46,9 @@ public class SubOrgRegistrationAdminController {
             @RequestParam("instituteId") String instituteId,
             @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
         assertInstituteAdmin(user, instituteId);
+        // A template is an invite: the role names it gives are asked about as for any invite.
+        inviteRoleNames.check("subOrgRegistrations.createTemplate", user, instituteId, null,
+                SubOrgRegistrationTemplateService.rolesGivenBy(request), null);
         return ResponseEntity.ok(templateService.createTemplate(request, instituteId));
     }
 
@@ -71,6 +76,11 @@ public class SubOrgRegistrationAdminController {
             @RequestParam("instituteId") String instituteId,
             @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
         assertInstituteAdmin(user, instituteId);
+        // The names the stored template gives already do not count. Where the institute has no
+        // such template, the update answers that itself.
+        templateService.rolesGivenByStored(templateId, instituteId).ifPresent(held ->
+                inviteRoleNames.check("subOrgRegistrations.updateTemplate", user, instituteId, templateId,
+                        SubOrgRegistrationTemplateService.rolesGivenBy(request), held));
         return ResponseEntity.ok(templateService.updateTemplate(templateId, instituteId, request));
     }
 

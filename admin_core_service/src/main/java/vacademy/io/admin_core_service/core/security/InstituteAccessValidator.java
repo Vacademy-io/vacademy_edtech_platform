@@ -730,9 +730,9 @@ public class InstituteAccessValidator {
     /**
      * The roles a request gives to people it asks to create in the institute: ADMIN, HR_ADMIN and
      * HR_MANAGER need a caller who passes {@link #requireInstituteAdminOrSuperAdmin}. For any other
-     * caller {@code FACULTY_ROLE_WOULD_REFUSE} is written; enforce then refuses the request, log
-     * lets it go on. No lookup. Called once per request, before anything is stored or sent; for the
-     * names of a list of people see {@link #rolesOf}.
+     * caller {@code FACULTY_ROLE_WOULD_REFUSE} is written, with the route of the request; enforce
+     * then refuses the request, log lets it go on. No lookup. Called once per request, before
+     * anything is stored or sent; for the names of a list of people see {@link #rolesOf}.
      */
     public void guardRolesOfNewPeople(CustomUserDetails user, String instituteId, Collection<String> roleNames) {
         if ("off".equals(facultyRoleNamesMode)) {
@@ -745,7 +745,7 @@ public class InstituteAccessValidator {
         try {
             requireInstituteAdminOrSuperAdmin(user, instituteId);
         } catch (RuntimeException refusal) {
-            log.warn("FACULTY_ROLE_WOULD_REFUSE user={} institute={} role={} mode={}",
+            log.warn("FACULTY_ROLE_WOULD_REFUSE route={} user={} institute={} role={} mode={}", currentRoute(),
                     user != null ? logId(user.getUserId()) : null, logId(instituteId),
                     String.join(",", asked), facultyRoleNamesMode);
             if ("enforce".equals(facultyRoleNamesMode)) {
