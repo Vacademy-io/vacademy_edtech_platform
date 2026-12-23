@@ -44,15 +44,13 @@ export const ExcalidrawViewer: React.FC<ExcalidrawViewerProps> = ({ fileId, slid
               collaborators: baseAppState.collaborators instanceof Map ? baseAppState.collaborators : new Map(),
               scrollToContent: true, // Enable initial auto-scroll via appState
             };
-            console.log(`[ExcalidrawViewer] For fileId: ${fileId}, newAppState being set in initialData:`, JSON.parse(JSON.stringify(newAppState)));
-
             setCurrentInitialData({
               elements: fetchedData.elements as any, 
               appState: newAppState,
               files: fetchedData.files || undefined,
             });
           } else {
-            setError(`Could not load or parse Excalidraw content for ID: ${fileId}. Data: ${JSON.stringify(fetchedData)}`);
+            setError(`Could not load or parse the drawing for file ${fileId}.`);
           }
         }
       } catch (err: any) {
