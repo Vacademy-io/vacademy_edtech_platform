@@ -3,6 +3,7 @@ package vacademy.io.assessment_service.features.assessment.service;
 import vacademy.io.assessment_service.features.submission_review.model.QuestionKinds;
 
 import vacademy.io.assessment_service.features.assessment.copy_intake.service.CopyIntakeService;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
@@ -93,6 +94,10 @@ public class StudentAttemptService {
     @Autowired
     TypedAnswerEvaluation typedAnswerEvaluation;
 
+    /** What counts in a saved paper when it is marked. Optional in unit tests (then the paper is used as sent). */
+    @Autowired(required = false)
+    AttemptJsonScope attemptJsonScope = AttemptJsonScope.off();
+
     /** Submission review: SKIPPED_PROTECTED history of a re-mark. Optional in unit tests. */
     @Autowired(required = false)
     vacademy.io.assessment_service.features.submission_review.service.MarkHistory markHistory;
@@ -143,6 +148,24 @@ public class StudentAttemptService {
     enum LegacyProtection { NONE, PERSON_MARKED, ALL }
 
     private static final ThreadLocal<RevaluateScope> REVALUATE = new ThreadLocal<>();
+
+    /**
+     * Who started the marks calculation on this thread: the {@code route=} of the lines of
+     * {@link AttemptJsonScope}, and nothing else. Set and removed by the outermost caller.
+     */
+    private static final ThreadLocal<String> JSON_ROUTE = new ThreadLocal<>();
+
+    private <T> T onJsonRoute(String route, java.util.function.Supplier<T> work) {
+        if (!attemptJsonScope.active() || JSON_ROUTE.get() != null) {
+            return work.get();
+        }
+        JSON_ROUTE.set(route);
+        try {
+            return work.get();
+        } finally {
+            JSON_ROUTE.remove();
+        }
+    }
 
     public StudentAttempt updateStudentAttempt(StudentAttempt studentAttempt) {
         return studentAttemptRepository.save(studentAttempt);
@@ -219,14 +242,16 @@ public class StudentAttemptService {
     @Transactional
     @CacheEvict(value = "comparisonData", allEntries = true)
     public CompletableFuture<StudentAttempt> updateStudentAttemptWithTotalAfterMarksCalculationAsync(Optional<StudentAttempt> studentAttemptOptional) {
-        return CompletableFuture.completedFuture(updateStudentAttemptWithTotalAfterMarksCalculation(studentAttemptOptional));
+        return CompletableFuture.completedFuture(onJsonRoute(AttemptJsonScope.UPDATE,
+                () -> updateStudentAttemptWithTotalAfterMarksCalculation(studentAttemptOptional)));
     }
 
     @Async
     @Transactional
     @CacheEvict(value = "comparisonData", allEntries = true)
     public CompletableFuture<StudentAttempt> updateStudentAttemptResultAfterMarksCalculationAsync(Optional<StudentAttempt> studentAttemptOptional) {
-        return updateStudentAttemptResultAfterMarksCalculationAsync(studentAttemptOptional, null);
+        return onJsonRoute(AttemptJsonScope.SUBMIT,
+                () -> updateStudentAttemptResultAfterMarksCalculationAsync(studentAttemptOptional, null));
     }
 
     /** @param endSource see {@link #updateStudentAttemptWithResultAfterMarksCalculation(Optional, String)}. */
@@ -235,8 +260,8 @@ public class StudentAttemptService {
     @CacheEvict(value = "comparisonData", allEntries = true)
     public CompletableFuture<StudentAttempt> updateStudentAttemptResultAfterMarksCalculationAsync(Optional<StudentAttempt> studentAttemptOptional,
                                                                                                  String endSource) {
-        return CompletableFuture.completedFuture(
-                updateStudentAttemptWithResultAfterMarksCalculation(studentAttemptOptional, endSource));
+        return CompletableFuture.completedFuture(onJsonRoute(AttemptJsonScope.OTHER,
+                () -> updateStudentAttemptWithResultAfterMarksCalculation(studentAttemptOptional, endSource)));
     }
 
     /**
@@ -271,7 +296,8 @@ public class StudentAttemptService {
         if (entityManager != null) entityManager.detach(attempt);
 
         Long timeElapsedInSeconds = attemptDataParserService.getTimeElapsedInSecondsFromAttemptData(attempt.getAttemptData());
-        double totalMarks = calculateTotalMarksForAttemptAndUpdateQuestionWiseMarks(Optional.of(attempt));
+        double totalMarks = onJsonRoute(AttemptJsonScope.EXPIRE,
+                () -> calculateTotalMarksForAttemptAndUpdateQuestionWiseMarks(Optional.of(attempt)));
 
         StudentAttemptRepository.RunningAttemptRow row = studentAttemptRepository.lockWhileRunning(attemptId);
         if (row != null) attempt.setMaxTime(row.getMaxTime());
@@ -291,7 +317,10 @@ public class StudentAttemptService {
 
     @CacheEvict(value = "comparisonData", allEntries = true)
     public StudentAttempt updateStudentAttemptWithResultAfterMarksCalculation(Optional<StudentAttempt> studentAttemptOptional) {
-        return updateStudentAttemptWithResultAfterMarksCalculation(studentAttemptOptional, null);
+        // Responses entered for a learner: typed in by staff, read from a scanned sheet, or
+        // sent through the partner API. A re-mark comes here with its own word already set.
+        return onJsonRoute(AttemptJsonScope.ENTRY,
+                () -> updateStudentAttemptWithResultAfterMarksCalculation(studentAttemptOptional, null));
     }
 
     /**
@@ -618,11 +647,12 @@ public class StudentAttemptService {
 
             context = buildMarksCalculationContext(assessment, studentAttempt, sectionList, attemptData);
 
-            for (String section : sectionList) {
+            for (String section : context.sectionList) {
                 totalMarks += calculateMarksForSection(section, assessment, studentAttempt, context);
             }
 
             flushQuestionWiseMarks(context);
+            context.paperReading.done();
             context = null;
 
             return totalMarks;
@@ -632,6 +662,7 @@ public class StudentAttemptService {
             // code saved each question's row as it went, so a mid-loop failure
             // must not wipe the per-question breakdown for the whole attempt.
             flushQuestionWiseMarks(context);
+            if (context != null) context.paperReading.done();
             return 0.0;
         }
     }
@@ -649,6 +680,10 @@ public class StudentAttemptService {
 
     /** Batched lookups for one calculateTotalMarks run, keyed by questionId + "|" + sectionId. */
     private static class MarksCalculationContext {
+        /** The section entries to mark: the paper's own, as sent, or those that count (see {@link AttemptJsonScope}). */
+        List<String> sectionList;
+        /** What this calculation uses of the paper, and what it found in it. */
+        AttemptJsonScope.Reading paperReading;
         final Map<String, QuestionAssessmentSectionMappingRepository.MarkingSchemeRow> markingSchemeByQuestionAndSection = new HashMap<>();
         final Map<String, Section> sectionById = new HashMap<>();
         final Map<String, QuestionWiseMarks> marksRowByQuestionAndSection = new HashMap<>();
@@ -657,11 +692,16 @@ public class StudentAttemptService {
         final Set<String> dirtyKeys = new HashSet<>();
         /** "qid|sid" where any marks row (an old duplicate too) holds a person's or the AI's mark. */
         final Set<String> protectedKeys = new HashSet<>();
+        /** For a question its section's own list holds more than once: how many more times. */
+        final Map<String, Integer> listedAgain = new HashMap<>();
     }
 
     private MarksCalculationContext buildMarksCalculationContext(Assessment assessment, StudentAttempt studentAttempt,
                                                                  List<String> sectionList, String attemptData) {
         MarksCalculationContext context = new MarksCalculationContext();
+        context.sectionList = sectionList;
+        context.paperReading = attemptJsonScope.reading(JSON_ROUTE.get(), studentAttempt.getId(),
+                assessment == null ? null : assessment.getId(), sectionList.size());
 
         List<String> sectionIds = new ArrayList<>();
         for (String sectionJson : sectionList) {
@@ -671,6 +711,7 @@ public class StudentAttemptService {
             }
         }
         if (sectionIds.isEmpty()) {
+            context.paperReading.noSectionHasAnId();
             return context;
         }
 
@@ -684,6 +725,9 @@ public class StudentAttemptService {
             if (current == null || (row.getCreatedAt() != null
                     && (current.getCreatedAt() == null || row.getCreatedAt().after(current.getCreatedAt())))) {
                 context.markingSchemeByQuestionAndSection.put(key, row);
+            }
+            if (current != null) {
+                context.listedAgain.merge(key, 1, Integer::sum);
             }
         }
 
@@ -711,7 +755,8 @@ public class StudentAttemptService {
         try {
             ObjectMapper objectMapper = new ObjectMapper();
             JsonNode rootNode = objectMapper.readTree(attemptData);
-            for (JsonNode section : rootNode.path(AttemptJsonConstants.sections)) {
+            JsonNode sections = entriesToMark(rootNode.path(AttemptJsonConstants.sections), context, objectMapper);
+            for (JsonNode section : sections) {
                 for (JsonNode question : section.path(AttemptJsonConstants.questions)) {
                     String questionId = question.path(AttemptJsonConstants.questionId).asText();
                     if (!context.responseJsonByQuestionId.containsKey(questionId)) {
@@ -724,6 +769,26 @@ public class StudentAttemptService {
         }
 
         return context;
+    }
+
+    /**
+     * The section entries the paper is marked from, decided by {@link AttemptJsonScope} on the rows
+     * the context holds. The given node itself, and the section list untouched, unless something is
+     * left out: then both hold what remains of the paper.
+     */
+    private JsonNode entriesToMark(JsonNode sections, MarksCalculationContext context, ObjectMapper objectMapper)
+            throws JsonProcessingException {
+        JsonNode toMark = context.paperReading.sectionsToUse(sections, context.sectionById, new AttemptJsonScope.Held(
+                context.markingSchemeByQuestionAndSection.keySet(), context.listedAgain,
+                key -> context.markingSchemeByQuestionAndSection.get(key).getQuestionType()));
+        if (toMark != sections) {
+            List<String> remaining = new ArrayList<>();
+            for (JsonNode section : toMark) {
+                remaining.add(objectMapper.writeValueAsString(section));
+            }
+            context.sectionList = remaining;
+        }
+        return toMark;
     }
 
     private double calculateMarksForSection(String sectionJson, Assessment assessment, StudentAttempt studentAttempt,
@@ -743,7 +808,7 @@ public class StudentAttemptService {
         String sectionId = attemptDataParserService.extractSectionIdFromSectionJson(sectionJson);
         String questionId = attemptDataParserService.extractQuestionIdFromQuestionJson(questionJson);
 
-        String type = attemptDataParserService.extractResponseTypeFromQuestionJson(questionJson);
+        String typeNamed = attemptDataParserService.extractResponseTypeFromQuestionJson(questionJson);
 
         QuestionAssessmentSectionMappingRepository.MarkingSchemeRow markingScheme = context.markingSchemeByQuestionAndSection
                 .get(questionId + "|" + sectionId);
@@ -752,6 +817,7 @@ public class StudentAttemptService {
             return 0.0;
         }
 
+        String type = context.paperReading.typeToMarkWith(typeNamed, markingScheme::getQuestionType);
         String questionWiseResponseData = context.responseJsonByQuestionId.getOrDefault(questionId, "{}");
 
         QuestionWiseBasicDetailDto questionWiseBasicDetailDto = QuestionBasedStrategyFactory.calculateMarks(
@@ -760,7 +826,6 @@ public class StudentAttemptService {
                 questionWiseResponseData,
                 type
         );
-        double marksObtained = questionWiseBasicDetailDto.getMarks();
         String answerStatus = questionWiseBasicDetailDto.getAnswerStatus();
 
         Section section = context.sectionById.get(sectionId);
@@ -778,6 +843,8 @@ public class StudentAttemptService {
             if (scope != null) scope.skippedKeys.add(sectionId + ":" + questionId);
             return marksRow.getMarks();
         }
+        double marksObtained = context.paperReading.markToGive(questionWiseBasicDetailDto.getMarks(),
+                markingScheme.getMarkingJson(), questionId + "|" + sectionId);
         boolean released = ReleaseResultStatusEnum.RELEASED.name().equals(studentAttempt.getReportReleaseStatus());
         if (marksRow != null) {
             if (!Objects.isNull(timeTakenInSecs)) {
@@ -919,13 +986,15 @@ public class StudentAttemptService {
                 REVALUATE.set(scope);
                 StudentAttempt saved;
                 try {
-                    saved = updateStudentAttemptWithResultAfterMarksCalculation(Optional.of(attempt));
+                    saved = onJsonRoute(AttemptJsonScope.REVALUATE,
+                            () -> updateStudentAttemptWithResultAfterMarksCalculation(Optional.of(attempt)));
                 } finally {
                     REVALUATE.remove();
                 }
                 afterRevaluate(saved != null ? saved : attempt, before, scope.skippedKeys, mode, actorUserId, null);
             } else if (attempt.getStatus().equals("LIVE")) {
-                updateStudentAttemptWithTotalAfterMarksCalculation(Optional.of(attempt));
+                onJsonRoute(AttemptJsonScope.REVALUATE,
+                        () -> updateStudentAttemptWithTotalAfterMarksCalculation(Optional.of(attempt)));
             }
         }));
     }
@@ -964,6 +1033,8 @@ public class StudentAttemptService {
             inAttemptLock(loaded, attempt -> {
                 Double before = attempt.getTotalMarks();
                 LegacyProtection protectLegacy = legacyProtection(attempt);
+                AttemptJsonScope.Reading paperReading = attemptJsonScope.reading(AttemptJsonScope.REVALUATE,
+                        attempt.getId(), assessment.getId(), 0);
                 for (RevaluateRequest.RevaluateQuestionDto question : questionDtos) {
                     String sectionId = question.getSectionId();
                     List<String> questionIds = question.getQuestionIds();
@@ -971,7 +1042,7 @@ public class StudentAttemptService {
                     REVALUATE.set(scope);
                     try {
                         calculateMarksForSectionIdAndQuestionIds(Optional.of(attempt), sectionId, questionIds,
-                                assessment);
+                                assessment, paperReading);
                     } finally {
                         REVALUATE.remove();
                     }
@@ -981,6 +1052,7 @@ public class StudentAttemptService {
                                 key.substring(0, colon), key.substring(colon + 1));
                     }
                 }
+                paperReading.done();
                 updateMarksAfterRevaluation(attempt, assessment.getId());
                 afterRevaluate(attempt, before, List.of(), "PARTICIPANTS_AND_QUESTIONS", actorUserId, null);
             });
@@ -1209,14 +1281,17 @@ public class StudentAttemptService {
         }
     }
 
-    public void calculateMarksForSectionIdAndQuestionIds(Optional<StudentAttempt> studentAttemptOptional, String sectionId, List<String> questionIds, Assessment assessment) {
+    public void calculateMarksForSectionIdAndQuestionIds(Optional<StudentAttempt> studentAttemptOptional, String sectionId, List<String> questionIds, Assessment assessment,
+                                                         AttemptJsonScope.Reading paperReading) {
         questionIds.forEach(questionId -> {
-            calculateMarksForSectionIdAndQuestionId(studentAttemptOptional, sectionId, questionId, assessment);
+            calculateMarksForSectionIdAndQuestionId(studentAttemptOptional, sectionId, questionId, assessment, paperReading);
         });
     }
 
 
-    public double calculateMarksForSectionIdAndQuestionId(Optional<StudentAttempt> studentAttemptOptional, String sectionId, String questionId, Assessment assessment) {
+    /** @param paperReading what a re-mark uses of the answers, and what it found in them (see {@link AttemptJsonScope}) */
+    public double calculateMarksForSectionIdAndQuestionId(Optional<StudentAttempt> studentAttemptOptional, String sectionId, String questionId, Assessment assessment,
+                                                          AttemptJsonScope.Reading paperReading) {
         if (studentAttemptOptional.isEmpty()) throw new VacademyException("Student Attempt Not Found");
 
         StudentAttempt studentAttempt = studentAttemptOptional.get();
@@ -1243,7 +1318,7 @@ public class StudentAttemptService {
             if (scope != null) scope.skippedKeys.add(sectionId + ":" + questionId);
             return existing.get().getMarks();
         }
-        String questionWiseResponseData = getQuestionDetails(questionId, jsonAttemptData);
+        String questionWiseResponseData = paperReading.answerToMark(getQuestionDetails(questionId, jsonAttemptData));
 
         QuestionWiseBasicDetailDto questionWiseBasicDetailDto = QuestionBasedStrategyFactory.calculateMarks(
                 markingScheme.getMarkingJson(),
@@ -1252,7 +1327,6 @@ public class StudentAttemptService {
                 questionAsked.getQuestionType()
         );
 
-        double marksObtained = questionWiseBasicDetailDto.getMarks();
         String answerStatus = questionWiseBasicDetailDto.getAnswerStatus();
 
         Section section = questionAssessmentSectionMapping.get().getSection();
@@ -1269,6 +1343,8 @@ public class StudentAttemptService {
             }
         }
 
+        double marksObtained = paperReading.markToGive(questionWiseBasicDetailDto.getMarks(),
+                markingScheme.getMarkingJson(), questionId + "|" + sectionId);
         boolean released = ReleaseResultStatusEnum.RELEASED.name().equals(studentAttempt.getReportReleaseStatus());
         String source = keywordSource(questionAsked.getQuestionType(), answerStatus,
                 existing.map(QuestionWiseMarks::getMarksSource).orElse(null), released);

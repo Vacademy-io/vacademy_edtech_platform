@@ -125,7 +125,9 @@ public class TypedAnswerEvaluation {
      * Whether the learner's answers (attempt_data, the JSON the player submitted) hold a
      * non-blank answer to a CBE_RESPONSE question of this paper. Read from attempt_data,
      * not question_wise_marks: on submit those rows are written by an async job that may
-     * not have run yet. Like the marks calculation, the first node of a question id wins.
+     * not have run yet. The first node of a question id wins, among all nodes of the paper:
+     * also one the marks calculation leaves out (AttemptJsonScope in enforce mode), which
+     * then takes a later one.
      * The type comes from the paper's own question, never from what the client sent.
      */
     public boolean answeredCbe(StudentAttempt attempt, Assessment assessment) {
@@ -415,9 +417,12 @@ public class TypedAnswerEvaluation {
      * the submitted attempt_data: the 60-second live sync writes response_json, and the
      * async marks job that runs on submit replaces it - possibly after the AI poller
      * has already picked the attempt up. Compared per AI-graded question on the answer
-     * the player sent (responseData), first node of a question id wins as in the marks
-     * calculation. Rows the AI or a teacher already marked are frozen by design
-     * (StudentAttemptService.isEvaluatorMarked) and are not compared.
+     * the player sent (responseData), the first node of a question id in the whole paper.
+     * When that is a node the marks calculation leaves out (AttemptJsonScope in enforce
+     * mode), the row can hold the answer of a later node: it then counts as behind until
+     * the caller stops waiting, ten minutes after the submit. Rows the AI or a teacher
+     * already marked are frozen by design (StudentAttemptService.isEvaluatorMarked) and
+     * are not compared.
      */
     public boolean answersBehindSubmit(StudentAttempt attempt, List<QuestionWiseMarks> rows) {
         if (attempt == null || rows == null || rows.isEmpty()) return false;

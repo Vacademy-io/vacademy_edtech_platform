@@ -4,12 +4,14 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import vacademy.io.assessment_service.features.question_core.util.CbeAnswers;
 import vacademy.io.assessment_service.features.assessment.entity.Section;
 import vacademy.io.assessment_service.features.assessment.entity.StudentAttempt;
 import vacademy.io.assessment_service.features.assessment.repository.SectionRepository;
+import vacademy.io.assessment_service.features.assessment.service.AttemptJsonScope;
 import vacademy.io.assessment_service.features.assessment.service.HtmlBuilderService;
 import vacademy.io.assessment_service.features.assessment.service.aireport.ReportOptions;
 import vacademy.io.assessment_service.features.learner_assessment.dto.SectionComparisonDto;
@@ -51,6 +53,10 @@ public class AssessmentDataEnrichmentService {
      */
     @Value("${assessment.llm-analytics.class-context-enabled:true}")
     private boolean classContextEnabled;
+
+    /** What counts in a submitted paper. Optional in unit tests (then it is used as sent). */
+    @Autowired(required = false)
+    private AttemptJsonScope attemptJsonScope = AttemptJsonScope.off();
 
     /**
      * Whether a submission gets an AI report on its own: the test's own choice when it has one,
@@ -152,7 +158,8 @@ public class AssessmentDataEnrichmentService {
                     : studentAttempt.getAttemptData();
 
             if (submitDataJson != null) {
-                List<Map<String, Object>> enrichedSections = enrichSubmitData(submitDataJson, assessmentId, qwmMap);
+                List<Map<String, Object>> enrichedSections = enrichSubmitData(submitDataJson, assessmentId,
+                        studentAttempt.getId(), qwmMap);
                 enrichedData.put("sections", enrichedSections);
             }
 
@@ -161,7 +168,7 @@ public class AssessmentDataEnrichmentService {
             // its feedback and where marks were cut. Attempts without a copy check are
             // untouched.
             if (hasCopyCheckVerdicts(qwmMap)) {
-                addCopyCheckContext(enrichedData, qwmMap, totalMarks);
+                addCopyCheckContext(enrichedData, qwmMap, totalMarks, assessmentId, studentAttempt.getId());
             }
 
         } catch (Exception e) {
@@ -238,9 +245,10 @@ public class AssessmentDataEnrichmentService {
     }
 
     /**
-     * Parse submit data JSON and enrich with question/option text content
+     * Parse submit data JSON and enrich with question/option text content. In enforce mode only
+     * with the test's own questions, each once (see {@link AttemptJsonScope}).
      */
-    private List<Map<String, Object>> enrichSubmitData(String submitDataJson, String assessmentId,
+    private List<Map<String, Object>> enrichSubmitData(String submitDataJson, String assessmentId, String attemptId,
                                                          Map<String, QuestionWiseMarks> qwmMap) {
         List<Map<String, Object>> enrichedSections = new ArrayList<>();
 
@@ -261,9 +269,15 @@ public class AssessmentDataEnrichmentService {
                 sectionRepository.findAllById(sectionIds).forEach(section -> sectionMap.put(section.getId(), section));
             }
 
+            AttemptJsonScope.Reading reading = attemptJsonScope.reading(AttemptJsonScope.ANALYSIS, attemptId,
+                    assessmentId, sectionsNode.size());
             for (JsonNode sectionNode : sectionsNode) {
-                enrichedSections.add(enrichSection(sectionNode, sectionMap, qwmMap));
+                String sectionId = sectionNode.get("sectionId").asText();
+                if (reading.usesSection(sectionId, sectionMap.get(sectionId))) {
+                    enrichedSections.add(enrichSection(sectionNode, sectionMap, qwmMap, reading));
+                }
             }
+            reading.done();
 
         } catch (Exception e) {
             log.error("[DataEnrichment] Error parsing submit data", e);
@@ -276,7 +290,8 @@ public class AssessmentDataEnrichmentService {
      * Enrich a single section with metadata and questions
      */
     private Map<String, Object> enrichSection(JsonNode sectionNode, Map<String, Section> sectionMap,
-                                                Map<String, QuestionWiseMarks> qwmMap) {
+                                                Map<String, QuestionWiseMarks> qwmMap,
+                                                AttemptJsonScope.Reading reading) {
         Map<String, Object> enrichedSection = new LinkedHashMap<>();
 
         try {
@@ -299,7 +314,8 @@ public class AssessmentDataEnrichmentService {
                 // question_wise_marks, so they have to be carried down - without them the
                 // model sees marks_obtained with nothing to weigh it against.
                 Double marksPerQuestion = section != null ? section.getMarksPerQuestion() : null;
-                enrichedSection.put("questions", enrichQuestions(questionsNode, qwmMap, marksPerQuestion));
+                enrichedSection.put("questions", enrichQuestions(questionsNode, sectionId, qwmMap, marksPerQuestion,
+                        reading));
             }
 
         } catch (Exception e) {
@@ -312,19 +328,19 @@ public class AssessmentDataEnrichmentService {
     /**
      * Enrich questions with full text content
      */
-    private List<Map<String, Object>> enrichQuestions(JsonNode questionsNode,
+    private List<Map<String, Object>> enrichQuestions(JsonNode namedQuestions, String sectionId,
                                                        Map<String, QuestionWiseMarks> qwmMap,
-                                                       Double marksPerQuestion) {
+                                                       Double marksPerQuestion, AttemptJsonScope.Reading reading) {
         List<Map<String, Object>> enrichedQuestions = new ArrayList<>();
 
         try {
-            Set<String> questionIds = new HashSet<>();
-            questionsNode.forEach(qNode -> questionIds.add(qNode.get("questionId").asText()));
+            Set<String> namedIds = new HashSet<>();
+            namedQuestions.forEach(qNode -> namedIds.add(qNode.get("questionId").asText()));
 
             Map<String, Question> questionMap = new HashMap<>();
-            if (!questionIds.isEmpty()) {
-                questionRepository.findAllById(questionIds).forEach(q -> questionMap.put(q.getId(), q));
-            }
+            JsonNode questionsNode = loadQuestions(namedQuestions, namedIds, sectionId, questionMap, reading);
+            Set<String> questionIds = new HashSet<>();
+            questionsNode.forEach(qNode -> questionIds.add(qNode.get("questionId").asText()));
 
             // Batch-fetch all options for these questions
             Map<String, List<Option>> optionsByQuestion = new HashMap<>();
@@ -343,6 +359,37 @@ public class AssessmentDataEnrichmentService {
         }
 
         return enrichedQuestions;
+    }
+
+    /**
+     * Loads the questions one section entry names, and says which of its entries to use. The same
+     * statement tells which of them the section's own list holds; when it fails the questions are
+     * loaded without that and the entries are used as sent.
+     */
+    private JsonNode loadQuestions(JsonNode questionsNode, Set<String> questionIds, String sectionId,
+                                   Map<String, Question> questionMap, AttemptJsonScope.Reading reading) {
+        if (questionIds.isEmpty()) {
+            return questionsNode;
+        }
+        if (reading.active()) {
+            try {
+                Set<String> held = new HashSet<>();
+                Map<String, Integer> listedAgain = new HashMap<>();
+                for (QuestionRepository.QuestionInSection row : questionRepository.findAllByIdInSection(questionIds, sectionId)) {
+                    questionMap.put(row.getQuestion().getId(), row.getQuestion());
+                    String key = row.getQuestion().getId() + "|" + sectionId;
+                    if (row.getTimesListed() > 0) {
+                        held.add(key);
+                        listedAgain.put(key, row.getTimesListed().intValue() - 1);
+                    }
+                }
+                return reading.questionsToUse(questionsNode, sectionId, new AttemptJsonScope.Held(held, listedAgain, null));
+            } catch (RuntimeException e) {
+                reading.notDecided();
+            }
+        }
+        questionRepository.findAllById(questionIds).forEach(q -> questionMap.put(q.getId(), q));
+        return questionsNode;
     }
 
     /**
@@ -502,13 +549,13 @@ public class AssessmentDataEnrichmentService {
      * how it was evaluated.
      */
     private void addCopyCheckContext(Map<String, Object> enrichedData, Map<String, QuestionWiseMarks> qwmMap,
-                                     Integer totalMarks) {
+                                     Integer totalMarks, String assessmentId, String attemptId) {
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> sections = (List<Map<String, Object>>) enrichedData.get("sections");
         boolean listsQuestions = sections != null && sections.stream()
                 .anyMatch(sec -> sec.get("questions") instanceof List<?> l && !l.isEmpty());
         if (!listsQuestions) {
-            enrichedData.put("sections", sectionsFromMarks(qwmMap));
+            enrichedData.put("sections", sectionsFromMarks(qwmMap, assessmentId, attemptId));
         }
 
         // The total is filled in only for a scanned copy, whose questions all came from the
@@ -546,7 +593,8 @@ public class AssessmentDataEnrichmentService {
                 + "marks and why. Base strengths and weaknesses on these.");
     }
 
-    private List<Map<String, Object>> sectionsFromMarks(Map<String, QuestionWiseMarks> qwmMap) {
+    private List<Map<String, Object>> sectionsFromMarks(Map<String, QuestionWiseMarks> qwmMap, String assessmentId,
+                                                        String attemptId) {
         Map<String, List<String>> questionsBySection = new LinkedHashMap<>();
         for (QuestionWiseMarks q : qwmMap.values()) {
             if (q.getQuestion() == null) {
@@ -567,8 +615,17 @@ public class AssessmentDataEnrichmentService {
             return sec != null && sec.getSectionOrder() != null ? sec.getSectionOrder() : Integer.MAX_VALUE;
         }));
         List<Map<String, Object>> sections = new ArrayList<>();
+        AttemptJsonScope.Reading reading = attemptJsonScope.reading(AttemptJsonScope.ANALYSIS, attemptId, assessmentId,
+                order.size());
+        // A row that names no section has no list to be looked up in: it is used as it is.
+        AttemptJsonScope.Reading withoutSection = AttemptJsonScope.off().reading(AttemptJsonScope.ANALYSIS, attemptId,
+                assessmentId, 0);
         for (String sectionId : order) {
             Section section = sectionMap.get(sectionId);
+            AttemptJsonScope.Reading sectionReading = sectionId.isEmpty() ? withoutSection : reading;
+            if (!sectionReading.usesSection(sectionId, section)) {
+                continue;
+            }
             Map<String, Object> enrichedSection = new LinkedHashMap<>();
             if (section != null) {
                 enrichedSection.put("section_name", section.getName());
@@ -580,10 +637,11 @@ public class AssessmentDataEnrichmentService {
             for (String questionId : questionsBySection.get(sectionId)) {
                 nodes.addObject().put("questionId", questionId);
             }
-            enrichedSection.put("questions", enrichQuestions(nodes, qwmMap,
-                    section != null ? section.getMarksPerQuestion() : null));
+            enrichedSection.put("questions", enrichQuestions(nodes, sectionId, qwmMap,
+                    section != null ? section.getMarksPerQuestion() : null, sectionReading));
             sections.add(enrichedSection);
         }
+        reading.done();
         return sections;
     }
 

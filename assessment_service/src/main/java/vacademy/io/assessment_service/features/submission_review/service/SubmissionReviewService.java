@@ -19,6 +19,7 @@ import vacademy.io.assessment_service.features.assessment.repository.AssessmentR
 import vacademy.io.assessment_service.features.assessment.repository.EvaluationLogsRepository;
 import vacademy.io.assessment_service.features.assessment.repository.QuestionAssessmentSectionMappingRepository;
 import vacademy.io.assessment_service.features.assessment.repository.StudentAttemptRepository;
+import vacademy.io.assessment_service.features.assessment.service.AttemptJsonScope;
 import vacademy.io.assessment_service.features.assessment.service.QuestionBasedStrategyFactory;
 import vacademy.io.assessment_service.features.assessment.service.StudentAttemptService;
 import vacademy.io.assessment_service.features.client.AdminCoreServiceClient;
@@ -86,6 +87,9 @@ public class SubmissionReviewService {
     private StudentAttemptService studentAttemptService;
     @Autowired(required = false)
     private AssessmentRepository assessmentRepository;
+    /** What counts in an answer that is marked again. */
+    @Autowired(required = false)
+    private AttemptJsonScope attemptJsonScope = AttemptJsonScope.off();
 
     public SubmissionReviewService(StudentAttemptRepository attemptRepository,
                                    QuestionWiseMarksRepository marksRepository, SubmissionReviewStore store,
@@ -779,10 +783,14 @@ public class SubmissionReviewService {
         if ((response == null || response.isBlank()) && studentAttemptService != null) {
             response = studentAttemptService.getQuestionDetails(questionId, attempt.getAttemptData());
         }
+        AttemptJsonScope.Reading answerReading = attemptJsonScope.reading(AttemptJsonScope.REVALUATE, attempt.getId(),
+                attempt.getRegistration().getAssessment().getId(), 0);
         var scored = QuestionBasedStrategyFactory.calculateMarks(key.markingJson(), autoEval,
-                response == null ? "{}" : response, type);
+                answerReading.answerToMark(response == null ? "{}" : response), type);
+        double marks = answerReading.markToGive(scored.getMarks(), key.markingJson(), questionId + "|" + sectionId);
+        answerReading.done();
         MarkWriter.MarkChange change = new MarkWriter.MarkChange(attempt.getId(), sectionId, questionId,
-                force ? MarkWriter.Writer.ANSWER_KEY_FORCE : MarkWriter.Writer.ANSWER_KEY, scored.getMarks(), null,
+                force ? MarkWriter.Writer.ANSWER_KEY_FORCE : MarkWriter.Writer.ANSWER_KEY, marks, null,
                 null, false, reason, user.getUserId(), null, expectedRelease, false, null, scored.getAnswerStatus(),
                 null);
         MarkWriter.MarkResult r;

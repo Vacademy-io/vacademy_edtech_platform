@@ -122,6 +122,7 @@ class ReportAnswerStatusTest {
             public String getSectionId() { return m.getSection().getId(); }
             public String getMarkingJson() { return m.getMarkingJson(); }
             public String getAutoEvaluationJson() { return null; }
+            public String getQuestionType() { return m.getQuestion().getQuestionType(); }
             public Date getCreatedAt() { return m.getCreatedAt(); }
         };
     }

@@ -8,9 +8,24 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import vacademy.io.assessment_service.features.question_core.entity.Question;
 
+import java.util.Collection;
 import java.util.List;
 
 public interface QuestionRepository extends JpaRepository<Question, String> {
+
+    /** A question, and how often the question list of one section holds it (0 when it does not). */
+    interface QuestionInSection {
+        Question getQuestion();
+
+        Long getTimesListed();
+    }
+
+    /** As findAllById, one statement, and it says of each question how often the section's own list holds it. */
+    @Query("SELECT q AS question, (SELECT COUNT(m) FROM QuestionAssessmentSectionMapping m "
+            + "WHERE m.question.id = q.id AND m.section.id = :sectionId) AS timesListed "
+            + "FROM Question q WHERE q.id IN :questionIds")
+    List<QuestionInSection> findAllByIdInSection(@Param("questionIds") Collection<String> questionIds,
+                                                 @Param("sectionId") String sectionId);
 
     // In the order the paper was saved with: each bulkInsertQuestionsToQuestionPaper
     // batch shares one created_at and numbers its rows 1..n in question_order, and a

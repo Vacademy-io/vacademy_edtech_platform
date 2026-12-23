@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.resource.jdbc.spi.StatementInspector;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -27,6 +28,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.request.ServletWebRequest;
@@ -34,6 +36,7 @@ import vacademy.io.assessment_service.features.announcement.service.Announcement
 import vacademy.io.assessment_service.features.assessment.entity.StudentAttempt;
 import vacademy.io.assessment_service.features.assessment.service.AssessmentWorkflowEventPublisher;
 import vacademy.io.assessment_service.features.assessment.service.AttemptDataParserService;
+import vacademy.io.assessment_service.features.assessment.service.AttemptJsonScope;
 import vacademy.io.assessment_service.features.assessment.service.StudentAttemptService;
 import vacademy.io.assessment_service.features.assessment.service.evaluation_ai.AiEvaluationSubmissionEnqueuer;
 import vacademy.io.assessment_service.features.assessment.service.evaluation_ai.EvaluationUtilityService;
@@ -101,7 +104,8 @@ class HandInAndItsMarksJobDbTest {
             "vacademy.io.assessment_service.features.question_core.repository"})
     @Import({LearnerAssessmentAttemptStatusManager.class, StudentAttemptService.class, QuestionWiseMarksService.class,
             AttemptDataParserService.class, TypedAnswerEvaluation.class, EvaluationUtilityService.class,
-            AiEvaluationSubmissionEnqueuer.class, AttemptAfterHandIn.class, StoredPaperMarksJob.class})
+            AiEvaluationSubmissionEnqueuer.class, AttemptAfterHandIn.class, StoredPaperMarksJob.class,
+            AttemptJsonScope.class})
     static class ExamConfig {
         @Bean
         ObjectMapper objectMapper() {
@@ -472,5 +476,15 @@ class HandInAndItsMarksJobDbTest {
         // The hand-in's own write of the row and after it those of the job, all by the session of the request.
         assertThat(Statements.wholeRowWritesBy(thread)).hasSizeGreaterThan(1);
         assertHandedInAndMarked(kind, handedIn);
+    }
+
+    /** The services of these tests take what counts in a saved paper as the service does when nothing is set. */
+    @Test
+    void whatCountsInASavedPaperIsInItsDefaultModeHere(@Autowired AttemptJsonScope scope,
+                                                       @Autowired StudentAttemptService attemptService,
+                                                       @Autowired QuestionWiseMarksService marksService) {
+        assertThat(ReflectionTestUtils.getField(scope, "mode")).isEqualTo("log");
+        assertThat(ReflectionTestUtils.getField(attemptService, "attemptJsonScope")).isSameAs(scope);
+        assertThat(ReflectionTestUtils.getField(marksService, "attemptJsonScope")).isSameAs(scope);
     }
 }

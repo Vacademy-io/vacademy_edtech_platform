@@ -135,6 +135,7 @@ class StudentAttemptServiceProtectedRowsTest {
             public String getSectionId() { return "s1"; }
             public String getMarkingJson() { return marking; }
             public String getAutoEvaluationJson() { return key; }
+            public String getQuestionType() { return null; }
             public Date getCreatedAt() { return new Date(1); }
         };
     }

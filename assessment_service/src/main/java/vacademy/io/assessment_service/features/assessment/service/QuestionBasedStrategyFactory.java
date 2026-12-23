@@ -49,6 +49,25 @@ public class QuestionBasedStrategyFactory {
         // Add more strategies here
     }
 
+    /** The class behind each type. Types of one class (MCQS and TRUE_FALSE) are marked alike. */
+    private static final Map<String, Class<?>> markedBy = new HashMap<>();
+
+    static {
+        strategies.forEach((type, strategy) -> markedBy.put(type, strategy.get().getClass()));
+    }
+
+    /** Whether answers of the two types are marked in the same way. An unknown type is like no other. */
+    static boolean markedAlike(String one, String other) {
+        Class<?> strategy = markedBy.get(one);
+        return strategy != null && strategy == markedBy.get(other);
+    }
+
+    /** The word a stored type is marked under: its upper-case form when only that one is known here. */
+    static String markedAs(String storedType) {
+        String upperCase = storedType.trim().toUpperCase(Locale.ROOT);
+        return !strategies.containsKey(storedType) && strategies.containsKey(upperCase) ? upperCase : storedType;
+    }
+
     private static IQuestionTypeBasedStrategy getStrategy(String questionType) {
         Supplier<IQuestionTypeBasedStrategy> supplier = strategies.getOrDefault(questionType, null);
         if (Objects.isNull(supplier)) {

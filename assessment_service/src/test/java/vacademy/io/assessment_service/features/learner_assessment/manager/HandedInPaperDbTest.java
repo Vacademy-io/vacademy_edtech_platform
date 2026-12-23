@@ -44,6 +44,7 @@ import vacademy.io.assessment_service.features.assessment.entity.StudentAttempt;
 import vacademy.io.assessment_service.features.assessment.repository.StudentAttemptRepository;
 import vacademy.io.assessment_service.features.assessment.service.AssessmentWorkflowEventPublisher;
 import vacademy.io.assessment_service.features.assessment.service.AttemptDataParserService;
+import vacademy.io.assessment_service.features.assessment.service.AttemptJsonScope;
 import vacademy.io.assessment_service.features.assessment.service.StudentAttemptService;
 import vacademy.io.assessment_service.features.assessment.service.evaluation_ai.AiEvaluationSubmissionEnqueuer;
 import vacademy.io.assessment_service.features.assessment.service.evaluation_ai.EndedAttemptReportDataSender;
@@ -149,7 +150,7 @@ class HandedInPaperDbTest {
             RestartAssessmentService.class, StudentAttemptService.class, QuestionWiseMarksService.class,
             AttemptDataParserService.class, AnnouncementService.class, ExamInterfaceService.class,
             TypedAnswerEvaluation.class, EvaluationUtilityService.class, AssessmentAttemptEndTaskExecutor.class,
-            AttemptAfterHandIn.class, StoredPaperMarksJob.class})
+            AttemptAfterHandIn.class, StoredPaperMarksJob.class, AttemptJsonScope.class})
     static class ExamConfig {
         @Bean
         ObjectMapper objectMapper() {
@@ -1719,5 +1720,14 @@ class HandedInPaperDbTest {
         assertThat(sent.get("enforce request")).containsExactly("select student_attempt");
         assertThat(sent.get("enforce job").size() + sent.get("enforce request").size())
                 .as(String.valueOf(sent)).isLessThanOrEqualTo(sent.get("log job").size() + sent.get("log request").size());
+    }
+
+    /** The services of these tests take what counts in a saved paper as the service does when nothing is set. */
+    @Test
+    void whatCountsInASavedPaperIsInItsDefaultModeHere(@Autowired AttemptJsonScope scope,
+                                                       @Autowired QuestionWiseMarksService marksService) {
+        assertThat(ReflectionTestUtils.getField(scope, "mode")).isEqualTo("log");
+        assertThat(ReflectionTestUtils.getField(service, "attemptJsonScope")).isSameAs(scope);
+        assertThat(ReflectionTestUtils.getField(marksService, "attemptJsonScope")).isSameAs(scope);
     }
 }

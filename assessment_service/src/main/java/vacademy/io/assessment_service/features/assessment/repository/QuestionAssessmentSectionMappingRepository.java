@@ -15,7 +15,7 @@ public interface QuestionAssessmentSectionMappingRepository extends CrudReposito
 
     /**
      * Flat row for the marks-calculation hot path: everything scoring needs
-     * (marking scheme + the question's auto-evaluation config) in one query,
+     * (marking scheme + the question's type and auto-evaluation config) in one query,
      * with no entity hydration — the mapping entity eagerly loads Question,
      * which made per-question lookups a cascade of selects during live exams.
      */
@@ -28,13 +28,15 @@ public interface QuestionAssessmentSectionMappingRepository extends CrudReposito
 
         String getAutoEvaluationJson();
 
+        String getQuestionType();
+
         Date getCreatedAt();
     }
 
     @Query(value = """
             SELECT qasm.question_id AS "questionId", qasm.section_id AS "sectionId",
                    qasm.marking_json AS "markingJson", qasm.created_at AS "createdAt",
-                   q.auto_evaluation_json AS "autoEvaluationJson"
+                   q.auto_evaluation_json AS "autoEvaluationJson", q.question_type AS "questionType"
             FROM question_assessment_section_mapping qasm
             JOIN question q ON q.id = qasm.question_id
             WHERE qasm.section_id IN (:sectionIds)
