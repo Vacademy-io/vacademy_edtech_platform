@@ -9,6 +9,12 @@ import path from "path";
 import svgr from "vite-plugin-svgr";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "fs";
 import { iconDirectImports } from "./scripts/icon-direct-imports.mjs";
+import { storeBuild } from "./scripts/store-build/vite-plugin-store-build";
+import { flavorConfig } from "./flavor.config";
+
+// Apple store build (iOS / Mac App Store): the bundle id of the ONE app it is for.
+// Unset for web, Android and every non-store build. See scripts/store-build/README.md.
+const STORE_APP_ID = process.env.VITE_STORE_APP_ID || "";
 
 /**
  * @spatius/avatarkit (premium teacher avatar) loads its Emscripten core at
@@ -237,6 +243,10 @@ export default defineConfig({
         // Which build a speed measurement came from (see src/lib/perf/learner-rum.ts).
         // Same reason as above for reading process.env here. Cloudflare Pages sets the
         // commit; other builds fall back to the app version.
+        // Apple store build (see STORE_APP_ID above). Read from process.env for the
+        // same reason as the flags above.
+        __STORE_BUILD__: JSON.stringify(STORE_APP_ID !== ""),
+        __STORE_APP_ID__: JSON.stringify(STORE_APP_ID),
         __APP_BUILD__: JSON.stringify(
             (process.env.CF_PAGES_COMMIT_SHA || "").slice(0, 8) || pkgVersion
         ),
@@ -266,6 +276,9 @@ export default defineConfig({
         // barrel, so Rollup does not load thousands of icon modules just to
         // tree-shake them away. Same modules end up in the bundle.
         iconDirectImports(),
+        // No-op unless VITE_STORE_APP_ID is set: strips payment gateways and other
+        // brands from an Apple store bundle and fails the build if any are left.
+        storeBuild({ appId: STORE_APP_ID, root: __dirname, flavorConfig }),
     ],
     resolve: {
         alias: {

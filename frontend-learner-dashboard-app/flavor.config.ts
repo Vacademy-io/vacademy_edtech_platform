@@ -2,6 +2,8 @@ interface FlavorConfig {
   appName: string;
   domain: string;
   subdomain: string;
+  /** Released through the App Store only: never checks or applies OTA bundles. */
+  otaDisabled?: boolean;
 }
 
 interface FlavorConfigs {
@@ -138,6 +140,7 @@ export const flavorConfig: FlavorConfigs = {
     appName: "Sadbhavana",
     domain: "vacademy.io",
     subdomain: "sadbhavna",
+    otaDisabled: true,
   },
 
   // Chanakaya IAS Academy Android app

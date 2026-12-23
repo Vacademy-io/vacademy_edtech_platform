@@ -63,7 +63,7 @@ if [ "${SKIP_FRONTEND:-0}" = "1" ]; then
     echo -e "${YELLOW}⏭  Reusing existing frontend build (SKIP_FRONTEND=1)${NC}"
 else
     echo -e "${BLUE}🌐 Building frontend (reader mode ON)...${NC}"
-    VITE_MAC_APP_STORE=true VITE_ELECTRON_APP_ID="$APP_ID" pnpm run build
+    VITE_MAC_APP_STORE=true VITE_STORE_APP_ID="$APP_ID" VITE_ELECTRON_APP_ID="$APP_ID" pnpm run build
     echo -e "${GREEN}✅ Frontend built${NC}"
 fi
 echo ""

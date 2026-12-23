@@ -154,6 +154,9 @@ EOF
 
   log "repo: Xcode target + Podfile"
   ruby "$HERE/lib/add_target.rb" "$IOS" "$TARGET" "$KEY" "$BUNDLE" "$CFGDIR" "$DISPLAY" "$TEMPLATE" | sed 's/^/  /'
+  # The splash written above into the shared catalog moves to BrandAssets/$KEY.xcassets, bundled
+  # by this target only (a shared catalog shipped every brand's splash: Guideline 2.5.19).
+  ruby "$HERE/lib/split_brand_assets.rb" "$IOS" | grep -E "$KEY|$TARGET" | sed 's/^/  /' || true
   if ! grep -q "target '$TARGET' do" "$IOS/Podfile"; then
     python3 - "$IOS/Podfile" "$TARGET" <<'EOF'
 import sys; p, t = sys.argv[1:]; s = open(p).read()
@@ -176,10 +179,15 @@ EOF
 }
 
 step_web() {
-  log "web: vite build → ios/App/App/public (this is what compiles the app id into the JS)"
-  (cd "$APP" && rm -rf dist && node --max-old-space-size=4096 node_modules/vite/bin/vite.js build >/tmp/ios-brand-vite.log 2>&1) || die "vite build failed, see /tmp/ios-brand-vite.log"
+  log "web: STORE build → ios/App/App/public (this is what compiles the app id into the JS)"
+  # Store build (scripts/store-build/README.md): no payment gateways, no other brands, no OTA.
+  # The plugin fails the build if any are left (Guideline 2.5.19).
+  (cd "$APP" && rm -rf dist && VITE_STORE_APP_ID="$BUNDLE" node --max-old-space-size=6144 node_modules/vite/bin/vite.js build >/tmp/ios-brand-vite.log 2>&1) || die "vite build failed, see /tmp/ios-brand-vite.log (grep store-build)"
   grep -rlq "$BUNDLE" "$APP/dist/assets" || die "built bundle does not contain $BUNDLE — flavor.config.ts entry missing?"
-  (cd "$APP" && npx cap copy ios >/dev/null)   # copy, never sync: sync rewrites the Podfile for every target
+  # copy, never sync: sync rewrites the Podfile for every target. CAP_* put this app's id and
+  # name into the bundled capacitor.config.json instead of the default brand's.
+  (cd "$APP" && CAP_APP_ID="$BUNDLE" CAP_APP_NAME="$DISPLAY" npx cap copy ios >/dev/null)
+  node "$APP/scripts/store-build/verify-store-build.mjs" "$IOS/App/public" "$BUNDLE" | tail -1 | sed 's/^/  /'
   echo "  bundle contains $BUNDLE: yes"
 }
 
@@ -225,6 +233,8 @@ EOF
   local app; app=$(find "$ARCHIVE/Products/Applications" -maxdepth 1 -name '*.app' | head -1)
   echo "  $(plutil -extract CFBundleIdentifier raw "$app/Info.plist") $(plutil -extract CFBundleShortVersionString raw "$app/Info.plist") ($(plutil -extract CFBundleVersion raw "$app/Info.plist")) firebase=$(plutil -extract GOOGLE_APP_ID raw "$app/GoogleService-Info.plist")"
   strings "$app/$(plutil -extract CFBundleExecutable raw "$app/Info.plist")" | grep -q MainViewController || die "MainViewController is not in the binary — the target's Sources phase is incomplete (black-screen bug)"
+  node "$APP/scripts/store-build/verify-store-build.mjs" "$app" "$BUNDLE" | sed 's/^/  /'
+  [ "${PIPESTATUS[0]}" = 0 ] || die "the app carries payment code or other brands (Guideline 2.5.19) — see above; run the web step again"
   xcrun altool --validate-app -f "$IPA" -t ios --apiKey "$kid" --apiIssuer "$iss" 2>&1 | grep -E "SUCCEEDED|error" | head -2 | sed 's/^/  /'
   echo "  ipa: $IPA"
 }
