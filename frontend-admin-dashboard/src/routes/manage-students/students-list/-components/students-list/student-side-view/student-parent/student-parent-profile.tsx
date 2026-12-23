@@ -31,6 +31,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
+import { getBackendErrorBody } from '@/lib/report-api-error';
 import {
     GET_PARENT_LINK_PARENT,
     GET_PARENT_LINK_CHILDREN,
@@ -296,8 +297,10 @@ export function StudentParentProfile({ userId }: StudentParentProfileProps) {
                 toast.warning(result.reason || t('toast.guardianCredentialsNotSent'));
             }
         },
-        onError: () => {
-            toast.error(t('toast.guardianCredentialsSendFailed'));
+        onError: (error) => {
+            // A refused send comes back as the platform's ErrorInfo envelope: its reason is `ex`.
+            const body = getBackendErrorBody(error);
+            toast.error(body?.ex || body?.message || t('toast.guardianCredentialsSendFailed'));
         },
     });
 

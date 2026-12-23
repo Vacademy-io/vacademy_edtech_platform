@@ -105,6 +105,9 @@ export type EmailCcSettings = {
  *
  * Live-class emails (all six variants share the "ADMIN_CORE" source) are left out on purpose: a
  * copy goes out per learner, so one class of 200 would put 200 emails in the copied inbox.
+ *
+ * Shared login details and the guardian login email are left out too: the backend never copies
+ * them (EmailCcResolver.LOGIN_MAILS in notification_service).
  */
 export const EMAIL_CC_TRIGGERS: Array<{ key: string; label: string; description: string }> = [
     {
@@ -136,11 +139,6 @@ export const EMAIL_CC_TRIGGERS: Array<{ key: string; label: string; description:
         key: 'CERTIFICATE_ISSUED',
         label: 'Certificate issued',
         description: 'Sent when a learner is awarded a certificate.',
-    },
-    {
-        key: 'GUARDIAN_ACCOUNT_CREATED',
-        label: 'Guardian account created',
-        description: 'Credentials sent when a guardian account is created.',
     },
     {
         key: 'ENQUIRY_FORM_SUBMISSION',

@@ -1,5 +1,6 @@
 import { SEND_LEARNER_CREDENTIALS, SHARE_CREDENTIALS } from '@/constants/urls';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
+import { getBackendErrorBody } from '@/lib/report-api-error';
 import { getInstituteId } from '@/constants/helper';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -71,8 +72,11 @@ const sendWithTemplate = async (
                     failed += 1;
                     message = message ?? response.data?.message;
                 }
-            } catch {
+            } catch (error) {
                 failed += 1;
+                // A refused send comes back as the platform's ErrorInfo envelope: its reason is `ex`.
+                const body = getBackendErrorBody(error);
+                message = message || body?.ex || body?.message;
             }
         }
     };

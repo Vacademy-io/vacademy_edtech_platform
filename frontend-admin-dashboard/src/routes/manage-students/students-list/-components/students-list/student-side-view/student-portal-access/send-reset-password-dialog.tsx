@@ -14,6 +14,7 @@ import {
     setPasswordResetTemplateConfig,
     type PasswordResetLink,
 } from '@/services/learner-password-reset';
+import { getBackendErrorBody } from '@/lib/report-api-error';
 import { buildSampleResetPasswordTemplate } from './sample-reset-password-template';
 
 interface SendResetPasswordDialogProps {
@@ -117,7 +118,9 @@ export const SendResetPasswordDialog = ({
             }
         } catch (error) {
             console.error('Error sending reset password email:', error);
-            toast.error(t('toast.sendFailed'));
+            // A refused send comes back as the platform's ErrorInfo envelope: its reason is `ex`.
+            const body = getBackendErrorBody(error);
+            toast.error(body?.ex || body?.message || t('toast.sendFailed'));
         } finally {
             setIsSending(false);
         }
