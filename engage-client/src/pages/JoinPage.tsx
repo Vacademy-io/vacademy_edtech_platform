@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { JoinSessionForm } from '@/components/JoinSessionForm';
-import { getSessionDetails } from '@/services/engageApi';
+import { computeClockOffset, getSessionDetails, getStoredParticipantToken, storeParticipantToken } from '@/services/engageApi';
 import { toast } from "sonner";
 import { Tv2 } from 'lucide-react';
 
@@ -14,16 +14,27 @@ export const JoinPage: React.FC = () => {
 
   const initialInviteCode = location.state?.inviteCode as string | undefined;
 
-  const handleJoinSession = async (inviteCode: string, username: string) => {
+  const handleJoinSession = async (inviteCode: string, rawUsername: string) => {
+    const username = rawUsername.trim();
     setIsJoining(true);
     try {
-      const sessionData = await getSessionDetails(inviteCode, { username, status: 'INIT' });
+      // A token stored from an earlier join lets the server treat this as a rejoin by the same person
+      const storedToken = getStoredParticipantToken(inviteCode, username);
+      const sessionData = await getSessionDetails(inviteCode, {
+        username,
+        status: 'INIT',
+        ...(storedToken ? { participant_token: storedToken } : {}),
+      });
+      const clockOffsetMs = computeClockOffset(sessionData.server_time);
+      const participantToken = sessionData.participant_token || storedToken || null;
+      if (participantToken) storeParticipantToken(inviteCode, username, participantToken);
       toast.success("Successfully joined!", {
         description: `Welcome, ${username}! Waiting for session to start.`,
       });
-      navigate(`/engage/${inviteCode}`, { state: { username, initialSessionData: sessionData } });
+      navigate(`/engage/${inviteCode}`, {
+        state: { username, initialSessionData: sessionData, participantToken, clockOffsetMs, joinedAt: Date.now() },
+      });
     } catch (error: any) {
-      console.error("Join error:", error);
       toast.error("Join Failed", {
         description: error.message || "Could not join the session. Please check the code and try again.",
       });

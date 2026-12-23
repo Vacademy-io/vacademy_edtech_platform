@@ -16,7 +16,6 @@ export interface Option {
     option_order: number | null;
     created_on?: string;
     updated_on?: string;
-    explanation_text: TextContent | null;
 }
 
 export interface AddedQuestion {
@@ -31,11 +30,9 @@ export interface AddedQuestion {
     question_response_type: string; // e.g., "OPTION", "TEXT_INPUT"
     question_type: string; // e.g., "MCQS", "SINGLE_CHOICE", "FREE_TEXT"
     access_level: string;
-    auto_evaluation_json: string; // JSON string
+    // Answer keys and explanations are stripped from learner payloads by the server; never rely on them here.
     options_json: string | null; // JSON string
-    parsed_evaluation_object: Record<string, any>;
     evaluation_type: string;
-    explanation_text: TextContent;
     parent_rich_text_id: string | null;
     parent_rich_text: TextContent;
     default_question_time_mins: number | null;
@@ -79,7 +76,7 @@ export interface PresentationSlides {
 export interface SessionDetailsResponse {
     session_id: string;
     invite_code: string;
-    session_status: 'INIT' | 'STARTED' | 'PAUSED' | 'ENDED' | 'CANCELLED' | 'LIVE';
+    session_status: 'INIT' | 'STARTED' | 'PAUSED' | 'ENDED' | 'CANCELLED' | 'LIVE' | 'FINISHED';
     can_join_in_between: boolean;
     show_results_at_last_slide: boolean;
     allow_learner_hand_raise: boolean;
@@ -96,11 +93,19 @@ export interface SessionDetailsResponse {
     creation_time: string;
     start_time: string | null;
     end_time: string | null;
+    server_time?: number; // epoch millis on the server when this payload was built
+    participant_token?: string; // join response only: this participant's rejoin token
 }
+
+export const ENDED_SESSION_STATUSES: ReadonlyArray<string> = ['FINISHED', 'ENDED', 'CANCELLED'];
+
+export const isSessionEnded = (status: string | null | undefined): boolean =>
+    !!status && ENDED_SESSION_STATUSES.includes(status.toUpperCase());
 
 export interface JoinSessionPayload {
     username: string;
     status?: 'INIT' | string; // Default to 'INIT'
+    participant_token?: string; // sent on rejoin so the server recognises the same person
 }
 
 // ----- SSE Event Types -----
@@ -112,6 +117,8 @@ export interface SseEventData {
     totalSlides?: number;
     slideStartTimestamp?: number; // epoch millis when slide was activated
     defaultSecondsForQuestion?: number;
+    serverTime?: number; // epoch millis on the server when the event was sent
+    seq?: number; // per-session counter, +1 on every start/move; ignore events with a lower seq
     slide_data?: Slide; // If backend sends full slide data on change
     // ... other potential fields from SSE
 }
@@ -137,12 +144,29 @@ export interface ExcalidrawSceneData {
 
 
 // ----- UI State & Props -----
+export interface WordCloudWord {
+    text: string;
+    value: number;
+}
+
+// Anonymous live word cloud for LONG_ANSWER / ONE_WORD slides (GET .../word-cloud and SSE word_cloud_update)
+export interface WordCloudSnapshot {
+    slide_id: string;
+    total_responses: number;
+    words: WordCloudWord[];
+}
+
 export interface UserSession {
     username: string;
     inviteCode: string;
     sessionId: string;
     sessionData: SessionDetailsResponse | null;
     currentSlide: Slide | null;
+    participantToken: string | null;
     sseStatus: 'connecting' | 'connected' | 'reconnecting' | 'disconnected' | 'error';
     error: string | null;
+    clockOffsetMs: number; // server time minus local time; add to Date.now() for server time
+    sessionReplaced: boolean; // this tab was replaced by another tab or device for the same name
+    notJoined: boolean; // the server does not know this name + token (cleared storage, or someone else holds the name)
+    wordCloud?: WordCloudSnapshot | null;
 }

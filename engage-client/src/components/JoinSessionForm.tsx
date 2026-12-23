@@ -9,10 +9,14 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Loader2, LogIn } from 'lucide-react';
+import { USERNAME_MAX_LENGTH } from '@/services/engageApi';
 
+// Names are trimmed before checking, so an all-spaces name is rejected here, not by the server
 const formSchema = z.object({
-  inviteCode: z.string().min(4, "Invite code must be at least 4 characters").max(10, "Invite code too long"),
-  username: z.string().min(2, "Username must be at least 2 characters").max(30, "Username too long"),
+  inviteCode: z.string().trim().min(4, "Invite code must be at least 4 characters").max(10, "Invite code too long"),
+  username: z.string().trim()
+    .min(2, "Your name must be at least 2 characters")
+    .max(USERNAME_MAX_LENGTH, `Your name can be at most ${USERNAME_MAX_LENGTH} characters`),
 });
 
 type JoinFormValues = z.infer<typeof formSchema>;
@@ -30,7 +34,7 @@ export const JoinSessionForm: React.FC<JoinSessionFormProps> = ({ onJoin, isJoin
   const form = useForm<JoinFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      inviteCode: initialInviteCode || "",
+      inviteCode: (initialInviteCode || "").trim().toUpperCase(),
       username: "",
     },
   });
@@ -38,7 +42,7 @@ export const JoinSessionForm: React.FC<JoinSessionFormProps> = ({ onJoin, isJoin
   const handleSubmit = async (values: JoinFormValues) => {
     setError(null);
     try {
-      await onJoin(values.inviteCode.toUpperCase(), values.username);
+      await onJoin(values.inviteCode.trim().toUpperCase(), values.username.trim());
     } catch (e: any) {
       setError(e.message || "Failed to join. Please check the code and try again.");
     }
@@ -67,7 +71,7 @@ export const JoinSessionForm: React.FC<JoinSessionFormProps> = ({ onJoin, isJoin
                       placeholder="e.g., A1B2C"
                       {...field}
                       className="bg-white/10 border border-white/20 text-white placeholder:text-white/50 h-10 tracking-wider uppercase focus:border-orange-400/50 focus:ring-orange-400/25 backdrop-blur-sm transition-all duration-300 ease-out hover:bg-white/15"
-                      disabled={isJoining || !!initialInviteCode}
+                      disabled={isJoining}
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => field.onChange(e.target.value.toUpperCase())}
                     />
                   </FormControl>
@@ -83,7 +87,8 @@ export const JoinSessionForm: React.FC<JoinSessionFormProps> = ({ onJoin, isJoin
                   <FormLabel className="text-white font-medium">Your Username</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="Enter your username"
+                      placeholder="Enter your name or email"
+                      maxLength={USERNAME_MAX_LENGTH}
                       {...field}
                       className="bg-white/10 border border-white/20 text-white placeholder:text-white/50 h-10 focus:border-orange-400/50 focus:ring-orange-400/25 backdrop-blur-sm transition-all duration-300 ease-out hover:bg-white/15"
                       disabled={isJoining}
@@ -91,7 +96,7 @@ export const JoinSessionForm: React.FC<JoinSessionFormProps> = ({ onJoin, isJoin
                   </FormControl>
                   <FormMessage className="text-red-300" />
                   <p className="text-xs text-white/60 pt-1">
-                    Keep your username as your email to get the session action points, recording and presentation details.
+                    Use your email (up to {USERNAME_MAX_LENGTH} characters) to get the session action points, recording and presentation details. Other learners see only the part before the @.
                   </p>
                 </FormItem>
               )}
