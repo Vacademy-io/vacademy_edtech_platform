@@ -168,4 +168,29 @@ class ReadTestsB2Test {
         assertTrue(tests.isStaffOfInstitute(asked(SignedInCaller.of(PLATFORM).selecting(THERE)), null));
         verifyNoInteractions(records);
     }
+
+    @Test
+    @DisplayName("staff of the institute in use hold a staff role in the institute their request names, whichever it is")
+    void staffOfTheInstituteInUse() {
+        assertTrue(tests.isStaffOfInstituteInUse(asked(in(HERE, "TEACHER"))));
+        assertTrue(tests.isStaffOfInstituteInUse(asked(in(THERE, "ADMIN"))));
+        assertFalse(tests.isStaffOfInstituteInUse(asked(in(HERE, "STUDENT"))));
+        assertFalse(tests.isStaffOfInstituteInUse(asked(in(HERE, "ADMIN").selecting(null))));
+        assertFalse(tests.isStaffOfInstituteInUse(asked(in(THERE, "ADMIN").selecting(HERE))));
+        asked(in(HERE, "ADMIN"));
+        assertFalse(tests.isStaffOfInstituteInUse(null));
+        assertTrue(tests.isStaffOfInstituteInUse(asked(SignedInCaller.of(PLATFORM))));
+        assertTrue(tests.isStaffOfInstituteInUse(asked(SignedInCaller.of(PLATFORM).selecting(THERE))));
+        verifyNoInteractions(records);
+    }
+
+    @Test
+    @DisplayName("a platform super admin is who the validator says is one, with any role or none")
+    void platformSuperAdmin() {
+        assertTrue(tests.isPlatformSuperAdmin(asked(SignedInCaller.of(PLATFORM))));
+        assertFalse(tests.isPlatformSuperAdmin(asked(in(HERE, "ADMIN"))));
+        assertFalse(tests.isPlatformSuperAdmin(asked(in(HERE, "STUDENT"))));
+        assertFalse(tests.isPlatformSuperAdmin(null));
+        verifyNoInteractions(records);
+    }
 }

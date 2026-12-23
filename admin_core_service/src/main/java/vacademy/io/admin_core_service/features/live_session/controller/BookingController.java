@@ -168,6 +168,7 @@ public class BookingController {
     public ResponseEntity<Page<BookingType>> getAllBookingTypes(
             Pageable pageable,
             @RequestAttribute("user") CustomUserDetails user) {
+        readRule.require("booking.typesAll", "not_staff", user, () -> readTests.isPlatformSuperAdmin(user));
         return ResponseEntity.ok(bookingManagementService.getAllBookingTypes(pageable));
     }
 

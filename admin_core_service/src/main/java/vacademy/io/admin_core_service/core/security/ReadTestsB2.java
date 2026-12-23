@@ -59,4 +59,13 @@ public class ReadTestsB2 {
                 && user.getAuthorities() != null && !user.getAuthorities().isEmpty()
                 && instituteId.equals(validator.clientInstituteId());
     }
+
+    /** Staff of the institute the request is made in (the one its clientId header names), or a platform super admin. */
+    public boolean isStaffOfInstituteInUse(CustomUserDetails user) {
+        return isStaffOfInstitute(user, validator.clientInstituteId());
+    }
+
+    public boolean isPlatformSuperAdmin(CustomUserDetails user) {
+        return validator.isPlatformSuperAdmin(user);
+    }
 }
