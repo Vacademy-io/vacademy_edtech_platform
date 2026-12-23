@@ -56,6 +56,12 @@ public class StaffOfInstitute {
             this.lookup = lookup;
         }
 
+        /** The copy that reads through {@code reader} is watched in the same way. */
+        @Override
+        public InstituteRoleLookup through(Reader reader) {
+            return new Watched(lookup.through(reader));
+        }
+
         @Override
         public Set<String> activeRoles(String instituteId, String userId) {
             try {

@@ -128,6 +128,24 @@ class StaffOfInstituteTest {
             assertThat(passedOn.getReturnType()).isEqualTo(method.getReturnType());
             checked++;
         }
-        assertThat(checked).isEqualTo(3);
+        assertThat(checked).isEqualTo(4);
+    }
+
+    @Test
+    void theCopyThatReadsThroughAReaderIsPassedOnAndWatchedToo() {
+        InstituteRoleLookup.Reader reader = (baseUrl, route) -> null;
+        InstituteRoleLookup copy = mock(InstituteRoleLookup.class);
+        when(lookup.through(reader)).thenReturn(copy);
+        when(copy.activeRoles(A, "u-1")).thenReturn(Set.of("EVALUATOR"));
+        when(copy.learnersMayCreateCourses(A)).thenThrow(new IllegalStateException("no answer"));
+
+        InstituteRoleLookup watched = staff.new Watched(lookup).through(reader);
+
+        assertThat(watched).isInstanceOf(StaffOfInstitute.Watched.class);
+        assertThat(watched.activeRoles(A, "u-1")).containsExactly("EVALUATOR");
+        assertThatCode(() -> watched.learnersMayCreateCourses(A)).isInstanceOf(IllegalStateException.class);
+        verify(lookup).through(reader);
+        verify(copy).activeRoles(A, "u-1");
+        verify(copy).learnersMayCreateCourses(A);
     }
 }
