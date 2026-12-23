@@ -20,17 +20,22 @@ import vacademy.io.common.auth.service.JwtService;
 import vacademy.io.common.exceptions.ForbiddenException;
 
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.BiPredicate;
 
 /**
- * Two rules for routes that have no check of their own on who is asking:
+ * Three rules for routes that have no check of their own on who is asking:
  *
  * <ul>
  *   <li>{@link #STAFF}: screens of the admin dashboard, for someone who works in the institute.</li>
+ *   <li>{@link #CHANGES}: requests that change what the institute teaches, sells and shows, for
+ *       someone who works in it. Reading there is left alone.</li>
  *   <li>{@link #PERSON}: one person's records, named in the address: for that person, a parent
  *       linked to them, or staff of an institute they belong to.</li>
  * </ul>
@@ -40,6 +45,8 @@ import java.util.Set;
  *
  * <p>{@code security.caller-rules.mode}: {@code log} writes {@code CALLER_RULE_WOULD_REFUSE} once per
  * caller and route in ten minutes; {@code enforce} (default) answers 403; {@code off} does nothing.
+ * {@link #CHANGES} has a switch of its own with the same three values, {@code security.staff-changes.mode},
+ * which is {@code log} unless it is set.
  */
 @Configuration
 public class CallerRouteRules implements WebMvcConfigurer, HandlerInterceptor {
@@ -70,6 +77,32 @@ public class CallerRouteRules implements WebMvcConfigurer, HandlerInterceptor {
             "/v1/telephony/config/**", "/v1/telephony/numbers/**", "/v1/user-account/**",
             "/v1/workflow/**", "/youtube/**");
 
+    /**
+     * Courses and their structure, lessons, prices, invites, product and website pages, form fields,
+     * certificates and the accounts classes are held with. Looked at for every method but GET and HEAD.
+     * The last two read with a POST what only the dashboard shows.
+     */
+    static final List<String> CHANGES = List.of(
+            "/booking/v1/types/**", "/catalouge-batch/v1/**", "/chapter/v1/**", "/common/custom-fields/**",
+            "/course/teacher/v1/**", "/course/v1/**", "/course-settings/v1/**", "/discussion/admin/v1/**",
+            "/enquiry/link-counselor", "/enquiry/v1/admin/**", "/institute/v1/add-letterhead-file-id",
+            "/institute/v1/certificate/update-*", "/institute/v1/certificate/verification-document/**",
+            "/level/v1/**", "/live-presenter/v1/**", "/live-sessions/content/**", "/live-sessions/provider/connect/**",
+            "/live-sessions/provider/meeting/create", "/live-sessions/provider/meeting/create-for-session",
+            "/live-sessions/provider/meeting/provision-now", "/live-sessions/provider/meeting/recordings/**",
+            "/package-session/v1/**", "/scorm/v1/**", "/sessions/v1/**", "/slide/**", "/subject/v1/**",
+            "/system-files/v1/add", "/system-files/v1/email-assets/add", "/teacher/course-approval/v1/**",
+            "/v1/course-catalogue/**", "/v1/enroll-invite/**", "/v1/learner-home/admin/**", "/v1/payment-option/**",
+            "/v1/payment-plan/**", "/v1/product-page/**", "/v1/regional-pricing/**", "/vimotion/v1/**",
+            "/get-sessions/search", "/institute/institute_learner/stats/users");
+
+    /** Below {@link #CHANGES}, but sent from the learner's pages too: lists read with a POST, a form's file. */
+    static final List<String> NOT_CHANGES = List.of(
+            "/common/custom-fields/register-enroll-request", "/common/custom-fields/upload-file",
+            "/subject/v1/subjects-by-ids", "/v1/enroll-invite/by-referral-option-ids",
+            "/v1/enroll-invite/get-by-payment-option-ids", "/v1/enroll-invite/get-enroll-invite",
+            "/v1/payment-option/get-payment-options", "/v1/payment-plan/markdown/lookup");
+
     /** Route -> the parameter that names the person. */
     record Person(String route, String parameter) {
     }
@@ -98,6 +131,19 @@ public class CallerRouteRules implements WebMvcConfigurer, HandlerInterceptor {
         this.mode = mode == null ? "enforce" : mode.trim().toLowerCase(Locale.ROOT);
     }
 
+    private String changesMode = "log";
+
+    /**
+     * security.staff-changes.mode (env SECURITY_STAFF_CHANGES_MODE): off, log (default) or enforce for
+     * {@link #CHANGES}; any other value is log.
+     */
+    @Value("${security.staff-changes.mode:log}")
+    void setChangesMode(String mode) {
+        String value = mode == null ? "" : mode.trim().toLowerCase(Locale.ROOT);
+        changesMode = "off".equals(value) || "enforce".equals(value) ? value : "log";
+        log.info("security.staff-changes.mode={}", changesMode);
+    }
+
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(this).addPathPatterns(BASE + "/**");
@@ -105,13 +151,16 @@ public class CallerRouteRules implements WebMvcConfigurer, HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
-        if ("off".equals(mode) || HttpMethod.OPTIONS.matches(request.getMethod())
+        if (("off".equals(mode) && "off".equals(changesMode)) || HttpMethod.OPTIONS.matches(request.getMethod())
                 || !(request.getAttribute("user") instanceof CustomUserDetails user)) {
             return true;
         }
         // The path is compared in its decoded form, the form the handler mapping uses.
         String decoded = DecodedRequestPath.of(request);
         if (decoded == null) {
+            if ("off".equals(mode)) {
+                return true;
+            }
             // A path that cannot be read names no route, so it is not one these rules leave alone.
             boolean enforce = "enforce".equals(mode);
             log.info("{} rule=path route={}:unreadable user={}", enforce ? "CALLER_RULE_REFUSED" : "CALLER_RULE_WOULD_REFUSE",
@@ -139,21 +188,39 @@ public class CallerRouteRules implements WebMvcConfigurer, HandlerInterceptor {
         Object pattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
         // Where no pattern names the route its path does, written as one line of text.
         String route = request.getMethod() + ":" + (pattern == null ? path.replaceAll("[\\p{C}\\p{Z}]+", "_") : pattern);
-        boolean enforce = "enforce".equals(mode);
+        boolean enforce = "enforce".equals("change".equals(refusal) ? changesMode : mode);
         if (logged.asMap().putIfAbsent(user.getUserId() + "|" + route, Boolean.TRUE) == null) {
-            log.info("{} rule={} route={} user={} institute={}", enforce ? "CALLER_RULE_REFUSED" : "CALLER_RULE_WOULD_REFUSE",
+            log.info("{} rule={} route={} user={} institute={} selected={}",
+                    enforce ? "CALLER_RULE_REFUSED" : "CALLER_RULE_WOULD_REFUSE",
                     refusal, route, InstituteAccessValidator.logId(user.getUserId()),
-                    InstituteAccessValidator.logId(institute(request)));
+                    String.join(",", institutes(request).stream().map(InstituteAccessValidator::logId).toList()),
+                    InstituteAccessValidator.logId(request.getHeader("clientId")));
         }
         if (enforce) {
-            throw new ForbiddenException("staff".equals(refusal) ? "Only staff of this institute can do this"
-                    : "You can only open your own records");
+            throw new ForbiddenException("person".equals(refusal) ? "You can only open your own records"
+                    : "Only staff of this institute can do this");
         }
         return true;
     }
 
-    /** "staff" or "person" when that rule refuses the caller; null when neither does. */
+    /** "person", "staff" or "change" when that rule refuses the caller; null when none does. */
     String refusal(HttpServletRequest request, CustomUserDetails user, String path) {
+        String refusal = "off".equals(mode) ? null : refusalOfScreens(request, user, path);
+        if (refusal == null && !"off".equals(changesMode) && isChange(request.getMethod(), path)
+                && !worksInAll(request, user)) {
+            return "change";
+        }
+        return refusal;
+    }
+
+    /** True for a request {@link #CHANGES} is about. */
+    boolean isChange(String method, String path) {
+        return !HttpMethod.GET.matches(method) && !HttpMethod.HEAD.matches(method)
+                && CHANGES.stream().anyMatch(area -> paths.match(area, path))
+                && NOT_CHANGES.stream().noneMatch(route -> paths.match(route, path));
+    }
+
+    private String refusalOfScreens(HttpServletRequest request, CustomUserDetails user, String path) {
         for (Person rule : PERSON) {
             String person = paths.match(rule.route(), path) ? request.getParameter(rule.parameter()) : null;
             if (StringUtils.hasText(person) && !person.equals(user.getUserId())) {
@@ -162,20 +229,34 @@ public class CallerRouteRules implements WebMvcConfigurer, HandlerInterceptor {
         }
         for (String area : STAFF) {
             if (paths.match(area, path)) {
-                String institute = institute(request);
-                return isStaff(user, institute) || isStaffInToken(request, institute) ? null : "staff";
+                return worksInAll(request, user) ? null : "staff";
             }
         }
         return null;
     }
 
     private boolean mayOpen(HttpServletRequest request, CustomUserDetails user, String person) {
-        String named = institute(request);
+        List<String> inUse = institutes(request);
         List<String> theirs = records.ofPerson(person);
         // Someone on record nowhere (a teacher's calendar, a new lead): staff of the institute in use.
-        Set<String> institutes = theirs.isEmpty() && named != null ? Set.of(named) : Set.copyOf(theirs);
-        return institutes.stream().anyMatch(institute -> isStaff(user, institute) || isStaffInToken(request, institute))
+        Set<String> institutes = Set.copyOf(theirs.isEmpty() ? inUse : theirs);
+        return institutes.stream().anyMatch(institute -> worksIn(request, user, institute))
                 || guardians.isLinkedChild(user, person);
+    }
+
+    /** Staff of each institute the address names; with none named, of any. */
+    private boolean worksInAll(HttpServletRequest request, CustomUserDetails user) {
+        List<String> named = institutes(request);
+        return named.isEmpty() ? worksIn(request, user, null)
+                : named.stream().allMatch(institute -> worksIn(request, user, institute));
+    }
+
+    /**
+     * Staff by the roles in the signed token, or by those loaded for this request. The token is read
+     * first: it costs no lookup.
+     */
+    boolean worksIn(HttpServletRequest request, CustomUserDetails user, String institute) {
+        return isStaffInToken(request, user, institute) || isStaff(user, institute);
     }
 
     private boolean isStaff(CustomUserDetails user, String institute) {
@@ -189,11 +270,12 @@ public class CallerRouteRules implements WebMvcConfigurer, HandlerInterceptor {
     }
 
     /**
-     * The roles in the signed token, which hold for every institute. The loaded roles are only
-     * those of the {@code clientId} header, and some screens do not send it. No institute named:
+     * The roles in the signed token, which names every institute. The loaded roles are only those of
+     * the {@code clientId} header, and some screens do not send it. Where the header names this
+     * institute, a role in the token counts while it is among the loaded ones. No institute named:
      * staff of any.
      */
-    private static boolean isStaffInToken(HttpServletRequest request, String institute) {
+    private static boolean isStaffInToken(HttpServletRequest request, CustomUserDetails user, String institute) {
         String header = request.getHeader("Authorization");
         if (header == null || !header.startsWith("Bearer ")) {
             return false;
@@ -204,15 +286,23 @@ public class CallerRouteRules implements WebMvcConfigurer, HandlerInterceptor {
         } catch (RuntimeException e) {
             return false;
         }
-        return staffIn(authorities, institute);
+        String selected = request.getHeader("clientId");
+        return staffIn(authorities, institute, (of, role) -> !of.equals(selected) || holds(user, role));
     }
 
-    static boolean staffIn(Object authorities, String institute) {
+    /** @param stillHeld of an institute and one of the caller's roles there: whether that role counts */
+    static boolean staffIn(Object authorities, String institute, BiPredicate<String, String> stillHeld) {
         return authorities instanceof Map<?, ?> map && map.entrySet().stream()
                 .filter(entry -> !StringUtils.hasText(institute) || institute.equals(entry.getKey()))
                 .anyMatch(entry -> entry.getValue() instanceof Map<?, ?> held
                         && held.get("roles") instanceof Collection<?> roles
-                        && roles.stream().anyMatch(CallerRouteRules::isStaffRole));
+                        && roles.stream().anyMatch(role -> isStaffRole(role)
+                                && stillHeld.test(String.valueOf(entry.getKey()), role.toString())));
+    }
+
+    private static boolean holds(CustomUserDetails user, String role) {
+        return user.getAuthorities() != null && user.getAuthorities().stream().anyMatch(authority -> authority != null
+                && authority.getAuthority() != null && authority.getAuthority().trim().equalsIgnoreCase(role.trim()));
     }
 
     private static boolean isStaffRole(Object role) {
@@ -221,17 +311,23 @@ public class CallerRouteRules implements WebMvcConfigurer, HandlerInterceptor {
                 && !InstituteAccessValidator.isCommerceRoleName(role.toString());
     }
 
-    private static String institute(HttpServletRequest request) {
+    /** The institutes the address names, in its parameters and its path; else the one of the clientId header. */
+    private static List<String> institutes(HttpServletRequest request) {
+        Set<String> named = new LinkedHashSet<>();
         for (String name : List.of("instituteId", "institute_id")) {
-            if (StringUtils.hasText(request.getParameter(name))) {
-                return request.getParameter(name);
+            String[] values = request.getParameterValues(name);
+            if (values != null) {
+                named.addAll(Arrays.asList(values));
             }
         }
         if (request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE) instanceof Map<?, ?> path
                 && path.get("instituteId") != null) {
-            return path.get("instituteId").toString();
+            named.add(path.get("instituteId").toString());
         }
-        String header = request.getHeader("clientId");
-        return StringUtils.hasText(header) ? header : null;
+        named.removeIf(institute -> !StringUtils.hasText(institute));
+        if (named.isEmpty() && StringUtils.hasText(request.getHeader("clientId"))) {
+            named.add(request.getHeader("clientId"));
+        }
+        return List.copyOf(named);
     }
 }
