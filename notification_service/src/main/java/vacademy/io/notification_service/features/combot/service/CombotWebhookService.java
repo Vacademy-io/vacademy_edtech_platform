@@ -29,6 +29,7 @@ import vacademy.io.notification_service.features.combot.enums.CombotNotification
 import vacademy.io.notification_service.features.combot.enums.WhatsAppMessageType;
 import vacademy.io.notification_service.features.combot.repository.ChannelFlowConfigRepository;
 import vacademy.io.notification_service.features.combot.repository.ChannelToInstituteMappingRepository;
+import vacademy.io.notification_service.features.credential_text.CredentialWhatsAppText;
 import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
 import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
 import vacademy.io.notification_service.features.notification_log.service.WhatsAppPricingRecorder;
@@ -84,6 +85,10 @@ public class CombotWebhookService {
     @Autowired
     private WhatsAppPricingRecorder whatsAppPricingRecorder;
 
+    // Field-injected for the same reason; null in the hand-built fixtures.
+    @Autowired
+    private CredentialWhatsAppText credentialWhatsAppText;
+
     // ========================================================================
     // 1️⃣ OUTGOING MESSAGE LOGGING
     // ========================================================================
@@ -103,13 +108,15 @@ public class CombotWebhookService {
             mappingRepository.findById(channelId).ifPresent(m -> out.setInstituteId(m.getInstituteId()));
         }
 
+        Map<String, Object> keptPayload = credentialWhatsAppText == null ? rawPayloadSent
+                : credentialWhatsAppText.withoutPasswords(out.getInstituteId(), rawPayloadSent);
         try {
-            if (rawPayloadSent != null) {
-                out.setMessagePayload(objectMapper.writeValueAsString(rawPayloadSent));
+            if (keptPayload != null) {
+                out.setMessagePayload(objectMapper.writeValueAsString(keptPayload));
             }
         } catch (Exception e) {
             log.warn("Failed to serialize message payload", e);
-            out.setMessagePayload(String.valueOf(rawPayloadSent));
+            out.setMessagePayload(String.valueOf(keptPayload));
         }
 
         NotificationLog saved = notificationLogRepository.save(out);

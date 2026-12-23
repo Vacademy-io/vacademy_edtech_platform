@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import vacademy.io.notification_service.features.credential_text.KeptText;
 import vacademy.io.notification_service.service.EmailService;
 
 import java.math.BigDecimal;
@@ -145,7 +146,7 @@ public class EmailBillingService {
             Map<String, Object> r = new LinkedHashMap<>();
             r.put("id", b.id());
             r.put("to", b.toEmail());
-            r.put("subject", b.subject());
+            r.put("subject", KeptText.ofRowId(b.id()).subject(b.subject()));
             r.put("units", b.units());
             r.put("hasAttachments", !b.attachments().isEmpty() || b.attachmentsDropped());
             r.put("attachmentsTooLargeToKeep", b.attachmentsDropped());
@@ -180,13 +181,7 @@ public class EmailBillingService {
                 stillBlocked += todo.size() - i;
                 break;
             }
-            EmailService.SendOutcome outcome = b.attachments().isEmpty()
-                    ? emailService.sendHtmlEmail(b.toEmail(), b.subject(), b.logSource(), b.body(), instituteId,
-                            b.fromEmail(), b.fromName(), b.emailType(), null, b.userId(), b.cc(), b.ccMode(),
-                            EmailBillingClass.BILLABLE)
-                    : emailService.sendAttachmentEmail(b.toEmail(), b.subject(), b.logSource(), b.body(),
-                            b.attachments(), instituteId, b.emailType(), b.cc(), b.ccMode(), EmailBillingClass.BILLABLE);
-            switch (outcome) {
+            switch (sendAgain(instituteId, b)) {
                 case SENT, DEFERRED -> {
                     blockedStore.resolve(instituteId, b.id(), "RESENT");
                     resent++;
@@ -206,6 +201,26 @@ public class EmailBillingService {
                 ? "Credits ran out after " + resent + " email(s). Add credits to resend the rest."
                 : resent + " email(s) resent.";
         return new ResendResult(resent, skipped, stillBlocked, message);
+    }
+
+    /** The row's id says what the history keeps of the mail, as it would have when it was stopped. */
+    private EmailService.SendOutcome sendAgain(String instituteId, BlockedEmailStore.BlockedEmail b) {
+        KeptText kept = KeptText.ofRowId(b.id());
+        if (b.attachments().isEmpty()) {
+            return kept == KeptText.FULL
+                    ? emailService.sendHtmlEmail(b.toEmail(), b.subject(), b.logSource(), b.body(), instituteId,
+                            b.fromEmail(), b.fromName(), b.emailType(), null, b.userId(), b.cc(), b.ccMode(),
+                            EmailBillingClass.BILLABLE)
+                    : emailService.sendHtmlEmail(b.toEmail(), b.subject(), b.logSource(), b.body(), instituteId,
+                            b.fromEmail(), b.fromName(), b.emailType(), null, b.userId(), b.cc(), b.ccMode(),
+                            EmailBillingClass.BILLABLE, null, null, kept);
+        }
+        return kept == KeptText.FULL
+                ? emailService.sendAttachmentEmail(b.toEmail(), b.subject(), b.logSource(), b.body(),
+                        b.attachments(), instituteId, b.emailType(), b.cc(), b.ccMode(), EmailBillingClass.BILLABLE)
+                : emailService.sendAttachmentEmail(b.toEmail(), b.subject(), b.logSource(), b.body(),
+                        b.attachments(), instituteId, b.emailType(), b.cc(), b.ccMode(), EmailBillingClass.BILLABLE,
+                        null, null, null, kept);
     }
 
     public int discard(String instituteId, List<String> ids) {

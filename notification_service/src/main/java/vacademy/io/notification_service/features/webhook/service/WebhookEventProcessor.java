@@ -17,6 +17,7 @@ import vacademy.io.notification_service.features.combot.entity.ChannelFlowConfig
 import vacademy.io.notification_service.features.combot.entity.ChannelToInstituteMapping;
 import vacademy.io.notification_service.features.combot.repository.ChannelFlowConfigRepository;
 import vacademy.io.notification_service.features.combot.repository.ChannelToInstituteMappingRepository;
+import vacademy.io.notification_service.features.credential_text.CredentialWhatsAppText;
 import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
 import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
 import vacademy.io.notification_service.features.notification_log.service.WhatsAppPricingRecorder;
@@ -59,6 +60,10 @@ public class WebhookEventProcessor {
     // Field-injected for the same reason; null in the hand-built fixtures.
     @Autowired
     private WhatsAppAccountFailureAdminNotifier accountFailureAdminNotifier;
+
+    // Field-injected for the same reason; null in the hand-built fixtures.
+    @Autowired
+    private CredentialWhatsAppText credentialWhatsAppText;
 
     // Notification types for webhook events
     private static final String WHATSAPP_STATUS_EVENT = "WHATSAPP_STATUS_EVENT";
@@ -142,9 +147,6 @@ public class WebhookEventProcessor {
         // Channel ID is the phone number for WhatsApp
         notificationLog.setChannelId(event.getPhoneNumber());
 
-        // Body contains event details
-        notificationLog.setBody(buildEventBody(event));
-
         // Source is the vendor name (WATI, META, etc.)
         notificationLog.setSource(event.getVendor());
 
@@ -169,6 +171,14 @@ public class WebhookEventProcessor {
             channelMappingRepository.findById(event.getBusinessChannelId())
                     .ifPresent(m -> notificationLog.setInstituteId(m.getInstituteId()));
         }
+
+        // A message of ours about a login, reported back with its text filled in.
+        if (credentialWhatsAppText != null) {
+            credentialWhatsAppText.leaveOutOwnLogin(event, notificationLog.getInstituteId());
+        }
+
+        // Body contains event details
+        notificationLog.setBody(buildEventBody(event));
 
         // Record the verdict this event carried on the row itself. Without it the status lives
         // only inside the raw payload, in a different shape per vendor, so nothing can later ask

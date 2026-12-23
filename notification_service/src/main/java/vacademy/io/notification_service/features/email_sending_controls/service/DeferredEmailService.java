@@ -6,12 +6,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vacademy.io.notification_service.features.credential_text.KeptText;
 import vacademy.io.notification_service.features.email_sending_controls.entity.DeferredEmail;
 import vacademy.io.notification_service.features.email_sending_controls.repository.DeferredEmailRepository;
+import vacademy.io.notification_service.service.EmailService;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.UUID;
 
 /** Persists sends that exceeded a sender's daily cap so nothing is silently dropped. */
 @Service
@@ -27,8 +28,21 @@ public class DeferredEmailService {
                                String to, String subject, String body, String service,
                                String customFromEmail, String customFromName, String correlationId, String userId,
                                List<String> cc, String ccMode) {
+        return defer(senderKey, sendAfter, instituteId, emailType, to, subject, body, service, customFromEmail,
+                customFromName, correlationId, userId, cc, ccMode, KeptText.FULL);
+    }
+
+    /**
+     * As above, for a mail whose text is kept only until it goes out: the row's id carries
+     * {@code kept}, for the log row written then.
+     */
+    @Transactional
+    public DeferredEmail defer(String senderKey, LocalDateTime sendAfter, String instituteId, String emailType,
+                               String to, String subject, String body, String service,
+                               String customFromEmail, String customFromName, String correlationId, String userId,
+                               List<String> cc, String ccMode, KeptText kept) {
         DeferredEmail d = new DeferredEmail();
-        d.setId(UUID.randomUUID().toString());
+        d.setId(kept.newRowId());
         d.setSenderKey(senderKey);
         d.setSendAfter(sendAfter);
         d.setInstituteId(instituteId);
@@ -62,6 +76,7 @@ public class DeferredEmailService {
     @Transactional
     public int cancelPending(String senderKey, String reason) {
         int n = repository.cancelPending(senderKey, reason == null ? "Cancelled by an admin" : reason);
+        if (n > 0) repository.dropTextOfCancelled(senderKey, EmailService.CONFIDENTIAL_NOTE, KeptText.SUBJECT);
         log.info("Cancelled {} queued email(s) for sender {}", n, senderKey);
         return n;
     }

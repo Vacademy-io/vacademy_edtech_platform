@@ -3,11 +3,13 @@ package vacademy.io.notification_service.features.announcements.service;
 import com.google.common.util.concurrent.RateLimiter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import vacademy.io.notification_service.features.credential_text.CredentialMailText;
 import vacademy.io.notification_service.features.email_billing.BlockedEmailStore;
 import vacademy.io.notification_service.features.email_billing.EmailBillingClass;
 import vacademy.io.notification_service.features.email_billing.EmailBillingClassifier;
@@ -79,6 +81,14 @@ public class AnnouncementDeliveryService {
     // Service clients for user resolution
     private final AuthServiceClient authServiceClient;
     private final AdminCoreServiceClient adminCoreServiceClient;
+
+    /** What the history keeps of an announcement that tells people their password. */
+    private CredentialMailText credentialMailText = CredentialMailText.keeping();
+
+    @Autowired(required = false)
+    public void setCredentialMailText(CredentialMailText credentialMailText) {
+        this.credentialMailText = credentialMailText;
+    }
 
     /** Per-recipient referral placeholders, resolved from admin-core only when a template uses one. */
     private static final List<String> REFERRAL_TOKENS =
@@ -271,6 +281,8 @@ public class AnnouncementDeliveryService {
 
         // Credentials are fetched per batch only when the template actually uses {{password}}
         boolean needsPasswords = hasLoginTag(html);
+        // The tag is filled in before the send below, which can no longer see it.
+        final Boolean textNotKept = needsPasswords && credentialMailText.drops() ? true : null;
 
         // Institute details are fetched once for the whole delivery (not per recipient) and only
         // when the template actually uses {{institute_email}}
@@ -418,6 +430,8 @@ public class AnnouncementDeliveryService {
                                     .sourceId(announcement.getId())
                                     .billingClass(billingClass.name())
                                     .logTemplateName(templateName)
+                                    .confidential(textNotKept)
+                                    .confidentialTextOnly(textNotKept)
                                     .build())
                             .build());
 

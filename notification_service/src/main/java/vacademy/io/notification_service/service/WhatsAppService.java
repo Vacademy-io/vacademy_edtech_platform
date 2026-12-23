@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import vacademy.io.notification_service.constants.NotificationConstants;
 import vacademy.io.notification_service.features.chatbot_flow.engine.provider.CombotMessageProvider;
 import vacademy.io.notification_service.features.combot.repository.ChannelToInstituteMappingRepository;
+import vacademy.io.notification_service.features.credential_text.CredentialWhatsAppText;
 import vacademy.io.notification_service.features.notification_log.MessageOriginPayload;
 import vacademy.io.notification_service.institute.InstituteInfoDTO;
 import vacademy.io.notification_service.institute.InstituteInternalService;
@@ -51,6 +52,14 @@ public class WhatsAppService {
     @Autowired(required = false)
     public void setLoginLinkStamper(vacademy.io.notification_service.features.login_link.LoginLinkStamper stamper) {
         this.loginLinkStamper = stamper;
+    }
+
+    /** What the log rows keep of a message that tells a person their password. */
+    private CredentialWhatsAppText credentialWhatsAppText = CredentialWhatsAppText.keeping();
+
+    @Autowired(required = false)
+    public void setCredentialWhatsAppText(CredentialWhatsAppText credentialWhatsAppText) {
+        this.credentialWhatsAppText = credentialWhatsAppText;
     }
 
     @Autowired
@@ -285,6 +294,10 @@ public class WhatsAppService {
                 return List.of();
             }
 
+            // Read here, while every value still has the name or number it came with.
+            Map<String, Set<String>> passwords =
+                    credentialWhatsAppText.passwordsIn(instituteId, templateName, bodyParams);
+
             // Passwordless learner links in the template get the learner's login code.
             if (loginLinkStamper != null) {
                 vacademy.io.notification_service.features.login_link.LoginLinkStamper.WhatsAppParams stamped =
@@ -330,7 +343,7 @@ public class WhatsAppService {
             // Log to notification_log
             logWhatsAppMessages(templateName, bodyParams, headerParams, languageCode,
                     headerType, provider, results, senderChannelId,
-                    source, correlationId, instituteId);
+                    source, correlationId, instituteId, passwords);
 
             return results;
 
@@ -725,7 +738,8 @@ public class WhatsAppService {
                                     String senderBusinessChannelId,
                                     String source,
                                     String correlationId,
-                                    String instituteId) {
+                                    String instituteId,
+                                    Map<String, Set<String>> passwords) {
         try {
             List<NotificationLog> logs = new ArrayList<>();
 
@@ -734,11 +748,14 @@ public class WhatsAppService {
                 WhatsAppSendResult result = results.get(i);
 
                 String phoneNumber = userDetail.keySet().iterator().next();
-                Map<String, String> params = userDetail.get(phoneNumber);
+                Set<String> leftOut = passwords.get(phoneNumber);
+                Map<String, String> params =
+                        CredentialWhatsAppText.without(leftOut, userDetail.get(phoneNumber));
 
                 String userId = params.getOrDefault("userId", params.getOrDefault("user_id", null));
 
                 boolean success = result.success();
+                String error = CredentialWhatsAppText.without(leftOut, result.error());
 
                 Map<String, Object> payload = new HashMap<>();
                 payload.put("templateName", templateName);
@@ -751,14 +768,15 @@ public class WhatsAppService {
                 payload.put("headerType", headerType);
                 payload.put("provider", provider);
                 if (headerParams != null && headerParams.containsKey(phoneNumber)) {
-                    payload.put("headerParams", headerParams.get(phoneNumber));
+                    payload.put("headerParams",
+                            CredentialWhatsAppText.without(leftOut, headerParams.get(phoneNumber)));
                 }
 
                 // Persist the provider's rejection reason on the row itself. Without it a failed
                 // send can only be explained by correlating service logs by timestamp.
                 // Must be set BEFORE the payload is serialized below.
-                if (!success && result.error() != null) {
-                    payload.put("error", result.error());
+                if (!success && error != null) {
+                    payload.put("error", error);
                 }
 
                 String payloadJson;
@@ -770,8 +788,8 @@ public class WhatsAppService {
 
                 String bodyMessage = String.format("WhatsApp Template: %s | Provider: %s | Status: %s | Params: %s",
                         templateName, provider, success ? "SUCCESS" : "FAILED", params);
-                if (!success && result.error() != null) {
-                    bodyMessage += " | Error: " + result.error();
+                if (!success && error != null) {
+                    bodyMessage += " | Error: " + error;
                 }
 
                 // Provider message id (Meta wamid). With it, source_id lets the status webhooks

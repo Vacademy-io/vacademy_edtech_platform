@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import vacademy.io.notification_service.dto.SesEventDTO;
 import vacademy.io.notification_service.features.bounced_emails.service.BouncedEmailService;
+import vacademy.io.notification_service.features.credential_text.KeptText;
 import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
 import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
 
@@ -375,8 +376,10 @@ public class EmailEventService {
 
             // Inherit institute_id from the parent EMAIL log so the Hub can scope this event row too.
             if (originalLogId != null) {
-                notificationLogRepository.findById(originalLogId)
-                        .ifPresent(parent -> eventLog.setInstituteId(parent.getInstituteId()));
+                notificationLogRepository.findById(originalLogId).ifPresent(parent -> {
+                    eventLog.setInstituteId(parent.getInstituteId());
+                    leaveOutSubject(eventLog, parent);
+                });
             }
 
             // Save with transaction
@@ -393,6 +396,14 @@ public class EmailEventService {
         }
     }
     
+    /** An event names the subject of its mail. Where the mail's own row does not keep it, neither does this. */
+    private void leaveOutSubject(NotificationLog eventLog, NotificationLog parent) {
+        if (EmailService.CONFIDENTIAL_NOTE.equals(parent.getBody()) && parent.getMessagePayload() != null
+                && parent.getMessagePayload().contains("\"subject\":\"" + KeptText.SUBJECT + "\"")) {
+            eventLog.setBody(eventLog.getBody().replaceFirst("(?m)^Subject: .*$", "Subject: " + KeptText.SUBJECT));
+        }
+    }
+
     /**
      * Check if an event already exists for the same source and event type
      * Prevents duplicate events of the same type for the same email (source)

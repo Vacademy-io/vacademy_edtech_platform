@@ -1,0 +1,237 @@
+package vacademy.io.notification_service.features.credential_text;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import vacademy.io.notification_service.features.chatbot_flow.entity.NotificationTemplate;
+import vacademy.io.notification_service.features.chatbot_flow.repository.NotificationTemplateRepository;
+import vacademy.io.notification_service.features.webhook.dto.UnifiedWebhookEvent;
+
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+/**
+ * {@code credential-messages.whatsapp-text} (env CREDENTIAL_WHATSAPP_TEXT): what the message history
+ * keeps of a WhatsApp message that tells a person their password.
+ * <ul>
+ *   <li>{@code keep} (default, and any other value): the message as it was sent.</li>
+ *   <li>{@code drop}: the message with {@link #MARK} in place of the password; and {@link #NOTE} for
+ *       a message of ours that the provider reports back with its text filled in.</li>
+ * </ul>
+ * The message that goes out is the same with either value. With {@code drop} a send, and an event with
+ * the text of a message of ours, cost one lookup of the template by institute and name.
+ */
+@Slf4j
+@Component
+public class CredentialWhatsAppText {
+
+    /** Stands in place of a password. A message that holds it is not sent again. */
+    public static final String MARK = "[password not kept]";
+
+    /** Stands in place of the text of a message the provider reports back. */
+    public static final String NOTE = "This message contained login details. Its text is not kept.";
+
+    private static final Pattern SLOT = Pattern.compile("\\{\\{\\s*([^{}]+?)\\s*}}");
+
+    /** The slot a template text calls the password: "Password: {{2}}", "password for {{1}} is *{{2}}*". */
+    private static final Pattern LABELLED_SLOT = Pattern.compile(
+            "\\bpass\\s?words?\\b(?:[^\\n.?!]{0,60}?\\b(?:is|to)\\b)??[^\\w.?!]{0,12}\\{\\{\\s*([^{}]+?)\\s*}}",
+            Pattern.CASE_INSENSITIVE);
+
+    private static final Pattern PASSWORD_WORD = Pattern.compile("\\bpass\\s?word\\b", Pattern.CASE_INSENSITIVE);
+
+    /** A shorter password is only recognised as a whole value, not inside a longer one. */
+    private static final int SHORTEST_INSIDE_A_TEXT = 4;
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    private final boolean drop;
+    private final NotificationTemplateRepository templates;
+
+    @Autowired
+    public CredentialWhatsAppText(@Value("${credential-messages.whatsapp-text:keep}") String value,
+            NotificationTemplateRepository templates) {
+        this("drop".equals(value == null ? "" : value.trim().toLowerCase(Locale.ROOT)), templates);
+        log.info("credential-messages.whatsapp-text={}", drop ? "drop" : "keep");
+    }
+
+    private CredentialWhatsAppText(boolean drop, NotificationTemplateRepository templates) {
+        this.drop = drop;
+        this.templates = templates;
+    }
+
+    /** For a service built without the switch. */
+    public static CredentialWhatsAppText keeping() {
+        return new CredentialWhatsAppText(false, null);
+    }
+
+    /** Whether a message is a stored one whose password was not kept, sent again. */
+    public static boolean isMarked(Map<String, String> variables) {
+        return variables != null
+                && variables.values().stream().anyMatch(value -> value != null && value.contains(MARK));
+    }
+
+    /**
+     * The passwords among the values of a template send, by phone: values under a name that means a
+     * password, and those the template itself puts in a password slot. Empty with {@code keep}.
+     */
+    public Map<String, Set<String>> passwordsIn(String instituteId, String templateName,
+            List<Map<String, Map<String, String>>> bodyParams) {
+        if (!drop) return Collections.emptyMap();
+        Set<String> slots = passwordSlots(templatesNamed(instituteId, templateName));
+        Map<String, Set<String>> found = new HashMap<>();
+        for (Map<String, Map<String, String>> recipient : bodyParams) {
+            recipient.forEach((phone, params) -> {
+                if (params == null) return;
+                params.forEach((name, value) -> {
+                    if ((slots.contains(name) || PasswordTags.isPassword(name)) && isAPassword(value)) {
+                        found.computeIfAbsent(phone, p -> new HashSet<>()).add(value);
+                    }
+                });
+            });
+        }
+        return found;
+    }
+
+    /**
+     * A template message in the provider's own form, as an automation hands it over, with {@link #MARK}
+     * in place of each password; {@code message} itself when it has none.
+     */
+    public Map<String, Object> withoutPasswords(String instituteId, Map<String, Object> message) {
+        if (!drop || message == null) return message;
+        ObjectNode kept = JSON.valueToTree(message);
+        JsonNode template = kept.path("template");
+        Map<String, String> params = new LinkedHashMap<>();
+        for (JsonNode component : template.path("components")) {
+            if (!"body".equalsIgnoreCase(component.path("type").asText())) continue;
+            for (JsonNode param : component.path("parameters")) {
+                params.put(String.valueOf(params.size() + 1), param.path("text").asText());
+            }
+        }
+        Set<String> passwords = passwordsIn(instituteId, template.path("name").asText(null),
+                List.of(Map.of("", params))).get("");
+        if (passwords == null) return message;
+        for (JsonNode param : template.findParents("text")) {
+            ((ObjectNode) param).put("text", without(passwords, param.path("text").asText()));
+        }
+        return JSON.convertValue(kept, new TypeReference<LinkedHashMap<String, Object>>() { });
+    }
+
+    /** {@code params} with {@link #MARK} in place of each password; {@code params} itself when there is none. */
+    public static Map<String, String> without(Set<String> passwords, Map<String, String> params) {
+        if (params == null || passwords == null || passwords.isEmpty()) return params;
+        Map<String, String> kept = new LinkedHashMap<>();
+        params.forEach((name, value) -> kept.put(name, without(passwords, value)));
+        return kept;
+    }
+
+    public static String without(Set<String> passwords, String text) {
+        if (text == null || passwords == null || passwords.isEmpty()) return text;
+        if (passwords.contains(text)) return MARK;
+        String inside = passwords.stream().filter(p -> p.length() >= SHORTEST_INSIDE_A_TEXT)
+                .sorted(Comparator.comparingInt(String::length).reversed())
+                .map(Pattern::quote).collect(Collectors.joining("|"));
+        return inside.isEmpty() ? text : text.replaceAll(inside, Matcher.quoteReplacement(MARK));
+    }
+
+    /**
+     * Puts {@link #NOTE} in place of the text of an event that is a message of ours about a login. The
+     * provider sends that text filled in; the template on file says whether it holds a password, and
+     * without one the word itself does. What a learner writes is never touched.
+     */
+    public void leaveOutOwnLogin(UnifiedWebhookEvent event, String instituteId) {
+        String text = event.getMessageText();
+        if (!drop || text == null || text.isBlank() || !isOurs(event)) return;
+        List<NotificationTemplate> onFile = templatesNamed(instituteId, field(event, "templateName"));
+        boolean login = onFile.isEmpty() ? PASSWORD_WORD.matcher(text).find() : !passwordSlots(onFile).isEmpty();
+        if (!login) return;
+        event.setMessageText(NOTE);
+        event.setRawPayload(withoutText(event.getRawPayload(), text));
+    }
+
+    private static boolean isOurs(UnifiedWebhookEvent event) {
+        return switch (event.getEventType()) {
+            case SENT, DELIVERED, READ -> true;
+            default -> {
+                String kind = field(event, "eventType");
+                yield kind != null && kind.startsWith("templateMessage");
+            }
+        };
+    }
+
+    /** The event without its text, and without anything nested in it, where the text can stand again. */
+    private static Map<String, Object> withoutText(Map<String, Object> payload, String text) {
+        if (payload == null) return null;
+        Map<String, Object> kept = new LinkedHashMap<>();
+        payload.forEach((name, value) -> {
+            if (value instanceof Map || value instanceof Collection) return;
+            kept.put(name, value instanceof String s && s.contains(text) ? NOTE : value);
+        });
+        return kept;
+    }
+
+    private static String field(UnifiedWebhookEvent event, String name) {
+        Object value = event.getRawPayload() == null ? null : event.getRawPayload().get(name);
+        return value instanceof String s && !s.isBlank() ? s.trim() : null;
+    }
+
+    private static boolean isAPassword(String value) {
+        return value != null && !value.isBlank() && !value.startsWith("http://") && !value.startsWith("https://");
+    }
+
+    /** Every language version of a template; none when it is not on file or cannot be read. */
+    private List<NotificationTemplate> templatesNamed(String instituteId, String name) {
+        if (instituteId == null || name == null) return List.of();
+        try {
+            return templates.findByInstituteIdAndName(instituteId, name);
+        } catch (Exception e) {
+            return List.of();
+        }
+    }
+
+    /** The slots that hold a password, by number and by name. */
+    private static Set<String> passwordSlots(List<NotificationTemplate> versions) {
+        Set<String> found = new HashSet<>();
+        for (NotificationTemplate template : versions) {
+            String text = template.getBodyText() == null ? "" : template.getBodyText();
+            SLOT.matcher(text).results().map(slot -> slot.group(1)).filter(PasswordTags::isPassword)
+                    .forEach(found::add);
+            LABELLED_SLOT.matcher(text).results().map(slot -> slot.group(1)).forEach(found::add);
+            List<String> names = namesOf(template);
+            for (int i = 0; i < names.size(); i++) {
+                if (PasswordTags.isPassword(names.get(i)) || found.contains(names.get(i).trim())) {
+                    found.add(String.valueOf(i + 1));
+                }
+            }
+        }
+        return found;
+    }
+
+    /** What the numbered slots stand for, in order. A template stored without names has its samples. */
+    private static List<String> namesOf(NotificationTemplate template) {
+        String stored = template.getBodyVariableNames();
+        if (stored == null || stored.isBlank()) stored = template.getBodySampleValues();
+        if (stored == null || stored.isBlank()) return List.of();
+        try {
+            return List.of(JSON.readValue(stored, String[].class));
+        } catch (Exception e) {
+            return List.of();
+        }
+    }
+}

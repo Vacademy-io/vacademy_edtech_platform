@@ -1,0 +1,365 @@
+package vacademy.io.notification_service.features.credential_text;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentMatchers;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.PropertiesPropertySource;
+import org.springframework.mock.env.MockEnvironment;
+import vacademy.io.notification_service.features.chatbot_flow.entity.NotificationTemplate;
+import vacademy.io.notification_service.features.chatbot_flow.repository.NotificationTemplateRepository;
+import vacademy.io.notification_service.features.send.dto.UnifiedSendRequest;
+import vacademy.io.notification_service.service.EmailService;
+
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Properties;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.params.provider.EnumSource.Mode.EXCLUDE;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * {@code credential-mails.text}: with {@code drop} the history holds a note in place of the text of a
+ * mail that tells a person their password, whoever sent it, and nothing else about the mail differs.
+ */
+class CredentialMailTextTest {
+
+    private static final String NOTE = EmailService.CONFIDENTIAL_NOTE;
+
+    private static MailRig rig(String value) throws Exception {
+        MailRig rig = new MailRig();
+        rig.send.setCredentialMailText(new CredentialMailText(value));
+        return rig;
+    }
+
+    // ==================== Mails with a login ====================
+
+    @ParameterizedTest
+    @EnumSource
+    @DisplayName("drop: a note in the row; the mail, its copies and its count are the ones of keep")
+    void dropStoresANoteAndSendsTheSameMail(LoginMail kind) throws Exception {
+        MailRig keep = rig("keep");
+        MailRig drop = rig("drop");
+
+        assertEquals("SENT", keep.send(kind.request));
+        assertEquals("SENT", drop.send(kind.marked()));
+
+        assertEquals(1, drop.sent.size());
+        assertEquals(keep.sent, drop.sent);
+        assertEquals(kind.row(kind.text), keep.row());
+        assertEquals(kind.row(NOTE), drop.row());
+        // Not in any value of the row, the ones left out above included.
+        assertTrue(MailRig.values(keep.rows.get(0)).toString().contains(LoginMail.PASSWORD));
+        assertFalse(MailRig.values(drop.rows.get(0)).toString().contains(LoginMail.PASSWORD));
+        assertEquals(keep.rows.get(0).getSourceId() == null, drop.rows.get(0).getSourceId() == null);
+        for (MailRig rig : List.of(keep, drop)) {
+            verify(rig.usage).recordSent(MailRig.INST, kind.billed, kind == LoginMail.ENROLMENT ? 2 : 1);
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(mode = EXCLUDE, names = {"WELCOME", "ENROLMENT"})
+    @DisplayName("drop: the sender need not mark the mail")
+    void theSenderNeedNotMarkIt(LoginMail kind) throws Exception {
+        MailRig drop = rig("drop");
+        assertEquals("SENT", drop.send(kind.request));
+        assertEquals(kind.text, drop.sent.get(0).text());
+        assertEquals(kind.row(NOTE), drop.row());
+    }
+
+    @ParameterizedTest
+    @EnumSource(names = {"WELCOME", "ENROLMENT"})
+    @DisplayName("a mail its sender filled in, with nothing beside it, is only told by the sender's mark")
+    void aMailFilledInByItsSenderNeedsTheMark(LoginMail kind) throws Exception {
+        MailRig drop = rig("drop");
+        drop.send(kind.request);
+        assertEquals(kind.row(kind.text), drop.row());
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    @DisplayName("keep: a sender's mark is honoured, and without one the text is stored")
+    void theSendersMarkIsHonouredWithKeep(LoginMail kind) throws Exception {
+        MailRig keep = rig("keep");
+        keep.send(kind.marked());
+        assertEquals(kind.text, keep.sent.get(0).text());
+        assertEquals(kind.row(kind.mark == LoginMail.Mark.NONE ? kind.text : NOTE), keep.row());
+    }
+
+    @Test
+    @DisplayName("drop: a template looked up by its name counts like one that came with the request")
+    void aTemplateLookedUpByName() throws Exception {
+        String request = """
+                {"instituteId":"inst-1","channel":"EMAIL","templateName":"start",
+                 "recipients":[{"email":"learner@example.com","variables":{"your_password":"kestrel-42"}}],
+                 "options":{"source":"WORKFLOW"}}""";
+        for (String value : List.of("keep", "drop")) {
+            MailRig rig = rig(value);
+            NotificationTemplate template = new NotificationTemplate();
+            template.setSubject("Start");
+            template.setContent("<p>{{your_password}}</p>");
+            when(rig.templates.findByInstituteIdAndNameAndChannelType("inst-1", "start", "EMAIL"))
+                    .thenReturn(Optional.of(template));
+
+            assertEquals("SENT", rig.send(request));
+
+            assertEquals("<p>kestrel-42</p>", rig.sent.get(0).text());
+            assertEquals("keep".equals(value) ? "<p>kestrel-42</p>" : NOTE, rig.row().get("body"));
+            assertEquals(Map.of("subject", "Start", "templateName", "start"), rig.row().get("messagePayload"));
+        }
+    }
+
+    @Test
+    @DisplayName("drop: a subject that shows the password is left out of the row, and only of the row")
+    void aSubjectThatShowsThePassword() throws Exception {
+        String request = """
+                {"instituteId":"inst-1","channel":"EMAIL","recipients":[{"email":"learner@example.com",
+                  "variables":{"name":"Person One","password":"kestrel-42"}}],
+                 "options":{"emailSubject":"{{name}}: {{password}}","emailBody":"<p>Hi {{name}}</p>","source":"WORKFLOW"}}""";
+        MailRig keep = rig("keep");
+        MailRig drop = rig("drop");
+        keep.send(request);
+        drop.send(request);
+
+        assertTrue(drop.sent.get(0).message().contains("Subject: Person One: kestrel-42"));
+        assertEquals(keep.sent, drop.sent);
+        assertEquals(Map.of("subject", "Person One: kestrel-42"), keep.row().get("messagePayload"));
+        assertEquals(Map.of("subject", "Login details"), drop.row().get("messagePayload"));
+        assertEquals(NOTE, drop.row().get("body"));
+        assertFalse(MailRig.values(drop.rows.get(0)).toString().contains(LoginMail.PASSWORD));
+    }
+
+    @Test
+    @DisplayName("drop: several people in one request are looked at one by one")
+    void severalPeopleInOneRequest() throws Exception {
+        MailRig drop = rig("drop");
+        drop.send("""
+                {"instituteId":"inst-1","channel":"EMAIL","recipients":[
+                  {"email":"one@example.com","variables":{"password":"kestrel-42"}},
+                  {"email":"two@example.com","variables":{"password":"heron-17"}},
+                  {"email":"three@example.com","variables":{"name":"Person Three"}}],
+                 "options":{"emailSubject":"Hello","emailBody":"<p>kestrel-42 is what one of you uses</p>",
+                            "source":"WORKFLOW"}}""");
+        assertEquals(List.of(NOTE, "<p>kestrel-42 is what one of you uses</p>", "<p>kestrel-42 is what one of you uses</p>"),
+                drop.rows.stream().map(row -> row.getBody()).toList());
+    }
+
+    @Test
+    @DisplayName("drop: a staff member's login stays on its own way: a note, sent at once, no copies of the caller")
+    void aStaffMembersLogin() throws Exception {
+        String request = LoginMail.WELCOME.request
+                .replace("\"source\"", "\"confidential\":true,\"cc\":[\"third@example.com\"],\"source\"");
+        for (String value : List.of("keep", "drop")) {
+            MailRig rig = rig(value).oneMailADay(true);
+            assertEquals("SENT", rig.send(request));
+            assertEquals(LoginMail.WELCOME.text, rig.sent.get(0).text());
+            assertFalse(rig.sent.get(0).message().contains("third@example.com"));
+            assertEquals(NOTE, rig.row().get("body"));
+        }
+    }
+
+    @Test
+    @DisplayName("a mail of which only the text is confidential keeps the copies its caller asked for")
+    void onlyTheTextIsConfidential() throws Exception {
+        String request = LoginMail.WELCOME.marked().replace("\"source\"", "\"cc\":[\"third@example.com\"],\"source\"");
+        for (String value : List.of("keep", "drop")) {
+            MailRig rig = rig(value);
+            rig.send(request);
+            assertTrue(rig.sent.get(0).message().contains("Bcc: third@example.com"));
+            assertEquals(NOTE, rig.row().get("body"));
+        }
+    }
+
+    // ==================== Other mails ====================
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            // no login at all
+            """
+            {"emailSubject":"Class today","emailBody":"<p>Class at 5</p>","source":"WORKFLOW"}""",
+            // a link to choose a password, and talk about one
+            """
+            {"emailSubject":"Reset","emailBody":"<p>Forgot your password? {{reset_password_link}}</p>",
+             "source":"event:LEARNER_PASSWORD_RESET"}""",
+            // the password of a class, not of a person
+            """
+            {"emailSubject":"Class","emailBody":"<p>Meeting password: {{meeting_password}} {{live_class_password}}</p>",
+             "source":"WORKFLOW"}""",
+            // a form that was sent without opening an account
+            """
+            {"emailSubject":"Thank you","emailBody":"<p>We have your form. Choose a password later.</p>",
+             "source":"ADMISSION_FORM_SUBMISSION"}""",
+            // an ordinary mail sent again, and one sent from a learner's profile
+            """
+            {"emailSubject":"Class today","emailBody":"<p>Class at 5</p>","source":"STUDENT_TIMELINE_RESEND"}""",
+            """
+            {"emailSubject":"Class today","emailBody":"<p>Class at 5. Forgot your password? Ask us.</p>",
+             "source":"STUDENT_SIDE_VIEW"}""",
+            // a number that only begins or ends like the password
+            """
+            {"emailSubject":"Order kestrel-421","emailBody":"<p>Your order: 2kestrel-42 and kestrel-421</p>",
+             "source":"WORKFLOW"}""",
+            // the test of an announcement shows no password
+            """
+            {"emailSubject":"[Test] Login","emailBody":"<p>Password: ********</p>","source":"announcement-test-send"}"""})
+    @DisplayName("drop: a mail that tells nobody a password is stored as with keep")
+    void otherMailsAreStored(String options) throws Exception {
+        String request = """
+                {"instituteId":"inst-1","channel":"EMAIL","recipients":[{"email":"learner@example.com",
+                  "variables":{"name":"Person One","password":"kestrel-42","meeting_password":"heron-17",
+                               "live_class_password":"heron-18","reset_password_link":"https://learner.example.com/r"}}],
+                 "options":%s}""".formatted(options);
+        MailRig keep = rig("keep");
+        MailRig drop = rig("drop");
+        keep.send(request);
+        drop.send(request);
+        assertEquals(keep.sent, drop.sent);
+        assertEquals(keep.row(), drop.row());
+        assertEquals(drop.sent.get(0).text(), drop.row().get("body"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"password,true", "PASSWORD,true", "user_password,true", "userPassword,true", "your_password,true",
+            "guardian_password,true", "parentPassword,true", "' password ',true", "new password,true", "login_pwd,true",
+            "reset_password_link,false", "password_hint,false", "username,false", "meeting_password,false",
+            "live_class_password,false", "zoomPassword,false", "webinar_pwd,false", "room_password,false", "'',false"})
+    @DisplayName("the names that mean the password of an account")
+    void namesThatMeanAPassword(String name, boolean means) {
+        assertEquals(means, PasswordTags.isPassword(name));
+        assertEquals(means, PasswordTags.usedIn("<p>{{" + name + "}}</p>"));
+        assertFalse(PasswordTags.usedIn("<p>" + name + "</p>"));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "kestrel-42|true",
+            "<b>kestrel-42</b>|true",
+            "Password:kestrel-42.|true",
+            "Order kestrel-421, login kestrel-42|true",
+            "Order kestrel-421|false",
+            "Order 7kestrel-42|false",
+            "Kestrel-42|false"})
+    @DisplayName("a password is shown where it stands as a word of its own")
+    void aPasswordIsAWordOfItsOwn(String text, boolean shown) {
+        assertEquals(shown, PasswordTags.shownIn(text, Map.of("name", "Person One", "password", LoginMail.PASSWORD)));
+        assertFalse(PasswordTags.shownIn(text, Map.of("code", LoginMail.PASSWORD)));
+    }
+
+    @Test
+    @DisplayName("a password that is not there is shown nowhere")
+    void anEmptyPasswordIsShownNowhere() {
+        Map<String, String> variables = new java.util.HashMap<>(Map.of("password", " "));
+        variables.put("user_password", null);
+        assertFalse(PasswordTags.shownIn("Hello Person One", variables));
+        assertFalse(PasswordTags.shownIn(null, Map.of("password", LoginMail.PASSWORD)));
+        assertFalse(PasswordTags.shownIn("kestrel-42", null));
+    }
+
+    // ==================== The switch ====================
+
+    @Test
+    @DisplayName("only the word drop drops; any other value keeps")
+    void onlyTheWordDropDrops() {
+        for (String value : List.of("drop", " DROP ", "Drop")) {
+            assertTrue(new CredentialMailText(value).drops(), value);
+        }
+        for (String value : Arrays.asList("keep", null, "", " ", "true", "dropped", "off", "enforce")) {
+            assertFalse(new CredentialMailText(value).drops(), "value: " + value);
+        }
+        assertFalse(CredentialMailText.keeping().drops());
+    }
+
+    @Test
+    @DisplayName("each switch writes its value once at start, and a send writes nothing about it")
+    void theValuesInUseAreWrittenAtStart() throws Exception {
+        List<String> lines = new ArrayList<>();
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        Logger logger = (Logger) LoggerFactory.getLogger(CredentialMailText.class.getPackageName());
+        Level before = logger.getLevel();
+        logger.setLevel(Level.TRACE);
+        logger.addAppender(appender);
+        try {
+            MailRig rig = rig("drop");
+            rig.send(LoginMail.CREDENTIALS_SHARED.request);
+            assertEquals(NOTE, rig.row().get("body"));
+            new CredentialMailText("anything else");
+            NotificationTemplateRepository templates = mock(NotificationTemplateRepository.class);
+            new CredentialWhatsAppText("drop", templates);
+            new CredentialWhatsAppText("keep", templates);
+        } finally {
+            logger.detachAppender(appender);
+            logger.setLevel(before);
+        }
+        appender.list.forEach(e -> lines.add(e.getLevel() + " " + e.getFormattedMessage()));
+        assertEquals(List.of("INFO credential-mails.text=drop", "INFO credential-mails.text=keep",
+                "INFO credential-messages.whatsapp-text=drop", "INFO credential-messages.whatsapp-text=keep"), lines);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"credential-mails.text,CREDENTIAL_MAILS_TEXT", "credential-messages.whatsapp-text,CREDENTIAL_WHATSAPP_TEXT"})
+    @DisplayName("the value is keep unless the deployment sets the variable")
+    void keepUnlessTheDeploymentSaysOtherwise(String property, String variable) throws Exception {
+        Properties declared = new Properties();
+        try (InputStream in = getClass().getResourceAsStream("/application.properties")) {
+            declared.load(in);
+        }
+        assertEquals("${" + variable + ":keep}", declared.getProperty(property));
+
+        Class<?> type = property.startsWith("credential-mails") ? CredentialMailText.class : CredentialWhatsAppText.class;
+        String read = Stream.of(type.getConstructors()).filter(c -> c.isAnnotationPresent(Autowired.class))
+                .findFirst().orElseThrow().getParameters()[0].getAnnotation(Value.class).value();
+        assertEquals("${" + property + ":keep}", read);
+        MockEnvironment deployment = new MockEnvironment();
+        deployment.getPropertySources().addLast(new PropertiesPropertySource("application", declared));
+        assertEquals("keep", deployment.resolveRequiredPlaceholders(read));
+        deployment.setProperty(variable, "drop");
+        assertEquals("drop", deployment.resolveRequiredPlaceholders(read));
+    }
+
+    @Test
+    @DisplayName("the option beside confidential is only written into a request that sets it")
+    void theOptionIsOnlyWrittenWhenItIsSet() throws Exception {
+        assertFalse(MailRig.JSON.writeValueAsString(UnifiedSendRequest.SendOptions.builder().confidential(true).build())
+                .contains("confidentialTextOnly"));
+        assertTrue(MailRig.JSON.writeValueAsString(UnifiedSendRequest.SendOptions.builder().confidentialTextOnly(true).build())
+                .contains("\"confidentialTextOnly\":true"));
+    }
+
+    @Test
+    @DisplayName("the sentence of the note is the one a resend is refused by")
+    void theSentenceOfTheNote() {
+        assertTrue(NOTE.contains("This email contained login details. Its text is not kept."));
+    }
+
+    @Test
+    @DisplayName("the files of a mail stay stored beside its row")
+    void theFilesStayStored() throws Exception {
+        MailRig drop = rig("drop");
+        drop.send(LoginMail.PARTNER_WELCOME.request);
+        assertEquals(NOTE, drop.row().get("body"));
+        verify(drop.files).save(any(), ArgumentMatchers.<Map<String, byte[]>>argThat(
+                files -> files.containsKey("certificate.pdf")));
+    }
+}

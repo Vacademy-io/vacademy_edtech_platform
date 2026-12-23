@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import vacademy.io.notification_service.features.credential_text.KeptText;
 import vacademy.io.notification_service.features.email_sending_controls.entity.DeferredEmail;
 import vacademy.io.notification_service.features.email_sending_controls.repository.DeferredEmailRepository;
 import vacademy.io.notification_service.service.EmailService;
@@ -63,6 +64,11 @@ public class DeferredEmailDrainer {
                 if (d.getAttempts() >= MAX_ATTEMPTS) d.setStatus("FAILED");
                 else d.setSendAfter(now.plusMinutes(15L * d.getAttempts()));
                 log.warn("Deferred email {} failed (attempt {}): {}", d.getId(), d.getAttempts(), ex.getMessage());
+            }
+            if (!"PENDING".equals(d.getStatus())) {
+                KeptText kept = KeptText.ofRowId(d.getId());
+                d.setSubject(kept.subject(d.getSubject()));
+                d.setBody(kept.text(d.getBody()));
             }
             repository.save(d);
         }

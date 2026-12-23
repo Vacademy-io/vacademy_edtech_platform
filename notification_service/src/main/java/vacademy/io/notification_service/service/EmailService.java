@@ -45,6 +45,7 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.UUID;
 import java.time.LocalDateTime;
+import vacademy.io.notification_service.features.credential_text.KeptText;
 import vacademy.io.notification_service.features.email_billing.BlockedEmailStore;
 import vacademy.io.notification_service.features.email_billing.EmailBillingClass;
 import vacademy.io.notification_service.features.email_billing.EmailBillingClassifier;
@@ -94,7 +95,7 @@ public class EmailService {
     }
 
     /** What the log row of a confidential mail holds instead of its text. */
-    static final String CONFIDENTIAL_NOTE =
+    public static final String CONFIDENTIAL_NOTE =
             "<p>This email contained login details. Its text is not kept.</p>";
 
     @Value("${ses.configuration.set}")
@@ -970,7 +971,20 @@ public class EmailService {
             String correlationId, String userId, List<String> cc, String ccMode, EmailBillingClass billingClass,
             Map<String, String> logMeta) {
         return doSendHtml(to, subject, service, body, instituteId, customFromEmail, customFromName, emailType,
-                correlationId, userId, cc, ccMode, false, null, billingClass, logMeta, false);
+                correlationId, userId, cc, ccMode, false, null, billingClass, logMeta, KeptText.FULL, false);
+    }
+
+    /**
+     * As above, for a mail that tells its reader their password: {@code kept} says what the history
+     * holds of it, and nothing else about the send differs. {@code inReplyTo} as in
+     * {@link #sendHtmlEmailReply}, or null.
+     */
+    public SendOutcome sendHtmlEmail(String to, String subject, String service, String body, String instituteId,
+            String customFromEmail, String customFromName, String emailType,
+            String correlationId, String userId, List<String> cc, String ccMode, EmailBillingClass billingClass,
+            Map<String, String> logMeta, String inReplyTo, KeptText kept) {
+        return doSendHtml(to, subject, service, body, instituteId, customFromEmail, customFromName, emailType,
+                correlationId, userId, cc, ccMode, false, inReplyTo, billingClass, logMeta, kept, false);
     }
 
     /**
@@ -982,7 +996,7 @@ public class EmailService {
             String instituteId, String customFromEmail, String customFromName, String emailType,
             List<String> cc, String ccMode, Map<String, String> logMeta) {
         return doSendHtml(to, subject, service, body, instituteId, customFromEmail, customFromName, emailType,
-                null, null, cc, ccMode, false, null, EmailBillingClass.FREE, logMeta, true);
+                null, null, cc, ccMode, false, null, EmailBillingClass.FREE, logMeta, KeptText.NOTE, true);
     }
 
     /**
@@ -994,17 +1008,18 @@ public class EmailService {
             String customFromEmail, String customFromName, String emailType,
             String correlationId, String userId, List<String> cc, String ccMode, String inReplyTo) {
         return doSendHtml(to, subject, service, body, instituteId, customFromEmail, customFromName, emailType,
-                correlationId, userId, cc, ccMode, false, inReplyTo, null, null, false);
+                correlationId, userId, cc, ccMode, false, inReplyTo, null, null, KeptText.FULL, false);
     }
 
     /**
      * Replay of a deferred row. If the cap is still reached the outcome is DEFERRED and NO new
-     * row is written — the drainer pushes the existing rows to the next window itself.
+     * row is written — the drainer pushes the existing rows to the next window itself. The row's id
+     * says what the history keeps of the mail.
      */
     public SendOutcome sendDeferred(DeferredEmail d, List<String> cc) {
         return doSendHtml(d.getToEmail(), d.getSubject(), d.getService(), d.getBody(), d.getInstituteId(),
                 d.getCustomFromEmail(), d.getCustomFromName(), d.getEmailType(), d.getCorrelationId(), d.getUserId(),
-                cc, d.getCcMode(), true, null, null, null, false);
+                cc, d.getCcMode(), true, null, null, null, KeptText.ofRowId(d.getId()), false);
     }
 
     /** True when this recipient opted out and the sender/type honours opt-outs. */
@@ -1064,7 +1079,7 @@ public class EmailService {
             String customFromEmail, String customFromName, String emailType,
             String correlationId, String userId, List<String> cc, String ccMode, boolean fromQueue,
             String inReplyTo, EmailBillingClass requestedBillingClass, Map<String, String> logMeta,
-            boolean confidential) {
+            KeptText kept, boolean neverHeld) {
         final String body = stampLoginLinks(instituteId, rawBody);
         try {
             // Check if email is blocked (domain blocklist or bounced email blocklist)
@@ -1106,7 +1121,7 @@ public class EmailService {
                     EmailBillingClassifier.classify(instituteId, requestedBillingClass, service);
             final int billingUnits = EmailUnits.of(cc, 0);
             if (!emailBillingGate.allows(instituteId, billingClass, billingUnits)) {
-                blockedEmailStore.save(instituteId, to, cc, ccMode, subject, body, emailType, service,
+                keepBlocked(kept, instituteId, to, cc, ccMode, subject, body, emailType, service,
                         customFromEmail, customFromName, userId, null, billingUnits);
                 return SendOutcome.SKIPPED_NO_CREDITS;
             }
@@ -1118,10 +1133,17 @@ public class EmailService {
                 String senderKey = SenderPolicy.senderKey(instituteId, emailType, normalizeFromAddress(finalFromEmail));
                 boolean allowed = !policy.pausedToday()
                         && emailDailyQuotaService.tryReserve(senderKey, policy.today(), policy.maxPerDay());
-                if (!allowed && !confidential) {
+                if (!allowed && !neverHeld) {
                     if (!fromQueue) {
-                        deferredEmailService.defer(senderKey, policy.nextWindow(), instituteId, emailType, to, subject,
-                                body, service, customFromEmail, customFromName, correlationId, userId, cc, ccMode);
+                        if (kept == KeptText.FULL) {
+                            deferredEmailService.defer(senderKey, policy.nextWindow(), instituteId, emailType, to,
+                                    subject, body, service, customFromEmail, customFromName, correlationId, userId,
+                                    cc, ccMode);
+                        } else {
+                            deferredEmailService.defer(senderKey, policy.nextWindow(), instituteId, emailType, to,
+                                    subject, body, service, customFromEmail, customFromName, correlationId, userId,
+                                    cc, ccMode, kept);
+                        }
                     }
                     return SendOutcome.DEFERRED;
                 }
@@ -1174,7 +1196,7 @@ public class EmailService {
 
                     String messageId = null;
                     try { messageId = message.getMessageID(); } catch (Exception ignored) {}
-                    saveEmailNotificationLog(to, emailSubject, confidential ? CONFIDENTIAL_NOTE : emailBody,
+                    saveEmailNotificationLog(to, kept.subject(emailSubject), kept.text(emailBody),
                             service != null ? service : "HTML_EMAIL_SERVICE", messageId, userId, finalFromEmail,
                             instituteId, correlationId, logMeta);
                     emailUsageStore.recordSent(instituteId, billingClass, billingUnits);
@@ -1198,6 +1220,19 @@ public class EmailService {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new RuntimeException("Failed to send HTML email due to rate limiting", e);
+        }
+    }
+
+    /** A mail stopped for credits waits in email_blocked with its text; {@code kept} goes along with it. */
+    private void keepBlocked(KeptText kept, String instituteId, String to, List<String> cc, String ccMode,
+            String subject, String body, String emailType, String service, String customFromEmail,
+            String customFromName, String userId, Map<String, byte[]> attachments, int units) {
+        if (kept == KeptText.FULL) {
+            blockedEmailStore.save(instituteId, to, cc, ccMode, subject, body, emailType, service,
+                    customFromEmail, customFromName, userId, attachments, units);
+        } else {
+            blockedEmailStore.save(instituteId, to, cc, ccMode, subject, body, emailType, service,
+                    customFromEmail, customFromName, userId, attachments, units, kept);
         }
     }
 
@@ -1249,10 +1284,19 @@ public class EmailService {
      * Same, with {@code logMeta} (template name, who sent it) written onto the log row the way
      * {@link #sendHtmlEmail} writes it, so a resent email with attachments still shows who resent it.
      */
-    public SendOutcome sendAttachmentEmail(String to, String subject, String service, String rawBody,
+    public SendOutcome sendAttachmentEmail(String to, String subject, String service, String body,
             Map<String, byte[]> attachments, String instituteId, String emailType,
             List<String> cc, String ccMode, EmailBillingClass requestedBillingClass,
             String customFromEmail, String customFromName, Map<String, String> logMeta) {
+        return sendAttachmentEmail(to, subject, service, body, attachments, instituteId, emailType, cc, ccMode,
+                requestedBillingClass, customFromEmail, customFromName, logMeta, KeptText.FULL);
+    }
+
+    /** Same, with what the history keeps of the mail's text; the files are kept either way. */
+    public SendOutcome sendAttachmentEmail(String to, String subject, String service, String rawBody,
+            Map<String, byte[]> attachments, String instituteId, String emailType,
+            List<String> cc, String ccMode, EmailBillingClass requestedBillingClass,
+            String customFromEmail, String customFromName, Map<String, String> logMeta, KeptText kept) {
         final String body = stampLoginLinks(instituteId, rawBody);
         try {
             // Check if email is blocked (domain blocklist or bounced email blocklist)
@@ -1261,7 +1305,7 @@ public class EmailService {
                 return SendOutcome.SKIPPED_BLOCKED;
             }
 
-            logger.info("Preparing to send email to: {} with subject: {}", to, subject);
+            logger.info("Preparing to send email to: {} with subject: {}", to, kept.subject(subject));
 
             // Use emailType parameter, default to UTILITY_EMAIL if not specified
             AbstractMap.SimpleEntry<JavaMailSender, String> config = getMailSenderConfig(instituteId, emailType);
@@ -1277,7 +1321,7 @@ public class EmailService {
                     EmailBillingClassifier.classify(instituteId, requestedBillingClass, service);
             final int billingUnits = EmailUnits.of(cc, EmailUnits.attachmentBytes(attachments));
             if (!emailBillingGate.allows(instituteId, billingClass, billingUnits)) {
-                blockedEmailStore.save(instituteId, to, cc, ccMode, subject, body, emailType, service,
+                keepBlocked(kept, instituteId, to, cc, ccMode, subject, body, emailType, service,
                         null, null, null, attachments, billingUnits);
                 return SendOutcome.SKIPPED_NO_CREDITS;
             }
@@ -1337,7 +1381,7 @@ public class EmailService {
 
                     String messageId = null;
                     try { messageId = message.getMessageID(); } catch (Exception ignored) {}
-                    String logId = saveEmailNotificationLog(to, emailSubject, emailBody,
+                    String logId = saveEmailNotificationLog(to, kept.subject(emailSubject), kept.text(emailBody),
                             service != null ? service : "ATTACHMENT_EMAIL_SERVICE", messageId, null, fromToUse,
                             instituteId, null, logMeta);
                     // Keep the files against the row, so the student timeline can resend them.

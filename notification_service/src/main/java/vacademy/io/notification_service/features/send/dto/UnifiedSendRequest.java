@@ -1,5 +1,6 @@
 package vacademy.io.notification_service.features.send.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -165,6 +166,14 @@ public class UnifiedSendRequest {
          * itself switched on for this kind of mail ({@link #cc} is ignored).
          */
         private Boolean confidential;
+
+        /**
+         * Beside {@link #confidential}: only the text is confidential. The stored log row keeps the note,
+         * and everything else (the sender's daily cap, {@link #cc}, attachments, ids) is as for any other
+         * mail.
+         */
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private Boolean confidentialTextOnly;
 
         // General
         private String source;  // caller identifier for logging

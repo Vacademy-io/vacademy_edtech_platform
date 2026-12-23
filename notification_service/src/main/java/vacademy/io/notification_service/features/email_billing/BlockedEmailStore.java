@@ -7,13 +7,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import vacademy.io.notification_service.features.credential_text.KeptText;
 
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 /**
  * Emails not sent because the institute was out of free allowance and credits. Each one is kept
@@ -46,6 +46,17 @@ public class BlockedEmailStore {
     public void save(String instituteId, String to, List<String> cc, String ccMode, String subject, String body,
             String emailType, String logSource, String fromEmail, String fromName, String userId,
             Map<String, byte[]> attachments, int units) {
+        save(instituteId, to, cc, ccMode, subject, body, emailType, logSource, fromEmail, fromName, userId,
+                attachments, units, KeptText.FULL);
+    }
+
+    /**
+     * As above, for a mail whose text is kept only until it is resent or discarded: the row's id
+     * carries {@code kept}, for the log row of the resend.
+     */
+    public void save(String instituteId, String to, List<String> cc, String ccMode, String subject, String body,
+            String emailType, String logSource, String fromEmail, String fromName, String userId,
+            Map<String, byte[]> attachments, int units, KeptText kept) {
         try {
             String attachmentJson = null;
             boolean dropped = false;
@@ -65,7 +76,7 @@ public class BlockedEmailStore {
                     INSERT INTO email_blocked (id, institute_id, to_email, cc, cc_mode, subject, body, email_type,
                         log_source, from_email, from_name, user_id, attachments, attachments_dropped, units)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, UUID.randomUUID().toString(), instituteId, to,
+                    """, kept.newRowId(), instituteId, to,
                     cc == null || cc.isEmpty() ? null : objectMapper.writeValueAsString(cc), ccMode,
                     subject, body, emailType, logSource, fromEmail, fromName, userId, attachmentJson, dropped, units);
             log.info("Email to {} for institute {} not sent: no free allowance or credits left", to, instituteId);
@@ -107,12 +118,17 @@ public class BlockedEmailStore {
         return rows.stream().findFirst();
     }
 
-    /** Moves a BLOCKED row to RESENT or DISCARDED; false when it was no longer BLOCKED. */
+    /**
+     * Moves a BLOCKED row to RESENT or DISCARDED; false when it was no longer BLOCKED. A mail whose
+     * text was kept only until then leaves its note in the row.
+     */
     public boolean resolve(String instituteId, String id, String newStatus) {
+        KeptText kept = KeptText.ofRowId(id);
         return jdbc.update("""
-                UPDATE email_blocked SET status = ?, resolved_at = CURRENT_TIMESTAMP
+                UPDATE email_blocked SET status = ?, resolved_at = CURRENT_TIMESTAMP,
+                    body = COALESCE(?, body), subject = COALESCE(?, subject)
                 WHERE institute_id = ? AND id = ? AND status = 'BLOCKED'
-                """, newStatus, instituteId, id) == 1;
+                """, newStatus, kept.text(null), kept.subject(null), instituteId, id) == 1;
     }
 
     private BlockedEmail map(java.sql.ResultSet rs) throws java.sql.SQLException {

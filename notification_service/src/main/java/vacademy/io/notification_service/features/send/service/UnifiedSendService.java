@@ -7,6 +7,9 @@ import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import vacademy.io.notification_service.features.credential_text.CredentialMailText;
+import vacademy.io.notification_service.features.credential_text.CredentialWhatsAppText;
+import vacademy.io.notification_service.features.credential_text.KeptText;
 import vacademy.io.notification_service.features.email_billing.BlockedEmailStore;
 import vacademy.io.notification_service.features.email_billing.EmailBillingClass;
 import vacademy.io.notification_service.features.email_billing.EmailBillingClassifier;
@@ -72,6 +75,14 @@ public class UnifiedSendService implements SendChannelRouter {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setNotificationLogAttachmentStore(NotificationLogAttachmentStore store) {
         this.notificationLogAttachmentStore = store;
+    }
+
+    /** What the history keeps of a mail that tells a person their password. */
+    private CredentialMailText credentialMailText = CredentialMailText.keeping();
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setCredentialMailText(CredentialMailText credentialMailText) {
+        this.credentialMailText = credentialMailText;
     }
 
     private static final int SYNC_THRESHOLD = 100;
@@ -376,6 +387,18 @@ public class UnifiedSendService implements SendChannelRouter {
                 continue;
             }
 
+            // A stored message whose password was not kept, sent again: it would reach the person
+            // without the password it is about.
+            if (CredentialWhatsAppText.isMarked(r.getVariables())) {
+                results.add(UnifiedSendResponse.RecipientResult.builder()
+                        .phone(phone).success(false)
+                        .status("FAILED")
+                        .error("This message held login details, so its text is not kept. "
+                                + "Share the credentials to send them again")
+                        .build());
+                continue;
+            }
+
             // A number that replied STOP is refused whether or not it matches a user account: the
             // reply is matched to a user only through phone custom fields, which a sign-up lead from a
             // product list does not have, so the per-user flag below would never be set for it.
@@ -668,7 +691,8 @@ public class UnifiedSendService implements SendChannelRouter {
         // An explicit opts.cc overrides the institute config for this single send.
         List<String> copyRecipients = List.of();
         String copyMode = "BCC";
-        final boolean confidential = Boolean.TRUE.equals(opts.getConfidential());
+        final boolean confidential = Boolean.TRUE.equals(opts.getConfidential())
+                && !credentialMailText.onlyTheText(opts);
         if (!confidential && opts.getCc() != null && !opts.getCc().isEmpty()) {
             copyRecipients = opts.getCc();
             copyMode = "CC".equalsIgnoreCase(opts.getCcMode()) ? "CC" : "BCC";
@@ -784,20 +808,17 @@ public class UnifiedSendService implements SendChannelRouter {
                 EmailService.SendOutcome outcome = EmailService.SendOutcome.SENT;
                 Map<String, byte[]> resentFiles = resentAttachmentsFor(resendAttachments, email,
                         request.getInstituteId());
+                KeptText kept = credentialMailText.of(opts, templateSubject, templateBody, vars, subject, body);
                 if (confidential) {
                     outcome = emailService.sendConfidentialHtmlEmail(email, subject, plainLogSource, body,
                             request.getInstituteId(), opts.getFromEmail(), opts.getFromName(), emailType,
                             finalCopyRecipients, finalCopyMode, emailLogMeta);
+                } else if (kept != KeptText.FULL) {
+                    outcome = sendWithoutKeepingText(kept, request, opts, r, subject, body, emailType,
+                            finalCopyRecipients, finalCopyMode, billingClass, resentFiles, emailLogMeta);
                 } else if (r.getAttachments() != null && !r.getAttachments().isEmpty()) {
-                    Map<String, byte[]> attachmentMap = new HashMap<>();
-                    for (UnifiedSendRequest.Attachment att : r.getAttachments()) {
-                        if (att.getFilename() != null && att.getContentBase64() != null) {
-                            attachmentMap.put(att.getFilename(),
-                                    java.util.Base64.getDecoder().decode(att.getContentBase64()));
-                        }
-                    }
                     outcome = emailService.sendAttachmentEmail(email, subject, plainLogSource, body,
-                            attachmentMap, request.getInstituteId(), emailType,
+                            decoded(r.getAttachments()), request.getInstituteId(), emailType,
                             finalCopyRecipients, finalCopyMode, billingClass,
                             opts.getFromEmail(), opts.getFromName());
                 } else if (!resentFiles.isEmpty()) {
@@ -865,6 +886,43 @@ public class UnifiedSendService implements SendChannelRouter {
                 .total(results.size()).accepted(sent).failed(results.size() - sent)
                 .status(sent == results.size() ? "COMPLETED" : "PARTIAL")
                 .results(results).build();
+    }
+
+    /**
+     * One mail that tells its reader their password: the route and the values it would have anyway
+     * (its files, the files of a resend, an engine send, a plain send), with {@code kept} in the
+     * history in place of the text.
+     */
+    private EmailService.SendOutcome sendWithoutKeepingText(KeptText kept, UnifiedSendRequest request,
+            UnifiedSendRequest.SendOptions opts, UnifiedSendRequest.Recipient r, String subject, String body,
+            String emailType, List<String> cc, String ccMode, EmailBillingClass billingClass,
+            Map<String, byte[]> resentFiles, Map<String, String> emailLogMeta) {
+        boolean ownFiles = r.getAttachments() != null && !r.getAttachments().isEmpty();
+        if (ownFiles || !resentFiles.isEmpty()) {
+            return emailService.sendAttachmentEmail(r.getEmail(), subject, plainLogSource(opts.getSource()), body,
+                    ownFiles ? decoded(r.getAttachments()) : resentFiles, request.getInstituteId(), emailType,
+                    cc, ccMode, billingClass, opts.getFromEmail(), opts.getFromName(),
+                    ownFiles ? null : emailLogMeta, kept);
+        }
+        if (isEngagementEngineSend(request)) {
+            String userId = r.getUserId() != null && !r.getUserId().contains("@") ? r.getUserId() : null;
+            return emailService.sendHtmlEmail(r.getEmail(), subject, ENGAGEMENT_ENGINE_SOURCE, body,
+                    request.getInstituteId(), opts.getFromEmail(), opts.getFromName(), emailType,
+                    opts.getSourceId(), userId, cc, ccMode, null, null, opts.getInReplyTo(), kept);
+        }
+        return emailService.sendHtmlEmail(r.getEmail(), subject, plainLogSource(opts.getSource()), body,
+                request.getInstituteId(), opts.getFromEmail(), opts.getFromName(), emailType,
+                null, null, cc, ccMode, billingClass, emailLogMeta, null, kept);
+    }
+
+    private static Map<String, byte[]> decoded(List<UnifiedSendRequest.Attachment> attachments) {
+        Map<String, byte[]> files = new HashMap<>();
+        for (UnifiedSendRequest.Attachment att : attachments) {
+            if (att.getFilename() != null && att.getContentBase64() != null) {
+                files.put(att.getFilename(), java.util.Base64.getDecoder().decode(att.getContentBase64()));
+            }
+        }
+        return files;
     }
 
     // ==================== Push Notification (wired) ====================
