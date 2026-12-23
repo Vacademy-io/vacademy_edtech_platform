@@ -17,6 +17,8 @@ import org.springframework.context.annotation.Configuration;
  *   <li>{@code /notification-service/v1/user-messages/**} (learner and staff apps): needs a JWT;
  *       the user id is taken from the token and any other id in the path or body is refused,
  *       see UserMessageAccessGuard.</li>
+ *   <li>{@code /notification-service/public/v1/user-announcement-preferences/**} (learner app): open;
+ *       whose preferences a caller may read and change: AnnouncementPreferencesRule.</li>
  * </ul>
  */
 @Configuration

@@ -111,7 +111,7 @@ class SignInRequiredRoutesTest {
     }
 
     @Test
-    @DisplayName("webhooks, pre-login flows, SSE, replies, combot and device registration stay open")
+    @DisplayName("webhooks, pre-login flows, SSE, replies, message preferences, combot and device registration stay open")
     void publicRoutesStayOpen() throws Exception {
         String[] open = {
                 "/v1/webhook/whatsapp",
@@ -121,6 +121,7 @@ class SignInRequiredRoutesTest {
                 "/v1/send-email-otp",
                 "/v1/verify-email-otp",
                 "/public/v1/email/unsubscribe",
+                "/public/v1/user-announcement-preferences/u-1",
                 "/v1/sse/stream/u-1",
                 "/v1/message-replies/m-1",
                 "/v1/institute-settings/institute/inst-1",

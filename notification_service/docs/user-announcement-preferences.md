@@ -1,8 +1,17 @@
 # User Announcement Preference API
 
 This document captures the public endpoints that allow learners or staff to review and manage
-announcement notification preferences per institute. All endpoints are unauthenticated and expect
-the username in the path and the institute identifier as a query parameter.
+announcement notification preferences per institute. All endpoints expect the username in the path
+and the institute identifier as a query parameter.
+
+The preferences are for the person themself, signed in with the account the username stands for in
+that institute, and for staff of that institute; both send the `Authorization: Bearer` and `clientId`
+headers. `announcement.preferences.mode` (env `ANNOUNCEMENT_PREFERENCES_MODE`) says what happens to a
+request of anyone else:
+
+- `log` (default): it is answered and written to the log.
+- `enforce`: it is written to the log and answered `403` (`SELF_OR_STAFF_REQUIRED`).
+- `off`: it is answered.
 
 Base path: `/notification-service/public/v1/user-announcement-preferences`
 
@@ -25,7 +34,9 @@ GET /{username}?instituteId={instituteId}
 ```
 curl -X GET \
   "https://api.example.com/notification-service/public/v1/user-announcement-preferences/jane.doe?instituteId=campus-123" \
-  -H "Accept: application/json"
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer <access token>" \
+  -H "clientId: campus-123"
 ```
 
 ---
@@ -45,7 +56,10 @@ PUT /{username}?instituteId={instituteId}
 curl -X PUT \
   "https://api.example.com/notification-service/public/v1/user-announcement-preferences/jane.doe?instituteId=campus-123" \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <access token>" \
+  -H "clientId: campus-123" \
   -d '{
+        "username": "jane.doe",
         "preferences": {
           "emailSenders": [
             { "emailType": "DEVELOPER_EMAIL", "unsubscribed": true }
@@ -68,7 +82,10 @@ opt-out entry and future deliveries proceed according to institute defaults.
 curl -X PUT \
   "https://api.example.com/notification-service/public/v1/user-announcement-preferences/jane.doe?instituteId=campus-123" \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <access token>" \
+  -H "clientId: campus-123" \
   -d '{
+        "username": "jane.doe",
         "preferences": {
           "emailSenders": [
             { "emailType": "DEVELOPER_EMAIL", "unsubscribed": false }
