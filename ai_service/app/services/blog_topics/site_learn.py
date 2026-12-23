@@ -102,8 +102,12 @@ def page_kind(path: str) -> Optional[str]:
     return "product"
 
 
-def read_page(url: str, html: str, brand_words: Iterable[str]) -> Dict[str, Any]:
-    """What a page says about itself: title, description, headings, links to the same site, words."""
+PRICING_CHARS = 4000  # the pricing page's words kept, so the writer quotes the real plans
+
+
+def read_page(url: str, html: str, brand_words: Iterable[str], keep_text: bool = False) -> Dict[str, Any]:
+    """What a page says about itself: title, description, headings, links to the same site, words (and
+    its text, when keep_text: the pricing page)."""
     host = (urlparse(url).hostname or "").lower()
     body = _DROP.sub(" ", re.search(r"<main[\s\S]*?</main>", html, re.I).group(0)
                      if re.search(r"<main[\s\S]*?</main>", html, re.I) else html)
@@ -114,7 +118,7 @@ def read_page(url: str, html: str, brand_words: Iterable[str]) -> Dict[str, Any]
         if (u.hostname or "").lower().removeprefix("www.") == host.removeprefix("www.") and u.path not in ("", "/"):
             links.append(u.path if u.path.endswith("/") else u.path + "/")
     text = _text(body)
-    return {
+    out = {
         "url": url,
         "path": urlparse(url).path,
         "title": strip_brand(_first(r"<h1[^>]*>(.*?)</h1>", html) or _first(r"<title[^>]*>(.*?)</title>", html),
@@ -131,6 +135,9 @@ def read_page(url: str, html: str, brand_words: Iterable[str]) -> Dict[str, Any]
         "has_sources": bool(re.search(r">\s*(sources|references)\s*<", body, re.I)),
         "has_table": "<table" in body.lower(),
     }
+    if keep_text:
+        out["text"] = text[:PRICING_CHARS]
+    return out
 
 
 def _stem(w: str) -> str:
@@ -227,7 +234,7 @@ async def learn(site: Dict[str, Any], brand_words: Iterable[str]) -> Dict[str, A
     async def fetch(url: str) -> Optional[Dict[str, Any]]:
         async with sem:
             html = await providers.fetch_text(url, max_bytes=1_500_000)
-        return read_page(url, html, brands) if html else None
+        return read_page(url, html, brands, keep_text=page_kind(urlparse(url).path) == "pricing") if html else None
 
     got_posts, got_pages = await asyncio.gather(asyncio.gather(*(fetch(u) for u in post_urls)),
                                                 asyncio.gather(*(fetch(u) for u in page_urls)))
@@ -239,7 +246,8 @@ async def learn(site: Dict[str, Any], brand_words: Iterable[str]) -> Dict[str, A
                                             "words", "lang", "money", "has_faq", "has_takeaways", "has_sources",
                                             "has_table")})
     pages = [{"url": p["url"], "path": p["path"], "kind": page_kind(p["path"]), "title": p["title"],
-              "description": p["description"]} for p in got_pages if p]
+              "description": p["description"], **({"text": p["text"]} if p.get("text") else {})}
+             for p in got_pages if p]
     return {
         "learned_at": datetime.now(timezone.utc).isoformat(),
         "sitemap_urls": len(urls),
@@ -321,6 +329,13 @@ def gap_signals(agent: Dict[str, Any]) -> List[Dict[str, Any]]:
 def money_pages(agent: Dict[str, Any]) -> List[Dict[str, Any]]:
     """The selling pages a post may send its readers to (for the topic's target page)."""
     return [p for p in learned(agent).get("pages") or [] if p.get("kind") in GAP_KINDS + ("pricing", "product", "demo")]
+
+
+def pricing_text(agent: Dict[str, Any]) -> str:
+    """The website's own pricing page(s), as read: the only prices a post may use for the product."""
+    texts = [f"{p['url']}: {p['text']}" for p in learned(agent).get("pages") or []
+             if p.get("kind") == "pricing" and p.get("text")]
+    return "\n".join(texts[:2])
 
 
 def learned_posts(agent: Dict[str, Any]) -> List[Dict[str, Any]]:
