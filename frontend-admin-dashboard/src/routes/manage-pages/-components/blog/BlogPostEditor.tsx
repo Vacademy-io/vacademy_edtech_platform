@@ -696,7 +696,8 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
     });
 
     // Preview: the unsaved draft on the real site (BlogPreviewDialog).
-    const previewPlacement = pickPreviewPlacement(placements);
+    // a post for an outside website (or with no Vacademy blog page) is previewed as the article itself
+    const previewPlacement = form.destinationId ? null : pickPreviewPlacement(placements);
     const previewUrl = previewPlacement
         ? buildBlogPreviewUrl(
               getCatalogueSiteUrl(previewPlacement.tagName, instituteDetails?.learner_portal_base_url),
@@ -878,7 +879,10 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
                     <MyButton
                         buttonType="secondary"
                         scale="small"
-                        disable={!form.contentHtml.trim() || (!instituteDetails && !instituteLoadFailed)}
+                        disable={
+                            !form.contentHtml.trim() ||
+                            (!!pickPreviewPlacement(placements) && !form.destinationId && !instituteDetails && !instituteLoadFailed)
+                        }
                         onClick={() => setPreviewOpen(true)}
                     >
                         <Eye className="size-4" /> Preview
@@ -1371,7 +1375,7 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
                     onOpenChange={setPreviewOpen}
                     frameUrl={previewUrl}
                     placementLabel={
-                        previewPlacement ? `${previewPlacement.tagName}/${previewPlacement.route || ''}` : ''
+                        previewPlacement ? `${previewPlacement.tagName}/${previewPlacement.route || ''}` : 'The article'
                     }
                     post={previewPost()}
                 />

@@ -28,7 +28,7 @@ from ..schemas.auth import PinnedPrincipal
 from ..services.blog_topics import brief as brief_mod
 from ..services.blog_topics import db as btdb
 from ..services.blog_topics import context as context_mod
-from ..services.blog_topics import competitor_study, engine, finder, flags, form, search_console, site_learn, store, writer
+from ..services.blog_topics import competitor_study, connection, engine, finder, flags, form, search_console, site_learn, store, writer
 
 router = APIRouter(prefix="/blog-topics/v1", tags=["blog-topics"])
 
@@ -356,7 +356,7 @@ async def write_status(job_id: str, engine_id: Optional[str] = Query(None, max_l
 # ----------------------------------------------------------------------
 # A run's steps in order, as the Blog engine page shows its progress (engine, then finder, then writer).
 ENGINE_STEPS = ("find", "learn", "context", "brief", "plan", "collect", "group", "measure", "rank",
-                "research", "outline", "write", "check", "images", "seo", "save")
+                "research", "outline", "write", "check", "images", "seo", "save", "next_topics")
 
 def _engine_view(agent: Dict[str, Any], job: Optional[Dict[str, Any]],
                  runs: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
@@ -376,6 +376,11 @@ def _engine_view(agent: Dict[str, Any], job: Optional[Dict[str, Any]],
             # which post of the run is being written (posts per run)
             "running_post": job.get("post") if running else None,
             "running_posts": job.get("posts") if running else None,
+            # picking the next topics only (Plan now, or a short queue), not writing
+            "planning": running and job.get("kind") == "plan",
+            # the topics picked ahead: each written at its planned time unless changed
+            "queue": engine.queue_view(agent), "queue_size": engine.QUEUE_SIZE,
+            "plan_note": (job or {}).get("reason") if job and job.get("kind") == "plan" and not running else None,
             "credits_this_month": round(engine.credits_this_month(agent), 2),
             "next_group": engine.next_group(agent), "groups": {k: list(v) for k, v in engine.MIX_GROUPS.items()},
             "tz": (agent.get("settings_json") or {}).get("tz") or "Asia/Kolkata"}
@@ -413,9 +418,42 @@ async def put_engine(body: engine.EngineSettings, engine_id: Optional[str] = Que
         sched = sched.model_copy(update={"start_date": engine.local_now(agent).date().isoformat()})
     settings = body.model_copy(update={"updated_by": s.user_id, "schedule": sched}).model_dump()
     await asyncio.to_thread(_db, store.update_agent, agent["id"], status="ACTIVE", settings={"engine": settings})
+    if settings["enabled"] and len(engine.queue_of(agent)) < engine.QUEUE_SIZE and agent["id"] not in engine._PLANNING:
+        job = await asyncio.to_thread(_db, store.get_job, agent["id"], "engine_run")
+        if not (job and job.get("status") == "running"):  # show the next topics as soon as it is on
+            fresh = await asyncio.to_thread(_db, store.get_agent_by_id, agent["id"])
+            engine.start_plan(fresh or agent, s.user_id)
     if agent.get("destination_id") and settings["competitors"] != engine.settings_of(agent).competitors:
         fresh = await asyncio.to_thread(_db, store.get_agent_by_id, agent["id"])  # read the new competitors
         site_learn.start(fresh or agent)
+    return await _engine_state(s, engine_id)
+
+
+class QueueChangeIn(BaseModel):
+    topic_id: str = Field(..., max_length=64)
+    reason: Optional[str] = Field(None, max_length=500)
+
+
+@router.post("/engine/plan", status_code=202)
+async def plan_engine(engine_id: Optional[str] = Query(None, max_length=64), s: Staff = Depends(admin)):
+    """Pick the next topics now (fills the queue to its size). 409 when the engine is busy."""
+    agent = await _ready_agent(s, engine_id)
+    job = await asyncio.to_thread(_db, store.get_job, agent["id"], "engine_run")
+    if (job and job.get("status") == "running") or agent["id"] in engine._PLANNING:
+        raise _err(409, "running", "The blog engine is busy; try again when it finishes.")
+    engine.start_plan(agent, s.user_id)
+    return {"planning": True}
+
+
+@router.post("/engine/queue/change")
+async def change_queued(body: QueueChangeIn, engine_id: Optional[str] = Query(None, max_length=64),
+                        s: Staff = Depends(admin)):
+    """Change one of the next topics: it is set aside and the next best of the same type takes its place."""
+    agent = await _ready_agent(s, engine_id)
+    try:
+        await asyncio.to_thread(engine.replace_queued, agent, body.topic_id, by=s.user_id, reason=body.reason)
+    except KeyError:
+        raise _err(404, "not_queued", "That topic is no longer in the queue.")
     return await _engine_state(s, engine_id)
 
 
@@ -463,14 +501,17 @@ async def run_engine(engine_id: Optional[str] = Query(None, max_length=64), s: S
 # ----------------------------------------------------------------------
 # engines: the institute's own and one per website (Blog -> Websites)
 # ----------------------------------------------------------------------
-def _engine_summary(agent: Dict[str, Any], site: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+def _engine_summary(agent: Dict[str, Any], site: Optional[Dict[str, Any]] = None,
+                    conn: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     settings = engine.settings_of(agent)
     runs = engine.state_of(agent).get("runs") or []
     nxt = engine.next_run(agent) if settings.enabled else None
     return {"id": agent["id"], "name": agent.get("name"), "destination_id": agent.get("destination_id"),
             "website": ({"name": site.get("name"), "blog_url": site.get("blog_url")} if site else None),
             "enabled": settings.enabled, "approval": settings.approval,
-            "next_run_at": nxt.isoformat() if nxt else None, "last_run": runs[0] if runs else None}
+            "next_run_at": nxt.isoformat() if nxt else None, "last_run": runs[0] if runs else None,
+            # a website engine: is the website really showing the posts (see connection.py)
+            "connection": conn}
 
 
 @router.get("/engines")
@@ -482,9 +523,13 @@ async def list_engines(s: Staff = Depends(staff)):
                 store.create_agent(db, s.institute_id, s.user_id)
             agents = store.list_agents(db, s.institute_id)
             sites = {x["id"]: x for x in store.destination_sites(db, s.institute_id, active_only=False)}
-            return agents, sites
-    agents, sites = await asyncio.to_thread(load)
-    return {"engines": [_engine_summary(a, sites.get(a.get("destination_id") or "")) for a in agents]}
+            rows = {a["destination_id"]: connection.site_row(db, s.institute_id, a["destination_id"])
+                    for a in agents if a.get("destination_id")}
+            return agents, sites, rows
+    agents, sites, rows = await asyncio.to_thread(load)
+    conns = await connection.statuses(rows)
+    return {"engines": [_engine_summary(a, sites.get(a.get("destination_id") or ""),
+                                        conns.get(a.get("destination_id") or "")) for a in agents]}
 
 
 @router.post("/engines")

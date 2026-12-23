@@ -37,6 +37,7 @@ def fake(monkeypatch):
     monkeypatch.setattr(store, "get_agent_by_id", lambda db, a: None)
     monkeypatch.setattr(store, "use_topic", lambda db, *a, **kw: None)
     monkeypatch.setattr(store, "decide_topic", lambda db, *a, **kw: None)
+    monkeypatch.setattr(store, "set_engine_state", lambda db, a, patch: state.setdefault("engine_state", []).append(patch))
     monkeypatch.setattr(writer, "estimate", lambda opts, *a: {"total_credits": 5})
     monkeypatch.setattr(finder, "estimate_credits", lambda *a: 1)
     monkeypatch.setattr(finder, "balance", lambda inst: 1000)
@@ -67,6 +68,11 @@ def fake(monkeypatch):
     monkeypatch.setattr(engine, "_admin_core", admin_core)
     monkeypatch.setattr(engine, "_notify", nothing)
     monkeypatch.setattr(engine, "_posts_checked", posts_checked)
+
+    async def plan(agent, s, step, **kw):  # picking the next topics after a run (tested on its own)
+        state.setdefault("plans", []).append(agent["id"])
+        return {"added": 0}
+    monkeypatch.setattr(engine, "plan", plan)
     return state
 
 
