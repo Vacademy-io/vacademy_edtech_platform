@@ -18,6 +18,8 @@
     "minutesLong": "{{count}} мин",
     "pagesLong": "{{count}} бет",
     "document": "Құжат",
+    "audio": "Аудио",
+    "scorm": "Интерактивті (SCORM)",
     "first": "Алғашқы",
     "all": "Барлығы",
     "minutes": "мин",

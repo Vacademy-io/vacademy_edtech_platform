@@ -15,6 +15,7 @@ import { FreeTag, freeLessonLimitText } from "./FreeTag";
 // Each viewer loads only when a lesson of its kind is opened.
 const DocumentViewerEngine = React.lazy(() => import("../components/DocumentViewerEngine"));
 const FreeLessonVideo = lazyNamed(() => import("./FreeLessonVideo"), "FreeLessonVideo");
+const FreeLessonScorm = lazyNamed(() => import("./FreeLessonScorm"), "FreeLessonScorm");
 const HtmlSlideIframe = lazyNamed(
   () => import("@/components/common/study-library/level-material/subject-material/module-material/chapter-material/slide-material/html-slide-iframe"),
   "HtmlSlideIframe",
@@ -198,6 +199,16 @@ export const FreeLessonPlayer: React.FC<FreeLessonPlayerProps> = (props) => {
               onFinished={finish}
             />
           </div>
+        )}
+        {lesson.kind === "AUDIO" && data.audio_url && (
+          <div className="flex flex-1 items-center justify-center px-6 py-12">
+            <audio key={lesson.slide_id} src={data.audio_url} controls preload="metadata" onEnded={finish} className="w-full max-w-xl">
+              <track kind="captions" />
+            </audio>
+          </div>
+        )}
+        {lesson.kind === "SCORM" && data.scorm_url && (
+          <FreeLessonScorm key={lesson.slide_id} url={data.scorm_url} title={lesson.title} />
         )}
         {lesson.kind === "PDF" && data.document_url && (
           <DocumentViewerEngine key={lesson.slide_id} url={data.document_url} labels={viewerLabels} className="h-[65vh]" /> // design-lint-ignore: document area sized to the screen

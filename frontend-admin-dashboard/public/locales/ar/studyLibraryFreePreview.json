@@ -18,6 +18,8 @@
     "minutesLong": "{{count}} دقيقة",
     "pagesLong": "{{count}} صفحة",
     "document": "مستند",
+    "audio": "صوت",
+    "scorm": "محتوى تفاعلي (SCORM)",
     "first": "أول",
     "all": "الكل",
     "minutes": "دقيقة",

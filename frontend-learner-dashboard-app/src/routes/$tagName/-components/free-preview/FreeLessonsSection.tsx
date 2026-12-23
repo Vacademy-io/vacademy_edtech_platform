@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearch } from "@tanstack/react-router";
-import { FilePdf, FileText, PlayCircle } from "@phosphor-icons/react";
+import { FilePdf, FileText, Package, PlayCircle, SpeakerHigh } from "@phosphor-icons/react";
 import { getPublicUrlWithoutLogin } from "@/services/upload_file";
 import { RouteMatcher } from "../../-services/route-matcher";
 import { useSiteNavigate } from "../../-utils/catalogue-route-search";
@@ -13,6 +13,8 @@ import { FreeTag, freeLessonLimitText } from "./FreeTag";
 
 export const LESSON_ICON: Record<FreeLesson["kind"], React.ElementType> = {
   VIDEO: PlayCircle,
+  AUDIO: SpeakerHigh,
+  SCORM: Package,
   PDF: FilePdf,
   DOC: FileText,
   HTML: FileText,

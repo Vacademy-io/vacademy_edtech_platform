@@ -18,6 +18,8 @@
     "minutesLong": "{{count}} min",
     "pagesLong": "{{count}} páginas",
     "document": "Documento",
+    "audio": "Audio",
+    "scorm": "Interactivo (SCORM)",
     "first": "Primeros",
     "all": "Todo",
     "minutes": "min",

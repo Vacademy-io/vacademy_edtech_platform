@@ -149,6 +149,33 @@ class FreePreviewServiceTest {
     }
 
     @Test
+    void aScormLessonGivesItsPlayerAddress() {
+        marked(null);
+        lessonIs(new Lesson("s1", "Flip book", "SCORM", null, "ch", "Chapter", 3,
+                "https://media/scorm/p/vacademy_player_v2.html", null, null));
+        LessonContent c = service.lesson("course", "s1").orElseThrow();
+        assertEquals("SCORM", c.getLesson().getKind());
+        assertEquals("https://media/scorm/p/vacademy_player_v2.html", c.getScormUrl());
+        assertNull(c.getHtml());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void anAudioLessonGivesItsFileAddressAndLengthAndHasNoLimit() {
+        lessonIs(new Lesson("s1", "Podcast", "AUDIO", null, "ch", "Chapter", 4, "audio-file", 70_428L, null));
+        service.save("inst", "course", null, set(5), "admin");
+        ArgumentCaptor<List<CourseFreePreview>> saved = ArgumentCaptor.forClass(List.class);
+        verify(repository).saveAll(saved.capture());
+        assertNull(saved.getValue().get(0).getLimitValue());
+
+        marked(null);
+        LessonContent c = service.lesson("course", "s1").orElseThrow();
+        assertEquals("https://cdn/audio-file", c.getAudioUrl());
+        assertEquals(70_428L, c.getLesson().getDurationMillis());
+        assertNull(c.getHtml());
+    }
+
+    @Test
     @SuppressWarnings("unchecked")
     void savingCutsThePdfAndStoresTheMark() {
         lessonIs(pdf("full"));
