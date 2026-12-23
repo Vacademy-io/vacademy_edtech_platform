@@ -103,6 +103,8 @@ class RecordRouteGuardTest {
             assertThrows(ForbiddenException.class, () -> get("enforce", path), path);
             assertDoesNotThrow(() -> get("log", path), path);
         }
+        // A route is matched by its path, whatever parameters come with it.
+        assertThrows(ForbiddenException.class, () -> get("enforce", "/v1/invoices/" + ID + "/download", "as", "link"));
         assertThrows(ForbiddenException.class, () -> get("enforce", "/timeline/v1/events", "type", "AUDIENCE_RESPONSE", "typeId", ID));
         assertThrows(ForbiddenException.class, () -> get("enforce", "/timeline/v1/journey", "type", "LEAD", "typeId", ID));
     }

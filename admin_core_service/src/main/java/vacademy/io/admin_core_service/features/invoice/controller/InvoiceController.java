@@ -13,6 +13,7 @@ import vacademy.io.admin_core_service.features.invoice.dto.AdminInvoicePaymentLi
 import vacademy.io.admin_core_service.features.invoice.dto.InvoiceDTO;
 import vacademy.io.admin_core_service.features.invoice.service.InvoiceBulkExportService;
 import vacademy.io.admin_core_service.features.invoice.service.InvoiceService;
+import vacademy.io.admin_core_service.features.invoice.service.LearnerInvoiceList;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.payment.dto.PaymentResponseDTO;
 
@@ -95,7 +96,8 @@ public class InvoiceController {
         String institute = instituteId != null && !instituteId.isBlank()
                 ? instituteId : instituteAccessValidator.clientInstituteId();
         instituteAccessValidator.requireInstituteStaffOrSuperAdmin(userDetails, institute);
-        List<InvoiceDTO> invoices = invoiceService.getInvoicesByUserId(userId, institute);
+        LearnerInvoiceList list = invoiceService.learnerInvoices(userId, institute);
+        List<InvoiceDTO> invoices = list.rows();
         // Older installments carry no institute: shown only for a learner enrolled here.
         if (recordInstituteResolver != null
                 && invoices.stream().anyMatch(i -> i.getInstituteId() == null || i.getInstituteId().isBlank())
@@ -103,7 +105,7 @@ public class InvoiceController {
             invoices = invoices.stream()
                     .filter(i -> i.getInstituteId() != null && !i.getInstituteId().isBlank()).toList();
         }
-        return ResponseEntity.ok(invoices);
+        return ResponseEntity.ok(withinCallerCentres(userDetails, institute, userId, invoices, list));
     }
 
     @Autowired(required = false)
@@ -148,8 +150,150 @@ public class InvoiceController {
         return ResponseEntity.ok(java.util.Map.of("html", invoiceService.getBuiltInInvoiceTemplateHtml()));
     }
 
+    /**
+     * security.invoice-pdf.mode (env SECURITY_INVOICE_PDF_MODE): how the PDF route, and the
+     * per-learner list that carries PDF links, apply the rule of the invoice itself
+     * ({@link #getInvoice}). {@code log} (default): answered as before, with
+     * INVOICE_PDF_WOULD_REFUSE / INVOICE_LIST_WOULD_NARROW in the log, and
+     * INVOICE_PDF_CHECK_FAILED / INVOICE_LIST_CHECK_FAILED when the rule could not be asked |
+     * {@code enforce} | {@code off}. When enforced, the PDF route asks for staff of the
+     * invoice's institute whatever security.institute-guards.enforce says.
+     */
+    @org.springframework.beans.factory.annotation.Value("${security.invoice-pdf.mode:log}")
+    private String invoicePdfMode = "log";
+
+    private static final org.slf4j.Logger pdfLog = org.slf4j.LoggerFactory.getLogger(InvoiceController.class);
+
+    private static final java.util.regex.Pattern PLAIN_ID = java.util.regex.Pattern.compile("[A-Za-z0-9_-]{1,64}");
+
+    private static String plain(String id) {
+        return id != null && PLAIN_ID.matcher(id).matches() ? id : "-";
+    }
+
+    /** One of log, enforce, off. Anything else means log. */
+    private static String pdfMode(String configured) {
+        String mode = configured == null ? "" : configured.trim().toLowerCase(java.util.Locale.ROOT);
+        return "enforce".equals(mode) || "off".equals(mode) ? mode : "log";
+    }
+
+    @jakarta.annotation.PostConstruct
+    void announcePdfMode() {
+        String configured = invoicePdfMode == null ? "" : invoicePdfMode.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!configured.isEmpty() && !java.util.Set.of("log", "enforce", "off").contains(configured)) {
+            pdfLog.warn("security.invoice-pdf.mode is not one of log, enforce, off: using log");
+        }
+        pdfLog.info("security.invoice-pdf.mode={}", pdfMode(invoicePdfMode));
+    }
+
+    /**
+     * The PDF of an invoice is for the people the invoice is for ({@link #getInvoice}): staff of
+     * the institute that owns it, within their centres. Answers whether the route goes on to
+     * the document. An id that names no invoice is left to the route (404) in log mode and is
+     * answered 404 without being resolved when the rule is enforced.
+     */
+    private boolean requirePdfReader(CustomUserDetails user, String invoiceId) {
+        String mode = pdfMode(invoicePdfMode);
+        if ("off".equals(mode)) {
+            return true;
+        }
+        boolean enforce = "enforce".equals(mode);
+        java.util.Optional<String> found;
+        try {
+            found = invoiceService.findPdfInvoiceInstituteId(invoiceId);
+        } catch (RuntimeException e) {
+            if (enforce) {
+                throw e;
+            }
+            pdfLog.warn("INVOICE_PDF_CHECK_FAILED step=invoice error={}", e.getClass().getSimpleName());
+            return true;
+        }
+        if (found == null || found.isEmpty()) {
+            return !enforce;
+        }
+        String institute = found.get();
+        String reason = null;
+        try {
+            if (!instituteAccessValidator.isStaffOfInstitute(user, institute)) {
+                reason = "not_staff_of_institute";
+            } else if (centreScopeGuard != null) {
+                centreScopeGuard.requireInvoice(user, institute, invoiceId);
+            }
+        } catch (vacademy.io.common.exceptions.ForbiddenException e) {
+            reason = "outside_centre";
+        } catch (RuntimeException e) {
+            if (enforce) {
+                throw e;
+            }
+            pdfLog.warn("INVOICE_PDF_CHECK_FAILED step=centre error={}", e.getClass().getSimpleName());
+            return true;
+        }
+        if (reason == null) {
+            return true;
+        }
+        pdfLog.info("{} reason={} user={} institute={} client={} invoice={}",
+                enforce ? "INVOICE_PDF_REFUSED" : "INVOICE_PDF_WOULD_REFUSE", reason,
+                plain(user == null ? null : user.getUserId()), plain(institute),
+                plain(instituteAccessValidator.clientInstituteId()), plain(invoiceId));
+        if (enforce) {
+            throw new vacademy.io.common.exceptions.ForbiddenException("Access denied: this invoice is not open to you");
+        }
+        return true;
+    }
+
+    /**
+     * The per-learner list carries PDF links and installment figures, so for staff limited to
+     * some centres it is made of the records they may open one by one: an invoice by its centre,
+     * else its learner, as on {@link #getInvoice}; an installment by its bill's centre, else its
+     * plan's, else its learner. The row of an invoice stays when that invoice is open to the
+     * caller. An installment row adds up the installments open to the caller and keeps its
+     * receipt's id, number and PDF link only when that receipt is open to them as well;
+     * otherwise it is the row an installment without a receipt has. A receipt that is open to
+     * the caller while none of its installments is, is listed as an invoice of its own
+     * ({@link LearnerInvoiceList#openTo}). Callers who are not limited to centres get the list
+     * as it is.
+     *
+     * <p>The log line counts rows of the list as it is: {@code rows=} those that are left out
+     * or come back in another form (without their receipt, or for fewer installments),
+     * {@code of=} all of them.
+     */
+    private List<InvoiceDTO> withinCallerCentres(CustomUserDetails user, String institute, String learnerUserId,
+            List<InvoiceDTO> invoices, LearnerInvoiceList list) {
+        String mode = pdfMode(invoicePdfMode);
+        if ("off".equals(mode) || centreScopeGuard == null || invoices == null || invoices.isEmpty()) {
+            return invoices;
+        }
+        boolean enforce = "enforce".equals(mode);
+        try {
+            java.util.Set<String> centres = centreScopeGuard.callerCentres(user, institute);
+            if (centres == null) {
+                return invoices;
+            }
+            LearnerInvoiceList.Open open = list.openTo(invoices,
+                    invoiceIds -> centreScopeGuard.invoicesWithin(centres, invoiceIds),
+                    billIds -> centreScopeGuard.billsWithinEach(centres, billIds));
+            if (open.changed() == 0) {
+                return invoices;
+            }
+            pdfLog.info("{} reason=outside_centre user={} institute={} learner={} rows={} of={}",
+                    enforce ? "INVOICE_LIST_NARROWED" : "INVOICE_LIST_WOULD_NARROW",
+                    plain(user == null ? null : user.getUserId()), plain(institute), plain(learnerUserId),
+                    open.changed(), invoices.size());
+            return enforce ? open.rows() : invoices;
+        } catch (RuntimeException e) {
+            if (enforce) {
+                throw e;
+            }
+            pdfLog.warn("INVOICE_LIST_CHECK_FAILED error={}", e.getClass().getSimpleName());
+            return invoices;
+        }
+    }
+
     @GetMapping("/{invoiceId}/download")
-    public ResponseEntity<String> downloadInvoice(@PathVariable String invoiceId) {
+    public ResponseEntity<String> downloadInvoice(@PathVariable String invoiceId,
+            @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
+        if (!requirePdfReader(userDetails, invoiceId)) {
+            return ResponseEntity.notFound().build();
+        }
         String url = invoiceService.resolveOrRegeneratePdfUrl(invoiceId);
         if (url == null || url.isBlank()) {
             return ResponseEntity.notFound().build();
@@ -157,6 +301,24 @@ public class InvoiceController {
         HttpHeaders headers = new HttpHeaders();
         headers.add("Location", url);
         return new ResponseEntity<>(headers, HttpStatus.FOUND);
+    }
+
+    /**
+     * {@link #downloadInvoice} for a caller that fetches the address instead of following a
+     * redirect: with {@code ?as=link} the answer is 200 and {@code {"url": "..."}}, the address
+     * the redirect names. The rule, the document and every other answer are the redirect's own;
+     * without the parameter, or with another value, the request is answered by the redirect.
+     */
+    @GetMapping(value = "/{invoiceId}/download", params = "as=link")
+    public ResponseEntity<java.util.Map<String, String>> invoicePdfLink(@PathVariable String invoiceId,
+            @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
+        ResponseEntity<String> redirect = downloadInvoice(invoiceId, userDetails);
+        String url = redirect.getHeaders().getFirst(HttpHeaders.LOCATION);
+        if (redirect.getStatusCode().value() != HttpStatus.FOUND.value() || url == null) {
+            return ResponseEntity.status(redirect.getStatusCode()).build();
+        }
+        return ResponseEntity.ok().contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .body(java.util.Map.of("url", url));
     }
 
     /**

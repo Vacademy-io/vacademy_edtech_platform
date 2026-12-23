@@ -78,7 +78,8 @@ class StaffOnlyRoutesTest {
             "/admin-core-service/v1/coupon/c-1",
             "/admin-core-service/coupon/v1/update-status",
             "/admin-core-service/v1/invoices/user/u-2",
-            "/admin-core-service/v1/invoices/inv-1/download");
+            "/admin-core-service/v1/invoices/inv-1/download",
+            "/admin-core-service/v1/invoices/inv-1/download?as=link");
 
     @Test
     void learnersAndUnknownCallersAreRefused() throws Exception {

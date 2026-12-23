@@ -15,6 +15,7 @@ import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.invoice.dto.InvoiceDTO;
 import vacademy.io.admin_core_service.features.invoice.service.InvoiceService;
+import vacademy.io.admin_core_service.features.invoice.service.LearnerInvoiceList;
 import vacademy.io.common.auth.dto.UserServiceDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.ForbiddenException;
@@ -53,6 +54,7 @@ class InvoiceReadRoutesTest {
         InvoiceDTO invoice = new InvoiceDTO();
         invoice.setInstituteId(INSTITUTE);
         when(invoiceService.getInvoiceById("inv-1")).thenReturn(invoice);
+        learnerList("u-9");
         controller = new InvoiceController();
         ReflectionTestUtils.setField(controller, "invoiceService", invoiceService);
         ReflectionTestUtils.setField(controller, "instituteAccessValidator", validator);
@@ -66,6 +68,13 @@ class InvoiceReadRoutesTest {
     void tearDown() {
         ((Logger) LoggerFactory.getLogger(InstituteAccessValidator.class)).detachAppender(logs);
         RequestContextHolder.resetRequestAttributes();
+    }
+
+    /** The list the service answers for this learner in the institute. */
+    private void learnerList(String userId, InvoiceDTO... rows) {
+        LearnerInvoiceList list = mock(LearnerInvoiceList.class);
+        when(list.rows()).thenReturn(List.of(rows));
+        when(invoiceService.learnerInvoices(userId, INSTITUTE)).thenReturn(list);
     }
 
     private static void clientId(String id) {
@@ -135,7 +144,7 @@ class InvoiceReadRoutesTest {
     void aUsersInvoicesAreAlwaysOfOneInstituteTheCallerWorksIn() {
         CustomUserDetails admin = principal("staff", true, "ADMIN");
         assertDoesNotThrow(() -> controller.getInvoicesByUser("u-9", null, admin));
-        verify(invoiceService).getInvoicesByUserId("u-9", INSTITUTE);
+        verify(invoiceService).learnerInvoices("u-9", INSTITUTE);
         assertThrows(ForbiddenException.class, () -> controller.getInvoicesByUser("u-9", "inst-2", admin));
         assertThrows(ForbiddenException.class,
                 () -> controller.getInvoicesByUser("u-9", null, principal("learner", true, "STUDENT")));
@@ -147,7 +156,7 @@ class InvoiceReadRoutesTest {
     void installmentsWithoutAnInstituteAreForLearnersEnrolledHere() {
         InvoiceDTO ours = new InvoiceDTO();
         ours.setInstituteId(INSTITUTE);
-        when(invoiceService.getInvoicesByUserId("u-9", INSTITUTE)).thenReturn(List.of(ours, new InvoiceDTO()));
+        learnerList("u-9", ours, new InvoiceDTO());
         var records = mock(vacademy.io.admin_core_service.core.security.RecordInstituteResolver.class);
         ReflectionTestUtils.setField(controller, "recordInstituteResolver", records);
         CustomUserDetails admin = principal("staff", true, "ADMIN");

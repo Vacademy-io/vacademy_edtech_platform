@@ -4977,6 +4977,21 @@ public class InvoiceService {
                 .orElseThrow(() -> new VacademyException("Invoice not found: " + invoiceId));
     }
 
+    /**
+     * The institute of the invoice the PDF route serves; empty when the id names no such invoice
+     * (a shop document counts as none, as in {@link #getInvoiceById}). Read as a plain value in
+     * a read-write transaction: it comes from the primary and no entity is loaded, so the route
+     * that follows reads the invoice itself as it always did.
+     */
+    @Transactional
+    public Optional<String> findPdfInvoiceInstituteId(String invoiceId) {
+        if (invoiceId == null || invoiceId.isBlank()) {
+            return Optional.empty();
+        }
+        List<String> found = invoiceRepository.findCourseInvoiceInstituteId(invoiceId);
+        return found.isEmpty() ? Optional.empty() : Optional.of(found.get(0) == null ? "" : found.get(0));
+    }
+
     public InvoiceDTO getInvoiceById(String invoiceId) {
         Invoice invoice = invoiceRepository.findById(invoiceId)
                 .orElseThrow(() -> new VacademyException("Invoice not found: " + invoiceId));
@@ -5006,10 +5021,20 @@ public class InvoiceService {
     }
 
     public List<InvoiceDTO> getInvoicesByUserId(String userId, String instituteId) {
+        return learnerInvoices(userId, instituteId).rows();
+    }
+
+    /**
+     * The list of {@link #getInvoicesByUserId(String, String)} together with the records each of
+     * its rows is made of, for a route that answers callers who may open only some of those
+     * records ({@link LearnerInvoiceList#openTo}). It reads what the list reads and nothing more.
+     */
+    public LearnerInvoiceList learnerInvoices(String userId, String instituteId) {
         List<Invoice> invoices = StringUtils.hasText(instituteId)
                 ? invoiceRepository.findByUserIdAndInstituteIdOrderByCreatedAtDesc(userId, instituteId)
                 : invoiceRepository.findByUserIdOrderByCreatedAtDesc(userId);
         List<InvoiceDTO> result = invoices.stream().map(this::mapToDTO).collect(Collectors.toList());
+        LearnerInvoiceList list = new LearnerInvoiceList(result);
 
         // Synthetic per-installment rows. Dedupe vs real-Invoice rows already in
         // `result` by invoice id — buildSfpInvoiceDTOs now writes the real Invoice's
@@ -5022,7 +5047,7 @@ public class InvoiceService {
             if (existing.getId() != null) realInvoiceIds.add(existing.getId());
         }
         java.util.Set<String> coveredInvoiceIds = new java.util.HashSet<>();
-        List<InvoiceDTO> sfpRows = new ArrayList<>(buildSfpInvoiceDTOs(userId, coveredInvoiceIds));
+        List<InvoiceDTO> sfpRows = new ArrayList<>(buildSfpInvoiceDTOs(userId, instituteId, coveredInvoiceIds, list));
         if (StringUtils.hasText(instituteId)) {
             // Installments are read by learner, who may have paid more than one institute.
             sfpRows.removeIf(row -> row.getInstituteId() != null && !row.getInstituteId().isBlank()
@@ -5039,7 +5064,7 @@ public class InvoiceService {
         result.addAll(sfpRows);
 
         // Sort: invoices with a due_date first by due_date asc, then created_at desc.
-        result.sort((a, b) -> {
+        java.util.Comparator<InvoiceDTO> listOrder = (a, b) -> {
             LocalDateTime ad = a.getDueDate();
             LocalDateTime bd = b.getDueDate();
             if (ad != null && bd != null) return ad.compareTo(bd);
@@ -5051,8 +5076,9 @@ public class InvoiceService {
             if (ac == null) return 1;
             if (bc == null) return -1;
             return bc.compareTo(ac);
-        });
-        return result;
+        };
+        result.sort(listOrder);
+        return list.answeredAs(result, listOrder);
     }
 
     /**
@@ -5073,8 +5099,12 @@ public class InvoiceService {
      *                          and each of those payments has its own Invoice; the listing must
      *                          drop all of them, not just the one the installment row ends up
      *                          labelled with, or the rest are counted a second time.
+     * @param instituteId       the institute the list is for, or blank for every institute
+     * @param list              told which installments each row adds up and which receipt it
+     *                          carries, and given the means to build such rows again
      */
-    private List<InvoiceDTO> buildSfpInvoiceDTOs(String userId, java.util.Set<String> coveredInvoiceIds) {
+    private List<InvoiceDTO> buildSfpInvoiceDTOs(String userId, String instituteId,
+            java.util.Set<String> coveredInvoiceIds, LearnerInvoiceList list) {
         List<StudentFeePayment> sfps = studentFeePaymentRepository.findByUserId(userId);
 
         // Pre-build a sfpId → (realInvoiceId, pdfFileId, pdfUrl) lookup so each
@@ -5090,6 +5120,8 @@ public class InvoiceService {
         // allocation per SFP because a partial payment can produce multiple ledger
         // rows over time; the latest one corresponds to the invoice the admin wants.
         Map<String, String[]> sfpIdToPdfInfo = new HashMap<>();
+        // The receipts those rows carry, by id, as read for the lookup above.
+        Map<String, Invoice> receiptsCarried = new HashMap<>();
         // userPlanId -> currency, resolved in ONE query below. The synthetic rows used to
         // report "INR" unconditionally, which rendered every AUD installment with a rupee
         // symbol in the manage-students payment-history tab.
@@ -5143,6 +5175,7 @@ public class InvoiceService {
                                 new String[]{realInvoiceId, pdfFileId, url, inv.getCurrency(),
                                         inv.getInvoiceNumber(),
                                         inv.getTotalAmount() != null ? inv.getTotalAmount().toPlainString() : null});
+                        receiptsCarried.put(realInvoiceId, inv);
                     }
                 }
             }
@@ -5167,6 +5200,84 @@ public class InvoiceService {
         } catch (Exception e) {
             log.warn("Could not resolve plan currency for SFP rows of user {}: {}", userId, e.getMessage());
         }
+        list.builtBy(new LearnerInvoiceList.Rows() {
+            @Override
+            public List<InvoiceDTO> ofInstallments(List<StudentFeePayment> installments, boolean underTheirReceipts) {
+                Map<String, String[]> receipts = new HashMap<>();
+                if (underTheirReceipts) {
+                    for (StudentFeePayment installment : installments) {
+                        String[] receipt = sfpIdToPdfInfo.get(installment.getId());
+                        if (receipt != null) {
+                            // Without the receipt's own total, its last value: that total counts
+                            // every installment the receipt was issued for.
+                            receipts.put(installment.getId(), java.util.Arrays.copyOf(receipt, 5));
+                        }
+                    }
+                }
+                return installmentRows(installments, receipts, userPlanIdToCurrency, (row, installment) -> { });
+            }
+
+            @Override
+            public InvoiceDTO ofReceipt(String invoiceId) {
+                Invoice receipt = receiptsCarried.get(invoiceId);
+                // A list for one institute holds rows of that institute only.
+                if (receipt == null
+                        || (StringUtils.hasText(instituteId) && !instituteId.equals(receipt.getInstituteId()))) {
+                    return null;
+                }
+                // Its link is the one resolved for the rows that carry it.
+                String pdfUrl = null;
+                for (String[] carried : sfpIdToPdfInfo.values()) {
+                    if (invoiceId.equals(carried[0])) {
+                        pdfUrl = carried[2];
+                        break;
+                    }
+                }
+                return receiptRow(receipt, pdfUrl);
+            }
+        });
+        return installmentRows(sfps, sfpIdToPdfInfo, userPlanIdToCurrency,
+                (row, installment) -> list.rowAddsUp(row, installment, sfpIdToPdfInfo.get(installment.getId())));
+    }
+
+    /**
+     * A receipt as a row of its own, from the values the list already holds of it: no line
+     * items and no payment details, so nothing is read for it.
+     */
+    private InvoiceDTO receiptRow(Invoice receipt, String pdfUrl) {
+        return InvoiceDTO.builder()
+                .id(receipt.getId())
+                .invoiceNumber(receipt.getInvoiceNumber())
+                .proforma(isProforma(receipt))
+                .userId(receipt.getUserId())
+                .instituteId(receipt.getInstituteId())
+                .invoiceDate(receipt.getInvoiceDate())
+                .dueDate(receipt.getDueDate())
+                .subtotal(receipt.getSubtotal())
+                .discountAmount(receipt.getDiscountAmount())
+                .taxAmount(receipt.getTaxAmount())
+                .totalAmount(receipt.getTotalAmount())
+                .currency(receipt.getCurrency())
+                .status(receipt.getStatus())
+                .pdfFileId(receipt.getPdfFileId())
+                .pdfUrl(pdfUrl)
+                .taxIncluded(receipt.getTaxIncluded())
+                .source(receipt.getSource())
+                .sourceId(receipt.getSourceId())
+                .subOrgId(receipt.getSubOrgId())
+                .createdAt(receipt.getCreatedAt())
+                .updatedAt(receipt.getUpdatedAt())
+                .lineItems(java.util.Collections.emptyList())
+                .build();
+    }
+
+    /**
+     * One row per installment, the settled installments of one receipt as one row under that
+     * receipt. {@code made} is told, for every installment that is listed, the row it went into.
+     */
+    private List<InvoiceDTO> installmentRows(List<StudentFeePayment> sfps, Map<String, String[]> sfpIdToPdfInfo,
+            Map<String, String> userPlanIdToCurrency,
+            java.util.function.BiConsumer<InvoiceDTO, StudentFeePayment> made) {
         List<InvoiceDTO> dtos = new ArrayList<>();
         // One receipt can settle several installments: two of one course, or one of each course
         // of an admission package. It is listed once, for what it was issued for, not once per
@@ -5248,6 +5359,7 @@ public class InvoiceService {
                 if (pdfInfo.length > 5 && pdfInfo[5] != null) {
                     receiptTotals.put(dtoId, new BigDecimal(pdfInfo[5]));
                 }
+                made.accept(first, sfp);
                 continue;
             }
             InvoiceDTO row = InvoiceDTO.builder()
@@ -5279,6 +5391,7 @@ public class InvoiceService {
                 receiptRows.put(dtoId, row);
             }
             dtos.add(row);
+            made.accept(row, sfp);
         }
         // A receipt listed once shows what it was issued for: it may also have part-paid another
         // installment, which that installment's own row reports.
