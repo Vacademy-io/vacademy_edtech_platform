@@ -242,13 +242,16 @@ public class LearnerAssessmentAttemptStatusManager {
                 }
 
                 StudentAttempt attempt = new StudentAttempt();
+                boolean stored = true;
 
                 // Handle cases where the attempt status is either 'ENDED' or 'LIVE'
                 if (AssessmentAttemptEnum.ENDED.name().equals(studentAttempt.get().getStatus()))
                         attempt = handleAttemptEndedStatus(studentAttempt, request.getJsonContent());
 
-                if (AssessmentAttemptEnum.LIVE.name().equals(studentAttempt.get().getStatus()))
-                        attempt = handleAttemptLiveStatus(studentAttempt, request.getJsonContent());
+                if (AssessmentAttemptEnum.LIVE.name().equals(studentAttempt.get().getStatus())) {
+                        attempt = studentAttempt.get();
+                        stored = handleAttemptLiveStatus(studentAttempt, request.getJsonContent());
+                }
 
                 try {
                         // MANUAL-evaluation assessments (PDF answer-sheet upload, and
@@ -264,12 +267,16 @@ public class LearnerAssessmentAttemptStatusManager {
                         //                              (createOrUpdateQuestionWiseMarksDataForManualAssessment)
                         //   - coding/subjective     -> /status/submit (full calculation)
                         //   - learner never submits -> hourly AssessmentAttemptEndTaskExecutor
-                        //                              (updateStudentAttemptResultAfterMarksCalculationAsync)
+                        //                              (endAttemptIfTimeIsOverAsync)
                         //
                         // The learner's work is still persisted every 60s -- handleAttemptLive/
                         // EndedStatus above already saved attempt_data before this point. Only the
                         // scoring pass is skipped, so nothing is lost if the browser dies.
-                        if (isManualEvaluation(assessment)) {
+                        if (!stored) {
+                                // The attempt was handed in or ended while this save was on its way: there
+                                // is nothing to score. The app gets the answer of any other save.
+                                log.debug("Live sync not stored, attempt submitted meanwhile: attemptId={}", attemptId);
+                        } else if (isManualEvaluation(assessment)) {
                                 log.debug("Skipping live-sync marks calculation for MANUAL assessment: assessmentId={}, attemptId={}",
                                                 assessmentId, attemptId);
                         } else if (attemptsWithRecalcInFlight.add(attemptId)) {
@@ -387,9 +394,9 @@ public class LearnerAssessmentAttemptStatusManager {
          *
          * @param studentAttemptOptional the optional student attempt
          * @param attemptDataJson        the attempt data in JSON format
-         * @return the updated student attempt
+         * @return false when the attempt was handed in or ended meanwhile and nothing was stored
          */
-        private StudentAttempt handleAttemptLiveStatus(Optional<StudentAttempt> studentAttemptOptional,
+        private boolean handleAttemptLiveStatus(Optional<StudentAttempt> studentAttemptOptional,
                         String attemptDataJson) {
                 StudentAttempt studentAttempt = studentAttemptOptional.get();
                 studentAttempt.setAttemptData(attemptDataJson);
@@ -404,7 +411,7 @@ public class LearnerAssessmentAttemptStatusManager {
                                                                                                                    // client
                                                                                                                    // sync
                                                                                                                    // time
-                return studentAttemptRepository.save(studentAttempt); // Save updated attempt
+                return studentAttemptService.saveRunningAttempt(studentAttempt); // Save updated attempt
         }
 
         public ResponseEntity<String> submitAssessment(CustomUserDetails user, String assessmentId, String attemptId,

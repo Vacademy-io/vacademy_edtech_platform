@@ -19,6 +19,7 @@ import vacademy.io.common.scheduler.service.SchedulingService;
 import vacademy.io.common.scheduler.service.TaskExecutor;
 
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -74,15 +75,18 @@ public class AssessmentAttemptEndTaskExecutor implements TaskExecutor {
     private void createTaskExecutionAuditFromAttemptsAndUpdateAttemptStatus(SchedulerActivityLog activityLog, List<StudentAttempt> attempts, String source) {
         AtomicReference<String> activityLogStatus = new AtomicReference<>(SchedulerStatusEnum.FINISHED.name());
         List<TaskExecutionAudit> allTasks =  new ArrayList<>();
+        Map<String, CompletableFuture<Optional<StudentAttempt>>> endings = new HashMap<>();
 
         attempts.forEach(attempt->{
             // TIME_EXPIRED: this executor only picks up attempts whose clock ran out
             // (isAttemptTimeOver), so it is the one caller that can honestly label the
-            // ASSESSMENT_END it causes.
-            java.util.concurrent.CompletableFuture<StudentAttempt> marked =
-                    studentAttemptService.updateStudentAttemptResultAfterMarksCalculationAsync(Optional.of(attempt), "TIME_EXPIRED");
-            sendAnalysisDataOnceMarked(attempt, marked);
-            queueTypedAiEvaluation(attempt);
+            // ASSESSMENT_END it causes. The ending asks the same rule again of the attempt as
+            // it is by then: empty when it was handed in, ended or given more time meanwhile.
+            CompletableFuture<Optional<StudentAttempt>> ending = studentAttemptService
+                    .endAttemptIfTimeIsOverAsync(attempt.getId(), this::isAttemptTimeOver, "TIME_EXPIRED");
+            endings.put(attempt.getId(), ending);
+            sendAnalysisDataOnceMarked(attempt, ending);
+            queueTypedAiEvaluationOnceMarked(attempt, ending);
             allTasks.add(TaskExecutionAudit.builder()
                     .source(source)
                     .sourceId(attempt.getId())
@@ -92,8 +96,23 @@ public class AssessmentAttemptEndTaskExecutor implements TaskExecutor {
         });
 
         taskExecutionAuditRepository.saveAll(allTasks);
+        allTasks.forEach(task -> noteWhenLeftAlone(task, endings.get(task.getSourceId())));
         activityLog.setStatus(activityLogStatus.get());
         schedulingService.createOrUpdateSchedulerActivityLog(activityLog);
+    }
+
+    /**
+     * The tasks are stored while the endings still run, so an ending that left its attempt as it
+     * is corrects its task afterwards. The task stays FINISHED: a FAILED one is retried, and there
+     * is nothing left to do for this attempt.
+     */
+    private void noteWhenLeftAlone(TaskExecutionAudit task, CompletableFuture<Optional<StudentAttempt>> ending) {
+        ending.thenAccept(ended -> {
+            if (ended.isEmpty()) {
+                task.setStatusMessage("Not ended by this run: handed in, ended or given more time meanwhile");
+                taskExecutionAuditRepository.save(task);
+            }
+        });
     }
 
     /**
@@ -103,16 +122,23 @@ public class AssessmentAttemptEndTaskExecutor implements TaskExecutor {
      * AI credits are spent until a report is asked for. Never throws into the sweep.
      */
     private void sendAnalysisDataOnceMarked(StudentAttempt attempt,
-                                            java.util.concurrent.CompletableFuture<StudentAttempt> marked) {
-        if (marked == null || endedAttemptReportDataSender == null) {
-            return;
-        }
-        marked.thenAccept(saved -> endedAttemptReportDataSender.sendNow(attempt.getId()))
+                                            CompletableFuture<Optional<StudentAttempt>> marked) {
+        marked.thenAccept(ended -> ended.ifPresent(saved -> endedAttemptReportDataSender.sendNow(attempt.getId())))
                 .exceptionally(e -> {
                     log.warn("[ended-attempt-report] marks calculation failed for {}, analysis data not sent: {}",
                             attempt.getId(), e.getMessage());
                     return null;
                 });
+    }
+
+    /**
+     * An attempt that was left alone is not queued here: a hand-in queues it itself. One whose
+     * marks calculation failed is queued from the copy the sweep loaded.
+     */
+    private void queueTypedAiEvaluationOnceMarked(StudentAttempt attempt,
+                                                  CompletableFuture<Optional<StudentAttempt>> marked) {
+        marked.exceptionally(e -> Optional.of(attempt))
+                .thenAccept(ended -> ended.ifPresent(this::queueTypedAiEvaluation));
     }
 
     /**

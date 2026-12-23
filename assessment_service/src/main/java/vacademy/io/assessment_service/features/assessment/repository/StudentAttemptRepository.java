@@ -1,9 +1,12 @@
 package vacademy.io.assessment_service.features.assessment.repository;
 
+import jakarta.persistence.QueryHint;
+import org.hibernate.jpa.HibernateHints;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -822,8 +825,8 @@ public interface StudentAttemptRepository extends CrudRepository<StudentAttempt,
 
     /**
      * Adds minutes to a live, timed attempt (an approved "more time" request). A single UPDATE,
-     * because max_time is not written by entity saves (see StudentAttempt.maxTime): the
-     * autosave saves the whole row from a copy it loaded earlier and would put the old value back.
+     * because max_time is not written by entity saves (see StudentAttempt.maxTime): a save
+     * writes the whole row from a copy loaded earlier and would put the old value back.
      * Returns 0 when the attempt is not live or has no clock.
      */
     @Modifying
@@ -843,6 +846,40 @@ public interface StudentAttemptRepository extends CrudRepository<StudentAttempt,
     @Query(value = "UPDATE student_attempt SET max_time = :minutes, updated_at = CURRENT_TIMESTAMP WHERE id = :attemptId",
             nativeQuery = true)
     int overwriteMaxTime(@Param("attemptId") String attemptId, @Param("minutes") int minutes);
+
+    // ---- Writers that work beside the learner: the autosave, its marks job, and the job that
+    // ends attempts after their time. Each holds a copy that can be older than the hand-in, so
+    // each asks the row itself whether the attempt is still running. FlushMode COMMIT: the
+    // statement goes out on its own, nothing the session still holds back is written before it.
+
+    /** The paper and the sync times of a running attempt. 0 when it was handed in or ended. */
+    @Modifying
+    @Transactional
+    @QueryHints(@QueryHint(name = HibernateHints.HINT_FLUSH_MODE, value = "COMMIT"))
+    @Query("UPDATE StudentAttempt a SET a.attemptData = :attemptData, a.serverLastSync = :serverLastSync, "
+            + "a.clientLastSync = :clientLastSync "
+            + "WHERE a.id = :id AND a.submitTime IS NULL AND a.status <> 'ENDED'")
+    int updatePaperWhileRunning(@Param("id") String id, @Param("attemptData") String attemptData,
+                                @Param("serverLastSync") Date serverLastSync,
+                                @Param("clientLastSync") Date clientLastSync);
+
+    /** The totals so far of a running attempt. 0 when it was handed in or ended. */
+    @Modifying
+    @Transactional
+    @QueryHints(@QueryHint(name = HibernateHints.HINT_FLUSH_MODE, value = "COMMIT"))
+    @Query("UPDATE StudentAttempt a SET a.totalMarks = :totalMarks, a.totalTimeInSeconds = :totalTimeInSeconds "
+            + "WHERE a.id = :id AND a.submitTime IS NULL AND a.status <> 'ENDED'")
+    int updateTotalsWhileRunning(@Param("id") String id, @Param("totalMarks") Double totalMarks,
+                                 @Param("totalTimeInSeconds") Long totalTimeInSeconds);
+
+    /**
+     * Row lock on an attempt that is still running, with the minutes it is allowed by now: no
+     * hand-in is written before the caller commits. Null, and no lock, when it was handed in or ended.
+     */
+    @QueryHints(@QueryHint(name = HibernateHints.HINT_FLUSH_MODE, value = "COMMIT"))
+    @Query(value = "SELECT max_time FROM student_attempt WHERE id = :id AND submit_time IS NULL AND status <> 'ENDED' FOR UPDATE",
+            nativeQuery = true)
+    Integer lockWhileRunning(@Param("id") String id);
 
     /**
      * List the most-recent attempt per assessment for a student within an institute and optional

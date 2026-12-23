@@ -2,6 +2,7 @@ package vacademy.io.assessment_service.features.scheduler.service;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
 import vacademy.io.assessment_service.features.assessment.entity.StudentAttempt;
 import vacademy.io.assessment_service.features.assessment.entity.Assessment;
@@ -11,6 +12,7 @@ import vacademy.io.assessment_service.features.assessment.service.evaluation_ai.
 import vacademy.io.assessment_service.features.assessment.service.evaluation_ai.EndedAttemptReportDataSender;
 import vacademy.io.assessment_service.features.assessment.service.evaluation_ai.TypedAnswerEvaluation;
 import vacademy.io.common.scheduler.entity.SchedulerActivityLog;
+import vacademy.io.common.scheduler.entity.TaskExecutionAudit;
 import vacademy.io.common.scheduler.repository.TaskExecutionAuditRepository;
 import vacademy.io.common.scheduler.service.SchedulingService;
 
@@ -19,9 +21,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Predicate;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -39,6 +45,7 @@ class AssessmentAttemptEndTaskExecutorTest {
     private AiEvaluationSubmissionEnqueuer enqueuer;
     private TypedAnswerEvaluation typed;
     private EndedAttemptReportDataSender reportData;
+    private TaskExecutionAuditRepository tasks;
 
     @BeforeEach
     void setUp() {
@@ -46,13 +53,22 @@ class AssessmentAttemptEndTaskExecutorTest {
         executor = new AssessmentAttemptEndTaskExecutor();
         ReflectionTestUtils.setField(executor, "studentAttemptService", attempts);
         ReflectionTestUtils.setField(executor, "schedulingService", mock(SchedulingService.class));
-        ReflectionTestUtils.setField(executor, "taskExecutionAuditRepository", mock(TaskExecutionAuditRepository.class));
+        tasks = mock(TaskExecutionAuditRepository.class);
+        ReflectionTestUtils.setField(executor, "taskExecutionAuditRepository", tasks);
         enqueuer = mock(AiEvaluationSubmissionEnqueuer.class);
         typed = mock(TypedAnswerEvaluation.class);
         ReflectionTestUtils.setField(executor, "aiEvaluationSubmissionEnqueuer", enqueuer);
         ReflectionTestUtils.setField(executor, "typedAnswerEvaluation", typed);
         reportData = mock(EndedAttemptReportDataSender.class);
         ReflectionTestUtils.setField(executor, "endedAttemptReportDataSender", reportData);
+        // Every ending ends its attempt, unless a test says otherwise.
+        when(attempts.endAttemptIfTimeIsOverAsync(any(), any(), any())).thenAnswer(ending -> CompletableFuture.completedFuture(
+                attempts.getAllLiveAttempt().stream().filter(a -> a.getId().equals(ending.getArgument(0))).findFirst()));
+    }
+
+    /** What the ending of this attempt comes to: the ended attempt, or empty when it was left alone. */
+    private void ending(StudentAttempt attempt, CompletableFuture<Optional<StudentAttempt>> outcome) {
+        doReturn(outcome).when(attempts).endAttemptIfTimeIsOverAsync(eq(attempt.getId()), any(), eq("TIME_EXPIRED"));
     }
 
     private static StudentAttempt attempt(String id, Integer maxTimeMinutes, long startedMinutesAgo) {
@@ -80,11 +96,25 @@ class AssessmentAttemptEndTaskExecutorTest {
 
         executor.execute(new SchedulerActivityLog(), "TEST");
 
-        verify(attempts).updateStudentAttemptResultAfterMarksCalculationAsync(eq(Optional.of(expiredExam)), eq("TIME_EXPIRED"));
-        verify(attempts, never()).updateStudentAttemptResultAfterMarksCalculationAsync(eq(Optional.of(runningExam)), any());
-        verify(attempts, never()).updateStudentAttemptResultAfterMarksCalculationAsync(eq(Optional.of(noDuration)), any());
-        verify(attempts, never()).updateStudentAttemptResultAfterMarksCalculationAsync(eq(Optional.of(nullDuration)), any());
-        verify(attempts, never()).updateStudentAttemptResultAfterMarksCalculationAsync(eq(Optional.of(practice)), any());
+        verify(attempts).endAttemptIfTimeIsOverAsync(eq("exam-expired"), any(), eq("TIME_EXPIRED"));
+        verify(attempts, never()).endAttemptIfTimeIsOverAsync(eq("exam-running"), any(), any());
+        verify(attempts, never()).endAttemptIfTimeIsOverAsync(eq("exam-no-duration"), any(), any());
+        verify(attempts, never()).endAttemptIfTimeIsOverAsync(eq("exam-null-duration"), any(), any());
+        verify(attempts, never()).endAttemptIfTimeIsOverAsync(eq("practice"), any(), any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void theEndingAsksTheClockAgain() {
+        when(attempts.getAllLiveAttempt()).thenReturn(List.of(attempt("exam-expired", 60, 90)));
+        when(attempts.getOpenUntimedAttemptIds()).thenReturn(Set.of());
+
+        executor.execute(new SchedulerActivityLog(), "TEST");
+
+        ArgumentCaptor<Predicate<StudentAttempt>> timeIsOver = ArgumentCaptor.forClass(Predicate.class);
+        verify(attempts).endAttemptIfTimeIsOverAsync(eq("exam-expired"), timeIsOver.capture(), any());
+        assertThat(timeIsOver.getValue()).accepts(attempt("exam-expired", 60, 90))
+                .rejects(attempt("exam-expired", 120, 90), attempt("exam-expired", 0, 90));
     }
 
     @Test
@@ -141,17 +171,62 @@ class AssessmentAttemptEndTaskExecutorTest {
         StudentAttempt markingFailed = attempt("exam-failed", 60, 90);
         when(attempts.getAllLiveAttempt()).thenReturn(List.of(expired, stillMarking, markingFailed));
         when(attempts.getOpenUntimedAttemptIds()).thenReturn(Set.of());
-        when(attempts.updateStudentAttemptResultAfterMarksCalculationAsync(eq(Optional.of(expired)), eq("TIME_EXPIRED")))
-                .thenReturn(CompletableFuture.completedFuture(expired));
-        when(attempts.updateStudentAttemptResultAfterMarksCalculationAsync(eq(Optional.of(stillMarking)), eq("TIME_EXPIRED")))
-                .thenReturn(new CompletableFuture<>());
-        when(attempts.updateStudentAttemptResultAfterMarksCalculationAsync(eq(Optional.of(markingFailed)), eq("TIME_EXPIRED")))
-                .thenReturn(CompletableFuture.failedFuture(new RuntimeException("boom")));
+        ending(expired, CompletableFuture.completedFuture(Optional.of(expired)));
+        ending(stillMarking, new CompletableFuture<>());
+        ending(markingFailed, CompletableFuture.failedFuture(new RuntimeException("boom")));
 
         executor.execute(new SchedulerActivityLog(), "TEST");
 
         verify(reportData).sendNow("exam-expired");
         verify(reportData, never()).sendNow("exam-marking");
         verify(reportData, never()).sendNow("exam-failed");
+    }
+
+    @Test
+    void anAttemptThatIsLeftAloneIsNeitherAnalysedNorQueuedAndItsTaskSaysSo() {
+        StudentAttempt expired = attempt("exam-expired", 60, 90);
+        StudentAttempt handedIn = attempt("exam-handed-in", 60, 90);
+        when(attempts.getAllLiveAttempt()).thenReturn(List.of(expired, handedIn));
+        when(attempts.getOpenUntimedAttemptIds()).thenReturn(Set.of());
+        when(typed.isTypedAttempt(any(), any())).thenReturn(true);
+        CompletableFuture<Optional<StudentAttempt>> later = new CompletableFuture<>();
+        ending(handedIn, later);
+
+        executor.execute(new SchedulerActivityLog(), "TEST");
+        List<TaskExecutionAudit> stored = storedTasks();
+        later.complete(Optional.empty());     // its ending comes to this after the tasks are stored
+
+        verify(reportData).sendNow("exam-expired");
+        verify(reportData, never()).sendNow("exam-handed-in");
+        verify(enqueuer).enqueueIfEnabled(eq(expired), any());
+        verify(enqueuer, never()).enqueueIfEnabled(eq(handedIn), any());
+        assertThat(stored).extracting(TaskExecutionAudit::getSourceId, TaskExecutionAudit::getStatus, TaskExecutionAudit::getStatusMessage)
+                .containsExactly(tuple("exam-expired", "FINISHED", "Completed Successfully"),
+                        tuple("exam-handed-in", "FINISHED", "Not ended by this run: handed in, ended or given more time meanwhile"));
+        verify(tasks).save(stored.get(1));
+        verify(tasks, never()).save(stored.get(0));
+    }
+
+    @Test
+    void anAttemptWhoseMarksCalculationFailedIsStillQueuedForAi() {
+        StudentAttempt expired = attempt("exam-failed", 60, 90);
+        when(attempts.getAllLiveAttempt()).thenReturn(List.of(expired));
+        when(attempts.getOpenUntimedAttemptIds()).thenReturn(Set.of());
+        when(typed.isTypedAttempt(any(), any())).thenReturn(true);
+        ending(expired, CompletableFuture.failedFuture(new RuntimeException("boom")));
+
+        executor.execute(new SchedulerActivityLog(), "TEST");
+
+        verify(enqueuer).enqueueIfEnabled(eq(expired), any());
+        verify(reportData, never()).sendNow(any());
+        assertThat(storedTasks()).singleElement().extracting(TaskExecutionAudit::getStatusMessage).isEqualTo("Completed Successfully");
+        verify(tasks, never()).save(any());
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<TaskExecutionAudit> storedTasks() {
+        ArgumentCaptor<List<TaskExecutionAudit>> stored = ArgumentCaptor.forClass(List.class);
+        verify(tasks).saveAll(stored.capture());
+        return stored.getValue();
     }
 }

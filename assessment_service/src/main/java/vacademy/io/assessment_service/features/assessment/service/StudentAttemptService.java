@@ -5,14 +5,19 @@ import vacademy.io.assessment_service.features.submission_review.model.QuestionK
 import vacademy.io.assessment_service.features.assessment.copy_intake.service.CopyIntakeService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.Session;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import vacademy.io.assessment_service.features.assessment.dto.QuestionWiseBasicDetailDto;
@@ -46,6 +51,7 @@ import vacademy.io.common.exceptions.VacademyException;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Predicate;
 import java.util.stream.StreamSupport;
 
 @Slf4j
@@ -58,6 +64,10 @@ public class StudentAttemptService {
 
     @Autowired
     StudentAttemptRepository studentAttemptRepository;
+
+    /** The current session; absent in unit tests. */
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @Autowired
     QuestionAssessmentSectionMappingRepository questionAssessmentSectionMappingRepository;
@@ -139,6 +149,37 @@ public class StudentAttemptService {
     }
 
     /**
+     * Stores the paper and the sync times of a running attempt, and nothing else of its row: the
+     * copy in memory is as old as the request that read it, and the learner can hand the paper in
+     * meanwhile.
+     *
+     * @return false when the attempt was handed in or ended meanwhile; nothing is stored then
+     */
+    public boolean saveRunningAttempt(StudentAttempt studentAttempt) {
+        neverWriteAsAWholeRow(studentAttempt);
+        return studentAttemptRepository.updatePaperWhileRunning(studentAttempt.getId(), studentAttempt.getAttemptData(),
+                studentAttempt.getServerLastSync(), studentAttempt.getClientLastSync()) > 0;
+    }
+
+    /**
+     * A request keeps one session for its whole length, and a session writes the whole row of
+     * every attempt it holds whose fields have changed. This copy stays in the session, so nothing
+     * has to be read again, but the session no longer compares or writes it.
+     */
+    private void neverWriteAsAWholeRow(StudentAttempt studentAttempt) {
+        if (entityManager != null && entityManager.contains(studentAttempt)) {
+            entityManager.unwrap(Session.class).setReadOnly(studentAttempt, true);
+        }
+    }
+
+    /** Ends the running transaction without storing any of it, and without an error for its caller. */
+    private static void rollBackQuietly() {
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+        }
+    }
+
+    /**
      * Sets the attempt's max_time. A save cannot change it (the column is insert-only, see
      * StudentAttempt.maxTime), so code that changes it on an existing attempt must come here.
      */
@@ -182,6 +223,48 @@ public class StudentAttemptService {
                 updateStudentAttemptWithResultAfterMarksCalculation(studentAttemptOptional, endSource));
     }
 
+    /**
+     * Ends an attempt whose time is over the way
+     * {@link #updateStudentAttemptWithResultAfterMarksCalculation(Optional, String)} does, unless the
+     * learner hands it in first. The caller picks its attempts from a list that can be minutes old
+     * when this runs, so the attempt is read again before anything is worked out, and its row is
+     * locked before anything is written. An attempt that was handed in, ended or given more time
+     * by then is left exactly as it is.
+     *
+     * @param timeIsOver the caller's rule, asked of the attempt as it is now
+     * @return the ended attempt, or empty when it was left alone
+     */
+    @Async
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @CacheEvict(value = "comparisonData", allEntries = true)
+    public CompletableFuture<Optional<StudentAttempt>> endAttemptIfTimeIsOverAsync(String attemptId,
+                                                                                   Predicate<StudentAttempt> timeIsOver,
+                                                                                   String endSource) {
+        // On the thread of a web request the session still holds the caller's list, and would
+        // answer from it instead of asking the database.
+        if (entityManager != null) entityManager.clear();
+        StudentAttempt attempt = studentAttemptRepository.findById(attemptId).orElse(null);
+        if (attempt == null || AssessmentAttemptEnum.ENDED.name().equals(attempt.getStatus())
+                || attempt.getSubmitTime() != null || !timeIsOver.test(attempt)) {
+            return CompletableFuture.completedFuture(Optional.empty());
+        }
+        // Detached, like the copy a hand-in passes to its marks job: the session writes what it
+        // holds before some of the queries below, and would write this one half done.
+        if (entityManager != null) entityManager.detach(attempt);
+
+        Long timeElapsedInSeconds = attemptDataParserService.getTimeElapsedInSecondsFromAttemptData(attempt.getAttemptData());
+        double totalMarks = calculateTotalMarksForAttemptAndUpdateQuestionWiseMarks(Optional.of(attempt));
+
+        Integer minutesAllowed = studentAttemptRepository.lockWhileRunning(attemptId);
+        if (minutesAllowed != null) attempt.setMaxTime(minutesAllowed);
+        if (minutesAllowed == null || !timeIsOver.test(attempt)) {
+            rollBackQuietly();
+            return CompletableFuture.completedFuture(Optional.empty());
+        }
+        return CompletableFuture.completedFuture(
+                Optional.of(storeResult(attempt, totalMarks, timeElapsedInSeconds, endSource)));
+    }
+
     @CacheEvict(value = "comparisonData", allEntries = true)
     public StudentAttempt updateStudentAttemptWithResultAfterMarksCalculation(Optional<StudentAttempt> studentAttemptOptional) {
         return updateStudentAttemptWithResultAfterMarksCalculation(studentAttemptOptional, null);
@@ -207,8 +290,11 @@ public class StudentAttemptService {
 
         double totalMarks = calculateTotalMarksForAttemptAndUpdateQuestionWiseMarks(studentAttemptOptional);
 
-        StudentAttempt attempt = studentAttemptOptional.get();
+        return storeResult(studentAttemptOptional.get(), totalMarks, timeElapsedInSeconds, endSource);
+    }
 
+    private StudentAttempt storeResult(StudentAttempt attempt, double totalMarks, Long timeElapsedInSeconds,
+                                       String endSource) {
         attempt.setTotalMarks(totalMarks);
         attempt.setTotalTimeInSeconds(timeElapsedInSeconds);
 
@@ -405,24 +491,28 @@ public class StudentAttemptService {
 
         double totalMarks = calculateTotalMarksForAttemptAndUpdateQuestionWiseMarks(studentAttemptOptional);
 
-        // Re-read before writing. This runs async off a 60s autosave, so the
-        // learner may have submitted while it was calculating; the entity we
-        // were handed is a snapshot from before that submit. StudentAttempt has
-        // no @Version, so saving the snapshot is a full-row overwrite that
-        // resets status to LIVE and wipes submit_time/result_marks — measured at
-        // 6.6% of submits in the 1000-VU load test (2026-08-27). The submit and
-        // expiry paths compute authoritative marks, so once the attempt has
-        // ended there is nothing here worth persisting.
-        StudentAttempt attempt = studentAttemptRepository.findById(studentAttemptOptional.get().getId())
-                .orElse(studentAttemptOptional.get());
+        // This runs async off an autosave, so the learner can hand the paper in while the
+        // marks are worked out, and the copy we were handed is from before that. StudentAttempt
+        // has no @Version: saving the copy would write back its whole row. So only the two
+        // totals are written, by one statement that finds the attempt only while it is still
+        // running, and before the question_wise_marks rows of this job go out. When it finds
+        // nothing the job is rolled back: its rows belong to an older paper, and the submit
+        // and expiry paths compute the authoritative ones. (A re-mark of a running attempt
+        // comes here too. It holds the row's lock, so the statement finds its attempt.)
+        StudentAttempt attempt = studentAttemptOptional.get();
         if (AssessmentAttemptEnum.ENDED.name().equals(attempt.getStatus()) || attempt.getSubmitTime() != null) {
             log.debug("Skipping live-sync marks write, attempt already submitted: attemptId={}", attempt.getId());
             return attempt;
         }
+        if (studentAttemptRepository.updateTotalsWhileRunning(attempt.getId(), totalMarks, timeElapsedInSeconds) == 0) {
+            log.debug("Rolling back live-sync marks, attempt submitted meanwhile: attemptId={}", attempt.getId());
+            rollBackQuietly();
+            return attempt;
+        }
+        neverWriteAsAWholeRow(attempt);
         attempt.setTotalMarks(totalMarks);
         attempt.setTotalTimeInSeconds(timeElapsedInSeconds);
-
-        return studentAttemptRepository.save(attempt);
+        return attempt;
 
     }
 

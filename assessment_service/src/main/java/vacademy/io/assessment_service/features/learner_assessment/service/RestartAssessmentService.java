@@ -82,7 +82,8 @@ public class RestartAssessmentService {
 
             studentAttempt.setServerLastSync(DateUtil.getCurrentUtcTime());
 
-            studentAttemptService.updateStudentAttempt(studentAttempt);
+            // Not stored when the attempt was handed in meanwhile; the answer is the same.
+            studentAttemptService.saveRunningAttempt(studentAttempt);
 
             return requestAttemptJson;
         }
