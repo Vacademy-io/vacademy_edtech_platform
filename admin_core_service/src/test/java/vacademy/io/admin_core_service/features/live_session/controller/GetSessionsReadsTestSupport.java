@@ -10,10 +10,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.core.security.ReadRule;
 import vacademy.io.admin_core_service.core.security.ReadTestsGetSessions;
+import vacademy.io.admin_core_service.core.security.RecordInstituteResolver;
 import vacademy.io.admin_core_service.core.security.SignedInCaller;
 import vacademy.io.admin_core_service.core.security.ValidatorWithRoleLookup;
+import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.admin_core_service.features.class_start.service.ClassStartService;
 import vacademy.io.admin_core_service.features.live_session.service.GetLiveSessionService;
 import vacademy.io.admin_core_service.features.live_session.service.GetSessionByIdService;
@@ -79,6 +82,10 @@ abstract class GetSessionsReadsTestSupport {
     }
 
     final CountingValidator validator = new CountingValidator();
+    /** Where the institute of a record is read. */
+    final RecordInstituteResolver records = mock(RecordInstituteResolver.class);
+    /** Where a person's role rows are read. */
+    final AuthService authService = mock(AuthService.class);
     final GetLiveSessionService lists = mock(GetLiveSessionService.class);
     final GetSessionByIdService byId = mock(GetSessionByIdService.class);
     final LearnerPastSessionService pastOfLearner = mock(LearnerPastSessionService.class);
@@ -112,7 +119,12 @@ abstract class GetSessionsReadsTestSupport {
 
     /** The handlers with the rule in this mode. */
     GetSessionsListController controller(String mode) {
-        return controller(mode, new ReadTestsGetSessions(validator));
+        return controller(mode, testsWith(validator));
+    }
+
+    /** The questions the rule asks, answered with this validator. */
+    ReadTestsGetSessions testsWith(InstituteAccessValidator answering) {
+        return new ReadTestsGetSessions(answering, records, authService);
     }
 
     GetSessionsListController controller(String mode, ReadTestsGetSessions tests) {

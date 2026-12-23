@@ -115,6 +115,8 @@ public class GetSessionsListController {
     @GetMapping("/by-session-id")
     @ClientCacheable(maxAgeSeconds = 60, scope = CacheScope.PRIVATE)
     ResponseEntity<GetSessionByIdService.SessionDetailsResponse> getSessionById(@RequestParam("sessionId") String sessionId , @RequestAttribute("user") CustomUserDetails user){
+        // The payload of the edit screen, with the organiser's start link of every date: for staff of the class's institute.
+        readRule.require("getSessions.bySession", "not_staff", user, () -> readTests.staffOfLiveSession(user, sessionId));
         // Role-based visibility is enforced here too, not just in the lists
         // (V524) -- otherwise anyone holding a session URL could open a session
         // their role was configured not to see.
@@ -127,7 +129,17 @@ public class GetSessionsListController {
     ResponseEntity<GetSessionDetailsBySessionIdResponseDTO> getSessionByScheduleId(@RequestParam("scheduleId") String scheduleId , @RequestAttribute("user") CustomUserDetails user){
         // Carries the meeting link, so a class before the learner's first class day is refused here too.
         classStartService.assertStarted(scheduleId, user.getUserId());
-        return ResponseEntity.ok(getSessionByIdService.getSessionByScheduleId(scheduleId));
+        GetSessionDetailsBySessionIdResponseDTO details = getSessionByIdService.getSessionByScheduleId(scheduleId);
+        // The institute comes from the class that was read: a member of it gets the class, and
+        // only its staff the organiser's start link.
+        String institute = details == null ? null : details.getInstituteId();
+        readRule.require("getSessions.bySchedule", "not_member", user, () -> readTests.memberOf(user, institute));
+        if (details != null && details.getProviderHostUrl() != null
+                && !readRule.allows("getSessions.bySchedule.hostLink", "not_staff", user,
+                        () -> readTests.staffOf(user, institute))) {
+            details = GuestController.withoutHostLink(details);
+        }
+        return ResponseEntity.ok(details);
     }
 
     @PostMapping("/search")

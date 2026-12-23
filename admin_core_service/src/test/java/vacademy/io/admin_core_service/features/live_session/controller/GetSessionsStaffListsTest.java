@@ -4,7 +4,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
-import vacademy.io.admin_core_service.core.security.ReadTestsGetSessions;
 import vacademy.io.admin_core_service.core.security.SignedInCaller;
 import vacademy.io.admin_core_service.features.live_session.dto.GroupedSessionsByDateDTO;
 import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionListDTO;
@@ -169,7 +168,7 @@ class GetSessionsStaffListsTest extends GetSessionsReadsTestSupport {
         when(failing.isStaffPrincipal(user)).thenReturn(true);
         when(failing.isStaffOfInstitute(user, INSTITUTE)).thenThrow(new IllegalStateException("roles could not be read"));
         Object list = listed(route, user);
-        assertSame(list, answer(controller("enforce", new ReadTestsGetSessions(failing)), route, user));
+        assertSame(list, answer(controller("enforce", testsWith(failing)), route, user));
         assertEquals(List.of("READ_NOT_CHECKED route=getSessions." + route + " reason=not_staff user=teacher-1 institute="
                 + INSTITUTE + " error=IllegalStateException mode=enforce"), written());
     }
