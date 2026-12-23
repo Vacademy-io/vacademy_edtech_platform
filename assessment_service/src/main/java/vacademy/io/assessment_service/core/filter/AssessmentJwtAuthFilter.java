@@ -125,6 +125,15 @@ public class AssessmentJwtAuthFilter extends OncePerRequestFilter {
                 if (isTokenExpired)
                     throw new ExpiredTokenException("Expired Token");
 
+                // Only an access token signs its holder in; see JwtAuthFilter. Asked before the account is
+                // looked up, so it holds for saving, submitting and restarting an attempt as well: the exam
+                // page sends its access token there, as it does everywhere else.
+                if (!jwtService.extractClaim(jwt, JwtService::signsIn)) {
+                    request.setAttribute(JwtAuthFilter.AUTH_FAILURE_REASON, JwtAuthFilter.TOKEN_INVALID);
+                    filterChain.doFilter(request, response); // not signed in: open routes still answer
+                    return;
+                }
+
                 // Track authentication attempt
                 long startTime = System.currentTimeMillis();
 
