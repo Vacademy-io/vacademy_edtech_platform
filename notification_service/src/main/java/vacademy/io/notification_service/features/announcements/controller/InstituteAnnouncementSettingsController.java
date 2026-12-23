@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
@@ -17,8 +18,10 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.notification_service.config.OpenStaffAddresses;
 import vacademy.io.notification_service.features.announcements.dto.InstituteAnnouncementSettingsRequest;
 import vacademy.io.notification_service.features.announcements.dto.InstituteAnnouncementSettingsResponse;
+import vacademy.io.notification_service.features.announcements.service.EmailCopyAddresses;
 import vacademy.io.notification_service.features.announcements.service.InstituteAnnouncementSettingsService;
 import vacademy.io.notification_service.features.chat.security.ChatIdentity;
 
@@ -35,6 +38,7 @@ import java.util.Map;
 public class InstituteAnnouncementSettingsController {
 
     private final InstituteAnnouncementSettingsService settingsService;
+    private final OpenStaffAddresses staffAddresses;
 
     @Operation(summary = "Create or update institute announcement settings", 
                description = "Create new or update existing announcement settings for an institute")
@@ -54,7 +58,12 @@ public class InstituteAnnouncementSettingsController {
         log.info("Received request to create/update announcement settings for institute: {}", 
                 request.getInstituteId());
         
-        InstituteAnnouncementSettingsResponse response = settingsService.createOrUpdateSettings(request);
+        // Where the settings answer that needs no sign-in leaves the e-mail copy addresses out
+        // for some callers (OpenStaffAddresses), a request that does not carry them keeps the
+        // stored ones.
+        InstituteAnnouncementSettingsResponse response = staffAddresses.minimal()
+                ? settingsService.createOrUpdateSettings(request, true)
+                : settingsService.createOrUpdateSettings(request);
         
         log.info("Successfully created/updated announcement settings for institute: {}", 
                 request.getInstituteId());
@@ -73,11 +82,18 @@ public class InstituteAnnouncementSettingsController {
     @GetMapping("/institute/{instituteId}")
     public ResponseEntity<InstituteAnnouncementSettingsResponse> getSettingsByInstituteId(
             @Parameter(description = "Institute ID", required = true)
-            @PathVariable @NotBlank(message = "Institute ID cannot be blank") String instituteId) {
+            @PathVariable @NotBlank(message = "Institute ID cannot be blank") String instituteId,
+            HttpServletRequest request) {
         
         log.info("Received request to get announcement settings for institute: {}", instituteId);
         
         InstituteAnnouncementSettingsResponse response = settingsService.getSettingsByInstituteId(instituteId);
+        // OpenStaffAddresses says which callers also receive the e-mail copy addresses and the
+        // senders of the institute; for every other caller those parts are unfilled.
+        if (staffAddresses.reducedFor(OpenStaffAddresses.SETTINGS, instituteId, request)
+                && response != null && response.getSettings() != null) {
+            EmailCopyAddresses.leaveOut(response.getSettings().getEmailCc());
+        }
         
         log.info("Successfully retrieved announcement settings for institute: {}", instituteId);
         

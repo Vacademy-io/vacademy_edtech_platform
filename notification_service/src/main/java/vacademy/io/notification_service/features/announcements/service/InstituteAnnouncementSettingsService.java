@@ -12,6 +12,7 @@ import vacademy.io.notification_service.features.announcements.exception.Announc
 import vacademy.io.notification_service.features.announcements.exception.AnnouncementNotFoundException;
 import vacademy.io.notification_service.features.announcements.exception.ValidationException;
 import vacademy.io.notification_service.features.announcements.repository.InstituteAnnouncementSettingsRepository;
+import vacademy.io.notification_service.features.send.dto.EmailCcSettings;
 
 import java.time.LocalDateTime;
 
@@ -32,6 +33,21 @@ public class InstituteAnnouncementSettingsService {
      */
     @Transactional
     public InstituteAnnouncementSettingsResponse createOrUpdateSettings(InstituteAnnouncementSettingsRequest request) {
+        return createOrUpdateSettings(request, false);
+    }
+
+    /**
+     * Create or update institute announcement settings.
+     *
+     * @param keepCopyAddressesWhenAbsent for a caller whose copy of the settings may have come
+     *        without the e-mail copy addresses: each address part of {@code emailCc} that the
+     *        request does not carry (null) keeps its stored value
+     *        ({@link EmailCopyAddresses#keepStored}). An empty list or map still clears. With
+     *        {@code false} the request's block is stored as sent.
+     */
+    @Transactional
+    public InstituteAnnouncementSettingsResponse createOrUpdateSettings(InstituteAnnouncementSettingsRequest request,
+                                                                        boolean keepCopyAddressesWhenAbsent) {
         if (request == null || request.getInstituteId() == null || request.getInstituteId().trim().isEmpty()) {
             throw new ValidationException("Institute ID cannot be null or empty");
         }
@@ -52,6 +68,11 @@ public class InstituteAnnouncementSettingsService {
                 settings.setInstituteId(request.getInstituteId());
                 settings.setCreatedAt(LocalDateTime.now());
                 log.debug("Creating new settings for institute: {}", request.getInstituteId());
+            }
+
+            if (keepCopyAddressesWhenAbsent && existingSettings.isPresent() && request.getSettings() != null) {
+                EmailCopyAddresses.keepStored(request.getSettings().getEmailCc(),
+                        storedEmailCc(existingSettings.get().getSettings()));
             }
 
             // Convert request settings to Map for JSON storage
@@ -405,6 +426,19 @@ public class InstituteAnnouncementSettingsService {
 
     private static boolean isBlank(String s) {
         return s == null || s.isBlank();
+    }
+
+    /** The stored e-mail copy block, or null when there is none or it cannot be read. */
+    private EmailCcSettings storedEmailCc(Map<String, Object> stored) {
+        Object block = stored == null ? null : stored.get("emailCc");
+        if (block == null) {
+            return null;
+        }
+        try {
+            return objectMapper.convertValue(block, EmailCcSettings.class);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /**
