@@ -12,7 +12,8 @@ not ask for a sign-in. Two rules:
 Platform admins (SUPER_ADMIN_USER_IDS) always pass. Each rule is either always applied or
 "staged": staged ones follow AI_CALLER_RULES_MODE: `enforce` (default) answers 401 / 403,
 `log` writes AI_CALLER_WOULD_REFUSE and lets the request through, `off` skips the staged
-rules.
+rules. INTERNAL_ROUTES lie under a pattern of the table and are not in it: they are for our
+own services, whose requests carry the internal service token and nobody's sign-in.
 
 The rule is read from the token (signature, expiry, roles). A caller it lets pass must also
 hold a login that has not been ended (logout, password change, "log out everywhere"): under
@@ -107,8 +108,18 @@ RULES: List[Rule] = [
 ]
 
 
+# (method, pattern) of the routes that ask for the internal service token
+# (dependencies.require_internal_service_token) before their handler runs and refuse every other caller.
+INTERNAL_ROUTES: List[Tuple[str, str]] = [
+    ("POST", "/ai/presentation/ppt-anim-backfill"),
+    ("GET", "/ai/presentation/ppt-anim-backfill/*"),
+]
+
+
 def rule_for(method: str, path: str, base_path: str) -> Optional[Tuple[Rule, List[str]]]:
     segments = _segments(_relative(path, base_path))
+    if any(method == internal and _matches(pattern, segments) for internal, pattern in INTERNAL_ROUTES):
+        return None
     for rule in RULES:
         if rule.method in ("*", method) and _matches(rule.pattern, segments):
             return rule, segments
@@ -363,5 +374,5 @@ class CallerRulesMiddleware:
                         headers=dict(NO_STORE))
 
 
-__all__ = ["RULES", "Rule", "STAFF", "SELF", "rule_for", "refusal", "login_left_to_the_route", "refuse_ended_login",
-           "is_staff_of", "require_staff_of", "staff_of_body_institute", "CallerRulesMiddleware"]
+__all__ = ["RULES", "INTERNAL_ROUTES", "Rule", "STAFF", "SELF", "rule_for", "refusal", "login_left_to_the_route",
+           "refuse_ended_login", "is_staff_of", "require_staff_of", "staff_of_body_institute", "CallerRulesMiddleware"]
