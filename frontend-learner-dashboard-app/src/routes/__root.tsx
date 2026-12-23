@@ -75,6 +75,7 @@ import { useLiveTestStore } from "@/stores/live-test-store";
 import { refreshThemeRoleSettings, resolveUiSkin } from "@/utils/institute-theme-roles";
 import { applyAppSkinClass, uiSkinClasses } from "@/lib/app-skin";
 import { useFunSkinRuntime } from "@/components/design-system/fun/use-fun-skin-runtime";
+import { usePlaySkinRuntime } from "@/components/design-system/play/use-play-skin-runtime";
 import { matchesCataloguePost } from "@/lib/catalogue-post-route";
 import { clearArrivalTokens, readArrivalTokens } from "@/lib/auth/arrival-tokens";
 import { isReaderBlockedPath } from "@/lib/reader-blocked-paths";
@@ -281,6 +282,8 @@ const DeferredChatbot = ({ showButton }: { showButton: boolean }) => {
 const RootComponent = () => {
   // Fun skin only: its fonts and brand shades. Adds nothing for any other skin.
   useFunSkinRuntime();
+  // Play skin only: the institute's colour as Play's button, wash and ink shades.
+  usePlaySkinRuntime();
   const { setUpdateAvailable } = useUpdate();
   const { setOtaUpdate, setOtaDownloading, setOtaAutoUpdating } =
     useOtaUpdate();

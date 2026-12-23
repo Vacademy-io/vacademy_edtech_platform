@@ -1507,7 +1507,10 @@ function DashboardComponent() {
     // Gamification (badges / XP / streak). Play keeps its vibrant play-token
     // widgets; every other skin gets the standard design-token panel.
     GAMIFICATION: isPlayTheme ? (
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
+      // A wrapping row, not a fixed grid: the cards share the width
+      // evenly whether two or three of them are on, so a switched-off
+      // badge card never leaves an empty third column.
+      <div className="flex flex-wrap gap-4 lg:gap-6 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-64">
         <StreakCounterWidget />
         <XpDisplayWidget />
         <AchievementBadgesWidget />

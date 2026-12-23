@@ -29,7 +29,7 @@ const ContinueLearningCardSkeleton = () => (
         className={cn(
             "h-full",
             "cp-card",
-            "[.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-border [.ui-play_&]:bg-play-navy-soft/50 [.ui-play_&]:shadow-play-soft-card"
+            "[.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:shadow-play-card"
         )}
     >
         <CardHeader className="pb-3 px-4 sm:px-6 flex flex-row items-center justify-between space-y-0">
@@ -137,18 +137,20 @@ export const ContinueLearningCard = ({
 
         if (isPlay) {
             return (
-                <div className="flex h-full flex-col items-center justify-center gap-4 rounded-play-card-sm border border-border bg-play-success-soft p-6 text-center shadow-play-soft-card">
-                    <img
-                        src={emptyLearningIllustration}
-                        alt=""
-                        aria-hidden="true"
-                        className="h-32 w-auto sm:h-36"
-                    />
-                    <div className="space-y-1">
-                        <h3 className="text-h3 font-black text-play-success-soft-ink">
+                <div className="flex h-full flex-col items-center gap-4 rounded-play-card border border-play-line bg-white p-5 text-center shadow-play-card sm:flex-row sm:gap-5 sm:text-start">
+                    <span className="flex size-24 shrink-0 items-end justify-center overflow-hidden rounded-full bg-play-brand-soft sm:size-28">
+                        <img
+                            src={emptyLearningIllustration}
+                            alt=""
+                            aria-hidden="true"
+                            className="h-24 w-auto sm:h-28"
+                        />
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-1">
+                        <h3 className="text-h3 font-black text-play-ink">
                             {isFirstRun ? t("continueLearning.startLearningTitle") : t("continueLearning.allCaughtUpTitle")}
                         </h3>
-                        <p className="mx-auto max-w-xs text-body font-medium text-play-ink/70">
+                        <p className="text-body font-medium text-play-ink/70">
                             {isFirstRun
                                 ? t("continueLearning.browsePrompt", {
                                       courses: coursesPluralTerm,
@@ -159,10 +161,12 @@ export const ContinueLearningCard = ({
                                   })}
                         </p>
                     </div>
+                    {/* The hero already carries the one filled button, so this
+                        one is the quieter white button with a lip. */}
                     <button
                         type="button"
                         onClick={() => navigate({ to: "/study-library/courses" })}
-                        className="inline-flex items-center gap-2 rounded-play-btn bg-play-success px-6 py-3 text-body font-black uppercase tracking-wide text-white shadow-play-2d-success transition-transform active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-play-ink/30"
+                        className="inline-flex h-11 shrink-0 items-center gap-2 rounded-play-btn border border-play-line bg-white px-5 text-body font-black uppercase tracking-wide text-play-brand-ink shadow-play-lip transition-transform active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-play-ink/30"
                     >
                         {isFirstRun ? (
                             <Play weight="fill" size={16} />
@@ -299,17 +303,19 @@ export const ContinueLearningCard = ({
 
     if (isPlay) {
         return (
-            <div className="flex h-full flex-col gap-4 rounded-play-card-sm border border-border bg-play-navy-soft p-4 shadow-play-soft-card sm:p-5">
+            <div className="flex h-full flex-col gap-4 rounded-play-card border border-play-line bg-white p-4 shadow-play-card sm:p-5">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <img
-                            src={iconContinue}
-                            alt=""
-                            aria-hidden="true"
-                            className="h-11 w-11 object-contain"
-                        />
+                        <span className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-info-soft">
+                            <img
+                                src={iconContinue}
+                                alt=""
+                                aria-hidden="true"
+                                className="size-8 object-contain"
+                            />
+                        </span>
                         <div>
-                            <p className="text-body font-black text-play-navy-soft-ink">{t("continueLearning.title")}</p>
+                            <p className="text-body font-black uppercase tracking-wide text-play-ink">{t("continueLearning.title")}</p>
                             <p className="text-caption font-bold text-play-ink/60">
                                 {t("continueLearning.slidesInProgress", {
                                     count: data.slides.length,
@@ -324,7 +330,7 @@ export const ContinueLearningCard = ({
                             </p>
                         </div>
                     </div>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-caption font-black uppercase tracking-wide text-play-navy-soft-ink shadow-play-soft-card">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-play-success-soft px-2.5 py-1 text-3xs font-black uppercase tracking-wide text-play-success-soft-ink">
                         <Sparkle size={10} weight="fill" /> {t("membership.statusActive")}
                     </span>
                 </div>
@@ -335,13 +341,13 @@ export const ContinueLearningCard = ({
                             type="button"
                             key={slide.slide_id}
                             onClick={() => onResumeClick(slide)}
-                            className="flex w-full cursor-pointer items-center gap-3 rounded-xl bg-white/60 p-2.5 text-start transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-play-ink/30"
+                            className="flex w-full cursor-pointer items-center gap-3 rounded-play-card-sm bg-play-brand-soft p-2.5 text-start transition-colors hover:bg-play-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-play-ink/30"
                         >
                             <span
                                 className={cn(
                                     "flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-black",
                                     index === 0
-                                        ? "bg-play-navy text-white"
+                                        ? "bg-play-brand text-play-brand-fg"
                                         : "bg-white text-play-ink/60"
                                 )}
                             >
@@ -355,7 +361,7 @@ export const ContinueLearningCard = ({
                                     {readableSlideDescription(slide.slide_description, slide.source_type) || t("continueLearning.continueFromWhereLeftOff")}
                                 </p>
                             </div>
-                            <CaretRight size={14} weight="bold" className="shrink-0 text-play-ink/50" />
+                            <CaretRight size={14} weight="bold" className="shrink-0 text-play-ink/50 rtl:-scale-x-100" />
                         </button>
                     ))}
                 </div>
@@ -366,8 +372,8 @@ export const ContinueLearningCard = ({
                     className={cn(
                         "flex w-full items-center justify-center gap-2 rounded-play-btn py-3 text-body font-black uppercase tracking-wide transition-transform active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-play-ink/30",
                         heroOffersResume
-                            ? "bg-play-navy-soft text-play-ink"
-                            : "bg-play-navy text-white shadow-play-2d-navy"
+                            ? "border border-play-line bg-white text-play-brand-ink shadow-play-lip-sm"
+                            : "bg-play-brand text-play-brand-fg shadow-play-3d-brand"
                     )}
                 >
                     <Play weight="fill" size={16} />

@@ -21,7 +21,7 @@ const AnalyticsLoadingSkeleton = () => (
     className={cn(
       "space-y-6",
       "cp-card [.ui-cleaner-play_&]:p-4",
-      "[.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border [.ui-play_&]:border-border [.ui-play_&]:bg-play-navy-soft/50 [.ui-play_&]:p-4 [.ui-play_&]:shadow-play-soft-card"
+      "[.ui-play_&]:rounded-play-card [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:p-4 [.ui-play_&]:shadow-play-card"
     )}
   >
     {/* Header Skeleton */}
@@ -89,7 +89,7 @@ const PlayInlineStat = ({
   icon: React.ComponentType<{ size?: number | string; className?: string }>;
 }) => (
   <div className="flex items-center gap-2">
-    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-play-navy-soft-ink">
+    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-play-brand-soft text-play-brand-ink">
       <Icon size={14} />
     </div>
     <div>
@@ -220,17 +220,19 @@ export const PastLearningInsights = () => {
 
   if (isPlay) {
     return (
-      <div className="animate-fade-in-up overflow-hidden rounded-play-card-sm border border-border bg-play-navy-soft shadow-play-soft-card">
-        <div className="flex flex-col gap-stack border-b border-white/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="animate-fade-in-up overflow-hidden rounded-play-card border border-play-line bg-white shadow-play-card">
+        <div className="flex flex-col gap-stack border-b border-play-line p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div className="flex items-center gap-3">
-            <img
-              src={iconProgress}
-              alt=""
-              aria-hidden="true"
-              className="h-11 w-11 object-contain"
-            />
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-accent-soft">
+              <img
+                src={iconProgress}
+                alt=""
+                aria-hidden="true"
+                className="size-8 object-contain"
+              />
+            </span>
             <div>
-              <p className="text-body font-black uppercase tracking-wide text-play-navy-soft-ink">{t("learningInsights.title")}</p>
+              <p className="text-body font-black uppercase tracking-wide text-play-ink">{t("learningInsights.title")}</p>
               <p className="text-caption font-bold text-play-ink/60">
                 {t("learningInsights.subtitle", { batch: getTerminology(ContentTerms.Batch, SystemTerms.Batch).toLowerCase() })}
               </p>
@@ -248,12 +250,12 @@ export const PastLearningInsights = () => {
 
             {/* Nothing to switch between until there is some activity. */}
             {hasActivity && (
-            <div className="flex items-center gap-0.5 rounded-full bg-white/60 p-0.5">
+            <div className="flex items-center gap-0.5 rounded-full bg-play-brand-soft p-0.5">
               <button
                 onClick={(e) => { e.stopPropagation(); setActiveView("chart"); }}
                 className={cn(
                   "rounded-full p-1.5 transition-all",
-                  activeView === "chart" ? "bg-white text-play-navy-soft-ink shadow-sm" : "text-play-ink/50"
+                  activeView === "chart" ? "bg-white text-play-brand-ink shadow-sm" : "text-play-ink/50"
                 )}
                 title={t("learningInsights.chartViewTitle")}
               >
@@ -263,7 +265,7 @@ export const PastLearningInsights = () => {
                 onClick={(e) => { e.stopPropagation(); setActiveView("table"); }}
                 className={cn(
                   "rounded-full p-1.5 transition-all",
-                  activeView === "table" ? "bg-white text-play-navy-soft-ink shadow-sm" : "text-play-ink/50"
+                  activeView === "table" ? "bg-white text-play-brand-ink shadow-sm" : "text-play-ink/50"
                 )}
                 title={t("learningInsights.tableViewTitle")}
               >
@@ -274,7 +276,7 @@ export const PastLearningInsights = () => {
           </div>
         </div>
 
-        <div className="p-4">
+        <div className="p-4 sm:p-5">
           {insightsContent}
         </div>
       </div>

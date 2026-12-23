@@ -49,14 +49,14 @@ export const CollapsibleItem = ({ icon, title, subItems, onClick }: SidebarItemP
                             "data-[active=true]:bg-nav-active data-[active=true]:text-nav-active-text",
                             "group-data-[collapsible=icon]:!size-10 group-data-[collapsible=icon]:!p-2",
                             "[.ui-vibrant_&]:data-[active=true]:bg-primary-100",
-                            "[.ui-play_&]:rounded-xl [.ui-play_&]:[&>svg]:size-6",
-                            "[.ui-play_&]:data-[active=true]:bg-play-highlight [.ui-play_&]:data-[active=true]:text-play-ink"
+                            "[.ui-play_&]:h-11 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:font-semibold [.ui-play_&]:[&>svg]:size-6",
+                            "[.ui-play_&]:data-[active=true]:bg-play-brand-soft [.ui-play_&]:data-[active=true]:font-bold [.ui-play_&]:data-[active=true]:text-play-brand-ink"
                         )}
                     >
                         {isChildActive && (
                             <span
                                 aria-hidden
-                                className="absolute inset-y-2 start-0 w-1 rounded-full bg-nav-active-text"
+                                className="absolute inset-y-2 start-0 w-1 rounded-full bg-nav-active-text [.ui-play_&]:inset-y-2.5 [.ui-play_&]:bg-play-brand"
                             />
                         )}
                         {icon && React.createElement(icon, {
@@ -79,7 +79,7 @@ export const CollapsibleItem = ({ icon, title, subItems, onClick }: SidebarItemP
                                         "hover:bg-nav-surface-hover/60 focus-visible:ring-2 focus-visible:ring-ring",
                                         "data-[active=true]:bg-nav-active data-[active=true]:text-nav-active-text data-[active=true]:font-medium",
                                         "[.ui-vibrant_&]:data-[active=true]:bg-primary-100",
-                                        "[.ui-play_&]:rounded-lg [.ui-play_&]:data-[active=true]:bg-play-highlight [.ui-play_&]:data-[active=true]:text-play-ink"
+                                        "[.ui-play_&]:h-9 [.ui-play_&]:rounded-lg [.ui-play_&]:font-medium [.ui-play_&]:data-[active=true]:bg-play-brand-soft [.ui-play_&]:data-[active=true]:font-bold [.ui-play_&]:data-[active=true]:text-play-brand-ink"
                                     )}
                                 >
                                     <Link

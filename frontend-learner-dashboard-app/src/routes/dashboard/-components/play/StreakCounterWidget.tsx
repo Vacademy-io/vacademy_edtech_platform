@@ -24,60 +24,47 @@ export const StreakCounterWidget: React.FC = () => {
 
   if (streak.isLoading) {
     return (
-      <div className="h-full min-h-36 animate-pulse rounded-play-card-sm border border-border bg-play-warn-soft/50 shadow-play-soft-card" />
+      <div className="h-full min-h-36 animate-pulse rounded-play-card border border-play-line bg-white shadow-play-card" />
     );
   }
 
   return (
-    <div
-      className={cn(
-        "flex h-full flex-col gap-3 rounded-play-card-sm border border-border p-4 shadow-play-soft-card",
-        // Inactive = quiet white (matches the pastel language) — the old
-        // flat-gray --play-c-surface fallback clashed with the -soft cards.
-        hasStreak ? "bg-play-warn-soft" : "bg-white"
-      )}
-    >
+    <div className="flex h-full flex-col gap-4 rounded-play-card border border-play-line bg-white p-4 shadow-play-card sm:p-5">
       <div className="flex items-center gap-3">
-        <img src={iconStreak} alt="" aria-hidden="true" className="h-11 w-11 shrink-0 object-contain" />
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-warn-soft">
+          <img src={iconStreak} alt="" aria-hidden="true" className="size-8 object-contain" />
+        </span>
         {hasStreak ? (
-          <div className="min-w-0">
-            <p className="text-h2 font-black leading-none tabular-nums text-play-warn-soft-ink">
+          <div className="min-w-0 flex-1">
+            <p className="text-h2 font-black leading-none tabular-nums text-play-ink">
               {streak.current}
             </p>
-            <p className="text-caption font-bold uppercase tracking-wide text-play-ink/60">
+            <p className="mt-1 text-caption font-bold uppercase tracking-wide text-play-ink/60">
               {t("streak.dayStreakLabel")}
             </p>
           </div>
         ) : (
-          <p className="text-body font-black leading-tight text-play-ink">{prompt}</p>
+          <p className="min-w-0 flex-1 text-body font-black leading-tight text-play-ink">{prompt}</p>
+        )}
+        {streak.longest > 0 && (
+          <span className="shrink-0 rounded-full bg-play-warn-soft px-2.5 py-1 text-3xs font-black uppercase tracking-wide text-play-warn-soft-ink">
+            {t("streak.best", { count: streak.longest })}
+          </span>
         )}
       </div>
 
-      {hasStreak && prompt && (
-        <p className="text-caption font-bold text-play-warn-soft-ink">
-          {prompt}
-          {countdown && <span className="font-black"> · {countdown}</span>}
-        </p>
-      )}
-
-      {/* Seven equal cells: round dots up to 28 px that shrink (never squash)
-          when the card is half of a 390 px screen. */}
-      <ol className="grid grid-cols-7 gap-1" aria-label={tE("streakStatus.lastSevenDays")}>
+      {/* Seven equal cells: round dots up to 36 px that shrink (never squash)
+          when the card is narrow. */}
+      <ol className="grid grid-cols-7 gap-1.5" aria-label={tE("streakStatus.lastSevenDays")}>
         {streak.days.map((day) => (
           <li
             key={day.key}
             className={cn(
-              "relative flex aspect-square w-full max-w-7 items-center justify-center justify-self-center overflow-hidden rounded-full text-3xs font-black leading-none sm:text-caption",
-              // play-ink/5 reads on both the peach active card and the white
-              // inactive card (bg-white/70 was invisible on white).
+              "relative flex aspect-square w-full max-w-9 items-center justify-center justify-self-center overflow-hidden rounded-full text-3xs font-black leading-none sm:text-caption",
               day.active ? "bg-play-warn text-white" : "bg-play-ink/5 text-play-ink/50",
               // Today is ringed with a gap in the card's own colour, so the
               // ring still reads around a filled (active) dot.
-              day.isToday &&
-                cn(
-                  "ring-2 ring-play-warn ring-offset-2",
-                  hasStreak ? "ring-offset-play-warn-soft" : "ring-offset-white"
-                )
+              day.isToday && "ring-2 ring-play-warn ring-offset-2 ring-offset-white"
             )}
           >
             <span aria-hidden>
@@ -92,9 +79,10 @@ export const StreakCounterWidget: React.FC = () => {
         ))}
       </ol>
 
-      {streak.longest > 0 && (
-        <p className="mt-auto text-caption font-bold uppercase tracking-wide text-play-ink/60">
-          {t("streak.best", { count: streak.longest })}
+      {hasStreak && prompt && (
+        <p className="mt-auto rounded-play-card-sm bg-play-warn-soft px-3 py-2 text-caption font-bold text-play-warn-soft-ink">
+          {prompt}
+          {countdown && <span className="font-black"> · {countdown}</span>}
         </p>
       )}
     </div>

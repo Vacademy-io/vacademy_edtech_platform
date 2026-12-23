@@ -129,7 +129,7 @@ export function AttendanceWidget() {
         className={cn(
           "h-full",
           "cp-card",
-          "[.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-border [.ui-play_&]:bg-play-success-soft/50 [.ui-play_&]:shadow-play-soft-card"
+          "[.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:shadow-play-card"
         )}
       >
         <CardContent className="p-card space-y-4">
@@ -209,17 +209,19 @@ export function AttendanceWidget() {
       // the dedicated chevron button.
       <div
         onClick={goToAttendance}
-        className="flex h-full w-full cursor-pointer flex-col gap-4 rounded-play-card-sm border border-border bg-play-success-soft p-4 text-start shadow-play-soft-card"
+        className="flex h-full w-full cursor-pointer flex-col gap-4 rounded-play-card border border-play-line bg-white p-4 text-start shadow-play-card sm:p-5"
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img
-              src={iconAttendance}
-              alt=""
-              aria-hidden="true"
-              className="h-11 w-11 object-contain"
-            />
-            <p className="text-body font-black uppercase tracking-wide text-play-success-soft-ink">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-success-soft">
+              <img
+                src={iconAttendance}
+                alt=""
+                aria-hidden="true"
+                className="size-8 object-contain"
+              />
+            </span>
+            <p className="text-body font-black uppercase tracking-wide text-play-ink">
               {t("attendance.title")}
             </p>
           </div>
@@ -236,7 +238,7 @@ export function AttendanceWidget() {
                   className={cn(
                     "rounded-full px-2.5 py-1 text-3xs font-black uppercase tracking-wide transition-colors",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-play-ink/30",
-                    period === p ? "bg-white text-play-success-soft-ink shadow-sm" : "text-play-ink/50"
+                    period === p ? "bg-play-brand-soft text-play-brand-ink" : "text-play-ink/50"
                   )}
                 >
                   {PERIOD_LABELS[p]}
@@ -251,20 +253,20 @@ export function AttendanceWidget() {
               aria-label={t("attendance.viewDetailsAria")}
               className="ms-1 rounded-full p-1 text-play-ink/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-play-ink/30"
             >
-              <CaretRight size={14} weight="bold" />
+              <CaretRight size={14} weight="bold" className="rtl:-scale-x-100" />
             </button>
           </div>
         </div>
 
         {isEmpty ? (
-          <div className="space-y-1.5 py-3 text-center">
+          <div className="space-y-1.5 rounded-play-card-sm bg-play-brand-soft px-3 py-5 text-center">
             <p className="text-body font-black text-play-ink">{emptyTitle}</p>
             <p className="text-caption font-bold text-play-ink/60">{emptyBody}</p>
           </div>
         ) : (
           <>
             <div className={cn("grid gap-2", statGridClass)}>
-              <div className="min-w-0 rounded-xl bg-white/70 px-2 py-2 text-center">
+              <div className="min-w-0 rounded-play-card-sm bg-play-brand-soft px-2 py-2.5 text-center">
                 <div className={cn("text-h3 font-black", getPercentageColor(pct))}>
                   {isLoading ? <Skeleton className="mx-auto h-8 w-12" /> : `${pct}%`}
                 </div>
@@ -272,7 +274,7 @@ export function AttendanceWidget() {
               </div>
 
               <div
-                className="min-w-0 rounded-xl bg-white/70 px-2 py-2 text-center"
+                className="min-w-0 rounded-play-card-sm bg-play-brand-soft px-2 py-2.5 text-center"
                 title={weekSummary}
               >
                 <div className="text-h3 font-black tabular-nums text-play-ink">
@@ -293,7 +295,7 @@ export function AttendanceWidget() {
                 </div>
               </div>
 
-              <div className="min-w-0 rounded-xl bg-white/70 px-2 py-2 text-center">
+              <div className="min-w-0 rounded-play-card-sm bg-play-brand-soft px-2 py-2.5 text-center">
                 <div className="text-h3 font-black text-play-ink">
                   {isLoading ? (
                     <Skeleton className="mx-auto h-8 w-16" />
@@ -308,7 +310,7 @@ export function AttendanceWidget() {
               </div>
             </div>
 
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/70">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-play-line">
               <div
                 className={cn("h-full rounded-full transition-all duration-500", getPercentageBg(pct))}
                 style={{ width: `${pct}%` }} // design-lint-ignore: dynamic attendance percentage

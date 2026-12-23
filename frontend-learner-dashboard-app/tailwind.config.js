@@ -345,9 +345,22 @@ module.exports = {
           "gold-soft-ink": "var(--play-c-gold-soft-ink)",
           "navy-soft": "var(--play-c-navy-soft)",
           "navy-soft-ink": "var(--play-c-navy-soft-ink)",
+          // The institute's colour as Play draws with it (filled button, its
+          // label and lip, brand text, two washes) and the card hairline + lip.
+          // Worked out in components/design-system/play/brand-colours.ts.
+          brand: "var(--play-brand)",
+          "brand-fg": "var(--play-brand-fg)",
+          "brand-deep": "var(--play-brand-deep)",
+          "brand-ink": "var(--play-brand-ink)",
+          "brand-soft": "var(--play-brand-soft)",
+          "brand-tint": "var(--play-brand-tint)",
+          line: "var(--play-line)",
+          "line-deep": "var(--play-line-deep)",
           // rgb form so Tailwind alpha modifiers work (text-play-ink/80);
-          // plain var() colors silently drop the /N modifier.
-          ink: "rgb(60 60 60 / <alpha-value>)",
+          // plain var() colors silently drop the /N modifier. The Play skin
+          // sets --play-ink-rgb to a deeper slate; anywhere else the old
+          // grey stands.
+          ink: "rgb(var(--play-ink-rgb, 60 60 60) / <alpha-value>)",
         },
         // Cleaner Play — warm cream/illustrated skin. Decorative-only;
         // brand actions still use primary-*, see cleaner-play-theme.css.
@@ -527,6 +540,16 @@ module.exports = {
         // near-flat elevation; definition comes mainly from the hairline
         // border, matching the cleaner reference look.
         "play-soft-card": "0 1px 2px rgba(60,60,60,0.04), 0 4px 12px -8px rgba(60,60,60,0.10)",
+        // Play card system: the resting lift of a white card, the lift of a
+        // popover, the neutral lip of a white card you can press, and the
+        // brand lip under a filled button.
+        "play-card": "var(--play-shadow-card)",
+        "play-pop": "var(--play-shadow-pop)",
+        "play-lip": "0 3px 0 0 var(--play-line-deep)",
+        "play-lip-sm": "0 2px 0 0 var(--play-line-deep)",
+        "play-2d-brand": "0 2px 0 0 var(--play-brand-deep)",
+        "play-3d-brand": "0 3px 0 0 var(--play-brand-deep)",
+        "play-4d-brand": "0 4px 0 0 var(--play-brand-deep)",
         // Play (gamified) 3D drop shadows keyed to the Duolingo deep shades.
         "play-2d-success": "0 2px 0 0 var(--play-c-success-deep)",
         "play-2d-danger": "0 2px 0 0 var(--play-c-danger-deep)",

@@ -154,8 +154,8 @@ export const StatCard = ({
                 // !important utilities are the single source of truth for
                 // stat-card border/radius/shadow; play-theme.css's
                 // .stat-card-* rules only contribute the pastel background.
-                "[.ui-play_&]:!rounded-play-card-sm [.ui-play_&]:!border [.ui-play_&]:!border-border [.ui-play_&]:!shadow-play-soft-card",
-                "[.ui-play_&]:hover:-translate-y-1 [.ui-play_&]:active:translate-y-0.5 [.ui-play_&]:active:!shadow-none",
+                "[.ui-play_&]:!rounded-play-card [.ui-play_&]:!border [.ui-play_&]:!border-play-line [.ui-play_&]:!bg-white [.ui-play_&]:!shadow-play-lip",
+                "[.ui-play_&]:hover:-translate-y-0.5 [.ui-play_&]:active:translate-y-0.5 [.ui-play_&]:active:!shadow-none motion-reduce:[.ui-play_&]:transform-none",
                 className
             )}
             tabIndex={0}
@@ -168,60 +168,65 @@ export const StatCard = ({
                 }
             }}
         >
-            {/* Play mode: pastel-tint card, felted icon top-left + chevron, ink text below */}
+            {/* Play mode: a white tile you can press. The icon sits on its own
+                tinted square, the figure and its label under it (beside it when
+                a lone tile runs the full width). The figure line has one fixed
+                height, so a number tile and a "get started" tile keep their
+                labels on the same line. */}
             {isPlay ? (
                 <div
                     className={cn(
                         "flex h-full p-3 sm:p-4",
-                        isRow
-                            ? "flex-row items-center gap-3 sm:gap-4"
-                            : "flex-col justify-between"
+                        isRow ? "flex-row items-center gap-3 sm:gap-4" : "flex-col gap-3"
                     )}
                 >
-                    <div
-                        className={cn(
-                            "flex items-center",
-                            isRow ? "shrink-0" : "mb-3 justify-between"
-                        )}
-                    >
-                        {cleanerIllustrationSrc ? (
-                            <img
-                                src={cleanerIllustrationSrc}
-                                alt=""
-                                aria-hidden="true"
-                                className="h-11 w-11 object-contain"
-                            />
-                        ) : (
-                            <div className={cn("p-2 rounded-md transition-colors", iconClassName)}>
-                                <Icon size={20} weight="fill" className="w-5 h-5 sm:w-6 sm:h-6" />
-                            </div>
-                        )}
+                    <div className={cn("flex items-center", isRow ? "shrink-0" : "justify-between")}>
+                        <span className="play-stat-tile flex size-11 shrink-0 items-center justify-center rounded-play-card-sm">
+                            {cleanerIllustrationSrc ? (
+                                <img
+                                    src={cleanerIllustrationSrc}
+                                    alt=""
+                                    aria-hidden="true"
+                                    className="size-8 object-contain"
+                                />
+                            ) : (
+                                <Icon size={22} weight="fill" className={iconClassName} />
+                            )}
+                        </span>
                         {!isRow && (
                             <CaretRight
                                 size={16}
-                                className="text-play-ink/50 transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-play-ink"
+                                weight="bold"
+                                className="text-play-ink/30 transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-play-ink/70 rtl:-scale-x-100"
                             />
                         )}
                     </div>
-                    <div className={cn("space-y-1", isRow && "min-w-0 flex-1")}>
-                        {showAction ? (
-                            <div className="inline-flex items-center gap-1 text-xl font-black tracking-tight text-play-ink sm:text-2xl">
-                                {t("statCard.getStarted")}
-                                <ArrowRight size={16} weight="bold" />
-                            </div>
-                        ) : (
-                            <div className="text-2xl font-black tracking-tight text-play-ink tabular-nums sm:text-3xl">
-                                {(count ?? 0).toLocaleString()}
-                            </div>
-                        )}
-                        <div className="text-caption font-bold uppercase tracking-wide text-play-ink/70">
+                    <div className={cn(isRow && "min-w-0 flex-1")}>
+                        <div className="flex h-8 items-end">
+                            {showAction ? (
+                                <span className="inline-flex items-center gap-1 text-subtitle font-black leading-tight text-play-brand-ink">
+                                    {t("statCard.getStarted")}
+                                    <ArrowRight
+                                        size={14}
+                                        weight="bold"
+                                        className="shrink-0 transition-transform duration-300 group-hover:translate-x-0.5 rtl:-scale-x-100"
+                                    />
+                                </span>
+                            ) : (
+                                <span className="text-display-sm font-black leading-none tracking-tight text-play-ink tabular-nums">
+                                    {(count ?? 0).toLocaleString()}
+                                </span>
+                            )}
+                        </div>
+                        <div className="mt-1 text-caption font-bold uppercase tracking-wide text-play-ink/60">
                             {subtitleText}
                         </div>
                     </div>
                     {isRow && (
                         <CaretRight
                             size={16}
-                            className="shrink-0 text-play-ink/50 transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-play-ink"
+                            weight="bold"
+                            className="shrink-0 text-play-ink/30 transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-play-ink/70 rtl:-scale-x-100"
                         />
                     )}
                 </div>

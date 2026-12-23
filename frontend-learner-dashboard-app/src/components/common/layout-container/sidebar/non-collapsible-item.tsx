@@ -23,15 +23,15 @@ export const NonCollapsibleItem = ({ icon, title, to, onClick, badgeCount, navRo
                     "data-[active=true]:bg-nav-active data-[active=true]:text-nav-active-text",
                     "group-data-[collapsible=icon]:!size-10 group-data-[collapsible=icon]:!p-2",
                     "[.ui-vibrant_&]:data-[active=true]:bg-primary-100",
-                    "[.ui-play_&]:rounded-xl [.ui-play_&]:[&>svg]:size-6",
-                    "[.ui-play_&]:data-[active=true]:bg-play-highlight [.ui-play_&]:data-[active=true]:text-play-ink"
+                    "[.ui-play_&]:h-11 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:font-semibold [.ui-play_&]:[&>svg]:size-6",
+                    "[.ui-play_&]:data-[active=true]:bg-play-brand-soft [.ui-play_&]:data-[active=true]:font-bold [.ui-play_&]:data-[active=true]:text-play-brand-ink"
                 )}
             >
                 <Link to={to} onClick={onClick}>
                     {isActive && (
                         <span
                             aria-hidden
-                            className="absolute inset-y-2 start-0 w-1 rounded-full bg-nav-active-text"
+                            className="absolute inset-y-2 start-0 w-1 rounded-full bg-nav-active-text [.ui-play_&]:inset-y-2.5 [.ui-play_&]:bg-play-brand"
                         />
                     )}
                     {icon && React.createElement(icon, {
@@ -42,7 +42,7 @@ export const NonCollapsibleItem = ({ icon, title, to, onClick, badgeCount, navRo
                     {!!badgeCount && badgeCount > 0 && (
                         <span
                             className={cn(
-                                "ms-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary-500 px-1.5 text-caption font-semibold tabular-nums text-white",
+                                "ms-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary-500 px-1.5 text-caption font-semibold tabular-nums text-white [.ui-play_&]:bg-play-brand [.ui-play_&]:font-black [.ui-play_&]:text-play-brand-fg",
                                 // Collapsed icon rail: pin the count to the icon's corner.
                                 "group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:end-0 group-data-[collapsible=icon]:top-0"
                             )}

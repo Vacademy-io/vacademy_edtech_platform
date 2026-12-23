@@ -1,4 +1,4 @@
-import { CircleNotch, Fire, Play, VideoCamera } from "@phosphor-icons/react";
+import { ArrowRight, CircleNotch, Fire, Play, Sparkle, Timer, VideoCamera } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { ProgressRing } from "./ProgressRing";
@@ -129,26 +129,37 @@ export function PlayDashboardHero(props: PlayDashboardHeroProps): JSX.Element {
         )
       )}
 
-      {/* Hero band */}
-      <div className="rounded-play-card-sm border border-play-surface bg-play-highlight p-4 md:p-6">
-        <div className="flex flex-col items-stretch gap-5 md:flex-row md:items-center md:gap-8">
-          {/* Left: mascot + greeting + chips */}
-          <div className="flex items-center gap-4">
+      {/* Hero band: a wash of the institute's colour with the mascot standing
+          on a disc of it, the greeting and today's chips, and the one button
+          that takes the learner back into their lesson. */}
+      <section className="relative isolate overflow-hidden rounded-play-card border border-play-brand-tint bg-play-brand-soft">
+        {/* Decoration only: flat shapes in the deeper wash, never a gradient. */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+          <span className="absolute -bottom-24 -start-12 size-64 rounded-full bg-play-brand-tint" />
+          <span className="absolute -end-10 -top-20 hidden size-48 rounded-full border-8 border-play-brand-tint sm:block" />
+          <span className="absolute bottom-6 end-1/2 hidden size-3 rounded-full bg-play-brand-tint md:block" />
+          <Sparkle weight="fill" className="absolute end-6 top-5 size-5 text-play-brand-tint md:end-1/3" />
+          <Sparkle weight="fill" className="absolute start-1/2 top-4 hidden size-3 text-play-brand-tint md:block" />
+        </div>
+
+        <div className="flex flex-col gap-4 p-4 sm:p-6 md:flex-row md:items-center md:gap-6 lg:px-8">
+          {/* Mascot + greeting + chips */}
+          <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-5">
             <img
               src={heroGreeting}
               alt=""
               aria-hidden="true"
-              className="play-float h-24 w-auto shrink-0 sm:h-28"
+              className="play-float -my-2 h-24 w-auto shrink-0 sm:h-32 lg:h-36"
             />
             <div className="min-w-0">
               <h1 className="text-h2 font-bold text-play-ink">{greeting}!</h1>
-              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <div className="mt-3 flex flex-wrap items-center gap-2">
                 {/* Streak flame chip: the server streak, with its kept /
                     at-risk / zero states (filled, outlined, muted flame). */}
                 {showGamification && (
-                  <span className="inline-flex h-11 items-center gap-1.5 rounded-full bg-white px-3 shadow-play-soft">
+                  <span className="inline-flex h-10 items-center gap-1.5 rounded-full border border-play-line bg-white ps-2.5 pe-3.5">
                     <Fire
-                      weight={streakState.status === "kept" ? "fill" : "regular"}
+                      weight={streakState.status === "kept" ? "fill" : "duotone"}
                       size={20}
                       className={streak > 0 ? "text-play-warn" : "text-play-muted"}
                     />
@@ -161,7 +172,7 @@ export function PlayDashboardHero(props: PlayDashboardHeroProps): JSX.Element {
                         <span className="text-body font-black tabular-nums text-play-ink">
                           {streak}
                         </span>
-                        <span className="text-caption font-bold text-play-ink">
+                        <span className="text-caption font-bold text-play-ink/70">
                           {t("hero.dayStreakChip")}
                         </span>
                       </>
@@ -171,14 +182,16 @@ export function PlayDashboardHero(props: PlayDashboardHeroProps): JSX.Element {
                 {/* Daily goal ring chip: today's tasks while a plan runs,
                     else today's points. */}
                 {showGoal && (
-                  <span className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-3 shadow-play-soft">
+                  <span className="inline-flex h-10 items-center gap-2 rounded-full border border-play-line bg-white ps-2 pe-3.5">
                     <ProgressRing
                       value={goalPercent}
-                      size={30}
+                      size={26}
                       strokeWidth={5}
                       showLabel={false}
+                      color="var(--play-brand)"
+                      bgColor="var(--play-brand-tint)"
                     />
-                    <span className="text-caption font-bold tabular-nums text-play-ink">
+                    <span className="text-caption font-bold tabular-nums text-play-ink/70">
                       {goalTasks
                         ? tE("heroGoal.tasks", {
                             done: goalTasks.done,
@@ -190,18 +203,21 @@ export function PlayDashboardHero(props: PlayDashboardHeroProps): JSX.Element {
                 )}
               </div>
               {prompt && (
-                <p className="mt-2 text-caption font-bold text-play-warn-soft-ink">
-                  {prompt}
-                  {countdown && (
-                    <span className="font-black"> · {countdown}</span>
-                  )}
+                <p className="mt-3 inline-flex items-start gap-1.5 rounded-play-btn bg-play-warn-soft px-2.5 py-1.5 text-caption font-bold text-play-warn-soft-ink">
+                  <Timer aria-hidden="true" weight="fill" className="mt-px size-4 shrink-0" />
+                  <span>
+                    {prompt}
+                    {countdown && (
+                      <span className="font-black"> · {countdown}</span>
+                    )}
+                  </span>
                 </p>
               )}
             </div>
           </div>
 
-          {/* Right: the one giant START / CONTINUE node */}
-          <div className="flex flex-1 justify-center md:justify-end">
+          {/* The one START / CONTINUE button */}
+          <div className="w-full shrink-0 md:w-80 lg:w-96">
             <button
               type="button"
               onClick={goToCta}
@@ -218,33 +234,38 @@ export function PlayDashboardHero(props: PlayDashboardHeroProps): JSX.Element {
                     : t("hero.ctaStartLearningAria")
               }
               className={cn(
-                "w-full max-w-md rounded-play-card bg-play-success px-8 py-4",
-                "shadow-play-4d-success active:translate-y-0.5 active:shadow-none",
-                "transition-transform focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-play-ink/30"
+                "group flex w-full items-center gap-3 rounded-play-card bg-play-brand p-3 pe-4 text-start text-play-brand-fg sm:gap-4 sm:p-4 sm:pe-5",
+                "shadow-play-4d-brand transition-transform active:translate-y-1 active:shadow-none",
+                "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-play-ink/30"
               )}
             >
-              <span className="flex items-center justify-center gap-3">
-                <Play weight="fill" size={32} className="shrink-0 text-white" />
-                <span className="flex min-w-0 flex-col items-start gap-1">
-                  <span className="text-display-sm font-black leading-none text-white">
-                    {ctaLabel}
-                  </span>
-                  <span className="flex max-w-full items-center gap-1.5 rounded-full bg-white px-3 py-0.5 text-caption font-bold text-play-ink">
-                    {resumeResolving && (
-                      <CircleNotch
-                        aria-hidden="true"
-                        weight="bold"
-                        className="size-3 shrink-0 animate-spin motion-reduce:animate-none"
-                      />
-                    )}
-                    <span className="min-w-0 truncate">{ctaCaption}</span>
-                  </span>
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white text-play-brand-ink sm:size-14">
+                <Play aria-hidden="true" weight="fill" className="size-6 rtl:-scale-x-100" />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="text-h2 font-black uppercase leading-none tracking-wide">
+                  {ctaLabel}
+                </span>
+                <span className="flex min-w-0 items-center gap-1.5 text-body font-semibold opacity-90">
+                  {resumeResolving && (
+                    <CircleNotch
+                      aria-hidden="true"
+                      weight="bold"
+                      className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none"
+                    />
+                  )}
+                  <span className="min-w-0 truncate">{ctaCaption}</span>
                 </span>
               </span>
+              <ArrowRight
+                aria-hidden="true"
+                weight="bold"
+                className="size-5 shrink-0 transition-transform group-hover:translate-x-1 motion-reduce:transition-none rtl:-scale-x-100 rtl:group-hover:-translate-x-1"
+              />
             </button>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

@@ -99,29 +99,34 @@ interface SkinTokens {
 
 const SKINS: Record<Skin, SkinTokens> = {
   play: {
+    // A white card you can press: hairline, big radius, a lip under it. The
+    // colour is carried by the cover, the progress bar and the button, never by
+    // the whole card, so four courses in a row read as one list.
     shell:
-      "rounded-play-card-sm border border-border p-4 shadow-play-soft-card",
-    tintShell: true,
-    name: "line-clamp-2 break-words text-h3 font-black leading-snug text-play-ink",
-    chip: "inline-flex items-center gap-1 rounded-full bg-white/70 px-2.5 py-1 text-3xs font-bold uppercase tracking-wide text-play-ink/70",
-    divider: "border-white/70",
-    track: "h-2.5 overflow-hidden rounded-full bg-white/70",
-    percent: "text-caption font-black tabular-nums",
-    cta: "inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-3xs font-black uppercase tracking-wide shadow-sm",
-    cover: "rounded-xl",
+      "rounded-play-card border border-play-line bg-white p-3 shadow-play-lip sm:p-4",
+    tintShell: false,
+    name: "line-clamp-2 break-words text-title font-black leading-snug text-play-ink",
+    chip: "inline-flex items-center gap-1 rounded-full bg-play-brand-soft px-2.5 py-1 text-3xs font-bold uppercase tracking-wide text-play-ink/70",
+    divider: "border-play-line",
+    track: "h-3 overflow-hidden rounded-full bg-play-line",
+    percent: "text-body font-black tabular-nums",
+    cta: "inline-flex h-9 items-center justify-center gap-1.5 rounded-play-btn border border-play-brand-tint bg-play-brand-soft px-3 text-caption font-black uppercase tracking-wide shadow-play-lip-sm active:translate-y-0.5 active:shadow-none",
+    cover: "rounded-play-card-sm",
     coverText: "text-h1",
     emptyText: "text-body font-black leading-tight text-play-ink",
     viewAll:
-      "inline-flex items-center gap-1 text-3xs font-black uppercase tracking-wide text-play-ink/60 transition-colors hover:text-play-ink",
+      "inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-caption font-black uppercase tracking-wide text-play-brand-ink transition-colors hover:bg-play-brand-soft",
     skeletonFill: "bg-play-ink/5",
+    // Bar, percent and button are the institute's colour on every row; the
+    // per-course colour is kept for the letter tile a course without a cover gets.
     palette: [
-      { surface: "bg-play-info-soft", ink: "text-play-info-soft-ink", fill: "bg-play-info", thumbBg: "bg-play-info-soft-ink", thumbInk: "text-white" },
-      { surface: "bg-play-accent-soft", ink: "text-play-accent-soft-ink", fill: "bg-play-accent", thumbBg: "bg-play-accent-soft-ink", thumbInk: "text-white" },
-      { surface: "bg-play-gold-soft", ink: "text-play-gold-soft-ink", fill: "bg-play-gold", thumbBg: "bg-play-gold-soft-ink", thumbInk: "text-white" },
-      { surface: "bg-play-navy-soft", ink: "text-play-navy-soft-ink", fill: "bg-play-navy", thumbBg: "bg-play-navy-soft-ink", thumbInk: "text-white" },
+      { surface: "", ink: "text-play-brand-ink", fill: "bg-play-brand", thumbBg: "bg-play-info-soft-ink", thumbInk: "text-white" },
+      { surface: "", ink: "text-play-brand-ink", fill: "bg-play-brand", thumbBg: "bg-play-accent-soft-ink", thumbInk: "text-white" },
+      { surface: "", ink: "text-play-brand-ink", fill: "bg-play-brand", thumbBg: "bg-play-gold-soft-ink", thumbInk: "text-white" },
+      { surface: "", ink: "text-play-brand-ink", fill: "bg-play-brand", thumbBg: "bg-play-navy-soft-ink", thumbInk: "text-white" },
     ],
     completed: {
-      surface: "bg-play-success-soft",
+      surface: "",
       ink: "text-play-success-soft-ink",
       fill: "bg-play-success",
       thumbBg: "bg-play-success-soft-ink",
@@ -577,7 +582,7 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string }> = ({
           <button
             type="button"
             onClick={viewAll}
-            className="inline-flex items-center gap-1.5 rounded-full bg-play-success px-4 py-2 text-caption font-black uppercase tracking-wide text-white shadow-play-2d-success transition-transform active:translate-y-0.5 active:shadow-none"
+            className="inline-flex h-10 items-center gap-1.5 rounded-play-btn bg-play-brand px-4 text-caption font-black uppercase tracking-wide text-play-brand-fg shadow-play-3d-brand transition-transform active:translate-y-0.5 active:shadow-none"
           >
             <BookOpen size={16} weight="bold" />
             {t("enrolledCourses.browse", { courses: coursesLabel })}

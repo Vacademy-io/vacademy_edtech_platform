@@ -914,7 +914,7 @@ export const MySidebar = ({
             {hasAppLinks &&
             ((state === "expanded" || isMobile) ? (
               <div className="flex flex-col gap-2 px-2">
-                <span className="text-caption font-semibold uppercase text-nav-text opacity-70 tracking-wider ps-1 [.ui-play_&]:font-black [.ui-play_&]:text-primary-500">
+                <span className="text-caption font-semibold uppercase text-nav-text opacity-70 tracking-wider ps-1 [.ui-play_&]:text-3xs [.ui-play_&]:font-black [.ui-play_&]:tracking-widest">
                   {t("sidebar.appsAndPortals")}
                 </span>
                 <div className="flex flex-wrap gap-1">
@@ -923,7 +923,7 @@ export const MySidebar = ({
                       href={learnerPortalUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex h-8 w-8 items-center justify-center rounded-md text-nav-text hover:bg-nav-surface-hover transition-colors [.ui-play_&]:rounded-full [.ui-play_&]:bg-primary-100 [.ui-play_&]:hover:bg-primary-200 [.ui-play_&]:border-2 [.ui-play_&]:border-primary-200 [.ui-play_&]:shadow-play-press"
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-nav-text hover:bg-nav-surface-hover transition-colors [.ui-play_&]:size-9 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:shadow-play-lip-sm [.ui-play_&]:hover:bg-play-brand-soft"
                       title={t("sidebar.webPortal")}
                     >
                       <Globe className="h-5 w-5" weight="duotone" />
@@ -934,7 +934,7 @@ export const MySidebar = ({
                       href={playStoreAppLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex h-8 w-8 items-center justify-center rounded-md text-nav-text hover:bg-nav-surface-hover transition-colors [.ui-play_&]:rounded-full [.ui-play_&]:bg-primary-100 [.ui-play_&]:hover:bg-primary-200 [.ui-play_&]:border-2 [.ui-play_&]:border-primary-200 [.ui-play_&]:shadow-play-press"
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-nav-text hover:bg-nav-surface-hover transition-colors [.ui-play_&]:size-9 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:shadow-play-lip-sm [.ui-play_&]:hover:bg-play-brand-soft"
                       title={t("sidebar.androidApp")}
                     >
                       <GooglePlayLogo className="h-5 w-5 text-green-600" weight="fill" />
@@ -945,7 +945,7 @@ export const MySidebar = ({
                       href={appStoreAppLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex h-8 w-8 items-center justify-center rounded-md text-nav-text hover:bg-nav-surface-hover transition-colors [.ui-play_&]:rounded-full [.ui-play_&]:bg-primary-100 [.ui-play_&]:hover:bg-primary-200 [.ui-play_&]:border-2 [.ui-play_&]:border-primary-200 [.ui-play_&]:shadow-play-press"
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-nav-text hover:bg-nav-surface-hover transition-colors [.ui-play_&]:size-9 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:shadow-play-lip-sm [.ui-play_&]:hover:bg-play-brand-soft"
                       title={t("sidebar.iosApp")}
                     >
                       <AppStoreLogo className="h-5 w-5 text-sky-600" weight="fill" />
@@ -956,7 +956,7 @@ export const MySidebar = ({
                       href={windowsAppLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex h-8 w-8 items-center justify-center rounded-md text-nav-text hover:bg-nav-surface-hover transition-colors [.ui-play_&]:rounded-full [.ui-play_&]:bg-primary-100 [.ui-play_&]:hover:bg-primary-200 [.ui-play_&]:border-2 [.ui-play_&]:border-primary-200 [.ui-play_&]:shadow-play-press"
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-nav-text hover:bg-nav-surface-hover transition-colors [.ui-play_&]:size-9 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:shadow-play-lip-sm [.ui-play_&]:hover:bg-play-brand-soft"
                       title={t("sidebar.windowsApp")}
                     >
                       <WindowsLogo className="h-5 w-5 text-blue-600" weight="fill" />
@@ -967,7 +967,7 @@ export const MySidebar = ({
                       href={macAppLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex h-8 w-8 items-center justify-center rounded-md text-nav-text hover:bg-nav-surface-hover transition-colors [.ui-play_&]:rounded-full [.ui-play_&]:bg-primary-100 [.ui-play_&]:hover:bg-primary-200 [.ui-play_&]:border-2 [.ui-play_&]:border-primary-200 [.ui-play_&]:shadow-play-press"
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-nav-text hover:bg-nav-surface-hover transition-colors [.ui-play_&]:size-9 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:shadow-play-lip-sm [.ui-play_&]:hover:bg-play-brand-soft"
                       title={t("sidebar.macApp")}
                     >
                       <AppleLogo className="h-5 w-5" weight="fill" />
@@ -1064,11 +1064,11 @@ export const MySidebar = ({
                   >
                     <span
                       aria-hidden
-                      className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-50 text-caption font-semibold text-primary-500"
+                      className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-50 text-caption font-semibold text-primary-500 [.ui-play_&]:size-9 [.ui-play_&]:bg-play-brand-soft [.ui-play_&]:font-black [.ui-play_&]:text-play-brand-ink"
                     >
                       {learnerInitials}
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-body font-medium">
+                    <span className="min-w-0 flex-1 truncate text-body font-medium [.ui-play_&]:font-bold">
                       {learnerDisplayName}
                     </span>
                   </button>
@@ -1099,7 +1099,7 @@ export const MySidebar = ({
                   >
                     <span
                       aria-hidden
-                      className="flex size-8 items-center justify-center rounded-full bg-primary-50 text-caption font-semibold text-primary-500"
+                      className="flex size-8 items-center justify-center rounded-full bg-primary-50 text-caption font-semibold text-primary-500 [.ui-play_&]:bg-play-brand-soft [.ui-play_&]:font-black [.ui-play_&]:text-play-brand-ink"
                     >
                       {learnerInitials}
                     </span>

@@ -29,7 +29,7 @@ const BadgeItem: React.FC<{ badge: PlayBadge }> = ({ badge }) => {
       <div
         className={cn(
           "relative flex h-11 w-11 items-center justify-center rounded-full transition-all",
-          unlocked ? "bg-white shadow-play-badge" : "bg-white/60 grayscale"
+          unlocked ? "bg-play-accent-soft" : "bg-play-ink/5 grayscale"
         )}
       >
         <BadgeVisual
@@ -81,16 +81,18 @@ export const AchievementBadgesWidget: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="h-full min-h-36 animate-pulse rounded-play-card-sm border border-border bg-play-accent-soft/50 shadow-play-soft-card" />
+      <div className="h-full min-h-36 animate-pulse rounded-play-card border border-play-line bg-white shadow-play-card" />
     );
   }
 
   return (
-    <div className="flex h-full flex-col gap-stack rounded-play-card-sm border border-border bg-play-accent-soft p-4 shadow-play-soft-card">
+    <div className="flex h-full flex-col gap-4 rounded-play-card border border-play-line bg-white p-4 shadow-play-card sm:p-5">
       <div className="flex items-center gap-3">
-        <img src={iconBadges} alt="" aria-hidden="true" className="h-11 w-11 shrink-0 object-contain" />
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-accent-soft">
+          <img src={iconBadges} alt="" aria-hidden="true" className="size-8 object-contain" />
+        </span>
         <div>
-          <p className="text-body font-black uppercase tracking-wide text-play-accent-soft-ink">
+          <p className="text-body font-black uppercase tracking-wide text-play-ink">
             {t("badges.title")}
           </p>
           <p className="text-caption font-bold text-play-ink/60">
