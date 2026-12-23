@@ -3,6 +3,8 @@ package vacademy.io.admin_core_service.features.slide.controller;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.core.security.ReadRule;
+import vacademy.io.admin_core_service.core.security.ReadTestsCourseContent;
 import vacademy.io.admin_core_service.features.learner_quiz.answerkey.AnswerKeySurface;
 import vacademy.io.admin_core_service.features.learner_quiz.answerkey.WithoutAnswerKeys;
 import vacademy.io.admin_core_service.features.slide.dto.*;
@@ -16,6 +18,8 @@ import java.util.List;
 @AllArgsConstructor
 public class SlideController {
     private final SlideService slideService;
+    private final ReadRule readRule;
+    private final ReadTestsCourseContent readTests;
 
     @PostMapping("/add-update-document-slide")
     public ResponseEntity<String> addDocumentSlide(@RequestBody AddDocumentSlideDTO addDocumentSlideDTO,
@@ -109,7 +113,9 @@ public class SlideController {
 
     @WithoutAnswerKeys(AnswerKeySurface.AUTHORING)
     @GetMapping("/slides")
-    public ResponseEntity<List<SlideDTO>> getSlides(String chapterId) {
+    public ResponseEntity<List<SlideDTO>> getSlides(String chapterId,
+                                                    @RequestAttribute(name = "user", required = false) CustomUserDetails user) {
+        readRule.require("slide.ofChapter", "not_staff", user, () -> readTests.authorsChapter(user, chapterId));
         return ResponseEntity.ok(slideService.getSlides(chapterId));
     }
 
