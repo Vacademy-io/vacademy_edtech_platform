@@ -39,8 +39,8 @@ public class EmailCcResolver {
      * Password reset, login details, one-time codes, and announcements, whose text can hold the
      * recipient's own login: never copied, whatever is configured.
      */
-    private static final Set<String> LOGIN_MAILS =
-            Set.of("auth-service", "USER_CREDENTIALS", "OTP_SERVICE", EmailThreadMerger.ANNOUNCEMENT_SOURCE);
+    private static final Set<String> LOGIN_MAILS = Set.of("auth-service", "USER_CREDENTIALS", "OTP_SERVICE",
+            "LEARNER_CREDENTIALS_SHARED", "GUARDIAN_ACCOUNT_CREATED", EmailThreadMerger.ANNOUNCEMENT_SOURCE);
 
     private final InstituteAnnouncementSettingsRepository settingsRepository;
     private final ObjectMapper objectMapper;
