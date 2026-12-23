@@ -4,6 +4,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import vacademy.io.admin_core_service.core.security.OpenRouteGuard;
+import vacademy.io.admin_core_service.core.security.ReadRule;
+import vacademy.io.admin_core_service.core.security.ReadTestsE;
 import vacademy.io.admin_core_service.features.enroll_invite.entity.EnrollInvite;
 import vacademy.io.admin_core_service.features.fee_management.dto.ComplexPaymentOptionDTO;
 import vacademy.io.admin_core_service.features.fee_management.dto.OpenCpoPayInstallmentsRequestDTO;
@@ -18,6 +21,7 @@ import vacademy.io.admin_core_service.features.user_subscription.repository.Paym
 import vacademy.io.admin_core_service.features.user_subscription.repository.UserPlanRepository;
 import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.auth.dto.learner.LearnerPackageSessionsEnrollDTO;
+import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.payment.dto.PaymentInitiationRequestDTO;
 import vacademy.io.common.payment.dto.PaymentResponseDTO;
@@ -69,6 +73,15 @@ public class OpenCpoFeeService {
     @Autowired
     private PaymentOptionRepository paymentOptionRepository;
 
+    @Autowired
+    private OpenRouteGuard openRouteGuard;
+
+    @Autowired
+    private ReadRule readRule;
+
+    @Autowired
+    private ReadTestsE readTests;
+
     /**
      * Returns the full installment schedule for a given UserPlan, validating that
      * the plan belongs to {@code userId}.
@@ -84,6 +97,7 @@ public class OpenCpoFeeService {
         if (userPlanId == null || userPlanId.isBlank()) {
             throw new VacademyException("userPlanId is required");
         }
+        signedInCallerReadsPlan(userPlanId);
         return feeTrackingService.getCpoDuesByUserPlan(userId, userPlanId);
     }
 
@@ -285,5 +299,20 @@ public class OpenCpoFeeService {
                     "PaymentOption " + paymentOptionId + " is not a CPO type or has no CPO linked");
         }
         return feeManagementService.getFullCpo(cpoId);
+    }
+
+    /**
+     * A request that carries a sign-in reads the bills of a plan as the plan's owner, a parent
+     * the owner is linked to, staff of the plan's institute or a platform super admin
+     * ({@link ReadRule}, route {@code fee.cpoDues}). A request without sign-in is asked nothing
+     * here: the checkout step right after an enrolment sends none.
+     */
+    private void signedInCallerReadsPlan(String userPlanId) {
+        CustomUserDetails caller = openRouteGuard.signedInUser();
+        if (caller == null) {
+            return;
+        }
+        readRule.require("fee.cpoDues", "not_own", caller,
+                () -> readTests.ownerParentOrStaffOfPlan(caller, userPlanId));
     }
 }
