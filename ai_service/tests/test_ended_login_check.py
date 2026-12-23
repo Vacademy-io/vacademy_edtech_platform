@@ -518,6 +518,34 @@ def test_own_usage_serves_an_ended_login_under_log_and_writes_it(usage, auth, ca
     assert _marker_lines(caplog) == [f"{MARKER} route=token_usage user={USER}"]
 
 
+@pytest.mark.parametrize("sid", [NO_CLAIM, "s0123456789abcde"], ids=["by its text", "by its claim"])
+def test_a_logged_out_login_is_ended_in_every_spelling_of_its_token(usage, auth, caplog, sid):
+    """
+    "=" after a token is a spelling of it that verifies (test_token_text.py). While
+    AI_TOKEN_TEXT_MODE is log it is a valid token, of the same login as the text it was issued as.
+    """
+    token, another = _token(sid=sid), _token(iat=ISSUED_AT + 1)
+
+    def signed_in(text):
+        return asyncio.run(security._verify_and_fetch_user(f"Bearer {text}", INST, auth.settings))
+
+    for text in (token, token + "="):
+        assert usage(text).status_code == 200 and signed_in(text).user_id == USER       # a live login
+    auth.end(token)
+    for text in (token, token + "="):
+        security._ended_logins = recent_keys.RecentKeys(60, 100)        # auth-service is asked again
+        caplog.clear()
+        assert usage(text).status_code == 200
+        assert _marker_lines(caplog) == [f"{MARKER} route=token_usage user={USER}"]
+        assert signed_in(text) is None
+    auth.settings.ai_ended_login_check_mode = "enforce"
+    for text in (token, token + "="):
+        security._ended_logins = recent_keys.RecentKeys(60, 100)        # auth-service is asked again
+        assert usage(text).status_code == 401 and signed_in(text) is None
+    for text in (another, another + "="):
+        assert usage(text).status_code == 200 and signed_in(text).user_id == USER
+
+
 def test_own_usage_is_served_when_the_login_cannot_be_checked(usage, auth, caplog):
     auth.settings.ai_ended_login_check_mode = "enforce"
     auth.fault = httpx.ReadTimeout("timed out")

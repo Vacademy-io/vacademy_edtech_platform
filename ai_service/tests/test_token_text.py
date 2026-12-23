@@ -2,11 +2,12 @@
 A platform token is accepted in the spelling it was issued in.
 
 Pinned here: which other spellings of a correctly signed token the JWT library in this
-environment accepts by itself; the test of a token's text (security.token_text_is_exact);
-and the staged switch AI_TOKEN_TEXT_MODE. In log mode (the default) such a token is
-answered as before and one TOKEN_TEXT_NOT_EXACT line is written, with nothing of the
-token in it. In enforce mode it is answered like a token that does not verify. A token
-that does not verify, or has run out, writes no such line in either mode.
+environment accepts by itself; the test of a token's text (security.token_text_is_exact),
+at each place a token is verified; and the staged switch AI_TOKEN_TEXT_MODE. In log mode
+(the default) such a token is a valid token and TOKEN_TEXT_NOT_EXACT is written, at most
+once per user, kind and hour, with nothing of the token in it. In enforce mode it is
+answered like a token that does not verify. A token that does not verify, or has run out,
+writes no such line in either mode. A login has one key in every spelling of its token.
 
 No DB, no network.
 """
@@ -16,6 +17,7 @@ import contextvars
 import hashlib
 import json
 import logging
+import re
 import string
 import sys
 import time
@@ -31,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app import config  # noqa: E402
 from app.config import Settings, token_text_mode  # noqa: E402
-from app.core import caller_rules, security  # noqa: E402
+from app.core import caller_rules, recent_keys, security  # noqa: E402
 
 CURRENT = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 PREVIOUS = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
@@ -39,6 +41,7 @@ OTHER = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
 
 MARKER = "TOKEN_TEXT_NOT_EXACT"
 GET_SETTINGS = config.get_settings  # what the dependencies name, before any test stands in for it
+RECORD_IN_USE = security._text_lines  # the one the module makes; every test has its own
 INSTITUTE = "inst-1"
 ALPHABET = string.ascii_letters + string.digits + "-_"
 
@@ -163,12 +166,45 @@ def _line(mode, kind="token", route="-"):
     return f"{MARKER} service=ai_service mode={mode} kind={kind} route={route}"
 
 
-def _assert_nothing_of(text, logged):
-    """No part of the token's text, and no run of twelve characters of it, is in logged."""
-    for part in text.split("."):
-        assert len(part) < 12 or part not in logged
-    for start in range(len(text) - 11):
-        assert text[start:start + 12] not in logged
+def _said(caplog):
+    return "\n".join(record.getMessage() for record in caplog.records)
+
+
+def _assert_nothing_of(text, said):
+    """No six characters in a row of the token's text are in what was said, and no number that is its length."""
+    assert not {text[start:start + 6] for start in range(len(text) - 5) if text[start:start + 6] in said}
+    lengths = {len(text), len(text.rstrip("="))}
+    assert not lengths & {int(number) for number in re.findall(r"\d+", said)}
+
+
+@pytest.fixture(autouse=True)
+def nothing_written_yet(monkeypatch):
+    monkeypatch.setattr(security, "_text_lines", recent_keys.RecentKeys(3600, 10_000))
+
+
+def _start_again(caplog):
+    """As in a new process: no line was written, for anybody."""
+    caplog.clear()
+    security._text_lines = recent_keys.RecentKeys(3600, 10_000)     # put back by nothing_written_yet
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    now = SimpleNamespace(value=5_000.0)
+    monkeypatch.setattr(recent_keys, "_now", lambda: now.value)
+    return now
+
+
+def test_the_helper_notices_six_characters_and_the_length():
+    for text in (TOKEN, TOKEN + "="):
+        _assert_nothing_of(text, _line("log"))
+        for start in range(len(text) - 5):
+            with pytest.raises(AssertionError):
+                _assert_nothing_of(text, f"a line with {text[start:start + 6]} in it")
+        for said in (f"length={len(TOKEN)}", f"a token of {len(text)} characters"):
+            with pytest.raises(AssertionError):
+                _assert_nothing_of(text, said)
+        _assert_nothing_of(text, f"{text[20:25]} {len(text) + 7}")
 
 
 # ── what the library accepts by itself ──────────────────────────────────────
@@ -315,18 +351,18 @@ def test_startup_says_which_mode_is_in_use(value, mode, known, monkeypatch, capl
     assert MARKER not in caplog.text
 
 
-# ── log mode: nothing changes ───────────────────────────────────────────────
+# ── log mode ────────────────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("mode", [None, "log", "", "anything else"])
-def test_log_mode_answers_as_before_and_writes_one_line(mode, caplog):
+def test_log_mode_takes_another_spelling_and_writes_one_line(mode, caplog):
     assert ACCEPTED, NONE_ACCEPTED
     for label, text in ACCEPTED:
         for settings in (_settings(mode), _settings(mode, previous=PREVIOUS, accept=OTHER)):
-            caplog.clear()
+            _start_again(caplog)
             with caplog.at_level(logging.DEBUG):
                 assert security._decode_jwt_token(text, settings) == CLAIMS, label
-            assert _marker_lines(caplog) == [_line("log")], label
-            _assert_nothing_of(text, caplog.text)
+            assert _said(caplog) == _line("log"), label
+            _assert_nothing_of(text, _said(caplog))
 
 
 def test_a_token_given_as_bytes_is_not_the_issued_text(caplog):
@@ -357,7 +393,7 @@ def _unsigned(claims):
 
 @pytest.mark.parametrize("mode", [None, "log", "enforce"])
 def test_a_token_that_does_not_verify_writes_no_line(mode, caplog):
-    """Tokens of other systems, and anything that is not a token, are answered as before."""
+    """Tokens of other systems, and anything that is not a token: refused, whatever their text."""
     another_key = _token(key=OTHER)
     refused = [text for _, text in SPELLINGS if not _library_accepts(text)]
     assert len(refused) > 150
@@ -384,11 +420,11 @@ def test_enforce_mode_answers_another_spelling_like_a_token_that_does_not_verify
     for label, text in ACCEPTED:
         # With other keys to try as well, the answer and the one line are the same.
         for settings in (_settings(mode), _settings(mode, previous=PREVIOUS, accept=OTHER)):
-            caplog.clear()
+            _start_again(caplog)
             with caplog.at_level(logging.DEBUG):
                 assert security._decode_jwt_token(text, settings) is not_a_token, label
-            assert _marker_lines(caplog) == [_line("enforce")], label
-            _assert_nothing_of(text, caplog.text)
+            assert _said(caplog) == _line("enforce"), label
+            _assert_nothing_of(text, _said(caplog))
     assert security._decode_jwt_token(TOKEN, _settings(mode)) == CLAIMS
     assert security._decode_jwt_token(TOKEN, _settings(mode, previous=PREVIOUS, accept=OTHER)) == CLAIMS
 
@@ -404,8 +440,42 @@ def test_enforce_mode_fails_with_the_error_of_a_text_that_cannot_be_read():
     assert security._decode_with(TOKEN, CURRENT, _settings("enforce")) == CLAIMS
 
 
+# Where the key of a token stands among the configured ones: current, previous, or listed.
+KEY_PLACES = {
+    "current": (CURRENT, {}), "current, with others": (CURRENT, {"previous": PREVIOUS, "accept": OTHER}),
+    "previous": (PREVIOUS, {"previous": PREVIOUS}), "listed": (OTHER, {"accept": OTHER}),
+    "listed, with a previous one": (OTHER, {"previous": PREVIOUS, "accept": OTHER}),
+}
+
+
 @pytest.mark.parametrize("mode", [None, "log", "enforce"])
-def test_a_token_that_has_run_out_is_answered_as_before(mode, caplog):
+@pytest.mark.parametrize("place", KEY_PLACES)
+def test_the_whole_text_counts_wherever_the_key_is_configured(monkeypatch, caplog, place, mode):
+    """
+    Whatever a version of the library accepts: the one stood in for here reads every spelling
+    as TOKEN. The test of the text decides about each of them, at every place that verifies.
+    """
+    key, keys = KEY_PLACES[place]
+
+    def verify(token, secret, settings):
+        if secret != key:
+            raise jwt.InvalidSignatureError("Signature verification failed")
+        return dict(CLAIMS)
+
+    monkeypatch.setattr(security, "_verify", verify)
+    monkeypatch.setattr(security, "_previous_key_logged_at", {"u-1": time.monotonic()})     # that line is not the subject
+    settings = _settings(mode, **keys)
+    caplog.set_level(logging.INFO)
+    assert security._decode_jwt_token(TOKEN, settings) == CLAIMS and _said(caplog) == ""
+    assert len(SPELLINGS) > 150
+    for label, text in SPELLINGS:
+        _start_again(caplog)
+        assert security._decode_jwt_token(text, settings) == (None if mode == "enforce" else CLAIMS), label
+        assert _said(caplog) == _line(mode or "log"), label
+
+
+@pytest.mark.parametrize("mode", [None, "log", "enforce"])
+def test_a_token_that_has_run_out_is_refused_for_its_time(mode, caplog):
     assert ACCEPTED, NONE_ACCEPTED
     run_out = _token(expires_in=-60)
     texts = [run_out, *_accepted_spellings_of(run_out)]
@@ -427,14 +497,14 @@ def test_previous_and_listed_keys_follow_the_same_rule(caplog):
         for text in _accepted_spellings_of(token):
             assert _library_accepts(text, key)
             security._previous_key_logged_at.clear()
-            caplog.clear()
+            _start_again(caplog)
             with caplog.at_level(logging.DEBUG):
                 assert security._decode_jwt_token(text, _settings(**keys))["user"] == "u-2"
             assert _marker_lines(caplog) == [_line("log")]
             assert ("JWT_SECRET_KEY_PREVIOUS" in caplog.text) == (key == PREVIOUS)
 
             security._previous_key_logged_at.clear()
-            caplog.clear()
+            _start_again(caplog)
             with caplog.at_level(logging.DEBUG):
                 assert security._decode_jwt_token(text, _settings("enforce", **keys)) is None
             assert _marker_lines(caplog) == [_line("enforce")]
@@ -442,7 +512,7 @@ def test_previous_and_listed_keys_follow_the_same_rule(caplog):
             assert security._decode_jwt_token(token, _settings("enforce", **keys))["user"] == "u-2"
 
 
-def test_a_key_that_is_refused_is_refused_as_before_whatever_the_text(monkeypatch, caplog):
+def test_a_key_that_is_refused_is_refused_whatever_the_text(monkeypatch, caplog):
     """SECURITY_JWT_LEGACY_KEY_MODE decides first: the text counts only for a token that is accepted."""
     assert ACCEPTED, NONE_ACCEPTED
     monkeypatch.setattr(config, "LEGACY_JWT_KEY_SHA256", hashlib.sha256(PREVIOUS.encode()).hexdigest())
@@ -455,14 +525,14 @@ def test_a_key_that_is_refused_is_refused_as_before_whatever_the_text(monkeypatc
         settings.jwt_legacy_key_mode = old_key_mode
         security._legacy_key_logged_at.clear()
         security._previous_key_logged_at.clear()
-        caplog.clear()
+        _start_again(caplog)
         with caplog.at_level(logging.DEBUG):
             claims = security._decode_jwt_token(text, settings)
         return claims, _marker_lines(caplog), caplog.text
 
     for where in ("previous", "accept"):
         for mode in (None, "log", "enforce"):
-            for text in [token, *spellings]:  # refused: the same answer and the same lines as before
+            for text in [token, *spellings]:  # refused for the key, with the line of the key
                 claims, lines, logged = answer(text, mode, "refuse", where)
                 assert claims is None and lines == []
                 assert logged.count("JWT_LEGACY_KEY_REFUSED user=u-3") == 1
@@ -532,7 +602,7 @@ SIGNED_IN = {
 }
 
 
-def test_callers_answer_as_before_in_log_mode(monkeypatch):
+def test_callers_answer_every_spelling_like_the_issued_text_in_log_mode(monkeypatch):
     assert ACCEPTED, NONE_ACCEPTED
     assert _answers(TOKEN, _settings(), monkeypatch) == SIGNED_IN
     for label, text in ACCEPTED:
@@ -574,21 +644,21 @@ def test_a_header_that_repeats_the_scheme_word_is_another_spelling(caplog):
     """The token is what follows the scheme word once; the word written again is not part of it."""
     for header in _headers_that_repeat_the_scheme_word():
         for mode in (None, "log"):
-            caplog.clear()
+            _start_again(caplog)
             with caplog.at_level(logging.DEBUG):
                 user = asyncio.run(security._verify_and_fetch_user(header, INSTITUTE, _settings(mode)))
-            assert user.user_id == "u-1"  # as before
+            assert user.user_id == "u-1"
             assert _marker_lines(caplog) == [_line("log", kind="authorization")]
-            _assert_nothing_of(TOKEN, caplog.text)
+            _assert_nothing_of(TOKEN, _said(caplog))
 
-        caplog.clear()
+        _start_again(caplog)
         with caplog.at_level(logging.DEBUG):
             assert asyncio.run(security._verify_and_fetch_user(header, INSTITUTE, _settings("enforce"))) is None
             assert _status_of(lambda: asyncio.run(security.get_current_user(_request(), header, _settings("enforce")))) \
                 == (401, "Could not validate credentials")
             assert asyncio.run(security.get_optional_user(_request(), header, _settings("enforce"))) is None
-        assert _marker_lines(caplog) == [_line("enforce", kind="authorization")] * 3
-        _assert_nothing_of(TOKEN, caplog.text)
+        assert _marker_lines(caplog) == [_line("enforce", kind="authorization")]
+        _assert_nothing_of(TOKEN, _said(caplog))
 
 
 @pytest.mark.parametrize("mode", [None, "log", "enforce"])
@@ -634,6 +704,7 @@ def _app(settings, monkeypatch):
 
     @app.get("/ai-service/members/{thing_id}")
     def member_thing(thing_id: str, user=Depends(security.get_current_user), authorization: str = Header(None)):
+        security._text_lines = recent_keys.RecentKeys(3600, 10)      # so that the next reading writes its line too
         security.require_institute_member(authorization, INSTITUTE)  # not async: this runs on a worker thread
         return {"user": user.user_id}
 
@@ -645,47 +716,159 @@ def _app(settings, monkeypatch):
     return app
 
 
+DECLARED = {name: f"/ai-service/{name}/{{thing_id}}" for name in ("things", "open", "pinned", "members")}
+
+
 def test_the_line_names_the_declared_route(caplog, monkeypatch):
     assert ACCEPTED, NONE_ACCEPTED
     text = ACCEPTED[0][1]
     headers = {"Authorization": f"Bearer {text}", "clientId": INSTITUTE}
-    things, open_things, pinned, members = (
-        f"/ai-service/{name}/{{thing_id}}" for name in ("things", "open", "pinned", "members"))
+    exact = {"Authorization": f"Bearer {TOKEN}", "clientId": INSTITUTE}
+    not_a_token = {"Authorization": "Bearer not-a-token", "clientId": INSTITUTE}
+    caplog.set_level(logging.DEBUG)
 
-    with caplog.at_level(logging.DEBUG):
-        client = TestClient(_app(_settings(), monkeypatch))
-        for n, name in enumerate(("things", "open", "pinned", "members", "own")):
-            assert client.get(f"/ai-service/{name}/thing-000{n}", headers=headers).json() == {"user": "u-1"}
-    # One line each time the token is read: twice on the pinned route, and twice where the
-    # route reads it again (the worker thread knows the route too). A route that reads the
-    # token without one of the three dependencies is not named, whatever was served before.
-    assert _marker_lines(caplog) == [
-        _line("log", route=things), _line("log", route=open_things),
-        _line("log", route=pinned), _line("log", route=pinned),
-        _line("log", route=members), _line("log", route=members),
-        _line("log", route="-"),
-    ]
-    assert "thing-000" not in "".join(_marker_lines(caplog))
+    client = TestClient(_app(_settings(), monkeypatch))
+    for name in ("things", "open", "pinned", "members", "own"):
+        _start_again(caplog)
+        assert client.get(f"/ai-service/{name}/thing-0001", headers=headers).json() == {"user": "u-1"}
+        # One line, however often the route reads the token (the pinned one reads it twice). The
+        # worker thread knows the route too. A route that reads the token without one of the
+        # three dependencies is not named, whatever was served before it.
+        assert _marker_lines(caplog) == [_line("log", route=DECLARED.get(name, "-"))] * (2 if name == "members" else 1)
+        assert "thing-0001" not in "".join(_marker_lines(caplog))
+        _assert_nothing_of(text, _said(caplog))
 
-    caplog.clear()
-    with caplog.at_level(logging.DEBUG):
-        client = TestClient(_app(_settings("enforce"), monkeypatch))
-        for name in ("things", "pinned", "members"):
-            path = f"/ai-service/{name}/thing-0001"
-            refused = client.get(path, headers=headers)
-            assert (refused.status_code, refused.json()) == (401, {"detail": "Could not validate credentials"})
-            not_a_token = client.get(path, headers={"Authorization": "Bearer not-a-token", "clientId": INSTITUTE})
-            assert (not_a_token.status_code, not_a_token.json()) == (refused.status_code, refused.json())
-        for name in ("open", "own"):
-            assert client.get(f"/ai-service/{name}/thing-0002", headers=headers).json() == {"user": None}
-        exact = {"Authorization": f"Bearer {TOKEN}", "clientId": INSTITUTE}
-        for name in ("things", "open", "pinned", "members", "own"):
-            assert client.get(f"/ai-service/{name}/thing-0004", headers=exact).json() == {"user": "u-1"}
-    assert _marker_lines(caplog) == [
-        _line("enforce", route=things), _line("enforce", route=pinned), _line("enforce", route=members),
-        _line("enforce", route=open_things), _line("enforce", route="-"),
-    ]
-    _assert_nothing_of(text, caplog.text)
+    client = TestClient(_app(_settings("enforce"), monkeypatch))
+    for name in ("things", "pinned", "members", "open", "own"):
+        _start_again(caplog)
+        path = f"/ai-service/{name}/thing-0002"
+        refused, not_valid = client.get(path, headers=headers), client.get(path, headers=not_a_token)
+        assert (refused.status_code, refused.json()) == (not_valid.status_code, not_valid.json()) == (
+            (200, {"user": None}) if name in ("open", "own") else (401, {"detail": "Could not validate credentials"}))
+        assert client.get(path, headers=exact).json() == {"user": "u-1"}
+        assert _marker_lines(caplog) == [_line("enforce", route=DECLARED.get(name, "-"))]
+        _assert_nothing_of(text, _said(caplog))
+
+
+# ── how often the line is written ───────────────────────────────────────────
+
+@pytest.mark.parametrize("mode", ["log", "enforce"])
+def test_one_line_for_a_user_and_a_kind_in_an_hour(mode, caplog, clock):
+    text, settings = ACCEPTED[0][1], _settings(mode)
+    twice = f"Bearer Bearer {TOKEN}"
+    kinds = [_line(mode), _line(mode, kind="authorization")]
+    for second in range(0, 3600, 45):
+        clock.value = 5_000.0 + second
+        assert (security._decode_jwt_token(text, settings) is None) is (mode == "enforce")
+        assert (asyncio.run(security._verify_and_fetch_user(twice, INSTITUTE, settings)) is None) is (mode == "enforce")
+    assert _marker_lines(caplog) == kinds
+    clock.value = 5_000.0 + 3600
+    security._decode_jwt_token(text, settings)
+    asyncio.run(security._verify_and_fetch_user(twice, INSTITUTE, settings))
+    assert _marker_lines(caplog) == kinds * 2
+
+
+def test_every_user_has_a_line_of_their_own_and_tokens_without_one_share_theirs(caplog, clock):
+    for user, lines in (("u-1", 1), ("u-2", 2), ("u-1", 2), (None, 3), ("", 3), (7, 4), ("u-2", 4)):
+        (text, *_) = _accepted_spellings_of(_token(user=user))
+        assert security._decode_jwt_token(text, _settings())["user"] == user
+        assert _marker_lines(caplog) == [_line("log")] * lines      # the user is not written
+
+
+def test_the_users_on_record_are_bounded(monkeypatch, caplog, clock):
+    monkeypatch.setattr(security, "_text_lines", recent_keys.RecentKeys(3600, 3))
+    for n in range(20):
+        (text, *_) = _accepted_spellings_of(_token(user=f"u-{n}"))
+        assert security._decode_jwt_token(text, _settings("enforce")) is None       # refused all the same
+    assert len(_marker_lines(caplog)) == 3 and len(security._text_lines) == 3
+
+
+def test_the_record_in_use_is_for_an_hour_and_bounded():
+    assert (RECORD_IN_USE.seconds, RECORD_IN_USE.limit) == (3600, 10_000)
+
+
+# ── the key of a login ──────────────────────────────────────────────────────
+
+LOGIN = "s0123456789abcde"
+
+
+def _java_key(text):
+    """LoginCutoff.key of a text without the login claim: Integer.toHexString(text.hashCode())."""
+    value = 0
+    for char in text:
+        value = (31 * value + ord(char)) % 2 ** 32
+    return format(value, "x")
+
+
+def test_a_login_has_one_key_in_every_spelling_the_library_accepts():
+    assert ACCEPTED, NONE_ACCEPTED
+    assert security._login_key(TOKEN) == _java_key(TOKEN)
+    for label, text in ACCEPTED:
+        assert security._login_key(text) == _java_key(TOKEN), label
+        assert _java_key(text) != _java_key(TOKEN)
+    named = _token(sid=LOGIN)
+    for text in (named, *_accepted_spellings_of(named)):
+        assert security._login_key(text) == LOGIN
+
+
+def test_a_last_part_that_reads_as_the_same_signature_gives_the_same_key():
+    """Also what a version of the library with a looser reader accepts: the reader is the library's own."""
+    signed, signature = TOKEN.rsplit(".", 1)
+    same = [(label, text) for label, text in SPELLINGS
+            if text.count(".") == 2 and text.rsplit(".", 1)[0] == signed
+            and _read_by_the_library(text.rsplit(".", 1)[1]) == _decoded(signature)]
+    assert len(same) >= 5
+    for label, text in same:
+        assert security._login_key(text) == _java_key(TOKEN), label
+    # Any other text is keyed as it stands.
+    others = [(label, text) for label, text in SPELLINGS if (label, text) not in same]
+    assert len(others) > 100
+    for label, text in others:
+        assert security._login_key(text) == _java_key(text), label
+
+
+def _read_by_the_library(part):
+    try:
+        return jwt.utils.base64url_decode(part)
+    except ValueError:
+        return None
+
+
+@pytest.mark.parametrize("size", [32, 48, 64])
+def test_signatures_of_every_length_are_written_as_issued(size):
+    for seed in range(64):
+        signature = bytes((31 * i + 7 * seed + 3) % 256 for i in range(size))
+        issued = "aGVhZA.Ym9keQ." + base64.urlsafe_b64encode(signature).rstrip(b"=").decode()
+        assert security._as_issued(issued) == issued
+        last = issued.rsplit(".", 1)[1]
+        padding = "=" * (-len(last) % 4)
+        for other in {last + padding, *_other_last_characters(last)}:
+            assert security._as_issued(f"aGVhZA.Ym9keQ.{other}") == issued
+
+
+@pytest.mark.parametrize("text", [
+    "", "not-a-jwt", "a.b", "a.b.c", "a.b.cQ", "a.b.cR", "a.b.cQ==", "a..", "..", "header.payload.signature",
+    "a.b.c." + "A" * 43 + "=", "A" * 43 + "=", "b." + "A" * 43 + "=", "a.b." + "A" * 42 + "=", "a.b.\ud800",
+])
+def test_a_text_that_is_no_signed_token_is_keyed_as_it_stands(text):
+    assert security._as_issued(text) == text
+    assert security._login_key(text) == _java_key(text)
+
+
+@pytest.mark.parametrize("mode", [None, "log"])
+@pytest.mark.parametrize("claims", [{}, {"sid": LOGIN}], ids=["by its text", "by its claim"])
+def test_a_login_that_was_logged_out_is_ended_in_every_spelling(mode, claims):
+    token, another = _token(iat=1_796_000_000, **claims), _token(iat=1_796_000_001)
+    account = {"endedLogins": [LOGIN if claims else _java_key(token)]}
+    texts = [token, *_accepted_spellings_of(token)]
+    assert len(texts) == 1 + len(ACCEPTED) > 1
+    for text in texts:
+        read = security._decode_jwt_token(text, _settings(mode))
+        assert read["user"] == "u-1"                                    # a valid token in this mode
+        assert security._login_was_ended(text, read, account)
+        assert not security._login_was_ended(text, read, {"endedLogins": [_java_key(another)]})
+    for text in (another, *_accepted_spellings_of(another)):
+        assert not security._login_was_ended(text, security._decode_jwt_token(text, _settings(mode)), account)
 
 
 def test_a_request_without_a_route_is_written_as_a_dash():

@@ -107,17 +107,28 @@ def _note_route(request) -> None:
     _route_being_served.set(path if isinstance(path, str) and path else "-")
 
 
-def _refuse_inexact_text(kind: str, settings: Settings) -> bool:
+# The two lines about a token that verified, TOKEN_TEXT_NOT_EXACT and AI_TOKEN_KIND_NOT_ACCESS,
+# are written once per user and hour. Who they were written for, at most this many at a time;
+# while a record is full its line is written for nobody else.
+_LINE_INTERVAL_S = 3600.0
+_LINE_USERS = 10_000
+_text_lines = RecentKeys(_LINE_INTERVAL_S, _LINE_USERS)     # the kind of the line and the user id
+_kind_lines = RecentKeys(_LINE_INTERVAL_S, _LINE_USERS)     # the user id
+
+
+def _refuse_inexact_text(kind: str, claims: dict, settings: Settings) -> bool:
     """
     For a token that verified but did not arrive written as it was issued. kind is
     "token" (its own text, see token_text_is_exact) or "authorization" (the header
-    around it). Writes one TOKEN_TEXT_NOT_EXACT line, with no part of the token in it,
-    and returns whether AI_TOKEN_TEXT_MODE says to treat the token as not valid
-    (enforce). In log mode, the default, the answer stays as it was.
+    around it). Writes TOKEN_TEXT_NOT_EXACT, with nothing of the token in it, at most once
+    per user, kind and hour (the user only spaces the lines and is not written), and returns
+    whether AI_TOKEN_TEXT_MODE says to treat the token as not valid (enforce). In log mode,
+    the default, the token counts like the text it was issued as.
     """
     mode = token_text_mode(settings)
-    logger.warning("TOKEN_TEXT_NOT_EXACT service=ai_service mode=%s kind=%s route=%s",
-                   mode, kind, _route_being_served.get())
+    if _text_lines.put((kind, account_match.loggable_id(claims.get("user")))):
+        logger.warning("TOKEN_TEXT_NOT_EXACT service=ai_service mode=%s kind=%s route=%s",
+                       mode, kind, _route_being_served.get())
     return mode == "enforce"
 
 
@@ -138,12 +149,6 @@ def is_access_token(claims: dict) -> bool:
     MCP server's own tokens are not signed tokens. The MCP server replays an access token.
     """
     return isinstance(claims.get("authorities"), dict)
-
-
-# The users AI_TOKEN_KIND_NOT_ACCESS was written for within the hour, at most this many.
-_LINE_INTERVAL_S = 3600.0
-_LINE_USERS = 10_000
-_kind_lines = RecentKeys(_LINE_INTERVAL_S, _LINE_USERS)
 
 
 def _refuse_other_kind(claims: dict, settings: Settings) -> bool:
@@ -173,7 +178,7 @@ def _require_accepted(token: str, claims: dict, settings: Settings) -> None:
     when it is not and that switch says enforce. Every token anybody signs in with comes
     through here.
     """
-    if not token_text_is_exact(token) and _refuse_inexact_text("token", settings):
+    if not token_text_is_exact(token) and _refuse_inexact_text("token", claims, settings):
         raise _NotAccepted("Token text is not exact")
     if not is_access_token(claims) and _refuse_other_kind(claims, settings):
         raise _NotAccepted("Token is not an access token")
@@ -334,8 +339,36 @@ def _decode_with_any_other_key(token: str, settings: Settings) -> Optional[dict]
     return None
 
 
+# The bytes of an HS256, HS384 and HS512 signature.
+_SIGNATURE_BYTES = (32, 48, 64)
+
+
+def _as_issued(token: str) -> str:
+    """
+    The text a signed token was issued as, when token is another spelling of it that verifies;
+    any other text as it is. Spellings of one token differ in the last part only (see
+    token_text_is_exact), and that part is compared by the bytes it decodes to: the library's
+    own decoder reads them here, and they are written the one way a token is issued.
+    """
+    if token.count(".") != 2:
+        return token
+    signed, last = token.rsplit(".", 1)
+    try:
+        signature = jwt.utils.base64url_decode(last)
+    except ValueError:
+        return token
+    if len(signature) not in _SIGNATURE_BYTES:
+        return token
+    return signed + "." + base64.urlsafe_b64encode(signature).rstrip(b"=").decode("ascii")
+
+
 def _login_key(token: str) -> str:
-    """LoginCutoff.key in common_service: the login claim, else Java's String.hashCode as unsigned hex."""
+    """
+    LoginCutoff.key in common_service: the login claim, else Java's String.hashCode as unsigned
+    hex of the text the token was issued as. So a token has one key in every spelling of it that
+    verifies, and a login that was logged out is found in each of them.
+    """
+    token = _as_issued(token)
     try:
         payload = token.split(".")[1]
         claim = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))).get("sid")
@@ -668,7 +701,7 @@ async def _verify_and_fetch_user(
         return None
     # The token is what follows the scheme word. A header that holds the word again is
     # the same token written another way, so AI_TOKEN_TEXT_MODE decides here as well.
-    if auth_header != "Bearer " + token and _refuse_inexact_text("authorization", settings):
+    if auth_header != "Bearer " + token and _refuse_inexact_text("authorization", payload, settings):
         return None
     username = payload.get("sub")
     if not username:

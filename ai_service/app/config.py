@@ -350,9 +350,9 @@ class Settings(BaseSettings):
     # log | enforce (AI_TOKEN_TEXT_MODE). A token is issued as three parts in the URL-safe
     # alphabet joined by dots. For one that verifies but arrives written another way (a
     # padding character after it, or the scheme word repeated in the Authorization header):
-    # log = answered as before, with one TOKEN_TEXT_NOT_EXACT line (default); enforce = not
-    # a valid token. Only "enforce" enforces, see token_text_mode. The mode in use is logged
-    # at startup.
+    # log = a valid token, and TOKEN_TEXT_NOT_EXACT is written at most once per user and hour
+    # for each of the two (default); enforce = not a valid token. Only "enforce" enforces, see
+    # token_text_mode. The mode in use is logged at startup.
     ai_token_text_mode: str = os.getenv("AI_TOKEN_TEXT_MODE", "log")
     # log | enforce (AI_TOKEN_KIND_MODE). A person signs in with an access token: a verified
     # token that carries the `authorities` claim as a JSON object (security.is_access_token).
