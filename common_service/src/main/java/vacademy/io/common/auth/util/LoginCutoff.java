@@ -91,7 +91,7 @@ public final class LoginCutoff {
      * base64url text of its bytes is returned as it is: that takes one pass over the last part
      * and builds nothing. Any other text of three parts is rewritten the way the parser reads it.
      */
-    private static String asIssued(String jwt) {
+    static String asIssued(String jwt) {
         int first = jwt.indexOf('.');
         int second = jwt.indexOf('.', first + 1);
         if (first < 1 || second < first + 2 || second == jwt.length() - 1) {
