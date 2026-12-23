@@ -210,7 +210,7 @@ export const CartItemList = ({
                                             </span>
                                         )}
                                         <span className="text-base font-bold tabular-nums text-gray-900">
-                                            {money(line.amount)}
+                                            {line.amount > 0 ? money(line.amount) : t('common.free')}
                                         </span>
                                     </p>
                                     {saved > 0 && (

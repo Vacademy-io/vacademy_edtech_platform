@@ -248,7 +248,7 @@ export const PlanTiles = ({ pageData, settings, primaryColor }: PlanTilesProps) 
 
               <div className="mb-1 flex items-baseline gap-1.5">
                 <span className="text-h3-semibold font-bold tabular-nums text-gray-900">
-                  {group.price > 0 ? money(group.price) : "Free"}
+                  {group.price > 0 ? money(group.price) : t("common.free")}
                 </span>
                 {savings > 0 && (
                   <span className="text-caption text-gray-400 line-through tabular-nums">
