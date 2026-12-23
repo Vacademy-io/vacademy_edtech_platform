@@ -59,10 +59,9 @@ const file = (bytes: string, type: string | null = 'application/pdf'): Reply => 
             headers: type ? { 'Content-Type': type } : {},
         });
 };
-const address = (url: unknown, type = 'application/json'): Reply => {
-    return () =>
-        new Response(JSON.stringify({ url }), { status: 200, headers: { 'Content-Type': type } });
-};
+/** The answer that names the address, under a media type or under none. */
+const address = (url: unknown, type: string | null = 'application/json'): Reply =>
+    file(JSON.stringify({ url }), type);
 const json = (body: string): Reply => {
     return () =>
         new Response(body, { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -74,6 +73,14 @@ const refusal = (status: number): Reply => {
 const blocked: Reply = () => {
     throw new TypeError('Failed to fetch');
 };
+/** A redirect the request did not follow: all a browser shows of one is that it happened. */
+const redirected: Reply = () =>
+    ({
+        type: 'opaqueredirect',
+        ok: false,
+        status: 0,
+        headers: new Headers(),
+    }) as unknown as Response;
 /** An answer that starts well and whose body never arrives whole. */
 const cutShort: Reply = () =>
     ({
@@ -82,6 +89,26 @@ const cutShort: Reply = () =>
         headers: new Headers({ 'Content-Type': 'application/pdf' }),
         blob: () => Promise.reject(new TypeError('network error')),
     }) as unknown as Response;
+
+/** JSON answers that name no address to use. */
+const NO_USABLE_ADDRESS = [
+    ['no address', '{}'],
+    ['an empty address', '{"url":""}'],
+    ['a null address', '{"url":null}'],
+    ['an address that is not text', '{"url":42}'],
+    ['a relative address', '{"url":"/files/inv-1.pdf"}'],
+    ['a script address', '{"url":"javascript:alert(1)"}'],
+    ['a data address', '{"url":"data:application/pdf;base64,JVBERi0="}'],
+    ['a blob address', '{"url":"blob:https://files.example.com/1b2c"}'],
+    ['a file address', '{"url":"file:///tmp/inv-1.pdf"}'],
+    ['an ftp address', '{"url":"ftp://files.example.com/inv-1.pdf"}'],
+    ['an address with a user name', '{"url":"https://user@files.example.com/inv-1.pdf"}'],
+    ['an address with a password', '{"url":"https://:secret@files.example.com/inv-1.pdf"}'],
+    ['a list', '["https://files.example.com/inv-1.pdf"]'],
+    ['bare text', '"https://files.example.com/inv-1.pdf"'],
+    ['null', 'null'],
+    ['a body that is not JSON', 'not json'],
+] as const;
 
 const setPage = (url: string) =>
     (window as unknown as { happyDOM: { setURL: (url: string) => void } }).happyDOM.setURL(url);
@@ -109,17 +136,20 @@ describe('an invoice PDF', () => {
         });
     };
 
-    /** Every request made, in order: where it went and what it carried. */
+    /** Every request made, in order: where it went, what it carried, what it does on a redirect. */
     const sent = () =>
         fetchMock.mock.calls.map(([url, init]) => ({
             url,
             credentials: init?.credentials,
             headers: init?.headers,
+            redirect: init?.redirect,
         }));
+    /** A request as it must be: only the question for the address refuses to follow a redirect. */
     const to = (url: string, headers: Record<string, string>) => ({
         url,
         credentials: 'omit',
         headers,
+        redirect: url.endsWith('?as=link') ? 'manual' : undefined,
     });
     const madeOf = async () => Promise.all(made.map((blob) => blob.text()));
 
@@ -172,6 +202,11 @@ describe('an invoice PDF', () => {
             'Application/JSON; charset=utf-8',
             'text/json',
             'application/vnd.invoice+json',
+            'text/plain',
+            'text/html',
+            'application/octet-stream',
+            'application/pdf',
+            null,
         ])('reads the address from an answer typed %s', async (type) => {
             answers({ [LINK]: address(NAMED, type), [NAMED]: file('from storage') });
             await fetchInvoicePdfObjectUrl({ id: 'inv-1' });
@@ -202,86 +237,107 @@ describe('an invoice PDF', () => {
             expect(sent()).toEqual([to(LINK, SIGNED), to(checked, {})]);
         });
 
-        it.each([
-            ['no address', '{}'],
-            ['an empty address', '{"url":""}'],
-            ['a null address', '{"url":null}'],
-            ['an address that is not text', '{"url":42}'],
-            ['a relative address', '{"url":"/files/inv-1.pdf"}'],
-            ['a script address', '{"url":"javascript:alert(1)"}'],
-            ['a data address', '{"url":"data:application/pdf;base64,JVBERi0="}'],
-            ['a blob address', '{"url":"blob:https://files.example.com/1b2c"}'],
-            ['a file address', '{"url":"file:///tmp/inv-1.pdf"}'],
-            ['an ftp address', '{"url":"ftp://files.example.com/inv-1.pdf"}'],
-            ['a list', '["https://files.example.com/inv-1.pdf"]'],
-            ['bare text', '"https://files.example.com/inv-1.pdf"'],
-            ['null', 'null'],
-            ['a body that is not JSON', 'not json'],
-        ])('fails on a JSON answer with %s, and fetches nothing else', async (_name, body) => {
-            answers({ [LINK]: json(body) });
-            await expect(fetchInvoicePdfObjectUrl({ id: 'inv-1' })).rejects.toThrow(
-                'Invoice PDF address is not usable'
-            );
-            expect(sent()).toEqual([to(LINK, SIGNED)]);
-            expect(made).toEqual([]);
-        });
+        it.each(NO_USABLE_ADDRESS)(
+            'fails on a JSON answer with %s, fetches nothing else and offers no new tab',
+            async (_name, body) => {
+                answers({ [LINK]: json(body) });
+                const failure = await fetchInvoicePdfObjectUrl({ id: 'inv-1' }).catch((e) => e);
+                expect((failure as Error).message).toBe('Invoice PDF answer is not usable');
+                expect(sent()).toEqual([to(LINK, SIGNED)]);
+                expect(made).toEqual([]);
+                expect(invoicePdfNewTabUrl({ id: 'inv-1' }, failure)).toBeNull();
+            }
+        );
 
         it.each([
             ['application/pdf'],
             ['application/octet-stream'],
             ['binary/octet-stream'],
+            ['application/json'],
             [null],
         ])(
             'uses the body as the PDF when the answer is the file itself (type %s)',
             async (type) => {
-                answers({ [LINK]: file('followed to storage', type) });
+                answers({ [LINK]: file('%PDF-1.7 from our API', type) });
                 await expect(fetchInvoicePdfObjectUrl({ id: 'inv-1' })).resolves.toBe('blob:pdf');
                 expect(sent()).toEqual([to(LINK, SIGNED)]);
-                expect(await madeOf()).toEqual(['followed to storage']);
+                expect(await madeOf()).toEqual(['%PDF-1.7 from our API']);
                 expect(made[0]?.type).toBe('application/pdf');
             }
         );
 
-        it('asks once more with the sign-in alone when there is no HTTP answer', async () => {
-            answers({ [LINK]: blocked, [ROUTE]: file('the plain way') });
-            await expect(fetchInvoicePdfObjectUrl({ id: 'inv-1' })).resolves.toBe('blob:pdf');
-            expect(sent()).toEqual([to(LINK, SIGNED), to(ROUTE, SIGN_IN_ONLY)]);
-            expect(await madeOf()).toEqual(['the plain way']);
-        });
+        it.each([
+            ['a web page', '<!doctype html><title>Sign in</title>', 'text/html'],
+            ['empty', '', null],
+            ['text sent as a PDF', 'not a pdf', 'application/pdf'],
+            ['a PDF that does not start at once', ' %PDF-1.7', 'application/pdf'],
+            ['less than the start of a PDF', '%PDF', 'application/pdf'],
+            ['a script address sent as text', '{"url":"javascript:alert(1)"}', 'text/plain'],
+        ])(
+            'fails when the body is %s, fetches nothing else and offers no new tab',
+            async (_name, body, type) => {
+                answers({ [LINK]: file(body, type) });
+                const failure = await fetchInvoicePdfObjectUrl({ id: 'inv-1' }).catch((e) => e);
+                expect((failure as Error).message).toBe('Invoice PDF answer is not usable');
+                expect(sent()).toEqual([to(LINK, SIGNED)]);
+                expect(made).toEqual([]);
+                expect(invoicePdfNewTabUrl({ id: 'inv-1' }, failure)).toBeNull();
+            }
+        );
 
-        it('asks no third time when the second request is blocked too', async () => {
-            answers({ [LINK]: blocked, [ROUTE]: blocked });
+        it('fails when the answer is cut short, and does not ask again', async () => {
+            answers({ [LINK]: cutShort, [ROUTE]: file('never asked') });
             const failure = await fetchInvoicePdfObjectUrl({ id: 'inv-1' }).catch((e) => e);
             expect(failure).toBeInstanceOf(Error);
-            expect(sent()).toEqual([to(LINK, SIGNED), to(ROUTE, SIGN_IN_ONLY)]);
+            expect(sent()).toEqual([to(LINK, SIGNED)]);
             expect(invoicePdfNewTabUrl({ id: 'inv-1' }, failure)).toBeNull();
         });
 
-        it('asks no third time when the second request is refused', async () => {
-            answers({ [LINK]: blocked, [ROUTE]: refusal(403) });
-            await expect(fetchInvoicePdfObjectUrl({ id: 'inv-1' })).rejects.toThrow('403');
-            expect(sent()).toEqual([to(LINK, SIGNED), to(ROUTE, SIGN_IN_ONLY)]);
-        });
-
-        it('repeats the renewed sign-in, without renewing it again', async () => {
-            h.expired = true;
-            h.refreshTokens.mockImplementation(async () => {
-                h.token = 'token-2';
+        describe.each([
+            ['the answer is a redirect', redirected],
+            ['there is no HTTP answer', blocked],
+        ])('when %s', (_name, first) => {
+            it('asks once more with the sign-in alone', async () => {
+                answers({ [LINK]: first, [ROUTE]: file('the plain way') });
+                await expect(fetchInvoicePdfObjectUrl({ id: 'inv-1' })).resolves.toBe('blob:pdf');
+                expect(sent()).toEqual([to(LINK, SIGNED), to(ROUTE, SIGN_IN_ONLY)]);
+                expect(await madeOf()).toEqual(['the plain way']);
             });
-            answers({ [LINK]: blocked, [ROUTE]: file('the plain way') });
-            await fetchInvoicePdfObjectUrl({ id: 'inv-1' });
-            expect(sent()).toEqual([
-                to(LINK, { Authorization: 'Bearer token-2', clientId: 'inst-1' }),
-                to(ROUTE, { Authorization: 'Bearer token-2' }),
-            ]);
-            expect(h.refreshTokens).toHaveBeenCalledTimes(1);
-        });
 
-        it('asks once more with no header when there is no sign-in', async () => {
-            h.token = null;
-            answers({ [LINK]: blocked, [ROUTE]: refusal(401) });
-            await expect(fetchInvoicePdfObjectUrl({ id: 'inv-1' })).rejects.toThrow('401');
-            expect(sent()).toEqual([to(LINK, { clientId: 'inst-1' }), to(ROUTE, {})]);
+            it('asks no third time when the second request is blocked too', async () => {
+                answers({ [LINK]: first, [ROUTE]: blocked });
+                const failure = await fetchInvoicePdfObjectUrl({ id: 'inv-1' }).catch((e) => e);
+                expect(failure).toBeInstanceOf(Error);
+                expect(sent()).toEqual([to(LINK, SIGNED), to(ROUTE, SIGN_IN_ONLY)]);
+                expect(invoicePdfNewTabUrl({ id: 'inv-1' }, failure)).toBeNull();
+            });
+
+            it('asks no third time when the second request is refused', async () => {
+                answers({ [LINK]: first, [ROUTE]: refusal(403) });
+                await expect(fetchInvoicePdfObjectUrl({ id: 'inv-1' })).rejects.toThrow('403');
+                expect(sent()).toEqual([to(LINK, SIGNED), to(ROUTE, SIGN_IN_ONLY)]);
+            });
+
+            it('repeats the renewed sign-in, without renewing it again', async () => {
+                h.expired = true;
+                h.refreshTokens.mockImplementation(async () => {
+                    h.token = 'token-2';
+                });
+                answers({ [LINK]: first, [ROUTE]: file('the plain way') });
+                await fetchInvoicePdfObjectUrl({ id: 'inv-1' });
+                expect(sent()).toEqual([
+                    to(LINK, { Authorization: 'Bearer token-2', clientId: 'inst-1' }),
+                    to(ROUTE, { Authorization: 'Bearer token-2' }),
+                ]);
+                expect(h.refreshTokens).toHaveBeenCalledTimes(1);
+            });
+
+            it('asks once more with no header when there is no sign-in', async () => {
+                h.token = null;
+                answers({ [LINK]: first, [ROUTE]: refusal(401) });
+                await expect(fetchInvoicePdfObjectUrl({ id: 'inv-1' })).rejects.toThrow('401');
+                expect(sent()).toEqual([to(LINK, { clientId: 'inst-1' }), to(ROUTE, {})]);
+            });
         });
 
         it.each([401, 403, 404, 500, 503])(
@@ -464,6 +520,17 @@ describe('an invoice PDF', () => {
             expect(h.toastError).toHaveBeenCalledTimes(1);
         });
 
+        it.each(NO_USABLE_ADDRESS)(
+            'opens nothing when our own API answers with %s',
+            async (_name, body) => {
+                answers({ [LINK]: json(body) });
+                await downloadInvoicePdf({ id: 'inv-1' });
+                expect(sent()).toEqual([to(LINK, SIGNED)]);
+                expect(openMock).not.toHaveBeenCalled();
+                expect(h.toastError).toHaveBeenCalledTimes(1);
+            }
+        );
+
         it('opens nothing when our own API cannot be reached either way', async () => {
             answers({ [LINK]: blocked, [ROUTE]: blocked });
             await downloadInvoicePdf({ id: 'inv-1' });
@@ -536,14 +603,17 @@ describe('an invoice PDF', () => {
         });
 
         it('attaches the body when the answer is the file itself', async () => {
-            answers({ [LINK]: file('followed to storage') });
+            answers({ [LINK]: file('%PDF-1.7 from our API') });
             await expect(shareInvoiceOnWhatsApp(details({ id: 'inv-1' }))).resolves.toBe('file');
             expect(sent()).toEqual([to(LINK, SIGNED)]);
-            expect((await sharedFile()).bytes).toBe('followed to storage');
+            expect((await sharedFile()).bytes).toBe('%PDF-1.7 from our API');
         });
 
-        it('asks once more with the sign-in alone when there is no HTTP answer', async () => {
-            answers({ [LINK]: blocked, [ROUTE]: file('the plain way') });
+        it.each([
+            ['the answer is a redirect', redirected],
+            ['there is no HTTP answer', blocked],
+        ])('asks once more with the sign-in alone when %s', async (_name, first) => {
+            answers({ [LINK]: first, [ROUTE]: file('the plain way') });
             await expect(shareInvoiceOnWhatsApp(details({ id: 'inv-1' }))).resolves.toBe('file');
             expect(sent()).toEqual([to(LINK, SIGNED), to(ROUTE, SIGN_IN_ONLY)]);
             expect((await sharedFile()).bytes).toBe('the plain way');
@@ -582,6 +652,7 @@ describe('an invoice PDF', () => {
             shareMock.mockRejectedValue(new DOMException('dismissed', 'AbortError'));
             answers({ [LINK]: address(NAMED), [NAMED]: file('from storage') });
             await expect(shareInvoiceOnWhatsApp(details({ id: 'inv-1' }))).resolves.toBe('file');
+            expect(sent()).toEqual([to(LINK, SIGNED), to(NAMED, {})]);
             expect(openMock).not.toHaveBeenCalled();
         });
 

@@ -70,8 +70,8 @@ function isOwnApi(url: string): boolean {
  *
  * Our download route needs the sign-in, and the institute as `clientId`, like every request
  * of the shared axios client: the server decides the caller's roles for the institute that
- * header names, and answers 403 without it. An expired sign-in is renewed first, as the
- * shared axios client does.
+ * header names, and can refuse a request without it. An expired sign-in is renewed first, as
+ * the shared axios client does.
  *
  * Any other address gets no header. A storage address opens without a sign-in, and where it
  * is a signed address storage refuses a request that carries Authorization as well. A header
@@ -129,25 +129,28 @@ async function fetchPdfAt(
     }
 }
 
-/** Whether the answer declares a JSON body: a JSON media type, with or without parameters. */
-function declaresJson(answer: Response): boolean {
-    const type = (answer.headers.get('content-type') ?? '').split(';')[0] ?? '';
-    const essence = type.trim().toLowerCase();
-    return essence === 'application/json' || essence === 'text/json' || essence.endsWith('+json');
+/** What a PDF file starts with. */
+const PDF_SIGNATURE = '%PDF-';
+
+/** Whether the body is a PDF file, by its first bytes and not by the type it was sent under. */
+async function isPdf(body: Blob): Promise<boolean> {
+    return (await body.slice(0, PDF_SIGNATURE.length).text()) === PDF_SIGNATURE;
 }
 
 /**
- * The address in a `{"url": …}` answer, or null when there is none to use. Only an absolute
- * http(s) address counts. It is handed on in its parsed form, so the address that is fetched
+ * The address in the text of a `{"url": …}` answer, or null when there is none to use. Only an
+ * absolute http(s) address counts, and none that holds a user name or a password: fetch
+ * refuses such an address. It is handed on in its parsed form, so the address that is fetched
  * or opened is the one that was checked: left as text, `https:host/file` would be read
  * against the page.
  */
-function addressIn(body: unknown): string | null {
-    const url = (body as { url?: unknown } | null)?.url;
-    if (typeof url !== 'string') return null;
+function addressIn(text: string): string | null {
     try {
-        const parsed = new URL(url);
-        return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : null;
+        const url = (JSON.parse(text) as { url?: unknown } | null)?.url;
+        if (typeof url !== 'string') return null;
+        const { protocol, username, password, href } = new URL(url);
+        if (protocol !== 'http:' && protocol !== 'https:') return null;
+        return username || password ? null : href;
     } catch {
         return null;
     }
@@ -158,34 +161,40 @@ function addressIn(body: unknown): string | null {
  * (`/v1/invoices/{id}/download`, which also regenerates a missing file).
  *
  * The route is asked for the address of the file (`?as=link`) rather than for a redirect to
- * it, so the sign-in and `clientId` go to our API and the file itself is fetched clean:
+ * it, so the sign-in and `clientId` go to our API and the file itself is fetched clean. That
+ * request follows no redirect: on the way to another host the browser drops Authorization
+ * but keeps `clientId`.
  *
- *  - The answer is JSON with the address: the address is fetched like a stored one, with no
- *    header whatever its origin. If that fails, the failure names the address, which a new
- *    tab can open.
- *  - The answer is the file itself: a server that does not know the parameter redirects to
- *    storage, and the browser followed. The body is the PDF; nothing more is fetched.
- *  - There is no HTTP answer: on that redirect the browser keeps `clientId`, asks storage
- *    whether it may send it, and gives up when storage refuses. The route is asked once
- *    more, without the parameter and with the sign-in alone. The browser drops Authorization
- *    on the way to storage, which leaves a plain request that needs no such permission.
+ *  - The answer is JSON with the address, whatever type it is sent under: the address is
+ *    fetched like a stored one, with no header whatever its origin. If that fails, the
+ *    failure names the address, which a new tab can open.
+ *  - The answer is the file itself, from a server that streams it or an HTTP layer that
+ *    followed a redirect all the same: the body is the PDF, and nothing more is fetched.
+ *  - The answer is a body that is neither: it is not usable, and nothing more is fetched.
+ *  - The answer is a redirect, from a server that does not know the parameter, or there is no
+ *    HTTP answer: the route is asked once more, without the parameter and with the sign-in
+ *    alone, and its redirect is followed. The browser drops Authorization on the way to
+ *    storage, which leaves a plain request that it makes without asking storage first.
  *  - The answer is an HTTP error: that is the answer, and nothing is tried again.
  */
 async function fetchPdfThroughRoute(route: string): Promise<Blob> {
     const link = `${route}?as=link`;
     const signed = await pdfAuthHeaders(link);
-    let answer: Response;
-    try {
-        answer = await fetch(link, { credentials: 'omit', headers: signed });
-    } catch {
-        // No HTTP answer: once more, and only once, without the parameter and `clientId`.
+    const answer = await fetch(link, {
+        credentials: 'omit',
+        headers: signed,
+        redirect: 'manual',
+    }).catch(() => null);
+    if (!answer || answer.type === 'opaqueredirect') {
+        // Once more, and only once, without the parameter and `clientId`.
         const { Authorization } = signed;
         return fetchPdfAt(route, Authorization ? { Authorization } : {}, null);
     }
     if (!answer.ok) throw new InvoicePdfFetchError(`Invoice PDF fetch failed (${answer.status})`);
-    if (!declaresJson(answer)) return answer.blob();
-    const address = addressIn(await answer.json().catch(() => null));
-    if (!address) throw new InvoicePdfFetchError('Invoice PDF address is not usable');
+    const body = await answer.blob();
+    if (await isPdf(body)) return body;
+    const address = addressIn(await body.text());
+    if (!address) throw new InvoicePdfFetchError('Invoice PDF answer is not usable');
     return fetchPdfAt(address, {}, address);
 }
 
