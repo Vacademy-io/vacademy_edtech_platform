@@ -58,6 +58,9 @@ public class SubOrgLearnerController {
             @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
 
         requireCanAddMember(user, request);
+        // For admins of the sub-organization as well: they need not be an ADMIN of the institute.
+        instituteAccessValidator.guardRolesOfNewPeople(user, request.getInstituteId(),
+                request.getUser() == null ? null : request.getUser().getRoles());
         // The payment rule (CENTRE_SETTING.centreCollection) is only watched here: a payment
         // recorded while enrolling is logged when the rule would refuse it, never refused.
         if (collectionRights != null && request != null && "OFFLINE".equalsIgnoreCase(request.getPaymentMode())) {

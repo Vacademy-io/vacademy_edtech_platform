@@ -21,8 +21,10 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -723,7 +725,8 @@ public class InstituteAccessValidator {
      * The roles a request gives to people it asks to create in the institute: ADMIN, HR_ADMIN and
      * HR_MANAGER need a caller who passes {@link #requireInstituteAdminOrSuperAdmin}. For any other
      * caller {@code FACULTY_ROLE_WOULD_REFUSE} is written; enforce then refuses the request, log
-     * lets it go on. No lookup. Called once per request, before anything is stored or sent.
+     * lets it go on. No lookup. Called once per request, before anything is stored or sent; for the
+     * names of a list of people see {@link #rolesOf}.
      */
     public void guardRolesOfNewPeople(CustomUserDetails user, String instituteId, Collection<String> roleNames) {
         if ("off".equals(facultyRoleNamesMode) || roleNames == null) {
@@ -748,6 +751,15 @@ public class InstituteAccessValidator {
     }
 
     /**
+     * Every role name the people of a request carry, for {@link #guardRolesOfNewPeople}. A missing
+     * list, person or list of names adds none.
+     */
+    public static <P> List<String> rolesOf(Collection<P> people, Function<P, ? extends Collection<String>> roles) {
+        return people == null ? List.of() : people.stream().filter(Objects::nonNull).map(roles)
+                .filter(Objects::nonNull).<String>flatMap(Collection::stream).filter(Objects::nonNull).toList();
+    }
+
+    /**
      * People a request asks to create in the institute: only someone who works there may, whatever
      * the role names ({@link #requireInstituteStaffOrSuperAdmin}, in every mode); then
      * {@link #guardRolesOfNewPeople} for the names. A learner whose TEACHER role comes from signing
@@ -756,7 +768,7 @@ public class InstituteAccessValidator {
      * creates nobody. Called once per request, before anything is stored or sent.
      */
     public void guardNewPeople(CustomUserDetails user, String instituteId, Collection<UserDTO> people) {
-        List<UserDTO> created = people == null ? List.of() : people.stream().filter(java.util.Objects::nonNull).toList();
+        List<UserDTO> created = people == null ? List.of() : people.stream().filter(Objects::nonNull).toList();
         if (created.isEmpty()) {
             return;
         }
@@ -767,8 +779,7 @@ public class InstituteAccessValidator {
                     user != null ? logId(user.getUserId()) : null, logId(instituteId), created.size());
             throw refusal;
         }
-        guardRolesOfNewPeople(user, instituteId, created.stream()
-                .map(UserDTO::getRoles).filter(java.util.Objects::nonNull).flatMap(List::stream).toList());
+        guardRolesOfNewPeople(user, instituteId, rolesOf(created, UserDTO::getRoles));
     }
 
     /** {@link #requireInstituteStaff}, or a platform super admin on the allowlist. */

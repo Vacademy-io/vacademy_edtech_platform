@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.admission.dto.SchoolEnrollRequestDTO;
 import vacademy.io.admin_core_service.features.admission.dto.SchoolEnrollResponseDTO;
 import vacademy.io.admin_core_service.features.admission.service.SchoolEnrollService;
@@ -21,6 +22,9 @@ public class SchoolEnrollController {
     @Autowired
     private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
+    @Autowired
+    private InstituteAccessValidator instituteAccessValidator;
+
     @Autowired(required = false)
     private vacademy.io.admin_core_service.features.centre.service.CollectionRights collectionRights;
 
@@ -31,6 +35,8 @@ public class SchoolEnrollController {
         staffRouteGuard.staffOfPackageSessions("school.enroll", admin,
                 request.getPackageSessionId() == null ? null : java.util.List.of(request.getPackageSessionId()),
                 request.getInstituteId());
+        instituteAccessValidator.guardRolesOfNewPeople(admin, request.getInstituteId(),
+                request.getUser() == null ? null : request.getUser().getRoles());
         // A payment recorded while enrolling: evaluated against the collection rule
         // (CENTRE_SETTING.centreCollection) and logged when it would refuse; never refused here.
         if (collectionRights != null && request.getSchoolPayment() != null) {

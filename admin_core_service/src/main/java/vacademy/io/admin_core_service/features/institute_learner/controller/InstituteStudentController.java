@@ -5,6 +5,7 @@ import vacademy.io.admin_core_service.features.user_subscription.service.coupon.
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable;
 import vacademy.io.admin_core_service.features.institute_learner.dto.InstituteStudentDTO;
 import vacademy.io.admin_core_service.features.institute_learner.manager.StudentRegistrationManager;
@@ -35,6 +36,9 @@ public class InstituteStudentController {
     /** Enrolling a learner from the dashboard is for institute staff. */
     @Autowired
     private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
+
+    @Autowired
+    private InstituteAccessValidator instituteAccessValidator;
 
     // Add User to Institute
     @PostMapping("/add-institute_learner")
@@ -76,6 +80,8 @@ public class InstituteStudentController {
                 request.getLearnerPackageSessionEnroll() == null ? null
                         : request.getLearnerPackageSessionEnroll().getPackageSessionIds(),
                 request.getInstituteId());
+        instituteAccessValidator.guardRolesOfNewPeople(admin, request.getInstituteId(),
+                request.getUser() == null ? null : request.getUser().getRoles());
         // Only roles allowed to by Display Settings (learnerManagement.canApplyDiscounts).
         if (request.getLearnerPackageSessionEnroll() != null
                 && AdminDiscountService.isRequested(request.getLearnerPackageSessionEnroll().getAdminDiscount())) {

@@ -10,11 +10,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable;
 import vacademy.io.admin_core_service.features.learner_management.dto.BulkAssignRequestDTO;
 import vacademy.io.admin_core_service.features.learner_management.dto.BulkAssignResponseDTO;
 import vacademy.io.admin_core_service.features.learner_management.dto.BulkDeassignRequestDTO;
 import vacademy.io.admin_core_service.features.learner_management.dto.BulkDeassignResponseDTO;
+import vacademy.io.admin_core_service.features.learner_management.dto.NewUserDTO;
 import vacademy.io.admin_core_service.features.learner_management.service.BulkAssignmentService;
 import vacademy.io.admin_core_service.features.learner_management.service.BulkDeassignmentService;
 import vacademy.io.common.auth.model.CustomUserDetails;
@@ -38,6 +40,7 @@ public class BulkLearnerManagementController {
     /** Enrolling and removing learners is for institute staff. */
     private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
     private final AdminDiscountPermissionService adminDiscountPermissionService;
+    private final InstituteAccessValidator instituteAccessValidator;
 
     // The payment / discount rule (CENTRE_SETTING.centreCollection), watched only here.
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -71,6 +74,8 @@ public class BulkLearnerManagementController {
                 request.getAssignments() == null ? null : request.getAssignments().stream()
                         .map(a -> a == null ? null : a.getPackageSessionId()).toList(),
                 request.getInstituteId());
+        instituteAccessValidator.guardRolesOfNewPeople(userDetails, request.getInstituteId(),
+                InstituteAccessValidator.rolesOf(request.getNewUsers(), NewUserDTO::getRoles));
 
         log.info("Bulk assign request: instituteId={}, users={}, assignments={}, dryRun={}, admin={}",
                 request.getInstituteId(),

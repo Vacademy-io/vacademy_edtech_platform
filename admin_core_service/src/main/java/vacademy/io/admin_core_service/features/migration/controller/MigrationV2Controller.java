@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.migration.dto.v2.*;
 import vacademy.io.admin_core_service.features.migration.service.MigrationV2Service;
 import vacademy.io.common.auth.model.CustomUserDetails;
@@ -23,6 +24,7 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 public class MigrationV2Controller {
 
     private final MigrationV2Service migrationV2Service;
+    private final InstituteAccessValidator instituteAccessValidator;
 
     /**
      * API 1: Bulk User Import
@@ -40,6 +42,9 @@ public class MigrationV2Controller {
             @PathVariable("instituteId") String instituteId,
             @RequestBody BulkUserImportRequestDTO request,
             @AuthenticationPrincipal CustomUserDetails user) {
+
+        instituteAccessValidator.guardRolesOfNewPeople(user, instituteId,
+                InstituteAccessValidator.rolesOf(request.getUsers(), UserImportItemDTO::getEffectiveRoles));
 
         log.info("V2 Migration: Import users request for institute {} with {} users, dryRun={}",
                 instituteId,
