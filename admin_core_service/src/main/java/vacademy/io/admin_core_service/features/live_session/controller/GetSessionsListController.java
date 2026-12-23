@@ -4,11 +4,13 @@ package vacademy.io.admin_core_service.features.live_session.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.core.security.ReadRule;
 import vacademy.io.admin_core_service.core.security.ReadTestsGetSessions;
 import vacademy.io.admin_core_service.features.live_session.dto.GetSessionDetailsBySessionIdResponseDTO;
 import vacademy.io.admin_core_service.features.live_session.dto.GroupedSessionsByDateDTO;
+import vacademy.io.admin_core_service.features.live_session.dto.LearnerDisplaySettingsFlags;
 import vacademy.io.admin_core_service.features.live_session.dto.LearnerPastSessionsResponseDTO;
 import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionListDTO;
 import vacademy.io.admin_core_service.features.live_session.dto.SessionSearchRequest;
@@ -75,6 +77,10 @@ public class GetSessionsListController {
             @RequestParam(value = "startDate", required = false) String startDate,
             @RequestParam(value = "endDate", required = false) String endDate,
             @RequestAttribute("user") CustomUserDetails user) {
+        // Asked before the cached service call: the cache keeps a list by what was asked for, not by who asks.
+        if (!answersLearnerList("getSessions.learnerLive", user, userId, batchId)) {
+            return ResponseEntity.ok(List.of());
+        }
         // Checked outside the cached service call so flipping the setting
         // takes effect without waiting out the 2-minute server cache.
         boolean learnerVisibleOnly = attendanceOnlyModeService.hidesLearnerSessions(batchId, instituteId);
@@ -101,8 +107,20 @@ public class GetSessionsListController {
             @RequestParam(value = "startDate", required = false) String startDate,
             @RequestParam(value = "endDate", required = false) String endDate,
             @RequestAttribute("user") CustomUserDetails user) {
+        if (!answersLearnerList("getSessions.learnerPast", user, userId, batchId)) {
+            return ResponseEntity.ok(noPastSessions(page, size));
+        }
+        // The display settings are those of the batch's institute, then of the learner's
+        // enrolment: an institute the request names is used when it is that institute, and
+        // otherwise left out, so that the service finds it in that order.
+        String institute = instituteId;
+        if (StringUtils.hasText(instituteId)
+                && !readRule.allows("getSessions.learnerPast.institute", "other_institute", user,
+                        () -> readTests.namesInstituteOfBatchOrLearner(user, instituteId, userId, batchId))) {
+            institute = null;
+        }
         return ResponseEntity.ok(learnerPastSessionService.getPastSessions(
-                batchId, userId, instituteId, page, size, startDate, endDate,
+                batchId, userId, institute, page, size, startDate, endDate,
                 user == null ? null : user.getUserId()));
     }
 
@@ -152,5 +170,29 @@ public class GetSessionsListController {
             request.setInstructorUserIds(List.of(user.getUserId()));
         }
         return ResponseEntity.ok(getLiveSessionService.searchSessions(request, user));
+    }
+
+    /**
+     * Whether a learner list goes on for this caller; when not, the route gives its empty answer.
+     * The caller asks for their own classes or those of a child linked to them, or is staff of the
+     * batch's institute (reason not_own); and when a batch is named, the person asked for holds a
+     * live membership in it, or the caller is staff of its institute (reason not_member). The
+     * batch is asked about only for a caller the first part lets through: one line for a request.
+     */
+    private boolean answersLearnerList(String route, CustomUserDetails user, String userId, String batchId) {
+        boolean[] ownChildOrStaff = {true};
+        if (!readRule.allows(route, "not_own", user,
+                () -> ownChildOrStaff[0] = readTests.ownChildOrBatchStaff(user, userId, batchId))) {
+            return false;
+        }
+        return !ownChildOrStaff[0]
+                || readRule.allows(route, "not_member", user, () -> readTests.inBatchOrBatchStaff(user, userId, batchId));
+    }
+
+    /** The answer of the past list when there is nothing to show: no classes and every display flag off. */
+    private static LearnerPastSessionsResponseDTO noPastSessions(int page, Integer size) {
+        return LearnerPastSessionsResponseDTO.empty(
+                LearnerPastSessionsResponseDTO.DisplayFlagsDTO.from(LearnerDisplaySettingsFlags.allOff()),
+                Math.max(page, 0), size == null || size <= 0 ? 20 : size);
     }
 }

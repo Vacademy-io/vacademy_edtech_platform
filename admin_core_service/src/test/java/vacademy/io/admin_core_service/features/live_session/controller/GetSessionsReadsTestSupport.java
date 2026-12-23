@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import vacademy.io.admin_core_service.core.security.GuardianLinkCacheService;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.core.security.ReadRule;
 import vacademy.io.admin_core_service.core.security.ReadTestsGetSessions;
@@ -18,6 +19,7 @@ import vacademy.io.admin_core_service.core.security.SignedInCaller;
 import vacademy.io.admin_core_service.core.security.ValidatorWithRoleLookup;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.admin_core_service.features.class_start.service.ClassStartService;
+import vacademy.io.admin_core_service.features.institute_learner.repository.StudentSessionInstituteGroupMappingRepository;
 import vacademy.io.admin_core_service.features.live_session.service.GetLiveSessionService;
 import vacademy.io.admin_core_service.features.live_session.service.GetSessionByIdService;
 import vacademy.io.admin_core_service.features.live_session.service.LearnerPastSessionService;
@@ -86,6 +88,11 @@ abstract class GetSessionsReadsTestSupport {
     final RecordInstituteResolver records = mock(RecordInstituteResolver.class);
     /** Where a person's role rows are read. */
     final AuthService authService = mock(AuthService.class);
+    /** Where a person's enrolments are read. */
+    final StudentSessionInstituteGroupMappingRepository enrolments =
+            mock(StudentSessionInstituteGroupMappingRepository.class);
+    /** Where the children linked to a parent are read. */
+    final GuardianLinkCacheService guardianLinks = mock(GuardianLinkCacheService.class);
     final GetLiveSessionService lists = mock(GetLiveSessionService.class);
     final GetSessionByIdService byId = mock(GetSessionByIdService.class);
     final LearnerPastSessionService pastOfLearner = mock(LearnerPastSessionService.class);
@@ -124,7 +131,7 @@ abstract class GetSessionsReadsTestSupport {
 
     /** The questions the rule asks, answered with this validator. */
     ReadTestsGetSessions testsWith(InstituteAccessValidator answering) {
-        return new ReadTestsGetSessions(answering, records, authService);
+        return new ReadTestsGetSessions(answering, records, authService, enrolments, guardianLinks);
     }
 
     GetSessionsListController controller(String mode, ReadTestsGetSessions tests) {
