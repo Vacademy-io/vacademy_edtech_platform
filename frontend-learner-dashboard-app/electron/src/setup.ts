@@ -16,23 +16,25 @@ import { readFileSync } from 'fs';
 import { getActiveWebDirectory } from './ota';
 
 // Read flavor from electron-flavor.json to determine branding
-const flavorBranding: Record<string, { appName: string; iconBase: string }> = {
-  ssdc: { appName: 'SSDC Horizon', iconBase: 'ssdc_horizon' },
-  shikshanation: { appName: 'Shiksha Nation', iconBase: 'shiksha_nation' },
-  zoe: { appName: 'ZOE Online School', iconBase: 'zoe' },
-  cbspd: { appName: 'e-CBSPD', iconBase: 'cbspd' },
-  m1: { appName: 'M1 World', iconBase: 'm1' },
-};
-let currentFlavor = 'ssdc';
+let flavorFile: { flavor?: string; appName?: string; iconBase?: string } = {};
 try {
   // __dirname is build/src/ after tsc compiles; electron-flavor.json is at project root
-  const raw = readFileSync(join(__dirname, '..', '..', 'electron-flavor.json'), 'utf-8');
-  const parsed = JSON.parse(raw);
-  if (parsed?.flavor && flavorBranding[parsed.flavor]) {
-    currentFlavor = parsed.flavor;
-  }
+  flavorFile = JSON.parse(readFileSync(join(__dirname, '..', '..', 'electron-flavor.json'), 'utf-8')) ?? {};
 } catch {}
-const brandInfo = flavorBranding[currentFlavor];
+let currentFlavor = 'ssdc';
+let brandInfo: { appName: string; iconBase: string };
+if (flavorFile.flavor && flavorFile.appName && flavorFile.iconBase) {
+  // A store package carries its own brand and ships without the flavors table (see ./flavors).
+  currentFlavor = flavorFile.flavor;
+  brandInfo = { appName: flavorFile.appName, iconBase: flavorFile.iconBase };
+} else {
+  // Loaded lazily so a package without ./flavors never requires it.
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { desktopFlavors, DEFAULT_DESKTOP_FLAVOR } = require('./flavors') as typeof import('./flavors');
+  currentFlavor = flavorFile.flavor && desktopFlavors[flavorFile.flavor] ? flavorFile.flavor : DEFAULT_DESKTOP_FLAVOR;
+  const { appName, iconBase } = desktopFlavors[currentFlavor];
+  brandInfo = { appName, iconBase };
+}
 
 // Define components for a watcher to detect when the webapp is changed so we can reload in Dev mode.
 const reloadWatcher = {

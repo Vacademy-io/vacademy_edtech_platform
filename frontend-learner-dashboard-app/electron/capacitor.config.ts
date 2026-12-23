@@ -3,50 +3,28 @@ import { readFileSync } from "fs";
 import { join } from "path";
 
 // Flavor is written to electron-flavor.json by the build script.
-// Defaults to "ssdc" if the file doesn't exist.
-//
-// Supported flavors:
-//   ssdc           → SSDC Horizon
-//   shikshanation  → Shiksha Nation
-//   zoe            → ZOE Online School
-//   cbspd          → e-CBSPD
-//   m1             → M1 World
-const flavors: Record<string, { appId: string; appName: string }> = {
-  ssdc: {
-    appId: "io.vacademy.student.app",
-    appName: "SSDC Horizon",
-  },
-  shikshanation: {
-    appId: "com.shikshanation.new.app",
-    appName: "Shiksha Nation",
-  },
-  zoe: {
-    appId: "com.zoeedtech.app",
-    appName: "ZOE Online School",
-  },
-  cbspd: {
-    appId: "com.cbspd.app",
-    appName: "e-CBSPD",
-  },
-  m1: {
-    appId: "com.m1world.app",
-    appName: "M1 World",
-  },
-};
-
-let flavor = "ssdc";
+// Defaults to "ssdc" if the file doesn't exist. The flavors themselves are listed
+// in src/flavors.ts; a store package writes its own appId / appName into the file
+// and ships without that table (see src/flavors.ts).
+let flavorFile: { flavor?: string; appId?: string; appName?: string } = {};
 try {
   // __dirname is build/ after tsc compiles; electron-flavor.json is at project root
-  const raw = readFileSync(join(__dirname, "..", "electron-flavor.json"), "utf-8");
-  const parsed = JSON.parse(raw);
-  if (parsed?.flavor && flavors[parsed.flavor]) {
-    flavor = parsed.flavor;
-  }
+  flavorFile = JSON.parse(readFileSync(join(__dirname, "..", "electron-flavor.json"), "utf-8")) ?? {};
 } catch {
   // File doesn't exist or is invalid — use default (ssdc)
 }
 
-const { appId, appName } = flavors[flavor];
+let appId: string;
+let appName: string;
+if (flavorFile.appId && flavorFile.appName) {
+  ({ appId, appName } = flavorFile as { appId: string; appName: string });
+} else {
+  // Loaded lazily so a package without src/flavors never requires it.
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { desktopFlavors, DEFAULT_DESKTOP_FLAVOR } = require("./src/flavors") as typeof import("./src/flavors");
+  const flavor = flavorFile.flavor && desktopFlavors[flavorFile.flavor] ? flavorFile.flavor : DEFAULT_DESKTOP_FLAVOR;
+  ({ appId, appName } = desktopFlavors[flavor]);
+}
 
 const config: CapacitorConfig = {
   appId,
