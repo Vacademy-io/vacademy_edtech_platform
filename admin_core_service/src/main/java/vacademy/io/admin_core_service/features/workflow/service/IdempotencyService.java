@@ -15,6 +15,7 @@ import vacademy.io.admin_core_service.features.workflow.repository.WorkflowExecu
 import vacademy.io.admin_core_service.features.workflow.repository.WorkflowRepository;
 import vacademy.io.admin_core_service.features.workflow.repository.WorkflowScheduleRepository;
 import vacademy.io.admin_core_service.features.workflow.repository.WorkflowTriggerRepository;
+import vacademy.io.admin_core_service.features.workflow.util.LoggedValues;
 
 import java.time.Instant;
 import java.util.Map;
@@ -220,7 +221,7 @@ public class IdempotencyService {
         }
         execution.setStatus(WorkflowExecutionStatus.FAILED);
         execution.setCompletedAt(Instant.now());
-        execution.setErrorMessage(errorMessage);
+        execution.setErrorMessage(LoggedValues.text(errorMessage));
 
         WorkflowExecution saved = workflowExecutionRepository.save(execution);
         log.debug("Marked execution as FAILED: {}", idempotencyKey);

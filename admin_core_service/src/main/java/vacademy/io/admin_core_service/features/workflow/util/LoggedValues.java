@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -32,6 +33,7 @@ import java.util.stream.Stream;
  * <p>A value is a password when its name says so, see {@link #isPassword}. The values of a WhatsApp
  * template have no such name: they are numbered, stand in a list, or stand under "text" as a provider
  * writes them. Such a value is a password too when it equals one that the same entry holds under its name.
+ * A text of an entry can quote fields with their names, see {@link #text}.
  */
 public final class LoggedValues {
 
@@ -53,6 +55,24 @@ public final class LoggedValues {
 
     /** A provider writes a value of a template as {"type": "text", "text": the value}. */
     private static final String IN_A_PROVIDERS_FORM = "text";
+
+    /** The text of a failed web request has &lt;EOL&gt; in place of each end of a line of the answer. */
+    private static final String BLANKS = "(?:\\s|<EOL>){0,64}+";
+
+    /**
+     * In a text: the name of a field between quotes with ":", "=" or "=>" behind it. The quotes can have
+     * backslashes before them, as they do where JSON stands inside a text of JSON: up to seven, which is
+     * three texts deep. An address between quotes is not such a name.
+     */
+    private static final Pattern QUOTED_NAME = Pattern.compile(
+            "(\\\\{0,7})([\"'])([A-Za-z0-9_ .\\[\\]-]{1,64}+)\\1\\2" + BLANKS + "(?::|=>?)" + BLANKS);
+
+    /** What a value without quotes ends at, besides a blank. */
+    private static final String AFTER_A_WORD = ",;&}])\"'<\\";
+    private static final Set<String> NOT_A_PASSWORD = Set.of("", "null", "true", "false");
+
+    /** How many of the errors behind an error are read for a log line. */
+    private static final int CAUSES_READ = 8;
 
     private LoggedValues() {
     }
@@ -130,6 +150,100 @@ public final class LoggedValues {
         return "id=" + id + ", fields=" + fields.keySet();
     }
 
+    /**
+     * A text that quotes an answer, as the text of a web request that failed does, with the mask in place
+     * of the value behind each quoted password name: "password":"..." as JSON writes it, the same with
+     * backslashes where it stands inside another text, and 'pwd' => '...'. A map or a list under that name
+     * is masked whole; null, true and false stay. A text that names no password is returned as it is. The
+     * text is read once from front to back, so the time goes with its length.
+     */
+    public static String text(String quoting) {
+        if (quoting == null || !PASS_OR_PWD.matcher(quoting).find()) return quoting;
+        StringBuilder shown = new StringBuilder();
+        Matcher name = QUOTED_NAME.matcher(quoting);
+        int written = 0;
+        int at = 0;
+        while (name.find(at)) {
+            at = name.end();
+            if (!isPassword(name.group(3))) continue;
+            int end = endOfValue(quoting, at, name.group(1).length());
+            if (end == at) continue;
+            String quote = name.group(1) + name.group(2);
+            shown.append(quoting, written, at).append(quote).append(MASK).append(quote);
+            written = at = end;
+        }
+        return written == 0 ? quoting : shown.append(quoting, written, quoting.length()).toString();
+    }
+
+    /**
+     * {@code error} for a log line that prints it with its stack. An error whose text names no password is
+     * the one printed. For any other the line gets a stand-in: it names the class of the error, says its
+     * text with the mask and has its stack, and so for the errors behind it.
+     */
+    public static Throwable printed(Throwable error) {
+        return printed(error, 0);
+    }
+
+    private static Throwable printed(Throwable error, int behind) {
+        if (error == null || behind == CAUSES_READ) return error;
+        Throwable cause = printed(error.getCause(), behind + 1);
+        String text = text(error.getMessage());
+        if (cause == error.getCause() && Objects.equals(text, error.getMessage())) return error;
+        Throwable standIn = new RuntimeException(error.getClass().getName() + ": " + text, cause);
+        standIn.setStackTrace(error.getStackTrace());
+        return standIn;
+    }
+
+    /**
+     * Where the value that starts at {@code at} ends: behind the quote that closes it, behind the bracket
+     * that closes a map or a list, or at the end of a word or a number. A value that is not closed goes on
+     * to the end of the text. {@code at} itself for no value, null, true and false.
+     */
+    private static int endOfValue(String text, int at, int level) {
+        int quote = at;
+        while (quote < text.length() && quote - at < 7 && text.charAt(quote) == '\\') quote++;
+        if (quote < text.length() && isQuote(text.charAt(quote))) return behindQuoted(text, quote, quote - at);
+        if (at < text.length() && (text.charAt(at) == '{' || text.charAt(at) == '[')) {
+            int open = 0;
+            for (int i = at; i < text.length(); i++) {
+                char c = text.charAt(i);
+                if (c == '{' || c == '[') {
+                    open++;
+                } else if (c == '}' || c == ']') {
+                    if (--open == 0) return i + 1;
+                } else if (isQuote(c)) {
+                    i = behindQuoted(text, i, level) - 1;
+                }
+            }
+            return text.length();
+        }
+        int end = at;
+        while (end < text.length() && AFTER_A_WORD.indexOf(text.charAt(end)) < 0
+                && !Character.isWhitespace(text.charAt(end))) {
+            end++;
+        }
+        return NOT_A_PASSWORD.contains(text.substring(at, end)) ? at : end;
+    }
+
+    /**
+     * Behind the quote that closes what the quote at {@code open} opens. That quote has {@code level}
+     * backslashes before it; a quote inside has more, and each backslash inside is written as twice as many
+     * as that.
+     */
+    private static int behindQuoted(String text, int open, int level) {
+        char quote = text.charAt(open);
+        for (int i = text.indexOf(quote, open + 1); i >= 0; i = text.indexOf(quote, i + 1)) {
+            int backslashes = 0;
+            while (i - backslashes - 1 > open && text.charAt(i - backslashes - 1) == '\\') backslashes++;
+            if (backslashes % (2 * (level + 1)) == level) return i + 1;
+        }
+        return text.length();
+    }
+
+    private static boolean isQuote(char c) {
+        return c == '"' || c == '\'';
+    }
+
     private static void copy(TokenBuffer values, JsonGenerator to) throws IOException {
         // The people of a list all have the same fields, so each name is looked at once.
         Map<String, Boolean> names = new HashMap<>();
@@ -142,7 +256,7 @@ public final class LoggedValues {
                 to.writeString(MASK);
                 continue;
             }
-            to.copyCurrentEvent(from);
+            write(from, to);
             if (from.currentToken() != JsonToken.FIELD_NAME) continue;
             String name = from.currentName();
             JsonToken value = from.nextToken();
@@ -153,9 +267,22 @@ public final class LoggedValues {
                 from.skipChildren();
                 to.writeString(MASK);
             } else {
-                to.copyCurrentEvent(from);
+                write(from, to);
             }
         }
+    }
+
+    /** What {@code from} stands at, a text as {@link #text} shows it. */
+    private static void write(JsonParser from, JsonGenerator to) throws IOException {
+        if (from.currentToken() == JsonToken.VALUE_STRING) {
+            String text = from.getText();
+            String shown = text(text);
+            if (!shown.equals(text)) {
+                to.writeString(shown);
+                return;
+            }
+        }
+        to.copyCurrentEvent(from);
     }
 
     /** The passwords that stand under their own name. */

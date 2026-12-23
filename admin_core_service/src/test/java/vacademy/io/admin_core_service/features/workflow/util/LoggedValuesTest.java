@@ -17,6 +17,7 @@ import java.math.BigInteger;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
@@ -25,6 +26,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -232,6 +236,58 @@ class LoggedValuesTest {
 
         assertEquals("[".repeat(998) + "{password=[REDACTED]}" + "]".repeat(998), shown[0]);
         assertThrows(JsonProcessingException.class, () -> mapper.readValue("[[" + answer + "]]", Object.class));
+    }
+
+    @Test
+    void aTextThatQuotesFields() throws Exception {
+        String inside = mapper.writeValueAsString(Map.of("password", "a\"b\\"));
+        String twice = mapper.writeValueAsString(Map.of("sent", inside));
+        for (String[] each : new String[][] {
+                {"400 Bad Request: \"{\"id\":7,\"password\":\"kestrel-42\"}\"", "400 Bad Request: \"{\"id\":7,\"password\":\"[REDACTED]\"}\""},
+                {"\"{<EOL>  \"login_pwd\" :<EOL>  \"k 42\"<EOL>}\"", "\"{<EOL>  \"login_pwd\" :<EOL>  \"[REDACTED]\"<EOL>}\""},
+                {"{'password' => 'kestrel-42', 'n' => 1}", "{'password' => '[REDACTED]', 'n' => 1}"},
+                {"{\"password\":\"a\\\"b\\\\\",\"n\":1}", "{\"password\":\"[REDACTED]\",\"n\":1}"},
+                {"{\"password\":4821,\"n\":1}", "{\"password\":\"[REDACTED]\",\"n\":1}"},
+                {"{\"password\":{\"old\":\"a}b\",\"new\":[\"c\"]},\"n\":1}", "{\"password\":\"[REDACTED]\",\"n\":1}"},
+                {"{\"password\":\"kestrel-4... (900 bytes)", "{\"password\":\"[REDACTED]\""},
+                {inside, "{\"password\":\"[REDACTED]\"}"},
+                {twice, "{\"sent\":\"{\\\"password\\\":\\\"[REDACTED]\\\"}\"}"}}) {
+            assertEquals(each[1], LoggedValues.text(each[0]));
+            assertEquals(each[1], LoggedValues.text(each[1]), "a second time");
+        }
+        for (String same : List.of("", "no such user", "Invalid password: you must provide a password",
+                "{\"password\":null,\"autoGeneratePassword\":true}", "{\"zoom_password\":\"meet-1\"}",
+                "{\"type\":\"password\",\"value\":\"x\"}", "{\"password\":", "#ctx['password'] != null")) {
+            assertEquals(same, LoggedValues.text(same));
+        }
+        assertNull(LoggedValues.text(null));
+
+        // In an entry: a text that quotes one, and texts that quote none.
+        assertEquals("{\"message\":\"{\\\"password\\\":\\\"[REDACTED]\\\"}\",\"list\":[\"'pwd': '[REDACTED]'\",\"passed\"]}",
+                LoggedValues.json(mapper, fields("message", "{\"password\":\"kestrel-42\"}", "list", List.of("'pwd': 'k-42'", "passed"))));
+    }
+
+    @Test
+    void theTimeForATextGoesWithItsLength() {
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
+            for (String part : List.of("\\", "\"", "\"a", "\"password\":", "\"password\":\"x\\\"", "{\"password\":{\"a\":\"", "\\\"password\\\":\\\"x",
+                    "\"" + "a".repeat(64), "\"a\" <EOL>")) {
+                LoggedValues.text("pass" + part.repeat(1_000_000 / part.length()));
+            }
+        });
+    }
+
+    @Test
+    void anErrorForALogLine() {
+        Exception plain = new IllegalStateException("no such user", new IllegalArgumentException("passed nothing"));
+        assertSame(plain, LoggedValues.printed(plain));
+
+        Exception quoting = new IllegalStateException("step failed", new IllegalArgumentException("{\"password\":\"kestrel-42\"}"));
+        Throwable printed = LoggedValues.printed(quoting);
+        assertEquals("java.lang.IllegalStateException: step failed", printed.getMessage());
+        assertEquals("java.lang.IllegalArgumentException: {\"password\":\"[REDACTED]\"}", printed.getCause().getMessage());
+        assertArrayEquals(quoting.getStackTrace(), printed.getStackTrace());
+        assertArrayEquals(quoting.getCause().getStackTrace(), printed.getCause().getStackTrace());
     }
 
     @Test

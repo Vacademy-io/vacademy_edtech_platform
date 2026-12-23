@@ -272,7 +272,7 @@ public class WorkflowExecutionLogger {
             logEntity.markCompleted(status);
 
             if (errorMessage != null) {
-                logEntity.setError(errorMessage, errorType);
+                logEntity.setError(LoggedValues.text(errorMessage), errorType);
             }
 
             // Always store details if provided (e.g. counts for success, full details for

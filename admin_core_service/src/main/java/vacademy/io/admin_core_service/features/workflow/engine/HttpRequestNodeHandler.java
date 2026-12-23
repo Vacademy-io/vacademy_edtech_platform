@@ -170,8 +170,10 @@ public class HttpRequestNodeHandler implements NodeHandler {
                     ? String.valueOf(responseResult.get("error"))
                     : failWhenMatch(cfg.getFailWhen(), context, changes, responseResult);
             if (failure != null) {
-                log.error("HTTP request node failed: {}", failure);
-                SentryLogger.SentryEventBuilder.error(new RuntimeException(failure))
+                // It can quote the answer. The run goes on with the text as it is.
+                String logged = LoggedValues.text(failure);
+                log.error("HTTP request node failed: {}", logged);
+                SentryLogger.SentryEventBuilder.error(new RuntimeException(logged))
                         .withMessage("HTTP request strategy execution failed")
                         .withTag("workflow.execution.id", workflowExecutionId != null ? workflowExecutionId : "unknown")
                         .withTag("node.id", nodeId != null ? nodeId : "unknown")

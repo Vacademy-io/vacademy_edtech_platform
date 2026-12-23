@@ -11,6 +11,7 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.util.UriComponentsBuilder;
 import vacademy.io.admin_core_service.features.workflow.dto.HttpRequestNodeConfigDTO;
 import vacademy.io.admin_core_service.features.workflow.engine.WorkflowRun;
+import vacademy.io.admin_core_service.features.workflow.util.LoggedValues;
 import vacademy.io.common.core.internal_api_wrapper.InternalClientUtils; // Assuming this path
 
 import java.net.URI;
@@ -163,7 +164,10 @@ public class InternalHttpRequestStrategy implements HttpRequestStrategy {
             }
 
             log.info("Executing INTERNAL HTTP {} → {} for client: {}", method, finalUrl, clientName);
-            if (requestBody != null) log.debug("Request body: {}", requestBody);
+            if (requestBody != null && log.isDebugEnabled()) {
+                log.debug("Request body: {}, {} characters as text", LoggedValues.about(requestBody),
+                        String.valueOf(requestBody).length());
+            }
 
             // Using the makeHmacRequest that accepts additional headers
             ResponseEntity<String> response = internalClientUtils.makeHmacRequest(
@@ -178,10 +182,13 @@ public class InternalHttpRequestStrategy implements HttpRequestStrategy {
             result.putAll(httpHelperUtils.processResponse(response));
 
         } catch (HttpClientErrorException e) {
-            log.error("HTTP Client Error (INTERNAL): {} {} - {}", cfg.getMethod(), cfg.getUrl(), e.getStatusCode(), e);
+            log.error("HTTP Client Error (INTERNAL): {} {} - {}", cfg.getMethod(), cfg.getUrl(), e.getStatusCode(),
+                    LoggedValues.printed(e));
             result.putAll(httpHelperUtils.processHttpClientError(e));
         } catch (Exception e) {
-            log.error("Error executing InternalHttpRequestStrategy: {}", e.getMessage(), e);
+            // The text of an answer of 500 or more quotes the answer.
+            log.error("Error executing InternalHttpRequestStrategy: {}", LoggedValues.text(e.getMessage()),
+                    LoggedValues.printed(e));
             result.put("error", "InternalHttpRequestStrategy failed: " + e.getMessage());
         }
         return result;

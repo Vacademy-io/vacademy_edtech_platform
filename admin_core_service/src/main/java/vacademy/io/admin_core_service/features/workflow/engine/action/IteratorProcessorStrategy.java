@@ -12,6 +12,7 @@ import vacademy.io.admin_core_service.features.workflow.engine.HttpRequestNodeHa
 import vacademy.io.admin_core_service.features.workflow.engine.QueryNodeHandler;
 import vacademy.io.admin_core_service.features.workflow.spel.SpelEvaluator;
 import vacademy.io.admin_core_service.features.workflow.dto.execution_log.IteratorExecutionDetails;
+import vacademy.io.admin_core_service.features.workflow.util.LoggedValues;
 
 import java.util.*;
 
@@ -91,7 +92,10 @@ public class IteratorProcessorStrategy implements DataProcessorStrategy {
 
                     processedItems.add(itemResult);
                     context.putAll(itemResult);
-                    log.debug("Processed item in iterator: {} with result: {}", item, itemResult);
+                    if (log.isDebugEnabled()) {
+                        log.debug("Processed item in iterator: {} with result keys: {}", LoggedValues.about(item),
+                                itemResult.keySet());
+                    }
                     successCount++;
                 } catch (Exception e) {
                     // Capture failure details
@@ -128,7 +132,7 @@ public class IteratorProcessorStrategy implements DataProcessorStrategy {
             changes.put(EXECUTION_DETAILS_KEY, detailsBuilder.build());
 
         } catch (Exception e) {
-            log.error("Error executing Iterator processor", e);
+            log.error("Error executing Iterator processor", LoggedValues.printed(e));
             changes.put("iterator_error", e.getMessage());
             changes.put("iterator_completed", false);
 
@@ -321,7 +325,9 @@ public class IteratorProcessorStrategy implements DataProcessorStrategy {
         @SuppressWarnings("unchecked")
         Map<String, Object> mapToUpdate = (Map<String, Object>) itemToUpdate;
 
-        log.debug("Starting in-place parsing for item: {}", mapToUpdate);
+        if (log.isDebugEnabled()) {
+            log.debug("Starting in-place parsing for item: {}", LoggedValues.about(mapToUpdate));
+        }
         for (Map.Entry<String, Object> entry : mapToUpdate.entrySet()) {
             if (entry.getValue() instanceof String) {
                 Object evaluatedValue = evaluateWithStackedContext((String) entry.getValue(), context);
@@ -375,7 +381,7 @@ public class IteratorProcessorStrategy implements DataProcessorStrategy {
 
     private WhatsappRequest createWhatsAppRequest(Object template, Map<String, Object> itemContext) {
         if (!(template instanceof Map)) {
-            log.warn("Template data is not a Map, skipping: {}", template);
+            log.warn("Template data is not a Map, skipping: {}", LoggedValues.about(template));
             return null;
         }
 
@@ -398,7 +404,7 @@ public class IteratorProcessorStrategy implements DataProcessorStrategy {
 
             String templateName = (String) templateMap.get("templateName");
             if (templateName == null) {
-                log.warn("No 'templateName' found in template: {}", template);
+                log.warn("No 'templateName' found in template: {}", LoggedValues.about(template));
                 return null;
             }
 
@@ -508,7 +514,7 @@ public class IteratorProcessorStrategy implements DataProcessorStrategy {
             // Store the result directly on the item map
             ((Map<String, Object>) item).put(evalVarName, resultValue);
 
-            log.debug("SPEL_EVALUATOR computed '{}' and stored value: {}", evalVarName, resultValue);
+            log.debug("SPEL_EVALUATOR computed '{}' and stored a value: {}", evalVarName, LoggedValues.about(resultValue));
             result.put("status", "success");
             result.put(evalVarName, resultValue);
         } catch (Exception e) {

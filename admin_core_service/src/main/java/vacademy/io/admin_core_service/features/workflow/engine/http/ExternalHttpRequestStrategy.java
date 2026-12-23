@@ -13,6 +13,7 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 import vacademy.io.admin_core_service.features.workflow.dto.HttpRequestNodeConfigDTO;
+import vacademy.io.admin_core_service.features.workflow.util.LoggedValues;
 
 import java.io.IOException;
 import java.net.HttpURLConnection;
@@ -154,10 +155,13 @@ public class ExternalHttpRequestStrategy implements HttpRequestStrategy {
             result.putAll(httpHelperUtils.processResponse(response));
 
         } catch (HttpClientErrorException e) {
-            log.error("HTTP Client Error: {} {} - {}", cfg.getMethod(), cfg.getUrl(), e.getStatusCode(), e);
+            log.error("HTTP Client Error: {} {} - {}", cfg.getMethod(), cfg.getUrl(), e.getStatusCode(),
+                    LoggedValues.printed(e));
             result.putAll(httpHelperUtils.processHttpClientError(e));
         } catch (Exception e) {
-            log.error("Error executing ExternalHttpRequestStrategy: {}", e.getMessage(), e);
+            // The text of an answer of 500 or more quotes the answer.
+            log.error("Error executing ExternalHttpRequestStrategy: {}", LoggedValues.text(e.getMessage()),
+                    LoggedValues.printed(e));
             result.put("error", "ExternalHttpRequestStrategy failed: " + e.getMessage());
         }
         return result;
