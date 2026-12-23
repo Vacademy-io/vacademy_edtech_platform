@@ -10,9 +10,11 @@ import java.util.regex.Pattern;
  * The word a mail puts before a password: "Password: ...", "password is ...", or the word alone in its
  * cell as in a table of login details, in the languages the dashboard has sample mails in, in Spanish,
  * and in the short forms "Passwd" and "Pwd". In a cell of a table, and on a line of a plain text, the
- * label can have a few words before it ("Temporary password", "Your new password"). The label of a
- * meeting's password ("Meeting password: ...", "Zoom password: ...") is not one, and neither are
- * "Passcode", which the invitation to a meeting has, and the "pwd=" in the link that opens one.
+ * label can have a few words before it ("Temporary password", "Your new password"). Where each cell of
+ * a row stands in tables of its own, as mail builders write it, the value is the one word of the next
+ * cell. The label of a meeting's password ("Meeting password: ...", "Zoom password: ...") is not one,
+ * and neither are "Passcode", which the invitation to a meeting has, and the "pwd=" in the link that
+ * opens one.
  * <p>
  * One flat pattern finds the words and what stands around them is read character by character, a value
  * only up to {@link #LONGEST_PASSWORD}, and from a word inside a tag no other tag is passed, so the time
@@ -71,9 +73,13 @@ final class PasswordLabel {
     private static final int LONGEST_WORD_BEFORE = 14;
     private static final int LONGEST_SPACE_BEFORE = 20;
     private static final int MOST_TAGS_IN_A_CELL = 3;
+    /** A mail builder sets the size, the colour and the weight of a text with a tag each. */
+    private static final int MOST_TAGS_IN_A_CELL_OF_A_BUILDER = 6;
     private static final int LONGEST_TAG = 400;
     private static final int LONGEST_HOST = 255;
     private static final int MOST_TAGS_BETWEEN = 12;
+    private static final int MOST_TAGS_TO_THE_NEXT_CELL = 40;
+    private static final int LONGEST_NAME_OF_A_TAG = 10;
     private static final int LONGEST_DASH = 3;
     /** Of a longer word without a space only so many characters are taken for the password. */
     private static final int LONGEST_PASSWORD = 200;
@@ -266,10 +272,10 @@ final class PasswordLabel {
 
     /**
      * Whether what starts at {@code at} is the first text in a cell of a table: after the tag of the cell,
-     * or after the few tags that open inside it. The text of a link is not.
+     * or after the few tags, {@code mostTags} of them, that open inside it. The text of a link is not.
      */
-    private boolean startsACell(int at) {
-        for (int tags = 0; tags <= MOST_TAGS_IN_A_CELL; tags++) {
+    private boolean startsACell(int at, int mostTags) {
+        for (int tags = 0; tags <= mostTags; tags++) {
             while (at > 0 && isASpace(text.charAt(at - 1))) at--;
             if (at == 0 || text.charAt(at - 1) != '>') return false;
             int open = at - 2;
@@ -312,6 +318,7 @@ final class PasswordLabel {
 
         Gap gap = gapAfterADash(gapAfter(at));
         int[] value = passwordAt(gap.end());
+        if (value == null && !inASentence) return valueInTheNextCell(word, at, true);
         // "password is ..." goes on in many ways: only what looks like a password, or is set apart, is one.
         boolean setApart = opens(gap) || value != null && !Character.isLetterOrDigit(text.charAt(value[0]));
         return !inASentence || setApart || looksLikeAPassword(value) ? value : null;
@@ -357,7 +364,97 @@ final class PasswordLabel {
         int[] value = valueInTheLineOf(word.start(), gap);
         if (value != null) return value;
         int label = startOfLabel(word.start());
-        return label < word.start() && (gap.tag() < 0 || startsACell(label)) ? valueInTheLineOf(label, gap) : null;
+        if (label < word.start() && (gap.tag() < 0 || startsACell(label, MOST_TAGS_IN_A_CELL))) {
+            value = valueInTheLineOf(label, gap);
+        }
+        return value != null ? value : valueInTheNextCell(word, word.end(), false);
+    }
+
+    /**
+     * A row whose cells each stand in tables of their own, as mail builders write it: the label is the
+     * first text of its cell and the last, and the next cell of the row holds one word alone. More tags
+     * stand between the two than {@link #gapAfter} passes, so what they do is read, see
+     * {@link #nextCellAfter}. A greeting ("Hello,") is not that word, and neither is the start of a tag
+     * that the text ends in.
+     */
+    private int[] valueInTheNextCell(Matcher word, int from, boolean signed) {
+        int at = nextCellAfter(from, signed);
+        if (at < 0 || text.charAt(at) == '<') return null;
+        int[] value = passwordAt(at);
+        if (value == null || text.charAt(value[1] - 1) == ',') return null;
+        return endsItsLine(spacesAfter(value[1]))
+                && startsACell(startOfLabel(word.start()), MOST_TAGS_IN_A_CELL_OF_A_BUILDER) ? value : null;
+    }
+
+    /**
+     * Where the text of the next cell of the row starts, when more tags than {@link #gapAfter} passes,
+     * and nothing else, stand before it: first those that close the cell of the label and what that cell
+     * stands in, then the tag of the next cell, right after one that closed a cell, then those that open
+     * inside it. What opens and closes with nothing in it, while the cell of the label is open, is passed,
+     * and so are a comment and a line break anywhere. Between the two columns a comment for one mail
+     * program can hold an empty cell, their distance. A heading is the label of a row only with a sign
+     * after it. -1 when something else follows.
+     */
+    private int nextCellAfter(int at, boolean signed) {
+        boolean closedItsCell = false;
+        boolean lastClosedACell = false;
+        boolean opened = false;
+        boolean forOneProgram = false;
+        int tags = 0;
+        while (at < text.length()) {
+            char c = text.charAt(at);
+            if (isASpace(c) || Character.getType(c) == Character.FORMAT) {
+                at++;
+                continue;
+            }
+            if (isASpaceInHtml(at)) {
+                at += NBSP.length();
+                continue;
+            }
+            if (!isATag(at)) break;
+            if (++tags > MOST_TAGS_TO_THE_NEXT_CELL) return -1;
+            String name = nameOf(at);
+            int next = closeOf(at) + 1;
+            if (name.isEmpty()) {
+                if (text.startsWith("<!--[if", at)) forOneProgram = true;
+                else if (text.startsWith("<![endif]", at) || text.startsWith("<!--<![endif]", at)) forOneProgram = false;
+            } else if (name.equals("br") || name.equals("wbr")) {
+                // a line break changes nothing
+            } else if (text.charAt(at + 1) == '/') {
+                if (opened || !signed && isAHeading(name)) return -1;
+                lastClosedACell = isACell(name);
+                closedItsCell |= lastClosedACell;
+            } else if (!opened && !closedItsCell) {
+                if (isACell(name)) return -1;
+            } else if (!opened) {
+                if (!isACell(name) || !lastClosedACell) return -1;
+                int closing = spacesAfter(next);
+                if (forOneProgram && text.startsWith("</", closing) && isATag(closing) && isACell(nameOf(closing))) {
+                    if (++tags > MOST_TAGS_TO_THE_NEXT_CELL) return -1;
+                    next = closeOf(closing) + 1;
+                } else {
+                    opened = true;
+                }
+            }
+            at = next;
+        }
+        return opened && tags > MOST_TAGS_BETWEEN && at < text.length() ? at : -1;
+    }
+
+    /** The name of the tag that starts at {@code tag}, in small letters; empty for a comment. */
+    private String nameOf(int tag) {
+        int name = text.charAt(tag + 1) == '/' ? tag + 2 : tag + 1;
+        int end = name;
+        while (end < text.length() && end - name < LONGEST_NAME_OF_A_TAG && Character.isLetterOrDigit(text.charAt(end))) end++;
+        return text.substring(name, end).toLowerCase(Locale.ROOT);
+    }
+
+    private static boolean isACell(String name) {
+        return name.equals("td") || name.equals("th");
+    }
+
+    private static boolean isAHeading(String name) {
+        return name.length() == 2 && name.charAt(0) == 'h' && name.charAt(1) >= '1' && name.charAt(1) <= '6';
     }
 
     /** The one word after the label that starts at {@code label}, when the label starts its line or cell. */

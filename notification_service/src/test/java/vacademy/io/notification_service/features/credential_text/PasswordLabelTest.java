@@ -26,6 +26,16 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /** Which words of a mail say that a password follows, and what of the text is that password. */
 class PasswordLabelTest {
 
+    /** A row as a mail builder writes it: each of its two cells in tables of its own, 25 tags from label to value. */
+    private static final String TO_THE_NEXT_CELL = "</div></td></tr></tbody></table></td></tr></tbody></table></div>"
+            + "<!--[if (mso)|(IE)]></td><td align=\"center\" width=\"290\" style=\"width:290px;padding:0\"><![endif]-->\n"
+            + "<div class=\"col\" style=\"min-width:290px\"><table role=\"presentation\" width=\"100%\"><tbody><tr>"
+            + "<td style=\"padding:0\"><table width=\"100%\"><tbody><tr><td style=\"padding:10px\">"
+            + "<div style=\"font-size:14px\"><strong>";
+    private static final String CELL = "<td style=\"padding:10px;font-family:arial,helvetica,sans-serif\" align=\"left\">\n"
+            + "  <div style=\"font-size:14px;line-height:140%\">";
+    private static final String AFTER_THE_ROW = "</strong></div></td></tr></tbody></table></td></tr></tbody></table></div>";
+
     // ==================== The label ====================
 
     @ParameterizedTest
@@ -106,6 +116,131 @@ class PasswordLabelTest {
     @DisplayName("a label with the words that belong to it, in a cell of a table or on a line of a plain text")
     void aLabelWithWordsBeforeIt(String text) {
         assertTrue(PasswordLabel.in(text));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Temporary Password:", "Temporary Password", "Password", "Password :", "PASSWORD",
+            "Your new password", "<strong>Password:</strong>", "<b>Temporary Password</b>", "Mot de passe", "Пароль:"})
+    @DisplayName("a row of a mail builder: the label in its cell, the password alone in the next, many tags between")
+    void theRowOfAMailBuilder(String label) {
+        String row = CELL + label + TO_THE_NEXT_CELL + "kestrel" + AFTER_THE_ROW;
+        assertTrue(PasswordLabel.in(row), row);
+        assertTrue(PasswordLabel.showsAValue(row), row);
+        assertEquals(row.replace("kestrel", "[not kept]"), PasswordLabel.withoutValues(row));
+        // Once left out, it is not looked for again.
+        assertEquals(row.replace("kestrel", "[not kept]"), PasswordLabel.withoutValues(PasswordLabel.withoutValues(row)));
+    }
+
+    /** Each row has its password in guillemets. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            // the size, the colour and the weight of the label, a tag each
+            "<td><div><p><span><strong>Password:</strong></span></p></div></td></tr></tbody></table></div>"
+                    + "<!--[if mso | IE]></td><td><![endif]--><div><table><tbody><tr><td><div>«kestrel-42»</div></td>",
+            "<td><div><p><span><font><b>Temporary Password</b></font></span></p></div></td></tr></tbody></table></div>"
+                    + "<!--[if mso | IE]></td><td><![endif]--><div><table><tbody><tr><td><div>«kestrel-42»</div></td>",
+            // the distance between the two columns, an empty cell for one mail program
+            "<table class=\"left\" align=\"left\"><tr><td align=\"left\" style=\"padding:0;width:270px\">"
+                    + "<table width=\"100%\" role=\"presentation\"><tr><td align=\"left\" style=\"padding:0\"><p>Password:</p></td></tr></table>"
+                    + "</td></tr></table><!--[if mso]></td><td style=\"width:20px\"></td><td style=\"width:270px\" valign=\"top\"><![endif]-->"
+                    + "<table class=\"right\" align=\"right\"><tr><td align=\"left\" style=\"padding:0;width:270px\">"
+                    + "<table width=\"100%\" role=\"presentation\"><tr><td align=\"left\" style=\"padding:0\"><p>«kestrel-42»</p></td></tr></table>",
+            // an empty paragraph after the label
+            "<td><div><p>Password:</p><p>&nbsp;</p></div></td></tr></tbody></table></div><!--[if mso | IE]></td><td><![endif]-->"
+                    + "<div><table><tbody><tr><td><div>«kestrel-42»</div></td>",
+            // a space of the page after the password, and between the tags
+            "<td><div>Password:</div></td></tr></tbody></table></div><!--[if mso | IE]></td><td><![endif]-->"
+                    + "<div><table><tbody><tr><td><div>«kestrel-42»&nbsp;</div></td>",
+            "<td><div>Password:</div>&nbsp;</td>&nbsp;</tr>\n</tbody> </table></div><!--[if mso | IE]></td>\n<td><![endif]-->"
+                    + "<div><table><tbody><tr><td>&#160;<div>«kestrel-42» \n</div></td>",
+            // in capitals, and one column a real cell of the row
+            "<TD><DIV>Password:</DIV></TD></TR></TBODY></TABLE></TD><TD CLASS=\"column\"><TABLE><TBODY><TR><TD><DIV><P><SPAN>"
+                    + "<STRONG>«kestrel-42»</STRONG>",
+            "<th><p>Temporary Password</p></th></tr></table></td><td class=\"column column-2\" width=\"50%\"><table><tr><th>"
+                    + "<div><p><span><b>«kestrel-42»</b></span></p></div></th>",
+            // a heading with its sign
+            "<td><h3>Password:</h3></td></tr></tbody></table></div><!--[if mso | IE]></td><td><![endif]-->"
+                    + "<div><table><tbody><tr><td><div>«kestrel-42»</div></td>"})
+    @DisplayName("a row of a mail builder, as each of them writes it")
+    void theRowsOfMailBuilders(String row) {
+        String text = row.replaceAll("[«»]", "");
+        assertEquals(row.replaceAll("«[^»]*»", "[not kept]"), PasswordLabel.withoutValues(text));
+        assertTrue(PasswordLabel.showsAValue(text));
+        assertTrue(PasswordLabel.in(text));
+    }
+
+    @Test
+    @DisplayName("a row of a mail builder: what is no label and its password there")
+    void notTheRowOfAMailBuilder() {
+        String valueAndEnd = "kestrel" + AFTER_THE_ROW;
+        for (String row : List.of(
+                // more than one word in the next cell
+                CELL + "Temporary Password:" + TO_THE_NEXT_CELL + "Sent by text message" + AFTER_THE_ROW,
+                CELL + "Temporary Password" + TO_THE_NEXT_CELL + "the same as before" + AFTER_THE_ROW,
+                // the label is not the first text of its cell
+                CELL + "Keep it safe. Password:" + TO_THE_NEXT_CELL + valueAndEnd,
+                CELL + "Keep your password" + TO_THE_NEXT_CELL + valueAndEnd,
+                "<p>Password:" + TO_THE_NEXT_CELL + valueAndEnd,
+                // a cell between the two: tags close again after the first that opens
+                CELL + "Password:" + TO_THE_NEXT_CELL.replace("<![endif]-->", "<![endif]--><div></div>") + valueAndEnd,
+                CELL + "Temporary Password" + TO_THE_NEXT_CELL.replace("<![endif]-->", "<![endif]--><div></div>") + valueAndEnd,
+                // no cell closes, or none opens
+                "<td><p><b>Password:</b></p>" + "</div>".repeat(13) + "<div><p>" + valueAndEnd,
+                CELL + "Password:" + "</div></td></tr></tbody></table>" + "</div>".repeat(9) + "<div><div><p>" + valueAndEnd,
+                // farther than a row is
+                CELL + "Password:" + "</div>".repeat(21) + "</td><td>" + "<div>".repeat(20) + valueAndEnd,
+                // nothing, or what is no password, in the next cell
+                CELL + "Password:" + TO_THE_NEXT_CELL + AFTER_THE_ROW,
+                CELL + "Password:" + TO_THE_NEXT_CELL + "********" + AFTER_THE_ROW,
+                CELL + "Password:" + TO_THE_NEXT_CELL + "https://learner.example.com/login" + AFTER_THE_ROW,
+                CELL + "Password:" + TO_THE_NEXT_CELL + "[not kept]" + AFTER_THE_ROW,
+                // the label of a meeting
+                CELL + "Meeting Password:" + TO_THE_NEXT_CELL + valueAndEnd,
+                CELL + "Zoom password" + TO_THE_NEXT_CELL + valueAndEnd,
+                // "password is" and the next cell
+                CELL + "Your password is" + TO_THE_NEXT_CELL + valueAndEnd,
+                // a heading, and the part of the mail after it starts with one word
+                "<table><tbody><tr><td><table><tr><td class=\"pad\"><h1>New password</h1></td></tr></table></td></tr></tbody></table>"
+                        + "</td></tr></tbody></table><table class=\"row row-2\"><tbody><tr><td><table><tbody><tr><td><table><tr><td>"
+                        + "<div><p>Hello,</p></div></td></tr></table>",
+                // the same in the next cell of its row
+                "<td><h2>Your password</h2>" + TO_THE_NEXT_CELL + valueAndEnd,
+                CELL + "Your password" + TO_THE_NEXT_CELL + "Hello," + AFTER_THE_ROW,
+                CELL + "Password:" + TO_THE_NEXT_CELL + "Priya," + AFTER_THE_ROW,
+                // the next row, or the next table, is not the next cell
+                CELL + "Password:" + "</div></td></tr></tbody></table></td></tr></tbody></table></div></td></tr>"
+                        + "<tr><td><div><table><tbody><tr><td><div><strong>" + valueAndEnd,
+                CELL + "Password:" + "</div></td></tr></tbody></table></td></tr></tbody></table></div></td></tr></table>"
+                        + "<table><tr><td><div><table><tbody><tr><td><div><strong>" + valueAndEnd,
+                // an empty cell that every mail program shows
+                CELL + "Password:" + "</div></td></tr></tbody></table></td></tr></tbody></table></div></td><td></td>"
+                        + "<td><div><table><tbody><tr><td><div><strong>" + valueAndEnd,
+                // a table inside the cell of the label
+                CELL + "Password:" + "<table><tr><td></td></tr></table></div></td></tr></tbody></table></td></tr></tbody></table></div></td>"
+                        + "<td><div><table><tbody><tr><td><div><strong>" + valueAndEnd,
+                // more than one word after the space of the page
+                CELL + "Password:" + TO_THE_NEXT_CELL + "kestrel-42&nbsp;or ask" + AFTER_THE_ROW,
+                // the text ends in the start of a tag
+                "<td>Password:</b></p></div></td></tr></tbody></table></td><td><table><tbody><tr><td><div><p><div")) {
+            assertSame(row, PasswordLabel.withoutValues(row), row);
+            assertFalse(PasswordLabel.showsAValue(row), row);
+        }
+    }
+
+    @Test
+    @DisplayName("a row of a mail builder has 40 tags at most between its label and its password")
+    void asManyTagsAsARowHas() {
+        // 19 tags that close, 19 that open, the tag of the bold text, and the comments between the two cells
+        String closes = "</td>" + "</tr></table></td>".repeat(6);
+        String opens = "<td>" + "<table><tr><td>".repeat(6) + "<b>";
+        String forty = "<td>Password:" + closes + "<!-- c -->" + opens + "kestrel</b>";
+        String fortyOne = "<td>Password:" + closes + "<!-- c --><!-- c -->" + opens + "kestrel</b>";
+        String thirteen = "<td>Password:</td></tr></table></td></tr></table></td><td><table><tr><td><table><tr><td><b>kestrel</b>";
+
+        assertEquals(forty.replace("kestrel", "[not kept]"), PasswordLabel.withoutValues(forty));
+        assertSame(fortyOne, PasswordLabel.withoutValues(fortyOne));
+        // From 13 tags on, where the row of 12 tags and fewer ends.
+        assertEquals(thirteen.replace("kestrel", "[not kept]"), PasswordLabel.withoutValues(thirteen));
     }
 
     @ParameterizedTest
@@ -329,6 +464,10 @@ class PasswordLabelTest {
                 "&pwd=", "?pwd=x&", "https://zoom.us/j/1?pwd=x&pwd=y ", "://a?pwd=", "zoom.us?pwd=x://",
                 "<td><b><i><u>your password</u></i></b></td><td></td>", "<p " + "a".repeat(390) + ">your password\tx ",
                 ">your password <b>", "<td>your password</td><td>",
+                // rows of a mail builder: tags that close and open again after each label
+                "<td>password:</td></tr></table></td><td><table><tr><td>", "<td>your password" + "</div>".repeat(13) + "</td><td>",
+                "<td>password:" + "</td>".repeat(45), "<td>password" + "</p></td>" + "<td><p>".repeat(30),
+                "<td>password:</td><td><!-- " + "c".repeat(300) + " --></td>", "<td><b>temporary password</b></td>" + "<br>".repeat(50),
                 // words inside one long tag, which each of them would pass again
                 "password<a ", "password <a x", "password:<a ", "password is<a ",
                 // no space between the words, so that all of the mail stands after each label

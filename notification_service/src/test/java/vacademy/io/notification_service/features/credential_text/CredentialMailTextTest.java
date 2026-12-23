@@ -237,6 +237,13 @@ class CredentialMailTextTest {
         assertEquals(KeptText.FULL,
                 CredentialMailText.read("Your password", "<p>If your password is not working, write to us.</p>"));
         assertEquals(KeptText.FULL, CredentialMailText.read("Welcome", "<table><tr><td>Password</td><td></td></tr></table>"));
+        // a row of a mail builder: each cell in tables of its own
+        String toTheNextCell = "</div></td></tr></tbody></table></td></tr></tbody></table></div><!--[if mso]></td><td><![endif]-->"
+                + "<div><table><tbody><tr><td><table><tbody><tr><td><div><strong>";
+        assertEquals(KeptText.NOTE, CredentialMailText.read("Welcome",
+                "<td><div>Temporary Password:" + toTheNextCell + "kestrel-42</strong></div></td>"));
+        assertEquals(KeptText.FULL, CredentialMailText.read("Welcome",
+                "<td><div>Temporary Password:" + toTheNextCell + "Sent by text message</strong></div></td>"));
         assertEquals(KeptText.FULL, CredentialMailText.read(null, null));
     }
 

@@ -274,6 +274,9 @@ class OldLoginMailsTest {
             "<tr><td>Password</td></tr><tr><td>kestrel-42</td></tr></table>",
             "<tr> <td>Password</td> <td>kestrel-42</td> </tr>",
             "<td style=\"color:#555\">Temporary Password</td> <td> <span style=\"font-weight:600\">kestrel-42</span> </td>",
+            // a row of a mail builder: each cell in tables of its own
+            "<td><div>Temporary Password:</div></td></tr></tbody></table></td></tr></tbody></table></div>"
+                    + "<!--[if mso]></td><td width=\"290\"><![endif]--><div><table><tbody><tr><td><table><tbody><tr><td><div><strong>kestrel-42</strong></div></td></tr></tbody></table>",
             "Username: name-1\nPassword: kestrel-42\n", "ПАРОЛЬ: kestrel-42", "Құпиясөз: kestrel-42",
             "CONTRASEÑA: kestrel-42", "पासवर्ड: kestrel-42", "كلمة المرور: kestrel-42", "Mot de passe : kestrel-42",
             "PWD: kestrel-42", "Passwd = kestrel-42"})
@@ -299,7 +302,10 @@ class OldLoginMailsTest {
             "Join the class: https://us02web.zoom.us/j/8123?pwd=AbC123xyz\nSee you there",
             // the name of a link, a heading, words in bold
             "<a href=\"https://learner.example.com/p\">New password</a>", "Set a <b>new password</b> at the first login.",
-            "<h2>Your password</h2><p>Reset it here.</p>"})
+            "<h2>Your password</h2><p>Reset it here.</p>",
+            // a row of a mail builder whose next cell holds no password
+            "<td><div>Temporary Password:</div></td></tr></tbody></table></td></tr></tbody></table></div>"
+                    + "<!--[if mso]></td><td width=\"290\"><![endif]--><div><table><tbody><tr><td><table><tbody><tr><td><div><strong>Sent by text message</strong></div></td></tr></tbody></table>"})
     @DisplayName("a mail that only writes about passwords stays as it is, whatever it has to name")
     void notALoginMail(String text) {
         loginNames = OldLoginMails.ANY_MAIL;
