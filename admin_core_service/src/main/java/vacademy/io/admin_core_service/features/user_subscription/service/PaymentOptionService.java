@@ -1,6 +1,8 @@
 package vacademy.io.admin_core_service.features.user_subscription.service;
 
 import lombok.extern.slf4j.Slf4j;
+import vacademy.io.admin_core_service.core.security.InstituteRecord;
+import vacademy.io.admin_core_service.core.security.RecordInstituteResolver;
 import vacademy.io.admin_core_service.features.commerce.common.CommerceLegacyGuard;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -13,6 +15,7 @@ import vacademy.io.admin_core_service.features.fee_management.entity.FeeType;
 import vacademy.io.admin_core_service.features.fee_management.repository.AftInstallmentRepository;
 import vacademy.io.admin_core_service.features.fee_management.repository.AssignedFeeValueRepository;
 import vacademy.io.admin_core_service.features.fee_management.repository.FeeTypeRepository;
+import vacademy.io.admin_core_service.features.level.service.LevelService;
 import vacademy.io.admin_core_service.features.regional_pricing.service.RegionalPriceService;
 import vacademy.io.admin_core_service.features.user_subscription.dto.PaymentOptionDTO;
 import vacademy.io.admin_core_service.features.user_subscription.dto.PaymentOptionFilterDTO;
@@ -35,6 +38,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -73,6 +78,9 @@ public class PaymentOptionService {
 
     @Autowired
     private CommerceLegacyGuard commerceLegacyGuard;
+
+    @Autowired
+    private RecordInstituteResolver recordInstituteResolver;
 
     private static final String SOURCE_PACKAGE_SESSION = "PACKAGE_SESSION";
 
@@ -313,7 +321,15 @@ public class PaymentOptionService {
         return paymentOptionRepository.findByComplexPaymentOptionId(complexPaymentOptionId);
     }
 
-    public String deletePaymentOption(List<String> paymentOptionIds, CustomUserDetails userDetails) {
+    public String deletePaymentOption(List<String> requestedIds, String instituteId, CustomUserDetails userDetails) {
+        String institute = LevelService.requireDeleteCaller(instituteId, userDetails, "Payment option");
+        List<String> paymentOptionIds = LevelService.cleanDeleteIds(requestedIds, "payment option");
+        Map<String, Set<String>> owners = recordInstituteResolver.institutesOf(InstituteRecord.PAYMENT_OPTION, paymentOptionIds);
+        // Some older options name no institute in any way. Those are left to whoever works in an institute.
+        Set<String> own = paymentOptionIds.stream()
+                .filter(id -> owners.getOrDefault(id, Set.of()).isEmpty() || owners.get(id).contains(institute))
+                .collect(Collectors.toSet());
+        LevelService.requireAllOwned(paymentOptionIds, own, institute, userDetails, "Payment option");
         List<PaymentOption> paymentOptions = paymentOptionRepository.findAllById(paymentOptionIds);
         for (PaymentOption paymentOption : paymentOptions) {
             refuseVariantOption(paymentOption.getSource(), paymentOption.getSourceId(), "delete the payment option");

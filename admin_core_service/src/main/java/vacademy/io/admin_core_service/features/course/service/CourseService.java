@@ -3,6 +3,8 @@ package vacademy.io.admin_core_service.features.course.service;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import vacademy.io.admin_core_service.core.security.InstituteRecord;
+import vacademy.io.admin_core_service.core.security.RecordInstituteResolver;
 import vacademy.io.admin_core_service.features.commerce.common.CommerceLegacyGuard;
 import org.springframework.stereotype.Service;
 import vacademy.io.admin_core_service.features.course.dto.AddCourseDTO;
@@ -41,6 +43,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.util.StringUtils;
 
@@ -70,6 +73,7 @@ public class CourseService {
     private final vacademy.io.admin_core_service.features.workflow.service.WorkflowTriggerService workflowTriggerService;
     private final PackagePageContentService packagePageContentService;
     private final CommerceLegacyGuard commerceLegacyGuard;
+    private final RecordInstituteResolver recordInstituteResolver;
 
     @Transactional
     public String addCourse(AddCourseDTO addCourseDTO, CustomUserDetails user, String instituteId) {
@@ -507,7 +511,13 @@ public class CourseService {
         return "Course updated successfully";
     }
 
-    public String deleteCourses(List<String> courseIds, CustomUserDetails userDetails) {
+    public String deleteCourses(List<String> requestedIds, String instituteId, CustomUserDetails userDetails) {
+        String institute = LevelService.requireDeleteCaller(instituteId, userDetails, "Course");
+        List<String> courseIds = LevelService.cleanDeleteIds(requestedIds, "course");
+        Map<String, Set<String>> owners = recordInstituteResolver.institutesOf(InstituteRecord.COURSE_OWNER, courseIds);
+        Set<String> own = courseIds.stream().filter(id -> owners.getOrDefault(id, Set.of()).contains(institute))
+                .collect(Collectors.toSet());
+        LevelService.requireAllOwned(courseIds, own, institute, userDetails, "Course");
         List<PackageEntity> courses = packageRepository.findAllById(courseIds);
         courses.forEach(course -> commerceLegacyGuard.refuseProduct(course, "delete it as a course"));
         courses.forEach(course -> course.setStatus(PackageStatusEnum.DELETED.name()));

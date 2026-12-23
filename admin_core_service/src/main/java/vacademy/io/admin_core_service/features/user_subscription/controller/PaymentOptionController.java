@@ -64,8 +64,11 @@ public class PaymentOptionController {
             action = "DELETE",
             entityIdExpr = "T(java.lang.String).join(',', #paymentOptionIds)",
             descriptionExpr = "'deleted ' + @paymentOptionService.auditLabel(#paymentOptionIds)")
-    public ResponseEntity<String> deletePaymentOptions(@RequestBody List<String> paymentOptionIds, @RequestAttribute("user") CustomUserDetails userDetails) {
-        return ResponseEntity.ok(paymentOptionService.deletePaymentOption(paymentOptionIds,userDetails));
+    public ResponseEntity<String> deletePaymentOptions(@RequestBody List<String> paymentOptionIds,
+                                                       @RequestHeader(value = "clientId", required = false) String instituteId,
+                                                       @RequestAttribute("user") CustomUserDetails userDetails) {
+        // The institute is the clientId header: the principal's roles are loaded for exactly it.
+        return ResponseEntity.ok(paymentOptionService.deletePaymentOption(paymentOptionIds, instituteId, userDetails));
     }
 
     @PutMapping

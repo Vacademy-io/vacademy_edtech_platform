@@ -2,7 +2,10 @@ package vacademy.io.admin_core_service.features.commerce.common;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.util.ReflectionTestUtils;
+import vacademy.io.admin_core_service.core.security.InstituteRecord;
+import vacademy.io.admin_core_service.core.security.RecordInstituteResolver;
 import vacademy.io.admin_core_service.features.commerce.catalogue.repository.CommerceProductRepository;
 import vacademy.io.admin_core_service.features.commerce.catalogue.repository.CommerceVariantRepository;
 import vacademy.io.admin_core_service.features.course.dto.AddCourseDTO;
@@ -30,12 +33,15 @@ import vacademy.io.admin_core_service.features.user_subscription.dto.PaymentOpti
 import vacademy.io.admin_core_service.features.user_subscription.entity.PaymentOption;
 import vacademy.io.admin_core_service.features.user_subscription.repository.PaymentOptionRepository;
 import vacademy.io.admin_core_service.features.user_subscription.service.PaymentOptionService;
+import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.institute.entity.PackageEntity;
 import vacademy.io.common.institute.entity.session.Session;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -43,6 +49,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -101,12 +108,17 @@ class LegacyWritersRefuseShopRowsTest {
         PaymentOptionService service = new PaymentOptionService();
         ReflectionTestUtils.setField(service, "paymentOptionRepository", options);
         ReflectionTestUtils.setField(service, "commerceLegacyGuard", guard);
+        RecordInstituteResolver records = mock(RecordInstituteResolver.class);
+        when(records.institutesOf(InstituteRecord.PAYMENT_OPTION, List.of("po-shop"))).thenReturn(Map.of("po-shop", Set.of("inst-1")));
+        ReflectionTestUtils.setField(service, "recordInstituteResolver", records);
+        CustomUserDetails admin = mock(CustomUserDetails.class);
+        doReturn(List.of(new SimpleGrantedAuthority("ADMIN"))).when(admin).getAuthorities();
 
         PaymentOptionDTO edit = PaymentOptionDTO.builder().id("po-shop").name("cheap").build();
         assertRefused(() -> service.editPaymentOption(edit));
         // POST with an existing id is routed to the same edit.
         assertRefused(() -> service.savePaymentOption(edit, null));
-        assertRefused(() -> service.deletePaymentOption(List.of("po-shop"), null));
+        assertRefused(() -> service.deletePaymentOption(List.of("po-shop"), "inst-1", admin));
         assertRefused(() -> service.makeDefaultPaymentOption("po-shop", "INSTITUTE", "inst-1"));
         // A second option on a variant would be a second price.
         assertRefused(() -> service.savePaymentOption(

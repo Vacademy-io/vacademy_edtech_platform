@@ -1256,7 +1256,7 @@ class CommerceM1DatabaseProofIT {
         note("-- against the shop product");
         refused400("payment option edit", () -> paymentOptionService.editPaymentOption(
                 PaymentOptionDTO.builder().id(small.getPaymentOptionId()).name("cheap").type("ONE_TIME").build()));
-        refused400("payment option delete", () -> paymentOptionService.deletePaymentOption(List.of(small.getPaymentOptionId()), adminA));
+        refused400("payment option delete", () -> paymentOptionService.deletePaymentOption(List.of(small.getPaymentOptionId()), instA, adminA));
         refused400("second payment option on a variant", () -> paymentOptionService.savePaymentOption(
                 PaymentOptionDTO.builder().source("PACKAGE_SESSION").sourceId(small.getPackageSessionId()).name("second").type("ONE_TIME").build(), adminA));
         refused400("invite delete", () -> enrollInviteService.deleteEnrollInvites(List.of(small.getEnrollInviteId())));

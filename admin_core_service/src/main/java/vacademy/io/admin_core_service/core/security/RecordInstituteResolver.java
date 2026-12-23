@@ -192,6 +192,25 @@ public class RecordInstituteResolver {
         return institutes("SELECT ls.institute_id FROM live_session ls WHERE ls.id IN (:ids)", List.of(sessionId));
     }
 
+    /**
+     * The institutes of each of these records that exists. One without an institute on record has an
+     * empty set; an id that names no record is not in the answer. One statement.
+     */
+    public Map<String, Set<String>> institutesOf(InstituteRecord kind, Collection<String> recordIds) {
+        Map<String, Set<String>> byRecord = new java.util.LinkedHashMap<>();
+        List<String> ids = clean(recordIds);
+        if (ids.isEmpty()) {
+            return byRecord;
+        }
+        jdbc.query(kind.statement, Map.of("ids", ids), rs -> {
+            Set<String> of = byRecord.computeIfAbsent(rs.getString(1), k -> new LinkedHashSet<>());
+            if (StringUtils.hasText(rs.getString(2))) {
+                of.add(rs.getString(2));
+            }
+        });
+        return byRecord;
+    }
+
     /** The institute(s) of a class named by its session id, its schedule id, or both. One statement. */
     public List<String> ofLiveClass(String sessionId, String scheduleId) {
         if (!StringUtils.hasText(scheduleId)) {

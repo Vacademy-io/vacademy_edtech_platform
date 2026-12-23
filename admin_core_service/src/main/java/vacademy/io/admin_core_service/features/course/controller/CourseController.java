@@ -101,8 +101,10 @@ public class CourseController {
                     + "'deleted course ' + T(java.lang.String).join(', ', #before) : "
                     + "'deleted ' + #courseIds.size() + ' course(s)'")
     public String deleteCourse(@RequestBody List<String> courseIds,
+            @RequestHeader(value = "clientId", required = false) String instituteId,
             @RequestAttribute("user") CustomUserDetails userDetails) {
-        return courseService.deleteCourses(courseIds, userDetails);
+        // The institute is the clientId header: the principal's roles are loaded for exactly it.
+        return courseService.deleteCourses(courseIds, instituteId, userDetails);
     }
 
     @PostMapping("/update-course-details/{instituteId}")
