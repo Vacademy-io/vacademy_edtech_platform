@@ -193,6 +193,53 @@ class CredentialMailTextTest {
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "<p>Class at 5: <a href=\"https://us02web.zoom.us/j/8123?pwd=AbC123xyz\">Join class</a></p>",
+            "<p>Join the class: https://us02web.zoom.us/j/8123?pwd=AbC123xyz</p>",
+            "<p>If your password is not working, write to us.</p>", "<p>Your password is the same as before.</p>",
+            "<p>You can choose a <a href=\"https://learner.example.com/p\">new password</a> here.</p>",
+            "<h2>Your password</h2><p>Reset it here.</p>"})
+    @DisplayName("drop: the link to a meeting, and a label with no password after it, leave the mail in the history")
+    void aMailThatShowsNoPassword(String text) throws Exception {
+        for (String source : List.of("STUDENT_SIDE_VIEW", "STUDENT_TIMELINE_RESEND", "WORKFLOW")) {
+            MailRig drop = rig("drop");
+            drop.send(sentAgain(source, text));
+            assertEquals(text, drop.row().get("body"));
+            // The same mail with a login beside it is one.
+            drop = rig("drop");
+            drop.send(sentAgain(source, text + "<p>Password: kestrel-42</p>"));
+            assertEquals(NOTE, drop.row().get("body"));
+        }
+    }
+
+    @Test
+    @DisplayName("drop: a label with words before it, in a table, tells a login mail")
+    void aLabelWithWordsBeforeIt() throws Exception {
+        String login = "<table><tr><td>Username</td> <td> <span>name-1</span> </td></tr>"
+                + "<tr><td style=\"color:#555\">Temporary Password</td> <td> <span>kestrel-42</span> </td></tr></table>";
+        for (String source : List.of("STUDENT_SIDE_VIEW", "WORKFLOW")) {
+            for (String value : List.of("keep", "drop")) {
+                MailRig rig = rig(value);
+                assertEquals("SENT", rig.send(sentAgain(source, login)));
+                assertEquals(login, rig.sent.get(0).text());
+                assertEquals("keep".equals(value) ? login : NOTE, rig.row().get("body"));
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("read by its words, a mail is a login mail when a password stands after a label")
+    void readByItsWords() {
+        assertEquals(KeptText.NOTE, CredentialMailText.read("Welcome", "<p>Password: kestrel-42</p>"));
+        assertEquals(KeptText.NOTE_WITHOUT_SUBJECT, CredentialMailText.read("Password: kestrel-42", "<p>Class at 5</p>"));
+        assertEquals(KeptText.FULL, CredentialMailText.read("Class at 5", "<p>https://zoom.us/j/8123?pwd=AbC123xyz</p>"));
+        assertEquals(KeptText.FULL,
+                CredentialMailText.read("Your password", "<p>If your password is not working, write to us.</p>"));
+        assertEquals(KeptText.FULL, CredentialMailText.read("Welcome", "<table><tr><td>Password</td><td></td></tr></table>"));
+        assertEquals(KeptText.FULL, CredentialMailText.read(null, null));
+    }
+
     @Test
     @DisplayName("drop: the passcode of an invitation leaves the mail in the history")
     void thePasscodeOfAnInvitation() throws Exception {

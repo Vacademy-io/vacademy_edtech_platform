@@ -125,12 +125,16 @@ public class CredentialMailText {
         return drop ? PasswordLabel.withoutValues(text) : text;
     }
 
-    /** What the words of a mail say that is here with its values filled in. */
-    private static KeptText read(String subject, String body) {
+    /**
+     * What the words of a mail say that is here with its values filled in: a note when a password stands
+     * after a label. A label alone ("If your password is not working, write to us") tells nobody a
+     * password.
+     */
+    static KeptText read(String subject, String body) {
         if (PasswordLabel.showsAValue(subject)) {
             return KeptText.NOTE_WITHOUT_SUBJECT;
         }
-        return PasswordLabel.in(body) ? KeptText.NOTE : KeptText.FULL;
+        return PasswordLabel.showsAValue(body) ? KeptText.NOTE : KeptText.FULL;
     }
 
     /** admin-core sends its events as "event:&lt;EVENT&gt;". */
