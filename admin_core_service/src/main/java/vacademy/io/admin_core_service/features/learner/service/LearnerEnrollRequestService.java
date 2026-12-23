@@ -247,6 +247,17 @@ public class LearnerEnrollRequestService {
     @Transactional
     public LearnerEnrollResponseDTO recordLearnerRequest(LearnerEnrollRequestDTO learnerEnrollRequestDTO,
             Map<String, Object> extraData) {
+        return recordLearnerRequest(learnerEnrollRequestDTO, extraData, null);
+    }
+
+    /**
+     * {@link #recordLearnerRequest(LearnerEnrollRequestDTO, Map)}. When {@code accountOrigin} is
+     * given, the account that this call's learner create-or-get created is noted in it; see
+     * {@link EnrollAccountOrigin}. Null changes nothing.
+     */
+    @Transactional
+    public LearnerEnrollResponseDTO recordLearnerRequest(LearnerEnrollRequestDTO learnerEnrollRequestDTO,
+            Map<String, Object> extraData, EnrollAccountOrigin accountOrigin) {
         LearnerPackageSessionsEnrollDTO enrollDTO = learnerEnrollRequestDTO.getLearnerPackageSessionEnroll();
 
         // A shop variant has an ACTIVE invite and a package session, but it is not a course:
@@ -398,6 +409,10 @@ public class LearnerEnrollRequestService {
             String typedMobile = learnerEnrollRequestDTO.getUser().getMobileNumber();
             UserDTO user = authService.createUserFromAuthServiceForLearnerEnrollment(learnerEnrollRequestDTO.getUser(),
                     learnerEnrollRequestDTO.getInstituteId(), sendCredentials, learndashBaseUrl);
+            // auth-service sends a password with this answer only for an account it created here.
+            if (accountOrigin != null && StringUtils.hasText(user.getPassword())) {
+                accountOrigin.accountCreated(user.getId());
+            }
             // An existing account without a mobile number does not take the typed one. The
             // payment gateway still gets it as the customer contact (GatewayCustomerContact);
             // the user carried on below, and the account, keep what the account holds.

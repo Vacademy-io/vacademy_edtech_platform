@@ -8,9 +8,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vacademy.io.admin_core_service.features.learner.dto.OpenLearnerEnrollRequestDTO;
 import vacademy.io.admin_core_service.features.learner.service.AdditionalChargeValidator;
+import vacademy.io.admin_core_service.features.learner.service.EnrollAccountOrigin;
+import vacademy.io.admin_core_service.features.learner.service.EnrollNamedUserGuard;
 import vacademy.io.admin_core_service.features.learner.service.LearnerEnrollRequestService;
 import vacademy.io.admin_core_service.features.learner.service.OpenLearnerEnrollService;
+import vacademy.io.admin_core_service.features.learner.service.PublicEnrollAnswer;
 import vacademy.io.admin_core_service.features.learner.service.PublicEnrollRoleGuard;
+import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.auth.dto.learner.LearnerEnrollResponseDTO;
 import vacademy.io.common.auth.dto.learner.LearnerEnrollRequestDTO;
 
@@ -29,6 +33,14 @@ public class LearnerEnrollRequestController {
     @Autowired
     private PublicEnrollRoleGuard publicEnrollRoleGuard;
 
+    /** Null only where a test builds this controller by hand: the answer is then the service's own. */
+    @Autowired
+    private PublicEnrollAnswer publicEnrollAnswer;
+
+    /** Null only where a test builds this controller by hand: no request is then looked at. */
+    @Autowired
+    private EnrollNamedUserGuard enrollNamedUserGuard;
+
     @PostMapping
     public ResponseEntity<LearnerEnrollResponseDTO> enrollLearner(@RequestBody LearnerEnrollRequestDTO learnerEnrollRequestDTO){
         // No login on this route: the body's role names never reach auth-service as written.
@@ -39,11 +51,27 @@ public class LearnerEnrollRequestController {
         // order, which carries it, and rent picks are capped and must be this institute's. A
         // gateway's payment confirmation of an enrollment already made is never refused here.
         if (!learnerEnrollRequestService.isClientPaymentConfirmation(learnerEnrollRequestDTO)) {
+            // A request that names the account to enrol by its id (security.enrol-named-user.mode).
+            // A payment confirmation enrols nobody new: its account is the payment's own.
+            if (enrollNamedUserGuard != null) {
+                enrollNamedUserGuard.checkV1(learnerEnrollRequestDTO);
+            }
             additionalChargeValidator.validateLegacyRentRequest(learnerEnrollRequestDTO);
         }
-        // Public learner entry point: an expired / inactive link must not enroll.
-        return ResponseEntity.ok(learnerEnrollRequestService.recordLearnerRequest(learnerEnrollRequestDTO,
-                java.util.Map.of(LearnerEnrollRequestService.ENFORCE_INVITE_AVAILABILITY, true)));
+        if (publicEnrollAnswer == null || !publicEnrollAnswer.minimal()) {
+            // Public learner entry point: an expired / inactive link must not enroll.
+            return ResponseEntity.ok(learnerEnrollRequestService.recordLearnerRequest(learnerEnrollRequestDTO,
+                    java.util.Map.of(LearnerEnrollRequestService.ENFORCE_INVITE_AVAILABILITY, true)));
+        }
+        // enrol.answer.existing-account=minimal. The service replaces the request's user with the
+        // account, so the user and the e-mail address the request carried are read first.
+        UserDTO requestUser = learnerEnrollRequestDTO.getUser();
+        String typedEmail = requestUser != null ? requestUser.getEmail() : null;
+        EnrollAccountOrigin accountOrigin = new EnrollAccountOrigin();
+        LearnerEnrollResponseDTO answer = learnerEnrollRequestService.recordLearnerRequest(learnerEnrollRequestDTO,
+                java.util.Map.of(LearnerEnrollRequestService.ENFORCE_INVITE_AVAILABILITY, true), accountOrigin);
+        return ResponseEntity.ok(
+                publicEnrollAnswer.withExistingAccountReduced(answer, accountOrigin, requestUser, typedEmail));
     }
 
     @PostMapping("/detail")

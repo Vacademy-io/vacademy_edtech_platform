@@ -22,6 +22,15 @@ public interface EnrollInviteRepository extends JpaRepository<EnrollInvite, Stri
     Optional<EnrollInvite> findByInviteCode(String inviteCode);
 
     /**
+     * The institute an invite link belongs to; empty when the link does not exist or has none.
+     * A scalar query: the link itself is not loaded, so it does not enter the persistence context
+     * (open-in-view shares one across the transactions of a request) and whoever needs the link
+     * later in the same request reads it from the database.
+     */
+    @Query("SELECT ei.instituteId FROM EnrollInvite ei WHERE ei.id = :id")
+    Optional<String> findInstituteIdById(@Param("id") String id);
+
+    /**
      * Invite links of an institute whose checkout goes through the given gateway
      * (enroll_invite.vendor). Shown before an admin deactivates that gateway.
      */

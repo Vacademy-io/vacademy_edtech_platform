@@ -120,6 +120,18 @@ public class MultiPackageLearnerEnrollService {
 
     @Transactional
     public LearnerEnrollResponseDTO enrollMultiPackage(MultiPackageLearnerEnrollRequestDTO request) {
+        return enrollMultiPackage(request, null);
+    }
+
+    /**
+     * {@link #enrollMultiPackage(MultiPackageLearnerEnrollRequestDTO)}. When {@code accountOrigin}
+     * is given, the account that the first line's enrol call created is noted in it; see
+     * {@link EnrollAccountOrigin}. The answer is the first line's, and the other lines enrol the
+     * account it resolved. Null changes nothing.
+     */
+    @Transactional
+    public LearnerEnrollResponseDTO enrollMultiPackage(MultiPackageLearnerEnrollRequestDTO request,
+            EnrollAccountOrigin accountOrigin) {
 
         // Handle case where only userId is provided
         if (request.getUser() == null && StringUtils.hasText(request.getUserId())) {
@@ -356,8 +368,9 @@ public class MultiPackageLearnerEnrollService {
         }
 
         log.info("Enrolling in primary package session: {}", mainItem.getPackageSessionId());
-        LearnerEnrollResponseDTO mainResponse = learnerEnrollRequestService.recordLearnerRequest(mainRequestDTO,
-                mainExtraData);
+        LearnerEnrollResponseDTO mainResponse = accountOrigin == null
+                ? learnerEnrollRequestService.recordLearnerRequest(mainRequestDTO, mainExtraData)
+                : learnerEnrollRequestService.recordLearnerRequest(mainRequestDTO, mainExtraData, accountOrigin);
 
         if (mainResponse.getPaymentResponse() == null || mainResponse.getPaymentResponse().getOrderId() == null) {
             // If payment was skipped, getPaymentResponse() might be non-null but we need to
