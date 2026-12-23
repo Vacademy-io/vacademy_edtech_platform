@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
+import vacademy.io.admin_core_service.core.security.InstituteStaffCheck;
 import vacademy.io.admin_core_service.features.common.dto.InstituteCustomFieldDTO;
 import vacademy.io.admin_core_service.features.common.enums.CustomFieldTypeEnum;
 import vacademy.io.admin_core_service.features.common.enums.StatusEnum;
@@ -146,6 +147,13 @@ public class EnrollInviteService {
 
         EnrollInvite enrollInviteToSave = new EnrollInvite(enrollInviteDTO);
         String actorId = actor != null ? actor.getUserId() : null;
+        // A create adds an invite: saved with an id from the body it would go to the invite that
+        // has that id, so the id is left out.
+        if (StringUtils.hasText(enrollInviteToSave.getId())) {
+            logger.info("ENROLL_INVITE_CREATE_ID_LEFT_OUT user={} institute={}", InstituteStaffCheck.logId(actorId),
+                    InstituteStaffCheck.logId(enrollInviteToSave.getInstituteId()));
+        }
+        enrollInviteToSave.setId(null);
         enrollInviteToSave.setCreatedByUserId(actorId);
         enrollInviteToSave.setUpdatedByUserId(actorId);
         EnrollInvite initialSavedEnrollInvite = repository.save(enrollInviteToSave);

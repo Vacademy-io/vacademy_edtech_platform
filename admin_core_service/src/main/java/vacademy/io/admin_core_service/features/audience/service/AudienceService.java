@@ -20,6 +20,7 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
+import vacademy.io.admin_core_service.core.security.InstituteStaffCheck;
 import vacademy.io.admin_core_service.features.audience.config.LeadBulkImportExecutorConfig;
 import java.security.SecureRandom;
 import java.util.concurrent.CancellationException;
@@ -385,8 +386,15 @@ public class AudienceService {
 
         assertCampaignNameFree(audienceDTO.getInstituteId(), audienceDTO.getCampaignName(), null);
 
-        // 1. Create and save audience entity
+        // 1. Create and save audience entity. A create adds a list: saved with an id from the body
+        //    it would go to the list that has that id, so the id is left out.
         Audience audienceToSave = new Audience(audienceDTO);
+        if (StringUtils.hasText(audienceToSave.getId())) {
+            logger.info("LEAD_LIST_CREATE_ID_LEFT_OUT user={} institute={}",
+                    InstituteStaffCheck.logId(requestUserId()),
+                    InstituteStaffCheck.logId(audienceToSave.getInstituteId()));
+        }
+        audienceToSave.setId(null);
         final Audience savedAudience = saveCampaign(audienceToSave);
 
         logger.info("Saved audience with ID: {}", savedAudience.getId());
@@ -396,6 +404,14 @@ public class AudienceService {
                 audienceDTO.getInstituteCustomFields());
 
         return savedAudience.getId();
+    }
+
+    /** The signed-in user of the current request, as the token filter put it there; null without one. */
+    private static String requestUserId() {
+        RequestAttributes request = RequestContextHolder.getRequestAttributes();
+        return request != null
+                && request.getAttribute("user", RequestAttributes.SCOPE_REQUEST) instanceof CustomUserDetails user
+                ? user.getUserId() : null;
     }
 
     /**
