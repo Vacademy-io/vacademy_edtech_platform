@@ -32,6 +32,7 @@ import {
   type ReattemptRequest,
   type ReattemptRequestType,
 } from "@/services/reattempt-request";
+import { getBackendErrorMessage } from "@/utils/error-message";
 import { findQuestionPosition } from "./question-position";
 
 export type HelpModalType = "instructions" | "alerts" | "reattempt" | "time" | "report";
@@ -174,12 +175,12 @@ export function HelpModal({ open, onOpenChange, type }: HelpModalProps) {
       setReason("");
       setShowSuccessDialog(true);
     } catch (error: unknown) {
-      const message =
-        (error as { response?: { data?: { message?: string } } })?.response?.data
-          ?.message ??
-        (error as Error)?.message ??
-        t("helpModal.sendRequestFailed");
-      setSubmitError(message);
+      setSubmitError(
+        getBackendErrorMessage(
+          error,
+          (error as Error)?.message ?? t("helpModal.sendRequestFailed"),
+        ),
+      );
     } finally {
       setIsSubmitting(false);
     }
