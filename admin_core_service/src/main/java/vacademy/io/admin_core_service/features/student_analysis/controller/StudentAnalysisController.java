@@ -25,6 +25,7 @@ import vacademy.io.admin_core_service.features.student_analysis.repository.UserL
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ReadRule;
 import vacademy.io.admin_core_service.features.institute_learner.repository.StudentSessionInstituteGroupMappingRepository;
 import vacademy.io.admin_core_service.features.packages.repository.PackageSessionRepository;
 import vacademy.io.admin_core_service.features.student_analysis.service.aggregation.ComprehensiveReportAggregator;
@@ -62,6 +63,7 @@ public class StudentAnalysisController {
         private final vacademy.io.admin_core_service.features.student_analysis.service.ReportAiEstimateService reportAiEstimateService;
         private final PackageSessionRepository packageSessionRepository;
         private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
+        private final ReadRule readRule;
 
         /** Modules the side-view Reports tab summarises; the AI step never runs for these. */
         private static final Set<String> SNAPSHOT_MODULES = Set.of(
@@ -297,7 +299,9 @@ public class StudentAnalysisController {
 
                 // Staff may list any learner's reports; a learner may only list their own.
                 if (!userId.equals(userDetails.getUserId())
-                                && !hasAnyRole(userDetails, "ADMIN", "TEACHER", "EVALUATOR", "COURSE_CREATOR", "ADMIN_NON_ROOT")) {
+                                && !(hasAnyRole(userDetails, "ADMIN", "TEACHER", "EVALUATOR", "COURSE_CREATOR", "ADMIN_NON_ROOT")
+                                                && readRule.allows("studentAnalysis.reportsOfUser", "not_staff", userDetails,
+                                                                () -> worksInInstituteInUse(userDetails)))) {
                         return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
                 }
 
@@ -605,5 +609,14 @@ public class StudentAnalysisController {
                         }
                 }
                 return responseBuilder.build();
+        }
+
+        /**
+         * Staff of the institute the request is made in, or a platform super admin: a role name
+         * alone does not say so, since an account with a learner role can carry TEACHER too.
+         */
+        private boolean worksInInstituteInUse(CustomUserDetails u) {
+                return instituteAccessValidator.isPlatformSuperAdmin(u)
+                                || instituteAccessValidator.isStaffOfInstitute(u, instituteAccessValidator.clientInstituteId());
         }
 }

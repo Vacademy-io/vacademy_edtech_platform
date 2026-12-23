@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ReadRule;
 import vacademy.io.admin_core_service.features.doubts.dtos.AllDoubtsResponse;
 import vacademy.io.admin_core_service.features.doubts.dtos.DoubtActivityDto;
 import vacademy.io.admin_core_service.features.doubts.dtos.DoubtsDto;
@@ -87,6 +88,9 @@ public class DoubtsManager {
 
     @Autowired
     InstituteAccessValidator instituteAccessValidator;
+
+    @Autowired
+    ReadRule readRule;
 
     /**
      * Lenient on purpose: this mapper reads a settings blob the admin frontend owns and extends.
@@ -290,6 +294,8 @@ public class DoubtsManager {
         if (!canRead(userDetails, doubt.get())) {
             throw new ForbiddenException("You don't have access to this doubt");
         }
+        // The trail is for those who work the doubt, not for the one who raised it.
+        readRule.require("doubt.activity", "not_staff", userDetails, () -> worksOn(userDetails, doubt.get()));
         return ResponseEntity.ok(doubtService.getActivity(doubtId));
     }
 
@@ -1615,6 +1621,19 @@ public class DoubtsManager {
                 .pageNo(paginatedDoubts.getNumber())
                 .pageSize(paginatedDoubts.getSize())
                 .totalElements(paginatedDoubts.getTotalElements()).build();
+    }
+
+    /**
+     * Whether the caller works this doubt: staff of its institute, an ACTIVE assignee of its thread
+     * or faculty of its batch ({@link DoubtAccess#STAFF} or {@link DoubtAccess#ASSIGNEE}), or a
+     * platform super admin. Having raised the doubt or its thread is not working it.
+     */
+    private boolean worksOn(CustomUserDetails caller, Doubts doubt) {
+        if (instituteAccessValidator.isPlatformSuperAdmin(caller)) {
+            return true;
+        }
+        DoubtAccess access = resolveAccess(caller, doubt);
+        return access == DoubtAccess.STAFF || access == DoubtAccess.ASSIGNEE;
     }
 
 

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -12,6 +13,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import vacademy.io.admin_core_service.core.security.GuardianAccessGuard;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ReadRule;
 import vacademy.io.admin_core_service.core.security.StaffRouteGuard;
 import vacademy.io.admin_core_service.features.student_analysis.entity.StudentAnalysisProcess;
 import vacademy.io.admin_core_service.features.student_analysis.entity.UserLinkedData;
@@ -45,6 +47,7 @@ class StudentAnalysisAccessTest {
     @Mock GuardianAccessGuard guardians;
     @Mock InstituteAccessValidator validator;
     @Mock StaffRouteGuard staff;
+    @Spy ReadRule readRule = new ReadRule("enforce");
     @InjectMocks StudentAnalysisController controller;
 
     private final CustomUserDetails teacher = user("t-1", "TEACHER");
@@ -59,6 +62,7 @@ class StudentAnalysisAccessTest {
     @BeforeEach
     void setUp() {
         when(validator.clientInstituteId()).thenReturn("inst-a");
+        when(validator.isStaffOfInstitute(any(), eq("inst-a"))).thenReturn(true);
         when(processes.findByUserIdAndInstituteIdAndStatusOrderByCreatedAtDesc(any(), any(), any(), any())).thenReturn(Page.empty());
         when(processes.findByUserIdAndStatusOrderByCreatedAtDesc(any(), any(), any())).thenReturn(Page.empty());
     }

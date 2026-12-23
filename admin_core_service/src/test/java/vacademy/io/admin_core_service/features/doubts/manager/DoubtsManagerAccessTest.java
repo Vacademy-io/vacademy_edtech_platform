@@ -16,6 +16,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ReadRule;
 import vacademy.io.admin_core_service.core.security.ValidatorSwitches;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.admin_core_service.features.doubts.dtos.DoubtsDto;
@@ -88,6 +89,7 @@ class DoubtsManagerAccessTest {
     @Mock private WorkflowTriggerService workflowTriggerService;
     @Mock private SubOrgStaffLookupService subOrgStaffLookupService;
     @Spy private InstituteAccessValidator instituteAccessValidator = ValidatorSwitches.off(new InstituteAccessValidator());
+    @Spy private ReadRule readRule = new ReadRule("enforce");
 
     @InjectMocks private DoubtsManager manager;
 
