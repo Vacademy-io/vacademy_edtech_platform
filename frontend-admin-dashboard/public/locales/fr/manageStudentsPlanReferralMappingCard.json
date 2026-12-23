@@ -1,7 +1,8 @@
 {
     "header": {
         "title": "Paramètres de parrainage",
-        "description": "Configurez les programmes de parrainage pour chaque plan de paiement de votre lien d'invitation"
+        "description": "Configurez les programmes de parrainage pour chaque plan de paiement de votre lien d'invitation",
+        "listRefused": "Votre compte ne peut pas consulter les programmes de parrainage, aucun n'est donc affiché ici."
     },
     "card": {
         "title": "Configuration du parrainage par plan",

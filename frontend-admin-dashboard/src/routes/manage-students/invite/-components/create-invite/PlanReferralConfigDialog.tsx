@@ -13,7 +13,7 @@ import { MyButton } from '@/components/design-system/button';
 import { UseFormReturn } from 'react-hook-form';
 import { InviteLinkFormValues } from './GenerateInviteLinkSchema';
 import { Gift, Gear, TrendUp, ArrowRight, ArrowLeft, Clock, Users } from '@phosphor-icons/react';
-import { handleGetReferralProgramDetails } from './-services/referral-services';
+import { handleGetReferralProgramDetailsIfAllowed } from './-services/referral-services';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import {
     convertReferralData,
@@ -28,7 +28,8 @@ interface PlanReferralConfigDialogProps {
 
 export function PlanReferralConfigDialog({ form }: PlanReferralConfigDialogProps) {
     const { t } = useTranslation('manageStudentsPlanReferralConfigDialog');
-    const { data: referralProgramDetails } = useSuspenseQuery(handleGetReferralProgramDetails());
+    const { data: referralList } = useSuspenseQuery(handleGetReferralProgramDetailsIfAllowed());
+    const referralProgramDetails = referralList.options;
     const [currentStep, setCurrentStep] = useState<'selectPlan' | 'selectReferral'>('selectPlan');
     const [selectedPlanId, setSelectedPlanId] = useState<string>('');
 

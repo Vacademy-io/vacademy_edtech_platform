@@ -1,7 +1,8 @@
 {
     "header": {
         "title": "Referral Settings",
-        "description": "Configure referral programs for each payment plan in your invite link"
+        "description": "Configure referral programs for each payment plan in your invite link",
+        "listRefused": "Your account cannot view referral programs, so none are shown here."
     },
     "card": {
         "title": "Plan Referral Configuration",

@@ -58,7 +58,10 @@ import {
     splitPlansByType,
     toDateInputValue,
 } from './-utils/helper';
-import { handleGetReferralProgramDetails } from './-services/referral-services';
+import {
+    handleGetReferralProgramDetailsIfAllowed,
+    referralOptionsOfInvite,
+} from './-services/referral-services';
 import { useInviteCustomFieldHandlers } from './-hooks/useInviteCustomFieldHandlers';
 import PreviewInviteLink from './PreviewInviteLink';
 import useInstituteLogoStore from '@/components/common/layout-container/sidebar/institutelogo-global-zustand';
@@ -99,8 +102,17 @@ const GenerateInviteLinkDialog = ({
                 queryFn: () => null,
             }
     );
-    const { data: referralProgramDetails } = useSuspenseQuery(handleGetReferralProgramDetails());
+    const { data: referralList } = useSuspenseQuery(handleGetReferralProgramDetailsIfAllowed());
     const { data: paymentsData } = useSuspenseQuery(handleGetPaymentDetails());
+    // The referral options a save looks the plans' choices up in. When the server refuses the
+    // list these are the ones the invite already carries, so a save leaves them as they are.
+    const referralProgramDetails = useMemo(
+        () =>
+            referralList.refused
+                ? referralOptionsOfInvite(inviteLinkDetails)
+                : referralList.options,
+        [referralList, inviteLinkDetails]
+    );
     const { studyLibraryData } = useStudyLibraryStore();
 
     // Find parent batch (first batch if none explicitly marked as parent)
@@ -863,7 +875,10 @@ const GenerateInviteLinkDialog = ({
                             <AutopaySettingsCard form={form} />
 
                             {/* Referral Program Card */}
-                            <PlanReferralMappingCard form={form} />
+                            <PlanReferralMappingCard
+                                form={form}
+                                referralListRefused={referralList.refused}
+                            />
                             {/* New Card for Restrict to Same Batch */}
                             <RestrictSameBatch form={form} />
                             {/* Customize Invite Form Card */}

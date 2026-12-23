@@ -1,7 +1,8 @@
 {
     "header": {
         "title": "Configuración de referidos",
-        "description": "Configura programas de referidos para cada plan de pago de tu enlace de invitación"
+        "description": "Configura programas de referidos para cada plan de pago de tu enlace de invitación",
+        "listRefused": "Tu cuenta no puede ver los programas de referidos, por lo que aquí no se muestra ninguno."
     },
     "card": {
         "title": "Configuración de referidos del plan",

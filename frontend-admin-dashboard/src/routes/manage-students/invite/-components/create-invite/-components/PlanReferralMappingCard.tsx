@@ -9,9 +9,11 @@ import { getAllPlanIdsFromSelectedPlan, getPlanDisplayName } from '../-utils/hel
 
 interface PlanReferralMappingCardProps {
     form: UseFormReturn<InviteLinkFormValues>;
+    /** The server refused the list of referral options, so there is none to choose from. */
+    referralListRefused?: boolean;
 }
 
-const PlanReferralMappingCard = ({ form }: PlanReferralMappingCardProps) => {
+const PlanReferralMappingCard = ({ form, referralListRefused }: PlanReferralMappingCardProps) => {
     const { t } = useTranslation('manageStudentsPlanReferralMappingCard');
     const selectedPlan = form.watch('selectedPlan');
     const planReferralMappings = form.watch('planReferralMappings');
@@ -61,6 +63,9 @@ const PlanReferralMappingCard = ({ form }: PlanReferralMappingCardProps) => {
                 <div className="flex flex-col">
                     <span className="font-medium">{t('header.title')}</span>
                     <span className="text-sm">{t('header.description')}</span>
+                    {referralListRefused && (
+                        <span className="text-sm text-neutral-600">{t('header.listRefused')}</span>
+                    )}
                 </div>
             </div>
 

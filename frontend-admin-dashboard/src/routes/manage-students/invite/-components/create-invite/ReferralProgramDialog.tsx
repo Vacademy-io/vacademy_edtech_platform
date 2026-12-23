@@ -13,7 +13,7 @@ import { MyButton } from '@/components/design-system/button';
 import { UseFormReturn } from 'react-hook-form';
 import { InviteLinkFormValues } from './GenerateInviteLinkSchema';
 import { Gift, Users, Gear, TrendUp } from '@phosphor-icons/react';
-import { handleGetReferralProgramDetails } from './-services/referral-services';
+import { handleGetReferralProgramDetailsIfAllowed } from './-services/referral-services';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { convertReferralData, getDefaultMatchingReferralData } from './-utils/helper';
 import { getReferralTypeIcon } from './-components/ReferralProgramCard';
@@ -24,7 +24,8 @@ interface ReferralProgramDialogProps {
 
 export function ReferralProgramDialog({ form }: ReferralProgramDialogProps) {
     const { t } = useTranslation('manageStudentsReferralProgramDialog');
-    const { data: referralProgramDetails } = useSuspenseQuery(handleGetReferralProgramDetails());
+    const { data: referralList } = useSuspenseQuery(handleGetReferralProgramDetailsIfAllowed());
+    const referralProgramDetails = referralList.options;
 
     useEffect(() => {
         form.reset({
