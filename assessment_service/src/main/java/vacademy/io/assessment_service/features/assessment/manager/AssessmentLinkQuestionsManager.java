@@ -364,7 +364,8 @@ public class AssessmentLinkQuestionsManager {
 
     /**
      * The questions-of-sections endpoint. A learner (non-staff) also gets only what the
-     * assessment's report options allow.
+     * assessment's report options allow, of a test they have started
+     * ({@link vacademy.io.assessment_service.features.learner_assessment.service.QuestionsBeforeStart}).
      *
      * @param instituteId the caller's institute (the learner app sends it), so a learner gets
      *                    that institute's report settings; null = the assessment's own institute
@@ -428,7 +429,23 @@ public class AssessmentLinkQuestionsManager {
             }
             response.get(sectionId).add(fillOptionsExplanationsOfQuestion);
         }
+        if (!staff && applyReportOptions) leaveOutBeforeStart(user, mappings, response);
         return response;
+    }
+
+    @Autowired
+    vacademy.io.assessment_service.features.learner_assessment.service.QuestionsBeforeStart questionsBeforeStart;
+
+    /** Empties the sections of a test the caller has not started, where that rule is enforced. */
+    private void leaveOutBeforeStart(CustomUserDetails user, List<QuestionAssessmentSectionMapping> mappings,
+                                     Map<String, List<AssessmentQuestionPreviewDto>> response) {
+        if (questionsBeforeStart == null) return;
+        Map<String, Assessment> tests = new LinkedHashMap<>();
+        for (QuestionAssessmentSectionMapping mapping : mappings) {
+            Section section = mapping.getSection();
+            if (response.containsKey(section.getId())) tests.put(section.getId(), section.getAssessment());
+        }
+        questionsBeforeStart.leftOut(user, tests).forEach(sectionId -> response.put(sectionId, new ArrayList<>()));
     }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)

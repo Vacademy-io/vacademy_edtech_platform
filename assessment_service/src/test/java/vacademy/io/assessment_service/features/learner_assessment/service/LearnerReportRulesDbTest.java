@@ -13,13 +13,18 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.core.namedparam.SqlParameterSource;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.assessment_service.features.assessment.dto.LeaderBoardDto;
 import vacademy.io.assessment_service.features.assessment.dto.admin_get_dto.response.AssessmentOverviewDto;
 import vacademy.io.assessment_service.features.assessment.dto.admin_get_dto.response.MarksRankDto;
 import vacademy.io.assessment_service.features.assessment.dto.admin_get_dto.response.ParticipantsQuestionOverallDetailDto;
+import vacademy.io.assessment_service.features.assessment.entity.Assessment;
 import vacademy.io.assessment_service.features.assessment.entity.AssessmentUserRegistration;
 import vacademy.io.assessment_service.features.assessment.repository.StudentAttemptRepository;
 import vacademy.io.assessment_service.features.assessment.service.aireport.ReportOptions;
@@ -27,6 +32,7 @@ import vacademy.io.assessment_service.features.assessment.service.aireport.Repor
 import vacademy.io.assessment_service.features.assessment.service.aireport.ReportSettings;
 import vacademy.io.assessment_service.features.learner_assessment.repository.QuestionWiseMarksRepository;
 import vacademy.io.assessment_service.features.learner_assessment.repository.ReleasedClassFiguresRepository;
+import vacademy.io.common.auth.entity.UserRole;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
 import java.lang.reflect.Method;
@@ -36,18 +42,20 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The statements of the learner report rules against a real Postgres with the service's tables: the
- * institute a report is made for, whether the option distribution has anything to show, and the
- * seven class figures. The tests belong to one institute, to two or to none, and one of them has
- * attempts of every status and release mark. Everything is rolled back. Skipped unless
- * ASSESSMENT_TEST_DB_URL is set.
+ * institute a report is made for, whether the option distribution has anything to show, the tests
+ * whose questions a caller gets, and the seven class figures. The tests belong to one institute, to
+ * two or to none, and one of them has attempts of every status and release mark. Everything is
+ * rolled back. Skipped unless ASSESSMENT_TEST_DB_URL is set.
  */
 @DataJpaTest(showSql = false)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -288,6 +296,112 @@ class LearnerReportRulesDbTest {
         assertThat(new ReportSettings(profiles, test, a, true, unread::add).options()).isEqualTo(ReportOptions.HELD);
         assertThat(unread).hasSize(1);
         assertThat(profiles.reportOptions(test, a)).isEqualTo(ReportOptions.ALL);
+    }
+
+    // ---- the tests whose questions a caller gets ----
+
+    /** A registration of this account for the test, with one attempt in each of the statuses. */
+    private String registered(String test, String user, String status, String... attemptStatuses) {
+        String registration = id("reg");
+        jdbc.update("INSERT INTO assessment_user_registration (id, assessment_id, user_id, participant_name, source_id, institute_id, status)"
+                + " VALUES (?, ?, ?, 'Learner', 'batch', ?, ?)", registration, test, user, a, status);
+        for (String attemptStatus : attemptStatuses) {
+            jdbc.update("INSERT INTO student_attempt (id, registration_id, status, attempt_number, max_time, preview_start_time, start_time)"
+                    + " VALUES (?, ?, ?, 1, 60, now(), now())", id("att"), registration, attemptStatus);
+        }
+        return test;
+    }
+
+    /**
+     * The tests whose questions are left out, asked for in one request with a section for each test.
+     * The read answers with the others, and with no test that was not asked for.
+     */
+    private Set<String> leftOut(String mode, String user, String... tests) {
+        Map<String, Assessment> sections = new TreeMap<>();
+        for (String test : tests) {
+            sections.put(test, ReportRuleFixtures.assessment(test, "EXAM", null, null));
+        }
+        List<String> found = new ArrayList<>();
+        NamedParameterJdbcTemplate read = new NamedParameterJdbcTemplate(jdbc) {
+            @Override
+            public <T> List<T> queryForList(String sql, SqlParameterSource given, Class<T> type) {
+                List<T> rows = super.queryForList(sql, given, type);
+                rows.forEach(row -> found.add(row.toString()));
+                return rows;
+            }
+        };
+        try (ReportRuleFixtures.Lines lines = new ReportRuleFixtures.Lines(ResultBeforeEnd.class)) {
+            Set<String> leftOut = new QuestionsBeforeStart(new ResultBeforeEnd(mode), read)
+                    .leftOut(ReportRuleFixtures.user(user), sections);
+            assertThat(lines.of("RESULT_BEFORE_END")).hasSize(found.size() == tests.length ? 0 : 1)
+                    .allSatisfy(line -> assertThat(line).endsWith(" reason=no_attempt"));
+            assertThat(lines.of("assessment.result-before-end.mode")).isEmpty();
+            if ("enforce".equals(mode)) {
+                assertThat(Stream.concat(found.stream(), leftOut.stream())).containsExactlyInAnyOrder(tests);
+            }
+            return leftOut;
+        }
+    }
+
+    @Test
+    void theQuestionsAreThoseOfATestTheCallerHasAnAttemptOfInAnyStatus() {
+        String me = "me@" + run;
+        String other = "other@" + run;
+        Map<String, String> started = new TreeMap<>();
+        for (String status : new String[] {"PREVIEW", "LIVE", "ENDED"}) {
+            started.put("an attempt " + status, registered(test(a), me, "ACTIVE", status));
+        }
+        started.put("two attempts", registered(test(a), me, "ACTIVE", "ENDED", "LIVE"));
+        started.put("a registration that was removed", registered(test(a), me, "DELETED", "ENDED"));
+        started.put("a test of two institutes", registered(test(a, b), me, "ACTIVE", "LIVE"));
+        started.put("a test of no institute", registered(test(), me, "ACTIVE", "ENDED"));
+        Map<String, String> without = new TreeMap<>(Map.of(
+                "registered", registered(test(a), me, "ACTIVE"),
+                "not registered", test(a),
+                "somebody else's attempt", registered(test(a), other, "ACTIVE", "ENDED"),
+                "registered, and somebody else has an attempt", registered(registered(test(a), me, "ACTIVE"), other, "ACTIVE", "LIVE"),
+                "a test that is not there", "as-gone-" + run));
+        started.forEach((what, test) -> assertThat(leftOut("enforce", me, test)).as(what).isEmpty());
+        without.forEach((what, test) -> {
+            assertThat(leftOut("enforce", me, test)).as(what).containsExactly(test);
+            assertThat(leftOut("log", me, test)).as(what).isEmpty();
+        });
+
+        // All of them in one request.
+        String[] all = Stream.concat(started.values().stream(), without.values().stream()).toArray(String[]::new);
+        assertThat(leftOut("enforce", me, all)).containsExactlyInAnyOrderElementsOf(without.values());
+        assertThat(leftOut("log", me, all)).isEmpty();
+    }
+
+    @Test
+    void theTestsOfTheInstitutesInAStaffTokenAreFoundByTheSameRead() {
+        String me = "me@" + run;
+        String one = test(a);
+        String two = test(a, b);
+        String theirs = test(b);
+        String none = test();
+        String sat = registered(test(c), me, "ACTIVE", "ENDED");
+        // Of both institutes, and not asked for.
+        test(a, b);
+        String[] all = {one, two, theirs, none, sat};
+        try {
+            signedInWith(QuestionListFixtures.at(b, "ADMIN"));
+            assertThat(leftOut("enforce", me, all)).containsExactlyInAnyOrder(one, none);
+            signedInWith(QuestionListFixtures.at(a, "TEACHER"), QuestionListFixtures.at(b, "STUDENT"));
+            assertThat(leftOut("enforce", me, all)).containsExactlyInAnyOrder(theirs, none);
+            signedInWith(QuestionListFixtures.at(a, "ADMIN"), QuestionListFixtures.at(b, "ADMIN"));
+            assertThat(leftOut("enforce", me, all)).containsExactly(none);
+            signedInWith(QuestionListFixtures.at(a, "STUDENT"));
+            assertThat(leftOut("enforce", me, all)).containsExactlyInAnyOrder(one, two, theirs, none);
+        } finally {
+            RequestContextHolder.resetRequestAttributes();
+        }
+    }
+
+    private static void signedInWith(UserRole... roles) {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("Authorization", QuestionListFixtures.bearer("me", roles));
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
     }
 
     // ---- the class figures ----

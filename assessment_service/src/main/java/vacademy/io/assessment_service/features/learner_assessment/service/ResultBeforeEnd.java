@@ -30,6 +30,9 @@ import java.util.Date;
  * {@code released_not_ended} when the attempt is marked {@code RELEASED}; without that mark it is
  * {@code past_end} when the test's own end time has passed (an attempt that was not handed in)
  * and {@code not_ended} otherwise.
+ *
+ * <p>The question list of a test follows the same switch and writes the same line, for a caller
+ * without an attempt: see {@link QuestionsBeforeStart}.
  */
 @Slf4j
 @Component
@@ -93,6 +96,24 @@ public class ResultBeforeEnd {
         }
     }
 
+    /** The value of the switch, for {@link QuestionsBeforeStart}. */
+    String mode() {
+        return mode;
+    }
+
+    /**
+     * Writes this rule's line for {@link QuestionsBeforeStart}, which looked for an attempt of the
+     * caller and found none or could not look: at most once in ten minutes for a caller, route and reason.
+     */
+    void noteWithoutAttempt(String route, CustomUserDetails user, Assessment assessment, String reason) {
+        line(route, user, assessment == null ? null : assessment.getId(), assessment, null, mode, reason);
+    }
+
+    /** Writes that this rule could not be decided. */
+    void noteFailed(RuntimeException e) {
+        lines.failed(log, PROPERTY, e);
+    }
+
     static boolean ended(StudentAttempt attempt) {
         return AssessmentAttemptEnum.ENDED.name().equals(attempt.getStatus());
     }
@@ -110,14 +131,17 @@ public class ResultBeforeEnd {
         return end != null && new Date().after(end) ? PAST_END : NOT_ENDED;
     }
 
+    /** {@code attempt} is null when the caller has none; the line is then counted by the caller. */
     private void line(String route, CustomUserDetails user, String assessmentId, Assessment assessment,
                       StudentAttempt attempt, String shownMode, String reason) {
-        if (lines.first(route, ReportRuleLines.id(attempt.getId()), reason)) {
+        String userId = ReportRuleLines.id(user.getUserId());
+        String attemptId = ReportRuleLines.id(attempt == null ? null : attempt.getId());
+        if (lines.first(route, attempt == null ? userId : attemptId, reason)) {
             log.warn("RESULT_BEFORE_END route={} user={} assessment={} attempt={} attempt_status={}"
                             + " release_status={} result_type={} play_mode={} mode={} reason={}",
-                    route, ReportRuleLines.id(user.getUserId()), ReportRuleLines.id(assessmentId),
-                    ReportRuleLines.id(attempt.getId()), ReportRuleLines.word(attempt.getStatus()),
-                    ReportRuleLines.word(attempt.getReportReleaseStatus()),
+                    route, userId, ReportRuleLines.id(assessmentId), attemptId,
+                    ReportRuleLines.word(attempt == null ? null : attempt.getStatus()),
+                    ReportRuleLines.word(attempt == null ? null : attempt.getReportReleaseStatus()),
                     ReportRuleLines.word(assessment == null ? null : assessment.getResultType()),
                     ReportRuleLines.word(assessment == null ? null : assessment.getPlayMode()), shownMode, reason);
         }
