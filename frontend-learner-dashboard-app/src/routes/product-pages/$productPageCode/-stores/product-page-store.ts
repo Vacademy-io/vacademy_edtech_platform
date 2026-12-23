@@ -51,6 +51,14 @@ interface ProductPageStore {
     loginCode: string | null;
     setLoginCode: (code: string | null) => void;
 
+    /**
+     * False when the enrolment went through without the money being taken yet
+     * (INITIATED: an offline / manual payment, an async gateway): the success
+     * screen then shows the amount as still to pay, not as paid.
+     */
+    paymentSettled: boolean;
+    setPaymentSettled: (settled: boolean) => void;
+
     // CPO installment state
     cpoUserPlanId: string | null;
     cpoSelectedSfpIds: string[];
@@ -120,6 +128,7 @@ const initialState = {
     userId: null,
     abandonedCartIds: [],
     loginCode: null,
+    paymentSettled: true,
     utmParams: {},
     ...noCpoState,
 };
@@ -181,6 +190,8 @@ export const useProductPageStore = create<ProductPageStore>((set, get) => ({
     setFormSubmitResult: (userId, abandonedCartIds) => set({ userId, abandonedCartIds }),
 
     setLoginCode: (loginCode) => set({ loginCode }),
+
+    setPaymentSettled: (paymentSettled) => set({ paymentSettled }),
 
     setCpoEnrollResult: (userPlanId) => set({ cpoUserPlanId: userPlanId }),
 

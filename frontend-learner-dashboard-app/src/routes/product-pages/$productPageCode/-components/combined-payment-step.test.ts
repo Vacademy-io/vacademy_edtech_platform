@@ -58,6 +58,11 @@ vi.mock('../-utils/site-cart-housekeeping', async (importOriginal: () => Promise
     clearPurchasedFromSiteCart: mocks.clearPurchased,
     notePendingSiteCartPurchase: mocks.notePending,
 }));
+const cashfree = vi.hoisted(() => ({
+    load: vi.fn(),
+    checkout: vi.fn(async (): Promise<{ error?: { message?: string } }> => ({})),
+}));
+vi.mock('@cashfreepayments/cashfree-js', () => ({ load: cashfree.load }));
 // Behaves like the real checkout form where it matters: Razorpay's script
 // loads after mount, and until it has, openPayment reports an error instead
 // of opening anything. The handle is rebuilt on every render.
@@ -422,6 +427,49 @@ describe('answers that already worked keep working exactly as before', () => {
 
         expect(onSuccess).toHaveBeenCalledTimes(1);
         expect(mocks.clearPurchased).not.toHaveBeenCalled();
+        // The success screen must not call it paid.
+        expect(useProductPageStore.getState().paymentSettled).toBe(false);
+    });
+
+    it('a Cashfree session opens Cashfree checkout — never the success screen', async () => {
+        cashfree.load.mockResolvedValueOnce({ checkout: cashfree.checkout });
+        mocks.enroll.mockResolvedValueOnce(
+            answer({
+                status: 'PAYMENT_PENDING',
+                payment_session_id: 'session_1',
+                gateway_environment: 'production',
+                payment_log_id: 'log-5',
+            })
+        );
+        await mount('CASHFREE', ['opt-a']);
+
+        await pay();
+
+        const sent = mocks.enroll.mock.calls[0]![0].paymentInitiationRequest;
+        expect(sent.cashfree_request.return_url).toBe(`${window.location.origin}/payment-result`);
+        expect(cashfree.load).toHaveBeenCalledWith({ mode: 'production' });
+        expect(cashfree.checkout).toHaveBeenCalledWith({
+            paymentSessionId: 'session_1',
+            returnUrl: `${window.location.origin}/payment-result?orderId=log-5&instituteId=inst-1`,
+        });
+        expect(mocks.notePending).toHaveBeenCalledWith({
+            paymentLogId: 'log-5',
+            instituteIds: ['inst-1', 'inst-1'],
+            packageSessionIds: ['ps-a'],
+        });
+        expect(onSuccess).not.toHaveBeenCalled();
+    });
+
+    it('a Cashfree checkout that fails to open shows an error, not success', async () => {
+        cashfree.load.mockResolvedValueOnce({ checkout: cashfree.checkout });
+        cashfree.checkout.mockResolvedValueOnce({ error: { message: 'session expired' } });
+        mocks.enroll.mockResolvedValueOnce(answer({ status: 'PAYMENT_PENDING', payment_session_id: 'session_1' }));
+        await mount('CASHFREE', ['opt-a']);
+
+        await pay();
+
+        expect(container!.textContent).toContain('session expired');
+        expect(onSuccess).not.toHaveBeenCalled();
     });
 
     it('a free basket enrols on mount', async () => {

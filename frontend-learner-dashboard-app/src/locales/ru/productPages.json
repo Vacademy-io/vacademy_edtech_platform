@@ -243,6 +243,7 @@
         "title": "Вы записаны!",
         "defaultMessage": "Запись выполнена: {{count}} {{course}}. Начните учиться прямо сейчас.",
         "totalPaid": "Всего оплачено",
+        "amountDue": "Сумма к оплате",
         "youSaved": "Вы сэкономили {{amount}}",
         "access": {
             "oneYear": "Доступ на 1 год",

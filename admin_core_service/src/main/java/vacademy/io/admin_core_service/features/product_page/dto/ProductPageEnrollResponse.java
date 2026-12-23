@@ -24,6 +24,13 @@ public class ProductPageEnrollResponse {
     private String paymentUrl;
     private String orderId;
 
+    /**
+     * Cashfree: the payment session the browser opens Cashfree's checkout with (JS SDK), and
+     * the environment ("sandbox" | "production") it was made in, which the SDK mode must match.
+     */
+    private String paymentSessionId;
+    private String gatewayEnvironment;
+
     /** Razorpay: public key ID needed by the JS SDK to open the checkout. */
     private String razorpayKeyId;
 

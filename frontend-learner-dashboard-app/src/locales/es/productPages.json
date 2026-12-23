@@ -238,6 +238,7 @@
         "title": "¡Inscripción completada!",
         "defaultMessage": "Inscripción exitosa en {{count}} {{course}}. Comience a aprender de inmediato.",
         "totalPaid": "Total pagado",
+        "amountDue": "Importe a pagar",
         "youSaved": "Usted ahorró {{amount}}",
         "access": {
             "oneYear": "Acceso por 1 año",

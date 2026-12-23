@@ -697,6 +697,10 @@ public class ProductPageEnrollmentService {
 
             // For redirect-based gateways (Cashfree etc.) return immediately
             String paymentUrl = null;
+            // Cashfree hands back a payment session, not a URL: the learner's browser opens
+            // Cashfree's checkout with it (the JS SDK), as the invite flow already does.
+            String paymentSessionId = null;
+            String gatewayEnvironment = null;
             if (gatewayResponse != null && gatewayResponse.getResponseData() != null) {
                 Object urlObj = gatewayResponse.getResponseData().get("paymentUrl");
                 if (urlObj instanceof String)
@@ -708,14 +712,31 @@ public class ProductPageEnrollmentService {
                         && StringUtils.hasText(hostedPage)) {
                     paymentUrl = hostedPage;
                 }
+                if (PaymentGateway.CASHFREE.name().equalsIgnoreCase(payReq.getVendor())
+                        && gatewayResponse.getResponseData().get("paymentSessionId") instanceof String session
+                        && StringUtils.hasText(session)) {
+                    paymentSessionId = session;
+                    if (gatewayResponse.getResponseData().get("environment") instanceof String env)
+                        gatewayEnvironment = env;
+                }
                 // Detect synchronous PAID (Stripe charge_automatically, Eway, etc.)
                 Object statusObj = gatewayResponse.getResponseData().get("paymentStatus");
                 if (PaymentStatusEnum.PAID.name().equals(statusObj)) {
                     isGatewayPaidSync = true;
                 }
             }
-            if (paymentUrl != null) {
-                // Redirect-based gateway (Cashfree/PhonePe): create UserPlan + SSIGM entries
+            if (paymentUrl == null && paymentSessionId == null && !isGatewayPaidSync
+                    && isHostedPageGateway(payReq.getVendor())) {
+                // A hosted-page gateway that gave no page to pay on. Enrolling anyway used to
+                // answer "Enrollment successful" for a course nobody paid for (and the success
+                // screen said "Total paid"). Nothing has been charged: refuse, so the learner
+                // sees an error and can try again.
+                log.error("Product page checkout: {} returned no payment page for paymentLog={}",
+                        payReq.getVendor(), parentPaymentLogId);
+                throw new VacademyException("Could not open the payment page. Please try again.");
+            }
+            if (paymentUrl != null || paymentSessionId != null) {
+                // Redirect-based gateway (Easebuzz) or Cashfree session: create UserPlan + SSIGM entries
                 // in INVITED status now so the webhook can activate them when the gateway
                 // confirms payment via applyOperationsOnFirstPayment().
                 List<String> redirectEnrolledSessionIds = provisionPendingEnrollments(
@@ -731,6 +752,8 @@ public class ProductPageEnrollmentService {
                         .userId(user.getId())
                         .status("PAYMENT_PENDING")
                         .paymentUrl(paymentUrl)
+                        .paymentSessionId(paymentSessionId)
+                        .gatewayEnvironment(gatewayEnvironment)
                         .enrolledPackageSessionIds(redirectEnrolledSessionIds)
                         .message("Redirect to payment gateway")
                         .build();
@@ -1226,6 +1249,15 @@ public class ProductPageEnrollmentService {
         }
         PaymentLog phase1Log = findPhase1PaymentLog(orderId);
         return phase1Log != null && "RAZORPAY".equalsIgnoreCase(phase1Log.getVendor()) ? phase1Log : null;
+    }
+
+    /**
+     * Gateways this checkout sends to their own page (Easebuzz) or opens from a session
+     * (Cashfree): an answer without one leaves nothing to pay on.
+     */
+    static boolean isHostedPageGateway(String vendor) {
+        return PaymentGateway.EASEBUZZ.name().equalsIgnoreCase(vendor)
+                || PaymentGateway.CASHFREE.name().equalsIgnoreCase(vendor);
     }
 
     /** publishableKey, else keySecret: the precedence RazorpayPaymentManager creates orders with. */

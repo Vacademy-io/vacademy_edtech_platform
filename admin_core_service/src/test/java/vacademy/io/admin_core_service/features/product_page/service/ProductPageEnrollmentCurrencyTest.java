@@ -893,4 +893,43 @@ class ProductPageEnrollmentCurrencyTest {
         assertEquals(300.0, childLogs.get("y").getPaymentAmount());
         verify(paymentLogRepository, never()).save(any(PaymentLog.class));
     }
+
+    /* ── hosted-page gateways: pay first, never "enrolled" unpaid ──────── */
+
+    /** The gateway's answer to the charge, and enrolments that provision without a child log. */
+    private void gatewayAnswers(Map<String, Object> responseData) {
+        PaymentResponseDTO answer = new PaymentResponseDTO();
+        answer.setResponseData(responseData);
+        when(paymentService.handlePaymentWithUser(any(), eq(INSTITUTE), any(), isNull())).thenReturn(answer);
+        when(oneTimePaymentOptionOperation.enrollLearnerToBatch(any(), any(), anyString(), any(), any(), any(), any(),
+                any())).thenReturn(new LearnerEnrollResponseDTO());
+    }
+
+    @Test
+    @DisplayName("Cashfree answers with a payment session: the page gets it to open checkout, still unpaid")
+    void cashfreeSessionIsHandedToTheBrowser() {
+        course("a", 23364, "CASHFREE", "INR", "INR");
+        gatewayAnswers(Map.of("paymentSessionId", "session_1", "environment", "production",
+                "paymentStatus", "PAYMENT_PENDING"));
+
+        ProductPageEnrollResponse res = service.enrollForProductPage(checkout("CASHFREE", "INR", "a"));
+
+        assertEquals("PAYMENT_PENDING", res.getStatus());
+        assertEquals("session_1", res.getPaymentSessionId());
+        assertEquals("production", res.getGatewayEnvironment());
+        assertNull(res.getPaymentUrl());
+        assertEquals(List.of("ps-a"), res.getEnrolledPackageSessionIds());
+        assertEquals("CASHFREE", charged().getVendor());
+    }
+
+    @Test
+    @DisplayName("a Cashfree answer with no session is refused, not answered \"Enrollment successful\"")
+    void cashfreeWithoutASessionIsRefused() {
+        course("a", 23364, "CASHFREE", "INR", "INR");
+        gatewayAnswers(Map.of("paymentStatus", "PAYMENT_PENDING"));
+
+        assertThrows(VacademyException.class,
+                () -> service.enrollForProductPage(checkout("CASHFREE", "INR", "a")));
+        verifyNoInteractions(oneTimePaymentOptionOperation);
+    }
 }
