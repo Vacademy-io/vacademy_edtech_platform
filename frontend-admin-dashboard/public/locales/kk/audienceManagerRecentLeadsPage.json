@@ -134,6 +134,8 @@
         "resultsCount_other": "/ {{count}} нәтиже"
     },
     "bulk": {
+        "sendEmail": "Email жіберу",
+        "sendWhatsapp": "WhatsApp жіберу",
         "selectedCount_one": "{{count}} таңдалды",
         "selectedCount_other": "{{count}} таңдалды",
         "selecting": "Таңдалуда…",

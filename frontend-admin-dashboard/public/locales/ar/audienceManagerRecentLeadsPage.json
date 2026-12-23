@@ -142,6 +142,8 @@
         "resultsCount_other": "من {{count}} نتيجة"
     },
     "bulk": {
+        "sendEmail": "إرسال بريد إلكتروني",
+        "sendWhatsapp": "إرسال واتساب",
         "selectedCount_zero": "{{count}} محدَّد",
         "selectedCount_one": "محدَّد واحد ({{count}})",
         "selectedCount_two": "محدَّدان ({{count}})",

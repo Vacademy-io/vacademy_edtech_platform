@@ -81,6 +81,14 @@ interface SendMessageDialogProps {
      * exactly these leads; empty/omitted keeps the original whole-audience blast.
      */
     selectedResponseIds?: string[];
+    /**
+     * Leads picked across SEVERAL lists (Recent Leads). Each list gets its own send — the
+     * backend only sends to a list's own leads — and the results are added up. When set,
+     * `campaignId` / `selectedResponseIds` are ignored.
+     */
+    sendGroups?: Array<{ audienceId: string; responseIds: string[] }>;
+    /** Opens straight on this channel's content step (step 1 is still reachable via Back). */
+    initialChannel?: Channel;
 }
 
 // ---------------------------------------------------------------------------
@@ -164,6 +172,64 @@ function extractPlaceholders(text: string): string[] {
     return unique;
 }
 
+/**
+ * One send per list, one after another, with the counts added up. A list whose leads
+ * all lack the channel's contact (the backend refuses that list) counts as skipped, and
+ * any other refused list counts as failed, so the rest still go out. A credit refusal
+ * stops the run: every later list would be refused the same way.
+ */
+async function sendToEachList(
+    groups: Array<{ audienceId: string; responseIds: string[] }>,
+    base: SendAudienceMessageRequest
+): Promise<SendAudienceMessageResponse> {
+    const total: SendAudienceMessageResponse = {
+        communication_id: '',
+        recipient_count: 0,
+        accepted: 0,
+        failed: 0,
+        skipped: 0,
+        status: 'SUCCESS',
+    };
+    const batchIds: string[] = [];
+    let firstError: unknown = null;
+    for (const group of groups) {
+        if (group.responseIds.length === 0) continue;
+        try {
+            const res = await sendAudienceMessage(group.audienceId, {
+                ...base,
+                response_ids: group.responseIds,
+            });
+            if (res.status === 'INSUFFICIENT_CREDITS') {
+                total.status = 'INSUFFICIENT_CREDITS';
+                break;
+            }
+            total.communication_id ||= res.communication_id;
+            if ((res.accepted ?? 0) > 0) total.status = res.status;
+            total.recipient_count += res.recipient_count ?? 0;
+            total.accepted += res.accepted ?? 0;
+            total.failed += res.failed ?? 0;
+            total.skipped = (total.skipped ?? 0) + (res.skipped ?? 0);
+            if (res.batch_id) batchIds.push(res.batch_id);
+        } catch (err) {
+            const message = (err as { message?: string })?.message ?? '';
+            total.recipient_count += group.responseIds.length;
+            if (/required contact info/i.test(message)) {
+                total.skipped = (total.skipped ?? 0) + group.responseIds.length;
+            } else {
+                total.failed += group.responseIds.length;
+                firstError ??= err;
+            }
+        }
+    }
+    // Nothing went out and a list errored: surface it like a single-list failure.
+    if (total.accepted === 0 && firstError && total.status !== 'INSUFFICIENT_CREDITS') {
+        throw firstError;
+    }
+    if (total.status !== 'INSUFFICIENT_CREDITS' && total.accepted === 0) total.status = 'FAILED';
+    if (batchIds.length > 0) total.batch_id = batchIds.join(', ');
+    return total;
+}
+
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
@@ -177,6 +243,8 @@ export function SendMessageDialog({
     customFields: customFieldsProp,
     leadCount,
     selectedResponseIds,
+    sendGroups,
+    initialChannel,
 }: SendMessageDialogProps) {
     const { t } = useTranslation('audienceManagerSendMessageDialog');
     const CHANNELS = useMemo(() => buildChannels(t), [t]);
@@ -188,7 +256,7 @@ export function SendMessageDialog({
     const { data: fetchedCampaign } = useGetCampaignById({
         instituteId,
         audienceId: campaignId,
-        enabled: open && needsFieldFetch,
+        enabled: open && needsFieldFetch && !!campaignId,
     });
 
     const fetchedFields = useMemo(() => {
@@ -250,8 +318,13 @@ export function SendMessageDialog({
     // A ticked selection wins over the audience total everywhere: the payload, the review
     // screen and the send button. Previously the dialog ignored the selection entirely and
     // every send was a whole-audience blast.
-    const hasSelection = (selectedResponseIds?.length ?? 0) > 0;
-    const selectionCount = selectedResponseIds?.length ?? 0;
+    const isMultiList = (sendGroups?.length ?? 0) > 0;
+    const multiListCount = useMemo(
+        () => (sendGroups ?? []).reduce((sum, g) => sum + g.responseIds.length, 0),
+        [sendGroups]
+    );
+    const hasSelection = isMultiList || (selectedResponseIds?.length ?? 0) > 0;
+    const selectionCount = isMultiList ? multiListCount : selectedResponseIds?.length ?? 0;
     // Recipient count actually being sent to (null = unknown, "all members").
     const targetCount = hasSelection ? selectionCount : resolvedLeadCount;
 
@@ -284,12 +357,20 @@ export function SendMessageDialog({
         }
     }, [open, leadCount]);
 
+    // Opened from a channel-specific button (e.g. "Send WhatsApp"): skip the channel picker.
+    useEffect(() => {
+        if (open && initialChannel) {
+            setChannel(initialChannel);
+            setStep(2);
+        }
+    }, [open, initialChannel]);
+
     // -----------------------------------------------------------------------
     // Resolve actual lead count when caller didn't pass one.
     // -----------------------------------------------------------------------
     useEffect(() => {
         if (!open) return;
-        if (leadCount > 0) return;
+        if (leadCount > 0 || isMultiList || !campaignId) return;
         let cancelled = false;
         fetchCampaignLeads({ audience_id: campaignId, page: 0, size: 1 })
             .then((res) => {
@@ -301,7 +382,7 @@ export function SendMessageDialog({
         return () => {
             cancelled = true;
         };
-    }, [open, campaignId, leadCount]);
+    }, [open, campaignId, leadCount, isMultiList]);
 
     // -----------------------------------------------------------------------
     // Fetch WA templates when channel is WHATSAPP
@@ -569,7 +650,9 @@ export function SendMessageDialog({
                 payload.body = pushBody;
             }
 
-            const result = await sendAudienceMessage(campaignId, payload);
+            const result = isMultiList
+                ? await sendToEachList(sendGroups ?? [], payload)
+                : await sendAudienceMessage(campaignId, payload);
             setSendResult(result);
             // Same reasoning as the learner bulk send: a partially failed batch reported as
             // "sent successfully" is how recipients get silently missed. "Accepted" is also the
@@ -615,6 +698,8 @@ export function SendMessageDialog({
         campaignId,
         hasSelection,
         selectedResponseIds,
+        isMultiList,
+        sendGroups,
     ]);
 
     // -----------------------------------------------------------------------
