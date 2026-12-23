@@ -57,6 +57,7 @@ MCP_EXPOSED_TOOLS: Tuple[str, ...] = (
     "course_drip_edit",     # WRITE: drip rules on courses that are not live yet
     "course_invites_edit",  # WRITE: new invites / plans; edits an invite's page and form fields
     "course_structure_edit",  # WRITE (live): change a course's depth / regroup it — preview + confirm token, opt-in
+    "course_publish",       # WRITE (live): publish slides to learners on live courses — opt-in, off by default
     "learners",             # READ:  find learners, their profile + courses, enrol options, the bulk-enrol CSV template
     "learner_report",       # READ:  a learner's progress-report data (facts + discarded detail) for the AI app to write the report
     "learner_enroll",       # WRITE: additive — enrols learners into courses via an invite; preview + confirm token
@@ -118,6 +119,9 @@ MCP_EXPOSED_TOOLS: Tuple[str, ...] = (
 #:     admin is shown → a plan_token over the identical request and the folders
 #:     as read → the write. A delete removes the folder subtree only; product
 #:     pages and courses are never deleted from here;
+#:   * course_publish (product decision 2026-12-23): publishes slides to the learners
+#:     of a live course (and lets course_edit save a live course's slide as
+#:     PUBLISHED) only when the admin asks; off until the admin turns it on;
 #:   * course_structure_edit (product decision 2026-10-12): regroups a course, live
 #:     ones included, through a dry run the admin is shown → a signed confirm_token
 #:     over the identical request → one admin-core transaction;
@@ -186,7 +190,8 @@ MCP_ALLOWED_WRITE_TOOLS: Dict[str, str] = {
                    "live (ACTIVE) courses, never IN_REVIEW, the dashboard's way: new slides DRAFT, an edit to a slide "
                    "learners see saved UNSYNC (they keep the published copy until publish_slides; quiz / question / "
                    "assignment only with an explicit status=PUBLISHED), a slide learners see is never discarded; a "
-                   "new chapter's name shows at once. "
+                   "new chapter's name shows at once. Publishing on a live course (publish_slides, status=PUBLISHED) "
+                   "also needs the opt-in course_publish group. "
                    "Exception by the admin's choice: update_media sets a course's images on any course and only "
                    "fills invite image slots that are empty. create_pdf_course saves its one PDF slide published inside "
                    "the new DRAFT course (nothing reaches learners before approval) and creates the price link "
@@ -196,6 +201,11 @@ MCP_ALLOWED_WRITE_TOOLS: Dict[str, str] = {
         "creates invites and payment plans (re-pointing / default only on non-live courses); edits an invite's "
         "page and form in place — the admin's explicit choice, live courses included — but only binds existing "
         "fields and never changes a field's shared label / type / options or the invite's payment links"
+    ),
+    "course_publish": (
+        "LIVE, opt-in (off by default), the admin's explicit choice: publishes DRAFT slides, and UNSYNC edits only "
+        "when listed, through the dashboard's own Publish request; without it course_edit never publishes on a live "
+        "course. Deletes nothing and never changes a course's status"
     ),
     "course_structure_edit": (
         "LIVE, confirm-gated, the admin's explicit choice: changes a course's depth / grouping in ONE admin-core "
@@ -330,6 +340,7 @@ MCP_TOOL_GROUP_LABELS: Dict[str, str] = {
     "course_drip_edits": "Courses: drip rules",
     "course_invite_edits": "Courses: invite links & payment plans",
     "course_structure_edits": "Courses: change structure / depth",
+    "course_publish": "Courses: publish to learners",
     "learners": "Learners: view",
     "learner_enrollments": "Learners: enrol into courses",
     "learner_profile_edits": "Learners: edit details",
@@ -459,6 +470,11 @@ MCP_TOOL_GROUP_SUMMARIES: Dict[str, str] = {
         "(name, dates, text, images, where learners land after enrolling) and its registration form (add your "
         "existing fields, remove, reorder, make required). Invite edits apply right away, also on live "
         "courses. Payment plans are never edited or removed."
+    ),
+    "course_publish": (
+        "Let the connected AI app publish slides of live courses to your learners when you ask it to — new slides "
+        "and edits it saved as drafts. Without this, it can still add and edit content on live courses, but "
+        "learners see nothing new until you publish it in the dashboard. Off by default."
     ),
     "course_structure_edits": (
         "Let the connected AI app change how many levels a course has (subjects / modules / chapters) or regroup "
@@ -695,6 +711,8 @@ MCP_TOOL_PLACEMENT: Dict[str, Dict[str, str]] = {
                             "sub_label": "Invite links, pricing and enrolment forms"},
     "course_structure_edits": {"area": "courses", "level": "edit", "risk": "live",
                                "sub_label": "Structure and depth"},
+    "course_publish": {"area": "courses", "level": "edit", "risk": "live",
+                       "sub_label": "Publish slides to learners on live courses"},
     "learners": {"area": "learners", "level": "view"},
     "learner_enrollments": {"area": "learners", "level": "edit", "risk": "live", "sub_label": "Enrol into courses"},
     "learner_profile_edits": {"area": "learners", "level": "edit", "risk": "live", "sub_label": "Edit learner details"},
@@ -747,7 +765,7 @@ MCP_ALWAYS_ON_TOOLS = frozenset({"search_help_knowledge"})
 
 MCP_OPT_IN_GROUPS = frozenset({"website_data_edits", "website_folder_changes", "website_publish",
                                "learner_enrollments", "learner_profile_edits", "learner_enrolment_changes",
-                               "course_structure_edits", "announcement_sends",
+                               "course_structure_edits", "course_publish", "announcement_sends",
                                "sub_org_edits", "sub_org_enrollments",
                                "crm_lead_activity", "crm_lead_edits", "crm_lead_merges", "crm_team_edits",
                                "crm_lead_intake",
@@ -783,6 +801,7 @@ ASSISTANT_GROUP_PLACEMENT: Dict[str, Dict[str, str]] = {
     "course_drip_edits": {"area": "courses", "level": "edit"},
     "course_invite_edits": {"area": "courses", "level": "edit"},
     "course_structure_edits": {"area": "courses", "level": "edit"},
+    "course_publish": {"area": "courses", "level": "edit"},
     "learners": {"area": "learners", "level": "view"},
     "learner_data": {"area": "learners", "level": "view"},
     "learner_edits": {"area": "learners", "level": "edit"},

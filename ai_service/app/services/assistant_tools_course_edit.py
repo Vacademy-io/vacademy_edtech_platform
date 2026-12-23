@@ -16,7 +16,10 @@ published copy until ``publish_slides``; quizzes / questions / assignments have
 none, so they change only with an explicit status='PUBLISHED'), and a slide
 learners see is never discarded from here.
 ``publish_slides`` is the one action that can reach learners (on a live course)
-and runs only when the admin asks to publish / approve slides. ``update_media``
+and runs only when the admin asks to publish / approve slides. Anything that
+reaches learners on a live course (publish_slides, a slide saved PUBLISHED) also
+needs the opt-in ``course_publish`` switch (COURSE_PUBLISH_LABEL), off by default;
+the ``course_publish`` tool is that switch's own door to publish_slides. ``update_media``
 also works on a live course (the admin's choice): it only changes the course's
 images and fills the course's invites' EMPTY image slots, never one set on purpose.
 
@@ -51,6 +54,11 @@ logger = logging.getLogger(__name__)
 
 COURSE_EDIT_TOOL_NAME = "course_edit"
 COURSE_EDIT_GROUP_KEY = "course_edits"
+#: Publishing to learners on a LIVE course is its own switch in AI access settings, off by default
+#: (opt-in): course_edit stages DRAFT / UNSYNC content there, this group lets the AI app make it visible.
+COURSE_PUBLISH_TOOL_NAME = "course_publish"
+COURSE_PUBLISH_GROUP_KEY = "course_publish"
+COURSE_PUBLISH_LABEL = "Courses: publish to learners"
 COURSE_EDIT_ACTIONS = (
     "create_course", "add_chapter", "add_slide", "update_slide", "reorder",
     "import_image", "import_pdf", "discard_slide", "publish_slides", "submit_for_review", "update_media",
@@ -108,7 +116,9 @@ COURSE_EDIT_SCHEMA: Dict[str, Any] = {
             "update_slide on a document / video learners can see saves the change UNSYNC: learners keep the "
             "published version until publish_slides. Quiz / question / assignment slides learners can see change "
             "at once, so update them only with status='PUBLISHED' after the admin confirms. A slide learners can "
-            "see is never discarded from here.\n"
+            "see is never discarded from here. Anything that reaches learners on a live course (publish_slides, "
+            "status='PUBLISHED') also needs '" + COURSE_PUBLISH_LABEL + "' switched on in AI access settings (off "
+            "by default); without it, save DRAFT and tell the admin to publish in the dashboard.\n"
             "- add_chapter (course_id, name, module_id?): another chapter (depth ≥ 3).\n"
             "- add_slide (chapter_id, slide:{type, title, …}, position?, status?): one slide.\n"
             "- update_slide (slide_id, slide:{type, title, …}, status?): replace a slide (same type).\n"
@@ -267,6 +277,17 @@ def _editable_chapter(ctx: ToolContext, chapter_id: Any) -> Tuple[Optional[Dict[
 
 def _is_live(course_status: Any) -> bool:
     return course_status == cbd.STATUS_ACTIVE
+
+
+def _live_publish_refused(ctx: ToolContext, course_status: Any, course_id: str) -> Optional[Dict[str, Any]]:
+    """An error when this would reach learners of a live course without the course_publish switch, else None."""
+    if not _is_live(course_status) or ctx.may_use(COURSE_PUBLISH_TOOL_NAME):
+        return None
+    return _err("publish_not_permitted",
+                message=f"Publishing to learners on a live course needs '{COURSE_PUBLISH_LABEL}' switched on for this "
+                        "connection (AI access settings; off by default). Nothing was changed. Save the slide as "
+                        "DRAFT instead and tell the admin to publish it in the dashboard, or to switch that on.",
+                editor_url=cbd.course_editor_url(ctx, course_id))
 
 
 async def _save_slide(ctx: ToolContext, chapter: Dict[str, Any], request: Dict[str, Any]) -> Any:
@@ -637,6 +658,10 @@ async def _action_add_slide(args: Dict[str, Any], ctx: ToolContext) -> Dict[str,
     status, problem = _status_of(spec, args)
     if problem:
         return _err("invalid_slide", message=problem)
+    if status == "PUBLISHED":
+        refused = _live_publish_refused(ctx, chapter["course_status"], chapter["course_id"])
+        if refused:
+            return refused
     request, report = cc.build_slide_request(spec, slide_order=max_order + 1, status=status)
     if request is None:
         return _err("invalid_slide", message=report.get("problem"), see="courses(action='schema') → slides")
@@ -690,6 +715,10 @@ async def _action_update_slide(args: Dict[str, Any], ctx: ToolContext) -> Dict[s
         return _err("type_mismatch", message=f"This slide is a {info['source_type'].lower()} slide; discard it and "
                                              "add a new one to change its type.")
     live = _is_live(info["course_status"])
+    if status == "PUBLISHED":
+        refused = _live_publish_refused(ctx, info["course_status"], info["course_id"])
+        if refused:
+            return refused
     staged = live and info["slide_status"] in _LIVE_SLIDE_STATUSES and status != "PUBLISHED"
     if staged and info["source_type"] not in _STAGED_SOURCES:
         # No separate published copy: any save reaches learners at once (and DRAFT would hide it).
@@ -815,6 +844,9 @@ async def _action_publish_slides(args: Dict[str, Any], ctx: ToolContext) -> Dict
     course = cbd.course_row(ctx, str(args.get("course_id") or ""))
     if not course:
         return _err("unknown_course", message="No such course in this institute. Use courses(action='list').")
+    refused = _live_publish_refused(ctx, course["status"], course["id"])
+    if refused:
+        return refused
     batch = cbd.active_batch_id(ctx, course["id"])
     chapters = cbd.flatten_chapters(cbd.course_tree(ctx, course["id"], batch)) if batch else []
     chapter_id = str(args.get("chapter_id") or "").strip()
@@ -1222,6 +1254,42 @@ async def execute_course_edit(args: Dict[str, Any], ctx: ToolContext) -> str:
     return json.dumps(result, ensure_ascii=False, default=str)
 
 
+COURSE_PUBLISH_SCHEMA: Dict[str, Any] = {
+    "type": "function",
+    "function": {
+        "name": COURSE_PUBLISH_TOOL_NAME,
+        "description": (
+            "Publish a course's slides to learners — ONLY when the admin asks to publish / approve them. On a live "
+            "course learners see them at once, so confirm with the admin first. publish_slides (course_id, "
+            "chapter_id?, slide_ids?): publishes the DRAFT slides of the course, one chapter or the listed ones; "
+            "UNSYNC slides (edits waiting on a live slide, e.g. from course_edit(update_slide)) only when listed in "
+            "slide_ids. This switch also lets course_edit save slides of a live course as PUBLISHED."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "action": {"type": "string", "enum": ["publish_slides"]},
+                "course_id": {"type": "string"},
+                "chapter_id": {"type": "string", "description": "Only this chapter's slides."},
+                "slide_ids": {"type": "array", "items": {"type": "string"},
+                              "description": "Only these slides (needed for UNSYNC edits)."},
+            },
+            "required": ["action", "course_id"],
+        },
+    },
+}
+
+
+async def execute_course_publish(args: Dict[str, Any], ctx: ToolContext) -> str:
+    action = str((args or {}).get("action") or "").strip()
+    if action != "publish_slides":
+        return json.dumps(_err("unknown_action", action=action, available=["publish_slides"]))
+    result = await _action_publish_slides(args or {}, ctx)
+    if isinstance(result, dict) and "action" not in result:
+        result = {"action": action, **result}
+    return json.dumps(result, ensure_ascii=False, default=str)
+
+
 COURSE_EDIT_TOOLS: Dict[str, ToolSpec] = {
     COURSE_EDIT_TOOL_NAME: ToolSpec(
         name=COURSE_EDIT_TOOL_NAME,
@@ -1235,16 +1303,30 @@ COURSE_EDIT_TOOLS: Dict[str, ToolSpec] = {
         phase=3,
         mode="WRITE",
     ),
+    COURSE_PUBLISH_TOOL_NAME: ToolSpec(
+        name=COURSE_PUBLISH_TOOL_NAME,
+        schema=COURSE_PUBLISH_SCHEMA,
+        executor=execute_course_publish,
+        required_permission=None,
+        setting_key=COURSE_PUBLISH_GROUP_KEY,
+        default_enabled=False,
+        default_roles=None,
+        phase=3,
+        mode="WRITE",
+        opt_in=True,   # turned on one by one, never by the Courses area's Edit level or a preset
+    ),
 }
 
 
 def _register() -> None:
     from .assistant_tool_registry import ASSISTANT_TOOLS, GROUP_LABELS
     ASSISTANT_TOOLS.update(COURSE_EDIT_TOOLS)
-    GROUP_LABELS.update({COURSE_EDIT_GROUP_KEY: "Courses: build drafts"})
+    GROUP_LABELS.update({COURSE_EDIT_GROUP_KEY: "Courses: build drafts",
+                         COURSE_PUBLISH_GROUP_KEY: COURSE_PUBLISH_LABEL})
 
 
 _register()
 
 __all__ = ["COURSE_EDIT_TOOLS", "COURSE_EDIT_TOOL_NAME", "COURSE_EDIT_GROUP_KEY", "COURSE_EDIT_ACTIONS",
-           "COURSE_EDIT_SCHEMA", "execute_course_edit"]
+           "COURSE_EDIT_SCHEMA", "execute_course_edit", "COURSE_PUBLISH_TOOL_NAME", "COURSE_PUBLISH_GROUP_KEY",
+           "COURSE_PUBLISH_SCHEMA", "execute_course_publish"]

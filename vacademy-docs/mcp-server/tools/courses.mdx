@@ -146,7 +146,7 @@ All rules of one item must pass. Time rules and batch_unit_complete always apply
 Let the connected AI app build courses — outline, reading pages, YouTube videos, PDFs, quizzes, questions and assignments — and publish slides when you ask it to. A course made of one PDF (PDF, thumbnail, price link) is one step when invite links are enabled too. Courses are saved as DRAFT and go live only when an admin approves them in the dashboard. On live courses it adds chapters and DRAFT slides and stages edits that learners see only once you publish them. It can also set a course's preview image, banner and intro video, on live courses too. The AI app writes the content itself, so it uses no AI credits.
 
 <Note>
-**What keeps it safe:** draft-only: creates DRAFT courses; slides are DRAFT unless the admin asks to publish them (publish_slides); a course goes live only through dashboard approval. Content edits also work on live (ACTIVE) courses, never IN_REVIEW, the dashboard's way: new slides DRAFT, an edit to a slide learners see saved UNSYNC (they keep the published copy until publish_slides; quiz / question / assignment only with an explicit status=PUBLISHED), a slide learners see is never discarded; a new chapter's name shows at once. Exception by the admin's choice: update_media sets a course's images on any course and only fills invite image slots that are empty. create_pdf_course saves its one PDF slide published inside the new DRAFT course (nothing reaches learners before approval) and creates the price link only when course_invites_edit is enabled too
+**What keeps it safe:** draft-only: creates DRAFT courses; slides are DRAFT unless the admin asks to publish them (publish_slides); a course goes live only through dashboard approval. Content edits also work on live (ACTIVE) courses, never IN_REVIEW, the dashboard's way: new slides DRAFT, an edit to a slide learners see saved UNSYNC (they keep the published copy until publish_slides; quiz / question / assignment only with an explicit status=PUBLISHED), a slide learners see is never discarded; a new chapter's name shows at once. Publishing on a live course (publish_slides, status=PUBLISHED) also needs the opt-in course_publish group. Exception by the admin's choice: update_media sets a course's images on any course and only fills invite image slots that are empty. create_pdf_course saves its one PDF slide published inside the new DRAFT course (nothing reaches learners before approval) and creates the price link only when course_invites_edit is enabled too
 </Note>
 
 | Action | What it does |
@@ -257,7 +257,7 @@ Build courses as DRAFTS. You write the outline and every slide yourself (read co
 - create_pdf_course (course:{name, tags?, about_html?}, pdf_url | pdf_file_id, thumbnail?: {image_url} | {file_id}, payment_option | payment: PAYMENT, pdf_title?, invite_name?, submit_for_review?): a course whose content is ONE PDF, with its price link, in ONE call — use it whenever the admin wants a course made of a single PDF, never the step-by-step build. Institutes may rename 'course' (whoami terminology, e.g. Course → 'eBook'): talk in their word — an 'eBook' there IS a course. payment_option is an existing plan's id or exact name from courses(action='payment_setup'); payment is a new plan (see course_invites_edit); submit_for_review defaults to true. Checks everything first, then imports the PDF and the thumbnail, creates the DRAFT course (depth 2) with its one PDF slide saved PUBLISHED (learners see it only once the course is approved; status='DRAFT' keeps it a draft), puts the thumbnail on the course and its invite as preview + banner, creates the invite with that price as the default (validity comes from the plan; a ONE_TIME plan without validity_days = lifetime) and submits the course for review. The description stays empty unless course.about_html is given. Folder placement comes after approval (catalog_data_edit add_to_folder).
 - create_course (course:{name, depth?, about_html?, why_learn_html?, who_should_learn_html?, tags?}, chapters | modules | subjects, media?: MEDIA): creates a DRAFT course with its structure. Slides inside chapters may be full slide specs (saved now) or {type, title} placeholders (returned in `todo` for add_slide). Returns every chapter id. Optional sessions / levels make one batch per session × level (see courses(action='schema') → batches; reuse existing ones from courses(action='sessions_levels')); leave them out for a simple course. The admin creating it is set as the course's instructor.
   copy_from:{course_id, batch_id?} starts the new course as an independent copy of an existing course's chapters and slides (ask the admin first whether to start from one — courses(action='list')); the copy keeps the source's depth, chapters/modules/subjects you also send are added after the copied ones, and you extend it afterwards with add_chapter / add_slide. A source with several batches needs batch_id (the error lists them).
-LIVE courses (status ACTIVE; not IN_REVIEW) can be edited too, the way the dashboard does it: add_chapter, add_slide (DRAFT unless asked), update_slide, reorder and discard_slide of DRAFT slides. update_slide on a document / video learners can see saves the change UNSYNC: learners keep the published version until publish_slides. Quiz / question / assignment slides learners can see change at once, so update them only with status='PUBLISHED' after the admin confirms. A slide learners can see is never discarded from here.
+LIVE courses (status ACTIVE; not IN_REVIEW) can be edited too, the way the dashboard does it: add_chapter, add_slide (DRAFT unless asked), update_slide, reorder and discard_slide of DRAFT slides. update_slide on a document / video learners can see saves the change UNSYNC: learners keep the published version until publish_slides. Quiz / question / assignment slides learners can see change at once, so update them only with status='PUBLISHED' after the admin confirms. A slide learners can see is never discarded from here. Anything that reaches learners on a live course (publish_slides, status='PUBLISHED') also needs 'Courses: publish to learners' switched on in AI access settings (off by default); without it, save DRAFT and tell the admin to publish in the dashboard.
 - add_chapter (course_id, name, module_id?): another chapter (depth ≥ 3).
 - add_slide (chapter_id, slide:{type, title, …}, position?, status?): one slide.
 - update_slide (slide_id, slide:{type, title, …}, status?): replace a slide (same type).
@@ -375,6 +375,45 @@ PAYMENT = {type: FREE | ONE_TIME | SUBSCRIPTION, name?, currency (ISO, e.g. INR 
   ONE_TIME: price, strike_price? (shown struck through), validity_days? (omit = lifetime access)
   SUBSCRIPTION: plans: [{name, price, strike_price?, validity_days (e.g. 30, 90, 365)}] (1-6 plans)
   FREE: validity_days? (omit = unlimited)}
+```
+
+</Accordion>
+
+## `course_publish`
+
+**Courses: publish to learners** · Makes changes · Changes live data — the change applies straight away. · Turned on separately (opt-in)
+
+Let the connected AI app publish slides of live courses to your learners when you ask it to — new slides and edits it saved as drafts. Without this, it can still add and edit content on live courses, but learners see nothing new until you publish it in the dashboard. Off by default.
+
+<Note>
+**What keeps it safe:** LIVE, opt-in (off by default), the admin's explicit choice: publishes DRAFT slides, and UNSYNC edits only when listed, through the dashboard's own Publish request; without it course_edit never publishes on a live course. Deletes nothing and never changes a course's status
+</Note>
+
+| Action | What it does |
+| :--- | :--- |
+| `publish_slides` |  |
+
+<Accordion title="Parameters">
+
+<ParamField path="action" type="string" required>
+  The action to run: `publish_slides`.
+</ParamField>
+<ParamField path="course_id" type="string" required>
+  —
+</ParamField>
+<ParamField path="chapter_id" type="string">
+  Only this chapter's slides.
+</ParamField>
+<ParamField path="slide_ids" type="string[]">
+  Only these slides (needed for UNSYNC edits).
+</ParamField>
+
+</Accordion>
+
+<Accordion title="What your AI app is told about this tool">
+
+```text
+Publish a course's slides to learners — ONLY when the admin asks to publish / approve them. On a live course learners see them at once, so confirm with the admin first. publish_slides (course_id, chapter_id?, slide_ids?): publishes the DRAFT slides of the course, one chapter or the listed ones; UNSYNC slides (edits waiting on a live slide, e.g. from course_edit(update_slide)) only when listed in slide_ids. This switch also lets course_edit save slides of a live course as PUBLISHED.
 ```
 
 </Accordion>

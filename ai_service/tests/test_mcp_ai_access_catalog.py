@@ -141,7 +141,7 @@ def test_groups_sit_next_to_the_mcp_tools_of_the_same_key():
 
 def test_opt_in_follows_the_mcp_opt_in_groups():
     catalog = {entry["key"]: entry for entry in adapter.assistant_catalog()}
-    for key in ("course_structure_edits", "learner_enrollments", "learner_profile_edits",
+    for key in ("course_structure_edits", "course_publish", "learner_enrollments", "learner_profile_edits",
                 "sub_org_edits", "sub_org_enrollments"):
         assert key in MCP_OPT_IN_GROUPS and catalog[key]["opt_in"] is True, key
     # A group one of whose changes is an MCP opt-in group is turned on one by one too.
