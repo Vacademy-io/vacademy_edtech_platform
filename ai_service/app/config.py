@@ -253,6 +253,9 @@ class Settings(BaseSettings):
     # keys for round-robin rotation). Used by news_recap and other videos that
     # need real photos of named entities (people, places, brands, events).
     serper_api_keys: str = ""
+    # Google Search Console for website blog engines: the JSON key (raw or base64) of the platform's service
+    # account. Each website owner adds its client_email as a Restricted user of their Search Console property.
+    search_console_service_account_json: Optional[str] = None
 
     # Parallel Search API (api.parallel.ai/v1/search) for the Lead Agent's buying-signal,
     # keyword and decision-maker searches. Env: PARALLEL_API_KEY.

@@ -28,7 +28,7 @@ from ..schemas.auth import PinnedPrincipal
 from ..services.blog_topics import brief as brief_mod
 from ..services.blog_topics import db as btdb
 from ..services.blog_topics import context as context_mod
-from ..services.blog_topics import engine, finder, flags, form, site_learn, store, writer
+from ..services.blog_topics import engine, finder, flags, form, search_console, site_learn, store, writer
 
 router = APIRouter(prefix="/blog-topics/v1", tags=["blog-topics"])
 
@@ -394,7 +394,8 @@ async def _engine_state(s: Staff, engine_id: Optional[str] = None) -> Dict[str, 
             return job, posts, (site[0]["blog_url"] if site else None)
     job, posts, blog_url = await asyncio.to_thread(load)
     return {**_engine_view(agent, job, engine.live_runs(runs, posts, blog_url)), "engine": _engine_summary(agent),
-            "site": site_learn.summary(agent)}
+            "site": site_learn.summary(agent),
+            "search_console": search_console.summary(agent) if agent.get("destination_id") else None}
 
 
 @router.get("/engine")
@@ -421,6 +422,20 @@ async def learn_website(engine_id: Optional[str] = Query(None, max_length=64), s
     if not agent.get("destination_id"):
         raise _err(400, "not_a_website", "Only a website's engine learns from its website.")
     return {"learning": site_learn.start(agent) or agent["id"] in site_learn._LEARNING}
+
+
+@router.post("/engine/search-console")
+async def check_search_console(engine_id: Optional[str] = Query(None, max_length=64), s: Staff = Depends(admin)):
+    """Read the website's Google searches now (after its owner added the platform's account in Search
+    Console). Returns what the page shows: connected or why not, and the searches it nearly ranks for."""
+    agent = await _agent_or_404(s, engine_id)
+    if not agent.get("destination_id"):
+        raise _err(400, "not_a_website", "Only a website's engine reads its website's Search Console.")
+    site = await asyncio.to_thread(_db, store.destination_sites, s.institute_id, agent["destination_id"], False)
+    if not site:
+        raise _err(404, "no_website", "This engine's website was removed.")
+    await search_console.refresh(agent, site[0]["host"])
+    return search_console.summary(agent)
 
 
 @router.post("/engine/run", status_code=202)

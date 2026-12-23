@@ -118,7 +118,7 @@ def test_each_post_keeps_its_research_trail(fake):
         "Google search suggestions": 12, "Google results and People also ask": 8, "Forums and Q&A sites": 20, "News": 0}
     assert trail["new_signals"] == 5 and trail["considered"] == 3 and trail["posts_checked"] == 42
     checks = {c["key"]: c for c in trail["checks"]}
-    assert checks["volume"]["result"] == "1,900 searches a month" and checks["volume"]["max"] == 10
+    assert checks["volume"]["result"] == "1,900 searches a month (Google Ads)" and checks["volume"]["max"] == 10
     assert checks["winnability"]["result"] == "Difficulty 30/100 (easy)"
     assert checks["buyer"]["result"] == "Comparing options"
     assert checks["evidence"]["result"] == "Seen 5 times in 2 sources"
