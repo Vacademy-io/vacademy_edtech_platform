@@ -87,6 +87,7 @@ class AdminSessionControllerPresenterKeyTest {
         deck.setTitle("Deck");
         deck.setAddedSlides(new ArrayList<>(List.of(first, second)));
         when(presentations.getPresentation(anyString())).thenReturn(ResponseEntity.ok(deck));
+        when(presentations.getPresentationInstituteId(anyString())).thenReturn("INST_1");
 
         LiveSessionSummaryAiService summaries = mock(LiveSessionSummaryAiService.class);
         when(summaries.summarize(anyString())).thenReturn(AI_SUMMARY);
@@ -172,13 +173,37 @@ class AdminSessionControllerPresenterKeyTest {
     }
 
     @Test
-    void enforcingLetsASignedInPresenterDriveASessionWithoutKey() throws Exception {
+    void enforcingLetsStaffOfTheSessionsInstituteDriveASessionWithoutKey() throws Exception {
         String id = plainSession();
         admin.unkeyedMode = "enforce";
+        signIn("TEACHER");
+
+        mvc.perform(control("/start", id).header("clientId", "INST_1")).andExpect(status().isOk());
+    }
+
+    @Test
+    void enforcingRefusesOtherSignedInUsersOnASessionWithoutKey() throws Exception {
+        String id = plainSession();
+        admin.unkeyedMode = "enforce";
+
+        signIn("TEACHER");
+        mvc.perform(control("/start", id).header("clientId", "INST_2")).andExpect(status().isForbidden());
+        signIn("STUDENT");
+        mvc.perform(control("/start", id).header("clientId", "INST_1")).andExpect(status().isForbidden());
         org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
                 new org.springframework.security.authentication.UsernamePasswordAuthenticationToken("admin", null, List.of()));
+        mvc.perform(control("/start", id).header("clientId", "INST_1")).andExpect(status().isForbidden());
+    }
 
-        mvc.perform(control("/start", id)).andExpect(status().isOk());
+    private static void signIn(String role) {
+        vacademy.io.common.auth.dto.UserServiceDTO dto = new vacademy.io.common.auth.dto.UserServiceDTO();
+        dto.setUserId("u-1");
+        dto.setUsername("u-1@example.com");
+        dto.setAuthorities(List.of(role));
+        vacademy.io.common.auth.model.CustomUserDetails user = new vacademy.io.common.auth.model.CustomUserDetails(dto);
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(user, null,
+                        user.getAuthorities()));
     }
 
     @Test
@@ -354,6 +379,29 @@ class AdminSessionControllerPresenterKeyTest {
         mvc.perform(get(ADMIN + "/" + s.id + "/leaderboard").param(KEY_PARAM, s.key)).andExpect(status().isOk());
     }
 
+    /** Session history in another browser: institute staff read results without the key, but cannot drive. */
+    @Test
+    void instituteStaffReadResultsOfAKeyedSessionWithoutTheKeyButCannotDriveIt() throws Exception {
+        Keyed s = keyedSession();
+        String[] reads = {
+                ADMIN + "/" + s.id + "/slide/slide-1/responses",
+                ADMIN + "/" + s.id + "/leaderboard",
+                ADMIN + "/" + s.id + "/leaderboard/csv" };
+
+        signIn("TEACHER");
+        for (String path : reads) {
+            mvc.perform(get(path).header("clientId", "INST_1")).andExpect(status().isOk());
+            expectRefused(mvc.perform(get(path).header("clientId", "INST_2")));
+        }
+        expectRefused(mvc.perform(control("/start", s.id).header("clientId", "INST_1")));
+        expectRefused(mvc.perform(control("/finish", s.id).header("clientId", "INST_1")));
+
+        signIn("STUDENT");
+        for (String path : reads) {
+            expectRefused(mvc.perform(get(path).header("clientId", "INST_1")));
+        }
+    }
+
     @Test
     void finishRetryWithTheKeySucceeds() throws Exception {
         Keyed s = keyedSession();
@@ -386,13 +434,14 @@ class AdminSessionControllerPresenterKeyTest {
     @Test
     void learnerPathsNeedNoKeyOnAKeyedSession() throws Exception {
         Keyed s = keyedSession();
-        join(s.inviteCode, "learner");
+        String token = join(s.inviteCode, "learner");
 
         mvc.perform(get(LEARNER + "/" + s.id + "/leaderboard")).andExpect(status().isOk());
-        mvc.perform(get(LEARNER + "/" + s.id).param("username", "learner"))
+        mvc.perform(get(LEARNER + "/" + s.id).param("username", "learner").param("participant_token", token))
                 .andExpect(status().isOk())
                 .andExpect(request().asyncStarted());
-        mvc.perform(post(LEARNER + "/" + s.id + "/heartbeat").param("username", "learner"))
+        mvc.perform(post(LEARNER + "/" + s.id + "/heartbeat").param("username", "learner")
+                        .param("participant_token", token))
                 .andExpect(status().isOk());
     }
 
@@ -411,11 +460,11 @@ class AdminSessionControllerPresenterKeyTest {
         return readJson(mvc.perform(createRequest("/create")).andExpect(status().isOk())).get("session_id").asText();
     }
 
-    private void join(String inviteCode, String username) throws Exception {
-        mvc.perform(post(LEARNER + "/get-details/" + inviteCode)
+    private String join(String inviteCode, String username) throws Exception {
+        return readJson(mvc.perform(post(LEARNER + "/get-details/" + inviteCode)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"" + username + "\"}"))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())).get("participant_token").asText();
     }
 
     private MockHttpServletRequestBuilder createRequest(String path) {
