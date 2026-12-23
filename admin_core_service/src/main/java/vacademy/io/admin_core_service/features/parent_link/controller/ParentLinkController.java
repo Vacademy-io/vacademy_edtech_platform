@@ -43,6 +43,10 @@ public class ParentLinkController {
     @Autowired
     private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
+    /** Which of a guardian's children a caller is answered with (security.guardian-children.mode). */
+    @Autowired
+    private vacademy.io.admin_core_service.core.security.GuardianChildrenGuard guardianChildrenGuard;
+
     @GetMapping("/parent")
     public ResponseEntity<UserDTO> getParent(@RequestAttribute("user") CustomUserDetails userDetails,
             @RequestParam("studentUserId") String studentUserId) {
@@ -58,7 +62,8 @@ public class ParentLinkController {
         // Decided from the learners just loaded, before anything is returned.
         staffRouteGuard.stagedStaffOfAnyLearner("parentLink.getChildren", userDetails,
                 children == null ? null : children.stream().map(UserDTO::getId).toList());
-        return ResponseEntity.ok(children);
+        // Of the children, those known in the institute the caller works in.
+        return ResponseEntity.ok(guardianChildrenGuard.within(userDetails, children));
     }
 
     @PostMapping("/link")
