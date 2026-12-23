@@ -405,9 +405,9 @@ export const CourseStructureDetails = ({
     const radius = size === "sm" ? "rounded-full" : "rounded";
 
     return (
-      <div className={`w-full ${height} bg-muted ${radius} overflow-hidden`}>
+      <div className={`w-full ${height} bg-muted [.ui-play_&]:bg-play-brand-tint ${radius} overflow-hidden`}>
         <div
-          className={`${height} bg-primary-500 [.ui-play_&]:bg-play-success ${radius} transition-all duration-300 ease-in-out`}
+          className={`${height} bg-primary-500 [.ui-play_&]:bg-play-brand ${radius} transition-all duration-300 ease-in-out`}
           style={{ width: `${Math.min(100, Math.max(0, percentage))}%` }}
         />
       </div>
@@ -461,8 +461,10 @@ export const CourseStructureDetails = ({
       <span
         className={cn(
           "shrink-0 text-xs font-medium tabular-nums text-muted-foreground",
+          // onDark rows are the tinted subject rows: a light wash in Play,
+          // so the figure is the brand ink, never white.
           options?.onDark
-            ? "[.ui-play_&]:text-white/90"
+            ? "[.ui-play_&]:font-bold [.ui-play_&]:text-play-brand-ink"
             : "[.ui-play_&]:text-play-ink",
         )}
       >
@@ -2221,10 +2223,10 @@ export const CourseStructureDetails = ({
     [TabType.OUTLINE]: isFun ? renderFunOutline() : (
       <div className="space-y-3">
         {/* Expand/Collapse Controls */}
-        <div className="flex items-center justify-between border-b border-neutral-200 pb-2 gap-3 flex-wrap">
+        <div className="flex items-center justify-between border-b border-neutral-200 pb-2 gap-3 flex-wrap [.ui-play_&]:border-play-line [.ui-play_&]:pb-3">
           <div className="flex items-center gap-2 min-w-0">
-            <Steps size={18} className="text-primary-500 shrink-0" />
-            <span className="text-sm font-medium text-neutral-700 truncate">
+            <Steps size={18} className="text-primary-500 shrink-0 [.ui-play_&]:text-play-brand-ink" />
+            <span className="text-sm font-medium text-neutral-700 truncate [.ui-play_&]:text-body [.ui-play_&]:font-black [.ui-play_&]:uppercase [.ui-play_&]:tracking-wide [.ui-play_&]:text-play-ink">
               {getTerminology(ContentTerms.Course, SystemTerms.Course)}{" "}
               Structure
             </span>
@@ -2359,7 +2361,7 @@ export const CourseStructureDetails = ({
                       <CaretRight
                         size={18}
                         weight="bold"
-                        className="shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-90 [.ui-play_&]:text-white/90"
+                        className="shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-90 [.ui-play_&]:text-play-brand-ink"
                       />
                       {renderStatusIcon(calculateSubjectProgress(subject.id), {
                         size: 18,
@@ -2386,7 +2388,7 @@ export const CourseStructureDetails = ({
                         {toTitleCase(subject.subject_name)}
                       </span>
                       {/* Subject keeps the ONLY progress bar in its branch.
-                          onDark: the subject row sits on the navy surface in
+                          onDark: the subject row sits on a tinted surface in
                           the Play theme. */}
                       <div className="flex items-center gap-2 ms-auto shrink-0">
                         {(() => {
@@ -2883,7 +2885,7 @@ export const CourseStructureDetails = ({
                         <CaretRight
                           size={18}
                           weight="bold"
-                          className="shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-90 [.ui-play_&]:text-white/90"
+                          className="shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-90 [.ui-play_&]:text-play-brand-ink"
                         />
                         {renderStatusIcon(
                           calculateModuleProgress(mod),
@@ -4745,11 +4747,11 @@ export const CourseStructureDetails = ({
                                     py-2 text-sm font-medium transition-all duration-200
                                     hover:bg-primary-50/60 focus-visible:ring-2 focus-visible:ring-primary-300 focus-visible:ring-offset-1
                                     data-[state=active]:rounded-t-lg data-[state=active]:border-b-2 data-[state=active]:bg-primary-50/30 data-[state=inactive]:text-neutral-500 data-[state=inactive]:hover:rounded-t-lg`,
-                      // Play Styles — self-sufficient: navy active tab (white text),
-                      // quiet highlight hover on inactive tabs
-                      "[.ui-play_&]:rounded-xl [.ui-play_&]:font-bold",
-                      "[.ui-play_&]:data-[state=inactive]:hover:bg-play-highlight [.ui-play_&]:data-[state=inactive]:hover:text-play-ink",
-                      "[.ui-play_&]:data-[state=active]:bg-play-navy [.ui-play_&]:data-[state=active]:text-white [.ui-play_&]:data-[state=active]:border-play-navy",
+                      // Play Styles — the same tab strip as every other page: a
+                      // white pill on the soft track, label in the brand ink.
+                      "[.ui-play_&]:rounded-xl [.ui-play_&]:font-bold [.ui-play_&]:-mb-0",
+                      "[.ui-play_&]:data-[state=inactive]:hover:bg-play-brand-tint [.ui-play_&]:data-[state=inactive]:hover:text-play-ink",
+                      "[.ui-play_&]:data-[state=active]:!bg-white [.ui-play_&]:data-[state=active]:!text-play-brand-ink [.ui-play_&]:data-[state=active]:border-b-0 [.ui-play_&]:data-[state=active]:shadow-sm",
                     )}
                   >
                     {tab.label}
@@ -4765,7 +4767,7 @@ export const CourseStructureDetails = ({
                   ? "fun-tab-panel"
                   : `${
                       renderTabs.length > 1 ? "mt-3" : ""
-                    } rounded-lg bg-white border border-neutral-200/60 p-3 md:p-4`
+                    } rounded-lg bg-white border border-neutral-200/60 p-3 md:p-4 [.ui-play_&]:rounded-play-card [.ui-play_&]:shadow-play-card`
               }
             >
               {tabContent[activeStructureTab as TabType]}

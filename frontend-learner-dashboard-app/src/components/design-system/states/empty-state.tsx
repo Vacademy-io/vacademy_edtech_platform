@@ -50,7 +50,7 @@ export function EmptyState({
       <div
         className={cn(
           "flex size-12 items-center justify-center rounded-full bg-primary-50 text-primary-500",
-          "[.ui-play_&]:size-20 [.ui-play_&]:rounded-play-card [.ui-play_&]:bg-play-gold-soft [.ui-play_&]:text-play-gold-soft-ink [.ui-play_&]:shadow-play-soft-card",
+          "[.ui-play_&]:size-20 [.ui-play_&]:rounded-play-card [.ui-play_&]:bg-play-gold-soft [.ui-play_&]:text-play-gold-soft-ink",
           "[.ui-cleaner-play_&]:size-20 [.ui-cleaner-play_&]:bg-cp-gold-tint [.ui-cleaner-play_&]:text-cp-gold",
           "[.ui-corporate_&]:rounded-xl [.ui-corporate_&]:border [.ui-corporate_&]:border-border [.ui-corporate_&]:bg-card [.ui-corporate_&]:text-foreground [.ui-corporate_&]:shadow-sm",
         )}

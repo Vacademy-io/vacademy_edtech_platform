@@ -61,7 +61,7 @@ export function NoticeBlock({ blockKey, config }: { blockKey: string; config: No
         "relative overflow-hidden",
         tone && cn("border-s-4", tone.border),
         "[.ui-vibrant_&]:border-primary/20",
-        "[.ui-play_&]:rounded-play-card-sm [.ui-play_&]:shadow-play-soft-card",
+        "[.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card",
         "cp-card fun-block-notice"
       )}
     >

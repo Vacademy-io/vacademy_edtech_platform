@@ -143,7 +143,7 @@ export function CompanionShelfCard({
           className={cn(
             "mt-auto inline-flex w-full items-center justify-between gap-2 px-4 py-3 text-sm font-semibold transition-transform active:translate-y-0.5",
             isPlay
-              ? "rounded-play-btn bg-play-success font-black uppercase tracking-wide text-white shadow-play-2d-success"
+              ? "rounded-play-btn bg-play-brand font-black uppercase tracking-wide text-play-brand-fg shadow-play-2d-brand"
               : "rounded-xl bg-primary-500 text-primary-foreground shadow-sm group-hover:shadow",
           )}
         >

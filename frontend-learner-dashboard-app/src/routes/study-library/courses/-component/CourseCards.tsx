@@ -249,8 +249,9 @@ const CourseCard: React.FC<CourseCardProps> = ({
                 ? "[.ui-vibrant_&]:border-t-success-400"
                 : "[.ui-vibrant_&]:border-t-primary-300",
 
-            // Play Styles
-            "[.ui-play_&]:rounded-2xl",
+            // Play: the white card every screen shares (hairline, soft lift)
+            "[.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:bg-white",
+            "[.ui-play_&]:shadow-play-card [.ui-play_&]:hover:bg-white [.ui-play_&]:hover:shadow-play-pop",
             "[.ui-play_&]:hover:-translate-y-1",
             "[.ui-play_&]:transition-all [.ui-play_&]:duration-200"
         )}>
@@ -262,7 +263,7 @@ const CourseCard: React.FC<CourseCardProps> = ({
                 className={cn(
                     "relative w-full bg-muted flex items-center justify-center overflow-hidden rounded-t-lg border-b",
                     "[.ui-vibrant_&]:bg-primary-50",
-                    "[.ui-play_&]:rounded-t-2xl"
+                    "[.ui-play_&]:rounded-none [.ui-play_&]:border-play-line"
                 )}
                 // Dynamic: matches the loaded image's natural aspect ratio
                 style={{ aspectRatio: courseImageUrl ? imageAspectRatio : 16 / 9 }}
@@ -403,7 +404,9 @@ const CourseCard: React.FC<CourseCardProps> = ({
                                 <Badge
                                     key={tag}
                                     variant="secondary"
-                                    className="font-normal text-xs bg-tertiary-100 text-tertiary-500 hover:bg-tertiary-200"
+                                    // Play: tags read in the brand ink on its wash; the
+                                    // institute's third colour can be too pale to read.
+                                    className="font-normal text-xs bg-tertiary-100 text-tertiary-500 hover:bg-tertiary-200 [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft [.ui-play_&]:font-bold [.ui-play_&]:text-play-brand-ink [.ui-play_&]:hover:bg-play-brand-tint"
                                 >
                                     {tag}
                                 </Badge>
@@ -418,7 +421,7 @@ const CourseCard: React.FC<CourseCardProps> = ({
                 </div>
 
                 {/* Stats Grid */}
-                <div className="grid grid-cols-2 gap-2 py-2 border-t border-border/50 mt-1">
+                <div className="grid grid-cols-2 gap-2 py-2 border-t border-border/50 mt-1 [.ui-play_&]:min-h-9 [.ui-play_&]:border-play-line">
                     {/* Rating is hidden until the course actually has reviews;
                         an empty cell keeps the grid alignment intact. */}
                     <div className="flex items-center gap-1.5">
@@ -441,11 +444,13 @@ const CourseCard: React.FC<CourseCardProps> = ({
                 </div>
 
                 {(isInProgress || isCompleted || selectedTab === "PROGRESS") && (
-                    <div className="space-y-1.5 pt-1">
+                    // Play: the block is always as tall as the progress ring, so
+                    // the rows above line up from card to card.
+                    <div className="space-y-1.5 pt-1 [.ui-play_&]:flex [.ui-play_&]:min-h-12 [.ui-play_&]:flex-col [.ui-play_&]:justify-center [.ui-play_&]:space-y-0">
                         {cappedPercentageCompleted === 0 ? (
                             <Badge
                                 variant="outline"
-                                className="w-fit gap-1 border-dashed border-neutral-300 text-neutral-500 font-medium text-caption px-2 py-0.5"
+                                className="w-fit gap-1 border-dashed border-neutral-300 text-neutral-500 font-medium text-caption px-2 py-0.5 [.ui-play_&]:border-solid [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft [.ui-play_&]:px-2.5 [.ui-play_&]:py-1 [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink/70"
                             >
                                 <Clock size={12} />
                                 {t("card.status.notStarted")}
@@ -474,7 +479,14 @@ const CourseCard: React.FC<CourseCardProps> = ({
                                 </div>
                                 {/* Play: circular progress ring */}
                                 <div className="hidden [.ui-play_&]:flex items-center gap-3">
-                                    <ProgressRing value={cappedPercentageCompleted} size={44} strokeWidth={4} />
+                                    <ProgressRing
+                                        value={cappedPercentageCompleted}
+                                        size={44}
+                                        strokeWidth={4}
+                                        color="var(--play-brand)"
+                                        bgColor="var(--play-brand-tint)"
+                                        labelColor="var(--play-brand-ink)"
+                                    />
                                     <div className="flex flex-col">
                                         <span className="text-xs font-bold">
                                             {t("card.status.percentComplete", {
@@ -486,7 +498,7 @@ const CourseCard: React.FC<CourseCardProps> = ({
                                 </div>
                                 {resume?.slideTitle && (
                                     <p
-                                        className="truncate text-caption text-muted-foreground"
+                                        className="truncate text-caption text-muted-foreground [.ui-play_&]:mt-1.5"
                                         title={resume.slideTitle}
                                     >
                                         {t("card.nextSlide", { title: resume.slideTitle })}
@@ -505,7 +517,7 @@ const CourseCard: React.FC<CourseCardProps> = ({
                         // Vibrant: tenant primary tokens only (default Button styling)
                         "[.ui-vibrant_&]:shadow-md",
                         // Play mode: rounded, 3D press effect
-                        "[.ui-play_&]:rounded-xl [.ui-play_&]:font-bold",
+                        "[.ui-play_&]:rounded-play-btn [.ui-play_&]:font-bold",
                         "[.ui-play_&]:shadow-play-4-primary",
                         "[.ui-play_&]:hover:shadow-play-6-primary [.ui-play_&]:hover:-translate-y-0.5",
                         "[.ui-play_&]:active:shadow-play-1-primary [.ui-play_&]:active:translate-y-0.5"
@@ -530,8 +542,9 @@ const CourseCard: React.FC<CourseCardProps> = ({
                         variant="outline"
                         className={cn(
                             "w-full font-semibold",
-                            "[.ui-play_&]:rounded-xl [.ui-play_&]:font-bold [.ui-play_&]:border-2 [.ui-play_&]:border-play-surface [.ui-play_&]:text-play-ink",
-                            "[.ui-play_&]:active:translate-y-0.5"
+                            "[.ui-play_&]:rounded-play-btn [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:font-bold [.ui-play_&]:text-play-brand-ink",
+                            "[.ui-play_&]:shadow-play-lip [.ui-play_&]:hover:bg-play-brand-soft [.ui-play_&]:hover:text-play-brand-ink",
+                            "[.ui-play_&]:active:translate-y-0.5 [.ui-play_&]:active:shadow-none"
                         )}
                         onClick={handleViewCourseDetails}
                         aria-label={t("card.overviewAriaLabel", {

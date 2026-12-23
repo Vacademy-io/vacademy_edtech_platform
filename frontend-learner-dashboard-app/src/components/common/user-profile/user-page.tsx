@@ -446,7 +446,7 @@ export default function ProfilePage() {
               <div
                 className={cn(
                   "bg-card rounded-xl border shadow overflow-hidden relative",
-                  "[.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border [.ui-play_&]:border-border [.ui-play_&]:bg-play-gold-soft [.ui-play_&]:shadow-play-soft-card",
+                  "[.ui-play_&]:rounded-play-card [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:shadow-play-card",
                   "[.ui-vibrant_&]:border-t-4 [.ui-vibrant_&]:border-t-primary-300 [.ui-vibrant_&]:bg-primary-50"
                 )}
               >
@@ -468,7 +468,10 @@ export default function ProfilePage() {
                         className={cn(
                           "h-32 w-32 rounded-full flex items-center justify-center shadow-lg border-4 border-border text-4xl font-semibold",
                           "[.ui-play_&]:ring-4 [.ui-play_&]:ring-play-gold",
-                          getAvatarToneClass(studentData?.full_name ?? "")
+                          getAvatarToneClass(studentData?.full_name ?? ""),
+                          // Play — always the institute colour (a pale tertiary
+                          // made the initials unreadable).
+                          "[.ui-play_&]:bg-play-brand-soft [.ui-play_&]:font-black [.ui-play_&]:text-play-brand-ink"
                         )}
                         aria-label="Profile initials"
                       >
@@ -491,11 +494,11 @@ export default function ProfilePage() {
                     </p>
 
                     <div className="mt-4 flex flex-wrap justify-center gap-2">
-                      <div className="px-3 py-1 bg-primary-50 text-primary-700 rounded-full text-xs font-medium border border-primary-200 [.ui-play_&]:border-transparent [.ui-play_&]:bg-white [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink">
+                      <div className="px-3 py-1 bg-primary-50 text-primary-700 rounded-full text-xs font-medium border border-primary-200 [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft [.ui-play_&]:font-bold [.ui-play_&]:text-play-brand-ink">
                         Student
                       </div>
                       {studentData?.gender && isFieldVisible("GENDER") && (
-                        <div className="px-3 py-1 bg-gray-50 text-muted-foreground rounded-full text-xs font-medium border border-gray-200 [.ui-play_&]:border-transparent [.ui-play_&]:bg-white [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink">
+                        <div className="px-3 py-1 bg-gray-50 text-muted-foreground rounded-full text-xs font-medium border border-gray-200 [.ui-play_&]:border-transparent [.ui-play_&]:!bg-play-brand-soft [.ui-play_&]:font-bold [.ui-play_&]:text-play-brand-ink">
                           {studentData.gender}
                         </div>
                       )}
@@ -525,7 +528,7 @@ export default function ProfilePage() {
                   as a paid subscription to App Review (Apple 3.1.1). */}
               {displaySettings?.profile?.showMembershipStatus &&
                 !shouldHidePaidPurchaseUI() && (
-                <div className="bg-card rounded-xl border shadow p-6">
+                <div className="bg-card rounded-xl border shadow p-6 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card">
                   <h3 className="text-sm font-semibold text-foreground mb-4">
                     Membership Status
                   </h3>
@@ -541,7 +544,7 @@ export default function ProfilePage() {
                   Options are the institute's enabled locales (English plus
                   the current selection until an institute enables more). */}
               {!profileCards.hideLanguage && (
-                <div className="bg-card rounded-xl border shadow p-6">
+                <div className="bg-card rounded-xl border shadow p-6 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card">
                   <h3 className="text-sm font-semibold text-foreground mb-1">
                     {t("profile.language", "Language")}
                   </h3>
@@ -571,9 +574,9 @@ export default function ProfilePage() {
             <div className="lg:col-span-8 xl:col-span-9 space-y-4 md:space-y-6">
               {/* Academic Journey Card */}
               {showAcademicSection && !profileCards.hideAcademicJourney && (
-                <div className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section">
+                <div className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card">
                   <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
-                    <span className="w-1 h-6 bg-primary-500 rounded-full"></span>
+                    <span className="w-1 h-6 bg-primary-500 rounded-full [.ui-play_&]:bg-play-brand"></span>
                     Academic Journey
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-section">
@@ -643,9 +646,9 @@ export default function ProfilePage() {
 
               {/* Contact & Location Card */}
               {showContactSection && !profileCards.hideContactLocation && (
-                <div className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section">
+                <div className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card">
                   <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
-                    <span className="w-1 h-6 bg-secondary-500 rounded-full"></span>
+                    <span className="w-1 h-6 bg-secondary-500 rounded-full [.ui-play_&]:bg-play-brand"></span>
                     Contact & Location
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-section">
@@ -741,9 +744,9 @@ export default function ProfilePage() {
                   autopay surface is exactly the paid-subscription content Apple
                   flags under Guideline 3.1.1 (App Review 2026-07-19). */}
               {studentData?.institute_id && hasAutopaySubscription && !shouldHidePaidPurchaseUI() && (
-                <div className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section">
+                <div className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card">
                   <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
-                    <span className="w-1 h-6 bg-primary-500 rounded-full"></span>
+                    <span className="w-1 h-6 bg-primary-500 rounded-full [.ui-play_&]:bg-play-brand"></span>
                     Subscriptions &amp; Autopay
                   </h3>
                   <SubscriptionMandateList
@@ -754,9 +757,9 @@ export default function ProfilePage() {
 
               {/* Guardian Info Card — hidden entirely when every guardian field is toggled off or empty */}
               {showGuardianSection && !profileCards.hideGuardianInfo && (
-                <div className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section">
+                <div className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card">
                   <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
-                    <span className="w-1 h-6 bg-tertiary-500 rounded-full"></span>
+                    <span className="w-1 h-6 bg-tertiary-500 rounded-full [.ui-play_&]:bg-play-brand"></span>
                     Guardian Details
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-section">
@@ -806,9 +809,9 @@ export default function ProfilePage() {
 
               {/* Terms & Conditions Card — only shown when TnC is enabled for the institute */}
               {(tncAccepted || tncFileUrl) && !profileCards.hideTermsCard && (
-                <div className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section">
+                <div className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card">
                   <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
-                    <span className="w-1 h-6 bg-teal-500 rounded-full"></span>
+                    <span className="w-1 h-6 bg-teal-500 rounded-full [.ui-play_&]:bg-play-brand"></span>
                     <FileText className="size-5 text-teal-600" />
                     Terms &amp; Conditions
                   </h3>

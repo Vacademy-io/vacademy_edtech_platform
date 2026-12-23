@@ -105,9 +105,9 @@ export const StudentProgressTable = ({ userActivity }: { userActivity: UserActiv
         <div className="space-y-6 relative overflow-hidden">
             {/* Summary Stats */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 relative">
-                <Card className="shadow-none border-dashed bg-muted/30 [.ui-vibrant_&]:bg-gray-100/50 [.ui-play_&]:bg-white [.ui-play_&]:border [.ui-play_&]:border-solid [.ui-play_&]:border-border [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:shadow-play-soft-card [.ui-cleaner-play_&]:border-solid [.ui-cleaner-play_&]:border-cp-border">
+                <Card className="shadow-none border-dashed bg-muted/30 [.ui-vibrant_&]:bg-gray-100/50 [.ui-play_&]:bg-play-brand-soft [.ui-play_&]:border-0 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:shadow-none [.ui-cleaner-play_&]:border-solid [.ui-cleaner-play_&]:border-cp-border">
                     <CardContent className="p-card flex flex-col gap-1">
-                        <span className="text-sm font-medium text-muted-foreground">
+                        <span className="text-sm font-medium text-muted-foreground [.ui-play_&]:font-black [.ui-play_&]:text-play-brand-ink">
                             {t("progressTable.totalSessions")}
                         </span>
                         <div className="text-2xl font-bold tracking-tight">
@@ -116,7 +116,7 @@ export const StudentProgressTable = ({ userActivity }: { userActivity: UserActiv
                     </CardContent>
                 </Card>
 
-                <Card className="shadow-none border-dashed bg-green-500/5 border-green-500/20 [.ui-vibrant_&]:bg-green-50 [.ui-vibrant_&]:border-green-200 [.ui-play_&]:bg-play-success-soft [.ui-play_&]:border [.ui-play_&]:border-solid [.ui-play_&]:border-border [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:shadow-play-soft-card [.ui-cleaner-play_&]:border-solid [.ui-cleaner-play_&]:border-cp-border">
+                <Card className="shadow-none border-dashed bg-green-500/5 border-green-500/20 [.ui-vibrant_&]:bg-green-50 [.ui-vibrant_&]:border-green-200 [.ui-play_&]:bg-play-success-soft [.ui-play_&]:border-0 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:shadow-none [.ui-cleaner-play_&]:border-solid [.ui-cleaner-play_&]:border-cp-border">
                     <CardContent className="p-card flex flex-col gap-1">
                         <span className="text-sm font-medium text-green-600 [.ui-vibrant_&]:text-green-700 [.ui-play_&]:text-play-success-soft-ink [.ui-play_&]:font-black">
                             {t("progressTable.aboveAverage")}
@@ -127,7 +127,7 @@ export const StudentProgressTable = ({ userActivity }: { userActivity: UserActiv
                     </CardContent>
                 </Card>
 
-                <Card className="shadow-none border-dashed bg-primary/5 border-primary/20 [.ui-vibrant_&]:bg-primary/10 [.ui-vibrant_&]:border-primary/30 [.ui-play_&]:bg-play-accent-soft [.ui-play_&]:border [.ui-play_&]:border-solid [.ui-play_&]:border-border [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:shadow-play-soft-card [.ui-cleaner-play_&]:border-solid [.ui-cleaner-play_&]:border-cp-border">
+                <Card className="shadow-none border-dashed bg-primary/5 border-primary/20 [.ui-vibrant_&]:bg-primary/10 [.ui-vibrant_&]:border-primary/30 [.ui-play_&]:bg-play-accent-soft [.ui-play_&]:border-0 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:shadow-none [.ui-cleaner-play_&]:border-solid [.ui-cleaner-play_&]:border-cp-border">
                     <CardContent className="p-card flex flex-col gap-1">
                         <span className="text-sm font-medium text-primary [.ui-vibrant_&]:text-primary-700 [.ui-play_&]:text-play-accent-soft-ink [.ui-play_&]:font-black">
                             {t("progressTable.consistency")}
@@ -140,7 +140,7 @@ export const StudentProgressTable = ({ userActivity }: { userActivity: UserActiv
             </div>
 
             {/* Desktop Table */}
-            <div className="hidden sm:block rounded-md border shadow-sm [.ui-vibrant_&]:border-primary/10 [.ui-play_&]:bg-white [.ui-play_&]:border-border [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:overflow-hidden [.ui-play_&]:shadow-play-soft-card [.ui-cleaner-play_&]:border-cp-border">
+            <div className="hidden sm:block rounded-md border shadow-sm [.ui-vibrant_&]:border-primary/10 [.ui-play_&]:bg-white [.ui-play_&]:border-play-line [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:overflow-hidden [.ui-play_&]:shadow-none [.ui-cleaner-play_&]:border-cp-border">
                 <Table>
                     <TableHeader>
                         <TableRow className="bg-muted/40 hover:bg-muted/40 [.ui-vibrant_&]:bg-primary/5">

@@ -41,7 +41,7 @@ export const CourseDetailsCollapsible = ({
 
   return (
     <section
-      className="rounded-lg border border-border/60 bg-card shadow-sm overflow-hidden animate-fade-in-up"
+      className="rounded-lg border border-border/60 bg-card shadow-sm overflow-hidden animate-fade-in-up [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:shadow-play-card"
       style={{ animationDelay: "0.15s" }}
     >
       <button
@@ -49,11 +49,11 @@ export const CourseDetailsCollapsible = ({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={contentId}
-        className="w-full flex items-center justify-between gap-3 px-4 py-3 text-start hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-colors"
+        className="w-full flex items-center justify-between gap-3 px-4 py-3 text-start hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-colors [.ui-play_&]:py-3.5 [.ui-play_&]:hover:bg-play-brand-soft sm:[.ui-play_&]:px-5"
       >
         <span className="flex items-center gap-2 min-w-0">
-          <Info className="w-4 h-4 text-primary flex-shrink-0" weight="bold" />
-          <span className="text-sm font-semibold truncate">
+          <Info className="w-4 h-4 text-primary flex-shrink-0 [.ui-play_&]:text-play-brand-ink" weight="bold" />
+          <span className="text-sm font-semibold truncate [.ui-play_&]:text-body [.ui-play_&]:font-black [.ui-play_&]:uppercase [.ui-play_&]:tracking-wide [.ui-play_&]:text-play-ink">
             {t("detailsCollapsible.highlights", { course })}
           </span>
         </span>
@@ -65,7 +65,7 @@ export const CourseDetailsCollapsible = ({
         />
       </button>
       {open && (
-        <div id={contentId} className="px-4 pb-4 pt-1">
+        <div id={contentId} className="px-4 pb-4 pt-1 sm:[.ui-play_&]:px-5 sm:[.ui-play_&]:pb-5">
           <CourseContentSections
             courseData={courseData}
             showInstructors={showInstructors}

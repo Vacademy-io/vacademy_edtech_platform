@@ -325,7 +325,9 @@ export const AssessmentCard = ({
       <Card
         className={cn(
           "w-full overflow-hidden transition-shadow duration-200",
-          "[.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border [.ui-play_&]:border-border [.ui-play_&]:shadow-play-soft-card",
+          // Play: the shared card (white comes from Card itself; naming it
+          // here would hand the live card's red edge to the hairline rule).
+          "[.ui-play_&]:rounded-play-card [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card",
           isLoudLive
             ? cn(
                 "border-danger-200 shadow-sm hover:shadow-md",
@@ -340,7 +342,7 @@ export const AssessmentCard = ({
         {isPast ? (
           <div className="flex flex-col gap-stack px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <div className="min-w-0">
-              <p className="line-clamp-1 text-body font-semibold text-foreground">
+              <p className="line-clamp-1 text-body font-semibold text-foreground [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink">
                 {assessmentInfo.name}
               </p>
               <p className="mt-0.5 text-caption text-muted-foreground">
@@ -415,7 +417,7 @@ export const AssessmentCard = ({
                 <span
                   className={cn(
                     "inline-flex items-center rounded-full border border-border bg-muted px-2.5 py-0.5 text-caption font-medium text-muted-foreground",
-                    "[.ui-play_&]:border-2 [.ui-play_&]:border-play-surface [.ui-play_&]:bg-white [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink",
+                    "[.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink",
                     isPractice &&
                       "[.ui-play_&]:border-transparent [.ui-play_&]:bg-play-gold-soft",
                   )}
@@ -427,7 +429,7 @@ export const AssessmentCard = ({
                 <span
                   className={cn(
                     "ms-auto inline-flex items-center rounded-full border border-border bg-muted px-2.5 py-0.5 text-caption font-medium text-muted-foreground",
-                    "[.ui-play_&]:border-2 [.ui-play_&]:border-play-surface [.ui-play_&]:bg-white [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink",
+                    "[.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink",
                   )}
                 >
                   {playModeLabel(assessmentInfo.play_mode)}
@@ -439,7 +441,7 @@ export const AssessmentCard = ({
             <div className="min-w-0">
               <h3
                 className={cn(
-                  "line-clamp-2 font-semibold leading-snug text-foreground",
+                  "line-clamp-2 font-semibold leading-snug text-foreground [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink",
                   isLoudLive ? "text-title" : "text-subtitle",
                 )}
               >

@@ -71,7 +71,7 @@ export function AchievementsDialog({
         <ScrollArea className="max-h-96">
           <div className="space-y-4 p-4">
             {/* Level + points */}
-            <div className="rounded-xl border border-primary-100 bg-primary-50 p-4 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-gold-soft [.ui-play_&]:shadow-play-soft-card [.ui-cleaner-play_&]:border-transparent [.ui-cleaner-play_&]:bg-cp-gold-tint">
+            <div className="rounded-xl border border-primary-100 bg-primary-50 p-4 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-gold-soft [.ui-cleaner-play_&]:border-transparent [.ui-cleaner-play_&]:bg-cp-gold-tint">
               <div className="flex items-center gap-3">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-100 [.ui-play_&]:bg-play-gold [.ui-cleaner-play_&]:bg-cp-gold">
                   <Star weight="fill" size={22} className="text-primary-500 [.ui-play_&]:text-white [.ui-cleaner-play_&]:text-white" />

@@ -211,9 +211,9 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
             // Vibrant — white panel with a tenant top-rail
             "[.ui-vibrant_&]:border-t-4 [.ui-vibrant_&]:border-t-primary-300",
             "[.ui-vibrant_&]:shadow-md",
-            // Play Styles — deep navy panel with soft layered shadow
-            "[.ui-play_&]:bg-play-navy-soft [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-border",
-            "[.ui-play_&]:shadow-play-glow-navy"
+            // Play Styles — the white card every screen shares
+            "[.ui-play_&]:bg-white [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line",
+            "[.ui-play_&]:shadow-play-card"
         )}>
             {/* Desktop Header */}
             <div className={cn(

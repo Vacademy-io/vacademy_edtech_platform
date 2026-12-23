@@ -60,8 +60,12 @@
   --play-c-highlight: #FFF3CD;
   --play-c-gold: #ffc800;
   --play-c-gold-deep: #e6b400;
-  --play-c-navy: #235390;
-  --play-c-navy-deep: #1a3d6d;
+  /* "Navy" was Play's own dark blue for course pages and one tone among
+     the task badges. It now stands for the institute's colour in the same
+     roles (see the brand shades below), so those screens follow the brand
+     like the home screen does instead of adding a second lead colour. */
+  --play-c-navy: var(--play-brand);
+  --play-c-navy-deep: var(--play-brand-deep);
   --play-c-ink: #3c3c3c;
   /* Deeper press shades for cards whose SURFACE is already the -deep tone. */
   --play-c-info-deeper: #11719f;
@@ -85,8 +89,8 @@
   --play-c-accent-soft-ink: #9241c8;
   --play-c-gold-soft: #fdf8e7;
   --play-c-gold-soft-ink: #896d09;
-  --play-c-navy-soft: #edf1f8;
-  --play-c-navy-soft-ink: #224777;
+  --play-c-navy-soft: var(--play-brand-soft);
+  --play-c-navy-soft-ink: var(--play-brand-ink);
 
   /* ── Brand shades ─────────────────────────────────────────────────
      The institute's own colour as Play draws with it: the filled button,
@@ -889,6 +893,37 @@ html.ui-play [class~="[.ui-play_&]:bg-white"].border.rounded-xl,
 html.ui-play [class~="[.ui-play_&]:bg-white"].border.rounded-2xl {
   border-width: 1px !important;
   border-color: var(--play-line) !important;
+}
+
+/* …and a box that asks for no edge in Play gets none. The app-wide rule
+   above is !important, so [.ui-play_&]:border-0 alone never took effect.
+   (The attribute is named twice only to match the hairline rule's weight;
+   coming after it, this one wins.) */
+html.ui-play .border[class~="[.ui-play_&]:border-0"][class~="[.ui-play_&]:border-0"] {
+  border-width: 0 !important;
+}
+
+/* ── One fill for everything filled in the institute's colour ─────────
+   A button, badge or chip that pairs the brand background with a light
+   label (bg-primary + text-primary-foreground / text-white) takes the
+   same readable shade and label colour as Play's own buttons, wherever
+   it is in the app. Left alone: anything disabled, and anything that
+   names its own Play background. Unlayered on purpose, so Tailwind does
+   not copy the rule for every variant of these classes. */
+.ui-play .bg-primary.text-primary-foreground:not(:disabled):not([class*="[.ui-play_&]:bg-"]):not([class*="[.ui-play_&]:!bg-"]),
+.ui-play .bg-primary-500.text-primary-foreground:not(:disabled):not([class*="[.ui-play_&]:bg-"]):not([class*="[.ui-play_&]:!bg-"]),
+.ui-play .bg-primary.text-white:not(:disabled):not([class*="[.ui-play_&]:bg-"]):not([class*="[.ui-play_&]:!bg-"]),
+.ui-play .bg-primary-500.text-white:not(:disabled):not([class*="[.ui-play_&]:bg-"]):not([class*="[.ui-play_&]:!bg-"]) {
+  background-color: var(--play-brand) !important;
+  color: var(--play-brand-fg) !important;
+}
+
+/* The fill above is fixed, so hover is a small lift in brightness. */
+.ui-play button.bg-primary:not(:disabled):not([class*="[.ui-play_&]:bg-"]):not([class*="[.ui-play_&]:!bg-"]):hover,
+.ui-play button.bg-primary-500:not(:disabled):not([class*="[.ui-play_&]:bg-"]):not([class*="[.ui-play_&]:!bg-"]):hover,
+.ui-play a.bg-primary:not(:disabled):not([class*="[.ui-play_&]:bg-"]):not([class*="[.ui-play_&]:!bg-"]):hover,
+.ui-play a.bg-primary-500:not(:disabled):not([class*="[.ui-play_&]:bg-"]):not([class*="[.ui-play_&]:!bg-"]):hover {
+  filter: brightness(1.05);
 }
 
 /* (SIDEBAR OVERRIDES block removed 2026-06-11: its !important rules MASKED

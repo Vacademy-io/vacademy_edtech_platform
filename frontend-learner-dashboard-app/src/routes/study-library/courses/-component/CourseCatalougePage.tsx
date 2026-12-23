@@ -1007,12 +1007,14 @@ const CourseCatalougePage: React.FC<{
           className="w-full"
         >
           {/* Tab Navigation */}
-          <div className={isFun ? "fun-learn-tabs" : "bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-md mb-3"}>
-            <div className="relative p-2 sm:p-3">
+          {/* Play: the tab strip is its own soft track (play-theme.css), so the
+              white box around it is dropped: one container, not two. */}
+          <div className={isFun ? "fun-learn-tabs" : "bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-md mb-3 [.ui-play_&]:mb-4 [.ui-play_&]:rounded-none [.ui-play_&]:border-0 [.ui-play_&]:bg-transparent"}>
+            <div className="relative p-2 sm:p-3 [.ui-play_&]:p-0 sm:[.ui-play_&]:p-0">
               <TabsList
                 ref={tabsListRef}
                 className={isFun ? "fun-learn-tablist" : cn(
-                  "bg-muted/50 dark:bg-neutral-900 justify-start p-1 w-full gap-1 sm:w-auto sm:flex sm:flex-row rounded-full [.ui-play_&]:!bg-white [.ui-play_&]:border-2 [.ui-play_&]:border-primary-200 [.ui-play_&]:rounded-2xl [.ui-play_&]:p-1.5 [.ui-play_&]:gap-1.5 [.ui-play_&]:shadow-play-3-primary",
+                  "bg-muted/50 dark:bg-neutral-900 justify-start p-1 w-full gap-1 sm:w-auto sm:flex sm:flex-row rounded-full [.ui-play_&]:gap-1.5",
                   // More than three tabs don't fit a 3-column grid: phones scroll
                   // them sideways (arrows below), wider screens wrap them inside
                   // the bar so none overflows onto the content.
@@ -1047,13 +1049,9 @@ const CourseCatalougePage: React.FC<{
                       "[.ui-vibrant_&]:data-[state=active]:bg-slate-100/50 [.ui-vibrant_&]:data-[state=active]:text-slate-700 dark:[.ui-vibrant_&]:data-[state=active]:bg-slate-800/50 dark:[.ui-vibrant_&]:data-[state=active]:text-slate-300",
                       // Play Styles — solid, bold, Duolingo-style
                       "[.ui-play_&]:rounded-full [.ui-play_&]:font-bold [.ui-play_&]:uppercase [.ui-play_&]:tracking-wide [.ui-play_&]:text-xs",
-                      tab.value === "COMPLETED" &&
-                      "[.ui-play_&]:data-[state=active]:!bg-play-success-soft [.ui-play_&]:data-[state=active]:!text-play-success-soft-ink [.ui-play_&]:data-[state=active]:!shadow-none",
-                      tab.value === "PROGRESS" &&
-                      "[.ui-play_&]:data-[state=active]:!bg-play-info-soft [.ui-play_&]:data-[state=active]:!text-play-info-soft-ink [.ui-play_&]:data-[state=active]:!shadow-none",
-                      tab.value !== "COMPLETED" &&
-                      tab.value !== "PROGRESS" &&
-                      "[.ui-play_&]:data-[state=active]:!bg-play-accent-soft [.ui-play_&]:data-[state=active]:!text-play-accent-soft-ink [.ui-play_&]:data-[state=active]:!shadow-none"
+                      // One active look for every tab, as on the other pages:
+                      // a white pill on the soft track, label in the brand ink.
+                      "[.ui-play_&]:text-play-ink/70 [.ui-play_&]:data-[state=active]:!bg-white [.ui-play_&]:data-[state=active]:!text-play-brand-ink [.ui-play_&]:data-[state=active]:!shadow-sm"
                     )}
                   >
                     <span className="inline-flex items-center gap-1.5">
@@ -1078,7 +1076,7 @@ const CourseCatalougePage: React.FC<{
                               : t("catalog.tab.completed"))}
                       </span>
                       {count > 0 && !isFun && (
-                        <span className="ms-0.5 hidden sm:inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-neutral-200/80 text-caption font-semibold text-neutral-700 data-[state=active]:bg-primary-200 dark:bg-neutral-700 dark:text-neutral-200">
+                        <span className="ms-0.5 hidden sm:inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-neutral-200/80 text-caption font-semibold text-neutral-700 data-[state=active]:bg-primary-200 dark:bg-neutral-700 dark:text-neutral-200 [.ui-play_&]:bg-play-brand-tint [.ui-play_&]:text-3xs [.ui-play_&]:font-black [.ui-play_&]:text-play-brand-ink">
                           {count}
                         </span>
                       )}

@@ -539,7 +539,8 @@ module.exports = {
         // Play pastel-card lift (Dashboard-only "soft" surfaces) — a quiet,
         // near-flat elevation; definition comes mainly from the hairline
         // border, matching the cleaner reference look.
-        "play-soft-card": "0 1px 2px rgba(60,60,60,0.04), 0 4px 12px -8px rgba(60,60,60,0.10)",
+        // Same lift as the shared Play card, so older cards sit level with it.
+        "play-soft-card": "var(--play-shadow-card, 0 1px 2px rgba(60,60,60,0.04), 0 4px 12px -8px rgba(60,60,60,0.10))",
         // Play card system: the resting lift of a white card, the lift of a
         // popover, the neutral lip of a white card you can press, and the
         // brand lip under a filled button.
@@ -561,13 +562,16 @@ module.exports = {
         "play-4d-info": "0 4px 0 0 var(--play-c-info-deep)",
         "play-4d-warn": "0 4px 0 0 var(--play-c-warn-deep)",
         // Catalogue play button "3D" press shadows (rest / hover / active depths).
-        "play-3-primary": "0 3px 0 hsl(var(--primary-200))",
+        // In Play the lip is the button's own deeper shade (and the neutral
+        // lip for a white control); --primary-400 is lighter than the button,
+        // so it read as a glow. The fallbacks keep any other skin as it was.
+        "play-3-primary": "0 3px 0 var(--play-line-deep, hsl(var(--primary-200)))",
         "play-3-accent": "0 3px 0 var(--play-c-accent-deep)",
         "play-3-success": "0 3px 0 var(--play-c-success-deep)",
         "play-3-info": "0 3px 0 var(--play-c-info-deep)",
-        "play-1-primary": "0 1px 0 hsl(var(--primary-400))",
-        "play-4-primary": "0 4px 0 hsl(var(--primary-400))",
-        "play-6-primary": "0 6px 0 hsl(var(--primary-400))",
+        "play-1-primary": "0 1px 0 var(--play-brand-deep, hsl(var(--primary-400)))",
+        "play-4-primary": "0 4px 0 var(--play-brand-deep, hsl(var(--primary-400)))",
+        "play-6-primary": "0 6px 0 var(--play-brand-deep, hsl(var(--primary-400)))",
         // Catalogue play glow shadows.
         "play-glow-success": "0 4px 14px rgba(70,163,2,0.55)",
         "play-glow-success-sm": "0 2px 8px rgba(70,163,2,0.4)",

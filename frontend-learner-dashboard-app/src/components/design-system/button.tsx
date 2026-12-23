@@ -10,7 +10,9 @@ const myButtonVariants = {
       "bg-primary-500 !text-neutral-50 font-semibold hover:bg-primary-400 active:bg-primary-300 disabled:bg-primary-200",
     secondary:
       "bg-white font-regular border-neutral-300 border !text-neutral-600 hover:border-primary-300 hover:bg-primary-50/50 active:border-primary-500 active:bg-primary-50/50 disabled:text-neutral-400 disabled:bg-white disabled:border-neutral-200",
-    text: "shadow-none bg-transparent text-primary-500 disabled:text-neutral-300 disabled:bg-transparent",
+    // Play: the label takes the institute colour in the shade that reads on
+    // white (the raw colour is often too pale for text).
+    text: "shadow-none bg-transparent text-primary-500 disabled:text-neutral-300 disabled:bg-transparent [.ui-play_&]:font-bold [.ui-play_&]:text-play-brand-ink [.ui-play_&]:disabled:text-play-ink/40",
   },
   textStyles: {
     large: "text-subtitle font-regular",
@@ -41,6 +43,21 @@ const myButtonVariants = {
   },
 } as const;
 
+// Play skin — the quiet button is still something you press: white, the Play
+// hairline, a neutral lip that goes away on press, label in the institute ink.
+// (The filled button gets its Play fill and lip from play-theme.css.)
+const PLAY_SECONDARY =
+  "[.ui-play_&]:border-play-line [.ui-play_&]:font-bold [.ui-play_&]:!text-play-brand-ink [.ui-play_&]:shadow-play-lip-sm [.ui-play_&]:hover:border-play-line [.ui-play_&]:hover:bg-play-brand-soft [.ui-play_&]:active:translate-y-0.5 [.ui-play_&]:active:shadow-none [.ui-play_&]:disabled:!text-play-ink/40 [.ui-play_&]:disabled:shadow-none";
+
+const playSecondaryClasses = (className?: string): string => {
+  // A caller that removed the border wants a bare text-like button: no lip.
+  if (/(^|\s)!?border-(none|0)(\s|$)/.test(className ?? "")) return "";
+  // A caller that chose its own corners (e.g. a pill) keeps them.
+  return /(^|\s)rounded-/.test(className ?? "")
+    ? PLAY_SECONDARY
+    : `${PLAY_SECONDARY} [.ui-play_&]:rounded-play-btn`;
+};
+
 // Button Component
 export const MyButton = ({
   className,
@@ -62,6 +79,11 @@ export const MyButton = ({
     // Add text-specific styles only for text type buttons
     if (buttonType === "text") {
       classes.push(myButtonVariants.textStyles[scale]);
+    }
+
+    // Labelled quiet buttons only; icon and floating shapes stay as they are.
+    if (buttonType === "secondary" && layoutVariant === "default") {
+      classes.push(playSecondaryClasses(className));
     }
 
     return classes.join(" ");

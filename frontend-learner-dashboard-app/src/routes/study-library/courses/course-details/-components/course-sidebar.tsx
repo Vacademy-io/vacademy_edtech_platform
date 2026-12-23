@@ -244,8 +244,8 @@ export const CourseSidebar = ({
           // Vibrant — default Button already renders the tenant-primary CTA
           "[.ui-vibrant_&]:shadow-md",
           // Play Styles — solid, bold, Duolingo-style
-          "[.ui-play_&]:bg-play-success [.ui-play_&]:hover:bg-play-success-deep [.ui-play_&]:text-white [.ui-play_&]:font-extrabold [.ui-play_&]:uppercase [.ui-play_&]:tracking-wide",
-          "[.ui-play_&]:rounded-xl [.ui-play_&]:shadow-play-4d-success [.ui-play_&]:hover:shadow-play-2d-success [.ui-play_&]:active:shadow-none",
+          "[.ui-play_&]:bg-play-brand [.ui-play_&]:hover:bg-play-brand [.ui-play_&]:text-play-brand-fg [.ui-play_&]:font-black [.ui-play_&]:uppercase [.ui-play_&]:tracking-wide",
+          "[.ui-play_&]:rounded-play-btn [.ui-play_&]:shadow-play-4d-brand [.ui-play_&]:hover:shadow-play-4d-brand [.ui-play_&]:active:translate-y-0.5 [.ui-play_&]:active:shadow-none",
         )}
         onClick={onEnrollmentClick}
       >
@@ -292,13 +292,29 @@ export const CourseSidebar = ({
     <div className="space-y-3 pb-3">
       {/* Course Overview Card */}
       {!hideOverviewCard && (overviewHasRows || showEnrollCta) && (
-        <Card className="animate-fade-in-up transition-all duration-300 hover:shadow-md border-border/60">
-          <CardHeader className="p-3 pb-2 border-b bg-muted/40">
-            <div className="flex items-center space-x-2">
-              <div className="p-1 bg-primary/10 rounded-md">
-                <Steps size={14} className="text-primary" weight="duotone" />
+        <Card
+          className={cn(
+            "animate-fade-in-up transition-all duration-300 hover:shadow-md border-border/60",
+            // Play Styles — the one white card
+            "[.ui-play_&]:rounded-play-card [.ui-play_&]:border [.ui-play_&]:border-play-line",
+            "[.ui-play_&]:bg-white [.ui-play_&]:text-play-ink [.ui-play_&]:shadow-play-card [.ui-play_&]:hover:shadow-play-card",
+          )}
+        >
+          <CardHeader
+            className={cn(
+              "p-3 pb-2 border-b bg-muted/40",
+              "[.ui-play_&]:border-play-line [.ui-play_&]:bg-transparent [.ui-play_&]:px-4 [.ui-play_&]:pt-4 [.ui-play_&]:pb-3",
+            )}
+          >
+            <div className="flex items-center space-x-2 [.ui-play_&]:space-x-2.5">
+              <div className="p-1 bg-primary/10 rounded-md [.ui-play_&]:rounded-lg [.ui-play_&]:bg-play-brand-soft [.ui-play_&]:p-1.5">
+                <Steps
+                  size={14}
+                  className="text-primary [.ui-play_&]:text-play-brand-ink"
+                  weight="duotone"
+                />
               </div>
-              <CardTitle className="text-sm font-bold">
+              <CardTitle className="text-sm font-bold [.ui-play_&]:text-body [.ui-play_&]:font-black [.ui-play_&]:uppercase [.ui-play_&]:tracking-wide [.ui-play_&]:text-play-ink">
                 {t("sidebar.overview", {
                   course: (() => {
                     const term = getTerminology(
@@ -311,7 +327,7 @@ export const CourseSidebar = ({
               </CardTitle>
             </div>
           </CardHeader>
-          <CardContent className="p-3 pt-2.5 space-y-2.5">
+          <CardContent className="p-3 pt-2.5 space-y-2.5 [.ui-play_&]:px-4 [.ui-play_&]:pb-4 [.ui-play_&]:pt-3 [.ui-play_&]:[&_[data-orientation=horizontal]]:bg-play-line">
             {/* Author Name */}
             {showAuthorRow && (
               <>
@@ -328,7 +344,7 @@ export const CourseSidebar = ({
             {showLevelRow && (
                 <>
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground font-medium flex items-center gap-1.5">
+                    <span className="text-muted-foreground font-medium flex items-center gap-1.5 [.ui-play_&]:capitalize">
                       <Steps size={14} className="text-muted-foreground" />
                       {capitalizeFirst(
                         getTerminology(
@@ -337,7 +353,7 @@ export const CourseSidebar = ({
                         ).toLocaleLowerCase(),
                       )}
                     </span>
-                    <span className="px-2 py-0.5 bg-primary/10 text-primary text-xs font-semibold rounded-md">
+                    <span className="px-2 py-0.5 bg-primary/10 text-primary text-xs font-semibold rounded-md [.ui-play_&]:rounded-full [.ui-play_&]:bg-play-brand-soft [.ui-play_&]:px-2.5 [.ui-play_&]:font-bold [.ui-play_&]:text-play-brand-ink">
                       {capitalizeFirst(
                         levelOptions.find(
                           (option) => option.value === selectedLevel,
@@ -378,7 +394,7 @@ export const CourseSidebar = ({
                 {(courseStructure >= 4 || moduleStats.totalModules > 1) &&
                   moduleStats.totalModules > 0 && (
                   <div className="flex items-center justify-between text-sm group/item">
-                    <div className="flex items-center gap-2 text-muted-foreground group-hover/item:text-foreground transition-colors">
+                    <div className="flex items-center gap-2 text-muted-foreground group-hover/item:text-foreground transition-colors [.ui-play_&]:font-medium [.ui-play_&]:capitalize">
                       <FileText
                         size={16}
                         className="text-blue-500"
@@ -401,7 +417,7 @@ export const CourseSidebar = ({
                 {(courseStructure >= 3 || moduleStats.totalChapters > 1) &&
                   moduleStats.totalChapters > 0 && (
                   <div className="flex items-center justify-between text-sm group/item">
-                    <div className="flex items-center gap-2 text-muted-foreground group-hover/item:text-foreground transition-colors">
+                    <div className="flex items-center gap-2 text-muted-foreground group-hover/item:text-foreground transition-colors [.ui-play_&]:font-medium [.ui-play_&]:capitalize">
                       <PresentationChart
                         size={16}
                         className="text-green-500"
@@ -423,7 +439,7 @@ export const CourseSidebar = ({
                 )}
                 {courseStructure === 5 && currentSubjects.length > 0 && (
                   <div className="flex items-center justify-between text-sm group/item">
-                    <div className="flex items-center gap-2 text-muted-foreground group-hover/item:text-foreground transition-colors">
+                    <div className="flex items-center gap-2 text-muted-foreground group-hover/item:text-foreground transition-colors [.ui-play_&]:font-medium [.ui-play_&]:capitalize">
                       <Folder
                         size={16}
                         className="text-purple-500"
@@ -445,7 +461,7 @@ export const CourseSidebar = ({
                 )}
                 {instructorsCount > 0 && (
                   <div className="flex items-center justify-between text-sm group/item">
-                    <div className="flex items-center gap-2 text-muted-foreground group-hover/item:text-foreground transition-colors">
+                    <div className="flex items-center gap-2 text-muted-foreground group-hover/item:text-foreground transition-colors [.ui-play_&]:font-medium [.ui-play_&]:capitalize">
                       <ChalkboardTeacher
                         size={16}
                         className="text-orange-500"
@@ -485,32 +501,32 @@ export const CourseSidebar = ({
                 : "[.ui-vibrant_&]:border-t-primary-300",
               "[.ui-vibrant_&]:shadow-md",
               // Play Styles — quiet white rail card (one rail language)
-              "[.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border [.ui-play_&]:border-border [.ui-play_&]:shadow-play-soft-card",
-              "[.ui-play_&]:bg-white [.ui-play_&]:text-play-ink [.ui-play_&]:shadow-none [.ui-play_&]:hover:shadow-none",
+              "[.ui-play_&]:rounded-play-card [.ui-play_&]:border [.ui-play_&]:border-play-line",
+              "[.ui-play_&]:bg-white [.ui-play_&]:text-play-ink [.ui-play_&]:shadow-play-card [.ui-play_&]:hover:shadow-play-card",
             )}
           >
             <CardHeader
               className={cn(
                 "p-3 pb-2 border-b bg-muted/40",
                 // Play Styles
-                "[.ui-play_&]:bg-transparent [.ui-play_&]:border-play-surface",
+                "[.ui-play_&]:border-play-line [.ui-play_&]:bg-transparent [.ui-play_&]:px-4 [.ui-play_&]:pt-4 [.ui-play_&]:pb-3",
               )}
             >
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center space-x-2 [.ui-play_&]:space-x-2.5">
                 <div
                   className={cn(
                     "p-1 bg-green-100 dark:bg-green-900/30 rounded-md",
                     // Vibrant — semantic success chip (progress status)
                     "[.ui-vibrant_&]:bg-success-100",
                     // Play Styles — neutral chip, success icon (progress role)
-                    "[.ui-play_&]:bg-play-surface [.ui-play_&]:rounded-xl",
+                    "[.ui-play_&]:rounded-lg [.ui-play_&]:bg-play-brand-soft [.ui-play_&]:p-1.5",
                   )}
                 >
                   <TrendUp
                     size={14}
                     className={cn(
                       "text-green-600 dark:text-green-400",
-                      "[.ui-play_&]:text-play-success-deep",
+                      "[.ui-play_&]:text-play-brand-ink",
                     )}
                     weight="duotone"
                   />
@@ -518,7 +534,7 @@ export const CourseSidebar = ({
                 <CardTitle
                   className={cn(
                     "text-base font-bold",
-                    "[.ui-play_&]:text-play-ink",
+                    "[.ui-play_&]:text-body [.ui-play_&]:font-black [.ui-play_&]:uppercase [.ui-play_&]:tracking-wide [.ui-play_&]:text-play-ink",
                   )}
                 >
                   {t("sidebar.courseProgress", {
@@ -527,7 +543,7 @@ export const CourseSidebar = ({
                 </CardTitle>
               </div>
             </CardHeader>
-            <CardContent className="p-3 pt-2.5 space-y-2.5">
+            <CardContent className="p-3 pt-2.5 space-y-2.5 [.ui-play_&]:px-4 [.ui-play_&]:pb-4 [.ui-play_&]:pt-3">
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
                   <span
@@ -553,8 +569,8 @@ export const CourseSidebar = ({
                   className={cn(
                     "h-2.5",
                     // Play — success fill on neutral surface track
-                    "[.ui-play_&]:h-3 [.ui-play_&]:rounded-full [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-surface",
-                    "[.ui-play_&]:[&>div]:bg-play-success",
+                    "[.ui-play_&]:h-3 [.ui-play_&]:rounded-full [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-tint",
+                    "[.ui-play_&]:[&>div]:bg-play-brand",
                   )}
                 />
               </div>
@@ -563,7 +579,7 @@ export const CourseSidebar = ({
                   className={cn(
                     "p-2 bg-amber-50 dark:bg-amber-900/10 rounded-md border border-amber-200 dark:border-amber-800",
                     // Play — quiet highlight chip
-                    "[.ui-play_&]:bg-play-gold-soft [.ui-play_&]:border-transparent [.ui-play_&]:rounded-xl",
+                    "[.ui-play_&]:bg-play-gold-soft [.ui-play_&]:border-transparent [.ui-play_&]:rounded-play-card-sm",
                   )}
                 >
                   <p

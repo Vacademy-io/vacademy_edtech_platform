@@ -287,7 +287,7 @@ export function LessonPlayer({
               className={cn(
                 "h-11 gap-2",
                 isPlay
-                  ? "rounded-play-btn bg-play-success font-black uppercase text-white shadow-play-2d-success hover:bg-play-success"
+                  ? "rounded-play-btn bg-play-brand font-black uppercase text-play-brand-fg shadow-play-2d-brand hover:bg-play-brand"
                   : "rounded-xl",
               )}
             >
@@ -444,7 +444,7 @@ export function LessonPlayer({
           className={cn(
             "h-11 gap-1.5 px-4",
             isPlay
-              ? "rounded-play-btn bg-play-success font-black uppercase text-white shadow-play-2d-success hover:bg-play-success"
+              ? "rounded-play-btn bg-play-brand font-black uppercase text-play-brand-fg shadow-play-2d-brand hover:bg-play-brand"
               : "rounded-xl",
           )}
         >

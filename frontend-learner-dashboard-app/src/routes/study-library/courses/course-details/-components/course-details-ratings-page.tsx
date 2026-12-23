@@ -453,9 +453,9 @@ export function CourseDetailsRatingsComponent({
             "[.ui-vibrant_&]:border-t-4 [.ui-vibrant_&]:border-t-primary-300",
             "[.ui-vibrant_&]:border-primary/20 [.ui-vibrant_&]:shadow-md",
             // Play Styles — quiet white rail card (one rail language)
-            "[.ui-play_&]:bg-white [.ui-play_&]:border-2 [.ui-play_&]:border-play-surface",
-            "[.ui-play_&]:rounded-play-card-sm [.ui-play_&]:text-play-ink",
-            "[.ui-play_&]:shadow-none [.ui-play_&]:hover:shadow-none",
+            "[.ui-play_&]:bg-white [.ui-play_&]:border-play-line [.ui-play_&]:p-4",
+            "[.ui-play_&]:rounded-play-card [.ui-play_&]:text-play-ink",
+            "[.ui-play_&]:shadow-play-card [.ui-play_&]:hover:shadow-play-card",
             isFun && "fun-rate"
         )}>
             {/* Background gradient overlay */}
@@ -476,18 +476,18 @@ export function CourseDetailsRatingsComponent({
 
             <div className="relative space-y-3">
                 {/* Enhanced Header */}
-                <div className="flex items-center space-x-2 animate-fade-in-down">
+                <div className="flex items-center space-x-2 animate-fade-in-down [.ui-play_&]:space-x-2.5">
                     <div className={cn(
                         "p-1 bg-gradient-to-br from-warning-100 to-warning-200 rounded-md shadow-sm",
-                        // Play Styles
-                        "[.ui-play_&]:bg-play-gold-soft [.ui-play_&]:rounded-xl"
+                        // Play Styles — flat gold tile, same size as the other card icons
+                        "[.ui-play_&]:rounded-lg [.ui-play_&]:bg-play-gold-soft [.ui-play_&]:bg-none [.ui-play_&]:p-1.5 [.ui-play_&]:shadow-none"
                     )}>
                         <Star
                             size={14}
                             className={cn(
                                 "text-yellow-600",
-                                // Play — ink on the bright gold chip, never white/dim
-                                "[.ui-play_&]:text-play-ink"
+                                // Play — gold ink on the pale gold tile
+                                "[.ui-play_&]:text-play-gold-soft-ink"
                             )}
                             weight="duotone"
                         />
@@ -496,7 +496,7 @@ export function CourseDetailsRatingsComponent({
                         {/* Fun: the course band's title is the page's one h1. */}
                         <RatingsHeading className={cn(
                             "text-sm font-bold text-gray-900 tracking-tight leading-tight",
-                            "[.ui-play_&]:text-play-ink"
+                            "[.ui-play_&]:text-body [.ui-play_&]:font-black [.ui-play_&]:uppercase [.ui-play_&]:tracking-wide [.ui-play_&]:text-play-ink"
                         )}>
                             {t("ratings.heading")}
                         </RatingsHeading>
@@ -519,7 +519,7 @@ export function CourseDetailsRatingsComponent({
 
                 <form className={cn(
                     "flex flex-col gap-2 rounded-md border bg-gray-50 dark:bg-neutral-900 p-2.5",
-                    "[.ui-play_&]:rounded-xl [.ui-play_&]:border-2 [.ui-play_&]:border-play-surface [.ui-play_&]:bg-white"
+                    "[.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-0 [.ui-play_&]:!bg-play-brand-soft [.ui-play_&]:p-3"
                 )}>
                     <label className={cn(
                         "text-xs font-semibold text-neutral-700 dark:text-neutral-300",
@@ -532,7 +532,7 @@ export function CourseDetailsRatingsComponent({
                         onChange={(e) => setFeedbackText(e.target.value)}
                         placeholder={t("ratings.form.feedbackPlaceholder")}
                         rows={2}
-                        className="resize-none text-xs"
+                        className="resize-none text-xs [.ui-play_&]:bg-white"
                     />
                     <label className={cn(
                         "text-xs font-semibold text-neutral-700 dark:text-neutral-300",
@@ -583,12 +583,12 @@ export function CourseDetailsRatingsComponent({
                         className={cn(
                             "w-fit",
                             // Play — Duolingo press grammar when enabled
-                            "[.ui-play_&]:rounded-xl [.ui-play_&]:font-black [.ui-play_&]:uppercase [.ui-play_&]:tracking-wide",
-                            "[.ui-play_&]:enabled:bg-play-success [.ui-play_&]:enabled:hover:bg-play-success-deep",
-                            "[.ui-play_&]:enabled:!text-white [.ui-play_&]:enabled:shadow-play-2d-success",
+                            "[.ui-play_&]:rounded-play-btn [.ui-play_&]:font-black [.ui-play_&]:uppercase [.ui-play_&]:tracking-wide",
+                            "[.ui-play_&]:enabled:bg-play-brand [.ui-play_&]:enabled:hover:bg-play-brand",
+                            "[.ui-play_&]:enabled:!text-play-brand-fg [.ui-play_&]:enabled:shadow-play-2d-brand",
                             "[.ui-play_&]:enabled:active:translate-y-0.5 [.ui-play_&]:enabled:active:shadow-none",
                             // Play — clearly disabled, never pale-on-white
-                            "[.ui-play_&]:disabled:bg-play-surface [.ui-play_&]:disabled:!text-play-muted-deep [.ui-play_&]:disabled:shadow-none"
+                            "[.ui-play_&]:disabled:bg-white [.ui-play_&]:disabled:!text-play-ink/50 [.ui-play_&]:disabled:shadow-none"
                         )}
                         onClick={handleSubmit}
                     >
@@ -608,8 +608,7 @@ export function CourseDetailsRatingsComponent({
                             "[.ui-vibrant_&]:bg-none [.ui-vibrant_&]:bg-primary-50/50 dark:[.ui-vibrant_&]:bg-primary-500/10",
                             "[.ui-vibrant_&]:border-primary-100 dark:[.ui-vibrant_&]:border-primary-500/30",
                             // Play Styles — solid, bold, Duolingo-style
-                            "[.ui-play_&]:bg-play-gold-soft [.ui-play_&]:border-border [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:text-play-ink [.ui-play_&]:font-bold",
-                            "[.ui-play_&]:shadow-play-soft-card"
+                            "[.ui-play_&]:bg-none [.ui-play_&]:bg-play-gold-soft [.ui-play_&]:border-transparent [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:text-play-ink [.ui-play_&]:font-bold"
                         )}>
                             {/* Background pattern */}
                             <div className={cn(
@@ -754,19 +753,19 @@ export function CourseDetailsRatingsComponent({
                             ))}
                         </div>
                     ) : reviews.length === 0 ? (
-                        <div className="relative bg-white/60 border border-gray-200/60 rounded-md p-4 text-center overflow-hidden">
+                        <div className="relative bg-white/60 border border-gray-200/60 rounded-md p-4 text-center overflow-hidden [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-0 [.ui-play_&]:bg-transparent [.ui-play_&]:px-2 [.ui-play_&]:py-3">
                             {/* Background pattern */}
-                            <div className="absolute inset-0 bg-gradient-to-br from-gray-50/30 via-transparent to-primary-50/20 pointer-events-none"></div>
+                            <div className="absolute inset-0 bg-gradient-to-br from-gray-50/30 via-transparent to-primary-50/20 pointer-events-none [.ui-play_&]:hidden"></div>
 
                             <div className="relative">
-                                <div className="w-10 h-10 bg-gradient-to-br from-gray-100 to-gray-200 rounded-md mx-auto mb-2 flex items-center justify-center">
+                                <div className="w-10 h-10 bg-gradient-to-br from-gray-100 to-gray-200 rounded-md mx-auto mb-2 flex items-center justify-center [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:bg-play-brand-soft [.ui-play_&]:bg-none">
                                     <ChatCircle
                                         size={18}
-                                        className="text-gray-500"
+                                        className="text-gray-500 [.ui-play_&]:text-play-brand-ink"
                                         weight="duotone"
                                     />
                                 </div>
-                                <h3 className="text-sm font-bold text-gray-900 mb-0.5">
+                                <h3 className="text-sm font-bold text-gray-900 mb-0.5 [.ui-play_&]:text-play-ink">
                                     {t("ratings.empty.title")}
                                 </h3>
                                 <p className="text-gray-600 text-caption">

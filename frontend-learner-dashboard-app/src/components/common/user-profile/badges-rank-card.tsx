@@ -83,17 +83,17 @@ export const BadgesRankCard: React.FC = () => {
   const canOpen = Boolean(gamData?.badges?.length);
 
   return (
-    <div className="rounded-xl border bg-card p-5 shadow-sm">
+    <div className="rounded-xl border bg-card p-5 shadow-sm [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card [.ui-play_&]:p-6">
       <div className="mb-4 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Trophy weight="fill" className="h-5 w-5 text-warning-500" />
+          <Trophy weight="fill" className="h-5 w-5 text-warning-500 [.ui-play_&]:text-play-warn" />
           <h3 className="text-body font-semibold text-foreground">{t("badgesRank.title")}</h3>
         </div>
         {canOpen && (
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="text-caption font-medium text-primary-500 underline-offset-2 hover:underline"
+            className="text-caption font-medium text-primary-500 underline-offset-2 hover:underline [.ui-play_&]:font-bold [.ui-play_&]:text-play-brand-ink"
           >
             {t("badgesRank.viewAll")}
           </button>
@@ -101,26 +101,26 @@ export const BadgesRankCard: React.FC = () => {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="rounded-lg bg-primary-50 px-3 py-2">
-          <p className="text-h2 font-bold text-primary-600">{count}</p>
+        <div className="rounded-lg bg-primary-50 px-3 py-2 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:bg-play-brand-soft">
+          <p className="text-h2 font-bold text-primary-600 [.ui-play_&]:font-black [.ui-play_&]:text-play-brand-ink">{count}</p>
           <p className="text-caption text-muted-foreground">
             {t("badgesRank.badgesEarned", { count })}
           </p>
         </div>
         {bestRank != null && (
-          <div className="flex items-center gap-1.5 rounded-lg bg-secondary-50 px-3 py-2">
-            <Crown weight="fill" className="h-4 w-4 text-warning-500" />
+          <div className="flex items-center gap-1.5 rounded-lg bg-secondary-50 px-3 py-2 [.ui-play_&]:gap-2 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:bg-play-gold-soft">
+            <Crown weight="fill" className="h-4 w-4 text-warning-500 [.ui-play_&]:text-play-gold-deep" />
             <div>
-              <p className="text-body font-bold text-secondary-500">#{bestRank}</p>
+              <p className="text-body font-bold text-secondary-500 [.ui-play_&]:font-black [.ui-play_&]:text-play-gold-soft-ink">#{bestRank}</p>
               <p className="text-caption text-muted-foreground">{t("badgesRank.bestRank")}</p>
             </div>
           </div>
         )}
         {instituteRank != null && (
-          <div className="flex items-center gap-1.5 rounded-lg bg-tertiary-50 px-3 py-2">
-            <Buildings weight="fill" className="h-4 w-4 text-tertiary-500" />
+          <div className="flex items-center gap-1.5 rounded-lg bg-tertiary-50 px-3 py-2 [.ui-play_&]:gap-2 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:bg-play-info-soft">
+            <Buildings weight="fill" className="h-4 w-4 text-tertiary-500 [.ui-play_&]:text-play-info-soft-ink" />
             <div>
-              <p className="text-body font-bold text-tertiary-500">#{instituteRank}</p>
+              <p className="text-body font-bold text-tertiary-500 [.ui-play_&]:font-black [.ui-play_&]:text-play-info-soft-ink">#{instituteRank}</p>
               <p className="text-caption text-muted-foreground">{t("badgesRank.instituteRank")}</p>
             </div>
           </div>
@@ -137,14 +137,14 @@ export const BadgesRankCard: React.FC = () => {
                 title={b.name}
                 className={cn(
                   "flex items-center justify-center",
-                  isLib ? "h-12 w-12" : "h-10 w-10 rounded-full bg-primary-50"
+                  isLib ? "h-12 w-12" : "h-10 w-10 rounded-full bg-primary-50 [.ui-play_&]:bg-play-brand-soft"
                 )}
               >
                 <BadgeVisual
                   icon={b.icon}
                   fill
                   size={isLib ? 44 : 22}
-                  className={isLib ? undefined : "text-primary-500"}
+                  className={isLib ? undefined : "text-primary-500 [.ui-play_&]:text-play-brand-ink"}
                 />
               </span>
             );

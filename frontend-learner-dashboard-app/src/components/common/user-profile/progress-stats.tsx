@@ -111,7 +111,7 @@ const ProgressStats = ({ userId }: { userId: string }) => {
 
   if (loading) {
     return (
-      <div className="bg-card rounded-xl border shadow p-6 space-y-4">
+      <div className="bg-card rounded-xl border shadow p-6 space-y-4 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card">
         <h3 className="text-sm font-semibold text-foreground">
           {t("progressStats.title")}
         </h3>
@@ -121,7 +121,7 @@ const ProgressStats = ({ userId }: { userId: string }) => {
   }
 
   return (
-    <div className="bg-card rounded-xl border shadow p-6 space-y-4">
+    <div className="bg-card rounded-xl border shadow p-6 space-y-4 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card">
       <h3 className="text-sm font-semibold text-foreground">
         {t("progressStats.title")}
       </h3>

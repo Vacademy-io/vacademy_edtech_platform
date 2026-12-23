@@ -77,7 +77,7 @@ export function EventBlock({ blockKey, config }: { blockKey: string; config: Eve
       className={cn(
         "overflow-hidden",
         "[.ui-vibrant_&]:border-primary/20 [.ui-vibrant_&]:bg-gradient-to-br [.ui-vibrant_&]:from-card [.ui-vibrant_&]:to-primary/5",
-        "[.ui-play_&]:rounded-play-card-sm [.ui-play_&]:shadow-play-soft-card",
+        "[.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card",
         "cp-card fun-block-event"
       )}
     >

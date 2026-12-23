@@ -242,7 +242,7 @@ export function BannerCarouselBlock({
             "flex w-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-lg",
             "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2",
-            "[.ui-play_&]:rounded-play-card-sm [.ui-play_&]:shadow-play-soft-card"
+            "[.ui-play_&]:rounded-play-card [.ui-play_&]:shadow-play-card"
           )}
         >
           {slides.map((slide, index) => (

@@ -147,9 +147,9 @@ export const DashboardPinsPanel: React.FC<DashboardPinsPanelProps> = ({
         className={cn(
           // Cleaner Play: shared cp-card shell (rule scoped to .ui-cleaner-play)
           'cp-card',
-          // Play: pastel gold announcement surface, quiet chrome
-          '[.ui-play_&]:bg-play-gold-soft [.ui-play_&]:rounded-play-card-sm',
-          '[.ui-play_&]:border-border [.ui-play_&]:shadow-play-soft-card'
+          // Play: the white card every widget shares; gold stays on the icon
+          '[.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line',
+          '[.ui-play_&]:shadow-play-card'
         )}
       >
         <CardHeader className="pb-3">
@@ -158,10 +158,17 @@ export const DashboardPinsPanel: React.FC<DashboardPinsPanelProps> = ({
               className={cn(
                 'flex items-center gap-2 text-lg',
                 'cp-heading',
-                '[.ui-play_&]:font-black [.ui-play_&]:text-play-gold-soft-ink'
+                '[.ui-play_&]:gap-3 [.ui-play_&]:text-body [.ui-play_&]:font-black [.ui-play_&]:uppercase [.ui-play_&]:tracking-wide [.ui-play_&]:text-play-ink'
               )}
             >
-              {isPlay || isCleanerPlay ? (
+              {isPlay ? (
+                <span
+                  aria-hidden="true"
+                  className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-gold-soft"
+                >
+                  <img src={iconAnnouncement} alt="" className="size-8 object-contain" />
+                </span>
+              ) : isCleanerPlay ? (
                 <img
                   src={iconAnnouncement}
                   alt=""

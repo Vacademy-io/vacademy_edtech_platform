@@ -63,7 +63,7 @@ export function CourseShelfBlock({ blockKey, config }: { blockKey: string; confi
                 className={cn(
                   "group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-sm transition-shadow hover:shadow-md",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2",
-                  "[.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-transparent [.ui-play_&]:shadow-play-soft-card",
+                  "[.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card",
                   "cp-card fun-block-card"
                 )}
               >
