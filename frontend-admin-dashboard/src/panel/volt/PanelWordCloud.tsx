@@ -5,9 +5,9 @@
  * layout calls `new OffscreenCanvas(1, 1)` unguarded (read in the emitted chunk),
  * which throws on Chrome 66-68 (OffscreenCanvas is Chrome 69). This version is a
  * plain wrapped list of words sized by frequency with design tokens: no canvas,
- * no layout library, and it keeps Hindi (Devanagari) words, which the admin
- * version's /^[a-zA-Z]+$/ filter drops. Word selection otherwise follows
- * WordCloudModal.tsx (≥ 3 characters, ≤ 20, stop words removed, top 40).
+ * no layout library. Word selection is the shared rule set (utils/liveSession.ts
+ * buildWordCloud, same as the admin modal and the participant cloud): letters of any
+ * script, 2-30 characters, English stop words, top 40. Pass one answer per participant.
  */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,46 +21,17 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { buildWordCloud, type WordCloudWord } from '@/components/common/slides/utils/liveSession';
 import { cn } from '@/lib/utils';
-
-const STOP_WORDS = new Set(
-    (
-        'the and or but in on at to for of with by is are was were be been being have has had do does did ' +
-        'will would could should may might must can this that these those it its they them their there here ' +
-        'what which who whom whose when where why how all any both each few more most other some such only ' +
-        'own same than too very just also not from into about over after before again then once you your ' +
-        'yours our ours his her hers him she he we us me my mine i a an so if as because until while ' +
-        'है हैं था थे थी और या का की के को में से पर भी तो ही यह वह ये वे कि जो एक'
-    ).split(' ')
-);
-
-const SPLIT = /[\s.,!?;:"'“”‘’()[\]{}<>/\\|@#$%^&*+=~`_-]+/;
 
 /** Size + colour buckets, smallest first (tokens only). */
 const SIZE_CLASSES = ['text-title', 'text-h3', 'text-h2', 'text-h1', 'text-4xl', 'text-5xl'];
 const COLOR_CLASSES = ['text-primary-500', 'text-info-600', 'text-success-600', 'text-neutral-700'];
 
-export interface WordCount {
-    text: string;
-    value: number;
-}
+export type WordCount = WordCloudWord;
 
 export function countWords(answers: (string | null | undefined)[]): WordCount[] {
-    const counts = new Map<string, number>();
-    answers.forEach((answer) => {
-        if (!answer) return;
-        answer
-            .toLowerCase()
-            .split(SPLIT)
-            .forEach((word) => {
-                if (word.length < 3 || word.length > 20) return;
-                if (/^\d+$/.test(word) || STOP_WORDS.has(word)) return;
-                counts.set(word, (counts.get(word) || 0) + 1);
-            });
-    });
-    const list: WordCount[] = [];
-    counts.forEach((value, text) => list.push({ text, value }));
-    return list.sort((a, b) => b.value - a.value || (a.text < b.text ? -1 : 1)).slice(0, 40);
+    return buildWordCloud(answers);
 }
 
 export interface PanelWordCloudProps {

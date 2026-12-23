@@ -15,6 +15,10 @@ import { MyButton } from '@/components/design-system/button';
 import { LeaderboardModal } from '@/components/common/slides/components/LeaderboardModal';
 import { ResponseDistributionModal } from '@/components/common/slides/components/ResponseDistributionModal';
 import type { QuizSlideData } from '@/components/common/slides/utils/types';
+import {
+    latestResponsePerParticipant,
+    wordCloudAnswers,
+} from '@/components/common/slides/utils/liveSession';
 import { BASE_URL } from '@/constants/urls';
 import { cn } from '@/lib/utils';
 import panelApi from '../lib/api';
@@ -105,8 +109,10 @@ export function PanelResponseOverlay({
         };
     }, [sessionId, slideData.id]);
 
-    const answers = useMemo(
-        () => responses.map((response) => response.response_data?.text_answer),
+    // One answer per participant (latest attempt) for the count and the cloud.
+    const answers = useMemo(() => wordCloudAnswers(responses), [responses]);
+    const respondentCount = useMemo(
+        () => latestResponsePerParticipant(responses).length,
         [responses]
     );
 
@@ -135,7 +141,7 @@ export function PanelResponseOverlay({
                 <div className="flex items-center space-x-2 text-h2 font-semibold tabular-nums text-neutral-800">
                     <Users size={36} aria-hidden />
                     <span className="whitespace-nowrap" aria-live="polite">
-                        {loaded ? t('responses.count', { count: responses.length }) : '…'}
+                        {loaded ? t('responses.count', { count: respondentCount }) : '…'}
                     </span>
                 </div>
                 <MyButton
