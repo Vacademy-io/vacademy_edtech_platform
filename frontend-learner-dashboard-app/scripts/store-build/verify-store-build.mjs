@@ -110,7 +110,17 @@ function report({ errors, warnings }, label) {
 }
 
 // ---- CLI ----
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+// Compare real paths: run as /tmp/… on macOS, argv[1] keeps the /tmp symlink while
+// import.meta.url is /private/tmp/…, and a plain compare silently skipped the whole check.
+const isCli = () => {
+    if (!process.argv[1]) return false;
+    try {
+        return fs.realpathSync(fileURLToPath(import.meta.url)) === fs.realpathSync(process.argv[1]);
+    } catch {
+        return false;
+    }
+};
+if (isCli()) {
     const [target, appId] = process.argv.slice(2);
     if (!target || !appId) {
         console.error("usage: verify-store-build.mjs <dir | .ipa | .app> <appId>");
