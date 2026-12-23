@@ -114,7 +114,7 @@ export const SessionLeaderboardModal: React.FC<SessionLeaderboardModalProps> = (
             );
             setLeaderboard(response.data || []);
         } catch (err: any) {
-            setError(err.response?.data?.message || 'Failed to load leaderboard');
+            setError(err.response?.data?.ex || err.response?.data?.message || 'Failed to load leaderboard');
             toast.error('Failed to load leaderboard');
         } finally {
             setLoading(false);

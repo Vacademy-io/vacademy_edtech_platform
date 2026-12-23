@@ -1,4 +1,5 @@
 // components/ParticipantsSidePanel.tsx
+import { isActiveParticipant, sortParticipantsActiveFirst } from '../utils/liveSession';
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { X, Users, Loader2, WifiOff, Wifi, Clock, UserCheck, UserX } from 'lucide-react';
@@ -125,7 +126,7 @@ export const ParticipantsSidePanel: React.FC<ParticipantsSidePanelProps> = ({
                             Participants
                             <span className="rounded-lg bg-white/20 px-2 py-1 font-mono text-sm backdrop-blur-sm">
                                 {sseStatus === 'connected' ? (
-                                    participants.length
+                                    participants.filter(isActiveParticipant).length
                                 ) : (
                                     <span className="text-xs font-normal italic">...</span>
                                 )}
@@ -196,10 +197,10 @@ export const ParticipantsSidePanel: React.FC<ParticipantsSidePanelProps> = ({
 
                     {/* Enhanced participant list */}
                     {participants.length > 0 &&
-                        participants.map((p, index) => (
+                        sortParticipantsActiveFirst(participants).map((p, index) => (
                             <div
                                 key={p.user_id || p.username + index}
-                                className="group relative rounded-2xl border border-white/10 bg-white/5 p-4 shadow-lg backdrop-blur-sm transition-all duration-300 hover:scale-[1.02] hover:border-white/20 hover:bg-white/10 hover:shadow-xl"
+                                className={`${isActiveParticipant(p) ? '' : 'opacity-60'} group relative rounded-2xl border border-white/10 bg-white/5 p-4 shadow-lg backdrop-blur-sm transition-all duration-300 hover:scale-[1.02] hover:border-white/20 hover:bg-white/10 hover:shadow-xl`}
                             >
                                 {/* Subtle gradient overlay */}
                                 <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-blue-500/5 via-transparent to-purple-500/5 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
@@ -250,10 +251,8 @@ export const ParticipantsSidePanel: React.FC<ParticipantsSidePanelProps> = ({
                                             ) : (
                                                 <UserX size={12} />
                                             )}
-                                            <span className="capitalize tracking-wide">
-                                                {p.status
-                                                    ? p.status.toLowerCase().replace('_', ' ')
-                                                    : 'Unknown'}
+                                            <span className="tracking-wide">
+                                                {isActiveParticipant(p) ? 'Active' : 'Left'}
                                             </span>
                                         </div>
                                     </div>

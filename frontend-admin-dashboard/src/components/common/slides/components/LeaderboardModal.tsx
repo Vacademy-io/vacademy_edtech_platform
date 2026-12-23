@@ -1,5 +1,5 @@
 import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
-import React, { useMemo, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import {
     Dialog,
     DialogContent,
@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { QuizSlideData } from '../utils/types';
+import { latestResponsePerParticipant, selectedOptionIds } from '../utils/liveSession';
 
 interface ResponseData {
     username: string;
@@ -54,19 +55,6 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
     isMcq,
     addedQuestion,
 }) => {
-    useEffect(() => {
-        if (isOpen) {
-            console.log(
-                '[Leaderboard] Modal opened. Received slideData with options:',
-                JSON.stringify(slideData?.elements?.singleChoiceOptions, null, 2)
-            );
-            console.log(
-                '[Leaderboard] Modal opened. Received responses:',
-                JSON.stringify(responses, null, 2)
-            );
-        }
-    }, [isOpen, slideData, responses]);
-
     const sortedResponses = useMemo(() => {
         if (!responses) return [];
 
@@ -76,7 +64,8 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
             return 0; // false
         };
 
-        return [...responses].sort((a, b) => {
+        // One row per participant: their latest attempt.
+        return latestResponsePerParticipant(responses).sort((a, b) => {
             const scoreA = getCorrectnessScore(a.is_correct);
             const scoreB = getCorrectnessScore(b.is_correct);
 
@@ -115,9 +104,9 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
             );
         }
 
-        const selectedId = response.response_data?.selected_option_ids?.[0];
+        const selectedIds = selectedOptionIds(response);
 
-        if (!selectedId) {
+        if (selectedIds.length === 0) {
             return <span className="italic text-slate-500">No answer submitted</span>;
         }
 
@@ -128,49 +117,41 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
         const slideOptions: Array<{ id: string; name: string }> =
             slideData?.elements?.singleChoiceOptions || [];
 
-        // Try exact UUID match against DB options first
-        const dbOptionIndex = dbOptions.findIndex((opt) => opt.id === selectedId);
-        if (dbOptionIndex >= 0) {
-            const dbOpt = dbOptions[dbOptionIndex];
-            // Use the corresponding slide option for display text (preserves HTML), else DB text
-            const displayName =
-                slideOptions[dbOptionIndex]?.name ||
-                dbOpt?.text?.content ||
-                selectedId;
-            const optionLetter = String.fromCharCode(65 + dbOptionIndex);
-            return (
-                <div className="flex items-start gap-2">
-                    <div className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-blue-500 to-blue-600 text-xs font-bold text-white shadow-sm">
-                        {optionLetter}
-                    </div>
-                    <div
-                        className="prose prose-sm max-w-none flex-1"
-                        dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(displayName) }}
-                    />
-                </div>
-            );
-        }
-
-        // Fall back to exact match against slideOptions (works when IDs already match)
-        const slideOptionIndex = slideOptions.findIndex((opt) => opt.id === selectedId);
-        if (slideOptionIndex >= 0) {
-            const optionLetter = String.fromCharCode(65 + slideOptionIndex);
-            return (
-                <div className="flex items-start gap-2">
-                    <div className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-blue-500 to-blue-600 text-xs font-bold text-white shadow-sm">
-                        {optionLetter}
-                    </div>
-                    <div
-                        className="prose prose-sm max-w-none flex-1"
-                        dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(slideOptions[slideOptionIndex]?.name || '') }}
-                    />
-                </div>
-            );
-        }
+        const resolved = selectedIds.map((selectedId) => {
+            const dbOptionIndex = dbOptions.findIndex((opt) => opt.id === selectedId);
+            if (dbOptionIndex >= 0) {
+                // Use the corresponding slide option for display text (preserves HTML), else DB text
+                return {
+                    index: dbOptionIndex,
+                    html: slideOptions[dbOptionIndex]?.name || dbOptions[dbOptionIndex]?.text?.content || '',
+                };
+            }
+            const slideOptionIndex = slideOptions.findIndex((opt) => opt.id === selectedId);
+            if (slideOptionIndex >= 0) {
+                return { index: slideOptionIndex, html: slideOptions[slideOptionIndex]?.name || '' };
+            }
+            return null;
+        });
 
         return (
-            <div className="text-sm italic text-red-500">
-                Option not found (ID: {selectedId.substring(0, 8)}...)
+            <div className="flex flex-col gap-1">
+                {resolved.map((option, i) =>
+                    option ? (
+                        <div key={i} className="flex items-start gap-2">
+                            <div className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-blue-500 to-blue-600 text-xs font-bold text-white shadow-sm">
+                                {String.fromCharCode(65 + option.index)}
+                            </div>
+                            <div
+                                className="prose prose-sm max-w-none flex-1"
+                                dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(option.html) }}
+                            />
+                        </div>
+                    ) : (
+                        <div key={i} className="text-sm italic text-slate-500">
+                            An option that is no longer in this question
+                        </div>
+                    )
+                )}
             </div>
         );
     };
@@ -197,7 +178,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                         <span className="ml-2 inline-flex items-center gap-1 rounded-lg border border-orange-200/50 bg-orange-100/80 px-2 py-1 backdrop-blur-sm">
                             <Target size={14} className="text-orange-600" />
                             <span className="font-semibold text-orange-700">
-                                {responses.length}
+                                {sortedResponses.length}
                             </span>
                             <span className="text-orange-600">participants</span>
                         </span>
