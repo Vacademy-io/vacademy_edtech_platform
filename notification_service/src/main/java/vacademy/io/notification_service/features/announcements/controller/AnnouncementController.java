@@ -188,9 +188,9 @@ public class AnnouncementController {
             @RequestHeader(value = "clientId", required = false) String clientId,
             @PathVariable @NotBlank(message = "Announcement ID is required") String announcementId,
             @Valid @RequestBody CreateAnnouncementRequest request) {
-        accessGuard.requireStaffForAnnouncement(user, clientId, announcementId);
+        boolean byAdmin = accessGuard.prepareUpdateRequest(user, clientId, announcementId, request);
         try {
-            AnnouncementResponse response = announcementService.updateAnnouncement(announcementId, request);
+            AnnouncementResponse response = announcementService.updateAnnouncement(announcementId, request, byAdmin);
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             log.error("Error updating announcement: {}", announcementId, e);

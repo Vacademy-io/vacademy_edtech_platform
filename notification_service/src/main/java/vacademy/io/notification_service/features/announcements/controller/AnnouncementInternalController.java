@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import vacademy.io.notification_service.features.announcements.dto.CreateAnnouncementRequest;
 import vacademy.io.notification_service.features.announcements.security.InternalClientGuard;
 import vacademy.io.notification_service.features.announcements.service.AnnouncementService;
+import vacademy.io.notification_service.features.announcements.service.AnnouncementDeliveryService;
 import vacademy.io.notification_service.features.announcements.service.AnnouncementRecoveryService;
 
 import java.util.List;
@@ -44,6 +45,11 @@ public class AnnouncementInternalController {
 
         for(CreateAnnouncementRequest request:requests){
             try {
+                // A login goes out only on behalf of a signed-in person who may see it.
+                if (request.getContent() != null) {
+                    request.getContent().setContent(
+                            AnnouncementDeliveryService.withLoginTagMasked(request.getContent().getContent()));
+                }
                 announcementService.createAnnouncement(request);
             } catch (Exception e) {
                 log.error("Error creating announcement", e);

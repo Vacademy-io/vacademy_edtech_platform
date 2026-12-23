@@ -5,19 +5,28 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import vacademy.io.common.auth.dto.UserServiceDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.notification_service.features.announcements.controller.AnnouncementController;
 import vacademy.io.notification_service.features.announcements.dto.CreateAnnouncementRequest;
+import vacademy.io.notification_service.features.announcements.entity.Announcement;
 import vacademy.io.notification_service.features.announcements.repository.AnnouncementRepository;
+import vacademy.io.notification_service.features.announcements.service.AnnouncementDeliveryService;
+import vacademy.io.notification_service.features.announcements.service.AnnouncementService;
+import vacademy.io.notification_service.features.announcements.service.EmailConfigurationService;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class AnnouncementCreateAccessTest {
 
-    private final AnnouncementAccessGuard guard = new AnnouncementAccessGuard(mock(AnnouncementRepository.class));
+    private final AnnouncementRepository announcements = mock(AnnouncementRepository.class);
+    private final AnnouncementAccessGuard guard = new AnnouncementAccessGuard(announcements);
 
     private static CustomUserDetails user(String userId, String... roles) {
         UserServiceDTO dto = new UserServiceDTO();
@@ -98,6 +107,49 @@ class AnnouncementCreateAccessTest {
         // The dashboard sends the sender's primary role; non-admin roles are kept as they are.
         assertThat(AnnouncementAccessGuard.resolveCreatorRole(Set.of("ADMIN"), "TEACHER")).isEqualTo("TEACHER");
         assertThat(AnnouncementAccessGuard.resolveCreatorRole(Set.of("FACULTY"), "ADMIN")).isEqualTo("FACULTY");
+    }
+
+    // --- edit ---
+
+    private void stored(String id, String instituteId) {
+        Announcement announcement = new Announcement();
+        announcement.setInstituteId(instituteId);
+        when(announcements.findById(id)).thenReturn(Optional.of(announcement));
+    }
+
+    @Test
+    void editNeedsStaffOfTheInstituteThatOwnsTheAnnouncement() {
+        stored("ann-1", "I1");
+        assertThat(statusOf(() -> guard.prepareUpdateRequest(null, "I1", "ann-1", request("I1", "x", "ADMIN"))))
+                .isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(statusOf(() -> guard.prepareUpdateRequest(user("s1", "STUDENT"), "I1", "ann-1", request("I1", "x", "ADMIN"))))
+                .isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(statusOf(() -> guard.prepareUpdateRequest(user("a2", "ADMIN"), "I2", "ann-1", request("I2", "x", "ADMIN"))))
+                .isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(statusOf(() -> guard.prepareUpdateRequest(user("t1", "TEACHER"), "I1", "ann-1", request("I1", "x", "ADMIN"))))
+                .isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    void theEditRouteNamesTheCallerAsTheEditor() {
+        stored("ann-1", "I1");
+        AnnouncementService service = mock(AnnouncementService.class);
+        AnnouncementController controller = new AnnouncementController(service, mock(EmailConfigurationService.class),
+                mock(AnnouncementDeliveryService.class), guard);
+        CreateAnnouncementRequest sent = request("I1", "someone-else", "ADMIN");
+
+        controller.updateAnnouncement(user("t1", "TEACHER"), "I1", "ann-1", sent);
+
+        verify(service).updateAnnouncement("ann-1", sent, false);
+        assertThat(sent.getCreatedBy()).isEqualTo("t1");
+        assertThat(sent.getCreatedByRole()).isEqualTo("TEACHER");
+    }
+
+    @Test
+    void whetherTheEditorIsAnAdminComesFromTheSignIn() {
+        stored("ann-1", "I1");
+        assertThat(guard.prepareUpdateRequest(user("a1", "ADMIN"), "I1", "ann-1", request("I1", "x", "TEACHER"))).isTrue();
+        assertThat(guard.prepareUpdateRequest(user("t1", "TEACHER"), "I1", "ann-1", request("I1", "x", "ADMIN"))).isFalse();
     }
 
     @Test

@@ -16,6 +16,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 import vacademy.io.common.auth.dto.UserCredentials;
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.notification_service.features.announcements.client.AuthServiceClient;
+import vacademy.io.notification_service.features.announcements.controller.AnnouncementInternalController;
+import vacademy.io.notification_service.features.announcements.dto.CreateAnnouncementRequest;
 import vacademy.io.notification_service.features.announcements.entity.Announcement;
 import vacademy.io.notification_service.features.announcements.entity.AnnouncementMedium;
 import vacademy.io.notification_service.features.announcements.entity.RecipientMessage;
@@ -26,6 +28,7 @@ import vacademy.io.notification_service.features.announcements.repository.Announ
 import vacademy.io.notification_service.features.announcements.repository.AnnouncementRepository;
 import vacademy.io.notification_service.features.announcements.repository.RecipientMessageRepository;
 import vacademy.io.notification_service.features.announcements.repository.RichTextDataRepository;
+import vacademy.io.notification_service.features.announcements.security.InternalClientGuard;
 import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
 import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
 import vacademy.io.notification_service.features.send.dto.UnifiedSendRequest;
@@ -51,6 +54,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -183,6 +187,53 @@ class AnnouncementLoginTagTest {
     }
 
     @Test
+    void anEditSavedWhileTheTextIsReadIsDeliveredInItsEditorsName() {
+        recipient(OF_THE_INSTITUTE);
+        Announcement edited = new Announcement();
+        edited.setId("ann-1");
+        edited.setInstituteId("I1");
+        edited.setRichTextId("text-1");
+        edited.setCreatedBy("editor-2");
+        RichTextData text = texts.findById("text-1").orElseThrow();
+        when(texts.findById("text-1")).thenAnswer(call -> {
+            when(announcements.findById("ann-1")).thenReturn(Optional.of(edited));
+            return Optional.of(text);
+        });
+        senderMaySee(login(OF_THE_INSTITUTE, "stored-1"));
+
+        delivery.deliverAnnouncement("ann-1");
+
+        verify(auth).getUsersCredentialsForViewer(List.of(OF_THE_INSTITUTE), "editor-2");
+        assertThat(mails()).isEmpty();
+    }
+
+    @Test
+    void anAnnouncementMadeByAServiceCarriesNoLogin() {
+        AnnouncementService service = mock(AnnouncementService.class);
+        AnnouncementInternalController route = new AnnouncementInternalController();
+        ReflectionTestUtils.setField(route, "announcementService", service);
+        ReflectionTestUtils.setField(route, "internalClientGuard", mock(InternalClientGuard.class));
+
+        route.createAnnouncements("a-service", "signature", List.of(
+                request("<p>{{username}} / {{password}} / {{ Your_Password }}</p>"),
+                request("<a href=\"https://learn.example.com/?p=%7B%7Buser_password%7D%7D\">Open</a>"),
+                request("<p>100%25 of {{name}} is done</p>")));
+
+        ArgumentCaptor<CreateAnnouncementRequest> made = ArgumentCaptor.forClass(CreateAnnouncementRequest.class);
+        verify(service, times(3)).createAnnouncement(made.capture());
+        assertThat(made.getAllValues()).extracting(request -> request.getContent().getContent()).containsExactly(
+                "<p>{{username}} / ******** / ********</p>",
+                "<a href=\"https://learn.example.com/?p=********\">Open</a>",
+                "<p>100%25 of {{name}} is done</p>");
+    }
+
+    private static CreateAnnouncementRequest request(String text) {
+        CreateAnnouncementRequest request = new CreateAnnouncementRequest();
+        request.setContent(new CreateAnnouncementRequest.RichTextDataRequest("html", text));
+        return request;
+    }
+
+    @Test
     void theOthersGetNoMailAndTheReasonIsKept() {
         RecipientMessage other = recipient(NOT_THE_SENDERS);
         RecipientMessage learner = recipient(OF_THE_INSTITUTE);
@@ -241,7 +292,7 @@ class AnnouncementLoginTagTest {
         assertThat(mails()).isEmpty();
         assertThat(learner.getStatus()).isEqualTo(MessageStatus.FAILED);
         assertThat(learner.getErrorMessage())
-                .isEqualTo("Not sent: the login details could not be looked up. Please send again.");
+                .isEqualTo(AnnouncementDeliveryService.LOGINS_NOT_LOOKED_UP);
         assertThat(markerLines()).containsExactly(
                 "ANNOUNCEMENT_LOGIN_LOOKUP_FAILED announcement=ann-1 people=1 mode=enforce error=IllegalStateException");
     }

@@ -27,6 +27,7 @@ import vacademy.io.notification_service.features.announcements.repository.Announ
 import vacademy.io.notification_service.features.announcements.repository.AnnouncementRepository;
 import vacademy.io.notification_service.features.announcements.repository.RecipientMessageRepository;
 import vacademy.io.notification_service.features.announcements.repository.RichTextDataRepository;
+import vacademy.io.notification_service.features.email_inbox.service.EmailThreadMerger;
 import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
 import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
 import vacademy.io.notification_service.features.send.dto.UnifiedSendRequest;
@@ -155,6 +156,10 @@ public class AnnouncementDeliveryService {
             // Get content
             RichTextData content = richTextDataRepository.findById(announcement.getRichTextId())
                     .orElseThrow(() -> new RuntimeException("Content not found for announcement: " + announcementId));
+
+            // Read again after the text: an edit saves both together, so the creator is never older than the text
+            announcement = announcementRepository.findById(announcementId)
+                    .orElseThrow(() -> new RuntimeException("Announcement not found: " + announcementId));
             
             // Get all mediums configured for this announcement
             List<AnnouncementMedium> mediums = mediumRepository.findByAnnouncementIdAndIsActive(announcementId, true);
@@ -265,7 +270,7 @@ public class AnnouncementDeliveryService {
         RateLimiter rateLimiter = getEmailRateLimiter();
 
         // Credentials are fetched per batch only when the template actually uses {{password}}
-        boolean needsPasswords = html != null && html.contains("{{password}}");
+        boolean needsPasswords = hasLoginTag(html);
 
         // Institute details are fetched once for the whole delivery (not per recipient) and only
         // when the template actually uses {{institute_email}}
@@ -409,7 +414,7 @@ public class AnnouncementDeliveryService {
                                     .fromEmail(fromEmail)
                                     .fromName(fromName)
                                     .previewText(previewText)
-                                    .source("announcement-service")
+                                    .source(EmailThreadMerger.ANNOUNCEMENT_SOURCE)
                                     .sourceId(announcement.getId())
                                     .billingClass(billingClass.name())
                                     .logTemplateName(templateName)
@@ -939,7 +944,8 @@ public class AnnouncementDeliveryService {
     }
 
     static final String LOGIN_NOT_THE_SENDERS_TO_SEND = "Not sent: the sender may not see this person's login details";
-    static final String LOGINS_NOT_LOOKED_UP = "Not sent: the login details could not be looked up. Please send again.";
+    static final String LOGINS_NOT_LOOKED_UP =
+            "Not sent: the login details could not be looked up. Create the announcement again for these people.";
 
     /**
      * The logins of one batch. {@code notToSend}: the recipients who get no mail, for {@code reason}.
@@ -1208,6 +1214,19 @@ public class AnnouncementDeliveryService {
         }
         String decoded = html.indexOf('%') < 0 ? html : ENCODED_PLACEHOLDER.matcher(html).replaceAll("{{$1}}");
         return decoded.indexOf("{{") < 0 ? decoded : PASSWORD_ALIAS.matcher(decoded).replaceAll("{{password}}");
+    }
+
+    /** Whether this text has the login-password tag, in any spelling that delivery fills in. */
+    static boolean hasLoginTag(String content) {
+        String html = decodeEncodedPlaceholders(content);
+        return html != null && html.contains("{{password}}");
+    }
+
+    /** The text with the login-password tag shown as asterisks, as in a test send. */
+    public static String withLoginTagMasked(String content) {
+        return hasLoginTag(content)
+                ? decodeEncodedPlaceholders(content).replace("{{password}}", TEST_PASSWORD_PLACEHOLDER)
+                : content;
     }
 
     private static String nullToEmpty(String value) {

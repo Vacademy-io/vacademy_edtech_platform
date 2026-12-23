@@ -73,6 +73,23 @@ public class AnnouncementAccessGuard {
         request.setCreatedByRole(resolveCreatorRole(authorities, request.getCreatedByRole()));
     }
 
+    /**
+     * Edit from the admin dashboard: the caller must be staff of the institute that owns the
+     * announcement, and the creator fields of the request become the caller's, as on create.
+     * AnnouncementService#updateAnnouncement decides whether the announcement takes them over.
+     *
+     * @return whether the caller is an ADMIN of that institute, by the sign-in and not by the request
+     */
+    public boolean prepareUpdateRequest(CustomUserDetails user, String clientId, String announcementId,
+                                        CreateAnnouncementRequest request) {
+        String instituteId = instituteOf(announcementId);
+        requireStaff(user, clientId, instituteId);
+        Set<String> authorities = memberAuthorities(user, clientId, instituteId);
+        request.setCreatedBy(user.getUserId());
+        request.setCreatedByRole(resolveCreatorRole(authorities, request.getCreatedByRole()));
+        return authorities.contains("ADMIN");
+    }
+
     static String resolveCreatorRole(Set<String> authorities, String requestedRole) {
         String requested = requestedRole == null ? "" : requestedRole.trim();
         boolean claimsAdmin = "ADMIN".equalsIgnoreCase(requested);

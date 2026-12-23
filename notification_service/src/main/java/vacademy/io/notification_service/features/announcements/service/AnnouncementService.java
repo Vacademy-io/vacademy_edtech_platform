@@ -1,5 +1,7 @@
 package vacademy.io.notification_service.features.announcements.service;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -21,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
+import java.util.Objects;
 
 import java.util.stream.Collectors;
 
@@ -55,6 +58,7 @@ public class AnnouncementService {
     private final RecipientResolutionService recipientResolutionService;
     private final AuthServiceClient authServiceClient;
     private final RecipientPreviewCache recipientPreviewCache;
+    private final EntityManager entityManager;
 
     @Transactional
     public AnnouncementResponse createAnnouncement(CreateAnnouncementRequest request) {
@@ -253,15 +257,20 @@ public class AnnouncementService {
      * Update an existing announcement before it has been delivered.
      * Allowed only when status is DRAFT, PENDING_APPROVAL, or SCHEDULED with a future nextRunTime.
      * Replaces recipients, modes, mediums, and reschedules.
+     *
+     * @param byAdmin whether the editor, named by the request's creator fields, is an ADMIN of the institute
      */
     @Transactional
-    public AnnouncementResponse updateAnnouncement(String announcementId, CreateAnnouncementRequest request) {
+    public AnnouncementResponse updateAnnouncement(String announcementId, CreateAnnouncementRequest request,
+                                                   boolean byAdmin) {
         if (announcementId == null || announcementId.isBlank()) {
             throw new ValidationException("Announcement ID is required");
         }
 
         Announcement announcement = announcementRepository.findById(announcementId)
                 .orElseThrow(() -> new AnnouncementNotFoundException(announcementId));
+        // Edits of one announcement run one after the other, each from what the one before it saved.
+        entityManager.refresh(announcement, LockModeType.PESSIMISTIC_WRITE);
 
         AnnouncementStatus status = announcement.getStatus();
         if (status == AnnouncementStatus.ACTIVE
@@ -285,15 +294,28 @@ public class AnnouncementService {
 
         try {
             // 1. Replace rich text content in place (keeps FK on announcements.rich_text_id stable)
+            RichTextData rich = richTextDataRepository.findById(announcement.getRichTextId())
+                    .orElseGet(RichTextData::new);
+            boolean hadLoginTag = AnnouncementDeliveryService.hasLoginTag(rich.getContent());
             if (request.getContent() != null) {
-                RichTextData rich = richTextDataRepository.findById(announcement.getRichTextId())
-                        .orElseGet(RichTextData::new);
                 rich.setType(request.getContent().getType());
                 rich.setContent(request.getContent().getContent());
                 richTextDataRepository.save(rich);
                 if (announcement.getRichTextId() == null) {
                     announcement.setRichTextId(rich.getId());
                 }
+            }
+
+            // The logins in a mail are those its creator may see (AnnouncementDeliveryService#resolveLogins),
+            // so a text with the login tag belongs to whoever saved it last. An ADMIN may see more logins than
+            // other staff: a text that had the tag before an ADMIN's edit stays in its creator's name.
+            if (AnnouncementDeliveryService.hasLoginTag(rich.getContent()) && !(byAdmin && hadLoginTag)
+                    && !Objects.equals(request.getCreatedBy(), announcement.getCreatedBy())) {
+                log.info("Announcement {} with the login tag: creator {} is now {}", announcementId,
+                        announcement.getCreatedBy(), request.getCreatedBy());
+                announcement.setCreatedBy(request.getCreatedBy());
+                announcement.setCreatedByName(request.getCreatedByName());
+                announcement.setCreatedByRole(request.getCreatedByRole());
             }
 
             // 2. Update basic announcement fields

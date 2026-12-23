@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import vacademy.io.notification_service.features.announcements.entity.InstituteAnnouncementSettings;
 import vacademy.io.notification_service.features.announcements.repository.InstituteAnnouncementSettingsRepository;
+import vacademy.io.notification_service.features.email_inbox.service.EmailThreadMerger;
 import vacademy.io.notification_service.features.send.dto.EmailCcSettings;
 
 import java.util.ArrayList;
@@ -34,8 +35,12 @@ public class EmailCcResolver {
     private static final String SETTINGS_KEY = "emailCc";
     private static final String DEFAULT_MODE = "BCC";
 
-    /** Password reset, login details and one-time codes: never copied, whatever is configured. */
-    private static final Set<String> LOGIN_MAILS = Set.of("auth-service", "USER_CREDENTIALS", "OTP_SERVICE");
+    /**
+     * Password reset, login details, one-time codes, and announcements, whose text can hold the
+     * recipient's own login: never copied, whatever is configured.
+     */
+    private static final Set<String> LOGIN_MAILS =
+            Set.of("auth-service", "USER_CREDENTIALS", "OTP_SERVICE", EmailThreadMerger.ANNOUNCEMENT_SOURCE);
 
     private final InstituteAnnouncementSettingsRepository settingsRepository;
     private final ObjectMapper objectMapper;

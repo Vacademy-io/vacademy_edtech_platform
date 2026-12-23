@@ -5,13 +5,16 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.UuidGenerator;
 import vacademy.io.notification_service.features.announcements.enums.AnnouncementStatus;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
+/** Saves only what changed, so a status change that read the row before an edit leaves the edit in place. */
 @Entity
+@DynamicUpdate
 @Table(name = "announcements")
 @AllArgsConstructor
 @NoArgsConstructor

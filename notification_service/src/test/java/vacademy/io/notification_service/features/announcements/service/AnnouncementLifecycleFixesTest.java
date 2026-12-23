@@ -1,14 +1,19 @@
 package vacademy.io.notification_service.features.announcements.service;
 
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import vacademy.io.notification_service.features.announcements.dto.CreateAnnouncementRequest;
 import vacademy.io.notification_service.features.announcements.entity.Announcement;
 import vacademy.io.notification_service.features.announcements.entity.AnnouncementDashboardPin;
+import vacademy.io.notification_service.features.announcements.entity.RichTextData;
 import vacademy.io.notification_service.features.announcements.entity.ScheduledMessage;
 import vacademy.io.notification_service.features.announcements.enums.AnnouncementStatus;
 import vacademy.io.notification_service.features.announcements.client.AuthServiceClient;
@@ -31,8 +36,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Approval of a "send now" announcement, switching an announcement off, dashboard pin windows and
- * the dashboard's setting values.
+ * Approval of a "send now" announcement, switching an announcement off, editing one, dashboard pin
+ * windows and the dashboard's setting values.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -61,6 +66,7 @@ class AnnouncementLifecycleFixesTest {
     @Mock private InstituteAnnouncementSettingsService instituteSettingsService;
     @Mock private RecipientResolutionService recipientResolutionService;
     @Mock private AuthServiceClient authServiceClient;
+    @Mock private EntityManager entityManager;
     @InjectMocks private AnnouncementService service;
 
     private Announcement announcement(String id, AnnouncementStatus status) {
@@ -131,6 +137,90 @@ class AnnouncementLifecycleFixesTest {
         announcement("a5", AnnouncementStatus.INACTIVE);
         service.updateAnnouncementStatus("a5", AnnouncementStatus.ACTIVE);
         verify(schedulingService, never()).cancelScheduledAnnouncement(any());
+    }
+
+    // --- editing: whose announcement it is afterwards ---
+
+    private Announcement edit(String storedText, CreateAnnouncementRequest.RichTextDataRequest newText) {
+        return edit(storedText, newText, editor("editor-2", "Editor"), false);
+    }
+
+    private static CreateAnnouncementRequest editor(String userId, String name) {
+        CreateAnnouncementRequest request = new CreateAnnouncementRequest();
+        request.setCreatedBy(userId);
+        request.setCreatedByName(name);
+        request.setCreatedByRole("TEACHER");
+        return request;
+    }
+
+    private Announcement edit(String storedText, CreateAnnouncementRequest.RichTextDataRequest newText,
+                              CreateAnnouncementRequest request, boolean byAdmin) {
+        Announcement a = announcement("a6", AnnouncementStatus.DRAFT);
+        a.setCreatedBy("author-1");
+        a.setCreatedByName("Author");
+        a.setCreatedByRole("ADMIN");
+        a.setRichTextId("text-1");
+        RichTextData stored = new RichTextData();
+        stored.setContent(storedText);
+        when(richTextDataRepository.findById("text-1")).thenReturn(Optional.of(stored));
+        request.setContent(newText);
+        request.setRecipients(List.of());
+        request.setModes(List.of());
+
+        service.updateAnnouncement("a6", request, byAdmin);
+
+        return a;
+    }
+
+    private static CreateAnnouncementRequest.RichTextDataRequest text(String content) {
+        return new CreateAnnouncementRequest.RichTextDataRequest("html", content);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{{password}}", "{{ Password }}", "{{user_password}}", "{{your_password}}",
+            "https://learn.example.com/?p=%7B%7Bpassword%7D%7D"})
+    void aTextWithTheLoginTagBelongsToWhoeverEditedItLast(String tag) {
+        Announcement a = edit("<p>Welcome</p>", text("<p>" + tag + "</p>"));
+
+        assertThat(List.of(a.getCreatedBy(), a.getCreatedByName(), a.getCreatedByRole()))
+                .containsExactly("editor-2", "Editor", "TEACHER");
+    }
+
+    @Test
+    void keepingTheStoredLoginTagTakesTheAnnouncementOverToo() {
+        assertThat(edit("<p>{{password}}</p>", null).getCreatedBy()).isEqualTo("editor-2");
+    }
+
+    @Test
+    void aTextThatHadTheTagBeforeAnAdminsEditStaysInItsAuthorsName() {
+        Announcement a = edit("<p>{{password}}</p>", text("<p>Welcome {{password}}</p>"), editor("admin-3", "Admin"), true);
+
+        assertThat(List.of(a.getCreatedBy(), a.getCreatedByName(), a.getCreatedByRole()))
+                .containsExactly("author-1", "Author", "ADMIN");
+        assertThat(edit("<p>{{ Your_Password }}</p>", null, editor("admin-3", "Admin"), true).getCreatedBy())
+                .isEqualTo("author-1");
+    }
+
+    @Test
+    void anAdminWhoPutsTheTagInBecomesTheCreator() {
+        assertThat(edit("<p>Welcome</p>", text("<p>{{password}}</p>"), editor("admin-3", "Admin"), true).getCreatedBy())
+                .isEqualTo("admin-3");
+    }
+
+    @Test
+    void authorsWhoEditTheirOwnTextKeepTheirStoredName() {
+        Announcement a = edit("<p>{{password}}</p>", text("<p>Hi, {{password}}</p>"), editor("author-1", null), false);
+
+        assertThat(List.of(a.getCreatedBy(), a.getCreatedByName(), a.getCreatedByRole()))
+                .containsExactly("author-1", "Author", "ADMIN");
+    }
+
+    @Test
+    void anyOtherEditKeepsTheAuthor() {
+        Announcement a = edit("<p>{{password}}</p>", text("<p>Hello {{username}}</p>"));
+
+        assertThat(List.of(a.getCreatedBy(), a.getCreatedByName(), a.getCreatedByRole()))
+                .containsExactly("author-1", "Author", "ADMIN");
     }
 
     // --- (b) dashboard pin window ---
