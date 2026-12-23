@@ -240,6 +240,9 @@ export interface ProductPageEnrollResponse {
     payment_url: string | null;
     order_id: string | null;
     razorpay_key_id: string | null;
+    /** Cashfree: the session its checkout opens, and the environment ("sandbox" | "production") it was made in. */
+    payment_session_id?: string | null;
+    gateway_environment?: string | null;
     access_token: string | null;
     refresh_token: string | null;
     /** One-time code for autoLoginAfterPayment; swap it via exchangeProductPageLoginCode. */

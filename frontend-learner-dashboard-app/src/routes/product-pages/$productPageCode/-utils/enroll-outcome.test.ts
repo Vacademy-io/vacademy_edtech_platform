@@ -36,6 +36,19 @@ describe('enrollOutcomeOf', () => {
         });
     });
 
+    it('opens Cashfree checkout for a Cashfree session — never a success', () => {
+        expect(
+            enrollOutcomeOf(
+                answer({ status: 'PAYMENT_PENDING', payment_session_id: 'session_1', gateway_environment: 'production' })
+            )
+        ).toEqual({ kind: 'cashfree', paymentSessionId: 'session_1', environment: 'production' });
+        expect(enrollOutcomeOf(answer({ status: 'PAYMENT_PENDING', payment_session_id: 'session_2' }))).toEqual({
+            kind: 'cashfree',
+            paymentSessionId: 'session_2',
+            environment: null,
+        });
+    });
+
     it('finishes what the server finished: free, synchronous charge, Phase 2', () => {
         expect(enrollOutcomeOf(answer({ status: 'PAID' }))).toEqual({ kind: 'done', paid: true });
     });

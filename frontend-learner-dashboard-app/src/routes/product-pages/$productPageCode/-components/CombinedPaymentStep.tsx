@@ -23,6 +23,8 @@ import type {
 import { resolveLearnerIdentity } from '../-utils/learner-identity';
 import { useCheckoutTax } from '@/components/common/checkout-tax/use-checkout-tax';
 import { getEasebuzzReturnUrl } from '@/services/easebuzz-payment';
+import { getCashfreeReturnUrl } from '@/services/cashfree-payment';
+import { load as loadCashfree } from '@cashfreepayments/cashfree-js';
 import { taxBreakup } from '@/components/common/checkout-tax/checkout-tax';
 import {
     clearPurchasedFromSiteCart,
@@ -195,6 +197,39 @@ export const CombinedPaymentStep = ({
             return;
         }
 
+        if (outcome.kind === 'cashfree') {
+            await notePendingSiteCartPurchase({
+                paymentLogId: result.payment_log_id,
+                instituteIds: cartInstituteIds,
+                packageSessionIds: purchasedPackageSessionIds(result, selectedPageMappings),
+            });
+            // The SDK mode must match the environment the session was made in:
+            // a sandbox SDK rejects a production session ("Broken Link!").
+            const mode =
+                outcome.environment === 'sandbox' || outcome.environment === 'production'
+                    ? outcome.environment
+                    : import.meta.env.VITE_CASHFREE_SANDBOX === 'true'
+                      ? 'sandbox'
+                      : 'production';
+            const cashfree = await loadCashfree({ mode });
+            if (!cashfree) {
+                failCheckout(null, fallback);
+                return;
+            }
+            // Cashfree brings the learner back to /payment-result, which waits
+            // for the payment to be confirmed.
+            const checkoutResult = await cashfree.checkout({
+                paymentSessionId: outcome.paymentSessionId,
+                returnUrl: `${getCashfreeReturnUrl()}?orderId=${encodeURIComponent(
+                    result.payment_log_id
+                )}&instituteId=${encodeURIComponent(pageData.institute_id)}`,
+            });
+            if (checkoutResult?.error) {
+                failCheckout(null, checkoutResult.error.message || fallback);
+            }
+            return;
+        }
+
         if (outcome.kind === 'unpayable') {
             failCheckout(null, fallback);
             return;
@@ -280,7 +315,8 @@ export const CombinedPaymentStep = ({
 
     /**
      * The request for a gateway whose payment happens on its own page. Easebuzz
-     * is also told where to bring the learner back and which phone to prefill.
+     * is also told where to bring the learner back and which phone to prefill;
+     * Cashfree where to bring the learner back (this site's /payment-result).
      */
     const hostedGatewayRequest = (): Record<string, unknown> => ({
         vendor,
@@ -288,6 +324,12 @@ export const CombinedPaymentStep = ({
         currency,
         ...(vendor === 'EASEBUZZ'
             ? { easebuzz_request: { return_url: getEasebuzzReturnUrl(), contact: userPhone || '' } }
+            : {}),
+        // Only a web origin: Cashfree refuses an order whose return address is not
+        // http(s) (the app's capacitor://localhost); without one the server uses
+        // the institute's learner portal.
+        ...(vendor === 'CASHFREE' && /^https?:$/.test(window.location.protocol)
+            ? { cashfree_request: { return_url: getCashfreeReturnUrl() } }
             : {}),
     });
 
