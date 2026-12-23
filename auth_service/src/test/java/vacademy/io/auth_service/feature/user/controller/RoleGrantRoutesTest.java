@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 import vacademy.io.auth_service.feature.user.dto.InvitedUserDTO;
 import vacademy.io.auth_service.feature.user.dto.ModifyUserRolesDTO;
+import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository.InstituteRoleRow;
 import vacademy.io.auth_service.feature.user.service.InstitutePeople;
 import vacademy.io.auth_service.feature.user.service.InviteUserService;
 import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.Mode;
@@ -33,6 +34,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -46,7 +48,7 @@ import static vacademy.io.auth_service.feature.user.service.InstitutePeople.B;
  * The role, invitation and user-details routes with security.role-grants.mode, through their
  * controllers with the real guards: enforced a rule answers 403 before anything is stored or
  * sent, in log the route does what it does without the rule and the line is written, off there is
- * neither. The two notes are written in log and enforce and never refuse.
+ * neither. The three notes are written in log and enforce and never refuse.
  */
 class RoleGrantRoutesTest {
 
@@ -339,6 +341,22 @@ class RoleGrantRoutesTest {
     }
 
     @Test
+    void aFailedReadOfTheColleaguesRolesLeavesTheRemovalToTheRoute() {
+        CustomUserDetails teacher = InstitutePeople.caller("teacher");
+        ModifyUserRolesDTO removal = rolesBody("front-desk", "FRONT DESK");
+        when(people.roleRows.findInstituteRolesByUserId("front-desk"))
+                .thenThrow(new IllegalStateException("rows unavailable"));
+        int removed = 0;
+        for (Mode mode : List.of(Mode.LOG, Mode.ENFORCE)) {
+            people.forgetLines();
+            roles(mode).removeUserRoles(removal, teacher);
+            verify(roleService, times(++removed)).removeRolesFromUser(same(removal), same(teacher));
+            assertEquals(List.of("ROLE_GRANT_CHECK_FAILED route=removeUserRoles user=teacher error=IllegalStateException"
+                    + " mode=" + mode.word()), people.lines());
+        }
+    }
+
+    @Test
     void aRoleChangeThatIsNotOfAColleagueOrNotByNonAdminStaffIsNotWrittenDown() {
         CustomUserDetails teacher = InstitutePeople.caller("teacher");
         CustomUserDetails admin = InstitutePeople.caller("admin");
@@ -391,6 +409,27 @@ class RoleGrantRoutesTest {
             saved += 2;
         }
         assertEquals(6, saved);
+    }
+
+    @Test
+    void aFailedReadOfOnesOwnRolesLeavesTheSaveToTheRouteInLog() {
+        CustomUserDetails teacher = InstitutePeople.caller("teacher");
+        UserTopLevelDto body = detailsBody(List.of("EVALUATOR"), List.of());
+        // The route's own check reads the rows first; the second read is the rule's.
+        List<InstituteRoleRow> own = people.roleRows.findInstituteRolesByUserId("teacher");
+        when(people.roleRows.findInstituteRolesByUserId("teacher")).thenReturn(own)
+                .thenThrow(new IllegalStateException("rows unavailable"));
+
+        details(Mode.LOG).updateUserDetails(teacher, body, "teacher", A);
+        verify(userService, times(1)).updateUserDetails(same(teacher), same(body), eq("teacher"), eq(A));
+        assertEquals(List.of("ROLE_GRANT_CHECK_FAILED route=userDetailsUpdate user=teacher error=IllegalStateException"
+                + " mode=log"), people.lines());
+
+        doReturn(own).doThrow(new IllegalStateException("rows unavailable"))
+                .when(people.roleRows).findInstituteRolesByUserId("teacher");
+        assertThrows(IllegalStateException.class,
+                () -> details(Mode.ENFORCE).updateUserDetails(teacher, body, "teacher", A));
+        verify(userService, times(1)).updateUserDetails(any(CustomUserDetails.class), any(), any(), any());
     }
 
     @Test

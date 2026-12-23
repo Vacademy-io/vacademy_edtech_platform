@@ -242,8 +242,9 @@ public class UserAccountAccessGuard {
 
     /**
      * Of {@code targetUserIds}, the ones whose stored password the caller may see (same rule
-     * as {@link #requireCanViewCredentials}), from two queries whatever the list size. Used by
-     * the bulk credential read and the Teams listing to leave out the rest.
+     * as {@link #requireCanViewCredentials}). Two queries, and one more when the shared-accounts
+     * switch is not off and someone in the list holds live rows in several institutes, whatever the
+     * list size. Used by the Teams listing to leave out the rest.
      */
     public Set<String> loginsCallerMayView(CustomUserDetails caller, Collection<String> targetUserIds) {
         return loginsViewerMayView(OTHER_ROUTE, caller == null ? null : caller.getUserId(), () -> isSuperAdmin(caller),
@@ -1075,7 +1076,8 @@ public class UserAccountAccessGuard {
      * set by the database when a row is inserted and never written afterwards. Institutes whose
      * earliest rows carry the same time (rows inserted in one transaction do) all count as first,
      * and a row without a time counts as the earliest. An institute for which no row comes back is
-     * not first. One query for all of them.
+     * not first. A role edit that deletes a person's rows and inserts new ones (invitation update)
+     * starts the time again. One query for all of them.
      */
     private Map<String, Set<String>> firstInstitutes(Collection<String> userIds, Map<String, Memberships> people) {
         List<RoleRowTime> times = userInstituteRoleRepository.findRoleRowTimesByUserIds(userIds);
