@@ -30,7 +30,8 @@ import java.util.stream.Stream;
  * {@link #MASK} stands in place of a password at every level of maps, lists and objects.
  *
  * <p>A value is a password when its name says so, see {@link #isPassword}. The values of a WhatsApp
- * template are numbered instead: a numbered value that equals a password of the same entry is one too.
+ * template have no such name: they are numbered, stand in a list, or stand under "text" as a provider
+ * writes them. Such a value is a password too when it equals one that the same entry holds under its name.
  */
 public final class LoggedValues {
 
@@ -49,6 +50,9 @@ public final class LoggedValues {
     private static final Pattern PASS_OR_PWD = Pattern.compile("pass|pwd", Pattern.CASE_INSENSITIVE);
     private static final Pattern BETWEEN_WORDS = Pattern.compile("[^A-Za-z]+|(?<=[a-z])(?=[A-Z])");
     private static final Pattern NUMBER = Pattern.compile("[0-9]{1,3}");
+
+    /** A provider writes a value of a template as {"type": "text", "text": the value}. */
+    private static final String IN_A_PROVIDERS_FORM = "text";
 
     private LoggedValues() {
     }
@@ -133,12 +137,18 @@ public final class LoggedValues {
         Set<String> passwords = passwordsIn(values, isPassword);
         JsonParser from = values.asParser();
         while (from.nextToken() != null) {
+            if (from.currentToken() == JsonToken.VALUE_STRING && from.getParsingContext().inArray()
+                    && passwords.contains(from.getText())) {
+                to.writeString(MASK);
+                continue;
+            }
             to.copyCurrentEvent(from);
             if (from.currentToken() != JsonToken.FIELD_NAME) continue;
             String name = from.currentName();
             JsonToken value = from.nextToken();
             boolean hidden = isPassword.test(name) ? canBeAPassword(value)
-                    : value == JsonToken.VALUE_STRING && passwords.contains(from.getText()) && NUMBER.matcher(name).matches();
+                    : value == JsonToken.VALUE_STRING && passwords.contains(from.getText())
+                            && (NUMBER.matcher(name).matches() || IN_A_PROVIDERS_FORM.equals(name));
             if (hidden) {
                 from.skipChildren();
                 to.writeString(MASK);
@@ -155,7 +165,9 @@ public final class LoggedValues {
         while (each.nextToken() != null) {
             if (each.currentToken() != JsonToken.FIELD_NAME || !isPassword.test(each.currentName())) continue;
             JsonToken value = each.nextToken();
-            if (value.isScalarValue() && canBeAPassword(value) && !each.getText().isBlank()) found.add(each.getText());
+            // Bytes and a value written as it is have no text.
+            String text = value.isScalarValue() && canBeAPassword(value) ? each.getText() : null;
+            if (text != null && !text.isBlank()) found.add(text);
         }
         return found;
     }

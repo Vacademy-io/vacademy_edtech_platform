@@ -144,6 +144,32 @@ class WorkflowExecutionLogPasswordsTest {
     }
 
     @Test
+    void aWhatsAppStepWhoseValuesStandInAList() throws Exception {
+        doThrow(new IllegalStateException("provider not reachable")).when(notifications)
+                .sendWhatsappViaUnified(anyList(), eq("inst-1"), any());
+        Map<String, Object> context = context();
+        context.put("students", List.of(fields("userId", "u-2", "full_name", "Ravi Rao", "password", PASSWORD,
+                "mobile_number", "919000000001", "params", List.of("Ravi Rao", PASSWORD))));
+
+        new SendWhatsAppNodeHandler(mapper, spel, notifications, templates, executionLog, limits, mock(InstituteRepository.class))
+                .handle(context, "{\"on\": \"#ctx['students']\", \"forEach\": {\"eval\": \"#ctx['item']\"},"
+                        + "\"templateName\": \"login_details\"}", Map.of(), 0);
+
+        assertNoPassword(ExecutionLogStatus.FAILED);
+        assertEquals("[\"Ravi Rao\",\"[REDACTED]\"]", entry(0).at("/inputContext/students/0/params").toString());
+        JsonNode failed = entry(1).get("failedMessages").get(0);
+        assertEquals("FAILED", failed.get("failureReason").asText());
+        assertEquals("[\"Ravi Rao\",\"[REDACTED]\"]", failed.at("/itemData/params").toString());
+        assertEquals("Ravi Rao", failed.at("/itemData/full_name").asText());
+        assertEquals(MASK, failed.at("/itemData/password").asText());
+
+        // The message itself carries it.
+        ArgumentCaptor<List<WhatsappRequest>> sent = ArgumentCaptor.captor();
+        verify(notifications).sendWhatsappViaUnified(sent.capture(), eq("inst-1"), any());
+        assertEquals(PASSWORD, sent.getValue().get(0).getUserDetails().get(0).get("919000000001").get("2"));
+    }
+
+    @Test
     void anEmailStepThatLeavesOneOutAndFailsForTheOther() throws Exception {
         Template template = new Template();
         template.setSubject("Your login");
@@ -230,6 +256,24 @@ class WorkflowExecutionLogPasswordsTest {
         assertNoPassword(ExecutionLogStatus.RUNNING);
         assertEquals("{\"done\":3,\"last\":{\"name\":\"Ravi\",\"password\":\"[REDACTED]\"}}", entry(1).get("progress").toString());
         assertEquals(entry(0).get("inputContext"), entry(1).get("inputContext"));
+    }
+
+    @Test
+    void aPasswordThatIsBytes() throws Exception {
+        Map<String, Object> context = context();
+        context.put("device", fields("id", "d-1", "password", new byte[] {83, 117, 110}));
+
+        String logId = executionLog.startNodeExecution("run-1", "step-1", "QUERY", context);
+        executionLog.completeNodeExecution(logId, Map.of(), fields("found", context.get("device"), "user", context.get("user")));
+
+        assertEquals("log-1", logId);
+        assertNoPassword(ExecutionLogStatus.SUCCESS);
+        // The entry is what the mapper writes, with the mask in place of each password.
+        assertEquals(masked(Map.of("inputContext", executionLog.sanitizeContext(context))).replace("\"U3Vu\"", "\"[REDACTED]\""),
+                saved.get(0));
+        assertEquals("{\"id\":\"d-1\",\"password\":\"[REDACTED]\"}", entry(0).at("/inputContext/device").toString());
+        assertEquals("{\"found\":{\"id\":\"d-1\",\"password\":\"[REDACTED]\"},"
+                + "\"user\":{\"id\":\"u-1\",\"full_name\":\"Asha Verma\",\"password\":\"[REDACTED]\"}}", saved.get(1));
     }
 
     @Test

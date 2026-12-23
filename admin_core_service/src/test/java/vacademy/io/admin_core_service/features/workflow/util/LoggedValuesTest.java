@@ -129,6 +129,61 @@ class LoggedValuesTest {
         assertEquals("{\"1\":\"\",\"password\":\"[REDACTED]\"}", LoggedValues.json(mapper, fields("1", "", "password", "")));
     }
 
+    // A step can hold the values of a template as a list, and a provider writes each one as
+    // {"type": "text", "text": the value}.
+    @Test
+    void aValueInAListIsMaskedWhenItIsThePassword() throws Exception {
+        Map<String, Object> user = fields("id", "u-1", "name", "Asha", "password", PASSWORD);
+        String shownUser = "\"user\":{\"id\":\"u-1\",\"name\":\"Asha\",\"password\":\"[REDACTED]\"}";
+
+        assertEquals("{\"params\":[\"Asha\",\"[REDACTED]\"]," + shownUser + "}",
+                LoggedValues.json(mapper, fields("params", List.of("Asha", PASSWORD), "user", user)));
+        assertEquals("{\"components\":[{\"type\":\"body\",\"parameters\":[{\"type\":\"text\",\"text\":\"Asha\"},"
+                + "{\"type\":\"text\",\"text\":\"[REDACTED]\"}]}]," + shownUser + "}",
+                LoggedValues.json(mapper, fields("components", List.of(fields("type", "body", "parameters", List.of(
+                        fields("type", "text", "text", "Asha"), fields("type", "text", "text", PASSWORD)))), "user", user)));
+        // Only a text that is the password itself: not a longer one, a number or a field with a name of its own.
+        assertEquals("{\"params\":[\"Asha\",\"" + PASSWORD + "!\",\"[REDACTED]\",4821,{\"label\":\"" + PASSWORD + "\"}],"
+                + "\"password\":\"[REDACTED]\"}", LoggedValues.json(mapper, fields(
+                        "params", List.of("Asha", PASSWORD + "!", PASSWORD, 4821, fields("label", PASSWORD)), "password", PASSWORD)));
+        // In a list of lists, in a tree, and in an entry that was stored with it.
+        assertEquals("{\"rows\":[[\"Asha\",\"[REDACTED]\"],[7,null,true]]," + shownUser + "}",
+                LoggedValues.json(mapper, fields("rows", List.of(List.of("Asha", PASSWORD), Arrays.asList(7, null, true)), "user", user)));
+        String stored = "{\"params\":[\"Asha\",\"" + PASSWORD + "\"],\"user\":{\"password\":\"" + PASSWORD + "\"}}";
+        assertEquals("{\"params\":[\"Asha\",\"[REDACTED]\"],\"user\":{\"password\":\"[REDACTED]\"}}",
+                LoggedValues.json(mapper, mapper.readTree(stored)));
+        assertEquals(mapper.readTree(stored.replace(PASSWORD, "[REDACTED]")), LoggedValues.read(mapper, stored));
+    }
+
+    @Test
+    void aListWithoutAPasswordIsWrittenAsItIs() throws Exception {
+        List<Object> values = List.of("Asha", PASSWORD, fields("type", "text", "text", PASSWORD));
+
+        // Nobody of the entry has this value as a password.
+        for (Map<String, Object> user : List.of(fields("name", "Asha"), fields("name", "Asha", "password", "another-9"),
+                fields("name", "Asha", "password", null), fields("name", "Asha", "zoom_password", PASSWORD))) {
+            Map<String, Object> entry = fields("params", values, "text", PASSWORD, "user", user);
+
+            assertEquals(mapper.writeValueAsString(entry).replace("another-9", "[REDACTED]"), LoggedValues.json(mapper, entry));
+        }
+    }
+
+    // Bytes, and a value that is written as it is, have no text to compare.
+    @Test
+    void aValueWithoutTextUnderThatNameIsMasked() throws Exception {
+        assertEquals("{\"name\":\"Asha\",\"password\":\"[REDACTED]\"}",
+                LoggedValues.json(mapper, fields("name", "Asha", "password", new byte[] {1, 2, 3})));
+        assertEquals("{\"passwd\":\"[REDACTED]\",\"after\":1}",
+                LoggedValues.json(mapper, fields("passwd", new RawValue("\"" + PASSWORD + "\""), "after", 1)));
+        assertEquals("{\"guardian\":{\"login_pwd\":\"[REDACTED]\",\"age\":41}}", LoggedValues.json(mapper,
+                mapper.createObjectNode().set("guardian", mapper.createObjectNode().put("login_pwd", new byte[] {1, 2, 3}).put("age", 41))));
+
+        // The passwords of the same entry that have a text are found as without it.
+        assertEquals("{\"1\":\"[REDACTED]\",\"key\":{\"password\":\"[REDACTED]\"},\"user\":{\"password\":\"[REDACTED]\"}}",
+                LoggedValues.json(mapper, fields("1", PASSWORD, "key", fields("password", new byte[] {1, 2, 3}),
+                        "user", fields("password", PASSWORD))));
+    }
+
     @Test
     void aMapOrAListThatHoldsItselfIsAnErrorTheLogCanHandle() {
         Map<String, Object> map = fields("name", "Asha");
