@@ -228,8 +228,10 @@ public class LearnerAuthManager {
                 }
 
                 User user = account != null ? account.user() : null;
+                // The id handed on below is that of the account this call found or created, or none:
+                // never one the request itself carries.
+                userDTO.setId(user != null ? user.getId() : null);
                 if (user != null) {
-                        userDTO.setId(user.getId());
                         userDTO.setUsername(user.getUsername());
                 }
 

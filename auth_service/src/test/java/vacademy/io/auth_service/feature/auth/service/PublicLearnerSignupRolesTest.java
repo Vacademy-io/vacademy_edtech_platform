@@ -345,6 +345,26 @@ class PublicLearnerSignupRolesTest {
     }
 
     @Test
+    void anIdInTheBodySelectsNobody() {
+        // The account is the one the e-mail address finds, or a new one, and its id is handed on.
+        existing("learner@example.com", held("STUDENT", INSTITUTE, "ACTIVE"));
+        for (String[] person : new String[][] {{"learner@example.com", "existing-id"}, {"new@example.com", "new-id"}}) {
+            LearnerEnrollRequestDTO request = request(INSTITUTE, body(person[0], List.of("STUDENT")));
+            request.getUser().setId("typed-id");
+            request.setLearnerPackageSessionEnroll(new LearnerPackageSessionsEnrollDTO());
+
+            assertEquals("access", manager.registerLearner(request).getAccessToken(), person[0]);
+            assertEquals(person[1], request.getUser().getId(), person[0]);
+        }
+        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
+        verify(userRepository, org.mockito.Mockito.atLeastOnce()).save(saved.capture());
+        Set<String> ids = new TreeSet<>();
+        for (User account : saved.getAllValues()) ids.add(account.getId());
+        assertEquals(Set.of("existing-id", "new-id"), ids);
+        verify(userRepository, never()).findById(any());
+    }
+
+    @Test
     void existingAccountWithNoRolesKeepsWorking() {
         existing("norole@example.com");
         assertEquals("access", manager.registerLearner(
