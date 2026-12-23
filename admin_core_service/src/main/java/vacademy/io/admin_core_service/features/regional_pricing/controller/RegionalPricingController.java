@@ -3,6 +3,9 @@ package vacademy.io.admin_core_service.features.regional_pricing.controller;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.core.security.InstituteRecord;
+import vacademy.io.admin_core_service.core.security.ReadRule;
+import vacademy.io.admin_core_service.core.security.ReadTestsD;
 import vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable;
 import vacademy.io.admin_core_service.features.regional_pricing.dto.RegionalPriceDTO;
 import vacademy.io.admin_core_service.features.regional_pricing.dto.RegionalPriceUpsertRequest;
@@ -18,10 +21,15 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 public class RegionalPricingController {
 
     private final RegionalPriceService regionalPriceService;
+    private final ReadRule readRule;
+    private final ReadTestsD readTests;
 
+    /** The regional prices of one payment option, for staff of the institute the option belongs to. */
     @GetMapping("/payment-option/{paymentOptionId}")
     public ResponseEntity<RegionalPricingConfigDTO> getConfig(@PathVariable String paymentOptionId,
                                                               @RequestAttribute("user") CustomUserDetails user) {
+        readRule.require("regionalPricing.paymentOption", "not_staff", user,
+                () -> readTests.staffOf(user, InstituteRecord.PAYMENT_OPTION, paymentOptionId));
         return ResponseEntity.ok(regionalPriceService.getConfig(paymentOptionId));
     }
 
