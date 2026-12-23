@@ -16,7 +16,7 @@ import { toast } from 'sonner';
 import { useAddCourse } from '@/services/study-library/course-operations/add-course';
 import { CourseFormData } from '@/components/common/study-library/add-course/add-course-form';
 import { useCopyCourseContent } from '@/services/study-library/course-operations/copy-course-content';
-import { seedBatchStructure } from '@/services/study-library/course-operations/seed-batch-structure';
+import { useSeedBatchStructure } from '@/services/study-library/course-operations/seed-batch-structure';
 import { fetchCourseBatches } from '@/routes/admin-package-management/-services/package-service';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import {
@@ -271,6 +271,7 @@ export const CreateBatchDialog = ({
     const [currentStep, setCurrentStep] = useState(0);
     const addCourseMutation = useAddCourse();
     const copyCourseContent = useCopyCourseContent();
+    const seedBatchStructureAndRefresh = useSeedBatchStructure();
     const { getPackageSessionId } = useInstituteDetailsStore();
     const methods = useForm<FormData>({ defaultValues: DEFAULT_VALUES });
 
@@ -366,7 +367,7 @@ export const CreateBatchDialog = ({
                                 toast.success(t('toast.studyMaterialCopiedSuccess'));
                             } else {
                                 // Its own empty structure for the course depth.
-                                await seedBatchStructure(created);
+                                await seedBatchStructureAndRefresh(created);
                             }
                         } catch (error) {
                             toast.error(
