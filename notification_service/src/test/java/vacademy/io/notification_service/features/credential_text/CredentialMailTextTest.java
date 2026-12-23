@@ -147,7 +147,8 @@ class CredentialMailTextTest {
     @DisplayName("drop: a mail that comes filled in is told by the label of the sample mail in every language")
     void aMailInEveryLanguage(SampleMail sample) throws Exception {
         String login = sample.html(LoginMail.PASSWORD);
-        for (String source : List.of("STUDENT_TIMELINE_RESEND", "STUDENT_SIDE_VIEW", "ADMISSION_FORM_SUBMISSION")) {
+        for (String source : List.of("STUDENT_TIMELINE_RESEND", "STUDENT_SIDE_VIEW", "ADMISSION_FORM_SUBMISSION",
+                "WORKFLOW")) {
             for (String value : List.of("keep", "drop")) {
                 MailRig rig = rig(value);
                 assertEquals("SENT", rig.send(sentAgain(source, login)));
@@ -166,7 +167,7 @@ class CredentialMailTextTest {
             "Webinar password: 1234", "<b>Meeting&nbsp;password:</b> 1234"})
     @DisplayName("drop: the label of a meeting's password leaves the mail in the history")
     void theLabelOfAMeeting(String text) throws Exception {
-        for (String source : List.of("STUDENT_SIDE_VIEW", "STUDENT_TIMELINE_RESEND")) {
+        for (String source : List.of("STUDENT_SIDE_VIEW", "STUDENT_TIMELINE_RESEND", "WORKFLOW")) {
             MailRig drop = rig("drop");
             drop.send(sentAgain(source, "<p>" + text + "</p>"));
             assertEquals("<p>" + text + "</p>", drop.row().get("body"));
@@ -174,6 +175,32 @@ class CredentialMailTextTest {
             drop = rig("drop");
             drop.send(sentAgain(source, "<p>" + text + "</p><p>Password: kestrel-42</p>"));
             assertEquals(NOTE, drop.row().get("body"));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Contraseña", "CONTRASEÑA", "Passwd", "Pwd", "PWD"})
+    @DisplayName("drop: a mail that comes filled in is told by the Spanish word and by the short forms too")
+    void theSpanishWordAndTheShortForms(String label) throws Exception {
+        String login = "<p>Usuario: name-1</p><p>" + label + ": kestrel-42</p>";
+        for (String source : List.of("STUDENT_SIDE_VIEW", "WORKFLOW")) {
+            for (String value : List.of("keep", "drop")) {
+                MailRig rig = rig(value);
+                assertEquals("SENT", rig.send(sentAgain(source, login)));
+                assertEquals(login, rig.sent.get(0).text());
+                assertEquals("keep".equals(value) ? login : NOTE, rig.row().get("body"));
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("drop: the passcode of an invitation leaves the mail in the history")
+    void thePasscodeOfAnInvitation() throws Exception {
+        String invitation = "<p>Meeting ID: 123 456</p><p>Passcode: 4411</p>";
+        for (String source : List.of("STUDENT_SIDE_VIEW", "WORKFLOW")) {
+            MailRig drop = rig("drop");
+            drop.send(sentAgain(source, invitation));
+            assertEquals(invitation, drop.row().get("body"));
         }
     }
 

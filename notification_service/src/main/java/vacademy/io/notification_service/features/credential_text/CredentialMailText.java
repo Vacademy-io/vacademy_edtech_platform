@@ -37,10 +37,12 @@ public class CredentialMailText {
 
     /**
      * Mails that arrive filled in and show a login only some of the time: those of the forms, those sent
-     * from a learner's profile, and a stored mail sent again.
+     * from a learner's profile, and a stored mail sent again. Those of an automation too: its step can
+     * fill the text in itself, or feed a tag of any name from the data of its run.
      */
     private static final Set<String> READ_FOR_A_LOGIN = Set.of("ADMISSION_FORM_SUBMISSION",
-            "APPLICATION_FORM_SUBMISSION", "ENQUIRY_FORM_SUBMISSION", "STUDENT_SIDE_VIEW", "STUDENT_TIMELINE_RESEND");
+            "APPLICATION_FORM_SUBMISSION", "ENQUIRY_FORM_SUBMISSION", "STUDENT_SIDE_VIEW", "STUDENT_TIMELINE_RESEND",
+            "WORKFLOW");
 
     private final boolean drop;
 

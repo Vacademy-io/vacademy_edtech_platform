@@ -90,6 +90,23 @@ enum LoginMail {
              "options":{"emailSubject":"Start here","emailBody":"<p>Use kestrel-42 to enter</p>",
                         "emailType":"UTILITY_EMAIL","source":"WORKFLOW","sourceId":"wf-1"}}"""),
 
+    /** An automation whose template has a tag of a name of its own, fed from the data of the run. */
+    AUTOMATION_BY_ANOTHER_TAG(Mark.NONE, EmailBillingClass.BILLABLE, "Start here",
+            "<p>Dear Person One, your password: kestrel-42</p>", """
+            {"instituteId":"inst-1","channel":"EMAIL","recipients":[{"email":"learner@example.com","userId":"u-1",
+              "variables":{"name":"Person One","login_code":"kestrel-42","instituteName":"School"}}],
+             "options":{"emailSubject":"Start here","emailBody":"<p>Dear {{name}}, your password: {{login_code}}</p>",
+                        "emailType":"UTILITY_EMAIL","source":"WORKFLOW","sourceId":"send_email_node_batch",
+                        "logTemplateName":"Start"}}"""),
+
+    /** An automation whose step has the text typed in, and takes the password from the data of the run. */
+    AUTOMATION_TYPED_IN(Mark.NONE, EmailBillingClass.BILLABLE, "Start here",
+            "<p>Dear Person One, your password: kestrel-42</p>", """
+            {"instituteId":"inst-1","channel":"EMAIL","recipients":[{"email":"learner@example.com","userId":"u-1",
+              "variables":{"fullName":"Person One","instituteName":"School"}}],
+             "options":{"emailSubject":"Start here","emailBody":"<p>Dear Person One, your password: kestrel-42</p>",
+                        "emailType":"UTILITY_EMAIL","source":"WORKFLOW","sourceId":"send_email_node_batch"}}"""),
+
     SENT_FROM_THE_PROFILE(Mark.NONE, EmailBillingClass.BILLABLE, "Your login", "<p>kestrel-42</p>", """
             {"instituteId":"inst-1","channel":"EMAIL","recipients":[{"email":"learner@example.com","userId":"u-1",
               "variables":{"password":"kestrel-42"}}],
@@ -157,7 +174,7 @@ enum LoginMail {
         switch (this) {
             case CREDENTIALS_SHARED -> payload.put("templateName", "login_details");
             case GUARDIAN_ACCOUNT -> payload.put("templateName", "guardian_account");
-            case AUTOMATION -> payload.put("templateName", "Start");
+            case AUTOMATION, AUTOMATION_BY_ANOTHER_TAG -> payload.put("templateName", "Start");
             case SENT_AGAIN -> payload.putAll(Map.of("templateName", "Login", "originType", "ADMIN_RESEND",
                     "originId", "a-1", "originName", "Person Nine"));
             case ENGAGEMENT -> row.putAll(Map.of("source", "ENGAGEMENT_ENGINE", "correlationId", "action-1",

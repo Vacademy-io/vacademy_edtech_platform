@@ -8,8 +8,9 @@ import java.util.regex.Pattern;
 
 /**
  * The word a mail puts before a password: "Password: ...", "password is ...", or the word alone in its
- * cell as in a table of login details, in the languages the dashboard has sample mails in. The label of
- * a meeting's password ("Meeting password: ...", "Zoom password: ...") is not one.
+ * cell as in a table of login details, in the languages the dashboard has sample mails in, in Spanish,
+ * and in the short forms "Passwd" and "Pwd". The label of a meeting's password ("Meeting password: ...",
+ * "Zoom password: ...") is not one, and neither is "Passcode", which the invitation to a meeting has.
  * <p>
  * One flat pattern finds the words and what stands around them is read character by character, a value
  * only up to {@link #LONGEST_PASSWORD}, so the time goes with the length of the text, whatever it holds.
@@ -19,9 +20,13 @@ final class PasswordLabel {
     /** Stands in place of a password that an incoming mail quotes. */
     static final String NOT_KEPT = "[not kept]";
 
-    /** As in the dashboard's public/locales/&lt;language&gt;/workflowSampleEmailTemplates.json. */
+    /**
+     * As in the dashboard's public/locales/&lt;language&gt;/workflowSampleEmailTemplates.json; then the
+     * word in Spanish, which the dashboard has screens in, and the two short forms.
+     */
     private static final List<String> WORDS = List.of(
-            "password", "mot de passe", "пароль", "құпиясөз", "पासवर्ड", "كلمة المرور");
+            "password", "mot de passe", "пароль", "құпиясөз", "पासवर्ड", "كلمة المرور",
+            "contraseña", "passwd", "pwd");
 
     private static final Pattern WORD = Pattern.compile(
             String.join("|", WORDS).replace(" ", "[\\s\\u00a0\\u202f]{1,20}"),

@@ -50,9 +50,14 @@ public class CredentialWhatsAppText {
 
     private static final Pattern SLOT = Pattern.compile("\\{\\{\\s*([^{}]+?)\\s*}}");
 
-    /** The slot a template text calls the password: "Password: {{2}}", "password for {{1}} is *{{2}}*". */
-    private static final Pattern LABELLED_SLOT = Pattern.compile(
-            "\\bpass\\s?words?\\b(?:[^\\n.?!]{0,60}?\\b(?:is|to)\\b)??[^\\w.?!]{0,12}\\{\\{\\s*([^{}]+?)\\s*}}",
+    /**
+     * The slots a template text calls the password: "Password: {{2}}", "password for {{1}} is *{{2}}*".
+     * One label can stand before several slots, as in "Username / Password: {{1}} / {{2}}": the label
+     * counts for the whole run of slots that have only signs and spaces between them.
+     */
+    private static final Pattern LABELLED_SLOTS = Pattern.compile(
+            "\\bpass\\s?words?\\b(?:[^\\n.?!]{0,60}?\\b(?:is|to)\\b)??[^\\w.?!]{0,12}"
+                    + "((?:\\{\\{[^{}]+?}}[^\\w{}.?!]{0,12})+)",
             Pattern.CASE_INSENSITIVE);
 
     private static final Pattern PASSWORD_WORD = Pattern.compile("\\bpass\\s?word\\b", Pattern.CASE_INSENSITIVE);
@@ -220,7 +225,8 @@ public class CredentialWhatsAppText {
             String text = template.getBodyText() == null ? "" : template.getBodyText();
             SLOT.matcher(text).results().map(slot -> slot.group(1)).filter(PasswordTags::isPassword)
                     .forEach(found::add);
-            LABELLED_SLOT.matcher(text).results().map(slot -> slot.group(1)).forEach(found::add);
+            LABELLED_SLOTS.matcher(text).results().flatMap(run -> SLOT.matcher(run.group(1)).results())
+                    .map(slot -> slot.group(1)).forEach(found::add);
             List<String> names = namesOf(template);
             for (int i = 0; i < names.size(); i++) {
                 if (PasswordTags.isPassword(names.get(i)) || found.contains(names.get(i).trim())) {

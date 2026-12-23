@@ -257,6 +257,54 @@ class CredentialWhatsAppTextTest {
         assertEquals("name-1", params.get(other));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Username / Password: {{1}} / {{2}}",
+            "Login ID and Password: {{1}}, {{2}}",
+            "ID & Password - {{1}} & {{2}}",
+            "Username - Password\n{{1}} - {{2}}"})
+    @DisplayName("drop: one label before two values keeps neither of them, and the provider gets the same message")
+    void oneLabelBeforeTwoValues(String text) throws Exception {
+        onFile("two_values", text, null);
+        UnifiedSendRequest request = message("two_values", Map.of("1", "asha-1", "2", PASSWORD));
+        for (String provider : List.of("META", "WATI")) {
+            assertEquals("SENT", sender(provider, "keep").send(request).getResults().get(0).getStatus());
+            Object kept = "META".equals(provider) ? handedToMeta() : handedToWati();
+            Map<String, Object> keptRow = theRow();
+            assertEquals(Map.of("1", "asha-1", "2", PASSWORD), bodyParams(keptRow));
+
+            assertEquals("SENT", sender(provider, "drop").send(request).getResults().get(0).getStatus());
+
+            assertEquals(kept, "META".equals(provider) ? handedToMeta() : handedToWati());
+            assertFalse(MailRig.values(rows.get(0)).toString().contains(PASSWORD));
+            // The row differs from the one with keep in these two values only.
+            assertEquals(JSON.writeValueAsString(keptRow).replace(PASSWORD, MARK).replace("asha-1", MARK),
+                    JSON.writeValueAsString(theRow()));
+        }
+    }
+
+    @Test
+    @DisplayName("drop: a value after the one with the label, with words between them, is kept")
+    void aValueAfterWords() throws Exception {
+        onFile("with_a_link", "Password: {{1}}\nLogin at {{2}} or ask {{3}}", null);
+        sender("META", "drop").send(message("with_a_link",
+                Map.of("1", PASSWORD, "2", "learner.example.com", "3", "Person Two")));
+        assertEquals(Map.of("1", MARK, "2", "learner.example.com", "3", "Person Two"), bodyParams(theRow()));
+    }
+
+    @Test
+    @DisplayName("drop: with a word between the label and its values the names on file tell the password, the text does not")
+    void aWordBetweenTheLabelAndItsValues() throws Exception {
+        UnifiedSendRequest request = message("for_a_person", Map.of("1", "asha-1", "2", PASSWORD));
+        onFile("for_a_person", "Password for {{1}}: {{2}}", null);
+        sender("META", "drop").send(request);
+        assertEquals(Map.of("1", "asha-1", "2", PASSWORD), bodyParams(theRow()));
+
+        onFile("for_a_person", "Password for {{1}}: {{2}}", "[\"username\",\"password\"]");
+        sender("META", "drop").send(request);
+        assertEquals(Map.of("1", "asha-1", "2", MARK), bodyParams(theRow()));
+    }
+
     @Test
     @DisplayName("drop: a message that tells nobody a password is stored as with keep")
     void otherMessagesAreStored() throws Exception {

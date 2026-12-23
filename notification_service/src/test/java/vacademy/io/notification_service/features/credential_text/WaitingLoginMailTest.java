@@ -332,7 +332,8 @@ class WaitingLoginMailTest {
 
     @ParameterizedTest
     @EnumSource(names = {"ADMISSION", "APPLICATION", "ENQUIRY", "PARTNER_WELCOME", "AUTOMATION_FILLED_IN",
-            "SENT_FROM_THE_PROFILE", "SENT_FROM_THE_PROFILE_BY_ANOTHER_TAG", "SENT_AGAIN"})
+            "AUTOMATION_BY_ANOTHER_TAG", "AUTOMATION_TYPED_IN", "SENT_FROM_THE_PROFILE",
+            "SENT_FROM_THE_PROFILE_BY_ANOTHER_TAG", "SENT_AGAIN"})
     @DisplayName("a login mail stopped for credits goes out later unchanged; with drop no row holds its text then")
     void aLoginMailStoppedForCredits(LoginMail kind) throws Exception {
         MailRig keep = rig("keep");

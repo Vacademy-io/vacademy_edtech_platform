@@ -76,6 +76,30 @@ class PasswordLabelTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"Contraseña", "contraseña", "CONTRASEÑA", "Passwd", "passwd", "PASSWD", "Pwd",
+            "pwd", "PWD"})
+    @DisplayName("the word in Spanish and the two short forms are labels")
+    void theSpanishWordAndTheShortForms(String word) {
+        assertTrue(PasswordLabel.in(word + ": kestrel-42"));
+        assertTrue(PasswordLabel.in("<td>" + word + "</td><td>kestrel-42</td>"));
+        assertEquals("Usuario: name-1\n" + word + ": [not kept]\nBye",
+                PasswordLabel.withoutValues("Usuario: name-1\n" + word + ": kestrel-42\nBye"));
+        // As a part of a longer word, or of a meeting, it is none.
+        assertFalse(PasswordLabel.in("x" + word + ": kestrel-42"));
+        assertFalse(PasswordLabel.in(word + "s: kestrel-42"));
+        assertFalse(PasswordLabel.in("Zoom " + word + ": kestrel-42"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Passcode: 4411", "Meeting ID: 123 456\nPasscode: 4411", "<p>Passcode: 4411</p>",
+            "<td>Passcode</td><td>4411</td>", "passcode is 4411"})
+    @DisplayName("the passcode of an invitation is not a label")
+    void thePasscodeOfAnInvitation(String text) {
+        assertFalse(PasswordLabel.in(text));
+        assertSame(text, PasswordLabel.withoutValues(text));
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {
             "Meeting password: x", "Class password: x", "Zoom password: x", "Webinar password: x",
             "Session password: x", "Room password: x", "Live class password: x", "ZOOM PASSWORD : x",
@@ -180,6 +204,7 @@ class PasswordLabelTest {
         for (String part : List.of("<p>Class at 5 in room 12.</p>\n", " ", "<", "<b", "<b>", "</b> ", "&nbsp;", "*", ">",
                 "password", "password ", "password: ", "password\n> ", "password <", "password <b>", "meeting ",
                 "meeting password: x ", "mot de ", "mot    ", "password is ", "<a href=\"password=", "[not kept]",
+                "passwd ", "pwd: ", "contraseña\n> ",
                 // no space between the words, so that all of the mail stands after each label
                 "password\u200bis\u200b", "password\u200b>", "password: x<")) {
             String mail = part.repeat(500_000 / part.length()) + end;
