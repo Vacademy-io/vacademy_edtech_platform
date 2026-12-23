@@ -179,6 +179,18 @@ def test_a_caller_the_rule_refuses_gets_that_answer_and_that_line(ask, caplog, m
         assert _refusals(caplog) == [f"AI_CALLER_REFUSED reason={reason} {method} {pattern}"]
 
 
+def test_every_value_of_a_parameter_that_is_sent_twice_counts(ask, caplog, monkeypatch):  # noqa: F811
+    method, path, pattern = PLAIN
+    for values in ((INST, OTHER), (OTHER, INST)):
+        query = f"?institute_id={INST}" + "".join(f"&instituteId={value}" for value in values)
+        monkeypatch.delenv(SWITCH, raising=False)
+        caplog.clear()
+        assert ask(method, BASE + path + query, staff_token())[0][0] == 200, values
+        assert _refusals(caplog) == [f"AI_CALLER_WOULD_REFUSE reason=institute_names_differ {method} {pattern}"], values
+        monkeypatch.setenv(SWITCH, "enforce")
+        assert ask(method, BASE + path + query, staff_token())[0] == NOT_STAFF_HERE, values
+
+
 def test_every_value_of_a_header_that_is_sent_twice_counts(ask, caplog, monkeypatch):  # noqa: F811
     monkeypatch.setenv(SWITCH, "enforce")
     method, path, _ = PLAIN

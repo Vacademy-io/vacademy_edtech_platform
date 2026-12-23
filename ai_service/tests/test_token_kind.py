@@ -386,7 +386,10 @@ def test_the_mode_is_log_by_default_and_read_from_the_environment(monkeypatch):
     assert token_kind_mode(Settings()) == "log"
 
 
-@pytest.mark.parametrize("name, subject", [("AI_TOKEN_KIND_MODE", "Token kind"), ("AI_ENDED_LOGIN_CHECK_MODE", "Ended logins")])
+@pytest.mark.parametrize("name, subject", [
+    ("AI_TOKEN_KIND_MODE", "Token kind"), ("AI_ENDED_LOGIN_CHECK_MODE", "Ended logins"),
+    ("AI_INSTITUTE_PIN_MODE", "Institute of a route"),
+])
 @pytest.mark.parametrize("value, mode, known", [
     (None, "log", True), ("log", "log", True), (" Enforce ", "enforce", True), ("enforced", "log", False), ("on", "log", False),
 ])

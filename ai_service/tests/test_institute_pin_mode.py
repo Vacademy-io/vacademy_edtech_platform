@@ -480,6 +480,22 @@ def test_a_role_check_about_another_institute_than_the_one_asked_about(auth, cap
         assert _lines(caplog) == [f"{DIFFERS} route=/keys/{{institute_id}} user={USER}"]
 
 
+def test_the_signed_in_user_carries_the_institute_that_was_asked_about(auth, monkeypatch):  # noqa: F811
+    _nothing_written_yet(monkeypatch)
+    app = FastAPI()
+    app.dependency_overrides[get_settings] = lambda: auth.settings
+
+    @app.get("/keys/{institute_id}", dependencies=[Depends(institute_pin.acts_on_institute)])
+    def keys(user=Depends(security.get_current_user)):
+        return {"institute": user.institute_id}
+
+    headers = {"Authorization": f"Bearer {admin_token(authorities=two_institutes())}", "clientId": OTHER}
+    for mode, institute in (("log", OTHER), ("enforce", INST)):
+        auth.settings.ai_institute_pin_mode = mode
+        assert TestClient(app).get(f"/keys/{INST}", headers=headers).json() == {"institute": institute}
+        assert auth.lookups[-1] == f"{institute}@{USERNAME}"
+
+
 def test_role_names_are_compared_in_one_form(ask, auth, caplog):  # noqa: F811
     """The token has the name as the institute wrote it, auth-service answers it in upper case."""
     auth.settings.ai_institute_pin_mode = "enforce"
@@ -506,13 +522,14 @@ def test_two_requests_in_one_task_do_not_share_an_institute(app, ask, auth, capl
     async def scenario():
         transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
         async with _client(transport=transport, base_url="http://ai.test") as client:
-            first = await client.get(f"{BASE}/credits/v1/institutes/{INST}/usage", headers=headers)
-            second = await client.get(f"{BASE}/auth-test/me", headers=headers)
-            third = await client.get(f"{BASE}/credits/v1/institutes/{OTHER}/usage", headers=headers)
-            return [r.status_code for r in (first, second, third)]
+            answers = []
+            for path in ("/auth-test/me", "/assistant/capabilities", f"/credits/v1/institutes/{OTHER}/usage"):
+                answers += [(await client.get(BASE + p, headers=headers)).status_code
+                            for p in (f"/credits/v1/institutes/{INST}/usage", path)]
+            return answers
 
-    assert asyncio.run(scenario()) == [403, 200, 500]
-    assert auth.lookups == [HELD_HERE, f"{OTHER}@{USERNAME}", f"{OTHER}@{USERNAME}"]
+    assert asyncio.run(scenario()) == [403, 200, 403, 200, 403, 500]
+    assert auth.lookups == [HELD_HERE, f"{OTHER}@{USERNAME}"] * 3
 
 
 _client = httpx.AsyncClient
