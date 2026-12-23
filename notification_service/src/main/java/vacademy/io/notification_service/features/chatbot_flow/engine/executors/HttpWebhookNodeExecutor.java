@@ -13,6 +13,7 @@ import vacademy.io.notification_service.features.chatbot_flow.engine.NodeExecuti
 import vacademy.io.notification_service.features.chatbot_flow.entity.ChatbotFlowNode;
 import vacademy.io.notification_service.features.chatbot_flow.entity.ChatbotFlowSession;
 import vacademy.io.notification_service.features.chatbot_flow.enums.ChatbotNodeType;
+import vacademy.io.notification_service.util.LogMask;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -53,7 +54,7 @@ public class HttpWebhookNodeExecutor implements ChatbotNodeExecutor {
 
         // SSRF protection: only allow external HTTPS URLs
         if (!isAllowedUrl(url)) {
-            log.warn("Blocked webhook URL (SSRF protection): {}", url);
+            log.warn("Blocked webhook URL (SSRF protection): {}", LogMask.link(url));
             return NodeExecutionResult.builder()
                     .success(false)
                     .errorMessage("URL not allowed. Only external HTTPS URLs are permitted.")
@@ -88,12 +89,12 @@ public class HttpWebhookNodeExecutor implements ChatbotNodeExecutor {
             output.put(successVariable, response.getBody());
             output.put(successVariable + "_status", response.getStatusCode().value());
 
-            log.info("HTTP webhook call: url={}, status={}", url, response.getStatusCode());
+            log.info("HTTP webhook call: url={}, status={}", LogMask.link(url), response.getStatusCode());
             if (!success) tellUserItFailed(config, context);
             return NodeExecutionResult.builder().success(success).outputVariables(output).build();
 
         } catch (Exception e) {
-            log.error("HTTP webhook failed: url={}, error={}", url, e.getMessage());
+            log.error("HTTP webhook failed: url={}, error={}", LogMask.link(url), e.getMessage());
             tellUserItFailed(config, context);
             return NodeExecutionResult.builder()
                     .success(false)
@@ -231,7 +232,7 @@ public class HttpWebhookNodeExecutor implements ChatbotNodeExecutor {
 
             return true;
         } catch (java.net.UnknownHostException e) {
-            log.warn("DNS resolution failed for webhook URL host: {}", url);
+            log.warn("DNS resolution failed for webhook URL host: {}", LogMask.link(url));
             return false;
         } catch (Exception e) {
             return false;

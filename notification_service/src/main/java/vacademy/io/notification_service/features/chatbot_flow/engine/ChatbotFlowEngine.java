@@ -17,6 +17,7 @@ import vacademy.io.notification_service.features.chatbot_flow.service.WhatsAppSe
 import vacademy.io.notification_service.features.notification_log.MessageOriginPayload;
 import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
 import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
+import vacademy.io.notification_service.util.LogMask;
 
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -319,8 +320,8 @@ public class ChatbotFlowEngine {
             }
 
             // 3. No flow matched — fall back to legacy
-            log.info("No chatbot flow matched for phone={}, institute={}, text='{}'",
-                    userPhone, instituteId, userText != null ? userText.substring(0, Math.min(userText.length(), 30)) : "null");
+            log.info("No chatbot flow matched for phone={}, institute={}, text={}",
+                    userPhone, instituteId, LogMask.length(userText));
             return false;
 
         } catch (Exception e) {

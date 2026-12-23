@@ -33,6 +33,7 @@ import vacademy.io.notification_service.features.credential_text.CredentialWhats
 import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
 import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
 import vacademy.io.notification_service.features.notification_log.service.WhatsAppPricingRecorder;
+import vacademy.io.notification_service.util.LogMask;
 
 import java.time.Instant;
 import java.util.*;
@@ -120,7 +121,7 @@ public class CombotWebhookService {
         }
 
         NotificationLog saved = notificationLogRepository.save(out);
-        log.info("Logged outgoing WhatsApp message to {} -> {}", toPhone, messageBody);
+        log.info("Logged outgoing WhatsApp message {} to {}: {}", messageId, toPhone, LogMask.length(messageBody));
         return saved;
     }
 
@@ -367,8 +368,8 @@ public class CombotWebhookService {
                 // carries none (voice note, photo, location) so the bubble is never blank.
                 String displayBody = describeIncomingMessage(message, userText);
                 if (userText == null || userText.isBlank()) {
-                    log.warn("Inbound message carries no text: type={}, phone={}, messageId={}, displayedAs={}",
-                            message.get(CombotWebhookKeys.TYPE), userPhone, messageId, displayBody);
+                    log.warn("Inbound message carries no text: type={}, phone={}, messageId={}",
+                            message.get(CombotWebhookKeys.TYPE), userPhone, messageId);
                 }
 
                 // Log Incoming
@@ -617,7 +618,7 @@ public class CombotWebhookService {
                 // Map Data to Variables (supports both dynamic and fixed)
                 List<String> paramValues = resolveVariables(requiredVars, userDetails, userPhone, fixedVarsForTemplate);
 
-                log.info("Triggering Auto-Reply: Template={} Params={} for userId={}", templateName, paramValues,
+                log.info("Triggering Auto-Reply: Template={} Params={} for userId={}", templateName, requiredVars,
                         userId);
 
                 // Send Message (pass variable names for media detection)
@@ -952,7 +953,7 @@ public class CombotWebhookService {
             Map<String, List<String>> rules = objectMapper.readValue(jsonConfig, new TypeReference<>() {
             });
             String input = userText.trim().toLowerCase();
-            log.info("determineNextTemplates: input='{}', rules={}", input, rules.keySet());
+            log.info("determineNextTemplates: input={}, rules={}", LogMask.length(input), rules.keySet());
 
             for (Map.Entry<String, List<String>> entry : rules.entrySet()) {
                 String keyword = entry.getKey().toLowerCase();

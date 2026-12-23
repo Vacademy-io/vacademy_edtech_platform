@@ -19,6 +19,7 @@ import vacademy.io.notification_service.features.chatbot_flow.enums.EscalationRe
 import vacademy.io.notification_service.features.chatbot_flow.repository.ChatbotFlowRepository;
 import vacademy.io.notification_service.features.chatbot_flow.service.ChatbotEscalationService;
 import vacademy.io.notification_service.features.chatbot_flow.service.WhatsAppSendFailureService;
+import vacademy.io.notification_service.util.LogMask;
 
 import java.util.*;
 import java.util.regex.Pattern;
@@ -70,7 +71,7 @@ public class AiResponseNodeExecutor implements ChatbotNodeExecutor {
             String lower = userText.trim().toLowerCase();
             boolean isExit = exitKeywords.stream().anyMatch(k -> lower.contains(k.toLowerCase()));
             if (isExit) {
-                log.info("AI exit keyword detected: {}", userText);
+                log.info("AI exit keyword detected in a message of {}", LogMask.length(userText));
                 return NodeExecutionResult.builder()
                         .success(true)
                         .waitForInput(false) // Exit AI mode, advance to next node

@@ -11,6 +11,7 @@ import vacademy.io.notification_service.features.webhook.handler.VendorWebhookHa
 import vacademy.io.notification_service.features.webhook.handler.WatiWebhookHandler;
 import vacademy.io.notification_service.features.webhook.security.WebhookSignatureVerifier;
 import vacademy.io.notification_service.features.webhook.service.WebhookEventProcessor;
+import vacademy.io.notification_service.util.LogMask;
 
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -53,7 +54,7 @@ public class WatiWebhookController {
             @RequestBody String payload,
             @RequestHeader HttpHeaders headers) {
 
-        log.info("Received WATI webhook for channel [{}]: {}", channelId, truncatePayload(payload));
+        log.info("Received WATI webhook for channel [{}]: {}", channelId, LogMask.length(payload));
         return processPayload(payload, headers, channelId, token);
     }
 
@@ -67,7 +68,7 @@ public class WatiWebhookController {
             @RequestBody String payload,
             @RequestHeader HttpHeaders headers) {
 
-        log.info("Received WATI incoming message for channel [{}]: {}", channelId, truncatePayload(payload));
+        log.info("Received WATI incoming message for channel [{}]: {}", channelId, LogMask.length(payload));
         return processPayload(payload, headers, channelId, token);
     }
 
@@ -85,7 +86,7 @@ public class WatiWebhookController {
             @RequestBody String payload,
             @RequestHeader HttpHeaders headers) {
 
-        log.info("Received WATI webhook for channel [{}] (path token): {}", channelId, truncatePayload(payload));
+        log.info("Received WATI webhook for channel [{}] (path token): {}", channelId, LogMask.length(payload));
         return processPayload(payload, headers, channelId, pathToken);
     }
 
@@ -165,11 +166,5 @@ public class WatiWebhookController {
             log.error("Error processing WATI webhook: {}", e.getMessage(), e);
             return watiHandler.buildErrorResponse(e.getMessage());
         }
-    }
-
-    private String truncatePayload(String payload) {
-        if (payload == null)
-            return "null";
-        return payload.length() <= 500 ? payload : payload.substring(0, 500) + "...";
     }
 }

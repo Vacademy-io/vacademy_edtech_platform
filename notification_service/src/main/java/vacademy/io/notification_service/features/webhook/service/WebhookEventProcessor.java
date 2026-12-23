@@ -22,6 +22,7 @@ import vacademy.io.notification_service.features.notification_log.entity.Notific
 import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
 import vacademy.io.notification_service.features.notification_log.service.WhatsAppPricingRecorder;
 import vacademy.io.notification_service.features.webhook.dto.UnifiedWebhookEvent;
+import vacademy.io.notification_service.util.LogMask;
 
 import java.time.Instant;
 import java.util.Map;
@@ -402,7 +403,7 @@ public class WebhookEventProcessor {
         log.info("User reply received - phone={}, businessChannel={}, text={}, logId={}",
                 maskPhoneNumber(event.getPhoneNumber()),
                 event.getBusinessChannelId(),
-                truncateText(event.getMessageText(), 50),
+                LogMask.length(event.getMessageText()),
                 logEntry.getId());
 
         // Route through FlowActionRouter for WATI webhooks
@@ -413,7 +414,7 @@ public class WebhookEventProcessor {
         log.info("Verification response received - phone={}, businessChannel={}, text={}, logId={}",
                 maskPhoneNumber(event.getPhoneNumber()),
                 event.getBusinessChannelId(),
-                event.getMessageText(),
+                LogMask.length(event.getMessageText()),
                 logEntry.getId());
 
         // Also route verification responses through action router

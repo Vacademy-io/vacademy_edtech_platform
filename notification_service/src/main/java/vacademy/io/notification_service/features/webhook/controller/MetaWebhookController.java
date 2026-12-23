@@ -15,6 +15,7 @@ import vacademy.io.notification_service.features.webhook.security.WebhookSignatu
 import vacademy.io.notification_service.features.webhook.service.WebhookEventProcessor;
 import vacademy.io.notification_service.features.whatsapp_calling.service.WhatsAppCallAiHandoff;
 import vacademy.io.notification_service.features.whatsapp_calling.service.WhatsAppCallingService;
+import vacademy.io.notification_service.util.LogMask;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
@@ -82,7 +83,7 @@ public class MetaWebhookController {
 
         // The body is taken as raw bytes: the signature covers exactly what Meta sent.
         String payload = body == null ? null : new String(body, StandardCharsets.UTF_8);
-        log.info("Received Meta webhook: {}", truncatePayload(payload));
+        log.info("Received Meta webhook: {}", LogMask.length(payload));
         return processPayload(body, payload, headers, null, token);
     }
 
@@ -97,7 +98,7 @@ public class MetaWebhookController {
             @RequestHeader HttpHeaders headers) {
 
         String payload = body == null ? null : new String(body, StandardCharsets.UTF_8);
-        log.info("Received Meta webhook (path token): {}", truncatePayload(payload));
+        log.info("Received Meta webhook (path token): {}", LogMask.length(payload));
         return processPayload(body, payload, headers, null, pathToken);
     }
 
@@ -113,7 +114,7 @@ public class MetaWebhookController {
             @RequestHeader HttpHeaders headers) {
 
         String payload = body == null ? null : new String(body, StandardCharsets.UTF_8);
-        log.info("Received Meta webhook for channel [{}]: {}", channelId, truncatePayload(payload));
+        log.info("Received Meta webhook for channel [{}]: {}", channelId, LogMask.length(payload));
         return processPayload(body, payload, headers, channelId, token);
     }
 
@@ -196,11 +197,5 @@ public class MetaWebhookController {
             log.error("Error processing Meta webhook: {}", e.getMessage(), e);
             return metaHandler.buildErrorResponse(e.getMessage());
         }
-    }
-
-    private String truncatePayload(String payload) {
-        if (payload == null)
-            return "null";
-        return payload.length() <= 500 ? payload : payload.substring(0, 500) + "...";
     }
 }

@@ -9,6 +9,7 @@ import vacademy.io.notification_service.features.combot.action.dto.FlowActionCon
 import vacademy.io.notification_service.features.combot.action.dto.FlowActionRule;
 import vacademy.io.notification_service.features.combot.action.dto.FlowContext;
 import vacademy.io.notification_service.features.combot.action.executor.FlowActionExecutor;
+import vacademy.io.notification_service.util.LogMask;
 
 import java.util.List;
 import java.util.regex.Pattern;
@@ -51,13 +52,13 @@ public class FlowActionRouter {
             FlowActionRule matchedRule = findMatchingRule(config.getRules(), userText);
 
             if (matchedRule == null) {
-                log.debug("No matching rule found for input: {}", truncate(userText, 50));
+                log.debug("No matching rule found for an input of {}", LogMask.length(userText));
                 return false;
             }
 
-            log.info("Matched rule trigger='{}' for input='{}', executing {} actions",
+            log.info("Matched rule trigger='{}' for an input of {}, executing {} actions",
                     matchedRule.getTrigger(),
-                    truncate(userText, 50),
+                    LogMask.length(userText),
                     matchedRule.getActions() != null ? matchedRule.getActions().size() : 0);
 
             // Execute all actions for matched rule
@@ -154,11 +155,5 @@ public class FlowActionRouter {
             }
         }
         log.warn("No executor found for action type: {}", action.getType());
-    }
-
-    private String truncate(String text, int maxLength) {
-        if (text == null)
-            return null;
-        return text.length() <= maxLength ? text : text.substring(0, maxLength) + "...";
     }
 }

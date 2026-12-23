@@ -301,20 +301,16 @@ public class CombotMessageProvider implements ChatbotMessageProvider {
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.set("Authorization", "Bearer " + config.apiKey);
 
-        // Log payload summary at INFO, full payload at DEBUG
-        log.info("Sending to Meta API: to={}, type={}", LogMask.phone(String.valueOf(payload.get("to"))),
-                payload.get("type"));
-        if (log.isDebugEnabled()) {
-            try {
-                log.debug("Full Meta payload: {}", objectMapper.writeValueAsString(payload));
-            } catch (Exception ignored) {}
-        }
+        // The payload holds the text and the values of the message: only what it is goes to the log.
+        log.info("Sending to Meta API: to={}, type={}, template={}", LogMask.phone(String.valueOf(payload.get("to"))),
+                payload.get("type"), payload.get("template") instanceof Map<?, ?> template ? template.get("name") : null);
 
         HttpEntity<Map<String, Object>> request = new HttpEntity<>(payload, headers);
         try {
             ResponseEntity<String> response = restTemplate.postForEntity(url, request, String.class);
             if (!response.getStatusCode().is2xxSuccessful()) {
-                log.error("COMBOT/META API error: status={}, body={}", response.getStatusCode(), response.getBody());
+                log.error("COMBOT/META API error: status={}, body={}", response.getStatusCode(),
+                        LogMask.length(response.getBody()));
                 throw new RuntimeException("WhatsApp API returned " + response.getStatusCode());
             }
             log.debug("COMBOT/META message sent successfully to {}", LogMask.phone(String.valueOf(payload.get("to"))));

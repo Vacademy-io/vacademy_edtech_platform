@@ -13,6 +13,7 @@ import vacademy.io.notification_service.features.chatbot_flow.engine.provider.Ch
 import vacademy.io.notification_service.features.chatbot_flow.entity.ChatbotFlowNode;
 import vacademy.io.notification_service.features.chatbot_flow.entity.ChatbotFlowSession;
 import vacademy.io.notification_service.features.chatbot_flow.enums.ChatbotNodeType;
+import vacademy.io.notification_service.util.LogMask;
 
 import java.util.List;
 import java.util.Map;
@@ -76,8 +77,8 @@ public class SendMessageNodeExecutor implements ChatbotNodeExecutor {
             if ("text".equals(messageType)) {
                 String text = (String) config.getOrDefault("text", "");
                 String resolved = variableResolver.resolve(text, variables, context);
-                log.info("SEND_MESSAGE node: phone={}, rawText=[{}], resolved=[{}], configKeys={}",
-                        context.getPhoneNumber(), text, resolved, config.keySet());
+                log.info("SEND_MESSAGE node {}: phone={}, text={}, variables={}, configKeys={}", node.getId(),
+                        context.getPhoneNumber(), LogMask.length(resolved), names(variables), config.keySet());
                 if (resolved == null || resolved.isBlank()) {
                     return NodeExecutionResult.builder()
                             .success(false).errorMessage("Resolved message text is empty").build();
@@ -119,6 +120,12 @@ public class SendMessageNodeExecutor implements ChatbotNodeExecutor {
                     .errorMessage("Send failed: " + e.getMessage())
                     .build();
         }
+    }
+
+    /** What the variables of a node are called, for its log line. */
+    private static List<Object> names(List<Map<String, Object>> variables) {
+        return variables == null ? List.of()
+                : variables.stream().map(variable -> variable == null ? null : variable.get("name")).toList();
     }
 
     private Map<String, Object> parseConfig(String json) {

@@ -114,8 +114,7 @@ public class CombotWebhookController {
 
     private ResponseEntity<String> processPayload(Map<String, Object> payload) {
         try {
-            log.info("Webhook received");
-            log.debug("Payload: {}", objectMapper.writeValueAsString(payload));
+            log.info("Webhook received: keys={}", payload.keySet());
 
             if (payload.containsKey(CombotWebhookKeys.MESSAGE) && payload.containsKey(CombotWebhookKeys.RESPONSE)) {
                 handleCombotSimplePayload(payload);
@@ -139,7 +138,7 @@ public class CombotWebhookController {
                         // Outer value may be a map with key "value" whose value is the real payload
                         Map<String, Object> resolvedValue = resolveNestedValueMap(change);
                         if (resolvedValue == null) {
-                            log.warn("Unable to resolve nested value for change: {}", change);
+                            log.warn("Unable to resolve nested value for change: keys={}", change.keySet());
                             continue;
                         }
 

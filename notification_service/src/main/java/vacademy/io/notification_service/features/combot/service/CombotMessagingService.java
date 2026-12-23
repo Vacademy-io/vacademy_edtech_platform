@@ -23,6 +23,7 @@ import vacademy.io.notification_service.features.combot.enums.WhatsAppProvider;
 import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
 import vacademy.io.notification_service.institute.InstituteInfoDTO;
 import vacademy.io.notification_service.institute.InstituteInternalService;
+import vacademy.io.notification_service.util.LogMask;
 
 import java.util.*;
 
@@ -195,8 +196,7 @@ public class CombotMessagingService {
             // Build Com.bot API URL
             String requestUrl = config.getApiUrl() + "/" + config.getPhoneNumberId() + "/messages";
 
-            log.info("Sending to {} via Com.bot", phone);
-            log.debug("URL: {}, Payload: {}", requestUrl, payload);
+            log.info("Sending template {} to {} via Com.bot", extractTemplateName(payload), phone);
 
             // Set headers
             HttpHeaders headers = new HttpHeaders();
@@ -208,7 +208,7 @@ public class CombotMessagingService {
             // Make API call
             ResponseEntity<Map> apiResponse = restTemplate.postForEntity(requestUrl, httpRequest, Map.class);
 
-            log.info("Com.bot API Response for {}: {}", phone, apiResponse.getBody());
+            log.info("Com.bot API Response for {}: status={}", phone, apiResponse.getStatusCode());
 
             Map<String, Object> responseBody = apiResponse.getBody();
             String queueId = null;
@@ -246,7 +246,8 @@ public class CombotMessagingService {
                     .build();
 
         } catch (HttpClientErrorException e) {
-            log.error("Com.bot API error: {}", e.getResponseBodyAsString());
+            log.error("Com.bot API error: status={}, reason={}", e.getStatusCode(),
+                    reasonIn(e.getResponseBodyAsString()));
             Map<String, Object> payload = message.getPayload();
             String phone = payload != null ? (String) payload.get("to") : "unknown";
             
@@ -446,6 +447,17 @@ public class CombotMessagingService {
                 .successCount(0)
                 .failureCount(request.getMessages().size())
                 .build();
+    }
+
+    /** Why a message was refused, in the provider's words and without the rest of its answer. */
+    private String reasonIn(String answer) {
+        try {
+            JsonNode error = objectMapper.readTree(answer).path("error");
+            String details = error.path("error_data").path("details").asText("");
+            return error.path("message").asText(LogMask.length(answer)) + (details.isEmpty() ? "" : " - " + details);
+        } catch (Exception e) {
+            return LogMask.length(answer);
+        }
     }
 
     /**

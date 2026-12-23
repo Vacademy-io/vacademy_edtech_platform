@@ -164,7 +164,8 @@ public class WatiService {
             String endpoint = apiUrl + "/api/v1/sendTemplateMessages";
             ResponseEntity<String> response = restTemplate.exchange(endpoint, HttpMethod.POST, entity, String.class);
             boolean httpSuccess = response.getStatusCode().is2xxSuccessful();
-            log.info("WATI Bulk Response: status={}, body={}", response.getStatusCode(), response.getBody());
+            log.info("WATI Bulk Response: status={}, body={}", response.getStatusCode(),
+                    LogMask.length(response.getBody()));
             externalCommunicationLogService.markSuccess(logId, response.getBody());
 
             // Check WATI response body for actual delivery status
@@ -279,15 +280,13 @@ public class WatiService {
             String json = objectMapper.writeValueAsString(body);
             HttpEntity<String> entity = new HttpEntity<>(json, headers);
             ResponseEntity<String> response = restTemplate.exchange(endpoint, HttpMethod.POST, entity, String.class);
-            log.info("WATI updateContactAttributes {}: status={}, body={}", LogMask.phone(phone), response.getStatusCode(),
-                    response.getBody());
-
             // WATI returns HTTP 200 even on failure — check "result" field in body
-            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                JsonNode respJson = objectMapper.readTree(response.getBody());
-                return respJson.path("result").asBoolean(false);
-            }
-            return false;
+            boolean updated = response.getStatusCode().is2xxSuccessful() && response.getBody() != null
+                    && objectMapper.readTree(response.getBody()).path("result").asBoolean(false);
+            // The answer lists the contact with the values of its earlier messages: only its result is logged.
+            log.info("WATI updateContactAttributes {}: status={}, result={}", LogMask.phone(phone),
+                    response.getStatusCode(), updated);
+            return updated;
         } catch (Exception e) {
             log.info("WATI updateContactAttributes failed for {} (contact may not exist yet): {}", LogMask.phone(phone),
                     e.getMessage());
@@ -308,7 +307,7 @@ public class WatiService {
             HttpEntity<String> entity = new HttpEntity<>(json, headers);
             ResponseEntity<String> response = restTemplate.exchange(endpoint, HttpMethod.POST, entity, String.class);
             log.info("WATI addContact {}: status={}, body={}", LogMask.phone(phone), response.getStatusCode(),
-                    response.getBody());
+                    LogMask.length(response.getBody()));
             return true;
         } catch (Exception e) {
             // Per-recipient failure: counted and reported ONCE by upsertContacts.
