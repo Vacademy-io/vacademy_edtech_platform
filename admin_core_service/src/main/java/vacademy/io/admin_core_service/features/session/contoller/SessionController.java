@@ -46,8 +46,8 @@ public class SessionController {
     public ResponseEntity<String> addNewSession(@RequestBody AddNewSessionDTO addNewSessionDTO,
                                                 @RequestParam("instituteId") String instituteId,
                                                 @RequestAttribute("user") CustomUserDetails user) {
-        instituteAccessValidator.guardRolesOfNewPeople(user, instituteId,
-                FacultyService.rolesOfNewPeople(null, List.of(addNewSessionDTO)));
+        instituteAccessValidator.guardNewPeople(user, instituteId,
+                FacultyService.newPeople(null, List.of(addNewSessionDTO)));
         String sessionId = sessionService.addNewSession(addNewSessionDTO,instituteId,user);
         return ResponseEntity.ok("Session created successfully with ID: " + sessionId);
     }

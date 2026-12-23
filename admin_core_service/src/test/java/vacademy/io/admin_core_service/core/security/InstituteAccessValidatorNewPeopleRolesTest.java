@@ -13,9 +13,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.PropertiesPropertySource;
+import org.springframework.core.env.StandardEnvironment;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.auth.dto.UserServiceDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.ForbiddenException;
@@ -34,8 +36,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 
 /**
+ * {@link InstituteAccessValidator#guardNewPeople}: who may add a person. And
  * {@link InstituteAccessValidator#guardRolesOfNewPeople}: the role names it looks for, the line it
- * writes and the values of security.faculty-role-names.mode. The routes that call it are in
+ * writes and the values of security.faculty-role-names.mode. The routes that call them are in
  * RolesOfNewPeopleRoutesTest.
  */
 class InstituteAccessValidatorNewPeopleRolesTest {
@@ -88,6 +91,26 @@ class InstituteAccessValidatorNewPeopleRolesTest {
 
     private List<String> written() {
         return logs.list.stream().map(ILoggingEvent::getFormattedMessage).toList();
+    }
+
+    @Test
+    @DisplayName("a person is added by staff of the institute, in every mode; a refusal is one line, and adding nobody asks nothing")
+    void whoMayAddAPerson() {
+        UserDTO person = new UserDTO();
+        person.setRoles(List.of("TEACHER"));
+        CustomUserDetails learner = principal("learner-1", "STUDENT");
+        for (String mode : List.of("off", "log", "enforce")) {
+            assertDoesNotThrow(() -> in(mode).guardNewPeople(TEACHER, INSTITUTE, List.of(person)));
+            assertDoesNotThrow(() -> in(mode).guardNewPeople(learner, INSTITUTE, null));
+            assertDoesNotThrow(() -> in(mode).guardNewPeople(learner, INSTITUTE, Arrays.asList(null, null)));
+            assertEquals(List.of(), written());
+
+            assertThrows(ForbiddenException.class, () -> in(mode).guardNewPeople(learner, INSTITUTE, Arrays.asList(person, null, person)));
+            assertEquals(List.of("NEW_PEOPLE_REFUSED route=unknown user=learner-1 institute=inst-1 people=2"), written());
+            assertEquals(Level.WARN, logs.list.get(0).getLevel());
+            assertThrows(ForbiddenException.class, () -> in(mode).guardNewPeople(TEACHER, "inst-2", List.of(person)));
+            assertEquals(List.of("NEW_PEOPLE_REFUSED route=unknown user=teacher-1 institute=inst-2 people=1"), written());
+        }
     }
 
     @Test
@@ -162,6 +185,8 @@ class InstituteAccessValidatorNewPeopleRolesTest {
     private List<String> startupLines(boolean withPropertyFile, Map<String, Object> environment) throws Exception {
         logs.list.clear();
         try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
+            // The machine the test runs on has no say.
+            context.getEnvironment().getPropertySources().remove(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME);
             context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("deployment", environment));
             if (withPropertyFile) {
                 Properties declared = new Properties();

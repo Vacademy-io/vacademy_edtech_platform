@@ -10,6 +10,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.admin_core_service.features.common.enums.StatusEnum;
@@ -54,8 +56,7 @@ public class FacultyService {
                     && userDTO.getRoles().stream().anyMatch("ADMIN"::equalsIgnoreCase)) {
                 instituteAccessValidator.requireInstituteAdmin(userDetails, instituteId);
             }
-            instituteAccessValidator.guardRolesOfNewPeople(userDetails, instituteId,
-                    userDTO == null ? null : userDTO.getRoles());
+            instituteAccessValidator.guardNewPeople(userDetails, instituteId, Collections.singletonList(userDTO));
             userDTO = inviteUser(userDTO, instituteId);
         }
         List<FacultySubjectPackageSessionMapping> mappings = new ArrayList<>();
@@ -143,21 +144,37 @@ public class FacultyService {
                 .anyMatch(mapping -> mapping.getSuborgId() == null);
     }
 
+    /**
+     * The one place where this service has a person's account made. The routes check who asks
+     * before they store anything; here it is asked once more, so that a route added later is
+     * covered as well. Without a signed-in caller (a job, a service call) nothing is asked.
+     */
     public UserDTO inviteUser(UserDTO userDTO, String instituteId) {
+        CustomUserDetails caller = signedInCaller();
+        if (caller != null) {
+            instituteAccessValidator.requireInstituteStaffOrSuperAdmin(caller, instituteId);
+        }
         return authService.inviteUser(userDTO, instituteId);
     }
 
+    /** The signed-in person of the current request; null when there is none. */
+    private static CustomUserDetails signedInCaller() {
+        return RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes request
+                && request.getRequest().getAttribute("user") instanceof CustomUserDetails user ? user : null;
+    }
+
     /**
-     * The roles a course, session or level request gives to the people it asks to create: those in
-     * {@code faculty} and in the levels of {@code sessions}. For
-     * {@link InstituteAccessValidator#guardRolesOfNewPeople}, before anything is stored.
+     * The people a course, session or level request asks to create: those in {@code faculty} and in
+     * the levels of {@code sessions}. For {@link InstituteAccessValidator#guardNewPeople}, before
+     * anything is stored.
      */
-    public static List<String> rolesOfNewPeople(List<AddFacultyToCourseDTO> faculty, List<AddNewSessionDTO> sessions) {
+    public static List<UserDTO> newPeople(List<AddFacultyToCourseDTO> faculty, List<AddNewSessionDTO> sessions) {
         return Stream.concat(each(faculty), each(sessions)
                         .flatMap(session -> each(session.getLevels()))
                         .flatMap(level -> each(level.getAddFacultyToCourse())))
-                .filter(person -> person.isNewUser() && person.getUser() != null)
-                .flatMap(person -> each(person.getUser().getRoles()))
+                .filter(AddFacultyToCourseDTO::isNewUser)
+                .map(AddFacultyToCourseDTO::getUser)
+                .filter(Objects::nonNull)
                 .toList();
     }
 

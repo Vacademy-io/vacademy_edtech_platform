@@ -9,6 +9,7 @@ import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.common.auth.entity.UserRole;
+import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.auth.service.JwtService;
 import vacademy.io.common.auth.util.SuperAdminAuthUtil;
@@ -744,6 +745,30 @@ public class InstituteAccessValidator {
                 throw refusal;
             }
         }
+    }
+
+    /**
+     * People a request asks to create in the institute: only someone who works there may, whatever
+     * the role names ({@link #requireInstituteStaffOrSuperAdmin}, in every mode); then
+     * {@link #guardRolesOfNewPeople} for the names. A learner whose TEACHER role comes from signing
+     * up in an institute where learners create courses is not staff here, and adds nobody.
+     * {@code NEW_PEOPLE_REFUSED} is written for each refusal. Nothing happens for a request that
+     * creates nobody. Called once per request, before anything is stored or sent.
+     */
+    public void guardNewPeople(CustomUserDetails user, String instituteId, Collection<UserDTO> people) {
+        List<UserDTO> created = people == null ? List.of() : people.stream().filter(java.util.Objects::nonNull).toList();
+        if (created.isEmpty()) {
+            return;
+        }
+        try {
+            requireInstituteStaffOrSuperAdmin(user, instituteId);
+        } catch (RuntimeException refusal) {
+            log.warn("NEW_PEOPLE_REFUSED route={} user={} institute={} people={}", currentRoute(),
+                    user != null ? logId(user.getUserId()) : null, logId(instituteId), created.size());
+            throw refusal;
+        }
+        guardRolesOfNewPeople(user, instituteId, created.stream()
+                .map(UserDTO::getRoles).filter(java.util.Objects::nonNull).flatMap(List::stream).toList());
     }
 
     /** {@link #requireInstituteStaff}, or a platform super admin on the allowlist. */

@@ -32,8 +32,8 @@ public class LevelController {
                                            @RequestParam("packageId") String packageId,
                                            @RequestParam("sessionId") String sessionId,
                                            @RequestParam("instituteId") String instituteId) {
-        instituteAccessValidator.guardRolesOfNewPeople(user, instituteId,
-                FacultyService.rolesOfNewPeople(addLevelWithCourseDTO.getAddFacultyToCourse(), null));
+        instituteAccessValidator.guardNewPeople(user, instituteId,
+                FacultyService.newPeople(addLevelWithCourseDTO.getAddFacultyToCourse(), null));
         return ResponseEntity.ok(levelService.addLevel(addLevelWithCourseDTO, packageId, sessionId,instituteId, user));
     }
 

@@ -12,10 +12,13 @@ import org.mockito.MockedStatic;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.admin_core_service.features.content_scope.service.ContentScopeGuard;
@@ -55,6 +58,7 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 import vacademy.io.common.core.exception.GlobalExceptionHandler;
 import vacademy.io.common.core.internal_api_wrapper.InternalClientUtils;
+import vacademy.io.common.exceptions.ForbiddenException;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.institute.entity.session.PackageSession;
 
@@ -65,6 +69,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -82,7 +87,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * The six routes that hand the role names of a request on to the invite of a person, with each
- * value of security.faculty-role-names.mode: who may name ADMIN, HR_ADMIN and HR_MANAGER there.
+ * value of security.faculty-role-names.mode: who may name ADMIN, HR_ADMIN and HR_MANAGER there, and,
+ * in every mode, who may have a person's account made at all ({@link #WITH_PEOPLE}).
  * The requests are the JSON bodies the routes read; the real validator, FacultyService and
  * SubOrgTeamService decide. {@link #handedOn} holds the role lists that went on: to the invite for
  * faculty and a sub-organisation's team, to the service behind the controller for the others.
@@ -135,6 +141,10 @@ class RolesOfNewPeopleRoutesTest {
         }
     }
 
+    /** The routes whose body may name people to create: only staff of the institute create them. */
+    private static final List<Route> WITH_PEOPLE =
+            List.of(Route.FACULTY, Route.ADD_COURSE, Route.UPDATE_COURSE, Route.ADD_SESSION, Route.ADD_LEVEL);
+
     private final InstituteAccessValidator validator = new InstituteAccessValidator();
     private final FacultySubjectPackageSessionMappingRepository assignments =
             mock(FacultySubjectPackageSessionMappingRepository.class);
@@ -142,13 +152,15 @@ class RolesOfNewPeopleRoutesTest {
     private final SessionService sessions = mock(SessionService.class);
     private final LevelService levels = mock(LevelService.class);
     private final List<List<String>> handedOn = new ArrayList<>();
+    private final AuthService accounts = mock(AuthService.class);
+    private final FacultyService faculty = new FacultyService(assignments, accounts, mock(SubjectService.class),
+            validator, mock(InstituteRepository.class));
     private MockMvc mvc;
     private ListAppender<ILoggingEvent> logs;
     private Level levelBefore;
 
     @BeforeEach
     void setUp() {
-        AuthService accounts = mock(AuthService.class);
         when(accounts.inviteUser(any(), eq(INSTITUTE))).thenAnswer(call -> {
             handedOn.add(call.<UserDTO>getArgument(0).getRoles());
             return UserDTO.builder().id("person-new").build();
@@ -170,8 +182,7 @@ class RolesOfNewPeopleRoutesTest {
             return "l-1";
         });
         mvc = MockMvcBuilders.standaloneSetup(
-                        new FacultyController(new FacultyService(assignments, accounts, mock(SubjectService.class),
-                                validator, mock(InstituteRepository.class)), mock(UserInstituteService.class)),
+                        new FacultyController(faculty, mock(UserInstituteService.class)),
                         new CourseController(courses, mock(BulkCourseService.class), mock(CourseContentCopyService.class),
                                 mock(CourseRestructureService.class), mock(CourseDuplicateService.class), validator,
                                 mock(ContentScopeGuard.class), mock(TeacherScopeService.class),
@@ -394,8 +405,7 @@ class RolesOfNewPeopleRoutesTest {
                 return null;
             });
             for (String mode : MODES) {
-                for (Route route : List.of(Route.FACULTY, Route.ADD_COURSE, Route.UPDATE_COURSE, Route.ADD_SESSION,
-                        Route.ADD_LEVEL)) {
+                for (Route route : WITH_PEOPLE) {
                     in(mode);
                     send(route, principal("platform-1"), "HR_ADMIN").andExpect(status().isOk());
                     assertEquals(List.of(List.of("HR_ADMIN")), handedOn, mode + " " + route);
@@ -411,8 +421,7 @@ class RolesOfNewPeopleRoutesTest {
     @DisplayName("in every mode a person who has an account is not asked about: the route gives them no role")
     void peopleWithAnAccountAreNotLookedAt() throws Exception {
         for (String mode : MODES) {
-            for (Route route : List.of(Route.FACULTY, Route.ADD_COURSE, Route.UPDATE_COURSE, Route.ADD_SESSION,
-                    Route.ADD_LEVEL)) {
+            for (Route route : WITH_PEOPLE) {
                 in(mode);
                 send(route, teacher(), INSTITUTE, route.body(false, "ADMIN", "HR_ADMIN")).andExpect(status().isOk());
                 assertEquals(route == Route.FACULTY ? 0 : 1, handedOn.size(), mode + " " + route);
@@ -422,20 +431,109 @@ class RolesOfNewPeopleRoutesTest {
     }
 
     @Test
-    @DisplayName("an ADMIN of another institute is not one here")
+    @DisplayName("an ADMIN of another institute is not one here, and creates nobody here in any mode")
     void anotherInstitutesAdmin() throws Exception {
-        for (Route route : List.of(Route.FACULTY, Route.ADD_COURSE, Route.UPDATE_COURSE, Route.ADD_SESSION,
-                Route.ADD_LEVEL, Route.SUB_ORG_TEAM)) {
-            in("enforce");
-            send(route, admin(), "inst-2", route.body(true, "HR_ADMIN")).andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.ex").value("Access denied: user does not belong to institute inst-1"));
-            assertEquals(List.of(), handedOn, route.name());
-            assertEquals(List.of(line("admin-1", "HR_ADMIN", "enforce")), written(), route.name());
+        for (String mode : MODES) {
+            for (Route route : WITH_PEOPLE) {
+                in(mode);
+                send(route, admin(), "inst-2", route.body(true, "TEACHER")).andExpect(status().isForbidden())
+                        .andExpect(jsonPath("$.ex").value("Access denied: user does not belong to institute inst-1"));
+                assertEquals(List.of(), handedOn, mode + " " + route);
+                assertEquals(List.of(), written(), mode + " " + route);
+            }
+        }
+        // The team route has its own test of who asks; the names it hands on are looked at by the switch.
+        String hrAdmin = Route.SUB_ORG_TEAM.body(true, "HR_ADMIN");
+        in("enforce");
+        send(Route.SUB_ORG_TEAM, admin(), "inst-2", hrAdmin).andExpect(status().isForbidden());
+        assertEquals(List.of(), handedOn);
+        assertEquals(List.of(line("admin-1", "HR_ADMIN", "enforce")), written());
+        in("log");
+        send(Route.SUB_ORG_TEAM, admin(), "inst-2", hrAdmin).andExpect(status().isOk());
+        assertEquals(List.of(List.of("HR_ADMIN")), handedOn);
+        assertEquals(List.of(line("admin-1", "HR_ADMIN", "log")), written());
+    }
 
-            in("log");
-            send(route, admin(), "inst-2", route.body(true, "HR_ADMIN")).andExpect(status().isOk());
-            assertEquals(List.of(List.of("HR_ADMIN")), handedOn, route.name());
-            assertEquals(List.of(line("admin-1", "HR_ADMIN", "log")), written(), route.name());
+    @Test
+    @DisplayName("in every mode a learner, a parent, a learner with TEACHER and someone without a role create nobody")
+    void onlyStaffCreatePeople() throws Exception {
+        for (String mode : MODES) {
+            for (Route route : WITH_PEOPLE) {
+                for (CustomUserDetails caller : List.of(principal("learner-1", "STUDENT"), principal("parent-1", "PARENT"),
+                        principal("learner-2", "STUDENT", "TEACHER"), principal("nobody-1"))) {
+                    for (String body : List.of(route.body(true, "TEACHER"), route.body(true, "STUDENT"),
+                            route.body(true, "ADMIN"), route.body(true))) {
+                        in(mode);
+                        send(route, caller, INSTITUTE, body).andExpect(status().isForbidden());
+                        assertEquals(List.of(), handedOn, mode + " " + route + " " + caller.getUserId() + " " + body);
+                        assertEquals(List.of(), written(), mode + " " + route + " " + caller.getUserId() + " " + body);
+                    }
+                }
+            }
+        }
+        verify(accounts, never()).inviteUser(any(), any());
+        verify(assignments, never()).saveAll(any());
+    }
+
+    @Test
+    @DisplayName("in every mode staff who are also enrolled create people when their staff role is one an admin gives")
+    void enrolledStaffCreatePeople() throws Exception {
+        for (String mode : MODES) {
+            for (Route route : WITH_PEOPLE) {
+                for (CustomUserDetails caller : List.of(principal("admin-2", "ADMIN", "STUDENT"),
+                        principal("counsellor-1", "COUNSELLOR", "STUDENT"), principal("desk-1", "Front Desk"))) {
+                    in(mode);
+                    send(route, caller, "TEACHER").andExpect(status().isOk());
+                    assertEquals(List.of(List.of("TEACHER")), handedOn, mode + " " + route + " " + caller.getUserId());
+                    assertEquals(List.of(), written(), mode + " " + route + " " + caller.getUserId());
+                }
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("one person among many is enough: a level deep in a course is looked at like the course itself")
+    void aPersonDeepInTheBody() throws Exception {
+        String body = """
+                {"new_course":true,"course_name":"Algebra","add_faculty_to_course":[
+                   {"new_user":false,"user":{"id":"person-1"}}],
+                 "sessions":[{"levels":[{"add_faculty_to_course":[{"new_user":false,"user":{"id":"person-1"}}]}]},
+                  {"levels":[{},{"add_faculty_to_course":[null,{"new_user":true,"user":{"email":"a@example.com"}}]}]}]}""";
+        for (String mode : MODES) {
+            in(mode);
+            send(Route.ADD_COURSE, principal("learner-1", "STUDENT"), INSTITUTE, body).andExpect(status().isForbidden());
+            assertEquals(List.of(), handedOn, mode);
+            verify(courses, never()).addCourse(any(), any(), any());
+        }
+        in("log");
+        send(Route.ADD_COURSE, teacher(), INSTITUTE, body).andExpect(status().isOk());
+        verify(courses).addCourse(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("the service asks again where the account is made: a signed-in caller must be staff, a job is not asked")
+    void theServiceAsksAgain() {
+        UserDTO person = UserDTO.builder().email("asha.rao@example.com").roles(List.of("TEACHER")).build();
+        handedOn.clear();
+        faculty.inviteUser(person, INSTITUTE);
+        assertEquals(List.of(List.of("TEACHER")), handedOn);
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("clientId", INSTITUTE);
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+        try {
+            // A request without a signed-in person: a service call that proved itself another way.
+            faculty.inviteUser(person, INSTITUTE);
+            assertEquals(2, handedOn.size());
+            request.setAttribute("user", principal("learner-1", "STUDENT"));
+            assertThrows(ForbiddenException.class, () -> faculty.inviteUser(person, INSTITUTE));
+            request.setAttribute("user", principal("admin-1", "ADMIN"));
+            assertThrows(ForbiddenException.class, () -> faculty.inviteUser(person, "inst-2"));
+            assertEquals(2, handedOn.size());
+            faculty.inviteUser(person, INSTITUTE);
+            assertEquals(3, handedOn.size());
+        } finally {
+            RequestContextHolder.resetRequestAttributes();
         }
     }
 

@@ -51,7 +51,7 @@ public class CourseController {
             descriptionExpr = "'created course ' + #addCourseDTO?.courseName")
     public String addCourse(@RequestBody AddCourseDTO addCourseDTO, @PathVariable("instituteId") String instituteId,
             @RequestAttribute("user") CustomUserDetails userDetails) {
-        guardRolesOfNewFaculty(addCourseDTO, instituteId, userDetails);
+        guardNewFaculty(addCourseDTO, instituteId, userDetails);
         return courseService.addCourse(addCourseDTO, userDetails, instituteId);
     }
 
@@ -113,13 +113,13 @@ public class CourseController {
             descriptionExpr = "'updated course ' + #addCourseDTO?.courseName")
     public String updateCourse(@RequestBody AddCourseDTO addCourseDTO, @PathVariable("instituteId") String instituteId,
             @RequestAttribute("user") CustomUserDetails userDetails) {
-        guardRolesOfNewFaculty(addCourseDTO, instituteId, userDetails);
+        guardNewFaculty(addCourseDTO, instituteId, userDetails);
         return courseService.addOrUpdateCourse(addCourseDTO, instituteId, userDetails);
     }
 
-    private void guardRolesOfNewFaculty(AddCourseDTO course, String instituteId, CustomUserDetails user) {
-        instituteAccessValidator.guardRolesOfNewPeople(user, instituteId,
-                FacultyService.rolesOfNewPeople(course.getAddFacultyToCourse(), course.getSessions()));
+    private void guardNewFaculty(AddCourseDTO course, String instituteId, CustomUserDetails user) {
+        instituteAccessValidator.guardNewPeople(user, instituteId,
+                FacultyService.newPeople(course.getAddFacultyToCourse(), course.getSessions()));
     }
 
     @GetMapping("/{courseId}/batches")
