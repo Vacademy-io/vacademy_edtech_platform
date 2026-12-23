@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import vacademy.io.assessment_service.features.assessment.dto.reattempt.ReattemptRequestDto;
 import vacademy.io.assessment_service.features.assessment.dto.reattempt.ReviewReattemptRequestDto;
 import vacademy.io.assessment_service.features.assessment.manager.AssessmentReattemptRequestManager;
+import vacademy.io.assessment_service.features.learner_assessment.scope.ReattemptRequestParticipant;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
 import java.util.List;
@@ -26,6 +27,9 @@ public class AdminReattemptRequestController {
 
     @Autowired
     private AssessmentReattemptRequestManager reattemptRequestManager;
+
+    @Autowired
+    private ReattemptRequestParticipant reattemptRequestParticipant;
 
     /**
      * @param assessmentId optional — omit for the institute-wide inbox
@@ -69,6 +73,7 @@ public class AdminReattemptRequestController {
                                                        @PathVariable("requestId") String requestId,
                                                        @RequestParam("instituteId") String instituteId,
                                                        @RequestBody ReviewReattemptRequestDto request) {
+        reattemptRequestParticipant.beforeReview(user, requestId, instituteId);
         return ResponseEntity.ok(reattemptRequestManager.review(user, requestId, instituteId, request));
     }
 }

@@ -10,6 +10,7 @@ import vacademy.io.assessment_service.features.assessment.dto.admin_get_dto.resp
 import vacademy.io.assessment_service.features.assessment.service.aireport.AiReportWebData;
 import vacademy.io.assessment_service.features.learner_assessment.dto.SmartLeaderboardDto;
 import vacademy.io.assessment_service.features.learner_assessment.dto.StudentComparisonDto;
+import vacademy.io.assessment_service.features.learner_assessment.scope.LearnerReportListFilter;
 import vacademy.io.assessment_service.features.learner_assessment.service.LeaderboardAccess;
 import vacademy.io.assessment_service.features.learner_assessment.service.LearnerReportService;
 import vacademy.io.common.auth.model.CustomUserDetails;
@@ -29,13 +30,18 @@ public class LearnerReportController {
     @Autowired
     private LeaderboardAccess leaderboardAccess;
 
+    @Autowired
+    private LearnerReportListFilter learnerReportListFilter;
+
     @PostMapping("/list")
     public ResponseEntity<Page<StudentReportDto>> getStudentReportList(
             @RequestAttribute("user") CustomUserDetails user,
+            @RequestHeader(value = "clientId", required = false) String clientId,
             @RequestBody StudentReportFilter filter,
             @RequestParam(name = "instituteId") String instituteId,
             @RequestParam(value = "pageNo", defaultValue = DEFAULT_PAGE_NUMBER, required = false) int pageNo,
             @RequestParam(value = "pageSize", defaultValue = DEFAULT_PAGE_SIZE, required = false) int pageSize) {
+        learnerReportListFilter.apply(user, clientId, instituteId, filter);
         return learnerReportService.getStudentReportList(user, instituteId, filter, pageNo, pageSize);
     }
 

@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 import vacademy.io.assessment_service.features.assessment_folder.dto.*;
 import vacademy.io.assessment_service.features.assessment_folder.service.AssessmentFolderAccessGuard;
 import vacademy.io.assessment_service.features.assessment_folder.service.AssessmentFolderService;
+import vacademy.io.assessment_service.features.learner_assessment.scope.LearnerFolderScope;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
 import java.util.List;
@@ -19,6 +20,9 @@ public class AssessmentFolderController {
 
     @Autowired
     private AssessmentFolderAccessGuard accessGuard;
+
+    @Autowired
+    private LearnerFolderScope learnerFolderScope;
 
     @GetMapping("/list")
     public ResponseEntity<List<AssessmentFolderDto>> list(@RequestAttribute("user") CustomUserDetails user,
@@ -119,6 +123,7 @@ public class AssessmentFolderController {
                                                                  @RequestParam("instituteId") String instituteId,
                                                                  @RequestBody LearnerFolderListRequest request) {
         accessGuard.requireMember(user, clientId, instituteId);
+        learnerFolderScope.apply(user, instituteId, request);
         return ResponseEntity.ok(folderService.listForLearner(instituteId, request));
     }
 }
