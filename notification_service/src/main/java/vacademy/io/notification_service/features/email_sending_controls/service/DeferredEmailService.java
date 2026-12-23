@@ -33,8 +33,8 @@ public class DeferredEmailService {
     }
 
     /**
-     * As above, for a mail whose text is kept only until it goes out: the row's id carries
-     * {@code kept}, for the log row written then.
+     * As above, for a mail its caller has looked at: the row's id carries {@code kept}, for the log
+     * row written when it goes out.
      */
     @Transactional
     public DeferredEmail defer(String senderKey, LocalDateTime sendAfter, String instituteId, String emailType,

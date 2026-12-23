@@ -96,15 +96,20 @@ public class CredentialMailText {
         if (read != KeptText.FULL) {
             return read;
         }
-        return marked || PasswordTags.usedIn(templateBody) || PasswordTags.shownIn(body, variables)
-                || FILLED_LOGIN_MAILS.contains(kind) ? KeptText.NOTE : KeptText.FULL;
+        if (marked || PasswordTags.usedIn(templateBody) || PasswordTags.shownIn(body, variables)
+                || FILLED_LOGIN_MAILS.contains(kind)) {
+            return KeptText.NOTE;
+        }
+        // Looked at with drop: a row it waits in says so, and the mail is not looked at again.
+        return drop ? KeptText.FULL_DECIDED : KeptText.FULL;
     }
 
     /**
      * What is kept of a mail that has waited, for the sender's next day or for credits. The id of its row
-     * says so when that was decided as it was queued. With {@code drop} a row that says nothing, as one
-     * queued before the switch was set, is decided by the words of the mail: a row does not hold who
-     * asked for the mail, nor its template.
+     * says so when that was decided as it was queued, and it is not decided again. An id that says nothing
+     * is the one of a mail nobody looked at: queued with {@code keep}, or by a caller that hands its mail
+     * over as it is. With {@code drop} such a mail is decided by its words: a row does not hold who asked
+     * for the mail, nor its template.
      */
     public KeptText ofWaiting(String rowId, String subject, String body) {
         KeptText kept = KeptText.ofRowId(rowId);

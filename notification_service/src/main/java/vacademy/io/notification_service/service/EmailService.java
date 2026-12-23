@@ -984,9 +984,9 @@ public class EmailService {
     }
 
     /**
-     * As above, for a mail that tells its reader their password: {@code kept} says what the history
-     * holds of it, and nothing else about the send differs. {@code inReplyTo} as in
-     * {@link #sendHtmlEmailReply}, or null.
+     * As above, for a mail its caller has looked at: {@code kept} says what the history holds of it,
+     * and nothing else about the send differs. {@code inReplyTo} as in {@link #sendHtmlEmailReply},
+     * or null.
      */
     public SendOutcome sendHtmlEmail(String to, String subject, String service, String body, String instituteId,
             String customFromEmail, String customFromName, String emailType,

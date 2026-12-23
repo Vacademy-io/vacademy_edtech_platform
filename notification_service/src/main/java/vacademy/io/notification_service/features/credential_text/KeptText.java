@@ -10,7 +10,10 @@ import java.util.UUID;
  */
 public enum KeptText {
 
+    /** The whole mail. Also the answer of a caller that has not looked at its mail: an id that says nothing. */
     FULL(""),
+    /** The whole mail, for one that {@link CredentialMailText#of} looked at and found to tell nobody a password. */
+    FULL_DECIDED("full-"),
     /** A note in place of the text. */
     NOTE("note-"),
     /** The note, and fixed words in place of a subject that shows the password. */
@@ -26,7 +29,7 @@ public enum KeptText {
     }
 
     public String text(String body) {
-        return this == FULL ? body : EmailService.CONFIDENTIAL_NOTE;
+        return this == NOTE || this == NOTE_WITHOUT_SUBJECT ? EmailService.CONFIDENTIAL_NOTE : body;
     }
 
     public String subject(String subject) {
@@ -41,6 +44,7 @@ public enum KeptText {
     public static KeptText ofRowId(String id) {
         if (id == null) return FULL;
         if (id.startsWith(NOTE_WITHOUT_SUBJECT.idPrefix)) return NOTE_WITHOUT_SUBJECT;
-        return id.startsWith(NOTE.idPrefix) ? NOTE : FULL;
+        if (id.startsWith(NOTE.idPrefix)) return NOTE;
+        return id.startsWith(FULL_DECIDED.idPrefix) ? FULL_DECIDED : FULL;
     }
 }

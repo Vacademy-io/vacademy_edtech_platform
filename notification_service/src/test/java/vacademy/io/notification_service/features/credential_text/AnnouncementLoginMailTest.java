@@ -171,6 +171,22 @@ class AnnouncementLoginMailTest {
                 queued.getAllValues().stream().map(d -> KeptText.ofRowId(d.getId())).toList());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"keep", "drop"})
+    @DisplayName("an announcement without a login that waits: with drop its rows say it was decided, with keep nothing")
+    void anAnnouncementWithoutALoginWaits(String value) throws Exception {
+        MailRig rig = delivered(value, "<p>Dear {{username}}, the exam password: 4411</p>", true);
+
+        assertEquals(List.of(), rig.sent);
+        ArgumentCaptor<DeferredEmail> queued = ArgumentCaptor.forClass(DeferredEmail.class);
+        verify(waiting, times(2)).save(queued.capture());
+        assertEquals(List.of("<p>Dear name-1, the exam password: 4411</p>", "<p>Dear name-2, the exam password: 4411</p>"),
+                queued.getAllValues().stream().map(DeferredEmail::getBody).toList());
+        KeptText kept = "drop".equals(value) ? KeptText.FULL_DECIDED : KeptText.FULL;
+        assertEquals(List.of(kept, kept),
+                queued.getAllValues().stream().map(d -> KeptText.ofRowId(d.getId())).toList());
+    }
+
     @Test
     @DisplayName("drop: an announcement without a login is stored as with keep, and no login is looked up for it")
     void anAnnouncementWithoutALogin() throws Exception {

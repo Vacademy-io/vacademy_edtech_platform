@@ -818,7 +818,7 @@ public class UnifiedSendService implements SendChannelRouter {
                                     request.getInstituteId(), opts.getFromEmail(), opts.getFromName(), emailType,
                                     finalCopyRecipients, finalCopyMode, emailLogMeta);
                 } else if (kept != KeptText.FULL) {
-                    outcome = sendWithoutKeepingText(kept, request, opts, r, subject, body, emailType,
+                    outcome = sendDecided(kept, request, opts, r, subject, body, emailType,
                             finalCopyRecipients, finalCopyMode, billingClass, resentFiles, emailLogMeta);
                 } else if (r.getAttachments() != null && !r.getAttachments().isEmpty()) {
                     outcome = emailService.sendAttachmentEmail(email, subject, plainLogSource, body,
@@ -893,11 +893,11 @@ public class UnifiedSendService implements SendChannelRouter {
     }
 
     /**
-     * One mail that tells its reader their password: the route and the values it would have anyway
-     * (its files, the files of a resend, an engine send, a plain send), with {@code kept} in the
-     * history in place of the text.
+     * One mail of which {@code kept} was decided: the route and the values it would have anyway (its
+     * files, the files of a resend, an engine send, a plain send). {@code kept} goes along for its row
+     * in the history, and for the row it waits in if it cannot leave at once.
      */
-    private EmailService.SendOutcome sendWithoutKeepingText(KeptText kept, UnifiedSendRequest request,
+    private EmailService.SendOutcome sendDecided(KeptText kept, UnifiedSendRequest request,
             UnifiedSendRequest.SendOptions opts, UnifiedSendRequest.Recipient r, String subject, String body,
             String emailType, List<String> cc, String ccMode, EmailBillingClass billingClass,
             Map<String, byte[]> resentFiles, Map<String, String> emailLogMeta) {

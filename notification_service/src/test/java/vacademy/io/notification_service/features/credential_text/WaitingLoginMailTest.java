@@ -5,8 +5,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentMatchers;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.autoconfigure.domain.EntityScan;
@@ -28,15 +30,21 @@ import vacademy.io.notification_service.features.email_sending_controls.entity.D
 import vacademy.io.notification_service.features.email_sending_controls.repository.DeferredEmailRepository;
 import vacademy.io.notification_service.features.email_sending_controls.service.DeferredEmailDrainer;
 import vacademy.io.notification_service.features.email_sending_controls.service.DeferredEmailService;
+import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
+import vacademy.io.notification_service.features.notification_log.service.NotificationLogAttachmentStore;
 import vacademy.io.notification_service.service.EmailService;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -210,9 +218,13 @@ class WaitingLoginMailTest {
     }
 
     private static String fromAnAutomation(String subject, String text) throws Exception {
+        return from("WORKFLOW", subject, text);
+    }
+
+    private static String from(String source, String subject, String text) throws Exception {
         return MailRig.JSON.writeValueAsString(Map.of("instituteId", MailRig.INST, "channel", "EMAIL",
                 "recipients", List.of(Map.of("email", "learner@example.com")),
-                "options", Map.of("emailSubject", subject, "emailBody", text, "source", "WORKFLOW")));
+                "options", Map.of("emailSubject", subject, "emailBody", text, "source", source)));
     }
 
     @ParameterizedTest
@@ -299,15 +311,17 @@ class WaitingLoginMailTest {
         }
 
         new TransactionTemplate(transactions).executeWithoutResult(tx ->
-                assertEquals(3, queue.cancelPending("sender-1", null)));
+                assertEquals(4, queue.cancelPending("sender-1", null)));
 
         List<String> rows = waiting.findAll().stream().map(d -> String.join(" | ", d.getSenderKey(), d.getStatus(),
                 d.getToEmail(), d.getSubject(), d.getBody())).sorted().toList();
         assertEquals(List.of(
                 "sender-1 | CANCELLED | full@example.com | Subject | Text",
+                "sender-1 | CANCELLED | full_decided@example.com | Subject | Text",
                 "sender-1 | CANCELLED | note@example.com | Subject | " + NOTE,
                 "sender-1 | CANCELLED | note_without_subject@example.com | Login details | " + NOTE,
                 "sender-2 | PENDING | full@example.com | Subject | Text",
+                "sender-2 | PENDING | full_decided@example.com | Subject | Text",
                 "sender-2 | PENDING | note@example.com | Subject | Text",
                 "sender-2 | PENDING | note_without_subject@example.com | Subject | Text"), rows);
     }
@@ -484,5 +498,307 @@ class WaitingLoginMailTest {
     private List<Object> statusSubjectBody() {
         Map<String, Object> row = stopped();
         return List.of(row.get("status"), row.get("subject"), row.get("body"));
+    }
+
+    // ==================== A mail without a login: decided once ====================
+
+    /** The word stands in each of these, and none tells a person the password of an account. */
+    static Stream<String> mailsThatNameAPassword() {
+        return Stream.of("<p>To change your password: open Settings and choose Password.</p>",
+                "<p>Wi-Fi: School-Guest, password: welcome2026</p>",
+                "<p>Exam password: 4411</p>",
+                "<p>Meeting ID: 123 456 / Password: 7788</p>");
+    }
+
+    /** A notice to a class: nothing about who sends it makes its words count. */
+    private static String notice(String subject, String text) throws Exception {
+        return from("announcement-service", subject, text);
+    }
+
+    /** An id that says nothing: a random one and no more. */
+    private static void assertSaysNothing(String id) {
+        assertEquals(id, UUID.fromString(id).toString());
+        assertEquals(KeptText.FULL, KeptText.ofRowId(id));
+    }
+
+    @ParameterizedTest
+    @MethodSource("mailsThatNameAPassword")
+    @DisplayName("drop: such a mail is stored in full when it leaves at once, and the same when it waited for the next day")
+    void anOrdinaryMailWaitsForTheNextDay(String text) throws Exception {
+        MailRig atOnce = rig("drop").oneMailADay(false);
+        assertEquals("SENT", atOnce.send(notice("Today", text)));
+        assertEquals(text, atOnce.row().get("body"));
+
+        MailRig keep = rig("keep").oneMailADay(true);
+        assertEquals("DEFERRED", keep.send(notice("Today", text)));
+        assertSaysNothing(queued().getId());
+        drain(keep.oneMailADay(false));
+        assertEquals(List.of("SENT", "Today", text), List.of(queued().getStatus(), queued().getSubject(), queued().getBody()));
+        assertEquals(text, keep.sent.get(0).text());
+        assertEquals(List.of(text, Map.of("subject", "Today")), List.of(keep.row().get("body"), keep.row().get("messagePayload")));
+        waiting.deleteAll();
+
+        MailRig drop = rig("drop").oneMailADay(true);
+        assertEquals("DEFERRED", drop.send(notice("Today", text)));
+        assertEquals(List.of(), drop.sent);
+        drain(drop.oneMailADay(false));
+
+        assertEquals(List.of("SENT", "Today", text), List.of(queued().getStatus(), queued().getSubject(), queued().getBody()));
+        assertEquals(1, drop.sent.size());
+        assertEquals(keep.sent, drop.sent);
+        assertEquals(atOnce.sent, drop.sent);
+        assertEquals(keep.row(), drop.row());
+        assertEquals(atOnce.row(), drop.row());
+    }
+
+    @ParameterizedTest
+    @MethodSource("mailsThatNameAPassword")
+    @DisplayName("drop: such a mail is stored in full when it was stopped for credits and sent again, as when it leaves at once")
+    void anOrdinaryMailStoppedForCredits(String text) throws Exception {
+        MailRig atOnce = rig("drop");
+        assertEquals("SENT", atOnce.send(notice("Today", text)));
+
+        MailRig keep = rig("keep");
+        credits(keep, false);
+        assertEquals("BLOCKED_NO_CREDITS", keep.send(notice("Today", text)));
+        assertSaysNothing((String) stopped().get("id"));
+        credits(keep, true);
+        assertEquals(1, billing(keep).resend(MailRig.INST, null).resent());
+        assertEquals(List.of("RESENT", "Today", text), statusSubjectBody());
+        assertEquals(text, keep.sent.get(0).text());
+        assertEquals(List.of(text, Map.of("subject", "Today")), List.of(keep.row().get("body"), keep.row().get("messagePayload")));
+        jdbc.update("DELETE FROM email_blocked");
+
+        MailRig drop = rig("drop");
+        credits(drop, false);
+        assertEquals("BLOCKED_NO_CREDITS", drop.send(notice("Today", text)));
+        assertTrue(billing(drop).blocked(MailRig.INST, 0, 10).toString().contains("subject=Today"));
+        credits(drop, true);
+        assertEquals(1, billing(drop).resend(MailRig.INST, null).resent());
+
+        assertEquals(List.of("RESENT", "Today", text), statusSubjectBody());
+        assertEquals(1, drop.sent.size());
+        assertEquals(keep.sent, drop.sent);
+        assertEquals(atOnce.sent, drop.sent);
+        assertEquals(keep.row(), drop.row());
+        assertEquals(atOnce.row(), drop.row());
+    }
+
+    @Test
+    @DisplayName("drop: decided once also when the mail waits for the day and then meets an empty account")
+    void anOrdinaryMailThatWaitsForTheDayAndThenForCredits() throws Exception {
+        String text = "<p>Exam password: 4411</p>";
+        MailRig rig = rig("drop").oneMailADay(true);
+        rig.send(notice("Today", text));
+
+        rig.oneMailADay(false);
+        credits(rig, false);
+        drain(rig);
+        assertEquals(List.of(), rig.sent);
+        assertEquals(List.of("CANCELLED", text), List.of(queued().getStatus(), queued().getBody()));
+        assertEquals(List.of("BLOCKED", text), List.of(stopped().get("status"), stopped().get("body")));
+
+        credits(rig, true);
+        assertEquals(1, billing(rig).resend(MailRig.INST, null).resent());
+        assertEquals(text, rig.sent.get(0).text());
+        assertEquals(List.of("RESENT", "Today", text), statusSubjectBody());
+        assertEquals(text, rig.row().get("body"));
+    }
+
+    @Test
+    @DisplayName("a row that says its mail was decided is stored in full when the mail leaves with keep, too")
+    void anOrdinaryMailQueuedWithDropAndSentWithKeep() throws Exception {
+        String text = "<p>Exam password: 4411</p>";
+        MailRig rig = rig("drop").oneMailADay(true);
+        rig.send(notice("Today", text));
+
+        drain(rig.switchedTo("keep").oneMailADay(false));
+
+        assertEquals(text, rig.sent.get(0).text());
+        assertEquals(List.of("SENT", text, text), List.of(queued().getStatus(), queued().getBody(), rig.row().get("body")));
+    }
+
+    @ParameterizedTest
+    @MethodSource("mailsThatNameAPassword")
+    @DisplayName("drop: a row whose id says nothing, as one queued with keep, is decided by the words of its mail")
+    void anOrdinaryMailQueuedBeforeTheSwitch(String text) throws Exception {
+        MailRig waited = queuedWithKeepAndSentWith("drop", notice("Today", text));
+        assertEquals(text, waited.sent.get(0).text());
+        assertEquals(List.of(NOTE, NOTE), List.of(queued().getBody(), waited.row().get("body")));
+
+        MailRig stopped = stoppedWithKeepAndResentWith("drop", notice("Today", text));
+        assertEquals(text, stopped.sent.get(0).text());
+        assertEquals(List.of(NOTE, NOTE), List.of(stopped().get("body"), stopped.row().get("body")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"keep", "drop"})
+    @DisplayName("a mail handed to the mail service as it is waits in a row whose id says nothing, with either value")
+    void aMailHandedOverAsItIs(String value) throws Exception {
+        String text = "<p>Exam password: 4411</p>";
+        MailRig rig = rig(value).oneMailADay(true);
+        assertEquals(EmailService.SendOutcome.DEFERRED, rig.mail.sendHtmlEmail("learner@example.com", "Today",
+                "invite", text, MailRig.INST, null, null, "UTILITY_EMAIL", null, null, List.of(), "BCC"));
+        assertSaysNothing(queued().getId());
+
+        drain(rig.oneMailADay(false));
+
+        assertEquals(text, rig.sent.get(0).text());
+        String stored = "drop".equals(value) ? NOTE : text;
+        assertEquals(List.of(stored, stored), List.of(queued().getBody(), rig.row().get("body")));
+    }
+
+    @Test
+    @DisplayName("drop: the list of stopped mails leaves the value after a label out of every subject; the rows have it")
+    void theSubjectOfAnOrdinaryMailInTheList() throws Exception {
+        MailRig rig = rig("drop");
+        credits(rig, false);
+        rig.send(notice("Exam password: 4411", "<p>Room 2</p>"));
+        assertTrue(billing(rig).blocked(MailRig.INST, 0, 10).toString().contains("subject=Exam password: [not kept]"));
+
+        credits(rig, true);
+        assertEquals(1, billing(rig).resend(MailRig.INST, null).resent());
+        assertTrue(rig.sent.get(0).message().contains("Subject: Exam password: 4411"));
+        assertEquals(List.of("RESENT", "Exam password: 4411", "<p>Room 2</p>"), statusSubjectBody());
+        assertEquals(Map.of("subject", "Exam password: 4411"), rig.row().get("messagePayload"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"keep", "drop"})
+    @DisplayName("the id of a row says what was decided of its mail as it was queued; with keep it says nothing")
+    void theIdOfARowSaysWhatWasDecided(String value) throws Exception {
+        boolean drop = "drop".equals(value);
+        Map<String, KeptText> decided = new TreeMap<>();
+        decided.put(notice("Today", "<p>Exam password: 4411</p>"), drop ? KeptText.FULL_DECIDED : KeptText.FULL);
+        decided.put(notice("Today", "<p>Class at 5</p>"), drop ? KeptText.FULL_DECIDED : KeptText.FULL);
+        decided.put(LoginMail.ADMISSION.request, drop ? KeptText.NOTE : KeptText.FULL);
+        decided.put(fromAnAutomation("Your password: kestrel-42", "<p>Hi</p>"),
+                drop ? KeptText.NOTE_WITHOUT_SUBJECT : KeptText.FULL);
+
+        for (Map.Entry<String, KeptText> mail : decided.entrySet()) {
+            waiting.deleteAll();
+            jdbc.update("DELETE FROM email_blocked");
+            assertEquals("DEFERRED", rig(value).oneMailADay(true).send(mail.getKey()));
+            MailRig poor = rig(value);
+            credits(poor, false);
+            assertEquals("BLOCKED_NO_CREDITS", poor.send(mail.getKey()));
+
+            for (String id : List.of(queued().getId(), (String) stopped().get("id"))) {
+                assertEquals(mail.getValue(), KeptText.ofRowId(id), id);
+                if (!drop) assertSaysNothing(id);
+                // It ends with a random id, whatever stands in front.
+                assertEquals(id.substring(id.length() - 36), UUID.fromString(id.substring(id.length() - 36)).toString());
+                assertTrue(id.length() <= 42, id);
+            }
+        }
+    }
+
+    /** A mail without a login on each way a mail can take. */
+    static Stream<String> waysOfAMail() {
+        String options = "\"emailSubject\":\"Today\",\"emailBody\":\"<p>Exam password: 4411</p>\",\"emailType\":\"UTILITY_EMAIL\"";
+        return Stream.of(
+                // a plain send, with the name of its template and who sent it
+                """
+                {"instituteId":"inst-1","channel":"EMAIL","recipients":[{"email":"learner@example.com","userId":"u-1"}],
+                 "options":{%s,"source":"announcement-service","logTemplateName":"Exam",
+                            "originType":"ADMIN_RESEND","originId":"a-1","originName":"Person Nine"}}""",
+                // a send of the engine, and its answer to a mail
+                """
+                {"instituteId":"inst-1","channel":"EMAIL","recipients":[{"email":"learner@example.com","userId":"u-1"}],
+                 "options":{%s,"source":"ENGAGEMENT_ENGINE","sourceId":"action-1"}}""",
+                """
+                {"instituteId":"inst-1","channel":"EMAIL","recipients":[{"email":"learner@example.com","userId":"u-1"}],
+                 "options":{%s,"source":"ENGAGEMENT_ENGINE","sourceId":"action-1","inReplyTo":"<mail-1@example.com>"}}""",
+                // with a file of its own, and with the files of the mail it sends again
+                """
+                {"instituteId":"inst-1","channel":"EMAIL","recipients":[{"email":"learner@example.com","userId":"u-1",
+                  "attachments":[{"filename":"paper.pdf","contentBase64":"JVBERi0="}]}],
+                 "options":{%s,"source":"announcement-service","logTemplateName":"Exam"}}""",
+                """
+                {"instituteId":"inst-1","channel":"EMAIL","recipients":[{"email":"learner@example.com","userId":"u-1"}],
+                 "options":{%s,"source":"announcement-service","logTemplateName":"Exam",
+                            "resendAttachmentsOfLogId":"log-1"}}""").map(request -> request.formatted(options));
+    }
+
+    @ParameterizedTest
+    @MethodSource("waysOfAMail")
+    @DisplayName("a mail without a login: the answer, the mail and every row are those of keep, at once, after the day and after credits")
+    void everyWayOfAnOrdinaryMail(String request) throws Exception {
+        List<Object> keep = lifeOf("keep", request);
+        List<Object> drop = lifeOf("drop", request);
+        for (int i = 0; i < keep.size(); i++) {
+            assertEquals(keep.get(i), drop.get(i), "part " + i);
+        }
+        assertEquals(keep.size(), drop.size());
+        assertTrue(keep.toString().contains("<p>Exam password: 4411</p>"));
+        assertFalse(drop.toString().contains(NOTE));
+    }
+
+    /** All there is to see of one mail: sent at once, held by a full day and sent the next, stopped for credits and sent again. */
+    private List<Object> lifeOf(String value, String request) throws Exception {
+        List<Object> seen = new ArrayList<>();
+
+        MailRig atOnce = withStoredFiles(rig(value));
+        seen.add(atOnce.send(request));
+        seen.addAll(List.of(atOnce.sent, rows(atOnce), calls(atOnce.usage), filesKept(atOnce)));
+
+        waiting.deleteAll();
+        MailRig day = withStoredFiles(rig(value)).oneMailADay(true);
+        seen.add(day.send(request));
+        seen.add(waitingRows());
+        drain(day.oneMailADay(false));
+        seen.addAll(List.of(day.sent, rows(day), waitingRows(), calls(day.usage), filesKept(day)));
+
+        jdbc.update("DELETE FROM email_blocked");
+        MailRig poor = withStoredFiles(rig(value));
+        credits(poor, false);
+        seen.add(poor.send(request));
+        seen.add(stoppedRows());
+        credits(poor, true);
+        seen.add(billing(poor).resend(MailRig.INST, null));
+        seen.addAll(List.of(poor.sent, rows(poor), stoppedRows(), calls(poor.usage), filesKept(poor)));
+        return seen;
+    }
+
+    /** The mail with the id log-1 went to this reader with one file. */
+    private static MailRig withStoredFiles(MailRig rig) {
+        when(rig.files.load("log-1")).thenReturn(new NotificationLogAttachmentStore.StoredAttachments(
+                "learner@example.com", MailRig.INST, Map.of("report.pdf", new byte[] {37, 80, 68, 70})));
+        return rig;
+    }
+
+    private static List<Map<String, Object>> rows(MailRig rig) throws Exception {
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (NotificationLog row : rig.rows) rows.add(MailRig.row(row));
+        return rows;
+    }
+
+    /** The rows of the queue but for their ids and times. */
+    private List<Map<String, Object>> waitingRows() {
+        return waiting.findAll().stream().map(row -> {
+            Map<String, Object> values = MailRig.values(row);
+            values.keySet().removeAll(List.of("id", "sendAfter", "createdAt", "updatedAt"));
+            return values;
+        }).toList();
+    }
+
+    /** The rows of the stopped mails but for their ids and times. */
+    private List<Map<String, Object>> stoppedRows() {
+        List<Map<String, Object>> rows = jdbc.queryForList("SELECT * FROM email_blocked");
+        rows.forEach(row -> row.keySet().removeIf(column -> List.of("id", "created_at", "resolved_at")
+                .contains(column.toLowerCase())));
+        return rows;
+    }
+
+    private static List<String> calls(Object mock) {
+        return Mockito.mockingDetails(mock).getInvocations().stream().map(Object::toString).toList();
+    }
+
+    /** The names of the files stored beside each row. */
+    private static List<String> filesKept(MailRig rig) {
+        return Mockito.mockingDetails(rig.files).getInvocations().stream()
+                .filter(call -> call.getMethod().getName().equals("save"))
+                .map(call -> call.<Map<String, byte[]>>getArgument(1))
+                .map(files -> new TreeMap<>(files).keySet().toString()).toList();
     }
 }

@@ -51,8 +51,8 @@ public class BlockedEmailStore {
     }
 
     /**
-     * As above, for a mail whose text is kept only until it is resent or discarded: the row's id
-     * carries {@code kept}, for the log row of the resend.
+     * As above, for a mail its caller has looked at: the row's id carries {@code kept}, for the log
+     * row of the resend.
      */
     public void save(String instituteId, String to, List<String> cc, String ccMode, String subject, String body,
             String emailType, String logSource, String fromEmail, String fromName, String userId,
