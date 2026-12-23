@@ -77,8 +77,7 @@ class AnnouncementEmailApiIT {
                 "mediums", List.of(Map.of(
                         "mediumType", "EMAIL",
                         "config", Map.of(
-                                "subject", "Vacademy Announcement Email API Test",
-                                "force_to_email", "shreyash@vidyayatan.com"
+                                "subject", "Vacademy Announcement Email API Test"
                         )
                 )),
                 "scheduling", Map.of(

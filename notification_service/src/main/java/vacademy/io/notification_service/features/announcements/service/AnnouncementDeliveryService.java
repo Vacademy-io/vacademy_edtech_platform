@@ -46,10 +46,13 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 @Service
@@ -94,6 +97,14 @@ public class AnnouncementDeliveryService {
     private static final Pattern PASSWORD_ALIAS =
             Pattern.compile("\\{\\{\\s*(?:password|user_password|your_password)\\s*}}", Pattern.CASE_INSENSITIVE);
     
+    /**
+     * An announcement whose text has the login-password tag. {@code enforce} (default): a recipient
+     * gets the mail only if its creator may see that person's login; the others are marked failed
+     * with the reason. {@code log}: sent as asked, with an {@code ANNOUNCEMENT_LOGIN_WITHHELD} line.
+     */
+    @Value("${announcement.login-tag.mode:enforce}")
+    private String loginTagMode = "enforce";
+
     // Configuration for batch processing
     @Value("${notification.user.batch.size:100}")
     private int userBatchSize;
@@ -202,7 +213,6 @@ public class AnnouncementDeliveryService {
         
         Map<String, Object> emailConfig = medium.getMediumConfig();
         String subject = (String) emailConfig.getOrDefault("subject", announcement.getTitle());
-        String forceToEmail = (String) emailConfig.get("force_to_email");
         String fromEmail = (String) emailConfig.get("fromEmail");
         String fromName = (String) emailConfig.get("fromName");
         String resolvedEmailType = determineEmailType((String) emailConfig.get("emailType"));
@@ -304,9 +314,9 @@ public class AnnouncementDeliveryService {
                     .toList();
             
             Map<String, User> userEmailMap = batchResolveUsers(userIds);
-            Map<String, String> passwordByUserId = needsPasswords
-                    ? batchResolvePasswords(userIds)
-                    : Map.of();
+            BatchLogins logins = needsPasswords
+                    ? resolveLogins(announcement, userIds)
+                    : BatchLogins.NONE;
             Map<String, Map<String, String>> referralLinks = needsReferral
                     ? adminCoreServiceClient.getReferralLinks(announcement.getInstituteId(), userIds, referralInviteId)
                     : Map.of();
@@ -326,11 +336,10 @@ public class AnnouncementDeliveryService {
             try {
                 message.setMediumType(MediumType.EMAIL);
 
-                String userEmail = forceToEmail != null && !forceToEmail.isBlank()
-                    ? forceToEmail
-                    : (userEmailMap.containsKey(message.getUserId())
+                // Always the recipient's own address: the text can hold what belongs to that person only.
+                String userEmail = userEmailMap.containsKey(message.getUserId())
                         ? userEmailMap.get(message.getUserId()).getEmail()
-                        : null);
+                        : null;
 
                 if (userEmail != null) {
                 String resolvedUsername = resolveUsername(message, userEmailMap);
@@ -350,6 +359,16 @@ public class AnnouncementDeliveryService {
                         continue;
                     }
 
+                    // The text is this person's login, and the sender may not send it.
+                    if (logins.notToSend().contains(message.getUserId())) {
+                        batchFailed++;
+                        message.setStatus(MessageStatus.FAILED);
+                        message.setErrorMessage(logins.reason());
+                        recipientMessageRepository.save(message);
+                        createEmailNotificationLog(announcement, message, userEmail, "FAILED", message.getErrorMessage(), resolvedFromAddress);
+                        continue;
+                    }
+
                     // No link for this member: send exactly as before this change (placeholder
                     // untouched) rather than fail a message that used to go out.
                     Map<String, String> referral = referralLinks.get(message.getUserId());
@@ -365,7 +384,7 @@ public class AnnouncementDeliveryService {
                             ? membershipByUser.getOrDefault(message.getUserId(), MembershipPlaceholders.blanks())
                             : null;
                     String processedContent = MembershipPlaceholders.apply(applyReferralTokens(
-                            processHtmlVariables(html, message, announcement, userEmailMap, passwordByUserId, resolvedInstituteEmail),
+                            processHtmlVariables(html, message, announcement, userEmailMap, logins.passwordByUserId(), resolvedInstituteEmail),
                             referral), membership);
                     String processedSubject = MembershipPlaceholders.apply(subject, membership);
 
@@ -917,6 +936,49 @@ public class AnnouncementDeliveryService {
         }
 
         return userMap;
+    }
+
+    static final String LOGIN_NOT_THE_SENDERS_TO_SEND = "Not sent: the sender may not see this person's login details";
+    static final String LOGINS_NOT_LOOKED_UP = "Not sent: the login details could not be looked up. Please send again.";
+
+    /**
+     * The logins of one batch. {@code notToSend}: the recipients who get no mail, for {@code reason}.
+     */
+    private record BatchLogins(Map<String, String> passwordByUserId, Set<String> notToSend, String reason) {
+        private static final BatchLogins NONE = new BatchLogins(Map.of(), Collections.emptySet(), null);
+    }
+
+    /**
+     * The logins for a text that has the {{password}} tag, each only if the person who created the
+     * announcement may see it (the rule of the login screens, asked at auth-service). Follows
+     * {@code announcement.login-tag.mode}.
+     */
+    private BatchLogins resolveLogins(Announcement announcement, List<String> userIds) {
+        boolean enforce = !"log".equalsIgnoreCase(loginTagMode == null ? "" : loginTagMode.trim());
+        Map<String, String> visible = new HashMap<>();
+        Set<String> notToSend = new HashSet<>(userIds);
+        try {
+            for (UserCredentials login : authServiceClient.getUsersCredentialsForViewer(userIds, announcement.getCreatedBy())) {
+                notToSend.remove(login.getUserId());
+                if (login.getUserId() != null && login.getPassword() != null) {
+                    visible.put(login.getUserId(), login.getPassword());
+                }
+            }
+        } catch (RuntimeException e) {
+            log.error("ANNOUNCEMENT_LOGIN_LOOKUP_FAILED announcement={} people={} mode={} error={}", announcement.getId(),
+                    userIds.size(), enforce ? "enforce" : "log", e.getClass().getSimpleName());
+            return enforce
+                    ? new BatchLogins(Map.of(), new HashSet<>(userIds), LOGINS_NOT_LOOKED_UP)
+                    : new BatchLogins(batchResolvePasswords(userIds), Collections.emptySet(), null);
+        }
+        if (!notToSend.isEmpty()) {
+            log.warn("ANNOUNCEMENT_LOGIN_WITHHELD announcement={} institute={} creator={} people={} of={} mode={}",
+                    announcement.getId(), announcement.getInstituteId(), announcement.getCreatedBy(), notToSend.size(),
+                    userIds.size(), enforce ? "enforce" : "log");
+        }
+        return enforce
+                ? new BatchLogins(visible, notToSend, LOGIN_NOT_THE_SENDERS_TO_SEND)
+                : new BatchLogins(batchResolvePasswords(userIds), Collections.emptySet(), null);
     }
 
     /**

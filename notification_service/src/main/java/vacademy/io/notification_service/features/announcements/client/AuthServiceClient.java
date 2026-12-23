@@ -258,6 +258,33 @@ public class AuthServiceClient {
     }
 
     /**
+     * The logins of {@code userIds} that {@code viewerUserId} may see, for a mail that goes out in
+     * that person's name. Someone who is missing from the answer is not to be sent a login. Unlike
+     * {@link #getUsersCredentials}, a call that failed is thrown, so it is never taken for an answer.
+     */
+    @Retryable(value = {RestClientException.class}, maxAttempts = 3, backoff = @Backoff(delay = 1000))
+    public List<UserCredentials> getUsersCredentialsForViewer(List<String> userIds, String viewerUserId) {
+        if (userIds == null || userIds.isEmpty() || !StringUtils.hasText(viewerUserId)) {
+            return List.of();
+        }
+        try {
+            ResponseEntity<String> response = internalClientUtils.makeHmacRequestWithEncodedRoute(
+                    clientName,
+                    HttpMethod.POST.name(),
+                    authServiceBaseUrl,
+                    "/auth-service/v1/user/internal/users-credential/for-viewer?viewerUserId="
+                            + URLEncoder.encode(viewerUserId, StandardCharsets.UTF_8),
+                    objectMapper.writeValueAsString(userIds));
+            if (response.getBody() == null) {
+                throw new IllegalStateException("auth-service gave no answer for the logins");
+            }
+            return objectMapper.readValue(response.getBody(), new TypeReference<List<UserCredentials>>() {});
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalStateException("The answer of auth-service for the logins could not be read", e);
+        }
+    }
+
+    /**
      * Get user by email address - for resolving email exclusions to user IDs
      */
     @Retryable(value = {RestClientException.class}, maxAttempts = 3, backoff = @Backoff(delay = 1000))

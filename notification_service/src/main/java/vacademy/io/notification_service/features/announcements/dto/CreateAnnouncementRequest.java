@@ -193,8 +193,6 @@ public class CreateAnnouncementRequest {
         
         private String template = "announcement_email";
         
-        private String forceToEmail; // Optional override
-        
         @NotBlank(message = "From email is required")
         private String fromEmail;
         
