@@ -227,7 +227,7 @@ export const AddAssessmentSlideDialog = ({
         const response = await addUpdateAssessmentSlide(payload);
         if (!response) throw new Error(t('errors.linkFailed'));
 
-        // Reorder so the new slide appears at the bottom
+        // Reorder so the new slide sits at the bottom or top, per the institute's setting
         const currentSlides = (items as Slide[]) || [];
         const reordered = buildAppendReorderPayload(slideId, currentSlides);
         await updateSlideOrder({

@@ -55,6 +55,10 @@
         "inheritSource": "Match the original slide",
         "alwaysPublished": "Always publish",
         "copiedSlideDescription": "When a slide is copied to another course, choose whether the copy stays a draft, matches the original's published state, or is always published. Draft copies are not visible to learners.",
+        "newSlidePosition": "Position of New Slides",
+        "newSlideBottom": "Bottom of the chapter (default)",
+        "newSlideTop": "Top of the chapter",
+        "newSlidePositionDescription": "Where a slide added to a chapter appears: after the existing slides, or before them. Applies to the Add Slide menu and Quick Add. You can still drag slides to reorder them.",
         "showContentDescriptions": "Show Module & Chapter Descriptions",
         "showContentDescriptionsHint": "Display the description entered for a module or chapter under its title on the content cards — in Course Details and in the learner app. Turn off to keep those cards title-only."
     },

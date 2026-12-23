@@ -8,6 +8,7 @@ import {
     DEFAULT_COURSE_SETTINGS,
     DEFAULT_DRIP_SCHEDULE,
     DripCondition,
+    NewSlidePosition,
 } from '@/types/course-settings';
 
 const COURSE_SETTINGS_KEY = 'COURSE_SETTING';
@@ -392,5 +393,26 @@ export const mergeWithDefaults = (settings: Partial<CourseSettingsData>): Course
             sendPaymentConfirmationEmail:
                 settings.enrollmentNotifications?.sendPaymentConfirmationEmail ?? true,
         },
+        copiedSlideStatus: settings.copiedSlideStatus ?? DEFAULT_COURSE_SETTINGS.copiedSlideStatus,
+        newSlidePosition: settings.newSlidePosition === 'TOP' ? 'TOP' : 'BOTTOM',
     };
+};
+
+/**
+ * This institute's "Position of New Slides" choice, read synchronously for the add-slide
+ * helpers. Reads the cached copy even past its 24h expiry: a stale copy is still the
+ * institute's choice, whereas treating it as missing would silently fall back to BOTTOM.
+ * The root CourseSettingsProvider refreshes this cache on app load and on every save.
+ */
+export const getNewSlidePosition = (): NewSlidePosition => {
+    try {
+        const key = getLocalStorageKey(getInstituteId());
+        if (!key) return 'BOTTOM';
+        const cached = localStorage.getItem(key);
+        if (!cached) return 'BOTTOM';
+        const parsed = JSON.parse(cached) as Partial<CachedCourseSettings>;
+        return parsed?.data?.newSlidePosition === 'TOP' ? 'TOP' : 'BOTTOM';
+    } catch {
+        return 'BOTTOM';
+    }
 };

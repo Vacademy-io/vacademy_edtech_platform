@@ -174,7 +174,8 @@ export const ChapterSidebarAddButton = () => {
         closeAiVideoDialog,
     } = useDialogStore();
 
-    // Function to reorder slides after adding a new one at the bottom
+    // Reorder after adding a slide: it goes to the bottom or top per the institute's
+    // "Position of New Slides" course setting.
     const reorderSlidesAfterNewSlide = async (newSlideId: string) => {
         try {
             const currentSlides = items || [];

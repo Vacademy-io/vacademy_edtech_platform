@@ -253,6 +253,13 @@ export interface EnrollmentNotificationsSettings {
  */
 export type CopiedSlideStatus = 'KEEP_DRAFT' | 'INHERIT_SOURCE' | 'ALWAYS_PUBLISHED';
 
+/**
+ * Where a slide added to a chapter (Add Slide menu, Quick Add) lands in that chapter.
+ * - BOTTOM → after the existing slides (default; matches historical behavior)
+ * - TOP    → before the existing slides
+ */
+export type NewSlidePosition = 'BOTTOM' | 'TOP';
+
 export interface CourseSettingsData {
     courseInformation: CourseInformation;
     courseStructure: CourseStructure;
@@ -268,6 +275,11 @@ export interface CourseSettingsData {
      * Optional + defaults to KEEP_DRAFT so existing institutes are unaffected.
      */
     copiedSlideStatus?: CopiedSlideStatus;
+    /**
+     * Position of newly added slides in a chapter. Admin dashboard only.
+     * Optional + defaults to BOTTOM so existing institutes are unaffected.
+     */
+    newSlidePosition?: NewSlidePosition;
 }
 
 export interface CourseSettings {
@@ -348,4 +360,5 @@ export const DEFAULT_COURSE_SETTINGS: CourseSettingsData = {
         sendPaymentConfirmationEmail: true,
     },
     copiedSlideStatus: 'KEEP_DRAFT',
+    newSlidePosition: 'BOTTOM',
 };

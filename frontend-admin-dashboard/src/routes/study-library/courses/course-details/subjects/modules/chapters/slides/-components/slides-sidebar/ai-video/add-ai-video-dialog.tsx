@@ -267,7 +267,7 @@ function AddAiVideoDialogBody({ onOpenChange }: { onOpenChange: (open: boolean) 
         setStep((s) => (s > 0 ? ((s - 1) as Step) : s));
     };
 
-    const placeNewSlideAtEnd = async (payload: HtmlVideoSlideCreatePayload) => {
+    const placeNewSlide = async (payload: HtmlVideoSlideCreatePayload) => {
         const fresh = await waitForSlide(payload.id);
         if (!fresh) {
             // Show it right away; setItems swaps in the server copy once it arrives.
@@ -323,7 +323,7 @@ function AddAiVideoDialogBody({ onOpenChange }: { onOpenChange: (open: boolean) 
                 return;
             }
 
-            await placeNewSlideAtEnd(payload);
+            await placeNewSlide(payload);
             toast.success(t('toasts.generating'));
             onOpenChange(false);
         } finally {

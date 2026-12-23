@@ -65,6 +65,7 @@ import { getDisplaySettings, getDisplaySettingsFromCache } from '@/services/disp
 import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { videoFileDurationOrZero, youTubeDurationOrZero } from '@/lib/video-duration';
+import { buildNewSlidesReorderPayload } from './-helper/slide-naming-utils';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
 
@@ -1166,19 +1167,9 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                 }
             }
 
-            // Reorder: existing slides first, new slides appended at the bottom (preserving staged order)
-            const currentSlides = items || [];
-            const existing = currentSlides
-                .filter((s) => !createdIds.includes(s.id))
-                .slice()
-                .sort((a, b) => (a.slide_order ?? 0) - (b.slide_order ?? 0));
-            const reordered = [
-                ...existing.map((s, idx) => ({ slide_id: s.id, slide_order: idx })),
-                ...createdIds.map((sid, i) => ({
-                    slide_id: sid,
-                    slide_order: existing.length + i,
-                })),
-            ];
+            // Reorder: new slides go to the bottom or top of the chapter per the institute's
+            // "Position of New Slides" setting, keeping their staged order.
+            const reordered = buildNewSlidesReorderPayload(createdIds, items || []);
 
             await updateSlideOrder({
                 chapterId: search.chapterId || '',
