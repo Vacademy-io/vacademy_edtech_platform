@@ -20,6 +20,7 @@ import vacademy.io.admin_core_service.features.faculty.enums.FacultyStatusEnum;
 import vacademy.io.admin_core_service.features.faculty.repository.FacultySubjectPackageSessionMappingRepository;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.packages.enums.PackageSessionStatusEnum;
+import vacademy.io.admin_core_service.features.session.dto.AddNewSessionDTO;
 import vacademy.io.admin_core_service.features.subject.enums.SubjectStatusEnum;
 import vacademy.io.admin_core_service.features.subject.service.SubjectService;
 import vacademy.io.common.auth.dto.UserDTO;
@@ -31,6 +32,7 @@ import vacademy.io.common.institute.entity.student.Subject;
 
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @Slf4j
@@ -52,6 +54,8 @@ public class FacultyService {
                     && userDTO.getRoles().stream().anyMatch("ADMIN"::equalsIgnoreCase)) {
                 instituteAccessValidator.requireInstituteAdmin(userDetails, instituteId);
             }
+            instituteAccessValidator.guardRolesOfNewPeople(userDetails, instituteId,
+                    userDTO == null ? null : userDTO.getRoles());
             userDTO = inviteUser(userDTO, instituteId);
         }
         List<FacultySubjectPackageSessionMapping> mappings = new ArrayList<>();
@@ -141,6 +145,24 @@ public class FacultyService {
 
     public UserDTO inviteUser(UserDTO userDTO, String instituteId) {
         return authService.inviteUser(userDTO, instituteId);
+    }
+
+    /**
+     * The roles a course, session or level request gives to the people it asks to create: those in
+     * {@code faculty} and in the levels of {@code sessions}. For
+     * {@link InstituteAccessValidator#guardRolesOfNewPeople}, before anything is stored.
+     */
+    public static List<String> rolesOfNewPeople(List<AddFacultyToCourseDTO> faculty, List<AddNewSessionDTO> sessions) {
+        return Stream.concat(each(faculty), each(sessions)
+                        .flatMap(session -> each(session.getLevels()))
+                        .flatMap(level -> each(level.getAddFacultyToCourse())))
+                .filter(person -> person.isNewUser() && person.getUser() != null)
+                .flatMap(person -> each(person.getUser().getRoles()))
+                .toList();
+    }
+
+    private static <T> Stream<T> each(List<T> list) {
+        return list == null ? Stream.empty() : list.stream().filter(Objects::nonNull);
     }
 
     public ResponseEntity<FacultyAllResponse> getAllFaculty(CustomUserDetails userDetails, String instituteId,

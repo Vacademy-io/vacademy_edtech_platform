@@ -4,6 +4,8 @@ import vacademy.io.admin_core_service.features.content_scope.service.ContentScop
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.features.faculty.service.FacultyService;
 import vacademy.io.admin_core_service.features.session.dto.AddNewSessionDTO;
 import vacademy.io.admin_core_service.features.session.dto.EditSessionDTO;
 import vacademy.io.admin_core_service.features.session.dto.SessionDTOWithDetails;
@@ -19,6 +21,7 @@ public class SessionController {
 
     private final SessionService sessionService;
     private final ContentScopeGuard contentScopeGuard;
+    private final InstituteAccessValidator instituteAccessValidator;
 
     @GetMapping("/session-details")
     public ResponseEntity<List<SessionDTOWithDetails>> getSessionsByInstituteId(
@@ -43,6 +46,8 @@ public class SessionController {
     public ResponseEntity<String> addNewSession(@RequestBody AddNewSessionDTO addNewSessionDTO,
                                                 @RequestParam("instituteId") String instituteId,
                                                 @RequestAttribute("user") CustomUserDetails user) {
+        instituteAccessValidator.guardRolesOfNewPeople(user, instituteId,
+                FacultyService.rolesOfNewPeople(null, List.of(addNewSessionDTO)));
         String sessionId = sessionService.addNewSession(addNewSessionDTO,instituteId,user);
         return ResponseEntity.ok("Session created successfully with ID: " + sessionId);
     }

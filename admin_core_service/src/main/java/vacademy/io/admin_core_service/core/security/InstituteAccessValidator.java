@@ -19,6 +19,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
@@ -698,6 +699,51 @@ public class InstituteAccessValidator {
             return;
         }
         requireInstituteAdmin(user, instituteId);
+    }
+
+    /** The role names {@link #guardRolesOfNewPeople} looks for, in any case, with or without padding. */
+    private static final List<String> ROLES_GIVEN_BY_ADMINS =
+            List.of("ADMIN", HrAccessGuard.ROLE_HR_ADMIN, HrAccessGuard.ROLE_HR_MANAGER);
+
+    private String facultyRoleNamesMode = "log";
+
+    /**
+     * security.faculty-role-names.mode (env SECURITY_FACULTY_ROLE_NAMES_MODE): off, log (default) or
+     * enforce; any other value is log.
+     */
+    @Value("${security.faculty-role-names.mode:log}")
+    void setFacultyRoleNamesMode(String mode) {
+        String value = mode == null ? "" : mode.trim().toLowerCase(Locale.ROOT);
+        facultyRoleNamesMode = "off".equals(value) || "enforce".equals(value) ? value : "log";
+        log.info("security.faculty-role-names.mode={}", facultyRoleNamesMode);
+    }
+
+    /**
+     * The roles a request gives to people it asks to create in the institute: ADMIN, HR_ADMIN and
+     * HR_MANAGER need a caller who passes {@link #requireInstituteAdminOrSuperAdmin}. For any other
+     * caller {@code FACULTY_ROLE_WOULD_REFUSE} is written; enforce then refuses the request, log
+     * lets it go on. No lookup. Called once per request, before anything is stored or sent.
+     */
+    public void guardRolesOfNewPeople(CustomUserDetails user, String instituteId, Collection<String> roleNames) {
+        if ("off".equals(facultyRoleNamesMode) || roleNames == null) {
+            return;
+        }
+        List<String> asked = ROLES_GIVEN_BY_ADMINS.stream()
+                .filter(name -> roleNames.stream().anyMatch(role -> role != null && name.equalsIgnoreCase(role.trim())))
+                .toList();
+        if (asked.isEmpty()) {
+            return;
+        }
+        try {
+            requireInstituteAdminOrSuperAdmin(user, instituteId);
+        } catch (RuntimeException refusal) {
+            log.warn("FACULTY_ROLE_WOULD_REFUSE user={} institute={} role={} mode={}",
+                    user != null ? logId(user.getUserId()) : null, logId(instituteId),
+                    String.join(",", asked), facultyRoleNamesMode);
+            if ("enforce".equals(facultyRoleNamesMode)) {
+                throw refusal;
+            }
+        }
     }
 
     /** {@link #requireInstituteStaff}, or a platform super admin on the allowlist. */

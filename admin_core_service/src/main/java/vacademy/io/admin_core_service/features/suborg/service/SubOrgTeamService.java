@@ -278,6 +278,8 @@ public class SubOrgTeamService {
         if ("ADMIN".equalsIgnoreCase(roleName)) {
             instituteAccessValidator.requireInstituteAdmin(caller, request.getInstituteId());
         }
+        instituteAccessValidator.guardRolesOfNewPeople(caller, request.getInstituteId(),
+                java.util.Collections.singletonList(roleName));
 
         // Validate package sessions are within caller's scope (sub-org admins only).
         // Invite-level access is auto-linked from the selected PSes, so there's no separate
