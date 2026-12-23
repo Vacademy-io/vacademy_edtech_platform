@@ -57,6 +57,7 @@ public class CallerRouteRules implements WebMvcConfigurer, HandlerInterceptor {
             "/learner-invitation/update-learner-invitation-status", "/learner-invitation/invitation-details",
             "/learner-invitation/invitation-responses", "/learner-invitation/learner-invitation-detail-by-id",
             "/learner-password-reset/v1/template-config", "/learner-password-reset/v1/link",
+            "/learner-password-reset/v1/send",
             "/learner-packages/v1/search-by-user-id", "/learner/info/v1/learner-details",
             "/learner-tracking/activity-log/v1/learner-activity",
             "/learner-tracking/activity-log/assignment-slide/grade",

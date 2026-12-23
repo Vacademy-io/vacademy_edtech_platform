@@ -117,5 +117,14 @@ public class UnifiedSendRequest {
          */
         @JsonInclude(JsonInclude.Include.NON_NULL)
         private String resendAttachmentsOfLogId;
+
+        /**
+         * EMAIL only: the text of this mail is not kept; notification-service stores a note on the
+         * log row in its place. It says nothing about copies: those an institute switched on for
+         * this kind of mail still go out, except for the login mails notification-service never
+         * copies. Left off the JSON when unset, so every other send's request body is unchanged.
+         */
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private Boolean confidential;
     }
 }

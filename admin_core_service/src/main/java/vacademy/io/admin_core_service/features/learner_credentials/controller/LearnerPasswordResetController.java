@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.features.learner_credentials.dto.LearnerCredentialSendResult;
 import vacademy.io.admin_core_service.features.learner_credentials.dto.PasswordResetLinkDTO;
 import vacademy.io.admin_core_service.features.learner_credentials.enums.CredentialDeliveryMode;
+import vacademy.io.admin_core_service.features.learner_credentials.service.CredentialSendGuard;
 import vacademy.io.admin_core_service.features.learner_credentials.service.LearnerPasswordResetService;
 import vacademy.io.admin_core_service.features.notification.enums.NotificationTemplateType;
 import vacademy.io.admin_core_service.features.parent_link.dto.CredentialTemplateConfigDTO;
@@ -20,6 +21,9 @@ import java.util.List;
  * things: that one mails an existing username and password, this one mails a link to set a new
  * password and never discloses the current one. They are bound to different events, so an
  * institute can enable one without the other.
+ *
+ * <p>The send and the link are for staff of the institute they name, and a template chosen here is
+ * the institute's own or a platform template ({@link CredentialSendGuard}).
  */
 @RestController
 @RequiredArgsConstructor
@@ -27,6 +31,7 @@ import java.util.List;
 public class LearnerPasswordResetController {
 
     private final LearnerPasswordResetService learnerPasswordResetService;
+    private final CredentialSendGuard credentialSendGuard;
 
     /**
      * @param mode       DEFAULT (the platform's built-in mail, and any workflow bound to it) or
@@ -45,8 +50,9 @@ public class LearnerPasswordResetController {
             @RequestParam(required = false) CredentialDeliveryMode mode,
             @RequestParam(required = false) String templateId,
             @RequestParam(required = false) List<NotificationTemplateType> channels) {
+        credentialSendGuard.requireStaff(CredentialSendGuard.PASSWORD_RESET_SEND, userDetails, instituteId, userId);
         return ResponseEntity.ok(learnerPasswordResetService.send(
-                instituteId, userId, packageId, mode, templateId, channels));
+                userDetails, instituteId, userId, packageId, mode, templateId, channels));
     }
 
     /**
@@ -59,7 +65,8 @@ public class LearnerPasswordResetController {
             @RequestAttribute("user") CustomUserDetails userDetails,
             @RequestParam String instituteId,
             @RequestParam String userId) {
-        return ResponseEntity.ok(learnerPasswordResetService.getResetLink(instituteId, userId));
+        credentialSendGuard.requireStaff(CredentialSendGuard.PASSWORD_RESET_LINK, userDetails, instituteId, userId);
+        return ResponseEntity.ok(learnerPasswordResetService.getResetLink(userDetails, instituteId, userId));
     }
 
     @GetMapping("/template-config")
@@ -76,6 +83,8 @@ public class LearnerPasswordResetController {
             @RequestParam String instituteId,
             @RequestParam NotificationTemplateType channel,
             @RequestParam String templateId) {
+        credentialSendGuard.requireOwnTemplates(CredentialSendGuard.PASSWORD_RESET_SET_TEMPLATE, userDetails,
+                instituteId, null, () -> List.of(templateId));
         learnerPasswordResetService.setTemplate(instituteId, channel, templateId);
         return ResponseEntity.ok().build();
     }

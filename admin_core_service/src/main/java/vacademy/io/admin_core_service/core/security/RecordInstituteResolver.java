@@ -271,6 +271,19 @@ public class RecordInstituteResolver {
                 + "UNION SELECT p.institute_id FROM user_lead_profile p WHERE p.user_id IN (:ids)", List.of(userId));
     }
 
+    /**
+     * Institutes a person is known in through an enrolment row of any status or a form response
+     * (their own, or one about them). A lead profile is derived data and is not counted.
+     */
+    public List<String> ofLearnerOrLead(String userId) {
+        if (!StringUtils.hasText(userId)) {
+            return List.of();
+        }
+        return institutes("SELECT m.institute_id FROM student_session_institute_group_mapping m WHERE m.user_id IN (:ids) "
+                + "UNION SELECT a.institute_id FROM audience_response ar JOIN audience a ON a.id = ar.audience_id "
+                + "WHERE ar.user_id IN (:ids) OR ar.student_user_id IN (:ids)", List.of(userId));
+    }
+
     public List<String> ofLeadProfile(String id) {
         return byId("user_lead_profile", id);
     }

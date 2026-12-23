@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import vacademy.io.admin_core_service.features.learner.dto.LearnerPortalAccessResponse;
 import vacademy.io.admin_core_service.features.learner.service.LearnerPortalAccessService;
+import vacademy.io.admin_core_service.features.learner_credentials.service.CredentialSendGuard;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
 @RestController
@@ -17,6 +18,7 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 public class LearnerPortalAccessController {
 
     private final LearnerPortalAccessService learnerPortalAccessService;
+    private final CredentialSendGuard credentialSendGuard;
 
     @GetMapping("/access")
     public ResponseEntity<LearnerPortalAccessResponse> getLearnerPortalAccess(
@@ -29,12 +31,24 @@ public class LearnerPortalAccessController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Sends the person their login details: the same send as the built-in mail of
+     * {@code /learner-password-reset/v1/send}, and under the same rules: for staff of the
+     * institute, and a person of the institute whose login the caller may see
+     * ({@link CredentialSendGuard}).
+     */
     @GetMapping("/send-cred")
     public ResponseEntity<Boolean> sendLearnerPortalCred(
         @RequestAttribute("user") CustomUserDetails userDetails,
         @RequestParam("instituteId") String instituteId,
         @RequestParam(name = "packageId",required = false)String packageId,
         @RequestParam("userId") String userId) {
+        credentialSendGuard.requireStaff(CredentialSendGuard.LEARNER_PORTAL_SEND_CRED, userDetails, instituteId,
+            userId);
+        credentialSendGuard.requirePersonOfInstitute(CredentialSendGuard.LEARNER_PORTAL_SEND_CRED, userDetails,
+            instituteId, userId);
+        credentialSendGuard.requireVisibleLogin(CredentialSendGuard.LEARNER_PORTAL_SEND_CRED, userDetails,
+            instituteId, userId);
         Boolean response = learnerPortalAccessService.sendCredForLMS(instituteId,packageId,
             userId);
         return ResponseEntity.ok(response);

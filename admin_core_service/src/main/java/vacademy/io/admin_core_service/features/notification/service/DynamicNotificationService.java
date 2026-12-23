@@ -66,6 +66,14 @@ public class DynamicNotificationService {
     private vacademy.io.admin_core_service.features.learner.service.LearnerPortalAccessService learnerPortalAccessService;
 
     /**
+     * {@code credential-mails.text}: whether the e-mails of the two events it covers are sent as
+     * confidential. Optional so the generated constructor is unchanged; without it their text is
+     * kept.
+     */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private CredentialMailText credentialMailText;
+
+    /**
      * If the institute's setting JSON contains
      *   setting.EMAIL_SETTING.data.REFERRAL_EMAIL.invite_code = "xxxxxx"
      * resolve and return that EnrollInvite for use in referral / invitation
@@ -267,6 +275,9 @@ public class DynamicNotificationService {
             UserDTO user,
             NotificationTemplateVariables templateVars) {
 
+        // credential-mails.text=drop: an e-mail of the events it covers goes out as confidential.
+        final boolean confidential = credentialMailText != null && credentialMailText.dropsTextOf(config);
+
         try {
             // Always resolve the Template entity from admin-core's `templates`, regardless
             // of whether templateName or templateId is set on the config. notification-service's
@@ -344,6 +355,9 @@ public class DynamicNotificationService {
                             .emailSubject(template.getSubject())
                             .emailBody(template.getContent())
                             .emailType("UTILITY_EMAIL");
+                    if (confidential) {
+                        optsBuilder.confidential(true);
+                    }
                     break;
 
                 case PUSH:
@@ -377,6 +391,10 @@ public class DynamicNotificationService {
         } catch (Exception e) {
             log.error("Error sending via unified API for template {}: {}",
                     config.getTemplateId(), e.getMessage(), e);
+            if (confidential) {
+                // The other path cannot mark a mail confidential and would keep its text.
+                return;
+            }
             // Fallback to old path
             log.info("Falling back to legacy send path for template {}", config.getTemplateId());
             sendNotificationByType(config, instituteId, user, templateVars, null);
@@ -1004,6 +1022,27 @@ public class DynamicNotificationService {
             return transientConfig;
         }
         return findEventConfig(eventType, instituteId, channel).orElse(null);
+    }
+
+    /**
+     * The id of the template a send of this event on this channel uses, chosen as
+     * {@link #resolveConfigForSend} chooses it: the template named for the one send, else the one
+     * bound for the institute, else the platform's binding. Null when nothing is bound or the
+     * binding names its template by name only (a name is looked up among the institute's own
+     * templates, or the platform's for a platform binding).
+     */
+    public String templateIdForSend(
+            NotificationEventType eventType,
+            String instituteId,
+            NotificationTemplateType channel,
+            String templateIdOverride) {
+
+        if (org.springframework.util.StringUtils.hasText(templateIdOverride)) {
+            return templateIdOverride;
+        }
+        return findEventConfig(eventType, instituteId, channel)
+                .map(NotificationEventConfig::getTemplateId)
+                .orElse(null);
     }
 
     /**

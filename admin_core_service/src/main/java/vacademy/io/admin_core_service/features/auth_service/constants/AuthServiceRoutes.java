@@ -98,4 +98,6 @@ public class AuthServiceRoutes {
     public static final String BACKFILL_PARENTS = "/auth-service/v1/user/internal/backfill-parents";
     /** Bulk username/password lookup — used to re-share an existing guardian's credentials. */
     public static final String USERS_CREDENTIALS = "/auth-service/v1/user/internal/users-credential";
+    /** The same lookup in the name of a signed-in person ({@code viewerUserId}): only the logins that person may see. */
+    public static final String USERS_CREDENTIALS_FOR_VIEWER = USERS_CREDENTIALS + "/for-viewer";
 }

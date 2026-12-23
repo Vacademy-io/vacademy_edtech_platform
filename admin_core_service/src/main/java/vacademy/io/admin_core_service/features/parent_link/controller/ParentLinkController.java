@@ -143,7 +143,7 @@ public class ParentLinkController {
             @RequestParam(name = "recipient", required = false) String recipient) {
         instituteAccessValidator.requireInstituteStaff(userDetails, instituteId);
         return ResponseEntity.ok(
-                parentLinkService.shareGuardianCredentials(instituteId, studentUserId, recipient));
+                parentLinkService.shareGuardianCredentials(userDetails, instituteId, studentUserId, recipient));
     }
 
     /**
@@ -160,7 +160,7 @@ public class ParentLinkController {
     public ResponseEntity<byte[]> exportCredentials(@RequestAttribute("user") CustomUserDetails userDetails,
             @RequestParam("instituteId") String instituteId) {
         instituteAccessValidator.requireInstituteStaff(userDetails, instituteId);
-        byte[] body = parentLinkService.exportGuardianCredentialsCsv(instituteId)
+        byte[] body = parentLinkService.exportGuardianCredentialsCsv(userDetails, instituteId)
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8);
         return ResponseEntity.ok()
                 .header("Content-Type", "text/csv; charset=UTF-8")

@@ -1003,6 +1003,38 @@ public class AuthService {
     }
 
     /**
+     * Of these logins, the ones {@code viewerUserId} may see: the signed-in person they are
+     * fetched for. auth-service leaves every other person out, with every value of its
+     * security.list-logins.mode (its two security.login-membership switches can leave out more);
+     * a person who may be seen and has no stored password keeps an entry with an empty one. THROWS
+     * when auth-service cannot answer, so "left out" is never confused with "could not ask".
+     */
+    public List<vacademy.io.common.auth.dto.UserCredentials> getUsersCredentialsForViewer(List<String> userIds,
+            String viewerUserId) {
+        if (userIds == null || userIds.isEmpty()) {
+            return List.of();
+        }
+        try {
+            ResponseEntity<String> response = hmacClientUtils.makeHmacRequestWithEncodedRoute(
+                    clientName,
+                    HttpMethod.POST.name(),
+                    authServerBaseUrl,
+                    AuthServiceRoutes.USERS_CREDENTIALS_FOR_VIEWER + "?viewerUserId="
+                            + java.net.URLEncoder.encode(viewerUserId, java.nio.charset.StandardCharsets.UTF_8),
+                    userIds);
+            List<vacademy.io.common.auth.dto.UserCredentials> logins = new ObjectMapper().readValue(response.getBody(),
+                    new TypeReference<List<vacademy.io.common.auth.dto.UserCredentials>>() {
+                    });
+            if (logins == null) {
+                throw new VacademyException("auth-service gave no list");
+            }
+            return logins;
+        } catch (Exception e) {
+            throw new VacademyException("Failed to fetch user credentials for a viewer", e);
+        }
+    }
+
+    /**
      * Institute-wide guardian backfill: creates a synthetic parent for each
      * item whose child does not already have one linked.
      */

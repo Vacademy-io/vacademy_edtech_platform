@@ -100,6 +100,29 @@ class CallerRouteRulesTest {
     }
 
     @Test
+    void theResetMailTheResetLinkAndTheirTemplateAreForStaff() {
+        for (String path : List.of("/learner-password-reset/v1/send", "/learner-password-reset/v1/link",
+                "/learner-password-reset/v1/template-config")) {
+            refused(learner, path, "instituteId", "a", "userId", "classmate");
+            assertTrue(passes("off", learner, path, "instituteId", "a", "userId", "classmate"), path);
+            for (String mode : List.of("enforce", "log", "off")) {
+                assertTrue(passes(mode, teacher, path, "instituteId", "a", "userId", "classmate"), path);
+            }
+        }
+        // The mail is sent with a POST.
+        MockHttpServletRequest send = new MockHttpServletRequest("POST",
+                "/admin-core-service/learner-password-reset/v1/send");
+        send.setAttribute("user", learner);
+        send.addHeader("clientId", "a");
+        send.addParameter("instituteId", "a");
+        send.addParameter("userId", "classmate");
+        ForbiddenException refusal = assertThrows(ForbiddenException.class,
+                () -> new CallerRouteRules(validator, records, guardians, "enforce")
+                        .preHandle(send, new MockHttpServletResponse(), new Object()));
+        assertEquals("Only staff of this institute can do this", refusal.getMessage());
+    }
+
+    @Test
     void otherRoutesAndFailedLookupsAreLeftAlone() {
         assertTrue(passes("enforce", learner, "/packages/v1/autocomplete"));
         assertTrue(passes("enforce", learner, "/learner-tracking/v1/slide-interaction", "slideId", "s"));

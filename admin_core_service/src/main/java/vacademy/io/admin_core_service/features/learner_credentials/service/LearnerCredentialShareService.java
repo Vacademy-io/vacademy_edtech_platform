@@ -14,6 +14,7 @@ import vacademy.io.admin_core_service.features.notification.service.Notification
 import vacademy.io.admin_core_service.features.parent_link.dto.CredentialTemplateConfigDTO;
 import vacademy.io.common.auth.dto.UserCredentials;
 import vacademy.io.common.auth.dto.UserDTO;
+import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.util.ArrayList;
@@ -60,6 +61,7 @@ public class LearnerCredentialShareService {
     private final AuthService authService;
     private final DynamicNotificationService dynamicNotificationService;
     private final NotificationTemplateBindingService templateBindingService;
+    private final CredentialSendGuard credentialSendGuard;
 
     /**
      * Shares the learner's CURRENT credentials on each requested channel, using the platform's
@@ -70,20 +72,29 @@ public class LearnerCredentialShareService {
      * this request body, and it means a re-share works long after the change
      * that prompted it.
      *
+     * <p>{@link CredentialSendGuard} decides for whom: the person belongs to the institute, a
+     * template used is the institute's own or a platform template, and {@code caller} may see the
+     * login.
+     *
+     * @param caller     the staff member who asks
      * @param mode       DEFAULT sends the platform's built-in credentials mail (auth_service,
      *                   email only); TEMPLATE renders the institute's template per channel
      * @param templateId optional one-off template for this send; TEMPLATE mode otherwise uses the
      *                   institute's standing binding for each channel
      */
-    public LearnerCredentialSendResult share(String instituteId, String userId,
+    public LearnerCredentialSendResult share(CustomUserDetails caller, String instituteId, String userId,
                                              List<NotificationTemplateType> channels,
                                              CredentialDeliveryMode mode, String templateId) {
         if (!StringUtils.hasText(instituteId) || !StringUtils.hasText(userId)) {
             throw new VacademyException("instituteId and userId are required");
         }
+        credentialSendGuard.requirePersonOfInstitute(CredentialSendGuard.LEARNER_CREDENTIALS_SEND, caller,
+                instituteId, userId);
         CredentialDeliveryMode resolvedMode = mode != null ? mode : CredentialDeliveryMode.TEMPLATE;
 
         if (resolvedMode == CredentialDeliveryMode.DEFAULT) {
+            credentialSendGuard.requireVisibleLogin(CredentialSendGuard.LEARNER_CREDENTIALS_SEND, caller,
+                    instituteId, userId);
             // The platform-wide credentials mail lives in auth_service and is email-only. Asking
             // for WhatsApp alongside it is a contradiction rather than a partial success, so the
             // extra channels are reported as skipped instead of silently dropped.
@@ -105,14 +116,22 @@ public class LearnerCredentialShareService {
         if (channels == null || channels.isEmpty()) {
             throw new VacademyException("At least one channel is required");
         }
+        credentialSendGuard.requireOwnTemplates(CredentialSendGuard.LEARNER_CREDENTIALS_SEND, caller,
+                instituteId, userId,
+                () -> channels.stream()
+                        .map(channel -> dynamicNotificationService.templateIdForSend(
+                                NotificationEventType.LEARNER_CREDENTIALS_SHARED, instituteId, channel, templateId))
+                        .toList());
 
         UserDTO learner = authService.getUsersFromAuthServiceByUserIds(List.of(userId))
                 .stream().findFirst()
                 .orElseThrow(() -> new VacademyException("User not found: " + userId));
 
-        UserCredentials credentials = authService.getUsersCredentials(List.of(userId))
-                .stream().findFirst()
-                .orElseThrow(() -> new VacademyException("Credentials not found for user: " + userId));
+        UserCredentials credentials = credentialSendGuard.loginToSend(
+                CredentialSendGuard.LEARNER_CREDENTIALS_SEND, caller, instituteId, userId);
+        if (credentials == null) {
+            throw new VacademyException("Credentials not found for user: " + userId);
+        }
 
         List<String> sent = new ArrayList<>();
         List<String> skipped = new ArrayList<>();
