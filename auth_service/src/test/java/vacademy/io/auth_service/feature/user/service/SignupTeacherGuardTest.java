@@ -125,7 +125,7 @@ class SignupTeacherGuardTest {
             assertDoesNotThrow(() -> guard.requireWorksIn(caller(who), institute), who + " " + value);
             assertDoesNotThrow(() -> guard.requireCanSearchUsers(caller(who), institute), who + " " + value);
             assertDoesNotThrow(() -> guard.requireCanReadUser(caller(who), member), who + " " + value);
-            assertEquals(List.of(member, who), guard.usersCallerMayRead(caller(who), List.of(member, who)),
+            assertEquals(List.of(member, who), guard.loginsCallerMaySend(caller(who), List.of(member, who)),
                     who + " " + value);
         }
         assertEquals(List.of(), lines(MARKER), who);
@@ -141,7 +141,7 @@ class SignupTeacherGuardTest {
         assertThrows(VacademyException.class, () -> guard.requireCanSearchUsers(caller("author"), A));
         assertThrows(VacademyException.class, () -> guard.requireCanReadUser(caller("author"), "classmate"));
         assertThrows(VacademyException.class, () -> guard.requireCanReadUser(caller("author"), "lead-without-role"));
-        assertEquals(List.of("author"), guard.usersCallerMayRead(caller("author"), List.of("classmate", "author")));
+        assertEquals(List.of("author"), guard.loginsCallerMaySend(caller("author"), List.of("classmate", "author")));
         assertEquals(List.of(), lines(MARKER));
     }
 
@@ -161,7 +161,7 @@ class SignupTeacherGuardTest {
 
         logs.list.clear();
         assertEquals(List.of("classmate", "author"),
-                guard.usersCallerMayRead(caller("author"), List.of("classmate", "author")));
+                guard.loginsCallerMaySend(caller("author"), List.of("classmate", "author")));
         assertEquals(List.of(MARKER + " route=readUsers user=author institute=inst-a"), lines(MARKER));
     }
 
@@ -171,7 +171,7 @@ class SignupTeacherGuardTest {
         for (String value : List.of("log", "enforce")) {
             mode(value);
             assertDoesNotThrow(() -> guard.requireCanReadUser(caller("author"), "author"), value);
-            assertEquals(List.of("author"), guard.usersCallerMayRead(caller("author"), List.of("author")), value);
+            assertEquals(List.of("author"), guard.loginsCallerMaySend(caller("author"), List.of("author")), value);
         }
         assertEquals(List.of(), lines(MARKER));
     }
@@ -244,7 +244,7 @@ class SignupTeacherGuardTest {
             assertThrows(VacademyException.class, () -> guard.requireCanSearchUsers(caller("learner"), A), value);
             assertThrows(VacademyException.class, () -> guard.requireCanReadUser(caller("learner"), "classmate"), value);
             assertEquals(List.of("learner"),
-                    guard.usersCallerMayRead(caller("learner"), List.of("classmate", "learner")), value);
+                    guard.loginsCallerMaySend(caller("learner"), List.of("classmate", "learner")), value);
         }
         assertEquals(List.of(), lines(MARKER));
         verify(settings, never()).fetchSignupPolicyAnswerCached(any());
@@ -266,7 +266,7 @@ class SignupTeacherGuardTest {
         // Only the institute they work in is asked whether it holds the classmate as a lead.
         verify(links).isHeldByAny("classmate", List.of(B));
         assertEquals(List.of("pupil", "author"),
-                guard.usersCallerMayRead(caller("author"), List.of("classmate", "pupil", "author")));
+                guard.loginsCallerMaySend(caller("author"), List.of("classmate", "pupil", "author")));
 
         mode("log");
         assertDoesNotThrow(() -> guard.requireWorksIn(caller("author"), B));
@@ -297,7 +297,7 @@ class SignupTeacherGuardTest {
             assertEquals(2, lines(NO_SETTINGS).size(), value);
 
             logs.list.clear();
-            assertEquals(many, guard.usersCallerMayRead(caller("author"), many), value);
+            assertEquals(many, guard.loginsCallerMaySend(caller("author"), many), value);
             assertEquals(1, lines(NO_SETTINGS).size(), value);
             assertEquals(List.of(), lines(MARKER), value);
         }
@@ -332,14 +332,14 @@ class SignupTeacherGuardTest {
         asked.addAll(ofB);
 
         mode("enforce");
-        assertEquals(ofB, guard.usersCallerMayRead(caller("author"), asked));
+        assertEquals(ofB, guard.loginsCallerMaySend(caller("author"), asked));
         verify(settings, times(1)).fetchSignupPolicyAnswerCached(A);
         // TEACHER alone in B: nothing to ask there.
         verify(settings, never()).fetchSignupPolicyAnswerCached(B);
 
         clearInvocations(settings, repo);
         mode("log");
-        assertEquals(asked, guard.usersCallerMayRead(caller("author"), asked));
+        assertEquals(asked, guard.loginsCallerMaySend(caller("author"), asked));
         verify(settings, times(1)).fetchSignupPolicyAnswerCached(A);
         verify(settings, never()).fetchSignupPolicyAnswerCached(B);
         // Each user's roles are read once, as before.
@@ -360,7 +360,7 @@ class SignupTeacherGuardTest {
         assertDoesNotThrow(() -> guard.requireWorksIn(caller("author"), B));
         assertDoesNotThrow(() -> guard.requireCanSearchUsers(caller("author"), B));
         assertDoesNotThrow(() -> guard.requireCanReadUser(caller("author"), "pupil"));
-        assertEquals(List.of("pupil"), guard.usersCallerMayRead(caller("author"), List.of("pupil")));
+        assertEquals(List.of("pupil"), guard.loginsCallerMaySend(caller("author"), List.of("pupil")));
 
         verify(settings, never()).fetchSignupPolicyAnswerCached(any());
         assertEquals(List.of(), lines(MARKER));
@@ -410,7 +410,7 @@ class SignupTeacherGuardTest {
     void readingOnlyTheirOwnDetailsAsksNothing() {
         signedUpLearner();
 
-        assertEquals(List.of("author"), guard.usersCallerMayRead(caller("author"), List.of("author")));
+        assertEquals(List.of("author"), guard.loginsCallerMaySend(caller("author"), List.of("author")));
         assertDoesNotThrow(() -> guard.requireCanReadUser(caller("author"), "author"));
 
         verify(settings, never()).fetchSignupPolicyAnswerCached(any());
@@ -425,7 +425,7 @@ class SignupTeacherGuardTest {
         leads.forEach(id -> role(id, A, "STUDENT"));
         when(links.isHeldByAny(anyString(), any())).thenReturn(true);
 
-        assertEquals(leads, guard.usersCallerMayRead(caller("admin"), leads));
+        assertEquals(leads, guard.loginsCallerMaySend(caller("admin"), leads));
 
         verify(links, times(leads.size())).isHeldByAny(anyString(), any());
         verify(settings, never()).fetchSignupPolicyAnswerCached(any());
@@ -440,7 +440,7 @@ class SignupTeacherGuardTest {
         leads.forEach(id -> role(id, C, "STUDENT"));
         when(links.isHeldByAny(anyString(), any())).thenReturn(true);
 
-        assertEquals(leads, guard.usersCallerMayRead(caller("author"), leads));
+        assertEquals(leads, guard.loginsCallerMaySend(caller("author"), leads));
 
         // Once for the answer and once for the note: B still holds them, so the rule agrees.
         verify(links, times(2 * leads.size())).isHeldByAny(anyString(), any());

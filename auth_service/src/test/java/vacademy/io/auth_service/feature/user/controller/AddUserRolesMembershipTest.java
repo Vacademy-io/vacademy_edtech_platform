@@ -32,8 +32,8 @@ import static vacademy.io.auth_service.feature.user.service.InstitutePeople.B;
 /**
  * POST /user-roles/add-user-roles with security.role-grants.mode: roles are added to a person who
  * already holds a live role row in the institute, and by an ADMIN of it when that person is ADMIN
- * or commerce staff there. Every kind of caller against every kind of target, in each mode, through
- * the controller with its real guards.
+ * or commerce staff there, or the caller. Every kind of caller against every kind of target, in each
+ * mode, through the controller with its real guards.
  */
 class AddUserRolesMembershipTest {
 
@@ -43,6 +43,7 @@ class AddUserRolesMembershipTest {
     private static final String ADMIN_FOR_AN_ADMIN = "Only an admin of this institute can add roles to an admin";
     private static final String ADMIN_FOR_COMMERCE =
             "Only an admin of this institute can add roles to a commerce staff member";
+    private static final String OWN_ROLES = "Only an admin of this institute can change their own roles";
 
     private static final List<String> CALLERS = List.of("admin", "teacher", "front-desk", "partner-staff", "learner",
             "elsewhere", "platform");
@@ -230,14 +231,58 @@ class AddUserRolesMembershipTest {
     }
 
     @Test
-    void addingToOnesOwnAccountIsLeftToTheOtherChecks() {
+    void addingToOnesOwnAccountIsAnAdminsToDo() {
         for (Mode mode : Mode.values()) {
             people.forgetLines();
-            assertEquals(PASSES, answer(mode, "teacher", body("teacher", "EVALUATOR")), mode.word());
-            assertEquals(List.of(), people.lines(), mode.word());
+            // TEACHER is held already: the line names what the request would add.
+            assertEquals(mode == Mode.ENFORCE ? OWN_ROLES : PASSES,
+                    answer(mode, "teacher", body("teacher", "TEACHER", "EVALUATOR")), mode.word());
+            assertEquals(mode == Mode.OFF ? List.of() : List.of("ROLE_GRANT_WOULD_REFUSE route=addUserRoles user=teacher"
+                    + " institute=inst-a target=teacher roles=EVALUATOR reason=own_roles mode=" + mode.word()),
+                    people.lines(), mode.word());
         }
         // A learner still cannot: the staff check answers before the rule is asked.
+        people.forgetLines();
         assertEquals(STAFF_ONLY, answer(Mode.ENFORCE, "learner", body("learner", "TEACHER")));
+        assertEquals(List.of(), people.lines());
+    }
+
+    @Test
+    void rolesHeldAlreadyAnAdminAndAPlatformSuperAdminPassOnTheirOwnAccount() {
+        people.role("teacher", A, "EVALUATOR");
+        InstitutePeople.withPlatformAccounts(Set.of("platform"), () -> {
+            for (Mode mode : Mode.values()) {
+                assertEquals(PASSES, answer(mode, "teacher", body("teacher", "TEACHER", "EVALUATOR")), mode.word());
+                assertEquals(PASSES, answer(mode, "admin", body("admin", "EVALUATOR")), mode.word());
+                assertEquals(PASSES, answer(mode, "platform", body("platform", "TEACHER")), mode.word());
+            }
+        });
+        assertEquals(List.of(), people.lines());
+    }
+
+    @Test
+    void aRoleHeldWithoutAccessOrInAnotherInstituteIsNotHeldHere() {
+        people.role("teacher", A, "EVALUATOR", "DISABLED");
+        people.role("teacher", B, "MENTOR");
+        for (String role : List.of("EVALUATOR", "MENTOR")) {
+            assertEquals(OWN_ROLES, answer(Mode.ENFORCE, "teacher", body("teacher", role)), role);
+            assertEquals(PASSES, answer(Mode.LOG, "teacher", body("teacher", role)), role);
+        }
+        assertEquals(4, people.lines().size());
+    }
+
+    @Test
+    void aRoleRowOfTheCallerWithoutAStatusGrantsNothing() {
+        people.role("no-status", A, "ADMIN", null);
+        for (Mode mode : Mode.values()) {
+            assertEquals(STAFF_ONLY, answer(mode, "no-status", body("member", "TEACHER")), mode.word());
+        }
+        // Next to it, another row counts for what it is.
+        people.role("no-status", A, "TEACHER");
+        for (Mode mode : Mode.values()) {
+            assertEquals(PASSES, answer(mode, "no-status", body("member", "TEACHER")), mode.word());
+        }
+        assertEquals(ADMIN_FOR_AN_ADMIN, answer(Mode.ENFORCE, "no-status", body("second-admin", "TEACHER")));
     }
 
     @Test

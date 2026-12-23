@@ -159,7 +159,7 @@ class PlatformAccountReachTest {
         add.setUserId(PLATFORM);
         add.setInstituteId("inst-a");
         add.setRoles(List.of("STUDENT"));
-        assertEquals(200, controller.addUserRolesInternal(add).getStatusCode().value());
+        assertEquals(200, controller.addUserRolesInternal(add, "admin_core_service").getStatusCode().value());
         assertEquals(0, controller.updateRoleStatus("inst-a", PLATFORM, "DISABLED", List.of("STUDENT")).getBody()
                 .get("updated"));
         verifyNoInteractions(roles);

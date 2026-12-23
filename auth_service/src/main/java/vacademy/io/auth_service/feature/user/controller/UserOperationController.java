@@ -42,9 +42,10 @@ public class UserOperationController {
     public ResponseEntity<CredentialShareResult> sendUserPasswords(
             @RequestBody List<String> userIds,
             @RequestAttribute("user") CustomUserDetails userDetails) {
-        // Each person gets their own login by email. Staff may ask for the people they can look up;
-        // anyone else only for themselves. The rest are counted as not sent.
-        List<String> allowed = userAccountAccessGuard.usersCallerMayRead(userDetails, userIds);
+        // Each person gets their own login by email. Staff may ask for the people they can look up
+        // (staged: whose login their institute manages, security.login-membership.*); anyone else only
+        // for themselves. The rest are counted as not sent.
+        List<String> allowed = userAccountAccessGuard.loginsCallerMaySend(userDetails, userIds);
         int refused = userIds == null ? 0 : (int) userIds.stream().distinct().count() - allowed.size();
         if (refused > 0 && allowed.isEmpty()) {
             throw new VacademyException(HttpStatus.FORBIDDEN, "You can't share these users' login details");

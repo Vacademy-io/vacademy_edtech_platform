@@ -699,9 +699,9 @@ class UserAccountAccessGuardTest {
 
         List<String> asked = List.of("learner", "elsewhere", "no-role", "our-lead", "learner", "teacher");
         assertEquals(List.of("learner", "no-role", "our-lead", "teacher"),
-                guard.usersCallerMayRead(caller("teacher"), asked));
-        assertEquals(List.of("learner"), guard.usersCallerMayRead(caller("learner"), asked));
-        assertEquals(List.of(), guard.usersCallerMayRead(caller("learner"), null));
+                guard.loginsCallerMaySend(caller("teacher"), asked));
+        assertEquals(List.of("learner"), guard.loginsCallerMaySend(caller("learner"), asked));
+        assertEquals(List.of(), guard.loginsCallerMaySend(caller("learner"), null));
     }
 
     // ---- login-sessions -----------------------------------------------------------

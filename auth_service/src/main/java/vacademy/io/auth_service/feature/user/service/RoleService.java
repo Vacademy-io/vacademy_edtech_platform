@@ -164,6 +164,26 @@ public class RoleService {
         return new RoleGrant(added, activated, alreadyActive, paused, unknown);
     }
 
+    /**
+     * Gives {@code row}, a role row of one person in one institute, one of {@code roleNames}, ACTIVE
+     * as {@link #grantActiveRoles} would add it. The row keeps its id and its created_at, which says
+     * since when the person belongs to the institute. Nothing changes when none of the names is a
+     * role the institute may use.
+     */
+    @Transactional
+    public void changeRoleInPlace(UserRole row, List<String> roleNames) {
+        List<Role> roles = rolesUsableIn(roleRepository.findByNameIn(roleNames), row.getInstituteId());
+        if (roles.isEmpty()) {
+            return;
+        }
+        row.setRole(roles.get(0));
+        row.setStatus(UserRoleStatus.ACTIVE.name());
+        row.setSourceType(null);
+        row.setSourceId(null);
+        userRoleRepository.save(row);
+        userService.updateLastTokenUpdatedTime(List.of(row.getUser().getId()));
+    }
+
     private static List<String> distinctNames(Collection<String> roleNames) {
         if (roleNames == null) {
             return List.of();

@@ -39,12 +39,14 @@ import java.util.stream.Collectors;
  * <p>Grants of every other role are unchanged, apart from the staged role-name rules of
  * {@link #requireMayGive} ({@code security.role-grants.mode}). Internal (HMAC) routes have no
  * caller to test, so they refuse a commerce role outright
- * ({@link #refuseCommerceRolesWithoutCaller}), and sign-up drops one from the request (AuthService).
+ * ({@link #refuseCommerceRolesWithoutCaller}) and, staged by the same switch, the demo role
+ * ({@link #refusePlatformRoleWithoutCaller}), and sign-up drops one from the request (AuthService).
  */
 @Component
 public class AdminRoleGrantGuard {
 
     private static final String ADMIN_ROLE = "ADMIN";
+    private static final String PLATFORM_ROLE_MESSAGE = "Only a platform super admin can grant this role";
 
     /**
      * Role rows that make the caller an admin: the real ADMIN plus the legacy global "Admin"
@@ -108,6 +110,27 @@ public class AdminRoleGrantGuard {
     }
 
     /**
+     * The signed invite and the signed add-user-roles ({@code security.role-grants.mode}, reason
+     * {@code platform_role}). The caller is one of our services and not a platform super-admin, so
+     * the read-only demo role is not given there, whoever holds it already. HR_ADMIN and HR_MANAGER
+     * pass: who asks for them is known to the calling service only. No lookup.
+     */
+    public void refusePlatformRoleWithoutCaller(GrantRoute route, String clientName, String instituteId,
+                                                String targetUserId, Collection<String> roleNames) {
+        if (modes.roleGrants() == Mode.OFF || roleNames == null) {
+            return;
+        }
+        List<String> platform = roleNames.stream().filter(AdminRoleGrantGuard::isPlatformRoleName).toList();
+        if (platform.isEmpty()) {
+            return;
+        }
+        modes.roleGrant(route, clientName, instituteId, targetUserId, platform, "platform_role");
+        if (modes.roleGrants() == Mode.ENFORCE) {
+            throw new VacademyException(HttpStatus.FORBIDDEN, PLATFORM_ROLE_MESSAGE);
+        }
+    }
+
+    /**
      * The role names a route gives, after the route's other checks
      * ({@code security.role-grants.mode}; line {@code ROLE_GRANT_WOULD_REFUSE}):
      * <ul>
@@ -142,7 +165,7 @@ public class AdminRoleGrantGuard {
         try {
             List<String> platform = giving.notHeld(names.stream().filter(AdminRoleGrantGuard::isPlatformRoleName).toList());
             if (!platform.isEmpty()) {
-                refusals.add(new Refusal("platform_role", platform, "Only a platform super admin can grant this role"));
+                refusals.add(new Refusal("platform_role", platform, PLATFORM_ROLE_MESSAGE));
             }
             List<String> adminGiven = names.stream().filter(AdminRoleGrantGuard::isAdminGivenRoleName).toList();
             if (!adminGiven.isEmpty() && !giving.callerIsAdmin()) {

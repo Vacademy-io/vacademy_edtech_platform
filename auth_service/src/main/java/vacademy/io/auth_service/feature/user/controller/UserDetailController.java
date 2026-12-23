@@ -80,7 +80,7 @@ public class UserDetailController {
         adminRoleGrantGuard.requireAdminToGrantAdmin(userDetails, instituteId, request.getAddUserRoleRequest());
         // Staged (security.role-grants.mode): one's own roles are an admin's to change, and the
         // role is one this caller may give here.
-        userAccountAccessGuard.requireNoOwnRoleChange(userDetails, instituteId, userId,
+        userAccountAccessGuard.requireNoOwnRoleChange(GrantRoute.USER_DETAILS_UPDATE, userDetails, instituteId, userId,
                 request.getAddUserRoleRequest(), request.getDeleteUserRoleRequest());
         adminRoleGrantGuard.requireMayGive(GrantRoute.USER_DETAILS_UPDATE, userDetails, instituteId, userId,
                 request.getAddUserRoleRequest());

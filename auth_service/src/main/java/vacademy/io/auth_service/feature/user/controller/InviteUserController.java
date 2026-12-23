@@ -32,14 +32,16 @@ public class InviteUserController {
         userAccountAccessGuard.requireStaffOf(customUserDetails, instituteId);
         adminRoleGrantGuard.requireAdminToGrantAdmin(customUserDetails, instituteId, userDTO.getRoles());
         productSeatGuard.requireSeatFor(instituteId, userDTO.getEmail(), userDTO.getRoles());
-        // Staged (security.role-grants.mode): an address that already has an account elsewhere is
-        // noted, and the role is one this caller may give. The lookup is the one the service makes.
-        String existingAccount = userAccountAccessGuard.noteInviteOfExistingAccount(customUserDetails, instituteId,
-                userDTO.getRoles(),
+        // Staged (security.role-grants.mode): an invite of the caller's own address changes the caller's
+        // own roles, and the role is one this caller may give. The lookup is the one the service makes.
+        String existingAccount = userAccountAccessGuard.accountInvited(customUserDetails,
                 () -> userService.findExistingUserByEmail(userDTO.getEmail()).map(User::getId).orElse(null));
+        userAccountAccessGuard.requireNoOwnRoleChange(GrantRoute.INVITE, customUserDetails, instituteId,
+                existingAccount, userDTO.getRoles(), null);
         adminRoleGrantGuard.requireMayGive(GrantRoute.INVITE, customUserDetails, instituteId, existingAccount,
                 userDTO.getRoles());
-        UserDTO response = inviteUserService.inviteUser(userDTO, instituteId);
+        UserDTO response = inviteUserService.inviteUser(userDTO, instituteId, GrantRoute.INVITE,
+                customUserDetails.getUserId());
         return ResponseEntity.ok(response);
     }
 
@@ -73,6 +75,8 @@ public class InviteUserController {
         adminRoleGrantGuard.requireAdminToGrantAdmin(customUserDetails, instituteId, user.getRoles());
         userAccountAccessGuard.noteRoleChangeOfColleague(GrantRoute.INVITATION_UPDATE, customUserDetails, instituteId,
                 user.getId(), user.getRoles());
+        userAccountAccessGuard.requireNoOwnRoleChange(GrantRoute.INVITATION_UPDATE, customUserDetails, instituteId,
+                user.getId(), user.getRoles(), null);
         adminRoleGrantGuard.requireMayGive(GrantRoute.INVITATION_UPDATE, customUserDetails, instituteId, user.getId(),
                 user.getRoles());
         String response = inviteUserService.updateInvitationUser(user, instituteId, customUserDetails);

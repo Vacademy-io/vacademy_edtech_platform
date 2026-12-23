@@ -38,7 +38,8 @@ import java.util.Set;
  * {@code enforce}: the rule refuses with HTTP 403 and writes the same line. A few reasons of
  * {@code ROLE_GRANT_WOULD_REFUSE} never refuse in any mode; the guards name them.
  *
- * <p>The lines carry user and institute ids, counts, role names and fixed words.
+ * <p>The lines carry user and institute ids, counts, role names, the name of the service that calls a
+ * signed route, and fixed words.
  */
 @Component
 public class MembershipRuleModes {
@@ -87,7 +88,10 @@ public class MembershipRuleModes {
         UPDATE_ROLE_STATUS("updateRoleStatus"),
         INVITE("invite"),
         INVITATION_UPDATE("invitationUpdate"),
-        USER_DETAILS_UPDATE("userDetailsUpdate");
+        USER_DETAILS_UPDATE("userDetailsUpdate"),
+        /** The two routes one of our services calls, with no signed-in person behind the request. */
+        SIGNED_INVITE("signedInvite"),
+        SIGNED_ADD_USER_ROLES("signedAddUserRoles");
 
         private final String word;
 
@@ -97,6 +101,10 @@ public class MembershipRuleModes {
 
         public String word() {
             return word;
+        }
+
+        boolean signed() {
+            return this == SIGNED_INVITE || this == SIGNED_ADD_USER_ROLES;
         }
     }
 
@@ -181,12 +189,23 @@ public class MembershipRuleModes {
     /**
      * {@code ROLE_GRANT_WOULD_REFUSE}: one request the role-grants rule refuses, would refuse, or
      * only notes. {@code targetUserId} and {@code roleNames} may be null.
+     *
+     * @param callerId the signed-in person; on a signed route the client name of the calling service,
+     *                 which is written behind the route word ({@code signedInvite.<client>})
      */
-    void roleGrant(GrantRoute route, String callerUserId, String instituteId, String targetUserId,
+    void roleGrant(GrantRoute route, String callerId, String instituteId, String targetUserId,
                    Collection<String> roleNames, String reason) {
+        String caller = plainId(callerId);
         log.warn("{} route={} user={} institute={} target={} roles={} reason={} mode={}", ROLE_GRANT_MARKER,
-                route.word(), plainId(callerUserId), plainId(instituteId), plainId(targetUserId),
-                plainRoleNames(roleNames), reason, roleGrants.word());
+                route.signed() ? route.word() + "." + caller : route.word(), route.signed() ? "-" : caller,
+                plainId(instituteId), plainId(targetUserId), plainRoleNames(roleNames), reason, roleGrants.word());
+    }
+
+    /** The same for a request that names many people, of whom {@code people} are what it is about. */
+    void roleGrantOfMany(GrantRoute route, String callerUserId, String instituteId, int people, int of, String reason) {
+        log.warn("{} route={} user={} institute={} target=- people={} of={} roles=- reason={} mode={}",
+                ROLE_GRANT_MARKER, route.word(), plainId(callerUserId), plainId(instituteId), people, of, reason,
+                roleGrants.word());
     }
 
     /** {@code LOGIN_MEMBERSHIP_WOULD_REFUSE} for one person whose only rows with the viewer are not live. */

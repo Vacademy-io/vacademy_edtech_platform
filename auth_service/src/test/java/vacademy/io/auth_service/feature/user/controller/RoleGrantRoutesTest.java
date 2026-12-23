@@ -11,6 +11,7 @@ import vacademy.io.auth_service.feature.user.dto.ModifyUserRolesDTO;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository.InstituteRoleRow;
 import vacademy.io.auth_service.feature.user.service.InstitutePeople;
 import vacademy.io.auth_service.feature.user.service.InviteUserService;
+import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.GrantRoute;
 import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.Mode;
 import vacademy.io.auth_service.feature.user.service.ProductSeatGuard;
 import vacademy.io.auth_service.feature.user.service.RoleService;
@@ -75,7 +76,7 @@ class RoleGrantRoutesTest {
         people.role("front-desk", A, "FRONT DESK");
         people.role("member", A, "STUDENT");
         people.role("learner-elsewhere", B, "STUDENT");
-        when(inviteService.inviteUser(any(), any())).thenReturn(invited);
+        when(inviteService.inviteUser(any(), any(), any(), any())).thenReturn(invited);
         when(userService.findExistingUserByEmail(any())).thenReturn(Optional.empty());
     }
 
@@ -116,6 +117,12 @@ class RoleGrantRoutesTest {
         body.setEmail(email);
         body.setRoles(roles == null ? null : List.of(roles));
         return body;
+    }
+
+    private void accountOf(String userId, String email) {
+        User account = new User();
+        account.setId(userId);
+        when(userService.findExistingUserByEmail(email)).thenReturn(Optional.of(account));
     }
 
     private static UserTopLevelDto detailsBody(List<String> add, List<String> delete) {
@@ -189,13 +196,13 @@ class RoleGrantRoutesTest {
 
         people.forgetLines();
         assertSame(invited, invitations(Mode.LOG).inviteUser(body, A, teacher).getBody());
-        verify(inviteService, times(1)).inviteUser(same(body), eq(A));
+        verify(inviteService, times(1)).inviteUser(same(body), eq(A), eq(GrantRoute.INVITE), eq("teacher"));
         assertEquals(List.of(line("invite", "teacher", "-", "HR_MANAGER", "role_needs_admin", Mode.LOG)),
                 people.lines());
 
         people.forgetLines();
         assertSame(invited, invitations(Mode.OFF).inviteUser(body, A, teacher).getBody());
-        verify(inviteService, times(2)).inviteUser(same(body), eq(A));
+        verify(inviteService, times(2)).inviteUser(same(body), eq(A), eq(GrantRoute.INVITE), eq("teacher"));
         assertEquals(List.of(), people.lines());
 
         // The institute's admin gives the same role in every mode.
@@ -206,65 +213,61 @@ class RoleGrantRoutesTest {
     }
 
     @Test
-    void anInviteOfAnAddressWithAnAccountElsewhereIsWrittenDownAndAnsweredInEveryMode() {
+    void anInviteOfOnesOwnAddressIsAnAdminsToSend() {
         CustomUserDetails teacher = InstitutePeople.caller("teacher");
-        User existing = new User();
-        existing.setId("learner-elsewhere");
-        when(userService.findExistingUserByEmail("known@example.com")).thenReturn(Optional.of(existing));
-        UserDTO body = invitation(null, "known@example.com", "TEACHER");
+        accountOf("teacher", "teacher@example.com");
+        UserDTO body = invitation(null, "teacher@example.com", "TEACHER", "EVALUATOR");
 
-        int answered = 0;
-        for (Mode mode : List.of(Mode.LOG, Mode.ENFORCE)) {
-            people.forgetLines();
-            assertSame(invited, invitations(mode).inviteUser(body, A, teacher).getBody());
-            verify(inviteService, times(++answered)).inviteUser(same(body), eq(A));
-            assertEquals(List.of(line("invite", "teacher", "learner-elsewhere", "TEACHER", "existing_account", mode)),
-                    people.lines());
-        }
+        refused(OWN_ROLES, () -> invitations(Mode.ENFORCE).inviteUser(body, A, teacher));
+        verifyNoInteractions(inviteService);
+        // TEACHER is held already; the line names what the invite would add.
+        assertEquals(List.of(line("invite", "teacher", "teacher", "EVALUATOR", "own_roles", Mode.ENFORCE)),
+                people.lines());
+
+        people.forgetLines();
+        assertSame(invited, invitations(Mode.LOG).inviteUser(body, A, teacher).getBody());
+        verify(inviteService, times(1)).inviteUser(same(body), eq(A), eq(GrantRoute.INVITE), eq("teacher"));
+        assertEquals(List.of(line("invite", "teacher", "teacher", "EVALUATOR", "own_roles", Mode.LOG)), people.lines());
 
         // Off: no line, and the address is not looked up before the route does its own work.
         people.forgetLines();
         clearInvocations(userService);
         assertSame(invited, invitations(Mode.OFF).inviteUser(body, A, teacher).getBody());
-        verify(inviteService, times(++answered)).inviteUser(same(body), eq(A));
+        verify(inviteService, times(2)).inviteUser(same(body), eq(A), eq(GrantRoute.INVITE), eq("teacher"));
         verify(userService, never()).findExistingUserByEmail(any());
         assertEquals(List.of(), people.lines());
     }
 
     @Test
-    void anInviteOfSomeoneAlreadyHereOrOfANewAddressIsNotWrittenDown() {
-        CustomUserDetails teacher = InstitutePeople.caller("teacher");
-        User member = new User();
-        member.setId("member");
-        when(userService.findExistingUserByEmail("member@example.com")).thenReturn(Optional.of(member));
+    void anInviteOfOnesOwnAddressThatChangesNothingOrIsAnAdminsPassesInEveryMode() {
+        accountOf("teacher", "teacher@example.com");
+        accountOf("admin", "admin@example.com");
+        people.role("teacher", A, "MENTOR", "INVITED");
         for (Mode mode : Mode.values()) {
-            invitations(mode).inviteUser(invitation(null, "member@example.com", "TEACHER"), A, teacher);
-            invitations(mode).inviteUser(invitation(null, "new.person@example.com", "TEACHER"), A, teacher);
+            invitations(mode).inviteUser(invitation(null, "teacher@example.com", "TEACHER", "MENTOR"), A,
+                    InstitutePeople.caller("teacher"));
+            invitations(mode).inviteUser(invitation(null, "admin@example.com", "TEACHER"), A,
+                    InstitutePeople.caller("admin"));
+            // Another person's address, by the same teacher.
+            invitations(mode).inviteUser(invitation(null, "new.person@example.com", "EVALUATOR"), A,
+                    InstitutePeople.caller("teacher"));
         }
+        verify(inviteService, times(9)).inviteUser(any(), eq(A), eq(GrantRoute.INVITE), any());
         assertEquals(List.of(), people.lines());
-
-        // A paused row is a row here; a removed one is not.
-        people.forget("member");
-        people.role("member", A, "STUDENT", "DISABLED");
-        invitations(Mode.LOG).inviteUser(invitation(null, "member@example.com", "TEACHER"), A, teacher);
-        assertEquals(List.of(), people.lines());
-        people.forget("member");
-        people.role("member", A, "STUDENT", "CANCEL");
-        invitations(Mode.LOG).inviteUser(invitation(null, "member@example.com", "TEACHER"), A, teacher);
-        assertEquals(List.of(line("invite", "teacher", "member", "TEACHER", "existing_account", Mode.LOG)), people.lines());
     }
 
     @Test
-    void aLookupThatFailsLeavesTheInviteToTheRoute() {
+    void aLookupThatFailsLeavesTheInviteToTheRouteInLog() {
         CustomUserDetails teacher = InstitutePeople.caller("teacher");
         when(userService.findExistingUserByEmail("known@example.com")).thenThrow(new IllegalStateException("lookup failed"));
         UserDTO body = invitation(null, "known@example.com", "TEACHER");
-        for (Mode mode : List.of(Mode.LOG, Mode.ENFORCE)) {
-            people.forgetLines();
-            assertSame(invited, invitations(mode).inviteUser(body, A, teacher).getBody());
-            assertEquals(List.of("ROLE_GRANT_CHECK_FAILED route=invite user=teacher error=IllegalStateException mode="
-                    + mode.word()), people.lines());
-        }
+
+        assertSame(invited, invitations(Mode.LOG).inviteUser(body, A, teacher).getBody());
+        assertEquals(List.of("ROLE_GRANT_CHECK_FAILED route=invite user=teacher error=IllegalStateException mode=log"),
+                people.lines());
+
+        assertThrows(IllegalStateException.class, () -> invitations(Mode.ENFORCE).inviteUser(body, A, teacher));
+        verify(inviteService, times(1)).inviteUser(any(), any(), any(), any());
     }
 
     @Test
@@ -275,7 +278,8 @@ class RoleGrantRoutesTest {
         for (Mode mode : List.of(Mode.LOG, Mode.ENFORCE)) {
             people.forgetLines();
             assertSame(invited, invitations(mode).inviteUser(body, A, frontDesk).getBody());
-            verify(inviteService, times(++answered)).inviteUser(same(body), eq(A));
+            verify(inviteService, times(++answered)).inviteUser(same(body), eq(A), eq(GrantRoute.INVITE),
+                    eq("front-desk"));
             assertEquals(List.of(line("invite", "front-desk", "-", "COUNSELLOR", "role_outside_usual_set", mode)),
                     people.lines());
         }
@@ -305,6 +309,44 @@ class RoleGrantRoutesTest {
         people.forgetLines();
         invitations(Mode.OFF).updateInvitationUser(body, A, teacher);
         verify(inviteService, times(2)).updateInvitationUser(same(body), eq(A), same(teacher));
+        assertEquals(List.of(), people.lines());
+    }
+
+    @Test
+    void anInvitationUpdateOfOnesOwnRolesIsAnAdminsToMake() {
+        CustomUserDetails teacher = InstitutePeople.caller("teacher");
+        // The list is what the person is to hold: MENTOR and EVALUATOR are added, TEACHER goes.
+        UserDTO body = invitation("teacher", null, "EVALUATOR", "MENTOR");
+
+        refused(OWN_ROLES, () -> invitations(Mode.ENFORCE).updateInvitationUser(body, A, teacher));
+        verifyNoInteractions(inviteService);
+        assertEquals(List.of(line("invitationUpdate", "teacher", "teacher", "TEACHER,EVALUATOR,MENTOR", "own_roles",
+                Mode.ENFORCE)), people.lines());
+
+        people.forgetLines();
+        invitations(Mode.LOG).updateInvitationUser(body, A, teacher);
+        verify(inviteService, times(1)).updateInvitationUser(same(body), eq(A), same(teacher));
+        assertEquals(List.of(line("invitationUpdate", "teacher", "teacher", "TEACHER,EVALUATOR,MENTOR", "own_roles",
+                Mode.LOG)), people.lines());
+
+        people.forgetLines();
+        invitations(Mode.OFF).updateInvitationUser(body, A, teacher);
+        verify(inviteService, times(2)).updateInvitationUser(same(body), eq(A), same(teacher));
+        assertEquals(List.of(), people.lines());
+    }
+
+    @Test
+    void anInvitationUpdateOfOneselfThatKeepsTheRolesOrIsAnAdminsPassesInEveryMode() {
+        CustomUserDetails teacher = InstitutePeople.caller("teacher");
+        CustomUserDetails admin = InstitutePeople.caller("admin");
+        people.role("teacher", A, "PARENT", "DISABLED");
+        for (Mode mode : Mode.values()) {
+            // The roles held already, a paused one among them; the name alone; an admin's own roles.
+            invitations(mode).updateInvitationUser(invitation("teacher", null, "PARENT", "TEACHER"), A, teacher);
+            invitations(mode).updateInvitationUser(invitation("teacher", null, (String[]) null), A, teacher);
+            invitations(mode).updateInvitationUser(invitation("admin", null, "ADMIN", "TEACHER"), A, admin);
+        }
+        verify(inviteService, times(9)).updateInvitationUser(any(), eq(A), any());
         assertEquals(List.of(), people.lines());
     }
 
@@ -447,7 +489,9 @@ class RoleGrantRoutesTest {
             details(mode).updateUserDetails(admin, detailsBody(List.of("TEACHER"), List.of()), "admin", A);
             // A teacher changes a learner's roles.
             details(mode).updateUserDetails(teacher, detailsBody(List.of("PARENT"), List.of()), "member", A);
-            saved += 5;
+            // A role the teacher holds already.
+            details(mode).updateUserDetails(teacher, detailsBody(List.of("TEACHER"), List.of()), "teacher", A);
+            saved += 6;
         }
         verify(userService, times(saved)).updateUserDetails(any(CustomUserDetails.class), any(), any(), any());
         assertEquals(List.of(), people.lines());
@@ -538,6 +582,52 @@ class RoleGrantRoutesTest {
     }
 
     @Test
+    void aColleaguesAccessChangedByNonAdminStaffIsWrittenDownAndNeverRefused() {
+        CustomUserDetails teacher = InstitutePeople.caller("teacher");
+        List<String> colleague = List.of("front-desk");
+        // Two colleagues, a learner and the caller: one line, with counts.
+        people.role("evaluator", A, "EVALUATOR", "DISABLED");
+        List<String> several = Arrays.asList("front-desk", "member", "evaluator", "teacher", "front-desk", null);
+        int changed = 0;
+        for (Mode mode : List.of(Mode.LOG, Mode.ENFORCE)) {
+            people.forgetLines();
+            roles(mode).updateUserRoleStatus(A, colleague, "DISABLED", teacher);
+            assertEquals(List.of(line("updateRoleStatus", "teacher", "front-desk", "-", "staff_changes_staff", mode)),
+                    people.lines());
+
+            people.forgetLines();
+            roles(mode).updateUserRoleStatus(A, several, "ACTIVE", teacher);
+            assertEquals(List.of("ROLE_GRANT_WOULD_REFUSE route=updateRoleStatus user=teacher institute=inst-a target=-"
+                    + " people=2 of=4 roles=- reason=staff_changes_staff mode=" + mode.word()), people.lines());
+            changed++;
+            verify(roleService, times(changed)).updateUserRoleStatusByInstituteIdAndUserId("DISABLED", A, colleague, teacher);
+            verify(roleService, times(changed)).updateUserRoleStatusByInstituteIdAndUserId("ACTIVE", A, several, teacher);
+        }
+        people.forgetLines();
+        roles(Mode.OFF).updateUserRoleStatus(A, colleague, "DISABLED", teacher);
+        verify(roleService, times(3)).updateUserRoleStatusByInstituteIdAndUserId("DISABLED", A, colleague, teacher);
+        assertEquals(List.of(), people.lines());
+    }
+
+    @Test
+    void aStatusChangeThatIsNotOfAColleagueOrIsAnAdminsOrRefusedIsNotWrittenDown() {
+        CustomUserDetails teacher = InstitutePeople.caller("teacher");
+        // Someone who worked here once, and someone who works elsewhere, are no colleagues.
+        people.role("former", A, "EVALUATOR", "CANCEL");
+        people.role("learner-elsewhere", B, "TEACHER");
+        for (Mode mode : Mode.values()) {
+            roles(mode).updateUserRoleStatus(A, List.of("member", "former", "learner-elsewhere"), "DISABLED", teacher);
+            roles(mode).updateUserRoleStatus(A, List.of("teacher"), "ACTIVE", teacher);
+            roles(mode).updateUserRoleStatus(A, List.of("front-desk", "teacher"), "DISABLED", InstitutePeople.caller("admin"));
+            // An admin among them: the request is refused as without the rule, and nothing is written.
+            refused("Only an admin of this institute can change an admin's access",
+                    () -> roles(mode).updateUserRoleStatus(A, List.of("front-desk", "admin"), "DISABLED", teacher));
+        }
+        verify(roleService, times(9)).updateUserRoleStatusByInstituteIdAndUserId(any(), eq(A), any(), any());
+        assertEquals(List.of(), people.lines());
+    }
+
+    @Test
     void aMemberDeletingTheirOwnAccessAndAPlatformSuperAdminPassInEveryMode() {
         CustomUserDetails learner = InstitutePeople.caller("member");
         for (Mode mode : Mode.values()) {
@@ -557,6 +647,81 @@ class RoleGrantRoutesTest {
             verify(roleService, times(3)).updateUserRoleStatusByInstituteIdAndUserId("PAUSED", A, List.of("member"),
                     platform);
         });
+        assertEquals(List.of(), people.lines());
+    }
+
+    // ---- the routes one of our services calls ---------------------------------------------------
+
+    private InviteUserInternalController signedInvitations(Mode mode) {
+        return new InviteUserInternalController(inviteService, people.grantGuard(mode));
+    }
+
+    private RoleInternalController signedRoles(Mode mode) {
+        RoleInternalController controller = new RoleInternalController();
+        ReflectionTestUtils.setField(controller, "roleService", roleService);
+        ReflectionTestUtils.setField(controller, "adminRoleGrantGuard", people.grantGuard(mode));
+        return controller;
+    }
+
+    @Test
+    void theDemoRoleIsNotGivenByTheSignedInvite() {
+        UserDTO body = invitation(null, "new.person@example.com", "TEACHER", "demo-read only");
+        String line = "ROLE_GRANT_WOULD_REFUSE route=signedInvite.admin_core_service user=- institute=inst-a target=-"
+                + " roles=demo-read only reason=platform_role mode=";
+
+        refused(PLATFORM_ONLY, () -> signedInvitations(Mode.ENFORCE).inviteUser(body, A, "admin_core_service"));
+        verifyNoInteractions(inviteService);
+        assertEquals(List.of(line + "enforce"), people.lines());
+
+        people.forgetLines();
+        assertSame(invited, signedInvitations(Mode.LOG).inviteUser(body, A, "admin_core_service").getBody());
+        verify(inviteService, times(1)).inviteUser(same(body), eq(A), eq(GrantRoute.SIGNED_INVITE),
+                eq("admin_core_service"));
+        assertEquals(List.of(line + "log"), people.lines());
+
+        people.forgetLines();
+        assertSame(invited, signedInvitations(Mode.OFF).inviteUser(body, A, "admin_core_service").getBody());
+        verify(inviteService, times(2)).inviteUser(same(body), eq(A), eq(GrantRoute.SIGNED_INVITE),
+                eq("admin_core_service"));
+        assertEquals(List.of(), people.lines());
+    }
+
+    @Test
+    void theDemoRoleIsNotAddedByTheSignedAddUserRoles() {
+        // Whoever holds it already: the calling service is no platform super-admin.
+        people.role("member", A, "DEMO_READ_ONLY");
+        ModifyUserRolesDTO body = rolesBody("member", "STUDENT", "DEMO_READ_ONLY");
+        String line = "ROLE_GRANT_WOULD_REFUSE route=signedAddUserRoles.admin_core_service user=- institute=inst-a"
+                + " target=member roles=DEMO_READ_ONLY reason=platform_role mode=";
+
+        refused(PLATFORM_ONLY, () -> signedRoles(Mode.ENFORCE).addUserRolesInternal(body, "admin_core_service"));
+        verifyNoInteractions(roleService);
+        assertEquals(List.of(line + "enforce"), people.lines());
+
+        people.forgetLines();
+        signedRoles(Mode.LOG).addUserRolesInternal(body, "admin_core_service");
+        verify(roleService, times(1)).addRolesToUser(same(body), eq(Optional.of("ACTIVE")), eq(null));
+        assertEquals(List.of(line + "log"), people.lines());
+
+        people.forgetLines();
+        signedRoles(Mode.OFF).addUserRolesInternal(body, "admin_core_service");
+        verify(roleService, times(2)).addRolesToUser(same(body), eq(Optional.of("ACTIVE")), eq(null));
+        assertEquals(List.of(), people.lines());
+    }
+
+    @Test
+    void theRolesOurServicesGivePassInEveryModeWithoutALine() {
+        for (Mode mode : Mode.values()) {
+            for (String role : List.of("ADMIN", "TEACHER", "HR_ADMIN", "HR_MANAGER", "FRONT DESK")) {
+                signedInvitations(mode).inviteUser(invitation(null, "new.person@example.com", role), A, "admin_core_service");
+            }
+            signedInvitations(mode).inviteUser(invitation(null, "new.person@example.com", (String[]) null), A, null);
+            for (String role : List.of("STUDENT", "MENTOR", "COUNSELLOR")) {
+                signedRoles(mode).addUserRolesInternal(rolesBody("member", role), "admin_core_service");
+            }
+        }
+        verify(inviteService, times(18)).inviteUser(any(), eq(A), eq(GrantRoute.SIGNED_INVITE), any());
+        verify(roleService, times(9)).addRolesToUser(any(), any(), any());
         assertEquals(List.of(), people.lines());
     }
 }

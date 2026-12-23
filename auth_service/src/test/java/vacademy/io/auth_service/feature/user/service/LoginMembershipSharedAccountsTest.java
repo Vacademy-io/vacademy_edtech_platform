@@ -10,6 +10,7 @@ import vacademy.io.common.exceptions.VacademyException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -254,13 +255,100 @@ class LoginMembershipSharedAccountsTest {
     }
 
     @Test
-    void anInstituteIsAsOldAsItsEarliestRowOfAnyStatus() {
-        // B removed the person once and took them back after A had joined.
-        people.roleAt("shared", B, "STUDENT", "DELETE", FIRST);
+    void anInstituteThatAttachedThePersonAgainIsAsOldAsTheRowTheyHoldNow() {
+        // B removed the person and added the account again later; the person has been in A since before that.
+        for (String removed : List.of("DELETE", "CANCEL", "DELETED")) {
+            people.forget("shared");
+            people.roleAt("shared", B, "STUDENT", removed, FIRST);
+            people.roleAt("shared", A, "STUDENT", "ACTIVE", SECOND);
+            people.roleAt("shared", B, "STUDENT", "ACTIVE", THIRD);
+            people.forgetLines();
+            assertEquals(PASSES, view(Mode.ENFORCE, "teacher-a"), removed);
+            assertEquals(List.of(), people.lines(), removed);
+            assertEquals(REFUSED, view(Mode.ENFORCE, "teacher-b"), removed);
+            assertEquals(PASSES, view(Mode.LOG, "teacher-b"), removed);
+            assertEquals(List.of(line("credentialsView", "teacher-b", "shared", 2, Mode.ENFORCE),
+                    line("credentialsView", "teacher-b", "shared", 2, Mode.LOG)), people.lines(), removed);
+        }
+    }
+
+    @Test
+    void aRemovedRowIsFollowedBackOnlyWhenNoTimeLiesBetween() {
+        LocalDateTime later = THIRD.plusMonths(1);
+        // In A since FIRST under a role that is gone; B joined at SECOND; the role held in A now dates from THIRD.
+        Map<LocalDateTime, Boolean> removedAt = new LinkedHashMap<>();
+        removedAt.put(SECOND, false);                 // left A, came back later
+        removedAt.put(THIRD.minusSeconds(1), false);
+        removedAt.put(THIRD, true);                   // replaced in one save
+        removedAt.put(later, true);                   // held both roles for a while
+        for (String removed : List.of("DELETE", "CANCEL", "DELETED")) {
+            removedAt.forEach((at, keepsItsDate) -> {
+                String what = removed + " at " + at;
+                people.forget("shared");
+                people.roleAt("shared", A, "STUDENT", removed, FIRST, at);
+                people.roleAt("shared", B, "STUDENT", "ACTIVE", SECOND);
+                people.roleAt("shared", A, "PARENT", "ACTIVE", THIRD);
+                assertEquals(keepsItsDate ? PASSES : REFUSED, view(Mode.ENFORCE, "teacher-a"), what);
+                assertEquals(keepsItsDate ? REFUSED : PASSES, view(Mode.ENFORCE, "teacher-b"), what);
+            });
+        }
+        // A removed row that does not say when it was changed is not followed.
+        people.forget("shared");
+        people.roleAt("shared", A, "STUDENT", "DELETED", FIRST, null);
+        people.roleAt("shared", B, "STUDENT", "ACTIVE", SECOND);
+        people.roleAt("shared", A, "PARENT", "ACTIVE", THIRD);
+        assertEquals(REFUSED, view(Mode.ENFORCE, "teacher-a"));
+        // One without a creation time counts as the earliest, as a live row does.
+        people.forget("shared");
+        people.roleAt("shared", A, "STUDENT", "DELETED", null, THIRD);
+        people.roleAt("shared", B, "STUDENT", "ACTIVE", FIRST);
+        people.roleAt("shared", A, "PARENT", "ACTIVE", THIRD);
+        assertEquals(PASSES, view(Mode.ENFORCE, "teacher-a"));
+        assertEquals(REFUSED, view(Mode.ENFORCE, "teacher-b"));
+    }
+
+    @Test
+    void rolesReplacedOneAfterTheOtherAreFollowedBackToTheFirstWhateverTheOrderOfTheRows() {
+        LocalDateTime fourth = THIRD.plusMonths(1);
+        List<Runnable> rowsOfA = List.of(
+                () -> people.roleAt("shared", A, "STUDENT", "DELETED", FIRST, THIRD),
+                () -> people.roleAt("shared", A, "PARENT", "DELETED", THIRD, fourth),
+                () -> people.roleAt("shared", A, "GUARDIAN", "ACTIVE", fourth));
+        for (List<Integer> order : List.of(List.of(0, 1, 2), List.of(2, 1, 0), List.of(1, 0, 2), List.of(0, 2, 1))) {
+            people.forget("shared");
+            people.roleAt("shared", B, "STUDENT", "ACTIVE", SECOND);
+            order.forEach(i -> rowsOfA.get(i).run());
+            assertEquals(PASSES, view(Mode.ENFORCE, "teacher-a"), order.toString());
+            assertEquals(REFUSED, view(Mode.ENFORCE, "teacher-b"), order.toString());
+        }
+        // The same rows with a gap between the first two: A counts from the second.
+        people.forget("shared");
+        people.roleAt("shared", B, "STUDENT", "ACTIVE", SECOND);
+        people.roleAt("shared", A, "STUDENT", "DELETED", FIRST, THIRD.minusDays(1));
+        rowsOfA.subList(1, 3).forEach(Runnable::run);
+        assertEquals(REFUSED, view(Mode.ENFORCE, "teacher-a"));
+        assertEquals(PASSES, view(Mode.ENFORCE, "teacher-b"));
+    }
+
+    @Test
+    void aRemovedRowOfOneInstituteSaysNothingAboutAnother() {
+        // C removed the person when B took them in; A came between the two.
+        people.roleAt("shared", C, "STUDENT", "DELETED", FIRST, THIRD);
         people.roleAt("shared", A, "STUDENT", "ACTIVE", SECOND);
         people.roleAt("shared", B, "STUDENT", "ACTIVE", THIRD);
-        assertEquals(PASSES, view(Mode.ENFORCE, "teacher-b"));
-        assertEquals(REFUSED, view(Mode.ENFORCE, "teacher-a"));
+        assertEquals(PASSES, view(Mode.ENFORCE, "teacher-a"));
+        assertEquals(REFUSED, view(Mode.ENFORCE, "teacher-b"));
+        assertEquals(REFUSED, view(Mode.ENFORCE, "teacher-c"));
+    }
+
+    @Test
+    void aPausedRowKeepsItsInstitutesTime() {
+        // Access was switched off and given again under another role: the person never left A.
+        people.roleAt("shared", A, "STUDENT", "DISABLED", FIRST);
+        people.roleAt("shared", B, "STUDENT", "ACTIVE", SECOND);
+        people.roleAt("shared", A, "PARENT", "ACTIVE", THIRD);
+        assertEquals(PASSES, view(Mode.ENFORCE, "teacher-a"));
+        assertEquals(REFUSED, view(Mode.ENFORCE, "teacher-b"));
     }
 
     @Test

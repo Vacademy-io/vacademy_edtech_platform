@@ -7,10 +7,12 @@ import org.junit.jupiter.api.function.Executable;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 import vacademy.io.auth_service.feature.auth.service.LoginCutoffService;
+import vacademy.io.auth_service.feature.user.dto.CredentialShareResult;
 import vacademy.io.auth_service.feature.user.service.InstitutePeople;
 import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.Mode;
 import vacademy.io.auth_service.feature.user.service.UserOperationService;
 import vacademy.io.common.auth.dto.UserCredentials;
+import vacademy.io.common.auth.dto.UserTopLevelDto;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.auth.service.UserService;
 import vacademy.io.common.exceptions.VacademyException;
@@ -20,11 +22,13 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.same;
@@ -40,9 +44,10 @@ import static vacademy.io.auth_service.feature.user.service.InstitutePeople.A;
 import static vacademy.io.auth_service.feature.user.service.InstitutePeople.B;
 
 /**
- * The routes that show, change and end a person's login, with the two login-membership switches,
- * through their controllers with the real guard: enforced, nothing is read, changed or ended for a
- * person the switch refuses; in log and off every route does what it does without the switch.
+ * The routes that show, send, change and end a person's login, with the two login-membership
+ * switches, through their controllers with the real guard: enforced, nothing is read, sent, changed
+ * or ended for a person the switch refuses; in log and off every route does what it does without the
+ * switch.
  */
 class LoginRoutesMembershipTest {
 
@@ -285,6 +290,129 @@ class LoginRoutesMembershipTest {
                         + " reason=later_institute institutes=2 mode=log"), people.lines());
     }
 
+    // ---- logins sent to the people themselves (send-passwords) ----------------------------------------
+
+    private static final String CANNOT_SEND = "You can't share these users' login details";
+
+    /** The ids the route sends a login to, and what it answers: sent, failed. */
+    private List<Object> sent(Mode liveRows, Mode sharedAccounts, String sender, List<String> ids) {
+        List<String> mailed = new ArrayList<>();
+        when(operations.shareUserPasswords(anyList(), any(CustomUserDetails.class))).thenAnswer(call -> {
+            mailed.addAll(call.getArgument(0));
+            return CredentialShareResult.builder().sent(mailed.size()).failed(0).message("sent").build();
+        });
+        CredentialShareResult answer = operations(liveRows, sharedAccounts)
+                .sendUserPasswords(ids, InstitutePeople.caller(sender)).getBody();
+        return List.of(mailed, answer.getSent(), answer.getFailed());
+    }
+
+    @Test
+    void aRemovedPersonIsSentTheirLoginOnlyWhileTheRuleIsNotEnforced() {
+        people.role("left-deleted", A, "STUDENT", "DELETED");
+        List<String> ids = List.of("learner", "left", "teacher", "left-deleted", "without-any-role");
+        String line = "LOGIN_MEMBERSHIP_WOULD_REFUSE route=sendPasswords viewer=teacher target=- withheld=2 of=3"
+                + " reason=row_not_live mode=";
+
+        // The two are counted as people the login was not sent to; someone without any role row is sent theirs.
+        assertEquals(List.of(List.of("learner", "teacher", "without-any-role"), 3, 2),
+                sent(Mode.ENFORCE, Mode.OFF, "teacher", ids));
+        assertEquals(List.of(line + "enforce"), people.lines());
+
+        people.forgetLines();
+        assertEquals(List.of(ids, 5, 0), sent(Mode.LOG, Mode.OFF, "teacher", ids));
+        assertEquals(List.of(line + "log"), people.lines());
+
+        people.forgetLines();
+        assertEquals(List.of(ids, 5, 0), sent(Mode.OFF, Mode.OFF, "teacher", ids));
+        assertEquals(List.of(), people.lines());
+
+        // Alone: the answer the route gives when it may send to nobody.
+        clearInvocations(operations);
+        refused(CANNOT_SEND, () -> sent(Mode.ENFORCE, Mode.OFF, "teacher", List.of("left")));
+        verify(operations, never()).shareUserPasswords(anyList(), any(CustomUserDetails.class));
+        assertEquals(List.of("LOGIN_MEMBERSHIP_WOULD_REFUSE route=sendPasswords viewer=teacher target=left"
+                + " reason=row_not_live mode=enforce"), people.lines());
+    }
+
+    @Test
+    void staffOfALaterInstituteSendTheSharedLoginOnlyWhileTheRuleIsNotEnforced() {
+        people.role("learner-b", B, "STUDENT");
+        String line = "LOGIN_MEMBERSHIP_WOULD_REFUSE route=sendPasswords viewer=teacher-b target=shared"
+                + " reason=later_institute institutes=2 mode=";
+
+        refused(CANNOT_SEND, () -> sent(Mode.OFF, Mode.ENFORCE, "teacher-b", List.of("shared")));
+        assertEquals(List.of(List.of("shared"), 1, 0), sent(Mode.OFF, Mode.LOG, "teacher-b", List.of("shared")));
+        assertEquals(List.of(line + "enforce", line + "log"), people.lines());
+
+        people.forgetLines();
+        assertEquals(List.of(List.of("shared"), 1, 0), sent(Mode.OFF, Mode.OFF, "teacher-b", List.of("shared")));
+        assertEquals(List.of(), people.lines());
+
+        assertEquals(List.of(List.of("learner-b"), 1, 1),
+                sent(Mode.OFF, Mode.ENFORCE, "teacher-b", List.of("learner-b", "shared")));
+        assertEquals(List.of("LOGIN_MEMBERSHIP_WOULD_REFUSE route=sendPasswords viewer=teacher-b target=- withheld=1 of=2"
+                + " reason=later_institute mode=enforce"), people.lines());
+    }
+
+    @Test
+    void theLoginsOfTheirPeopleAreSentInEveryMode() {
+        // Staff who are a parent, or a learner, of the same institute; an admin of both; the person themselves.
+        people.role("teacher-parent", A, "TEACHER");
+        people.role("teacher-parent", A, "PARENT");
+        people.role("author", A, "STUDENT");
+        people.role("author", A, "CONTENT CREATOR");
+        people.role("admin-ab", A, "ADMIN");
+        people.role("admin-ab", B, "ADMIN");
+        for (Mode mode : Mode.values()) {
+            for (String sender : List.of("teacher", "teacher-parent", "author", "admin-ab")) {
+                assertEquals(List.of(List.of("shared", "learner"), 2, 0),
+                        sent(mode, mode, sender, List.of("shared", "learner")), sender + " in " + mode);
+            }
+            assertEquals(List.of(List.of("shared"), 1, 0), sent(mode, mode, "shared", List.of("shared")));
+        }
+        InstitutePeople.withPlatformAccounts(Set.of("platform"), () -> {
+            for (Mode mode : Mode.values()) {
+                assertEquals(List.of(List.of("left", "shared"), 2, 0),
+                        sent(mode, mode, "platform", List.of("left", "shared")));
+            }
+        });
+        assertEquals(List.of(), people.lines());
+    }
+
+    @Test
+    void sendingLoginsReadsCreationTimesOnceForAllAndOnlyWithTheSwitchOn() {
+        List<String> ids = new ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            people.roleAt("both-" + i, A, "STUDENT", "ACTIVE", FIRST);
+            people.roleAt("both-" + i, B, "STUDENT", "ACTIVE", SECOND);
+            ids.add("both-" + i);
+        }
+        for (Mode mode : List.of(Mode.LOG, Mode.ENFORCE)) {
+            clearInvocations(people.roleRows);
+            assertEquals(List.of(ids, 20, 0), sent(mode, mode, "teacher", ids));
+            // One read for the sender and one for each person, as without the rules.
+            verify(people.roleRows, times(21)).findInstituteRolesByUserId(any());
+            verify(people.roleRows, times(1)).findRoleRowTimesByUserIds(any());
+            verifyNoMoreInteractions(people.roleRows);
+        }
+        clearInvocations(people.roleRows);
+        assertEquals(List.of(ids, 20, 0), sent(Mode.OFF, Mode.OFF, "teacher", ids));
+        verify(people.roleRows, times(21)).findInstituteRolesByUserId(any());
+        verifyNoMoreInteractions(people.roleRows);
+    }
+
+    @Test
+    void aFailedReadOfCreationTimesSendsTheLoginsInLog() {
+        when(people.roleRows.findRoleRowTimesByUserIds(any())).thenThrow(new IllegalStateException("times unavailable"));
+        assertEquals(List.of(List.of("shared"), 1, 0), sent(Mode.LOG, Mode.LOG, "teacher-b", List.of("shared")));
+        assertEquals(List.of("LOGIN_MEMBERSHIP_CHECK_FAILED route=sendPasswords viewer=teacher-b"
+                + " error=IllegalStateException mode=log"), people.lines());
+        clearInvocations(operations);
+        assertThrows(IllegalStateException.class,
+                () -> sent(Mode.LOG, Mode.ENFORCE, "teacher-b", List.of("shared")));
+        verify(operations, never()).shareUserPasswords(anyList(), any(CustomUserDetails.class));
+    }
+
     // ---- what the list costs ------------------------------------------------------------------------
 
     @Test
@@ -355,5 +483,57 @@ class LoginRoutesMembershipTest {
             byUser.put(login.getUserId(), login.getPassword());
         }
         return byUser;
+    }
+
+    // ---- the institute joined first, after a save on user-details/update (shared accounts) --------
+
+    /** The Teams screen's save, through its controller and the service behind it. */
+    private void saveRoles(String caller, String target, List<String> add, List<String> removeRows) {
+        UserDetailController controller = new UserDetailController();
+        ReflectionTestUtils.setField(controller, "userService", people.userService());
+        ReflectionTestUtils.setField(controller, "userAccountAccessGuard",
+                people.accessGuard(Mode.ENFORCE, Mode.ENFORCE, Mode.ENFORCE));
+        ReflectionTestUtils.setField(controller, "adminRoleGrantGuard", people.grantGuard(Mode.ENFORCE));
+        UserTopLevelDto body = new UserTopLevelDto();
+        body.setAddUserRoleRequest(add);
+        body.setDeleteUserRoleRequest(removeRows);
+        people.inOneSave(() -> assertEquals("Done",
+                controller.updateUserDetails(InstitutePeople.caller(caller), body, target, A).getBody()));
+    }
+
+    private void isShownToTheStaffOfAOnly(String target) {
+        assertEquals(target + "-pw", users(Mode.ENFORCE, Mode.ENFORCE)
+                .getUserCredentials(target, InstitutePeople.caller("teacher")).getBody().getPassword());
+        refused("You cannot view this user's login details", () -> users(Mode.ENFORCE, Mode.ENFORCE)
+                .getUserCredentials(target, InstitutePeople.caller("teacher-b")));
+    }
+
+    @Test
+    void anInstituteStaysTheFirstWhenItsStaffReplaceThePersonsOnlyRole() {
+        String asLearner = people.roleAt("moved", A, "STUDENT", "ACTIVE", FIRST);
+        String inB = people.roleAt("moved", B, "STUDENT", "ACTIVE", SECOND);
+        isShownToTheStaffOfAOnly("moved");
+
+        saveRoles("teacher", "moved", List.of("PARENT"), List.of(asLearner));
+
+        List<String> rows = people.rowsHeldBy("moved");
+        assertEquals(List.of(asLearner + " " + A + " STUDENT DELETED", inB + " " + B + " STUDENT ACTIVE"),
+                rows.subList(0, 2));
+        assertEquals(3, rows.size());
+        assertTrue(rows.get(2).endsWith(" " + A + " PARENT ACTIVE"), rows.get(2));
+        isShownToTheStaffOfAOnly("moved");
+    }
+
+    @Test
+    void anInstituteStaysTheFirstWhenItsStaffRemoveTheOlderOfTwoRoles() {
+        String older = people.roleAt("moved", A, "STUDENT", "ACTIVE", FIRST);
+        people.roleAt("moved", B, "STUDENT", "ACTIVE", SECOND);
+        people.role("moved", A, "PARENT");
+        isShownToTheStaffOfAOnly("moved");
+
+        saveRoles("teacher", "moved", List.of(), List.of(older));
+
+        assertTrue(people.rowsHeldBy("moved").contains(older + " " + A + " STUDENT DELETED"));
+        isShownToTheStaffOfAOnly("moved");
     }
 }

@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * The five switches of {@link MembershipRuleModes}: each is off, log or enforce, log unless the
  * deployment says otherwise, named once when the service starts, and its lines carry ids, counts,
- * role names and fixed words in a fixed alphabet.
+ * role names, the name of a calling service and fixed words in a fixed alphabet.
  */
 class MembershipRuleModesTest {
 
@@ -137,7 +137,35 @@ class MembershipRuleModesTest {
                 "ROLE_GRANT_WOULD_REFUSE route=updateRoleStatus user=caller-1 institute=inst-1 target=-"
                         + " roles=- reason=status_not_allowed mode=log"), lines(Level.WARN));
         assertEquals(List.of("addUserRoles", "removeUserRoles", "updateRoleStatus", "invite", "invitationUpdate",
-                "userDetailsUpdate"), Arrays.stream(GrantRoute.values()).map(GrantRoute::word).toList());
+                "userDetailsUpdate", "signedInvite", "signedAddUserRoles"),
+                Arrays.stream(GrantRoute.values()).map(GrantRoute::word).toList());
+    }
+
+    @Test
+    void aSignedRouteNamesTheCallingServiceBehindTheRouteAndNoUser() {
+        MembershipRuleModes modes = MembershipRuleModes.allLog();
+        modes.roleGrant(GrantRoute.SIGNED_INVITE, "admin_core_service", "inst-1", null, List.of("DEMO_READ_ONLY"),
+                "platform_role");
+        modes.roleGrant(GrantRoute.SIGNED_ADD_USER_ROLES, "a client\n=x", "inst-1", "target-1",
+                List.of("DEMO_READ_ONLY"), "platform_role");
+        modes.roleGrant(GrantRoute.SIGNED_INVITE, null, "inst-1", null, null, "platform_role");
+        assertEquals(List.of(
+                "ROLE_GRANT_WOULD_REFUSE route=signedInvite.admin_core_service user=- institute=inst-1 target=-"
+                        + " roles=DEMO_READ_ONLY reason=platform_role mode=log",
+                "ROLE_GRANT_WOULD_REFUSE route=signedAddUserRoles.aclientx user=- institute=inst-1 target=target-1"
+                        + " roles=DEMO_READ_ONLY reason=platform_role mode=log",
+                "ROLE_GRANT_WOULD_REFUSE route=signedInvite.- user=- institute=inst-1 target=-"
+                        + " roles=- reason=platform_role mode=log"), lines(Level.WARN));
+        lines(Level.WARN).forEach(line -> assertTrue(line.matches("[A-Za-z0-9_ =,.-]+"), line));
+    }
+
+    @Test
+    void aRoleGrantLineForManyPeopleCountsThem() {
+        MembershipRuleModes.of(Mode.ENFORCE, Mode.LOG, Mode.LOG).roleGrantOfMany(GrantRoute.UPDATE_ROLE_STATUS,
+                "caller-1", "inst-1", 2, 5, "staff_changes_staff");
+        assertEquals(List.of("ROLE_GRANT_WOULD_REFUSE route=updateRoleStatus user=caller-1 institute=inst-1 target=-"
+                + " people=2 of=5 roles=- reason=staff_changes_staff mode=enforce"), lines(Level.WARN));
+        assertTrue(lines(Level.WARN).get(0).matches("[A-Za-z0-9_ =,.-]+"));
     }
 
     @Test

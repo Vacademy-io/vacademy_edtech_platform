@@ -61,21 +61,26 @@ public interface UserInstituteRoleRepository extends Repository<UserRole, String
             """)
     List<UserRoleRow> findRowsByIds(@Param("ids") Collection<String> ids);
 
-    /** When a role row was created, for telling which institute a person joined first. */
+    /** When a role row was created and last changed, for telling which institute a person joined first. */
     interface RoleRowTime {
         String getUserId();
 
         String getInstituteId();
 
+        String getStatus();
+
         LocalDateTime getCreatedAt();
+
+        LocalDateTime getUpdatedAt();
     }
 
     /**
-     * Every institute role row of these users, of any status, with its creation time, in one query
+     * Every institute role row of these users, of any status, with its two times, in one query
      * (user_role is indexed by user_id).
      */
     @Query("""
-                SELECT ur.user.id AS userId, ur.instituteId AS instituteId, ur.createdAt AS createdAt
+                SELECT ur.user.id AS userId, ur.instituteId AS instituteId, ur.status AS status,
+                       ur.createdAt AS createdAt, ur.updatedAt AS updatedAt
                 FROM UserRole ur
                 WHERE ur.user.id IN :userIds
                   AND ur.instituteId IS NOT NULL

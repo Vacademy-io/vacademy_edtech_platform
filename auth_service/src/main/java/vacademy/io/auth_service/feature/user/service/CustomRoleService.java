@@ -16,6 +16,7 @@ import vacademy.io.common.auth.repository.UserRoleRepository;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -102,14 +103,20 @@ public class CustomRoleService {
     }
 
     // Role names reach the token's authorities uppercased, so a custom role called "admin"
-    // would read as ADMIN everywhere authorities are checked. Compare ignoring case (the
-    // unused legacy rows only by exact name, as before).
+    // would read as ADMIN everywhere authorities are checked, and the demo gate also reads a
+    // space or a hyphen as an underscore. Compare the names in that one spelling (the unused
+    // legacy rows only by exact name).
     private void rejectSystemRoleName(String name) {
         if (name != null && roleRepository.findAllByInstituteIdIsNull().stream()
                 .anyMatch(role -> name.equals(role.getName()) || (!LEGACY_ROLE_NAMES.contains(role.getName())
-                        && name.trim().equalsIgnoreCase(role.getName())))) {
+                        && oneSpelling(name).equalsIgnoreCase(oneSpelling(role.getName()))))) {
             throw new VacademyException("Role name conflicts with a system role.");
         }
+    }
+
+    /** As {@link vacademy.io.common.auth.demo.DemoReadOnlyGate} reads a role name. */
+    private static String oneSpelling(String name) {
+        return name.trim().toUpperCase(Locale.ROOT).replace('-', '_').replace(' ', '_');
     }
 
     // Global rows seeded in 2024 that are no longer used. "Admin" (id 1) duplicates the

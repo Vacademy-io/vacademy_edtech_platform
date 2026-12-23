@@ -6,6 +6,7 @@ import ch.qos.logback.core.read.ListAppender;
 import org.mockito.MockedStatic;
 import org.mockito.invocation.InvocationOnMock;
 import org.slf4j.LoggerFactory;
+import org.springframework.test.util.ReflectionTestUtils;
 import vacademy.io.auth_service.feature.admin_core_service.service.InstitutePolicyService;
 import vacademy.io.auth_service.feature.admin_core_service.service.UserInstituteLinkClient;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository;
@@ -17,17 +18,19 @@ import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.entity.UserRole;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.auth.repository.RoleRepository;
+import vacademy.io.common.auth.repository.UserRepository;
 import vacademy.io.common.auth.repository.UserRoleRepository;
+import vacademy.io.common.auth.service.UserService;
 import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.LinkedHashMap;
+import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -35,6 +38,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -42,7 +46,8 @@ import static org.mockito.Mockito.when;
 /**
  * The people of a few institutes for the tests of the staged membership rules: their role rows
  * (institute, role, status, when created), the role catalogue, the two guards built over them in
- * a chosen mode, and the lines {@link MembershipRuleModes} writes.
+ * a chosen mode, and the lines {@link MembershipRuleModes} writes. Rows the services save, change or
+ * delete through {@link #userRoles} are what the next read gives.
  */
 public final class InstitutePeople implements AutoCloseable {
 
@@ -54,50 +59,24 @@ public final class InstitutePeople implements AutoCloseable {
     public final UserRoleRepository userRoles = mock(UserRoleRepository.class);
     public final RoleRepository roleCatalogue = mock(RoleRepository.class);
 
-    private final Map<String, List<Row>> rowsByUser = new LinkedHashMap<>();
-    private final Map<String, Row> rowsById = new LinkedHashMap<>();
+    private final List<UserRole> stored = new ArrayList<>();
+    private int rowsAdded;
     private final List<Role> roles = new ArrayList<>();
     private final Logger modesLog = (Logger) LoggerFactory.getLogger(MembershipRuleModes.class);
     private final ListAppender<ILoggingEvent> written = new ListAppender<>();
     private LocalDateTime nextRowTime = LocalDateTime.of(2024, 1, 1, 9, 0);
+    /** The time of the save that is running, see {@link #inOneSave}; null outside of one. */
+    private LocalDateTime saveTime;
 
-    private static final class Row implements UserRoleRow, RoleRowTime {
-        private final String id;
-        private final String userId;
-        private final String instituteId;
-        private final String roleName;
-        private final String status;
-        private final LocalDateTime createdAt;
-
-        Row(String id, String userId, String instituteId, String roleName, String status, LocalDateTime createdAt) {
-            this.id = id;
-            this.userId = userId;
-            this.instituteId = instituteId;
-            this.roleName = roleName;
-            this.status = status;
-            this.createdAt = createdAt;
-        }
-
-        public String getId() { return id; }
-        public String getUserId() { return userId; }
-        public String getInstituteId() { return instituteId; }
-        public String getRoleName() { return roleName; }
-        public String getStatus() { return status; }
-        public LocalDateTime getCreatedAt() { return createdAt; }
-
-        UserRole entity() {
-            Role role = new Role();
-            role.setName(roleName);
-            User user = new User();
-            user.setId(userId);
-            UserRole row = new UserRole();
-            row.setId(id);
-            row.setUser(user);
-            row.setRole(role);
-            row.setInstituteId(instituteId);
-            row.setStatus(status);
-            return row;
-        }
+    /** A stored row as the two projections of {@link UserInstituteRoleRepository} read it. */
+    private record Row(UserRole row) implements UserRoleRow, RoleRowTime {
+        public String getId() { return row.getId(); }
+        public String getUserId() { return row.getUser().getId(); }
+        public String getInstituteId() { return row.getInstituteId(); }
+        public String getRoleName() { return row.getRole().getName(); }
+        public String getStatus() { return row.getStatus(); }
+        public LocalDateTime getCreatedAt() { return row.getCreatedAt(); }
+        public LocalDateTime getUpdatedAt() { return row.getUpdatedAt(); }
     }
 
     public InstitutePeople() {
@@ -108,12 +87,12 @@ public final class InstitutePeople implements AutoCloseable {
             idsAsked(call).forEach(id -> found.addAll(rowsOf(id)));
             return found;
         });
-        when(roleRows.findRowsByIds(any())).thenAnswer(call -> idsAsked(call).stream()
-                .filter(rowsById::containsKey).map(id -> (UserRoleRow) rowsById.get(id)).toList());
+        when(roleRows.findRowsByIds(any())).thenAnswer(call -> stored.stream()
+                .filter(row -> idsAsked(call).contains(row.getId())).map(row -> (UserRoleRow) new Row(row)).toList());
         // As the query does: every row of these people that names an institute, whatever its status.
         when(roleRows.findRoleRowTimesByUserIds(any())).thenAnswer(call -> {
             List<RoleRowTime> found = new ArrayList<>();
-            idsAsked(call).forEach(id -> rowsOf(id).stream().filter(row -> row.instituteId != null).forEach(found::add));
+            idsAsked(call).forEach(id -> rowsOf(id).stream().filter(row -> row.getInstituteId() != null).forEach(found::add));
             return found;
         });
         when(userRoles.findFirstByUserIdAndInstituteIdAndRoleNamesAndStatuses(any(), any(), anyList(), anyList()))
@@ -121,24 +100,55 @@ public final class InstitutePeople implements AutoCloseable {
                     List<String> names = call.getArgument(2);
                     List<String> statuses = call.getArgument(3);
                     return rowsOf(call.getArgument(0, String.class)).stream()
-                            .filter(row -> Objects.equals(row.instituteId, call.getArgument(1, String.class))
-                                    && names.contains(row.roleName)
-                                    && row.status != null && statuses.contains(row.status))
-                            .findFirst().map(Row::entity);
+                            .filter(row -> Objects.equals(row.getInstituteId(), call.getArgument(1, String.class))
+                                    && names.contains(row.getRoleName())
+                                    && row.getStatus() != null && statuses.contains(row.getStatus()))
+                            .findFirst().map(Row::row);
                 });
         when(userRoles.findUserRolesByUserIdAndStatusesAndRoleNames(any(), anyList(), anyList()))
                 .thenAnswer(call -> {
                     List<String> statuses = call.getArgument(1);
                     List<String> names = call.getArgument(2);
                     return rowsOf(call.getArgument(0, String.class)).stream()
-                            .filter(row -> names.contains(row.roleName)
-                                    && row.status != null && statuses.contains(row.status))
-                            .map(Row::entity).toList();
+                            .filter(row -> names.contains(row.getRoleName())
+                                    && row.getStatus() != null && statuses.contains(row.getStatus()))
+                            .map(Row::row).toList();
                 });
+        when(userRoles.findByUser(any())).thenAnswer(call -> call.getArgument(0) == null ? List.of()
+                : rowsOf(call.getArgument(0, User.class).getId()).stream().map(Row::row).toList());
+        when(userRoles.saveAll(any())).thenAnswer(call -> {
+            Iterable<UserRole> saved = call.getArgument(0);
+            if (saved != null) {
+                saved.forEach(row -> {
+                    LocalDateTime now = saveTime != null ? saveTime : nextTime();
+                    if (row.getId() == null) {
+                        store(row, now);
+                    } else {
+                        row.setUpdatedAt(now);
+                    }
+                });
+            }
+            return saved;
+        });
+        when(userRoles.findAllById(any())).thenAnswer(call -> {
+            Iterable<String> ids = call.getArgument(0);
+            List<UserRole> found = new ArrayList<>();
+            if (ids != null) {
+                ids.forEach(id -> stored.stream().filter(row -> row.getId().equals(id)).forEach(found::add));
+            }
+            return found;
+        });
+        doAnswer(call -> {
+            Iterable<UserRole> deleted = call.getArgument(0);
+            deleted.forEach(stored::remove);
+            return null;
+        }).when(userRoles).deleteAll(any());
         when(roleCatalogue.findByNameIn(anyList())).thenAnswer(call -> {
             List<String> names = call.getArgument(0);
             return roles.stream().filter(role -> names.contains(role.getName())).toList();
         });
+        when(roleCatalogue.findByName(any())).thenAnswer(call ->
+                roles.stream().filter(role -> role.getName().equals(call.getArgument(0))).findFirst());
         builtInRoles("ADMIN", "TEACHER", "STUDENT", "PARENT", "GUARDIAN", "EVALUATOR", "CONTENT CREATOR",
                 "ASSESSMENT CREATOR", "MENTOR", "COUNSELLOR", "HR_ADMIN", "HR_MANAGER", "DEMO_READ_ONLY",
                 "COMMERCE_STORE_MANAGER", "COMMERCE_WAREHOUSE_STAFF", "COMMERCE_POS_CASHIER", "COMMERCE_ACCOUNTANT");
@@ -152,7 +162,21 @@ public final class InstitutePeople implements AutoCloseable {
     }
 
     private List<Row> rowsOf(String userId) {
-        return rowsByUser.getOrDefault(userId, List.of());
+        return stored.stream().filter(row -> row.getUser().getId().equals(userId)).map(Row::new).toList();
+    }
+
+    private LocalDateTime nextTime() {
+        nextRowTime = nextRowTime.plusDays(1);
+        return nextRowTime;
+    }
+
+    /** As the database does: both times are the time of the insert, and a later change moves the second. */
+    private String store(UserRole row, LocalDateTime createdAt) {
+        row.setId("row-" + ++rowsAdded);
+        row.setCreatedAt(createdAt);
+        row.setUpdatedAt(createdAt);
+        stored.add(row);
+        return row.getId();
     }
 
     /** The ids a query was called with; none while a test is stubbing the call again. */
@@ -168,25 +192,73 @@ public final class InstitutePeople implements AutoCloseable {
 
     /** A role row of this status, created a day after the row added before it. Returns the row's id. */
     public String role(String userId, String instituteId, String roleName, String status) {
-        nextRowTime = nextRowTime.plusDays(1);
-        return roleAt(userId, instituteId, roleName, status, nextRowTime);
+        return roleAt(userId, instituteId, roleName, status, nextTime());
+    }
+
+    /**
+     * Runs a save that is one transaction: the rows it adds, and the rows it changes, all carry its
+     * time, which is a day after the row added before it.
+     */
+    public void inOneSave(Runnable save) {
+        saveTime = nextTime();
+        try {
+            save.run();
+        } finally {
+            saveTime = null;
+        }
+    }
+
+    /** The service behind user-details/update, over these people's role rows. */
+    public UserService userService() {
+        UserRepository accounts = mock(UserRepository.class);
+        when(accounts.findById(anyString())).thenAnswer(call -> {
+            User account = new User();
+            account.setId(call.getArgument(0));
+            return Optional.of(account);
+        });
+        when(accounts.save(any())).thenAnswer(call -> call.getArgument(0));
+        UserService service = new UserService();
+        ReflectionTestUtils.setField(service, "userRepository", accounts);
+        ReflectionTestUtils.setField(service, "roleRepository", roleCatalogue);
+        ReflectionTestUtils.setField(service, "userRoleRepository", userRoles);
+        return service;
+    }
+
+    /** A role row with a given creation time that was last changed (here: removed) at another. Returns its id. */
+    public String roleAt(String userId, String instituteId, String roleName, String status, LocalDateTime createdAt,
+                         LocalDateTime updatedAt) {
+        String id = roleAt(userId, instituteId, roleName, status, createdAt);
+        stored.get(stored.size() - 1).setUpdatedAt(updatedAt);
+        return id;
     }
 
     /** A role row with a given creation time (null: none). Returns the row's id. */
     public String roleAt(String userId, String instituteId, String roleName, String status, LocalDateTime createdAt) {
-        String id = "row-" + (rowsById.size() + 1);
-        Row row = new Row(id, userId, instituteId, roleName, status, createdAt);
-        rowsByUser.computeIfAbsent(userId, k -> new ArrayList<>()).add(row);
-        rowsById.put(id, row);
-        return id;
+        User user = new User();
+        user.setId(userId);
+        UserRole row = new UserRole();
+        row.setUser(user);
+        row.setRole(roles.stream().filter(role -> role.getName().equals(roleName)).findFirst().orElseGet(() -> {
+            Role unlisted = new Role();
+            unlisted.setName(roleName);
+            return unlisted;
+        }));
+        row.setInstituteId(instituteId);
+        row.setStatus(status);
+        return store(row, createdAt);
     }
 
     /** Takes every role row of this person away again. */
     public void forget(String userId) {
-        List<Row> gone = rowsByUser.remove(userId);
-        if (gone != null) {
-            gone.forEach(row -> rowsById.remove(row.id));
-        }
+        stored.removeIf(row -> row.getUser().getId().equals(userId));
+    }
+
+    /** What is stored of this person, oldest first, one {@code id institute role status} for each row. */
+    public List<String> rowsHeldBy(String userId) {
+        return rowsOf(userId).stream()
+                .sorted(Comparator.comparing(Row::getCreatedAt, Comparator.nullsFirst(Comparator.naturalOrder())))
+                .map(row -> row.getId() + " " + row.getInstituteId() + " " + row.getRoleName() + " " + row.getStatus())
+                .toList();
     }
 
     /** Roles every institute may use. */

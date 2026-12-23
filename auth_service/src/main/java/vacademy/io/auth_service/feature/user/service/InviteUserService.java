@@ -13,6 +13,7 @@ import vacademy.io.auth_service.feature.notification.constants.NotificationConst
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
 import vacademy.io.auth_service.feature.user.dto.InvitedUserDTO;
 import vacademy.io.auth_service.feature.user.dto.ModifyUserRolesDTO;
+import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.GrantRoute;
 import vacademy.io.auth_service.feature.user.util.RandomCredentialGenerator;
 import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.auth.entity.User;
@@ -26,6 +27,7 @@ import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.notification.dto.GenericEmailRequest;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -62,6 +64,9 @@ public class InviteUserService {
     static final Set<String> LIVE_STATUSES = Set.of(UserRoleStatus.ACTIVE.name(),
             UserRoleStatus.INVITED.name(), UserRoleStatus.DISABLED.name(), "INACTIVE");
 
+    private static final Comparator<UserRole> CREATED_FIRST =
+            Comparator.comparing(UserRole::getCreatedAt, Comparator.nullsFirst(Comparator.naturalOrder()));
+
     private final UserService userService;
     private final RoleService roleService;
     private final NotificationService notificationService;
@@ -70,13 +75,20 @@ public class InviteUserService {
     @Autowired
     private InstituteInternalService instituteInternalService;
 
-    public InvitedUserDTO inviteUser(UserDTO userDTO, String instituteId) {
+    @Autowired
+    private UserAccountAccessGuard userAccountAccessGuard;
+
+    /**
+     * @param route     the route the invite came in on: INVITE or SIGNED_INVITE
+     * @param invitedBy the signed-in person; on the signed route the client name of the calling service
+     */
+    public InvitedUserDTO inviteUser(UserDTO userDTO, String instituteId, GrantRoute route, String invitedBy) {
         if (!StringUtils.hasText(instituteId)) {
             throw new VacademyException(HttpStatus.BAD_REQUEST, "instituteId is required");
         }
         Optional<User> existing = userService.findExistingUserByEmail(userDTO.getEmail());
         if (existing.isPresent()) {
-            return addExistingAccount(existing.get(), userDTO, instituteId);
+            return addExistingAccount(existing.get(), userDTO, instituteId, route, invitedBy);
         }
 
         setRandomCredentials(userDTO);
@@ -94,15 +106,20 @@ public class InviteUserService {
      * earlier invite): add the roles here, ACTIVE, and tell them to sign in with the login they
      * have. The response never carries their stored password.
      */
-    private InvitedUserDTO addExistingAccount(User user, UserDTO request, String instituteId) {
+    private InvitedUserDTO addExistingAccount(User user, UserDTO request, String instituteId, GrantRoute route,
+                                              String invitedBy) {
         if (PasswordOnlyAccounts.includes(user)) {
             throw new VacademyException(HttpStatus.FORBIDDEN,
                     "This person can't be invited with this email. Please use another email address.");
         }
-        refuseIfDisabledHere(user, request.getRoles(), instituteId);
+        boolean memberHere = refuseIfDisabledHere(user, request.getRoles(), instituteId);
         RoleService.RoleGrant grant = roleService.grantActiveRoles(user, instituteId, request.getRoles());
         logUnusualGrant(grant, user.getId(), instituteId);
         if (grant.changed()) {
+            if (!memberHere) {
+                userAccountAccessGuard.noteInviteOfExistingAccount(route, invitedBy, instituteId, user.getId(),
+                        request.getRoles());
+            }
             sendExistingAccountEmail(user, rolesForEmail(grant, request.getRoles()), instituteId, true);
         }
         UserDTO response = new UserDTO();
@@ -125,8 +142,10 @@ public class InviteUserService {
      * is disabled in this institute (paused rows and no live one), or any requested role is
      * paused here, nothing is written and the dashboard gets a 409 it can show. Turning them
      * back on is "Enable access" on the Members tab.
+     *
+     * @return whether the person holds a live role here already
      */
-    private void refuseIfDisabledHere(User user, List<String> requestedRoles, String instituteId) {
+    private boolean refuseIfDisabledHere(User user, List<String> requestedRoles, String instituteId) {
         Set<String> requested = new LinkedHashSet<>(distinct(requestedRoles));
         boolean live = false;
         boolean paused = false;
@@ -147,6 +166,7 @@ public class InviteUserService {
         if (requestedRolePaused || (paused && !live)) {
             throw new VacademyException(HttpStatus.CONFLICT, DISABLED_HERE_MESSAGE);
         }
+        return live;
     }
 
     /**
@@ -204,18 +224,27 @@ public class InviteUserService {
      * Applies the edited role list to THIS institute as a diff: roles newly picked are granted
      * ACTIVE, roles no longer picked are removed here, and roles kept keep their status. (It
      * used to delete every role and re-add the set as INVITED, which demoted ACTIVE members.)
+     * When no role is kept, the oldest live row takes one of the new roles in place, so the
+     * institute keeps the time the person joined it.
      */
     private void updateUserRoles(User user, List<String> requested, String instituteId,
                                  CustomUserDetails userDetails) {
         Set<String> current = new LinkedHashSet<>();
+        UserRole oldest = null;
         for (UserRole ur : userRoleRepository.findByUser(user)) {
             if (instituteId.equals(ur.getInstituteId()) && ur.getRole() != null && ur.getRole().getName() != null
                     && LIVE_STATUSES.contains(ur.getStatus())) {
                 current.add(ur.getRole().getName());
+                if (oldest == null || CREATED_FIRST.compare(ur, oldest) < 0) {
+                    oldest = ur;
+                }
             }
         }
         List<String> toRemove = current.stream().filter(name -> !requested.contains(name)).toList();
         List<String> toAdd = requested.stream().filter(name -> !current.contains(name)).toList();
+        if (oldest != null && toRemove.size() == current.size()) {
+            roleService.changeRoleInPlace(oldest, toAdd);
+        }
         if (!toRemove.isEmpty()) {
             roleService.removeRolesFromUser(createModifyRolesDTO(user.getId(), instituteId, toRemove), userDetails);
         }

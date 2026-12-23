@@ -8,6 +8,7 @@ import vacademy.io.auth_service.feature.user.dto.ModifyUserRolesDTO;
 import vacademy.io.auth_service.feature.user.dto.UserRoleFilterDTO;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository;
 import vacademy.io.auth_service.feature.user.service.AdminRoleGrantGuard;
+import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.GrantRoute;
 import vacademy.io.auth_service.feature.user.service.RoleService;
 import vacademy.io.common.auth.dto.UserWithRolesDTO;
 import vacademy.io.common.auth.enums.UserRoleStatus;
@@ -28,6 +29,9 @@ public class RoleInternalController {
 
     @Autowired
     private UserInstituteRoleRepository userInstituteRoleRepository;
+
+    @Autowired
+    private AdminRoleGrantGuard adminRoleGrantGuard;
 
     @PostMapping("/users-of-status")
     public ResponseEntity<List<UserWithRolesDTO>> getUsersOfRole(@RequestBody List<String> roles,
@@ -89,11 +93,16 @@ public class RoleInternalController {
     }
 
     @PostMapping("/add-user-roles")
-    public ResponseEntity<String> addUserRolesInternal(@RequestBody ModifyUserRolesDTO addRolesToUserDTO) {
+    public ResponseEntity<String> addUserRolesInternal(@RequestBody ModifyUserRolesDTO addRolesToUserDTO,
+                                                       @RequestHeader(value = "clientName", required = false) String clientName) {
         AdminRoleGrantGuard.refuseCommerceRolesWithoutCaller(
                 addRolesToUserDTO == null ? null : addRolesToUserDTO.getRoles());
         if (addRolesToUserDTO != null && SuperAdminAuthUtil.isSuperAdminUserId(addRolesToUserDTO.getUserId())) {
             return ResponseEntity.ok("Roles added successfully"); // nothing is changed for a platform account
+        }
+        if (addRolesToUserDTO != null) {
+            adminRoleGrantGuard.refusePlatformRoleWithoutCaller(GrantRoute.SIGNED_ADD_USER_ROLES, clientName,
+                    addRolesToUserDTO.getInstituteId(), addRolesToUserDTO.getUserId(), addRolesToUserDTO.getRoles());
         }
         String response = roleService.addRolesToUser(
                 addRolesToUserDTO,

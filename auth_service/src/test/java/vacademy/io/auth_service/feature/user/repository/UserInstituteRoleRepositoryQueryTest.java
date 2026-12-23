@@ -124,10 +124,15 @@ class UserInstituteRoleRepositoryQueryTest {
             String attribute = Character.toLowerCase(getter.getName().charAt(3)) + getter.getName().substring(4);
             assertTrue(jpql.contains(" AS " + attribute), attribute);
         }
-        assertEquals(LocalDateTime.class, RoleRowTime.class.getMethod("getCreatedAt").getReturnType());
-        assertEquals(LocalDateTime.class, UserRole.class.getDeclaredField("createdAt").getType());
-        // Rows of every status are read: which institute came first does not depend on what became of a row.
-        assertTrue(!jpql.contains("status"));
+        for (String time : List.of("CreatedAt", "UpdatedAt")) {
+            String attribute = Character.toLowerCase(time.charAt(0)) + time.substring(1);
+            assertEquals(LocalDateTime.class, RoleRowTime.class.getMethod("get" + time).getReturnType());
+            assertEquals(LocalDateTime.class, UserRole.class.getDeclaredField(attribute).getType());
+            // Each alias reads the attribute of its own name.
+            assertTrue(jpql.contains("ur." + attribute + " AS " + attribute), attribute);
+        }
+        // Rows of every status are read, each with its status: the reader decides which of them count.
+        assertTrue(!jpql.substring(jpql.indexOf("WHERE")).contains("status"));
         Parameter ids = UserInstituteRoleRepository.class
                 .getMethod("findRoleRowTimesByUserIds", java.util.Collection.class).getParameters()[0];
         assertEquals("userIds", ids.getAnnotation(Param.class).value());
