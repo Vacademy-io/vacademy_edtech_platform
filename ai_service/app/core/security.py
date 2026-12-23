@@ -38,15 +38,18 @@ class AuthServiceUnreachable(AuthServiceUnavailable):
     """No answer came at all (no connection, or none in time): asking again would only wait again."""
 
 
+def _is_unknown_username(response: httpx.Response) -> bool:
+    """auth-service's answer for a username no account has. It comes out of its catch-all as 511."""
+    return response.status_code == 511 and "could not found user" in response.text
+
+
 def _auth_service_could_not_answer(response: httpx.Response) -> bool:
     """
     True for a 5xx, except auth-service's answer for an unknown username. That
-    one comes out of its catch-all as 511 and is a real rejection, which a
-    refresh can still recover from when the username has changed.
+    one is a real rejection, which a refresh can still recover from when the
+    username has changed.
     """
-    if response.status_code < 500:
-        return False
-    return not (response.status_code == 511 and "could not found user" in response.text)
+    return response.status_code >= 500 and not _is_unknown_username(response)
 
 
 def _extract_bearer(auth_header: Optional[str]) -> Optional[str]:
@@ -108,13 +111,18 @@ def _note_route(request) -> None:
     _route_being_served.set(path if isinstance(path, str) and path else "-")
 
 
-# The two lines about a token that verified, TOKEN_TEXT_NOT_EXACT and AI_TOKEN_KIND_NOT_ACCESS,
-# are written once per user and hour. Who they were written for, at most this many at a time;
-# while a record is full its line is written for nobody else.
+# The lines about a token that verified are written once in an hour for the same user, the one
+# about a login that could not be checked once in a minute for the same route. What each was
+# written for, at most this many at a time; while a record is full its line is written for
+# nothing else.
 _LINE_INTERVAL_S = 3600.0
+_UNCHECKED_INTERVAL_S = 60.0
 _LINE_USERS = 10_000
-_text_lines = RecentKeys(_LINE_INTERVAL_S, _LINE_USERS)     # the kind of the line and the user id
-_kind_lines = RecentKeys(_LINE_INTERVAL_S, _LINE_USERS)     # the user id
+_text_lines = RecentKeys(_LINE_INTERVAL_S, _LINE_USERS)             # the kind of the line and the user id
+_kind_lines = RecentKeys(_LINE_INTERVAL_S, _LINE_USERS)             # the user id
+_ended_lines = RecentKeys(_LINE_INTERVAL_S, _LINE_USERS)            # the user id and the route
+_no_account_lines = RecentKeys(_LINE_INTERVAL_S, _LINE_USERS)       # the user id
+_unchecked_lines = RecentKeys(_UNCHECKED_INTERVAL_S, _LINE_USERS)   # the route
 
 
 def _refuse_inexact_text(kind: str, claims: dict, settings: Settings) -> bool:
@@ -433,10 +441,12 @@ def decode_access_token(token: str) -> Optional[dict]:
 def _lookup_name(claims: dict) -> Optional[str]:
     """
     What auth-service finds the token's account by, whatever the token says about institutes:
-    "null", '@', the username. This is the name common_service JwtAuthFilter sends for a
-    request without a clientId header. auth-service answers it for every account, a member
-    switched off in one institute included, and keeps the visit under no institute. None when
-    the token names nobody.
+    "null", '@', the username. A lookup as "null@<name>" is one without an institute, the one
+    common_service JwtAuthFilter makes for a request without a clientId header. auth-service
+    answers it for every account, a member switched off in one institute included, with no
+    roles, and keeps the visit under no institute. (The username on its own, without the '@',
+    is another lookup, and auth-service does not answer that one.) None when the token names
+    nobody.
     """
     subject = claims.get("sub")
     username = account_match.clean_identifier(subject) if isinstance(subject, str) else None
@@ -452,18 +462,23 @@ async def ended_login_refused(token: str, claims: dict, route: str) -> bool:
     decide, as they do for get_current_user. `route` names the place in the lines.
 
     AI_ENDED_LOGIN_CHECK_MODE=enforce gives True for an ended login. log (the default) writes
-    AI_ENDED_LOGIN_TOKEN and gives False, so the request is served. A login that could not be
-    checked counts as live: no answer in time, an answer about another account
-    (core/account_match.py) or an answer without a user id. The token of a guest lesson
+    AI_ENDED_LOGIN_TOKEN, at most once per user, route and hour, and gives False, so the request
+    is served. A login that could not be checked counts as live: no answer in time, an answer
+    about another account (core/account_match.py) or an answer without a user id. Its line is
+    written at most once per route and minute. The token of a guest lesson
     (services/tutor/demo.py) has no login to ask about.
 
+    When no account has the token's username any more, both modes give False, and
+    LOGIN_ACCOUNT_NOT_FOUND is written, at most once per user and hour.
+
     auth-service is asked on every call, except about a login it has shown to be ended within
-    the last minute (_ended_logins). A socket calls this once.
+    the last minute (_ended_logins).
     """
     settings = get_settings()
     lookup_name = _lookup_name(claims)
     if lookup_name is None or claims.get("demo") or not getattr(settings, "client_secret", None):
         return False
+    mode = ended_login_check_mode(settings)
     user_id = account_match.loggable_id(claims.get("user"))
     login = _fingerprint(token)
     remembered = login in _ended_logins
@@ -471,11 +486,14 @@ async def ended_login_refused(token: str, claims: dict, route: str) -> bool:
         ended, unchecked = False, None
         try:
             response = await _fetch_auth_user(lookup_name, settings)
-            if response.status_code != 200:
+            if _is_unknown_username(response):
+                if _no_account_lines.put(user_id):
+                    logger.warning("LOGIN_ACCOUNT_NOT_FOUND user=%s route=%s mode=%s", user_id, route, mode)
+            elif response.status_code != 200:
                 unchecked = f"auth-service answered {response.status_code}"
             else:
                 found = response.json()
-                if not account_match.matches(claims, found):
+                if not account_match.is_own_account(claims, found):
                     unchecked = "auth-service answered for another account"
                 elif not isinstance(found.get("userId"), str):
                     unchecked = "auth-service answered without a user id"
@@ -483,14 +501,15 @@ async def ended_login_refused(token: str, claims: dict, route: str) -> bool:
                     ended = _login_was_ended(token, claims, found)
         except Exception as e:  # noqa: BLE001 - not being able to check never refuses anyone
             unchecked = type(e).__name__
-        if unchecked:
+        if unchecked and _unchecked_lines.put(route):
             logger.warning("Login of user %s could not be checked on %s (%s); counted as live",
                            user_id, route, unchecked)
         if not ended:
             return False
         _ended_logins.put(login)
-    if ended_login_check_mode(settings) != "enforce":
-        logger.warning("AI_ENDED_LOGIN_TOKEN route=%s user=%s", route, user_id)
+    if mode != "enforce":
+        if _ended_lines.put((user_id, route)):
+            logger.warning("AI_ENDED_LOGIN_TOKEN route=%s user=%s", route, user_id)
         return False
     if not remembered:
         logger.info("Login was ended before its token ran out (route=%s user=%s)", route, user_id)
@@ -577,7 +596,8 @@ async def get_optional_user(
 
     On a route of the table in core/caller_rules.py, which has taken the token for a sign-in
     and leaves the login to this lookup, a caller without a user here is asked about once
-    more (caller_rules.refuse_ended_login): a login that was ended is then refused.
+    more (caller_rules.refuse_ended_login): a login that was ended is then refused. Nobody is
+    asked about again when auth-service could not answer the lookup for the clientId.
     """
     left_to_us = caller_rules.login_left_to_the_route(request)
     institute_pin.begin(request)
@@ -593,7 +613,10 @@ async def get_optional_user(
         except AuthServiceUnreachable:
             return None
         except AuthServiceUnavailable:
-            pass
+            # Without a clientId the lookup named no institute, and auth-service answers none of
+            # those: the login can still be asked about.
+            if _client_id_from_request(request):
+                return None
         except Exception as e:
             logger.warning(f"Optional auth failed: {e}")
     if user is None and left_to_us:
@@ -652,6 +675,28 @@ def _tls_settings() -> ssl.SSLContext:
     return httpx.create_ssl_context()
 
 
+# Where auth-service answers for one user, below its base address.
+_USER_LOOKUP_PATH = "/auth-service/v1/internal/user"
+
+
+class _LookupLineWithoutQuery(logging.Filter):
+    """
+    httpx writes one line with the address of every request it sends. The query of a user
+    lookup holds the username: that address is written without its query. Every other line
+    stays as it is.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple):
+            record.args = tuple(
+                arg.copy_with(query=None) if isinstance(arg, httpx.URL) and arg.path.endswith(_USER_LOOKUP_PATH) else arg
+                for arg in record.args)
+        return True
+
+
+logging.getLogger("httpx").addFilter(_LookupLineWithoutQuery())
+
+
 async def _fetch_auth_user(full_username: str, settings: Settings) -> httpx.Response:
     """auth-service's answer for one user: the lookup every token check is made with."""
     headers = {
@@ -661,7 +706,7 @@ async def _fetch_auth_user(full_username: str, settings: Settings) -> httpx.Resp
     }
 
     # Auth Service internal route
-    url = f"{settings.auth_service_base_url}/auth-service/v1/internal/user"
+    url = f"{settings.auth_service_base_url}{_USER_LOOKUP_PATH}"
     params = {
         "userName": full_username,
         "serviceName": settings.client_name

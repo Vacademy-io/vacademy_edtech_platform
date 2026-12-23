@@ -210,7 +210,7 @@ async def voice_session(websocket: WebSocket, session_id: str):
             or get_platform_setting("chatbot.voice.require_auth", default=False, db=db)
         )
         is_authenticated = False
-        # Whether auth-service has been asked if this caller's login was ended.
+        # Whether auth-service has been asked if the login of the session's user was ended.
         login_asked = False
         # Set by a valid auth message for this user AND this institute; only
         # then may a doubt call search the learner's course.
@@ -417,10 +417,11 @@ async def voice_session(websocket: WebSocket, session_id: str):
                 token_user = str((claims or {}).get("user") or "")
                 # A token that names no user is not the session's user either.
                 other_user = bool(user_id and token_user != str(user_id))
-                # auth-service is asked about the login once per socket: for the first auth
-                # message, and only when its token is valid and not another user's.
+                # auth-service is asked about the login only when the token is valid and not
+                # another user's, and once per socket for the session's user. A session without
+                # a stored user takes anybody's token, so there every one is asked about.
                 if claims and not other_user and not login_asked:
-                    login_asked = True
+                    login_asked = bool(user_id)
                     if await ended_login_refused(token, claims, "voice_socket"):
                         claims = None
                 if not claims:

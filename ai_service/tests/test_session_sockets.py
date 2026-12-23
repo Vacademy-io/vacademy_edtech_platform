@@ -24,9 +24,12 @@ from starlette.websockets import WebSocketDisconnect
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from test_course_knowledge_voice import INST, USER, socket_env  # noqa: E402,F401
-from test_ended_login_check import NO_CLAIM, _token, _voice_answer_to, auth, voice  # noqa: E402,F401
+from test_ended_login_check import (  # noqa: E402,F401
+    ASKED_FOR, MARKER, NO_CLAIM, _marker_lines, _token, _voice_answer_to, auth, voice,
+)
 from test_tutor_natural_runtime import _auth, _frames_until, _socket  # noqa: E402
 
+from app.core import recent_keys, security  # noqa: E402
 from app.routers import tutor_ws, voice_agent  # noqa: E402
 from app.services.tutor.demo import mint_guest_token  # noqa: E402
 
@@ -189,9 +192,32 @@ def test_a_voice_token_of_the_sessions_user_is_taken_and_a_broken_one_is_not_a_s
         assert _voice_answer_to(broken) == ({"type": "error", "message": "Invalid credentials"}, 4401)
 
 
-def test_a_voice_session_without_a_stored_user_has_nobody_to_compare_with(voice, auth, monkeypatch):  # noqa: F811
-    anonymous = SimpleNamespace(user_id=None, institute_id=INST, session_mode="voice_doubt")
+@pytest.fixture
+def nobodys(voice, monkeypatch):  # noqa: F811
+    """The voice session has no stored user."""
+    session = SimpleNamespace(user_id=None, institute_id=INST, session_mode="voice_doubt")
     monkeypatch.setattr(voice_agent, "ChatSessionRepository",
-                        lambda db: SimpleNamespace(get_session_by_id=lambda sid: anonymous))
+                        lambda db: SimpleNamespace(get_session_by_id=lambda sid: session))
+
+
+def test_a_voice_session_without_a_stored_user_has_nobody_to_compare_with(nobodys, auth):  # noqa: F811
     for token in (_token(), _token(user=NO_CLAIM), _token(user="user-2", username="ravi")):
         assert _voice_answer_to(token) == ({"type": "pong"}, None)
+
+
+@pytest.mark.parametrize("first", [
+    {"user": "user-2", "username": "ravi"}, {"user": NO_CLAIM, "sid": "s0123456789abcde"},
+    {"user": NO_CLAIM, "username": NO_CLAIM, "purpose": "self-signup"}, {"sid": "s0123456789abcde"},
+], ids=["another person", "no user claim", "no account", "another login"])
+def test_a_voice_login_counts_as_asked_about_for_the_sessions_user_only(nobodys, auth, caplog, first):  # noqa: F811
+    """Two auth messages on a session without a stored user: each may be anybody's, so the second is asked about too."""
+    auth.add("ravi", "user-2")
+    ended = _token()
+    auth.end(ended)
+    lines = [f"{MARKER} route=voice_socket user={USER}"]
+    assert _voice_answer_to(_token(**first), ended) == ({"type": "pong"}, None)
+    assert auth.lookups[-1] == ASKED_FOR and _marker_lines(caplog) == lines
+    auth.settings.ai_ended_login_check_mode = "enforce"
+    security._ended_logins = recent_keys.RecentKeys(60, 100)        # auth-service is asked again
+    assert _voice_answer_to(_token(**first), ended) == ({"type": "error", "message": "Invalid credentials"}, 4401)
+    assert auth.lookups[-1] == ASKED_FOR and _marker_lines(caplog) == lines

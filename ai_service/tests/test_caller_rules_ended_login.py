@@ -2,8 +2,9 @@
 A login that was ended, on the routes of the table in core/caller_rules.py.
 
 Under AI_ENDED_LOGIN_CHECK_MODE=enforce it counts there as "not signed in", under log (the
-default) the request is served and AI_ENDED_LOGIN_TOKEN is written. auth-service is asked
-once per request: by the route's own sign-in where it has one, else by the table.
+default) the request is served and AI_ENDED_LOGIN_TOKEN is written. auth-service is asked by
+the route's own sign-in where it has one, else by the table: once per request, and once more
+where an optional sign-in learned nothing about the login.
 
 The first part drives every route of the real app that the table has a rule for: its table,
 its routing and its sign-in are real, its handler and its other dependencies are stubs.
@@ -31,7 +32,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from test_course_knowledge_voice import INST, USER  # noqa: E402
 from test_ended_login_check import (  # noqa: E402,F401
-    ASKED_FOR, ENDED, ISSUED_AT, MARKER, USERNAME, _logged_out, _marker_lines, _token, _unchecked_lines, auth,
+    ASKED_FOR, ENDED, ISSUED_AT, MARKER, NO_ACCOUNT, USERNAME, _logged_out, _marker_lines, _no_account_lines, _token,
+    _unchecked_lines, auth, no_line_written_yet,
 )
 
 from app import config  # noqa: E402
@@ -123,6 +125,7 @@ def _handler_like(endpoint):
 
 def _nothing_on_record(monkeypatch):
     monkeypatch.setattr(security, "_ended_logins", recent_keys.RecentKeys(60, 100))
+    no_line_written_yet(monkeypatch)
 
 
 def _refusals(caplog):
@@ -189,28 +192,51 @@ def test_every_route_asks_once_about_a_live_login(ask, table_routes, auth, caplo
 
 
 @pytest.mark.parametrize("mode", ["log", "enforce"])
-def test_every_route_waits_once_for_an_auth_service_that_does_not_answer(ask, table_routes, auth, caplog, mode):  # noqa: F811
+def test_every_route_asks_an_auth_service_that_cannot_answer_once(ask, table_routes, auth, caplog, mode):  # noqa: F811
     auth.settings.ai_ended_login_check_mode = mode
-    for fault in (httpx.ReadTimeout("timed out"), httpx.ConnectError("no route")):
+    for fault in (httpx.ReadTimeout("timed out"), httpx.ConnectError("no route"),
+                  httpx.Response(503, text="unavailable"), httpx.Response(200, text="<html></html>")):
         auth.fault = fault
         for one in table_routes:
             answer, lookups = ask(one.method, one.path, staff_token())
-            assert len(lookups) == 1, one
+            assert len(lookups) == 1, (one, fault)
             assert (answer[0] == 401) is (one.sign_in == "required"), one     # that sign-in needs the answer
             assert answer[0] not in (403, 503), one
     assert not _marker_lines(caplog) and not _refusals(caplog)
 
 
-@pytest.mark.parametrize("fault", [
-    httpx.Response(503, text="unavailable"), httpx.Response(200, text="<html></html>"), httpx.Response(200, json=[]),
+@pytest.mark.parametrize("fault, says_nothing", [
+    (httpx.Response(503, text="unavailable"), False), (httpx.Response(200, text="<html></html>"), False),
+    (httpx.Response(200, json=[]), True),
 ], ids=["503", "not-json", "not-a-user"])
-def test_a_route_serves_a_login_that_cannot_be_checked(ask, auth, caplog, fault):  # noqa: F811
+def test_a_route_serves_a_login_that_cannot_be_checked(ask, auth, caplog, monkeypatch, fault, says_nothing):  # noqa: F811
     auth.settings.ai_ended_login_check_mode = "enforce"
     auth.fault = fault
-    for method, path in (("GET", "/task-status/get-all"), ("GET", "/ai/lecture/generate-plan")):
+    for (method, path, _), optional in ((STAGED, False), (STAGED_OPTIONAL, True)):
+        for client_id in (INST, None):
+            _nothing_on_record(monkeypatch)
+            caplog.clear()
+            answer, lookups = ask(method, path, staff_token(), client_id)
+            assert answer[0] not in (401, 403, 503) and not _refusals(caplog)
+            # An optional sign-in that could not have its answer for the institute in the header leaves it at that.
+            given_up = optional and client_id and not says_nothing
+            assert len(_unchecked_lines(caplog)) == (0 if given_up else 1), (path, client_id)
+            assert len(lookups) == (2 if optional and not given_up else 1), (path, client_id)
+
+
+@pytest.mark.parametrize("mode", ["log", "enforce"])
+def test_every_route_serves_a_token_whose_username_no_account_has(ask, table_routes, auth, caplog, monkeypatch, mode):  # noqa: F811
+    auth.settings.ai_ended_login_check_mode = mode
+    token = staff_token(username="asha.before")
+    for one in table_routes:
+        _nothing_on_record(monkeypatch)
         caplog.clear()
-        assert ask(method, BASE + path, staff_token())[0][0] not in (401, 403, 503)
-        assert len(_unchecked_lines(caplog)) == 1 and not _refusals(caplog)
+        answer, _ = ask(one.method, one.path, token)
+        # A sign-in that asks who the caller is needs the account.
+        assert (answer[0] == 401) is (one.sign_in == "required") and answer[0] not in (403, 503), one
+        assert _no_account_lines(caplog) == ([] if one.sign_in == "required" else [
+            f"{NO_ACCOUNT} user={USER} route={one.rule.pattern} mode={mode}"]), one
+        assert not _unchecked_lines(caplog) and not _marker_lines(caplog) and not _refusals(caplog), one
 
 
 # ── the table's own question ─────────────────────────────────────────────────
@@ -306,6 +332,33 @@ def test_the_token_the_table_reads_is_the_one_asked_about(ask, auth):  # noqa: F
             assert ask(method, path, headers=[("Authorization", spelling)])[0] == SIGN_IN_AGAIN
 
 
+def _one_of_each_group(table_routes):
+    """One route for each kind of sign-in, under an applied and under a staged rule."""
+    groups = {(one.sign_in, one.rule.staged): one for one in table_routes}
+    assert {sign_in for sign_in, _ in groups} == {"required", "optional", "none"} and len(groups) >= 5
+    return groups.values()
+
+
+def test_two_authorization_headers_are_judged_by_the_first_token(ask, table_routes, auth, monkeypatch):  # noqa: F811
+    """The rule, the question about the login and the sign-in are about one token."""
+    auth.add("ravi", "user-2")
+    learner, live = _token(user="user-2", username="ravi"), staff_token(user="user-2", username="ravi")
+    ended = staff_token()
+    auth.end(ended, mode="enforce")
+    for one in _one_of_each_group(table_routes):
+        _nothing_on_record(monkeypatch)
+        # A learner in front of somebody else's login: no staff member asked for this.
+        answer = ask(one.method, one.path, ended, headers=[("Authorization", f"Bearer {learner}")])
+        assert answer == ((403, {"detail": "Only staff of this institute can do this."}, "no-store"), []), one
+        # A live login in front of an ended one is asked about and served, whatever comes after it.
+        answer, lookups = ask(one.method, one.path, ended, headers=[("Authorization", f"Bearer {live}")])
+        assert answer[0] not in (401, 403, 503), one
+        assert lookups == ["null@ravi" if one.sign_in == "none" else f"{INST}@ravi"], one
+        # A header without a bearer token is not a sign-in: the ended login behind it is the caller.
+        answer, lookups = ask(one.method, one.path, ended, headers=[("Authorization", "Basic eA==")])
+        assert answer[0] == 401 and lookups == ([] if one.sign_in == "required" else [ASKED_FOR]), one
+
+
 def test_an_optional_sign_in_outside_the_table_is_nobody_for_an_ended_login(auth, caplog):  # noqa: F811
     app = FastAPI()
     app.dependency_overrides[get_settings] = lambda: auth.settings
@@ -376,6 +429,47 @@ def test_the_route_that_takes_the_request_decides_not_one_after_it(auth):  # noq
                                   headers={"Authorization": f"Bearer {token}", "clientId": INST})
     assert (refused.status_code, refused.json()) == SIGN_IN_AGAIN[:2]
     assert auth.lookups == [ASKED_FOR]
+
+
+def test_the_method_decides_which_route_takes_the_request(auth):  # noqa: F811
+    """At one address GET signs in and POST does not: POST is asked about."""
+    app = _added_app()
+    app.dependency_overrides[get_settings] = lambda: auth.settings
+    path = BASE + "/video/generate/new-step"
+    app.add_api_route(path, lambda user=Depends(security.get_current_user): {"served": "GET"}, methods=["GET"])
+    app.add_api_route(path, lambda: {"served": "POST"}, methods=["POST"])
+    client, token = TestClient(app), staff_token()
+    headers = {"Authorization": f"Bearer {token}", "clientId": INST}
+    auth.settings.ai_ended_login_check_mode = "enforce"
+    assert client.get(path, headers=headers).json() == {"served": "GET"}
+    assert client.post(path, headers=headers).json() == {"served": "POST"}
+    assert auth.lookups == [f"{INST}@{USERNAME}", ASKED_FOR]
+    auth.end(token, mode="enforce")
+    refused = client.post(path, headers=headers)
+    assert (refused.status_code, refused.json()) == SIGN_IN_AGAIN[:2]
+    assert auth.lookups[2:] == [ASKED_FOR]
+
+
+@pytest.mark.parametrize("sign_in", SIGN_INS)
+def test_a_sign_in_inside_another_dependency_is_found(auth, sign_in):  # noqa: F811
+    """The route is asked about by that sign-in, and not by the table as well."""
+    async def person(user=Depends(sign_in)):
+        return user
+
+    async def person_of_the_institute(user=Depends(person)):
+        return user
+
+    app = _added_app()
+    app.dependency_overrides[get_settings] = lambda: auth.settings
+    path = BASE + "/video/generate/new-step"
+    app.add_api_route(path, lambda user=Depends(person_of_the_institute): {"served": user.user_id}, methods=["GET"])
+    token = staff_token()
+    headers = {"Authorization": f"Bearer {token}", "clientId": INST}
+    auth.settings.ai_ended_login_check_mode = "enforce"
+    assert TestClient(app).get(path, headers=headers).json() == {"served": USER}
+    auth.end(token, mode="enforce")
+    assert TestClient(app).get(path, headers=headers).status_code == 401
+    assert auth.lookups == [f"{INST}@{USERNAME}"] * 2
 
 
 def test_other_requests_are_served_while_auth_service_is_asked(auth, monkeypatch):  # noqa: F811

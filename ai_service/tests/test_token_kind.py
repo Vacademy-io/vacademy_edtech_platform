@@ -403,3 +403,20 @@ def test_startup_says_which_mode_is_in_use(monkeypatch, caplog, name, subject, v
         config.check_jwt_key_at_startup(Settings())
     assert caplog.text.count(f"{subject}: {name}={mode} on service=ai_service.") == 1
     assert (f"{name} is not one of log|enforce" in caplog.text) is (not known)
+
+
+@pytest.mark.parametrize("value, secret, warned", [
+    ("enforce", None, True), (" Enforce ", None, True), ("enforce", "", True), ("enforce", "service-secret", False),
+    ("log", None, False), (None, None, False), ("enforced", None, False),
+])
+def test_startup_warns_when_ended_logins_are_to_be_refused_and_nobody_can_be_asked(monkeypatch, caplog, value, secret, warned):
+    monkeypatch.setenv("JWT_SECRET_KEY", CURRENT)
+    for name, setting in (("AI_ENDED_LOGIN_CHECK_MODE", value), ("CLIENT_SECRET", secret)):
+        monkeypatch.delenv(name, raising=False) if setting is None else monkeypatch.setenv(name, setting)
+    settings = Settings(client_secret=None) if secret is None else Settings()
+    with caplog.at_level(logging.INFO):
+        config.check_jwt_key_at_startup(settings)
+    written = [r for r in caplog.records if "CLIENT_SECRET" in r.getMessage()]
+    assert [(r.levelname, "AI_ENDED_LOGIN_CHECK_MODE is enforce" in r.getMessage()) for r in written] == (
+        [("WARNING", True)] if warned else [])
+    assert "service-secret" not in caplog.text

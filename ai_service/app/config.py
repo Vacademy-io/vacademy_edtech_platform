@@ -381,7 +381,10 @@ class Settings(BaseSettings):
     # site assistant, and the routes of core/caller_rules.py): what a login that was ended
     # before its token ran out (logout, password change, "log out everywhere") gets. log
     # (default) = served, with AI_ENDED_LOGIN_TOKEN written; enforce = answered like a token
-    # that is not valid. Anything else reads as log.
+    # that is not valid. Anything else reads as log. Set AI_TOKEN_KIND_MODE to enforce before
+    # this one or together with it: the token a login is renewed with carries no key of that
+    # login, so this check does not know it as ended. Needs CLIENT_SECRET, without which
+    # auth-service is not asked.
     ai_ended_login_check_mode: str = os.getenv("AI_ENDED_LOGIN_CHECK_MODE", "log").strip().lower()
     # log | enforce, for the routes that act on the institute in their path, query or body
     # (institute API keys, model keys, credits, limits, plans). log (default) = auth-service is
@@ -558,7 +561,8 @@ def check_jwt_key_at_startup(settings: "Settings") -> None:
     is unset, unless SECURITY_JWT_ALLOW_EPHEMERAL_KEY is true. Logs
     SIGNING_KEY_DEFAULT_IN_USE when the configured key is the old public one, and
     the AI_TOKEN_TEXT_MODE, AI_TOKEN_KIND_MODE, AI_ENDED_LOGIN_CHECK_MODE and
-    AI_INSTITUTE_PIN_MODE in use.
+    AI_INSTITUTE_PIN_MODE in use. Warns when AI_ENDED_LOGIN_CHECK_MODE is enforce and
+    CLIENT_SECRET is not set.
     Never logs a key.
     """
     log = logging.getLogger(__name__)
@@ -592,6 +596,9 @@ def check_jwt_key_at_startup(settings: "Settings") -> None:
         if not isinstance(configured, str) or configured.strip().lower() not in ("", "log", "enforce"):
             log.warning("%s is not one of log|enforce on service=ai_service; using log.", name)
         log.info("%s: %s=%s on service=ai_service.", subject, name, mode(settings))
+    if ended_login_check_mode(settings) == "enforce" and not settings.client_secret:
+        log.warning("AI_ENDED_LOGIN_CHECK_MODE is enforce and CLIENT_SECRET is not set on service=ai_service: "
+                    "auth-service is not asked about logins, so none counts as ended.")
 
 
 @lru_cache(maxsize=1)

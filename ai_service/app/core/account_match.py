@@ -23,7 +23,8 @@ read each time one fails:
 - `log`: the caller is built from the answer.
 
 The check for an ended login (security.ended_login_refused) uses the token's own account only,
-whatever this variable says: about another account it cannot tell.
+whatever this variable says: about another account it cannot tell. It has a line of its own for
+that, not the next one.
 
 Both modes write, at most once per token user in a minute:
 

@@ -464,7 +464,8 @@ def test_sign_ins_that_read_only_the_token_never_take_the_account_from_a_lookup(
     client = TestClient(app)
     assert client.get("/ai-service/chat-agent/caller", headers={"Authorization": bearer(access_token)}).json() == own
     assert directory.lookups == ["null@asha"]
-    assert lines(FAILED) == ["ACCOUNT_MATCH_FAILED mode=enforce path=- token_user=u-1 found_user=u-2"]
+    # Nothing was refused: the check of the login says in its own line that it learned nothing.
+    assert lines(FAILED) == []
 
 
 def test_without_a_service_secret_nothing_is_asked(directory):

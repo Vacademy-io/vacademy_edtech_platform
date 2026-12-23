@@ -6,7 +6,8 @@ test_caller_rules_ended_login.py.
 
 AI_ENDED_LOGIN_CHECK_MODE=log (the default) serves the request and writes
 AI_ENDED_LOGIN_TOKEN; enforce answers like a token that is not valid. A login that cannot
-be checked is served. A request without a token is not looked up: the switch does not
+be checked is served, and so is a token whose username no account has any more
+(LOGIN_ACCOUNT_NOT_FOUND). A request without a token is not looked up: the switch does not
 change its answer.
 
 auth-service is a scripted stand-in behind httpx.MockTransport that answers a lookup as the
@@ -38,10 +39,11 @@ from site_assistant_fakes import INST as SITE_INST  # noqa: E402
 from test_course_knowledge_voice import INST, SESSION, USER, _one_turn, socket_env  # noqa: E402,F401
 
 from app import config  # noqa: E402
+from app.app_factory import create_app  # noqa: E402
 from app.config import get_settings  # noqa: E402
 from app.core import account_match, chat_auth, recent_keys, security  # noqa: E402
 from app.db import db_dependency  # noqa: E402
-from app.routers import api_keys, token_usage, tutor_ws, voice_agent  # noqa: E402
+from app.routers import api_keys, chat_agent, token_usage, tutor_ws, voice_agent  # noqa: E402
 from app.services.tutor.demo import mint_guest_token  # noqa: E402
 from app.site_assistant.router import router as site_assistant_router  # noqa: E402
 
@@ -51,7 +53,10 @@ USERNAME = "asha"
 ASKED_FOR = f"null@{USERNAME}"
 ISSUED_AT = int(time.time()) - 600
 MARKER = "AI_ENDED_LOGIN_TOKEN"
+NO_ACCOUNT = "LOGIN_ACCOUNT_NOT_FOUND"
 NO_CLAIM = object()
+ENDED_LOGINS_IN_USE = security._ended_logins        # the record the module makes; every test has its own
+LINE_RECORDS = ("_ended_lines", "_no_account_lines", "_unchecked_lines")
 
 
 def _token(user=USER, username=USERNAME, institute=INST, roles=("STUDENT",), **extra):
@@ -136,6 +141,13 @@ class AuthService:
         self.settings.ai_ended_login_check_mode = mode
 
 
+def no_line_written_yet(monkeypatch):
+    """Every line of the login check is due, with the intervals and the limits the module gives them."""
+    for name in LINE_RECORDS:
+        in_use = getattr(security, name)
+        monkeypatch.setattr(security, name, recent_keys.RecentKeys(in_use.seconds, in_use.limit))
+
+
 @pytest.fixture
 def auth(monkeypatch, caplog):
     real = get_settings()
@@ -154,6 +166,7 @@ def auth(monkeypatch, caplog):
     # Nothing is on record from another test.
     monkeypatch.setattr(security, "_ended_logins",
                         recent_keys.RecentKeys(security.ENDED_LOGIN_KEPT_S, security.ENDED_LOGINS_KEPT))
+    no_line_written_yet(monkeypatch)
     monkeypatch.setattr(account_match, "_failed_line_at", {})
     monkeypatch.delenv(account_match.MODE_ENV, raising=False)
     caplog.set_level(logging.INFO)
@@ -178,6 +191,10 @@ def _marker_lines(caplog):
 
 def _unchecked_lines(caplog):
     return [r for r in caplog.records if "could not be checked" in r.getMessage()]
+
+
+def _no_account_lines(caplog):
+    return [r.getMessage() for r in caplog.records if NO_ACCOUNT in r.getMessage()]
 
 
 # ── the check ────────────────────────────────────────────────────────────────
@@ -328,17 +345,47 @@ def test_the_tls_settings_of_the_lookups_are_made_once(auth, monkeypatch):
     assert len(auth.lookups) == 4 and made == [1]
 
 
+@pytest.fixture(scope="module")
+def whole_app():
+    return create_app()
+
+
+def test_the_username_of_a_lookup_is_in_no_line_of_any_logger(whole_app, auth, caplog, monkeypatch):
+    """Requests through the real app with every line from INFO on written, those of httpx too."""
+    for module in (chat_auth, chat_agent):
+        monkeypatch.setattr(module, "require_auth_enabled", lambda: True)
+    monkeypatch.setattr(whole_app, "dependency_overrides", {get_settings: lambda: auth.settings})
+    auth.add("asha.rao@example.com", USER)
+    headers = {"Authorization": f"Bearer {_token(username='asha.rao@example.com')}", "clientId": INST}
+    client = TestClient(whole_app)
+    caplog.clear()
+    assert logging.getLogger().getEffectiveLevel() == logging.getLogger("httpx").getEffectiveLevel() == logging.INFO
+    # The learner chatbot, which reads the token itself, and a route that asks who the caller is.
+    assert client.get("/ai-service/chat-agent/whoami?page=2", headers=headers).json()["user_id"] == USER
+    assert client.get("/ai-service/auth-test/me", headers=headers).status_code == 200
+    assert auth.lookups == ["null@asha.rao@example.com", f"{INST}@asha.rao@example.com"]
+    of_a_lookup = f'HTTP Request: GET http://auth-service.test{AUTH_USER_PATH} "HTTP/1.1 200 OK"'
+    assert caplog.messages.count(of_a_lookup) == 2
+    assert not [message for message in caplog.messages if "asha" in message or "rao" in message]
+    # Every other line of httpx is written as it is: of the test's own client, and of auth-service elsewhere.
+    assert 'HTTP Request: GET http://testserver/ai-service/chat-agent/whoami?page=2 "HTTP/1.1 200 OK"' in caplog.messages
+    with httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(200))) as other:
+        for address in ("/auth-service/v1/internal/users?page=2", "/auth-service/v1/internal/user/roles?page=2"):
+            other.get("http://auth-service.test" + address)
+            assert caplog.messages[-1] == f'HTTP Request: GET http://auth-service.test{address} "HTTP/1.1 200 OK"'
+
+
 # ── a login that cannot be checked ───────────────────────────────────────────
 
 @pytest.mark.parametrize("fault", [
     httpx.ReadTimeout("timed out"),
     httpx.ConnectError("no route"),
     httpx.Response(503, text="unavailable"),
-    httpx.Response(511, json={"ex": "could not found user..!!"}),
+    httpx.Response(511, json={"ex": "User or Institute cannot be null"}),
     httpx.Response(403, json={"ex": "access to this institute has been disabled for this user"}),
     httpx.Response(200, text="<html>not the user</html>"),
     httpx.Response(200, json=["not", "a", "user"]),
-], ids=["timeout", "unreachable", "503", "unknown-user", "403", "not-json", "not-a-user"])
+], ids=["timeout", "unreachable", "503", "511", "403", "not-json", "not-a-user"])
 @pytest.mark.parametrize("mode", ["log", "enforce"])
 def test_a_login_that_cannot_be_checked_is_served(auth, caplog, fault, mode):
     auth.fault = fault
@@ -350,7 +397,49 @@ def test_a_login_that_cannot_be_checked_is_served(auth, caplog, fault, mode):
     assert [r.levelname for r in lines] == ["WARNING"]
     assert lines[0].getMessage().startswith(f"Login of user {USER} could not be checked on token_usage (")
     assert USERNAME not in lines[0].getMessage()
-    assert not _marker_lines(caplog)
+    assert not _marker_lines(caplog) and not _no_account_lines(caplog)
+
+
+def test_a_login_that_could_not_be_checked_is_written_once_per_route_and_minute(auth, caplog, clock):
+    """Every request is served and asks auth-service; the line names the first user of its minute."""
+    auth.fault = httpx.ConnectError("no route")
+    auth.add("ravi", "user-2")
+    tokens = [_token(), _token(user="user-2", username="ravi")]
+    for second in (0, 30, 59):
+        clock.value = 5_000.0 + second
+        for route in ("token_usage", "chat_agent"):
+            for token in tokens:
+                assert _refused(token, route) is False
+    first = [f"Login of user {USER} could not be checked on {route} (ConnectError); counted as live"
+             for route in ("token_usage", "chat_agent")]
+    assert [r.getMessage() for r in _unchecked_lines(caplog)] == first
+    clock.value = 5_060.0
+    assert _refused(tokens[1], "chat_agent") is False
+    assert [r.getMessage() for r in _unchecked_lines(caplog)] == first + [
+        "Login of user user-2 could not be checked on chat_agent (ConnectError); counted as live"]
+    assert len(auth.lookups) == 13
+
+
+@pytest.mark.parametrize("mode", ["log", "enforce"])
+def test_a_token_whose_username_no_account_has_is_served_and_written_once_an_hour(auth, caplog, clock, mode):
+    token = _token(username="asha.before")
+    auth.settings.ai_ended_login_check_mode = mode
+    line = f"{NO_ACCOUNT} user={USER} route=/video/status/* mode={mode}"
+    for second in (0, 1, 3599):
+        clock.value = 5_000.0 + second
+        for route in ("/video/status/*", "token_usage"):
+            assert _refused(token, route) is False
+    assert _no_account_lines(caplog) == [line]
+    assert [r.levelname for r in caplog.records if NO_ACCOUNT in r.getMessage()] == ["WARNING"]
+    clock.value = 5_000.0 + 3600
+    assert _refused(token, "/video/status/*") is False
+    assert _no_account_lines(caplog) == [line] * 2
+    # Another user has a line of their own.
+    assert _refused(_token(user="user-2", username="ravi.before"), "chat_agent") is False
+    assert _no_account_lines(caplog)[2:] == [f"{NO_ACCOUNT} user=user-2 route=chat_agent mode={mode}"]
+    # It is an answer about the account: nothing is left open, and no login is known to be ended.
+    assert auth.lookups == ["null@asha.before"] * 7 + ["null@ravi.before"]
+    assert not _unchecked_lines(caplog) and not _marker_lines(caplog) and len(security._ended_logins) == 0
 
 
 @pytest.mark.parametrize("match_mode", [None, "log"])
@@ -365,8 +454,8 @@ def test_an_answer_about_another_account_is_not_used(auth, caplog, monkeypatch, 
     assert [r.getMessage() for r in _unchecked_lines(caplog)] == [
         f"Login of user {USER} could not be checked on token_usage (auth-service answered for another account); "
         "counted as live"]
-    assert [r.getMessage() for r in caplog.records if r.getMessage().startswith("ACCOUNT_MATCH_FAILED")] == [
-        f"ACCOUNT_MATCH_FAILED mode={match_mode or 'enforce'} path=- token_user={USER} found_user=user-2"]
+    # That line says it all: nobody was refused, so nothing says so.
+    assert not [r for r in caplog.records if r.getMessage().startswith("ACCOUNT_MATCH_FAILED")]
     assert not _marker_lines(caplog)
     # The same answer for the token's own account ends the login.
     auth.add(USERNAME, USER, **_logged_out(token))
@@ -396,8 +485,8 @@ def test_an_ended_login_is_asked_about_once_in_a_minute(auth, caplog, clock, mod
         clock.value = 5_000.0 + second
         assert _refused(token) is (mode == "enforce")
     assert auth.lookups == [ASKED_FOR]
-    # In log mode every request has its line; a refusal is noted when auth-service gave it.
-    assert len(_marker_lines(caplog)) == (60 if mode == "log" else 0)
+    # In log mode it has one line, and a refusal is noted when auth-service gave it.
+    assert len(_marker_lines(caplog)) == (1 if mode == "log" else 0)
     assert [r.getMessage() for r in caplog.records if r.getMessage().startswith("Login was ended")] == (
         [] if mode == "log" else [f"Login was ended before its token ran out (route=token_usage user={USER})"])
     # A minute after it was asked about, however often it came since, it is asked about again.
@@ -446,6 +535,19 @@ def test_what_is_remembered_is_a_hash_and_is_bounded(auth, clock, monkeypatch):
     assert set(security._ended_logins._since) == {hashlib.sha256(t.encode()).hexdigest() for t in tokens[:2]}
 
 
+def test_no_more_than_ten_thousand_ended_logins_are_remembered(auth, clock):
+    assert (ENDED_LOGINS_IN_USE.seconds, ENDED_LOGINS_IN_USE.limit) == (60.0, 10_000)
+    for number in range(10_000):
+        security._ended_logins.put(f"login {number}")
+    token = _token()
+    auth.end(token, mode="enforce")
+    assert [_refused(token) for _ in range(3)] == [True] * 3        # refused, and asked about each time
+    assert len(auth.lookups) == 3 and len(security._ended_logins) == 10_000
+    clock.value += 60                                               # there is room again
+    assert [_refused(token) for _ in range(3)] == [True] * 3
+    assert len(auth.lookups) == 4 and len(security._ended_logins) == 1
+
+
 def test_the_sign_in_that_asks_who_the_caller_is_remembers_an_ended_login_too(auth, clock, monkeypatch):
     token = _token()
     auth.end(token, mode="enforce")
@@ -462,6 +564,46 @@ def test_the_sign_in_that_asks_who_the_caller_is_remembers_an_ended_login_too(au
     auth.add(USERNAME, "user-2", endedLogins=["s0123456789abcde"])
     assert asyncio.run(security._verify_and_fetch_user(f"Bearer {other}", INST, auth.settings)) is None
     assert security._fingerprint(other) not in security._ended_logins
+
+
+# ── how often an ended login is written ──────────────────────────────────────
+
+def test_an_ended_login_is_written_once_per_user_route_and_hour(auth, caplog, clock):
+    auth.add("ravi", "user-2")
+    tokens = [_token(), _token(user="user-2", username="ravi"), _token(sid="s0123456789abcde")]
+    auth.accounts[USERNAME]["endedLogins"] = [security._login_key(tokens[0]), "s0123456789abcde"]
+    auth.accounts["ravi"].update(_logged_out(tokens[1]))
+    expected = [f"{MARKER} route={route} user={user}" for route in ("/video/status/*", "voice_socket")
+                for user in (USER, "user-2")]
+    for second in range(0, 3600, 599):
+        clock.value = 5_000.0 + second
+        for route in ("/video/status/*", "voice_socket"):
+            for token in tokens:                                    # the last one is another login of the first user
+                assert _refused(token, route) is False
+    assert _marker_lines(caplog) == expected
+    clock.value = 5_000.0 + 3600
+    assert _refused(tokens[2], "/video/status/*") is False
+    assert _marker_lines(caplog) == expected + expected[:1]
+
+
+def test_what_is_kept_for_the_lines_is_bounded(auth, caplog, monkeypatch):
+    assert {name: (getattr(security, name).seconds, getattr(security, name).limit) for name in LINE_RECORDS} == {
+        "_ended_lines": (3600.0, 10_000), "_no_account_lines": (3600.0, 10_000), "_unchecked_lines": (60.0, 10_000)}
+    for name in LINE_RECORDS:
+        monkeypatch.setattr(security, name, recent_keys.RecentKeys(3600, 2))
+    for number in range(4):
+        auth.fault = None
+        token = _token(user=f"id-{number}", username=f"user{number}")
+        assert _refused(token) is False                             # no account has the name yet
+        auth.add(f"user{number}", f"id-{number}", **_logged_out(token))
+        assert _refused(token) is False                             # an ended login
+        auth.fault = httpx.ConnectError("no route")
+        assert _refused(_token(user=f"id-{number}"), route=f"route-{number}") is False
+    # Everybody is served; who comes while a record is full has no line.
+    assert _no_account_lines(caplog) == [f"{NO_ACCOUNT} user=id-{n} route=token_usage mode=log" for n in (0, 1)]
+    assert _marker_lines(caplog) == [f"{MARKER} route=token_usage user=id-{n}" for n in (0, 1)]
+    assert len(_unchecked_lines(caplog)) == 2
+    assert [len(getattr(security, name)) for name in LINE_RECORDS] == [2, 2, 2]
 
 
 # ── the switch ───────────────────────────────────────────────────────────────
@@ -523,7 +665,7 @@ def test_own_usage_serves_an_ended_login_under_log_and_writes_it(usage, auth, ca
 
 
 @pytest.mark.parametrize("sid", [NO_CLAIM, "s0123456789abcde"], ids=["by its text", "by its claim"])
-def test_a_logged_out_login_is_ended_in_every_spelling_of_its_token(usage, auth, caplog, sid):
+def test_a_logged_out_login_is_ended_in_every_spelling_of_its_token(usage, auth, caplog, monkeypatch, sid):
     """
     "=" after a token is a spelling of it that verifies (test_token_text.py). While
     AI_TOKEN_TEXT_MODE is log it is a valid token, of the same login as the text it was issued as.
@@ -538,6 +680,7 @@ def test_a_logged_out_login_is_ended_in_every_spelling_of_its_token(usage, auth,
     auth.end(token)
     for text in (token, token + "="):
         security._ended_logins = recent_keys.RecentKeys(60, 100)        # auth-service is asked again
+        no_line_written_yet(monkeypatch)
         caplog.clear()
         assert usage(text).status_code == 200
         assert _marker_lines(caplog) == [f"{MARKER} route=token_usage user={USER}"]
@@ -555,6 +698,14 @@ def test_own_usage_is_served_when_the_login_cannot_be_checked(usage, auth, caplo
     auth.fault = httpx.ReadTimeout("timed out")
     assert usage(_token()).status_code == 200
     assert len(_unchecked_lines(caplog)) == 1
+
+
+@pytest.mark.parametrize("mode", ["log", "enforce"])
+def test_own_usage_is_served_when_no_account_has_the_username_any_more(usage, auth, caplog, mode):
+    auth.settings.ai_ended_login_check_mode = mode
+    assert [usage(_token(username="asha.before")).status_code for _ in range(2)] == [200, 200]
+    assert _no_account_lines(caplog) == [f"{NO_ACCOUNT} user={USER} route=token_usage mode={mode}"]
+    assert not _unchecked_lines(caplog) and not _marker_lines(caplog)
 
 
 def test_own_usage_without_a_token_is_refused_and_asks_nothing(usage, auth):

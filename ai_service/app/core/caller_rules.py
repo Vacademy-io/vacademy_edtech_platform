@@ -25,7 +25,7 @@ The rule is read from the token (signature, expiry, roles). A caller it lets pas
 hold a login that has not been ended (logout, password change, "log out everywhere"): under
 AI_ENDED_LOGIN_CHECK_MODE=enforce an ended one is "not signed in", under log (the default) it
 is served and AI_ENDED_LOGIN_TOKEN is written (security.ended_login_refused). auth-service is
-asked that once per request, by whoever has to ask it something anyway (`_own_sign_in`):
+asked that by whoever has to ask it something anyway (`_own_sign_in`):
 
 - a route that depends on get_current_user or get_pinned_principal asks there, and no ended
   login gets past those: the table asks nothing;
@@ -34,6 +34,12 @@ asked that once per request, by whoever has to ask it something anyway (`_own_si
   (`refuse_ended_login`);
 - for every other route the table asks. So it does for a route it cannot place, and for one
   that is added without a sign-in of its own.
+
+That is one lookup per request. A route of the second kind makes a second one when its own gave
+no user and no answer about the login: the request has no clientId header, the member is switched
+off in that institute, or the account found is not the token's or there is none. With a clientId
+header, an auth-service that could not answer is not asked again; one that could not be reached
+never is.
 
 An unexpected error is logged and answered 503: this table is where these routes ask for the
 sign-in.
