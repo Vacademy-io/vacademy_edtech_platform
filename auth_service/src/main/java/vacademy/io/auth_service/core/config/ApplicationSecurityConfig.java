@@ -62,6 +62,7 @@ public class ApplicationSecurityConfig {
             "/auth-service/v1/report/alert/**",
             "/auth-service/v1/send-password",
             "/auth-service/v1/user/internal/users-credential",
+            "/auth-service/v1/user/internal/users-credential/for-viewer",
             "/auth-service/internal/v1/user-roles/users-of-status",
             "/auth-service/internal/v1/user-invitation/invite",
             "/auth-service/oauth2/**",

@@ -179,6 +179,22 @@ public class UserController {
         return ResponseEntity.ok(logins);
     }
 
+    /**
+     * The logins one of our services is about to send in the name of {@code viewerUserId}. Someone
+     * whose login that person may not see ({@link UserAccountAccessGuard#loginsUserMayView}) is left
+     * out of the answer, whatever {@code security.list-logins.mode} says. A person who may be seen
+     * but has no stored password keeps their entry, so the caller can tell the two apart.
+     */
+    @PostMapping("/internal/users-credential/for-viewer")
+    public ResponseEntity<List<UserCredentials>> getUsersCredentialsForViewer(@RequestBody List<String> userIds,
+            @RequestParam(name = "viewerUserId") String viewerUserId) {
+        Set<String> visible = userAccountAccessGuard.loginsUserMayView(viewerUserId, userIds);
+        List<String> readable = userIds.stream()
+                .filter(id -> id != null && visible.contains(id) && !SuperAdminAuthUtil.isSuperAdminUserId(id))
+                .distinct().toList();
+        return ResponseEntity.ok(readable.isEmpty() ? List.of() : userService.getUsersCredentials(readable));
+    }
+
     /** Ids only in the log line: the viewer, how many passwords of how many, and up to five of the users. */
     private void withholdFromViewer(String viewerUserId, List<UserCredentials> logins) {
         boolean enforce = "enforce".equalsIgnoreCase(listLoginsMode == null ? "" : listLoginsMode.trim());

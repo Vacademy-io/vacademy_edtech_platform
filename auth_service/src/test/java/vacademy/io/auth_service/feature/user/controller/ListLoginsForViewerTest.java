@@ -293,4 +293,89 @@ class ListLoginsForViewerTest {
         assertEquals(List.of("LIST_LOGIN_WITHHELD enforced=true viewer=teacher withheld=1 of=1 users=[admin]"),
                 markerLines());
     }
+
+    // --- the logins of a mail one of our services sends in the viewer's name
+
+    /** The answer of that route, as user id -> password, in the order sent. */
+    private Map<String, String> toSend(String sender, String... recipients) {
+        Map<String, String> byUser = new java.util.LinkedHashMap<>();
+        for (UserCredentials login : controller.getUsersCredentialsForViewer(List.of(recipients), sender).getBody()) {
+            byUser.put(login.getUserId(), login.getPassword());
+        }
+        return byUser;
+    }
+
+    @Test
+    void aSendGetsTheLoginsItsSenderMaySeeAndLeavesTheOthersOutWhateverTheListSwitchSays() {
+        role("elsewhere", B, "STUDENT");
+        for (String mode : new String[]{"log", "enforce", "", null}) {
+            ReflectionTestUtils.setField(controller, "listLoginsMode", mode);
+            assertEquals(answer("learner", "learner-pw", "guardian", "guardian-pw"),
+                    toSend("teacher", "learner", "counsellor", "admin", "guardian", "elsewhere", "no-role"));
+            assertEquals(answer("learner", "learner-pw", "counsellor", "counsellor-pw", "teacher", "teacher-pw"),
+                    toSend("admin", "learner", "counsellor", "teacher", "elsewhere"));
+            assertEquals(answer(), toSend("learner", "guardian", "teacher"));
+            assertEquals(answer(), toSend("", "learner"));
+            assertEquals(answer(), toSend("nobody", "learner"));
+        }
+        assertEquals(List.of(), markerLines());
+    }
+
+    @Test
+    void aPersonWhoIsStaffElsewhereNeedsASenderWhoIsAdminThereToo() {
+        role("learner", B, "TEACHER");
+        assertEquals(answer(), toSend("teacher", "learner"));
+        assertEquals(answer(), toSend("admin", "learner"));
+        role("admin", B, "ADMIN");
+        assertEquals(answer("learner", "learner-pw"), toSend("admin", "learner"));
+    }
+
+    @Test
+    void onlyTheLoginsThatAreGivenAreRead() {
+        toSend("teacher", "learner", "admin", "learner");
+        org.mockito.Mockito.verify(userService).getUsersCredentials(List.of("learner"));
+        assertEquals(answer(), toSend("teacher", "admin"));
+        org.mockito.Mockito.verifyNoMoreInteractions(userService);
+    }
+
+    @Test
+    void someoneWithoutAStoredPasswordStaysInTheAnswerOfASend() {
+        doAnswer(call -> List.of(new UserCredentials("learner-name", null, "learner", null)))
+                .when(userService).getUsersCredentials(any());
+        assertEquals(answer("learner", null), toSend("teacher", "learner", "admin"));
+    }
+
+    @Test
+    void aPlatformAccountIsNeverInTheAnswerOfASend() {
+        try (MockedStatic<SuperAdminAuthUtil> list = mockStatic(SuperAdminAuthUtil.class, CALLS_REAL_METHODS)) {
+            list.when(() -> SuperAdminAuthUtil.isSuperAdminUserId("platform-1")).thenReturn(true);
+            role("platform-1", A, "ADMIN");
+            assertEquals(answer("learner", "learner-pw"), toSend("admin", "platform-1", "learner"));
+            assertEquals(answer("learner", "learner-pw", "admin", "admin-pw"),
+                    toSend("platform-1", "platform-1", "learner", "admin"));
+        }
+    }
+
+    @Test
+    void aSendGetsNoAnswerWhenTheRolesCannotBeRead() {
+        doThrow(new IllegalStateException("roles unavailable")).when(roles).findInstituteRolesByUserIds(any());
+        assertThrows(IllegalStateException.class, () -> toSend("teacher", "learner"));
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void theRouteOfASendNeedsAViewerAndIsForOurServicesOnly() throws Exception {
+        java.lang.reflect.Method route =
+                UserController.class.getMethod("getUsersCredentialsForViewer", List.class, String.class);
+        assertEquals(List.of("/internal/users-credential/for-viewer"), List.of(route.getAnnotation(
+                org.springframework.web.bind.annotation.PostMapping.class).value()));
+        org.springframework.web.bind.annotation.RequestParam viewer = route.getParameters()[1]
+                .getAnnotation(org.springframework.web.bind.annotation.RequestParam.class);
+        assertEquals("viewerUserId", viewer.name());
+        assertTrue(viewer.required());
+        // Listed like the other service routes: the client name and signature decide, not a user's token.
+        String[] listed = (String[]) ReflectionTestUtils.getField(
+                vacademy.io.auth_service.core.config.ApplicationSecurityConfig.class, "ALLOWED_PATHS");
+        assertTrue(List.of(listed).contains("/auth-service/v1/user/internal/users-credential/for-viewer"));
+    }
 }
