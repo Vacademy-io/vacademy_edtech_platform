@@ -205,6 +205,44 @@ class LiveSessionContractTest {
         assertThat(s.created.toString()).contains("auto_evaluation_json");
     }
 
+    /** The audience's three answers name no file for a question slide; the presenter's session does. */
+    @Test
+    void learnerJsonHasNoContentForQuestionSlidesOnly() throws Exception {
+        String deck = """
+                {"id":"deck-1","title":"Deck","added_slides":[
+                 {"id":"slide-1","source":"question","slide_order":0,"content":"file-1",
+                  "added_question":{"id":"q1","question_type":"LONG_ANSWER"}},
+                 {"id":"slide-2","source":"excalidraw","slide_order":1,"source_id":"file-2","content":"file-2"},
+                 {"id":"slide-3","source":"Question","slide_order":2,"content":"file-3",
+                  "added_question":{"id":"q3","question_type":"LONG_ANSWER"}}]}""";
+        when(presentations.getPresentation(anyString())).thenAnswer(
+                inv -> ResponseEntity.ok(AnswerKeySanitizer.MAPPER.readValue(deck, AddPresentationDto.class)));
+        Session s = session("{}");
+        String updatedDetails = LEARNER + "/get-updated-details/" + s.id;
+
+        JsonNode joined = tree(join(s, "a", null).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString());
+        JsonNode updated = tree(mvc.perform(get(updatedDetails)).andExpect(status().isOk()).andReturn()
+                .getResponse().getContentAsString());
+        start(s);
+        finish(s);
+        JsonNode ended = tree(mvc.perform(get(updatedDetails)).andExpect(status().isOk()).andReturn()
+                .getResponse().getContentAsString());
+
+        assertThat(ended.get("session_status").asText()).isEqualTo("FINISHED");
+        for (JsonNode body : List.of(joined, updated, ended)) {
+            JsonNode slides = body.at("/slides/added_slides");
+            assertThat(slides).hasSize(3);
+            assertThat(slides.get(0).has("content")).isFalse();
+            assertThat(slides.get(0).at("/added_question/id").asText()).isEqualTo("q1");
+            assertThat(slides.get(1).get("content").asText()).isEqualTo("file-2");
+            assertThat(slides.get(1).get("source_id").asText()).isEqualTo("file-2");
+            assertThat(slides.get(2).has("content")).isFalse();
+        }
+        assertThat(s.created.at("/slides/added_slides/0/content").asText()).isEqualTo("file-1");
+        assertThat(s.created.at("/slides/added_slides/2/content").asText()).isEqualTo("file-3");
+    }
+
     // ---- C3 stream ----
 
     @Test

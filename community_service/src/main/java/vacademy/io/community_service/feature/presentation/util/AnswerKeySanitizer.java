@@ -24,6 +24,8 @@ public final class AnswerKeySanitizer {
     private static final List<String> QUESTION_ANSWER_FIELDS = List.of(
             "auto_evaluation_json", "parsed_evaluation_object", "explanation_text");
     private static final String OPTION_EXPLANATION = "explanation_text";
+    private static final String QUESTION_SOURCE = "question";
+    private static final String SLIDE_CONTENT = "content";
 
     private AnswerKeySanitizer() {
     }
@@ -41,7 +43,10 @@ public final class AnswerKeySanitizer {
         return node;
     }
 
-    /** Strips answer keys in place from a serialised presentation ({@code added_slides[]}). */
+    /**
+     * Strips answer keys, and the {@code content} of question slides, in place from a serialised
+     * presentation ({@code added_slides[]}).
+     */
     public static void stripPresentation(JsonNode presentation) {
         if (presentation == null) {
             return;
@@ -51,7 +56,22 @@ public final class AnswerKeySanitizer {
             for (JsonNode slide : list) {
                 stripQuestion(slide.get("added_question"));
                 stripQuestion(slide.get("updated_question"));
+                stripQuestionSlideContent(slide);
             }
+        }
+    }
+
+    /**
+     * The {@code content} of a question slide names the file of the editor's own copy of the slide;
+     * the editor reads it from the full deck. Slides of any other source keep theirs.
+     */
+    static void stripQuestionSlideContent(JsonNode slide) {
+        if (!(slide instanceof ObjectNode node)) {
+            return;
+        }
+        JsonNode source = node.get("source");
+        if (source != null && source.isTextual() && QUESTION_SOURCE.equalsIgnoreCase(source.textValue())) {
+            node.remove(SLIDE_CONTENT);
         }
     }
 
