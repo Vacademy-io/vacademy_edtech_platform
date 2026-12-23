@@ -18,6 +18,7 @@ import vacademy.io.admin_core_service.features.audience.service.AudienceService;
 import vacademy.io.admin_core_service.features.audience.service.LeadAssignmentNotifier;
 import vacademy.io.admin_core_service.features.audience.service.LeadCreatorAttributionService;
 import vacademy.io.admin_core_service.features.audience.service.LeadDeduplicationService;
+import vacademy.io.admin_core_service.features.audience.service.LeadListUpdateGuard;
 import vacademy.io.admin_core_service.features.audience.service.LeadVisibilityResolver;
 import vacademy.io.admin_core_service.features.audience.service.ManualLeadOwnerGuard;
 import vacademy.io.admin_core_service.features.audience.service.UserLeadProfileService;
@@ -79,6 +80,10 @@ public class AudienceController {
     /** Absent in tests that build this controller by hand. */
     @Autowired(required = false)
     private vacademy.io.admin_core_service.core.security.OpenStaffAddresses staffAddresses;
+
+    /** Absent in tests that build this controller by hand. */
+    @Autowired(required = false)
+    private LeadListUpdateGuard leadListUpdateGuard;
 
     /**
      * Returns the candidate counsellors a caller is allowed to assign a lead
@@ -171,6 +176,9 @@ public class AudienceController {
             @RequestAttribute("user") CustomUserDetails user) {
 
         audienceService.requireCampaignEditor(audienceId, user);
+        if (leadListUpdateGuard != null) {
+            leadListUpdateGuard.check(user, audienceId);
+        }
         // Where the open lead form answer leaves the staff details out for some callers
         // (OpenStaffAddresses), a body that does not carry them keeps the stored ones.
         String updatedId = staffAddresses != null && staffAddresses.minimal()

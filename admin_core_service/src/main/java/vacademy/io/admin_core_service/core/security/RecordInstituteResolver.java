@@ -251,6 +251,14 @@ public class RecordInstituteResolver {
         return institutes("SELECT DISTINCT a.institute_id FROM audience a WHERE a.id IN (:ids)", ids);
     }
 
+    /**
+     * The institute of each of these lead lists (campaigns), by list id: null for a list that
+     * carries none, and no entry for an id that no list has.
+     */
+    public Map<String, String> institutesByAudience(Collection<String> audienceIds) {
+        return institutesById("SELECT a.id, a.institute_id FROM audience a WHERE a.id IN (:ids)", audienceIds);
+    }
+
     /** An admission / enquiry response row: the institute of its campaign. */
     public List<String> ofAudienceResponse(String audienceResponseId) {
         if (!StringUtils.hasText(audienceResponseId)) {
@@ -417,6 +425,19 @@ public class RecordInstituteResolver {
                 + "SELECT 1 FROM student_session_institute_group_mapping m "
                 + "WHERE m.user_id = :member AND m.sub_org_id = a.sub_org_id) LIMIT 1",
                 Map.of("admin", adminUserId, "member", memberUserId)).isEmpty();
+    }
+
+    /** @param sql reads the id and the institute of the rows with these ids */
+    private Map<String, String> institutesById(String sql, Collection<String> ids) {
+        List<String> asked = clean(ids);
+        Map<String, String> out = new java.util.LinkedHashMap<>();
+        if (!asked.isEmpty()) {
+            jdbc.query(sql, Map.of("ids", asked), rs -> {
+                String institute = rs.getString(2);
+                out.put(rs.getString(1), StringUtils.hasText(institute) ? institute : null);
+            });
+        }
+        return out;
     }
 
     private List<String> institutes(String sql, List<String> ids) {
