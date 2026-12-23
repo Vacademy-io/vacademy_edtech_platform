@@ -6,6 +6,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.features.learner_study_library.util.OpenPeopleAnswer;
 import vacademy.io.admin_core_service.features.packages.dto.CatalogPopularityDTO;
 import vacademy.io.admin_core_service.features.packages.dto.PackageDetailDTO;
 import vacademy.io.admin_core_service.features.packages.dto.LearnerPackageFilterDTO;
@@ -36,6 +37,10 @@ public class OpenPackageController {
     @Autowired
     private CatalogPopularityService catalogPopularityService;
 
+    /** {@code open.people.answer}: how much of each instructor the three course answers below carry. */
+    @Autowired
+    private OpenPeopleAnswer openPeopleAnswer;
+
     @PostMapping("/v1/search")
     public ResponseEntity<Page<PackageDetailDTO>> getLearnerPackages(
             @RequestBody LearnerPackageFilterDTO filterDTO,
@@ -44,6 +49,9 @@ public class OpenPackageController {
             @RequestParam(defaultValue = PageConstants.DEFAULT_PAGE_SIZE) int size
     ) {
         Page<PackageDetailDTO> result = openPackageService.getLearnerPackageDetail(filterDTO,instituteId, page, size);
+        if (result != null && openPeopleAnswer.minimal()) {
+            result.forEach(course -> course.setInstructors(openPeopleAnswer.instructors(course.getInstructors())));
+        }
         return ResponseEntity.ok(result);
     }
 
@@ -51,6 +59,9 @@ public class OpenPackageController {
     @ClientCacheable(maxAgeSeconds = 300, scope = CacheScope.PUBLIC)
     public ResponseEntity<PackageDetailDTO> getPackageDetailById(@RequestParam("packageId") String packageId) {
         PackageDetailDTO result = openPackageService.getPackageDetailById(packageId);
+        if (result != null && openPeopleAnswer.minimal()) {
+            result.setInstructors(openPeopleAnswer.instructors(result.getInstructors()));
+        }
         return ResponseEntity.ok(result);
     }
 
@@ -62,6 +73,9 @@ public class OpenPackageController {
             @RequestParam(defaultValue = PageConstants.DEFAULT_PAGE_SIZE) int size
     ) {
         Page<PackageDetailV2DTO> result = openPackageService.getLearnerPackageDetailV2(filterDTO, instituteId, page, size);
+        if (result != null && openPeopleAnswer.minimal()) {
+            result.forEach(course -> course.setInstructors(openPeopleAnswer.instructors(course.getInstructors())));
+        }
         return ResponseEntity.ok(result);
     }
 
