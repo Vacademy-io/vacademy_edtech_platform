@@ -166,6 +166,10 @@ public class AudienceService {
     @Autowired
     private AudienceRoleAccessService audienceRoleAccessService;
 
+    /** Off in tests that build this service by hand. */
+    @Autowired(required = false)
+    private LeadRecordGuard leadRecordGuard = LeadRecordGuard.off();
+
     @Autowired
     private AudienceResponseRepository audienceResponseRepository;
 
@@ -5243,7 +5247,7 @@ public class AudienceService {
      */
     @Transactional
     public int deleteLeads(LeadDeleteRequestDTO request, CustomUserDetails actor) {
-        List<AudienceResponse> targets = resolveDeleteTargets(request, actor);
+        List<AudienceResponse> targets = resolveDeleteTargets("delete", request, actor);
 
         // Block converted leads BEFORE mutating anything, so a bulk delete containing one
         // converted lead fails whole rather than half-applying.
@@ -5281,7 +5285,7 @@ public class AudienceService {
      */
     @Transactional
     public int restoreLeads(LeadDeleteRequestDTO request, CustomUserDetails actor) {
-        List<AudienceResponse> targets = resolveDeleteTargets(request, actor);
+        List<AudienceResponse> targets = resolveDeleteTargets("restore", request, actor);
 
         int restored = 0;
         Set<String> repeatedLeadIds = new LinkedHashSet<>();
@@ -5344,14 +5348,15 @@ public class AudienceService {
      * <p>Under RESPONSE scope the given ids ARE the targets. Under USER scope they only identify
      * the people, and every lead those people hold in this institute is swept in.</p>
      */
-    private List<AudienceResponse> resolveDeleteTargets(LeadDeleteRequestDTO request, CustomUserDetails actor) {
+    private List<AudienceResponse> resolveDeleteTargets(String route, LeadDeleteRequestDTO request,
+            CustomUserDetails actor) {
         if (request == null || CollectionUtils.isEmpty(request.getResponseIds())) {
             throw new InvalidRequestException("At least one response id is required");
         }
         if (!StringUtils.hasText(request.getInstituteId())) {
             throw new InvalidRequestException("instituteId is required");
         }
-        if (!hasAdminRole(actor, request.getInstituteId())) {
+        if (!hasAdminRole(route, actor, request.getInstituteId())) {
             throw new ForbiddenException("Only an admin can delete or restore a lead");
         }
 
@@ -5424,7 +5429,7 @@ public class AudienceService {
         if (!StringUtils.hasText(request.getTargetAudienceId())) {
             throw new InvalidRequestException("targetAudienceId is required");
         }
-        if (!hasAdminRole(actor, request.getInstituteId())) {
+        if (!hasAdminRole("migrate", actor, request.getInstituteId())) {
             throw new ForbiddenException("Only an admin can move a lead to another list");
         }
 
@@ -5832,23 +5837,27 @@ public class AudienceService {
     }
 
     /**
-     * True when the caller carries the ADMIN role FOR THIS INSTITUTE. Roles are per-institute,
-     * so this defers to the same resolver the rest of the audience feature uses rather than
-     * scanning the authorities flat — otherwise an admin of institute A could delete institute
-     * B's leads.
+     * True when the caller carries the ADMIN role for this institute. Roles are per-institute, so
+     * this reads them with the resolver the rest of the audience feature uses rather than scanning
+     * the authorities flat, and {@link LeadRecordGuard} asks for ADMIN in {@code instituteId},
+     * whichever institute is selected.
      */
-    private boolean hasAdminRole(CustomUserDetails user, String instituteId) {
-        return audienceRoleAccessService.resolvedCallerRoles(user, instituteId).contains("ADMIN");
+    private boolean hasAdminRole(String route, CustomUserDetails user, String instituteId) {
+        return audienceRoleAccessService.resolvedCallerRoles(user, instituteId).contains("ADMIN")
+                ? !leadRecordGuard.refusesAsAdmin(route, user, instituteId)
+                : leadRecordGuard.admitsAsAdmin(user, instituteId);
     }
 
     /**
      * Refuses (403) a non-admin who edits or deletes a lead list where the institute keeps that to
      * admins ({@code LEAD_SETTING.data.campaignEditAdminOnly}, off by default). A list carries the
      * source and the label of every lead in it, so editing one rewrites them all.
+     *
+     * @param route the word {@link LeadRecordGuard} writes for the calling route
      */
-    public void requireCampaignEditor(String audienceId, CustomUserDetails user) {
+    public void requireCampaignEditor(String route, String audienceId, CustomUserDetails user) {
         String instituteId = audienceRepository.findById(audienceId).map(Audience::getInstituteId).orElse(null);
-        if (instituteId == null || !campaignEditAdminOnly(instituteId) || hasAdminRole(user, instituteId)) {
+        if (instituteId == null || !campaignEditAdminOnly(instituteId) || hasAdminRole(route, user, instituteId)) {
             return;
         }
         throw new ForbiddenException("Only an admin can change or delete a lead list at this institute");

@@ -1,6 +1,7 @@
 package vacademy.io.admin_core_service.features.audience.controller;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
@@ -12,6 +13,7 @@ import vacademy.io.admin_core_service.features.audience.dto.BulkLeadStatusRespon
 import vacademy.io.admin_core_service.features.audience.dto.LeadStatusDTO;
 import vacademy.io.admin_core_service.features.audience.service.AdmissionCourseRuleService;
 import vacademy.io.admin_core_service.features.audience.service.BulkLeadStatusService;
+import vacademy.io.admin_core_service.features.audience.service.LeadRecordGuard;
 import vacademy.io.admin_core_service.features.audience.service.LeadStatusService;
 import vacademy.io.admin_core_service.features.audience.service.LeadStatusStarterService;
 import vacademy.io.common.auth.model.CustomUserDetails;
@@ -33,6 +35,10 @@ public class LeadStatusController {
     private final BulkLeadStatusService bulkLeadStatusService;
     private final AdmissionCourseRuleService admissionCourseRuleService;
     private final InstituteAccessValidator instituteAccessValidator;
+
+    /** Off in tests that build this controller by hand. */
+    @Autowired(required = false)
+    private LeadRecordGuard leadRecordGuard = LeadRecordGuard.off();
 
     /**
      * List the institute's statuses (seeds the starter set on first access), in tree order:
@@ -116,6 +122,7 @@ public class LeadStatusController {
     public ResponseEntity<LeadStatusDTO> update(@PathVariable String id,
                                                 @RequestBody LeadStatusDTO dto,
                                                 @RequestAttribute("user") CustomUserDetails user) {
+        leadRecordGuard.requireStatus("status_update", user, id);
         return ResponseEntity.ok(LeadStatusDTO.from(leadStatusService.update(id, dto, user != null ? user.getUserId() : null)));
     }
 
@@ -128,6 +135,7 @@ public class LeadStatusController {
             descriptionExpr = "'deleted lead status ' + @crmAuditNarrator.nameFromSnapshot(#before, #id)")
     public ResponseEntity<Void> delete(@PathVariable String id,
                                        @RequestAttribute("user") CustomUserDetails user) {
+        leadRecordGuard.requireStatus("status_delete", user, id);
         leadStatusService.deactivate(id, user != null ? user.getUserId() : null);
         return ResponseEntity.ok().build();
     }
@@ -147,6 +155,7 @@ public class LeadStatusController {
                                                 @RequestParam String statusId,
                                                 @RequestParam(required = false, defaultValue = "MANUAL") String source,
                                                 @RequestAttribute("user") CustomUserDetails user) {
+        leadRecordGuard.requireLead("status_of_lead", user, audienceResponseId);
         admissionCourseRuleService.requireAllowedForStaff(audienceResponseId, statusId);
         leadStatusService.changeLeadStatus(audienceResponseId, statusId,
                 user != null ? user.getUserId() : null, source);

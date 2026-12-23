@@ -63,6 +63,12 @@ public final class RuleDeployment implements AutoCloseable {
         return this;
     }
 
+    /** One ready-made object under the name it is asked for by. */
+    public RuleDeployment given(String name, Object bean) {
+        context.getBeanFactory().registerSingleton(name, bean);
+        return this;
+    }
+
     /** Starts these classes. */
     public RuleDeployment start(Class<?>... classes) {
         context.register(classes);

@@ -47,7 +47,7 @@ public class InstituteStaffCheck {
         if (user == null) {
             return false;
         }
-        if (validator.isPlatformSuperAdmin(user)) {
+        if (isPlatformSuperAdmin(user)) {
             return true;
         }
         if (!StringUtils.hasText(instituteId)) {
@@ -59,6 +59,32 @@ public class InstituteStaffCheck {
         Set<String> names = new HashSet<>(tokenRoles.currentRequestRoles(instituteId));
         names.removeIf(InstituteAccessValidator::isCommerceRoleName);
         return staffAmong(names);
+    }
+
+    /**
+     * Whether the caller is an ADMIN of this institute, which need not be the selected one: for the
+     * selected institute the roles loaded for the request decide, for any other, and when no header
+     * was sent, the entry for it in the caller's own token. A platform super admin passes. Costs
+     * nothing but reading the token.
+     */
+    public boolean isAdminIn(CustomUserDetails user, String instituteId) {
+        if (user == null) {
+            return false;
+        }
+        if (isPlatformSuperAdmin(user)) {
+            return true;
+        }
+        if (!StringUtils.hasText(instituteId)) {
+            return false;
+        }
+        return instituteId.equals(validator.clientInstituteId())
+                ? InstituteAccessValidator.isAdminPrincipalOf(user, instituteId)
+                : tokenRoles.currentRequestRoles(instituteId).contains("ADMIN");
+    }
+
+    /** Whether the caller is on the platform's list of super admins. */
+    public boolean isPlatformSuperAdmin(CustomUserDetails user) {
+        return validator.isPlatformSuperAdmin(user);
     }
 
     /**

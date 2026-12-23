@@ -22,8 +22,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 
 /**
- * Who works in an institute: with it selected (the roles loaded for the request), with another
- * one selected, and with none (the entry in the caller's token). The real
+ * Who works in an institute, and who is an admin of it: with it selected (the roles loaded for the
+ * request), with another one selected, and with none (the entry in the caller's token). The real
  * {@link InstituteAccessValidator} and the real reader of the token run; what auth_service and the
  * institute's settings say comes from the test.
  */
@@ -157,6 +157,62 @@ class InstituteStaffCheckTest {
         RequestContextHolder.resetRequestAttributes();
         assertFalse(check.worksIn(staff.principal(), HERE));
     }
+
+    // ── admins ─────────────────────────────────────────────────────────────────────────────
+
+    private boolean isAdminHere(SignedInCaller caller) {
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(caller.request()));
+        return check.isAdminIn(caller.principal(), HERE);
+    }
+
+    @Test
+    @DisplayName("an admin of the institute is one whichever institute is selected, an admin of another one is not")
+    void adminsWhicheverInstituteIsSelected() {
+        SignedInCaller admin = SignedInCaller.of("staff-1").with(HERE, "ADMIN", "STUDENT").with(ELSEWHERE, "TEACHER");
+        SignedInCaller elsewhere = SignedInCaller.of("staff-2").with(HERE, "COUNSELLOR").with(ELSEWHERE, "ADMIN");
+        for (String selected : new String[]{HERE, ELSEWHERE, null}) {
+            assertTrue(isAdminHere(admin.selecting(selected)), "" + selected);
+            assertFalse(isAdminHere(elsewhere.selecting(selected)), "" + selected);
+            assertFalse(isAdminHere(SignedInCaller.of("person-1").with(ELSEWHERE, "ADMIN").selecting(selected)), "" + selected);
+        }
+    }
+
+    @Test
+    @DisplayName("an admin by the roles loaded now for the selected institute, not by an older token")
+    void theRolesLoadedNowMakeAnAdminOfTheSelectedInstitute() {
+        SignedInCaller token = SignedInCaller.of("person-1").with(HERE, "ADMIN").selecting(HERE);
+        SignedInCaller now = SignedInCaller.of("person-1").with(HERE, "COUNSELLOR").selecting(HERE);
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(token.request()));
+
+        assertTrue(check.isAdminIn(token.principal(), HERE));
+        assertFalse(check.isAdminIn(now.principal(), HERE));
+    }
+
+    @Test
+    @DisplayName("a platform super admin is an admin everywhere; no caller, no institute and no request make nobody one")
+    void adminsWithNothingToGoBy() {
+        SignedInCaller platform = SignedInCaller.of("platform-1").selecting(ELSEWHERE);
+        try (MockedStatic<SuperAdminAuthUtil> allowlist = mockStatic(SuperAdminAuthUtil.class)) {
+            allowlist.when(() -> SuperAdminAuthUtil.isSuperAdminUserId(anyString()))
+                    .thenAnswer(call -> "platform-1".equals(call.getArgument(0)));
+            assertTrue(isAdminHere(platform));
+            assertTrue(check.isAdminIn(platform.principal(), null));
+            assertTrue(check.isPlatformSuperAdmin(platform.principal()));
+            assertFalse(check.isPlatformSuperAdmin(SignedInCaller.of("staff-1").with(HERE, "ADMIN").selecting(HERE).principal()));
+        }
+        assertFalse(isAdminHere(platform));
+        assertFalse(check.isPlatformSuperAdmin(platform.principal()));
+
+        SignedInCaller admin = SignedInCaller.of("staff-1").with(HERE, "ADMIN").selecting(HERE);
+        assertTrue(isAdminHere(admin));
+        assertFalse(check.isAdminIn(null, HERE));
+        assertFalse(check.isAdminIn(admin.principal(), null));
+        assertFalse(check.isAdminIn(admin.principal(), " "));
+        RequestContextHolder.resetRequestAttributes();
+        assertFalse(check.isAdminIn(admin.principal(), HERE));
+    }
+
+    // ── names and ids ──────────────────────────────────────────────────────────────────────
 
     @Test
     @DisplayName("the names of one institute: a learner role needs ADMIN or COUNSELLOR next to it")

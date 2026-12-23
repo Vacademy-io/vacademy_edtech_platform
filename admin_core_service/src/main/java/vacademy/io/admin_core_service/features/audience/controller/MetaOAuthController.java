@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -32,6 +33,7 @@ import vacademy.io.admin_core_service.features.audience.repository.FormWebhookCo
 import vacademy.io.admin_core_service.features.audience.repository.OAuthConnectStateRepository;
 import vacademy.io.admin_core_service.features.audience.service.AdCampaignRouteService;
 import vacademy.io.admin_core_service.features.audience.service.AdPlatformWebhookService;
+import vacademy.io.admin_core_service.features.audience.service.LeadRecordGuard;
 import vacademy.io.admin_core_service.features.audience.service.MetaConnectorHealthService;
 import vacademy.io.admin_core_service.features.audience.service.OAuthRedirectResolver;
 import vacademy.io.admin_core_service.features.audience.service.TokenEncryptionService;
@@ -101,6 +103,10 @@ public class MetaOAuthController {
     private final AudienceRepository audienceRepository;
     private final AdCampaignRouteService campaignRouteService;
     private final AdCampaignRouteRepository campaignRouteRepository;
+
+    /** Off in tests that build this controller by hand. */
+    @Autowired(required = false)
+    private LeadRecordGuard leadRecordGuard = LeadRecordGuard.off();
 
     private static final SecureRandom GOOGLE_KEY_RANDOM = new SecureRandom();
     /** A caller-supplied Google key must look like a generated one: long and URL-safe. */
@@ -479,6 +485,12 @@ public class MetaOAuthController {
                         .vendor("META_LEAD_ADS")
                         .vendorId(request.getPlatformFormId())
                         .build());
+        if (connector.getInstituteId() != null && leadRecordGuard.refusesForm("connector", user,
+                connector.getInstituteId(), Boolean.TRUE.equals(connector.getIsActive()), instituteId)) {
+            String taken = "This form has a connector in another institute. Someone who works in both "
+                    + "institutes can connect it here once it is disconnected there.";
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", taken, "message", taken));
+        }
 
         connector.setInstituteId(instituteId);
         connector.setAudienceId(audienceId);
@@ -1012,6 +1024,8 @@ public class MetaOAuthController {
      * Calls Meta Graph API for every active Meta connector whose
      * {@code platform_form_name} is null/blank and persists the returned name.
      * Idempotent — running it again only touches rows that are still missing.
+     * With {@link LeadRecordGuard} enforced, only the connectors of institutes the
+     * caller works in are read and changed; a platform super admin reaches all.
      * Token decryption + Graph API calls happen synchronously; admins
      * typically have a handful of connectors so this is fine.
      *
@@ -1019,9 +1033,14 @@ public class MetaOAuthController {
      */
     @PostMapping("/connectors/backfill-form-names")
     @Transactional
-    public ResponseEntity<Map<String, Object>> backfillFormNames() {
-        List<FormWebhookConnector> connectors = connectorRepository
-                .findMissingPlatformFormName("META_LEAD_ADS");
+    public ResponseEntity<Map<String, Object>> backfillFormNames(
+            @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
+        List<FormWebhookConnector> connectors = new ArrayList<>(connectorRepository
+                .findMissingPlatformFormName("META_LEAD_ADS"));
+        Map<String, String> institutes = new LinkedHashMap<>();
+        connectors.forEach(connector -> institutes.put(connector.getId(), connector.getInstituteId()));
+        Set<String> leftOut = leadRecordGuard.leftOut("backfill_form_names", user, institutes);
+        connectors.removeIf(connector -> leftOut.contains(connector.getId()));
 
         int updated = 0;
         int skipped = 0;

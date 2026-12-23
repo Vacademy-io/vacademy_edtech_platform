@@ -42,6 +42,19 @@ public class RecordInstituteResolver {
             + "AND sfp.institute_id IS NOT NULL AND sfp.institute_id <> '' LIMIT 1), "
             + "(SELECT ei.institute_id FROM enroll_invite ei WHERE ei.id = up.enroll_invite_id))";
 
+    /** An id column of type text read as the uuid it holds; null when it holds none, so the join finds nothing. */
+    private static final String AS_UUID = "CASE WHEN length(%1$s) = 36 "
+            + "AND %1$s ~* '^[0-9a-f]+-[0-9a-f]+-[0-9a-f]+-[0-9a-f]+-[0-9a-f]+$' THEN CAST(%1$s AS uuid) END";
+
+    /**
+     * Joins of a lead {@code ar} to where its institute is: its list, or for the lead of an
+     * application, which has no list, the stage the application is in (the rule of
+     * AudienceResponseRepository#isApplicantLeadInInstitute). All on primary keys.
+     */
+    private static final String LEAD_OWNER = " LEFT JOIN audience a ON a.id = ar.audience_id "
+            + "LEFT JOIN applicant ap ON ar.audience_id IS NULL AND ap.id = " + AS_UUID.formatted("ar.applicant_id")
+            + " LEFT JOIN application_stage st ON st.id = " + AS_UUID.formatted("ap.application_stage_id");
+
     private final HikariDataSource pool;
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -257,6 +270,36 @@ public class RecordInstituteResolver {
      */
     public Map<String, String> institutesByAudience(Collection<String> audienceIds) {
         return institutesById("SELECT a.id, a.institute_id FROM audience a WHERE a.id IN (:ids)", audienceIds);
+    }
+
+    /**
+     * The institute of each of these leads, by lead id: its list's, or for the lead of an
+     * application that of the application's stage. Null for a lead that has neither, and no entry
+     * for an id that no lead has.
+     */
+    public Map<String, String> institutesByLead(Collection<String> leadIds) {
+        return institutesById("SELECT ar.id, COALESCE(a.institute_id, st.institute_id) FROM audience_response ar"
+                + LEAD_OWNER + " WHERE ar.id IN (:ids)", leadIds);
+    }
+
+    /**
+     * The institute of each of these follow-ups, by follow-up id: that of the lead it is about, or
+     * the one stored with it when the lead has none. No entry for an id that no follow-up has.
+     */
+    public Map<String, String> institutesByLeadFollowup(Collection<String> followupIds) {
+        return institutesById("SELECT f.id, COALESCE(a.institute_id, st.institute_id, f.institute_id) FROM lead_followup f"
+                + " LEFT JOIN audience_response ar ON ar.id = f.audience_response_id"
+                + LEAD_OWNER + " WHERE f.id IN (:ids)", followupIds);
+    }
+
+    /** The institute of each of these lead statuses, by status id; no entry for an id that no status has. */
+    public Map<String, String> institutesByLeadStatus(Collection<String> statusIds) {
+        return institutesById("SELECT s.id, s.institute_id FROM lead_status s WHERE s.id IN (:ids)", statusIds);
+    }
+
+    /** The institute of each of these lead tiers, by tier id; no entry for an id that no tier has. */
+    public Map<String, String> institutesByLeadTier(Collection<String> tierIds) {
+        return institutesById("SELECT t.id, t.institute_id FROM lead_tier t WHERE t.id IN (:ids)", tierIds);
     }
 
     /** An admission / enquiry response row: the institute of its campaign. */

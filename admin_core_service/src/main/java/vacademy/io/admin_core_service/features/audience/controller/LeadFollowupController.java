@@ -1,6 +1,7 @@
 package vacademy.io.admin_core_service.features.audience.controller;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +13,7 @@ import vacademy.io.admin_core_service.features.audience.dto.CreateLeadFollowupRe
 import vacademy.io.admin_core_service.features.audience.dto.LeadFollowupDto;
 import vacademy.io.admin_core_service.features.audience.dto.UpdateLeadFollowupRequest;
 import vacademy.io.admin_core_service.features.audience.service.LeadFollowupService;
+import vacademy.io.admin_core_service.features.audience.service.LeadRecordGuard;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
 import java.sql.Timestamp;
@@ -26,6 +28,10 @@ public class LeadFollowupController {
 
     private final LeadFollowupService leadFollowupService;
 
+    /** Off in tests that build this controller by hand. */
+    @Autowired(required = false)
+    private LeadRecordGuard leadRecordGuard = LeadRecordGuard.off();
+
     @PostMapping
     @Auditable(
             entityType = "LEAD_FOLLOWUP",
@@ -35,6 +41,8 @@ public class LeadFollowupController {
                     + "+ @crmAuditNarrator.leadFor(#request?.audienceResponseId)")
     public ResponseEntity<LeadFollowupDto> create(@RequestBody CreateLeadFollowupRequest request,
                                                    @RequestAttribute("user") CustomUserDetails user) {
+        // The follow-up is stored for the institute the body gives, when it gives one.
+        leadRecordGuard.requireLead("followup_create", user, request.getAudienceResponseId(), request.getInstituteId());
         // Someone logging a follow-up replaces the enquiry's earlier open ones, where the
         // institute turned on followUpFields.replaceEarlierFollowUps.
         return ResponseEntity.ok(leadFollowupService.create(request, user, true));
@@ -43,6 +51,7 @@ public class LeadFollowupController {
     @GetMapping("/{audienceResponseId}")
     public ResponseEntity<List<LeadFollowupDto>> listForLead(@PathVariable String audienceResponseId,
                                                              @RequestAttribute("user") CustomUserDetails user) {
+        leadRecordGuard.requireLead("followup_list", user, audienceResponseId);
         return ResponseEntity.ok(leadFollowupService.listForLead(audienceResponseId, user));
     }
 
@@ -106,6 +115,7 @@ public class LeadFollowupController {
     public ResponseEntity<Page<LeadFollowupDto>> completedFiltered(
             @RequestBody CompletedFollowUpsQuery q,
             @RequestAttribute("user") CustomUserDetails user) {
+        leadRecordGuard.requireInstitute("followup_completed", user, q.getInstituteId());
         int page = q.getPage() == null ? 0 : q.getPage();
         int size = q.getSize() == null ? 20 : q.getSize();
         String audienceIdsCsv = q.getAudienceIds() == null || q.getAudienceIds().isEmpty()
@@ -148,6 +158,7 @@ public class LeadFollowupController {
     public ResponseEntity<LeadFollowupDto> update(@PathVariable String id,
                                                    @RequestBody UpdateLeadFollowupRequest request,
                                                    @RequestAttribute("user") CustomUserDetails user) {
+        leadRecordGuard.requireFollowup("followup_update", user, id);
         return ResponseEntity.ok(leadFollowupService.update(id, request, user));
     }
 
@@ -160,6 +171,7 @@ public class LeadFollowupController {
     public ResponseEntity<LeadFollowupDto> close(@PathVariable String id,
                                                   @RequestBody CloseLeadFollowupRequest request,
                                                   @RequestAttribute("user") CustomUserDetails user) {
+        leadRecordGuard.requireFollowup("followup_close", user, id);
         return ResponseEntity.ok(leadFollowupService.close(id, request, user));
     }
 }

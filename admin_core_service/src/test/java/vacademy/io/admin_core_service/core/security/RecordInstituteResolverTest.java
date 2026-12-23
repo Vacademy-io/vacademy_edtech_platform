@@ -82,10 +82,38 @@ class RecordInstituteResolverTest {
     }
 
     @Test
+    @DisplayName("leads: the institute of each, null for one without an institute, nothing for an unknown id")
+    void leads() {
+        assertPerRecord(records::institutesByLead, "audience_response");
+    }
+
+    @Test
+    @DisplayName("follow-ups: the institute of each, null for one without an institute, nothing for an unknown id")
+    void followUps() {
+        assertPerRecord(records::institutesByLeadFollowup, "lead_followup");
+    }
+
+    @Test
+    @DisplayName("lead statuses: the institute of each, null for one without an institute, nothing for an unknown id")
+    void leadStatuses() {
+        assertPerRecord(records::institutesByLeadStatus, "lead_status");
+    }
+
+    @Test
+    @DisplayName("lead tiers: the institute of each, null for one without an institute, nothing for an unknown id")
+    void leadTiers() {
+        assertPerRecord(records::institutesByLeadTier, "lead_tier");
+    }
+
+    @Test
     @DisplayName("no ids: no statement")
     void noIds() {
-        assertEquals(Map.of(), records.institutesByAudience(null));
-        assertEquals(Map.of(), records.institutesByAudience(Arrays.asList(null, " ")));
+        for (Function<List<String>, Map<String, String>> lookup : List.<Function<List<String>, Map<String, String>>>of(
+                records::institutesByAudience, records::institutesByLead, records::institutesByLeadFollowup,
+                records::institutesByLeadStatus, records::institutesByLeadTier)) {
+            assertEquals(Map.of(), lookup.apply(null));
+            assertEquals(Map.of(), lookup.apply(Arrays.asList(null, " ")));
+        }
         verifyNoInteractions(jdbc);
     }
 }

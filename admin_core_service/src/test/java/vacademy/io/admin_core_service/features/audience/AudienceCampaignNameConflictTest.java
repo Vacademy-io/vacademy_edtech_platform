@@ -148,7 +148,7 @@ class AudienceCampaignNameConflictTest {
         when(roles.resolvedCallerRoles(any(), anyString())).thenReturn(callerRoles);
         ReflectionTestUtils.setField(service, "audienceRoleAccessService", roles);
         when(audienceRepository.findById("aud-1")).thenReturn(Optional.of(existing("aud-1", "Walk in", "ACTIVE")));
-        service.requireCampaignEditor("aud-1", null);
+        service.requireCampaignEditor("update_list", "aud-1", null);
     }
 
     @Test

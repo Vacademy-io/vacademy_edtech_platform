@@ -19,6 +19,7 @@ import vacademy.io.admin_core_service.features.audience.service.LeadAssignmentNo
 import vacademy.io.admin_core_service.features.audience.service.LeadCreatorAttributionService;
 import vacademy.io.admin_core_service.features.audience.service.LeadDeduplicationService;
 import vacademy.io.admin_core_service.features.audience.service.LeadListUpdateGuard;
+import vacademy.io.admin_core_service.features.audience.service.LeadRecordGuard;
 import vacademy.io.admin_core_service.features.audience.service.LeadVisibilityResolver;
 import vacademy.io.admin_core_service.features.audience.service.ManualLeadOwnerGuard;
 import vacademy.io.admin_core_service.features.audience.service.UserLeadProfileService;
@@ -84,6 +85,10 @@ public class AudienceController {
     /** Absent in tests that build this controller by hand. */
     @Autowired(required = false)
     private LeadListUpdateGuard leadListUpdateGuard;
+
+    /** Off in tests that build this controller by hand. */
+    @Autowired(required = false)
+    private LeadRecordGuard leadRecordGuard = LeadRecordGuard.off();
 
     /**
      * Returns the candidate counsellors a caller is allowed to assign a lead
@@ -175,7 +180,7 @@ public class AudienceController {
             @RequestBody AudienceDTO audienceDTO,
             @RequestAttribute("user") CustomUserDetails user) {
 
-        audienceService.requireCampaignEditor(audienceId, user);
+        audienceService.requireCampaignEditor("update_list", audienceId, user);
         if (leadListUpdateGuard != null) {
             leadListUpdateGuard.check(user, audienceId);
         }
@@ -273,7 +278,7 @@ public class AudienceController {
         // the caller is staff of that institute.
         requireListStaff(user, instituteId);
 
-        audienceService.requireCampaignEditor(audienceId, user);
+        audienceService.requireCampaignEditor("delete_list", audienceId, user);
 
         audienceService.deleteCampaign(audienceId, instituteId);
         return ResponseEntity.ok("Campaign deleted successfully");
@@ -335,6 +340,7 @@ public class AudienceController {
             @RequestBody SubmitLeadRequestDTO requestDTO,
             @RequestAttribute("user") CustomUserDetails user) {
 
+        leadRecordGuard.requireList("submit", user, requestDTO.getAudienceId());
         manualLeadOwnerGuard.checkCanAdd(requestDTO, user);
         leadCreatorAttributionService.applyCreatorAsCounsellor(requestDTO, user);
         requestDTO.setCreatedByUserId(user.getUserId());
@@ -362,6 +368,7 @@ public class AudienceController {
             @RequestBody BulkSubmitLeadRequestDTO request,
             @RequestAttribute("user") CustomUserDetails user) {
 
+        leadRecordGuard.requireLists("bulk_submit", user, listsOf(request));
         leadCreatorAttributionService.applyCreatorAsCounsellor(request, user);
         if (request.getRows() != null) {
             request.getRows().stream()
@@ -369,6 +376,16 @@ public class AudienceController {
                     .forEach(row -> row.setCreatedByUserId(user.getUserId()));
         }
         return ResponseEntity.ok(audienceService.bulkSubmitLead(request));
+    }
+
+    /** The lists the rows go to: a row's own, or the one the request names for rows without one. */
+    private static List<String> listsOf(BulkSubmitLeadRequestDTO request) {
+        return request.getRows() == null ? List.of() : request.getRows().stream()
+                .filter(java.util.Objects::nonNull)
+                .map(row -> StringUtils.hasText(row.getAudienceId()) ? row.getAudienceId() : request.getAudienceId())
+                .filter(StringUtils::hasText)
+                .distinct()
+                .toList();
     }
 
     @PostMapping("/leads")
@@ -411,7 +428,9 @@ public class AudienceController {
     }
 
     @GetMapping("/lead/{responseId}")
-    public ResponseEntity<LeadDetailDTO> getLeadById(@PathVariable String responseId) {
+    public ResponseEntity<LeadDetailDTO> getLeadById(@PathVariable String responseId,
+            @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
+        leadRecordGuard.requireLead("lead", user, responseId);
         LeadDetailDTO lead = audienceService.getLeadById(responseId);
         return ResponseEntity.ok(lead);
     }
@@ -539,7 +558,10 @@ public class AudienceController {
             descriptionExpr = "'sent a message to audience ' + @crmAuditNarrator.audienceFor(#audienceId)")
     public ResponseEntity<SendAudienceMessageResponseDTO> sendMessage(
             @PathVariable String audienceId,
-            @RequestBody SendAudienceMessageRequestDTO request) {
+            @RequestBody SendAudienceMessageRequestDTO request,
+            @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
+        // The message goes out in the name of the institute the body gives.
+        leadRecordGuard.requireList("send", user, audienceId, request.getInstituteId());
         request.setAudienceId(audienceId);
         SendAudienceMessageResponseDTO response = audienceService.sendAudienceMessage(request);
         return ResponseEntity.ok(response);
@@ -552,7 +574,9 @@ public class AudienceController {
     public ResponseEntity<Page<AudienceCommunicationDTO>> getCommunications(
             @PathVariable String audienceId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "20") int size,
+            @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
+        leadRecordGuard.requireList("communications", user, audienceId);
         Page<AudienceCommunicationDTO> communications = audienceService.getCommunications(audienceId, page, size);
         return ResponseEntity.ok(communications);
     }
@@ -561,8 +585,11 @@ public class AudienceController {
     public ResponseEntity<Page<EnquiryWithResponseDTO>> getEnquiries(
             @RequestBody EnquiryListFilterDTO filterDTO,
             @RequestParam(name = "pageNo", defaultValue = PageConstants.DEFAULT_PAGE_NUMBER) int pageNo,
-            @RequestParam(name = "pageSize", defaultValue = PageConstants.DEFAULT_PAGE_SIZE) int pageSize) {
-        
+            @RequestParam(name = "pageSize", defaultValue = PageConstants.DEFAULT_PAGE_SIZE) int pageSize,
+            @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
+
+        leadRecordGuard.requireList("enquiries", user, filterDTO.getAudienceId());
+
         // Set pagination from request params if not provided in body
         if (filterDTO.getPage() == null) {
             filterDTO.setPage(pageNo);
@@ -593,6 +620,7 @@ public class AudienceController {
             @RequestBody WalkInRegistrationDTO walkInDTO,
             @RequestAttribute("user") CustomUserDetails user) {
 
+        leadRecordGuard.requireList("walk_in", user, walkInDTO.getAudienceId());
         SubmitLeadWithEnquiryResponseDTO response = audienceService.submitWalkIn(walkInDTO, user);
         return ResponseEntity.ok(response);
     }
@@ -618,7 +646,9 @@ public class AudienceController {
     }
 
     @GetMapping("/lead/{responseId}/score")
-    public ResponseEntity<LeadScoreDTO> getLeadScore(@PathVariable String responseId) {
+    public ResponseEntity<LeadScoreDTO> getLeadScore(@PathVariable String responseId,
+            @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
+        leadRecordGuard.requireLead("score", user, responseId);
         LeadScoreDTO score = audienceService.getLeadScore(responseId);
         return ResponseEntity.ok(score);
     }
@@ -639,6 +669,7 @@ public class AudienceController {
             @PathVariable String responseId,
             @RequestBody java.util.Map<String, Integer> body,
             @RequestAttribute("user") CustomUserDetails user) {
+        leadRecordGuard.requireLead("manual_score", user, responseId);
         Integer score = body.get("score");
         LeadScoreDTO result = audienceService.setManualScore(responseId, score, user.getUserId(), user.getUsername());
         return ResponseEntity.ok(result);
@@ -654,7 +685,9 @@ public class AudienceController {
             action = "RECALCULATE_SCORES",
             entityIdExpr = "#audienceId",
             descriptionExpr = "'recalculated lead scores for audience ' + @crmAuditNarrator.audienceFor(#audienceId)")
-    public ResponseEntity<String> recalculateScores(@PathVariable String audienceId) {
+    public ResponseEntity<String> recalculateScores(@PathVariable String audienceId,
+            @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
+        leadRecordGuard.requireList("recalculate_scores", user, audienceId);
         audienceService.recalculateScoresForAudience(audienceId);
         return ResponseEntity.ok("Scores recalculated for campaign: " + audienceId);
     }

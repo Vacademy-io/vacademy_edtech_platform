@@ -2,6 +2,7 @@ package vacademy.io.admin_core_service.features.audience.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import vacademy.io.admin_core_service.features.audience.dto.BulkLeadStatusRequestDTO;
 import vacademy.io.admin_core_service.features.audience.dto.BulkLeadStatusResponseDTO;
@@ -52,6 +53,10 @@ public class BulkLeadStatusService {
     private final LeadStatusRepository leadStatusRepository;
     private final AdmissionCourseRuleService admissionCourseRuleService;
 
+    /** Off in tests that build this service by hand. */
+    @Autowired(required = false)
+    private LeadRecordGuard leadRecordGuard = LeadRecordGuard.off();
+
     public BulkLeadStatusResponseDTO changeStatusBulk(BulkLeadStatusRequestDTO request,
                                                       CustomUserDetails actor) {
         if (request == null || request.getStatusId() == null || request.getStatusId().isBlank()) {
@@ -82,6 +87,9 @@ public class BulkLeadStatusService {
         Map<String, AudienceResponse> byId = audienceResponseRepository.findAllById(responseIds)
                 .stream()
                 .collect(Collectors.toMap(AudienceResponse::getId, Function.identity(), (a, b) -> a));
+
+        // A lead of an institute the caller does not work in counts as one that does not exist.
+        byId.keySet().removeAll(leadRecordGuard.leadsLeftOut("status_bulk", actor, byId.keySet()));
 
         // A move to CONVERTED under the institute's BLOCK rule leaves alone the leads whose
         // person has no course or fee plan here yet; the rest go through.
