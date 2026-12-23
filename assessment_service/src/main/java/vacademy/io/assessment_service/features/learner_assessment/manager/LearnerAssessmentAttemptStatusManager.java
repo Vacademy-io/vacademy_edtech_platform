@@ -471,6 +471,9 @@ public class LearnerAssessmentAttemptStatusManager {
                                         .withTag("operation", "submitAssessment")
                                         .send();
                 }
+                // The marks job stores the attempt from here on, on a thread of its own or, when the
+                // pool is full, on this one: then it is done by now.
+                studentAttemptService.keepOnlyToRead(attempt);
 
                 try {
                         // Send assessment data to admin core service for LLM analytics (async,

@@ -161,6 +161,11 @@ public class StudentAttemptService {
                 studentAttempt.getServerLastSync(), studentAttempt.getClientLastSync()) > 0;
     }
 
+    /** From here on the session of this request keeps the attempt only to read: later changes of the object are not written by it. */
+    public void keepOnlyToRead(StudentAttempt studentAttempt) {
+        neverWriteAsAWholeRow(studentAttempt);
+    }
+
     /**
      * A request keeps one session for its whole length, and a session writes the whole row of
      * every attempt it holds whose fields have changed. This copy stays in the session, so nothing
