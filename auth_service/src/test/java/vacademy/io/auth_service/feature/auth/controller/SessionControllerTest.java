@@ -292,7 +292,7 @@ class SessionControllerTest {
 
             if (signatureAccepted(token)) {
                 accepted++;
-                verify(sessionRows).findBySessionTokenAndIsActive(name, true);
+                verify(sessionRows, times(accepted)).findBySessionTokenAndIsActive(name, true);
             }
         }
         assertTrue(accepted > 0, "at least one of these spellings passes the signature check, so the rule is exercised");
