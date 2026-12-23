@@ -10,11 +10,13 @@ import jakarta.mail.Part;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import vacademy.io.notification_service.features.credential_text.CredentialMailText;
 import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
 import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
 
@@ -65,6 +67,14 @@ public class InboundEmailContentService {
 
     private volatile Instant idleUntil = Instant.EPOCH;
 
+    /** Whether a password that a mail quotes is shown. */
+    private CredentialMailText credentialMailText = CredentialMailText.keeping();
+
+    @Autowired(required = false)
+    public void setCredentialMailText(CredentialMailText credentialMailText) {
+        this.credentialMailText = credentialMailText;
+    }
+
     public InboundEmailContentService(@Qualifier("inboundS3Client") AmazonS3 inboundS3Client,
                                       NotificationLogRepository notificationLogRepository,
                                       ObjectMapper objectMapper) {
@@ -75,12 +85,19 @@ public class InboundEmailContentService {
 
     // ==================== Serving ====================
 
-    /** The decoded bytes of one attachment, or empty when the row/part/raw email is gone. */
+    /**
+     * The decoded bytes of one attachment, or empty when the row/part/raw email is gone. The copy of our
+     * own mail that a bounce returns is not on the list of attachments; it is served like one only where
+     * the history keeps the text of our mails, see {@link CredentialMailText}.
+     */
     public Optional<AttachmentContent> readAttachment(NotificationLog row, String partId) {
         Optional<MimeMessage> message = loadRaw(row);
         if (message.isEmpty()) return Optional.empty();
         Optional<Part> part = InboundMimeParts.findPart(message.get(), partId);
         if (part.isEmpty() || !InboundMimeParts.isAttachmentPart(part.get())) return Optional.empty();
+        if (credentialMailText.drops() && InboundMimeParts.isReturnedCopy(message.get(), part.get())) {
+            return Optional.empty();
+        }
         try {
             Part p = part.get();
             String name = InboundMimeParts.filename(p);
@@ -95,14 +112,15 @@ public class InboundEmailContentService {
 
     /**
      * The email's own HTML body with cid: images inlined as data: URIs, for a sandboxed iframe.
-     * Empty when the email has no HTML part (the plain-text body is then all there is).
+     * Empty when the email has no HTML part (the plain-text body is then all there is). A password that
+     * it quotes is left out as in the stored text, see {@link CredentialMailText#withoutPasswords}.
      */
     public Optional<String> renderHtml(NotificationLog row) {
         Optional<MimeMessage> message = loadRaw(row);
         if (message.isEmpty()) return Optional.empty();
         Optional<String> html = InboundMimeParts.htmlBody(message.get());
         if (html.isEmpty() || html.get().length() > MAX_HTML_CHARS) return Optional.empty();
-        return Optional.of(inlineCidImages(html.get(), message.get()));
+        return Optional.of(inlineCidImages(credentialMailText.withoutPasswords(html.get()), message.get()));
     }
 
     String inlineCidImages(String html, MimeMessage message) {

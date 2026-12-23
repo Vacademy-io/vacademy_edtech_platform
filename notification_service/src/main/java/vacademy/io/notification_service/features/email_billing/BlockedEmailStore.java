@@ -123,7 +123,11 @@ public class BlockedEmailStore {
      * text was kept only until then leaves its note in the row.
      */
     public boolean resolve(String instituteId, String id, String newStatus) {
-        KeptText kept = KeptText.ofRowId(id);
+        return resolve(instituteId, id, newStatus, KeptText.ofRowId(id));
+    }
+
+    /** As above, where the caller has read the mail and says what is {@code kept} of it. */
+    public boolean resolve(String instituteId, String id, String newStatus, KeptText kept) {
         return jdbc.update("""
                 UPDATE email_blocked SET status = ?, resolved_at = CURRENT_TIMESTAMP,
                     body = COALESCE(?, body), subject = COALESCE(?, subject)

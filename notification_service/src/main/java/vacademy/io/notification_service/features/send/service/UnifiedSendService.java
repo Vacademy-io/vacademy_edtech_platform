@@ -639,7 +639,7 @@ public class UnifiedSendService implements SendChannelRouter {
         }
 
         // Inject preview text as hidden div at the start of the email body
-        log.info("Preview text for email: '{}' (null={})", previewText, previewText == null);
+        log.info("Preview text for email: {}", LogMask.length(previewText));
         if (previewText != null && !previewText.isEmpty() && templateBody != null) {
             // HTML-escape to prevent XSS injection
             String safeText = previewText
@@ -810,9 +810,13 @@ public class UnifiedSendService implements SendChannelRouter {
                         request.getInstituteId());
                 KeptText kept = credentialMailText.of(opts, templateSubject, templateBody, vars, subject, body);
                 if (confidential) {
-                    outcome = emailService.sendConfidentialHtmlEmail(email, subject, plainLogSource, body,
-                            request.getInstituteId(), opts.getFromEmail(), opts.getFromName(), emailType,
-                            finalCopyRecipients, finalCopyMode, emailLogMeta);
+                    outcome = kept == KeptText.NOTE_WITHOUT_SUBJECT && credentialMailText.drops()
+                            ? emailService.sendConfidentialHtmlEmail(email, subject, plainLogSource, body,
+                                    request.getInstituteId(), opts.getFromEmail(), opts.getFromName(), emailType,
+                                    finalCopyRecipients, finalCopyMode, emailLogMeta, kept)
+                            : emailService.sendConfidentialHtmlEmail(email, subject, plainLogSource, body,
+                                    request.getInstituteId(), opts.getFromEmail(), opts.getFromName(), emailType,
+                                    finalCopyRecipients, finalCopyMode, emailLogMeta);
                 } else if (kept != KeptText.FULL) {
                     outcome = sendWithoutKeepingText(kept, request, opts, r, subject, body, emailType,
                             finalCopyRecipients, finalCopyMode, billingClass, resentFiles, emailLogMeta);

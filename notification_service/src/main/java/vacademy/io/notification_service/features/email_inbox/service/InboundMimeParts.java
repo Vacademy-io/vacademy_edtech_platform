@@ -51,16 +51,21 @@ public final class InboundMimeParts {
     /** Every attachment in document order. Never throws; an unreadable part is skipped. */
     public static List<Attachment> listAttachments(Part root) {
         List<Attachment> out = new ArrayList<>();
-        boolean bounce = isReport(root);
         walk(root, "", (part, id) -> {
-            // A bounce (multipart/report) returns a copy of OUR email as message/rfc822 — not a
-            // file anyone sent us. A person forwarding an email as an attachment still counts.
-            if (bounce && RETURNED_MESSAGE_TYPES.contains(baseType(part))) return false;
+            if (isReturnedCopy(root, part)) return false;
             Attachment a = toAttachment(part, id, out.size() + 1);
             if (a != null) out.add(a);
             return false;
         });
         return out;
+    }
+
+    /**
+     * A bounce (multipart/report) returns a copy of OUR email as message/rfc822 — not a file anyone
+     * sent us. A person forwarding an email as an attachment still counts as one.
+     */
+    static boolean isReturnedCopy(Part root, Part part) {
+        return isReport(root) && RETURNED_MESSAGE_TYPES.contains(baseType(part));
     }
 
     /** message_payload key holding the attachment index; its presence means "indexed". */

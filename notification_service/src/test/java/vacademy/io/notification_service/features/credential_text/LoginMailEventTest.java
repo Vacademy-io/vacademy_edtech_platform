@@ -1,6 +1,7 @@
 package vacademy.io.notification_service.features.credential_text;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
@@ -24,16 +25,16 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** A delivery event is stored with the subject of its mail, unless the mail's own row leaves it out. */
+/**
+ * An event is stored with the subject of its mail, and a click with its link. Where the mail's own row has
+ * a note, the event names no more of it than that row.
+ */
 class LoginMailEventTest {
 
-    @ParameterizedTest
-    @CsvSource({
-            "NOTE_WITHOUT_SUBJECT, Subject: Login details",
-            "NOTE, Subject: Login kestrel-42",
-            "FULL, Subject: Login kestrel-42"})
-    @DisplayName("the event names the subject its mail's row names")
-    void theEventFollowsTheRowOfItsMail(KeptText kept, String line) {
+    private static final String LINK = "https://learner.example.com/login/start?username=name-1&password=kestrel-42#top";
+
+    /** The lines of the row that {@code event} leaves, for a mail of which {@code kept} is kept. */
+    private static List<String> stored(KeptText kept, String value, SesEventDTO event) {
         NotificationLogRepository logs = mock(NotificationLogRepository.class);
         NotificationLog mail = new NotificationLog();
         mail.setId("mail-1");
@@ -45,16 +46,69 @@ class LoginMailEventTest {
         when(logs.findBySourceAndNotificationType(any(), eq("EMAIL_EVENT"))).thenReturn(List.of());
         when(logs.findById("mail-1")).thenReturn(Optional.of(mail));
 
-        new EmailEventService(logs, mock(BouncedEmailService.class)).processEmailEvent(delivery());
+        EmailEventService events = new EmailEventService(logs, mock(BouncedEmailService.class));
+        if (value != null) events.setCredentialMailText(new CredentialMailText(value));
+        events.processEmailEvent(event);
 
-        ArgumentCaptor<NotificationLog> stored = ArgumentCaptor.forClass(NotificationLog.class);
-        verify(logs).save(stored.capture());
-        assertEquals("mail-1", stored.getValue().getSource());
-        assertEquals(MailRig.INST, stored.getValue().getInstituteId());
-        List<String> lines = stored.getValue().getBody().lines().toList();
-        assertTrue(lines.contains(line), () -> lines.toString());
-        assertTrue(lines.contains("To: learner@example.com"), () -> lines.toString());
-        assertEquals(1, lines.stream().filter(l -> l.startsWith("Subject: ")).count());
+        ArgumentCaptor<NotificationLog> row = ArgumentCaptor.forClass(NotificationLog.class);
+        verify(logs).save(row.capture());
+        assertEquals("mail-1", row.getValue().getSource());
+        assertEquals(MailRig.INST, row.getValue().getInstituteId());
+        return row.getValue().getBody().lines().toList();
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "NOTE_WITHOUT_SUBJECT, Subject: Login details",
+            "NOTE, Subject: Login kestrel-42",
+            "FULL, Subject: Login kestrel-42"})
+    @DisplayName("the event names the subject its mail's row names")
+    void theEventFollowsTheRowOfItsMail(KeptText kept, String line) {
+        for (String value : new String[] {null, "keep", "drop"}) {
+            List<String> lines = stored(kept, value, delivery());
+            assertTrue(lines.contains(line), () -> lines.toString());
+            assertTrue(lines.contains("To: learner@example.com"), () -> lines.toString());
+            assertEquals(1, lines.stream().filter(l -> l.startsWith("Subject: ")).count());
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "NOTE, drop, https://learner.example.com/login/start",
+            "NOTE_WITHOUT_SUBJECT, drop, https://learner.example.com/login/start",
+            "FULL, drop, " + LINK,
+            "NOTE, keep, " + LINK,
+            "NOTE,, " + LINK})
+    @DisplayName("drop: a click on a link of a mail kept as a note is stored without the values in the link")
+    void aClick(KeptText kept, String value, String link) {
+        List<String> lines = stored(kept, value, click(LINK));
+        assertTrue(lines.contains("Link: " + link), () -> lines.toString());
+        // Every other line is the one of a mail kept whole.
+        List<String> expected = stored(KeptText.FULL, "keep", click(LINK)).stream()
+                .map(l -> l.startsWith("Link: ") ? "Link: " + link
+                        : l.startsWith("Subject: ") ? "Subject: " + kept.subject("Login kestrel-42") : l)
+                .toList();
+        assertEquals(expected, lines);
+    }
+
+    @Test
+    @DisplayName("drop: a link without values is stored as it is")
+    void aClickOnALinkWithoutValues() {
+        assertTrue(stored(KeptText.NOTE, "drop", click("https://learner.example.com/login"))
+                .contains("Link: https://learner.example.com/login"));
+    }
+
+    private static SesEventDTO click(String link) {
+        SesEventDTO.ClickDTO clicked = new SesEventDTO.ClickDTO();
+        clicked.setTimestamp("2026-01-01T10:00:00.000Z");
+        clicked.setIpAddress("192.0.2.1");
+        clicked.setUserAgent("Browser");
+        clicked.setLink(link);
+        SesEventDTO event = delivery();
+        event.setEventType("Click");
+        event.setDelivery(null);
+        event.setClick(clicked);
+        return event;
     }
 
     private static SesEventDTO delivery() {

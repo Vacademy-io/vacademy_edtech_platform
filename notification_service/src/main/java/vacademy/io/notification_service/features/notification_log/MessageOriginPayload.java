@@ -55,6 +55,12 @@ public final class MessageOriginPayload {
         return copy;
     }
 
+    /** Whether a recipient's param says who sent the message, and is no value of its template. */
+    public static boolean isOrigin(String param) {
+        return (PARAM_PREFIX + TYPE_KEY).equals(param) || (PARAM_PREFIX + ID_KEY).equals(param)
+                || (PARAM_PREFIX + NAME_KEY).equals(param);
+    }
+
     private static boolean isBlank(String s) {
         return s == null || s.isBlank();
     }

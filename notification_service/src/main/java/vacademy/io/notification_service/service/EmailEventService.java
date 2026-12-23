@@ -2,9 +2,11 @@ package vacademy.io.notification_service.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import vacademy.io.notification_service.dto.SesEventDTO;
 import vacademy.io.notification_service.features.bounced_emails.service.BouncedEmailService;
+import vacademy.io.notification_service.features.credential_text.CredentialMailText;
 import vacademy.io.notification_service.features.credential_text.KeptText;
 import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
 import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
@@ -26,6 +28,13 @@ public class EmailEventService {
 
     private final NotificationLogRepository notificationLogRepository;
     private final BouncedEmailService bouncedEmailService;
+
+    private CredentialMailText credentialMailText = CredentialMailText.keeping();
+
+    @Autowired(required = false)
+    public void setCredentialMailText(CredentialMailText credentialMailText) {
+        this.credentialMailText = credentialMailText;
+    }
 
     public void processEmailEvent(SesEventDTO sesEvent) {
         try {
@@ -378,7 +387,7 @@ public class EmailEventService {
             if (originalLogId != null) {
                 notificationLogRepository.findById(originalLogId).ifPresent(parent -> {
                     eventLog.setInstituteId(parent.getInstituteId());
-                    leaveOutSubject(eventLog, parent);
+                    leaveOutTheLogin(eventLog, parent);
                 });
             }
 
@@ -396,9 +405,19 @@ public class EmailEventService {
         }
     }
     
-    /** An event names the subject of its mail. Where the mail's own row does not keep it, neither does this. */
-    private void leaveOutSubject(NotificationLog eventLog, NotificationLog parent) {
-        if (EmailService.CONFIDENTIAL_NOTE.equals(parent.getBody()) && parent.getMessagePayload() != null
+    /**
+     * An event names the subject of its mail, and a click the link with the values in it. Of a mail
+     * whose own row has a note in place of the text, {@code credential-mails.text=drop} keeps the link
+     * up to its query; and where that row does not have the subject, neither has this one.
+     */
+    private void leaveOutTheLogin(NotificationLog eventLog, NotificationLog parent) {
+        if (!EmailService.CONFIDENTIAL_NOTE.equals(parent.getBody())) {
+            return;
+        }
+        if (credentialMailText.drops()) {
+            eventLog.setBody(eventLog.getBody().replaceFirst("(?m)^(Link: [^?\\n]*)\\?.*$", "$1"));
+        }
+        if (parent.getMessagePayload() != null
                 && parent.getMessagePayload().contains("\"subject\":\"" + KeptText.SUBJECT + "\"")) {
             eventLog.setBody(eventLog.getBody().replaceFirst("(?m)^Subject: .*$", "Subject: " + KeptText.SUBJECT));
         }

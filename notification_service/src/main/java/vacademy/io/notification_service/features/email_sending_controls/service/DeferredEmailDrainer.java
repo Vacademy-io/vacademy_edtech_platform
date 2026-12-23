@@ -2,9 +2,11 @@ package vacademy.io.notification_service.features.email_sending_controls.service
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import vacademy.io.notification_service.features.credential_text.CredentialMailText;
 import vacademy.io.notification_service.features.credential_text.KeptText;
 import vacademy.io.notification_service.features.email_sending_controls.entity.DeferredEmail;
 import vacademy.io.notification_service.features.email_sending_controls.repository.DeferredEmailRepository;
@@ -32,6 +34,14 @@ public class DeferredEmailDrainer {
     private final DeferredEmailRepository repository;
     private final DeferredEmailService deferredEmailService;
     private final EmailService emailService;
+
+    /** What is kept of a mail that tells a person their password, here too once it no longer waits. */
+    private CredentialMailText credentialMailText = CredentialMailText.keeping();
+
+    @Autowired(required = false)
+    public void setCredentialMailText(CredentialMailText credentialMailText) {
+        this.credentialMailText = credentialMailText;
+    }
 
     @Scheduled(fixedDelayString = "${email.deferred.drain.interval.ms:60000}", initialDelay = 30000)
     @Transactional
@@ -66,7 +76,7 @@ public class DeferredEmailDrainer {
                 log.warn("Deferred email {} failed (attempt {}): {}", d.getId(), d.getAttempts(), ex.getMessage());
             }
             if (!"PENDING".equals(d.getStatus())) {
-                KeptText kept = KeptText.ofRowId(d.getId());
+                KeptText kept = credentialMailText.ofWaiting(d.getId(), d.getSubject(), d.getBody());
                 d.setSubject(kept.subject(d.getSubject()));
                 d.setBody(kept.text(d.getBody()));
             }

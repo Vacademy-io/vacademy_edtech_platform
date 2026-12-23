@@ -2,7 +2,8 @@ package vacademy.io.notification_service.util;
 
 /**
  * How a phone number or an e-mail address appears in a log line: never whole. A phone keeps its
- * last four digits, an e-mail address its first letter and its domain.
+ * last four digits, an e-mail address its first letter and its domain. Of the text of a message a
+ * line has only the length, and of a link only what stands before its values.
  */
 public final class LogMask {
 
@@ -32,5 +33,19 @@ public final class LogMask {
             return "•••";
         }
         return e.charAt(0) + "•••" + e.substring(at);
+    }
+
+    /** {@code 214 characters}; {@code none} for no text. */
+    public static String length(String text) {
+        return text == null || text.isEmpty() ? "none" : text.length() + " characters";
+    }
+
+    /** {@code https://example.com/send} of {@code https://example.com/send?text=...}. */
+    public static String link(String url) {
+        if (url == null) {
+            return "null";
+        }
+        int values = url.indexOf('?');
+        return values < 0 ? url : url.substring(0, values);
     }
 }

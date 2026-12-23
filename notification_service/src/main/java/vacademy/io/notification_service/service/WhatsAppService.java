@@ -748,11 +748,13 @@ public class WhatsAppService {
                 WhatsAppSendResult result = results.get(i);
 
                 String phoneNumber = userDetail.keySet().iterator().next();
-                Set<String> leftOut = passwords.get(phoneNumber);
-                Map<String, String> params =
-                        CredentialWhatsAppText.without(leftOut, userDetail.get(phoneNumber));
+                // The person and the sender are read from what was sent: a short password can also be
+                // a part of an id.
+                Map<String, String> sent = userDetail.get(phoneNumber);
+                String userId = sent.getOrDefault("userId", sent.getOrDefault("user_id", null));
 
-                String userId = params.getOrDefault("userId", params.getOrDefault("user_id", null));
+                Set<String> leftOut = passwords.get(phoneNumber);
+                Map<String, String> params = CredentialWhatsAppText.without(leftOut, sent);
 
                 boolean success = result.success();
                 String error = CredentialWhatsAppText.without(leftOut, result.error());
@@ -763,7 +765,7 @@ public class WhatsAppService {
                 // Who sent it (workflow, ...) goes on the payload's top level, not in bodyParams —
                 // a resend built from these params must not carry the original sender along.
                 payload.put("bodyParams", MessageOriginPayload.withoutOrigin(params));
-                MessageOriginPayload.liftToPayload(params, payload);
+                MessageOriginPayload.liftToPayload(sent, payload);
                 payload.put("languageCode", languageCode);
                 payload.put("headerType", headerType);
                 payload.put("provider", provider);

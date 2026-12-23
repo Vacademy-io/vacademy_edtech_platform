@@ -5,7 +5,10 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
-/** A phone keeps its last four digits and an e-mail address its first letter and domain; nothing more. */
+/**
+ * A phone keeps its last four digits and an e-mail address its first letter and domain; a text has
+ * its length and a link what stands before its values; nothing more.
+ */
 class LogMaskTest {
 
     @Test
@@ -25,5 +28,20 @@ class LogMaskTest {
         assertEquals("•••", LogMask.email("not-an-address"));
         assertEquals("•••", LogMask.email("@example.com"));
         assertEquals("null", LogMask.email(null));
+    }
+
+    @Test
+    void aTextShowsOnlyHowLongItIs() {
+        assertEquals("30 characters", LogMask.length("Hi Asha, your code is 11223344"));
+        assertEquals("none", LogMask.length(""));
+        assertEquals("none", LogMask.length(null));
+    }
+
+    @Test
+    void aLinkShowsOnlyWhatStandsBeforeItsValues() {
+        assertEquals("https://example.com/send", LogMask.link("https://example.com/send?text=Hi+Asha&to=1"));
+        assertEquals("https://example.com/send", LogMask.link("https://example.com/send"));
+        assertEquals("", LogMask.link("?text=Hi"));
+        assertEquals("null", LogMask.link(null));
     }
 }

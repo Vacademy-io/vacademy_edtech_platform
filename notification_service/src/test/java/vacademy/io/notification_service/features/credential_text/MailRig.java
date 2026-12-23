@@ -28,6 +28,8 @@ import vacademy.io.notification_service.features.send.dto.UnifiedSendRequest;
 import vacademy.io.notification_service.features.send.dto.UnifiedSendResponse;
 import vacademy.io.notification_service.features.send.repository.SendBatchRepository;
 import vacademy.io.notification_service.features.send.service.BatchProcessorService;
+import vacademy.io.notification_service.features.send.service.BulkEmailDailyBudget;
+import vacademy.io.notification_service.features.send.service.BulkEmailLanes;
 import vacademy.io.notification_service.features.send.service.EmailCcResolver;
 import vacademy.io.notification_service.features.send.service.UnifiedSendService;
 import vacademy.io.notification_service.institute.InstituteInfoDTO;
@@ -70,6 +72,8 @@ final class MailRig {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             mail.writeTo(out);
             return new Sent(out.toString(StandardCharsets.UTF_8)
+                    // The random number is not always of one length, and a longer line is folded.
+                    .replaceAll("\\s+boundary=", " boundary=")
                     .replaceAll("=_Part_[0-9_.]+", "=_Part")
                     .replaceAll("(?m)^(Date|Message-ID|X-SES-MESSAGE-TAGS): .*$", "$1: -"),
                     (String) ((MimeMultipart) mail.getContent()).getBodyPart(0).getContent());
@@ -81,11 +85,14 @@ final class MailRig {
     final EmailDailyQuotaService quota = mock(EmailDailyQuotaService.class);
     final NotificationTemplateRepository templates = mock(NotificationTemplateRepository.class);
     final NotificationLogAttachmentStore files = mock(NotificationLogAttachmentStore.class);
+    final SendBatchRepository batches = mock(SendBatchRepository.class);
     final DeferredEmailService deferred;
     final EmailService mail;
     final UnifiedSendService send;
     final List<NotificationLog> rows = new ArrayList<>();
     final List<Sent> sent = new ArrayList<>();
+    /** The switch of the services, see {@link #switchedTo}. */
+    CredentialMailText text = CredentialMailText.keeping();
     private final InstituteInternalService institutes = mock(InstituteInternalService.class);
 
     MailRig() throws Exception {
@@ -122,10 +129,20 @@ final class MailRig {
         ReflectionTestUtils.setField(mail, "awsSqsEnabled", false);
         mail.setAttachmentStore(files);
         send = new UnifiedSendService(mock(WhatsAppService.class), mail, mock(PushNotificationService.class),
-                mock(SendBatchRepository.class), JSON, mock(BatchProcessorService.class), templates,
+                batches, JSON, new BatchProcessorService(batches, JSON, mock(BulkEmailLanes.class), logs,
+                mock(BulkEmailDailyBudget.class)), templates,
                 mock(UserAnnouncementPreferenceService.class), copies, logs, mock(AdminCoreServiceClient.class),
                 gate, blocked);
         send.setNotificationLogAttachmentStore(files);
+        send.init();
+    }
+
+    /** From now on the services run with this value of credential-mails.text. */
+    MailRig switchedTo(String value) {
+        text = new CredentialMailText(value);
+        send.setCredentialMailText(text);
+        mail.setCredentialMailText(text);
+        return this;
     }
 
     /** The institute's main sender goes out from its own address, one mail a day; the day is full, or not. */

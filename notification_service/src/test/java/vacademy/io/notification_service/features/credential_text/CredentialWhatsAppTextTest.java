@@ -304,6 +304,42 @@ class CredentialWhatsAppTextTest {
         assertSame(params, CredentialWhatsAppText.without(java.util.Set.of(), params));
     }
 
+    @ParameterizedTest
+    @CsvSource({"META, userId", "WATI, userId", "META, user_id", "WATI, user_id"})
+    @DisplayName("drop: a short password that is also a part of an id leaves the ids of the person and the sender whole")
+    void aPasswordThatIsAPartOfAnId(String provider, String idParam) throws Exception {
+        String person = "7c21234a-0f3e-4b7d-9a01-5d2f6c8e1b20";
+        UnifiedSendRequest request = message("unknown_template",
+                Map.of(idParam, person, "password", "1234", "note", "Use 1234 today"));
+        request.getOptions().setOriginType("WORKFLOW");
+        request.getOptions().setOriginId("wf-1234-9");
+        request.getOptions().setOriginName("Batch 1234");
+        sender(provider, "keep").send(request);
+        Map<String, Object> kept = theRow();
+
+        sender(provider, "drop").send(request);
+
+        Map<String, Object> row = theRow();
+        assertEquals(person, row.get("userId"));
+        Map<?, ?> payload = (Map<?, ?>) row.get("messagePayload");
+        assertEquals(List.of("WORKFLOW", "wf-1234-9", "Batch 1234"),
+                List.of(payload.get("originType"), payload.get("originId"), payload.get("originName")));
+        // Only the password and what quotes it differ from the row with keep, in the text of the row too.
+        assertEquals(Map.of(idParam, person, "password", MARK, "note", "Use " + MARK + " today"), bodyParams(row));
+        String text = kept.get("body").toString();
+        assertTrue(text.contains("password=1234") && text.contains(idParam + "=" + person));
+        assertEquals(sorted(text.replace("password=1234", "password=" + MARK).replace("Use 1234", "Use " + MARK)),
+                sorted(row.get("body").toString()));
+        for (String field : List.of("userId", "channelId", "source", "sourceId", "notificationType")) {
+            assertEquals(kept.get(field), row.get(field), field);
+        }
+    }
+
+    /** The parts of a row's text: the order of its values is not fixed. */
+    private static List<String> sorted(String text) {
+        return Stream.of(text.split("[{},|]")).map(String::trim).sorted().toList();
+    }
+
     @Test
     @DisplayName("drop: each person's own password is marked in each person's own row")
     void severalPeopleInOneRequest() throws Exception {

@@ -9,7 +9,6 @@ import vacademy.io.notification_service.features.send.dto.UnifiedSendRequest;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * {@code credential-mails.text} (env CREDENTIAL_MAILS_TEXT): what the message history keeps of a mail
@@ -17,15 +16,19 @@ import java.util.regex.Pattern;
  * <ul>
  *   <li>{@code keep} (default, and any other value): its text, unless the sender marked it
  *       {@code confidential}.</li>
- *   <li>{@code drop}: a note, whoever sent it. The mail itself, its copies, its charge and the
- *       sender's daily cap are the same with either value.</li>
+ *   <li>{@code drop}: a note, for every mail recognised as one; and of a mail that comes in, its text
+ *       with "[not kept]" in place of the passwords it quotes. The mail itself, its copies, its charge
+ *       and the sender's daily cap are the same with either value.</li>
  * </ul>
  */
 @Slf4j
 @Component
 public class CredentialMailText {
 
-    /** admin-core marks these mails to learners and guardians confidential. */
+    /**
+     * The login of a learner or a guardian. Marked confidential, such a mail still goes out like any
+     * other: it waits for the sender's next day and has the copies its caller asks for.
+     */
     private static final Set<String> LEARNER_LOGIN_MAILS =
             Set.of("LEARNER_CREDENTIALS_SHARED", "GUARDIAN_ACCOUNT_CREATED");
 
@@ -38,11 +41,6 @@ public class CredentialMailText {
      */
     private static final Set<String> READ_FOR_A_LOGIN = Set.of("ADMISSION_FORM_SUBMISSION",
             "APPLICATION_FORM_SUBMISSION", "ENQUIRY_FORM_SUBMISSION", "STUDENT_SIDE_VIEW", "STUDENT_TIMELINE_RESEND");
-
-    /** "Password: ...", "password is ...", or the word alone in its cell as in a table of login details. */
-    private static final Pattern PASSWORD_LABEL = Pattern.compile(
-            "\\bpassword\\b\\s*+(?:(?:&nbsp;|<[^>]*+>)\\s*+){0,12}+(?:[:=]|is\\b)|>\\s*+password\\s*+<",
-            Pattern.CASE_INSENSITIVE);
 
     private final boolean drop;
 
@@ -88,17 +86,44 @@ public class CredentialMailText {
         if (!marked && !drop) {
             return KeptText.FULL;
         }
-        if (PasswordTags.shownIn(subject, variables)) {
+        if (PasswordTags.usedIn(templateSubject) || PasswordTags.shownIn(subject, variables)) {
             return KeptText.NOTE_WITHOUT_SUBJECT;
         }
-        return marked || PasswordTags.usedIn(templateSubject) || PasswordTags.usedIn(templateBody)
-                || PasswordTags.shownIn(body, variables) || tellsALogin(kindOf(options.getSource()), body)
-                ? KeptText.NOTE : KeptText.FULL;
+        String kind = kindOf(options.getSource());
+        KeptText read = drop && READ_FOR_A_LOGIN.contains(kind) ? read(subject, body) : KeptText.FULL;
+        if (read != KeptText.FULL) {
+            return read;
+        }
+        return marked || PasswordTags.usedIn(templateBody) || PasswordTags.shownIn(body, variables)
+                || FILLED_LOGIN_MAILS.contains(kind) ? KeptText.NOTE : KeptText.FULL;
     }
 
-    private static boolean tellsALogin(String kind, String body) {
-        return FILLED_LOGIN_MAILS.contains(kind)
-                || READ_FOR_A_LOGIN.contains(kind) && PASSWORD_LABEL.matcher(body).find();
+    /**
+     * What is kept of a mail that has waited, for the sender's next day or for credits. The id of its row
+     * says so when that was decided as it was queued. With {@code drop} a row that says nothing, as one
+     * queued before the switch was set, is decided by the words of the mail: a row does not hold who
+     * asked for the mail, nor its template.
+     */
+    public KeptText ofWaiting(String rowId, String subject, String body) {
+        KeptText kept = KeptText.ofRowId(rowId);
+        return drop && kept == KeptText.FULL ? read(subject, body) : kept;
+    }
+
+    /**
+     * A mail that came in, plain text or HTML, as the history shows it: with {@code drop}, "[not kept]" in
+     * place of each password that stands after a label, as in a quoted mail. {@code text} itself when it
+     * has none, and always with {@code keep}.
+     */
+    public String withoutPasswords(String text) {
+        return drop ? PasswordLabel.withoutValues(text) : text;
+    }
+
+    /** What the words of a mail say that is here with its values filled in. */
+    private static KeptText read(String subject, String body) {
+        if (PasswordLabel.showsAValue(subject)) {
+            return KeptText.NOTE_WITHOUT_SUBJECT;
+        }
+        return PasswordLabel.in(body) ? KeptText.NOTE : KeptText.FULL;
     }
 
     /** admin-core sends its events as "event:&lt;EVENT&gt;". */

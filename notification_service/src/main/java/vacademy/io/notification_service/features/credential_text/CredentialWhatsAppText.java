@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import vacademy.io.notification_service.features.chatbot_flow.entity.NotificationTemplate;
 import vacademy.io.notification_service.features.chatbot_flow.repository.NotificationTemplateRepository;
+import vacademy.io.notification_service.features.notification_log.MessageOriginPayload;
 import vacademy.io.notification_service.features.webhook.dto.UnifiedWebhookEvent;
 
 import java.util.Collection;
@@ -55,6 +56,9 @@ public class CredentialWhatsAppText {
             Pattern.CASE_INSENSITIVE);
 
     private static final Pattern PASSWORD_WORD = Pattern.compile("\\bpass\\s?word\\b", Pattern.CASE_INSENSITIVE);
+
+    /** Whom a message is for, among the values of its template. */
+    private static final Set<String> USER_ID = Set.of("userId", "user_id");
 
     /** A shorter password is only recognised as a whole value, not inside a longer one. */
     private static final int SHORTEST_INSIDE_A_TEXT = 4;
@@ -133,11 +137,15 @@ public class CredentialWhatsAppText {
         return JSON.convertValue(kept, new TypeReference<LinkedHashMap<String, Object>>() { });
     }
 
-    /** {@code params} with {@link #MARK} in place of each password; {@code params} itself when there is none. */
+    /**
+     * {@code params} with {@link #MARK} in place of each password; {@code params} itself when there is
+     * none. The ids of the person and of the sender stay whole.
+     */
     public static Map<String, String> without(Set<String> passwords, Map<String, String> params) {
         if (params == null || passwords == null || passwords.isEmpty()) return params;
         Map<String, String> kept = new LinkedHashMap<>();
-        params.forEach((name, value) -> kept.put(name, without(passwords, value)));
+        params.forEach((name, value) -> kept.put(name,
+                USER_ID.contains(name) || MessageOriginPayload.isOrigin(name) ? value : without(passwords, value)));
         return kept;
     }
 

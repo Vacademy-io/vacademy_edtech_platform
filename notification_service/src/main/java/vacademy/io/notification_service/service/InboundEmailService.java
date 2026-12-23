@@ -21,6 +21,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import vacademy.io.notification_service.features.bounced_emails.service.BounceNoticeRecipients;
 import vacademy.io.notification_service.features.bounced_emails.service.BouncedEmailService;
+import vacademy.io.notification_service.features.credential_text.CredentialMailText;
 import vacademy.io.notification_service.features.email_inbox.service.InboundMimeParts;
 import vacademy.io.notification_service.features.notification_log.entity.EmailAddressMapping;
 import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
@@ -58,6 +59,14 @@ public class InboundEmailService {
     @Autowired(required = false)
     private BouncedEmailService bouncedEmailService;
 
+    /** Whether a password that a mail quotes stays out of what is stored of it. */
+    private CredentialMailText credentialMailText = CredentialMailText.keeping();
+
+    @Autowired(required = false)
+    public void setCredentialMailText(CredentialMailText credentialMailText) {
+        this.credentialMailText = credentialMailText;
+    }
+
     @Value("${aws.s3.inbound-email-bucket}")
     private String inboundBucket;
 
@@ -93,8 +102,8 @@ public class InboundEmailService {
             String fromAddress = extractFrom(mimeMessage);
             String fromName = extractFromName(mimeMessage);
             List<String> toAddresses = extractRecipients(mimeMessage);
-            String subject = safeGetSubject(mimeMessage);
-            String body = extractBody(mimeMessage);
+            String subject = credentialMailText.withoutPasswords(safeGetSubject(mimeMessage));
+            MailText text = extractText(mimeMessage);
 
             // 3. Dedup: skip if we already stored this inbound email
             if (messageId != null && !notificationLogRepository
@@ -105,7 +114,7 @@ public class InboundEmailService {
 
             // 3b. A bounce notice blocks its recipient. Before the rate limit: a batch send can bounce
             // more than the limit allows from this one sender, and each notice names a different address.
-            recordBounceNotice(fromAddress, body, messageId);
+            recordBounceNotice(fromAddress, text.plain(), messageId);
 
             // 4. Rate limit per sender
             if (fromAddress != null && isRateLimited(fromAddress)) {
@@ -148,7 +157,7 @@ public class InboundEmailService {
 
             // 8. Build messagePayload JSON
             String toAddress = toAddresses.isEmpty() ? "" : toAddresses.get(0);
-            String truncatedBody = truncate(body, MAX_BODY_BYTES, "[TRUNCATED]");
+            String truncatedBody = truncate(text.keptBy(credentialMailText).plain(), MAX_BODY_BYTES, "[TRUNCATED]");
 
             Map<String, Object> payloadMap = new HashMap<>();
             payloadMap.put("subject", subject);
@@ -421,46 +430,62 @@ public class InboundEmailService {
         }
     }
 
-    private String extractBody(MimeMessage msg) {
-        try {
-            return extractBodyFromPart(msg);
-        } catch (Exception e) {
-            log.warn("Could not parse MIME body: {}", e.getMessage());
-            return "[PARSE_ERROR]";
+    /** The text of a mail as it came: plain, or HTML where it has no plain text. */
+    private record MailText(String text, boolean html) {
+
+        String plain() {
+            return html ? stripHtml(text) : text;
+        }
+
+        /** Read before the tags are gone: they tell a label and its value apart. */
+        MailText keptBy(CredentialMailText credentialMailText) {
+            return new MailText(credentialMailText.withoutPasswords(text), html);
         }
     }
 
-    private String extractBodyFromPart(Part part) throws Exception {
+    private MailText extractText(MimeMessage msg) {
+        try {
+            return extractTextFromPart(msg);
+        } catch (Exception e) {
+            log.warn("Could not parse MIME body: {}", e.getMessage());
+            return new MailText("[PARSE_ERROR]", false);
+        }
+    }
+
+    private MailText extractTextFromPart(Part part) throws Exception {
         if (part.isMimeType("text/plain")) {
-            return (String) part.getContent();
+            return new MailText((String) part.getContent(), false);
         }
         if (part.isMimeType("text/html")) {
-            return stripHtml((String) part.getContent());
+            return new MailText((String) part.getContent(), true);
         }
         if (part.isMimeType("multipart/*")) {
             Multipart mp = (Multipart) part.getContent();
             // Prefer text/plain
             for (int i = 0; i < mp.getCount(); i++) {
                 Part bp = mp.getBodyPart(i);
-                if (bp.isMimeType("text/plain")) return extractBodyFromPart(bp);
+                if (bp.isMimeType("text/plain")) return extractTextFromPart(bp);
             }
             // Fallback to text/html
             for (int i = 0; i < mp.getCount(); i++) {
                 Part bp = mp.getBodyPart(i);
-                if (bp.isMimeType("text/html")) return extractBodyFromPart(bp);
+                if (bp.isMimeType("text/html")) return extractTextFromPart(bp);
             }
             // Recurse into nested multipart
             for (int i = 0; i < mp.getCount(); i++) {
                 Part bp = mp.getBodyPart(i);
-                if (bp.isMimeType("multipart/*")) return extractBodyFromPart(bp);
+                if (bp.isMimeType("multipart/*")) return extractTextFromPart(bp);
             }
         }
-        return null;
+        return new MailText(null, false);
     }
 
-    private String stripHtml(String html) {
+    private static String stripHtml(String html) {
         if (html == null) return null;
-        return html.replaceAll("<[^>]*>", " ").replaceAll("\\s+", " ").trim();
+        // No tag ends after the last '>', so what follows it is not searched for one.
+        int end = html.lastIndexOf('>') + 1;
+        String text = html.substring(0, end).replaceAll("<[^>]*>", " ") + html.substring(end);
+        return text.replaceAll("\\s+", " ").trim();
     }
 
     private String truncate(String text, int maxBytes, String marker) {

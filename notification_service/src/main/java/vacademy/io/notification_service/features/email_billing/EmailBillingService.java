@@ -2,10 +2,12 @@ package vacademy.io.notification_service.features.email_billing;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import vacademy.io.notification_service.features.credential_text.CredentialMailText;
 import vacademy.io.notification_service.features.credential_text.KeptText;
 import vacademy.io.notification_service.service.EmailService;
 
@@ -35,6 +37,14 @@ public class EmailBillingService {
     private final CreditLedgerClient ledger;
     private final EmailService emailService;
     private final JdbcTemplate jdbc;
+
+    /** What is kept of a stopped mail that tells a person their password. */
+    private CredentialMailText credentialMailText = CredentialMailText.keeping();
+
+    @Autowired(required = false)
+    public void setCredentialMailText(CredentialMailText credentialMailText) {
+        this.credentialMailText = credentialMailText;
+    }
 
     public record DayUsage(LocalDate date, int emails, int units, int chargeableUnits) {
     }
@@ -146,7 +156,7 @@ public class EmailBillingService {
             Map<String, Object> r = new LinkedHashMap<>();
             r.put("id", b.id());
             r.put("to", b.toEmail());
-            r.put("subject", KeptText.ofRowId(b.id()).subject(b.subject()));
+            r.put("subject", credentialMailText.withoutPasswords(KeptText.ofRowId(b.id()).subject(b.subject())));
             r.put("units", b.units());
             r.put("hasAttachments", !b.attachments().isEmpty() || b.attachmentsDropped());
             r.put("attachmentsTooLargeToKeep", b.attachmentsDropped());
@@ -181,18 +191,19 @@ public class EmailBillingService {
                 stillBlocked += todo.size() - i;
                 break;
             }
-            switch (sendAgain(instituteId, b)) {
+            KeptText kept = credentialMailText.ofWaiting(b.id(), b.subject(), b.body());
+            switch (sendAgain(instituteId, b, kept)) {
                 case SENT, DEFERRED -> {
-                    blockedStore.resolve(instituteId, b.id(), "RESENT");
+                    blockedStore.resolve(instituteId, b.id(), "RESENT", kept);
                     resent++;
                 }
                 // Blocked again in a race: EmailService kept a fresh copy, so this one is closed.
                 case SKIPPED_NO_CREDITS -> {
-                    blockedStore.resolve(instituteId, b.id(), "DISCARDED");
+                    blockedStore.resolve(instituteId, b.id(), "DISCARDED", kept);
                     stillBlocked++;
                 }
                 default -> {
-                    blockedStore.resolve(instituteId, b.id(), "DISCARDED");
+                    blockedStore.resolve(instituteId, b.id(), "DISCARDED", kept);
                     skipped++;
                 }
             }
@@ -203,9 +214,8 @@ public class EmailBillingService {
         return new ResendResult(resent, skipped, stillBlocked, message);
     }
 
-    /** The row's id says what the history keeps of the mail, as it would have when it was stopped. */
-    private EmailService.SendOutcome sendAgain(String instituteId, BlockedEmailStore.BlockedEmail b) {
-        KeptText kept = KeptText.ofRowId(b.id());
+    /** {@code kept}: what the history keeps of the mail. */
+    private EmailService.SendOutcome sendAgain(String instituteId, BlockedEmailStore.BlockedEmail b, KeptText kept) {
         if (b.attachments().isEmpty()) {
             return kept == KeptText.FULL
                     ? emailService.sendHtmlEmail(b.toEmail(), b.subject(), b.logSource(), b.body(), instituteId,

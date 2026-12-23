@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentMatchers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.autoconfigure.domain.EntityScan;
@@ -45,6 +46,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -90,10 +92,8 @@ class WaitingLoginMailTest {
     }
 
     private MailRig rig(String value) throws Exception {
-        MailRig rig = new MailRig(waiting,
-                new BlockedEmailStore(jdbc, MailRig.JSON, mock(ApplicationEventPublisher.class)));
-        rig.send.setCredentialMailText(new CredentialMailText(value));
-        return rig;
+        return new MailRig(waiting, new BlockedEmailStore(jdbc, MailRig.JSON, mock(ApplicationEventPublisher.class)))
+                .switchedTo(value);
     }
 
     private static String requestOf(LoginMail kind, String value) throws Exception {
@@ -117,7 +117,9 @@ class WaitingLoginMailTest {
     }
 
     private void drain(MailRig rig) {
-        drain(new DeferredEmailDrainer(waiting, rig.deferred, rig.mail));
+        DeferredEmailDrainer drainer = new DeferredEmailDrainer(waiting, rig.deferred, rig.mail);
+        drainer.setCredentialMailText(rig.text);
+        drain(drainer);
     }
 
     @ParameterizedTest
@@ -174,6 +176,77 @@ class WaitingLoginMailTest {
         assertEquals(List.of("Login details", NOTE), List.of(queued().getSubject(), queued().getBody()));
         assertEquals(Map.of("subject", "Login details"), drop.row().get("messagePayload"));
         assertEquals(NOTE, drop.row().get("body"));
+    }
+
+    /** Queued while the texts were kept; the switch has {@code value} by the time it leaves. */
+    private MailRig queuedWithKeepAndSentWith(String value, String request) throws Exception {
+        waiting.deleteAll();
+        MailRig rig = rig("keep").oneMailADay(true);
+        assertEquals("DEFERRED", rig.send(request));
+        assertEquals(KeptText.FULL, KeptText.ofRowId(queued().getId()), "nothing in the row says what it is");
+        drain(rig.switchedTo(value).oneMailADay(false));
+        assertEquals("SENT", queued().getStatus());
+        return rig;
+    }
+
+    @ParameterizedTest
+    @EnumSource(names = {"ADMISSION", "APPLICATION", "ENQUIRY", "AUTOMATION", "SENT_FROM_THE_PROFILE_BY_ANOTHER_TAG",
+            "SENT_AGAIN"})
+    @DisplayName("a login mail queued with keep and sent with drop leaves a note: its own words say what it is")
+    void aLoginMailQueuedBeforeTheSwitch(LoginMail kind) throws Exception {
+        MailRig keep = queuedWithKeepAndSentWith("keep", kind.request);
+        assertEquals(kind.text, queued().getBody());
+        assertEquals(kind.text, keep.row().get("body"));
+
+        MailRig drop = queuedWithKeepAndSentWith("drop", kind.request);
+        assertEquals(kind.text, drop.sent.get(0).text());
+        assertEquals(keep.sent, drop.sent);
+        Map<String, Object> expected = keep.row();
+        expected.put("body", NOTE);
+        assertEquals(expected, drop.row());
+        assertEquals(List.of(kind.subject, NOTE), List.of(queued().getSubject(), queued().getBody()));
+        assertFalse(MailRig.values(queued()).toString().contains(LoginMail.PASSWORD));
+        assertFalse(MailRig.values(drop.rows.get(0)).toString().contains(LoginMail.PASSWORD));
+    }
+
+    private static String fromAnAutomation(String subject, String text) throws Exception {
+        return MailRig.JSON.writeValueAsString(Map.of("instituteId", MailRig.INST, "channel", "EMAIL",
+                "recipients", List.of(Map.of("email", "learner@example.com")),
+                "options", Map.of("emailSubject", subject, "emailBody", text, "source", "WORKFLOW")));
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    @DisplayName("the same in every language of the dashboard")
+    void aMailInEveryLanguageQueuedBeforeTheSwitch(SampleMail sample) throws Exception {
+        String login = sample.html(LoginMail.PASSWORD);
+        MailRig drop = queuedWithKeepAndSentWith("drop", fromAnAutomation("Welcome", login));
+        assertEquals(login, drop.sent.get(0).text());
+        assertEquals(List.of(NOTE, NOTE), List.of(queued().getBody(), drop.row().get("body")));
+
+        drop = queuedWithKeepAndSentWith("drop", fromAnAutomation("Welcome", sample.noteHtml()));
+        assertEquals(List.of(sample.noteHtml(), sample.noteHtml()), List.of(queued().getBody(), drop.row().get("body")));
+    }
+
+    @Test
+    @DisplayName("a subject that shows the password goes too when the mail was queued with keep and sent with drop")
+    void aSubjectQueuedBeforeTheSwitch() throws Exception {
+        MailRig drop = queuedWithKeepAndSentWith("drop", fromAnAutomation("Your password: kestrel-42", "<p>Hi</p>"));
+        assertTrue(drop.sent.get(0).message().contains("Subject: Your password: kestrel-42"));
+        assertEquals(List.of("Login details", NOTE), List.of(queued().getSubject(), queued().getBody()));
+        assertEquals(Map.of("subject", "Login details"), drop.row().get("messagePayload"));
+        assertEquals(NOTE, drop.row().get("body"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"<p>Class at 5</p>", "<p>Meeting password: 1234</p>", "<p>Forgot your password? Ask us.</p>",
+            // The words name no password, and the row holds neither the sender nor the template.
+            "<p>name-1 / kestrel-42</p>"})
+    @DisplayName("a mail queued with keep whose words name no password of an account is stored as it was sent")
+    void anotherMailQueuedBeforeTheSwitch(String text) throws Exception {
+        MailRig drop = queuedWithKeepAndSentWith("drop", fromAnAutomation("Today", text));
+        assertEquals(text, drop.sent.get(0).text());
+        assertEquals(List.of(text, text), List.of(queued().getBody(), drop.row().get("body")));
     }
 
     @Test
@@ -242,9 +315,11 @@ class WaitingLoginMailTest {
     // ==================== The institute is out of credits ====================
 
     private EmailBillingService billing(MailRig rig) {
-        return new EmailBillingService(mock(EmailBillingSettings.class), rig.gate, rig.usage,
+        EmailBillingService billing = new EmailBillingService(mock(EmailBillingSettings.class), rig.gate, rig.usage,
                 new BlockedEmailStore(jdbc, MailRig.JSON, mock(ApplicationEventPublisher.class)),
                 mock(CreditLedgerClient.class), rig.mail, jdbc);
+        billing.setCredentialMailText(rig.text);
+        return billing;
     }
 
     private static void credits(MailRig rig, boolean left) {
@@ -289,6 +364,95 @@ class WaitingLoginMailTest {
         Map<String, Object> expected = keep.row();
         expected.put("body", NOTE);
         assertEquals(expected, drop.row());
+    }
+
+    /** Stopped while the texts were kept; the switch has {@code value} by the time it is sent again. */
+    private MailRig stoppedWithKeepAndResentWith(String value, String request) throws Exception {
+        jdbc.update("DELETE FROM email_blocked");
+        MailRig rig = rig("keep");
+        credits(rig, false);
+        assertEquals("BLOCKED_NO_CREDITS", rig.send(request));
+        assertEquals(KeptText.FULL, KeptText.ofRowId((String) stopped().get("id")), "nothing in the row says what it is");
+        credits(rig.switchedTo(value), true);
+        assertEquals(1, billing(rig).resend(MailRig.INST, null).resent());
+        assertEquals("RESENT", stopped().get("status"));
+        return rig;
+    }
+
+    @ParameterizedTest
+    @EnumSource(names = {"ADMISSION", "APPLICATION", "ENQUIRY", "SENT_FROM_THE_PROFILE_BY_ANOTHER_TAG", "SENT_AGAIN"})
+    @DisplayName("a login mail stopped with keep and sent again with drop leaves a note in both rows")
+    void aLoginMailStoppedBeforeTheSwitch(LoginMail kind) throws Exception {
+        MailRig keep = stoppedWithKeepAndResentWith("keep", kind.request);
+        assertEquals(kind.text, stopped().get("body"));
+
+        MailRig drop = stoppedWithKeepAndResentWith("drop", kind.request);
+        assertEquals(kind.text, drop.sent.get(0).text());
+        assertEquals(keep.sent, drop.sent);
+        Map<String, Object> expected = keep.row();
+        assertEquals(kind.text, expected.put("body", NOTE));
+        assertEquals(expected, drop.row());
+        assertEquals(List.of(kind.subject, NOTE), List.of(stopped().get("subject"), stopped().get("body")));
+    }
+
+    @Test
+    @DisplayName("a mail with files, stopped with keep and sent again with drop, leaves a note and its files")
+    void aLoginMailWithFilesStoppedBeforeTheSwitch() throws Exception {
+        String request = LoginMail.PARTNER_WELCOME.request
+                .replace("<p>name-3 / kestrel-42</p>", "<p>Username: name-3</p><p>Password: kestrel-42</p>");
+        MailRig drop = stoppedWithKeepAndResentWith("drop", request);
+        assertEquals("<p>Username: name-3</p><p>Password: kestrel-42</p>", drop.sent.get(0).text());
+        assertEquals(List.of(NOTE, NOTE), List.of(stopped().get("body"), drop.row().get("body")));
+        verify(drop.files).save(any(), ArgumentMatchers.<Map<String, byte[]>>argThat(
+                files -> files.containsKey("certificate.pdf")));
+    }
+
+    @Test
+    @DisplayName("another mail stopped with keep and sent again with drop is stored as it was sent")
+    void anotherMailStoppedBeforeTheSwitch() throws Exception {
+        MailRig drop = stoppedWithKeepAndResentWith("drop", fromAnAutomation("Today", "<p>Class at 5</p>"));
+        assertEquals(List.of("<p>Class at 5</p>", "<p>Class at 5</p>"),
+                List.of(stopped().get("body"), drop.row().get("body")));
+    }
+
+    @Test
+    @DisplayName("the list of stopped mails: with drop the password of a subject written before the switch is left out")
+    void aSubjectStoppedBeforeTheSwitch() throws Exception {
+        MailRig rig = rig("keep");
+        credits(rig, false);
+        rig.send(fromAnAutomation("Your password: kestrel-42", "<p>Hi</p>"));
+        assertTrue(billing(rig).blocked(MailRig.INST, 0, 10).toString().contains("subject=Your password: kestrel-42"));
+
+        rig.switchedTo("drop");
+        assertTrue(billing(rig).blocked(MailRig.INST, 0, 10).toString().contains("subject=Your password: [not kept]"));
+
+        credits(rig, true);
+        assertEquals(1, billing(rig).resend(MailRig.INST, null).resent());
+        assertTrue(rig.sent.get(0).message().contains("Subject: Your password: kestrel-42"));
+        assertEquals(List.of("Login details", NOTE), List.of(stopped().get("subject"), stopped().get("body")));
+        assertEquals(Map.of("subject", "Login details"), rig.row().get("messagePayload"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    @DisplayName("a login mail that waits for the day and then meets an empty account leaves a note in all three rows")
+    void aMailThatWaitsForTheDayAndThenForCredits(boolean queuedWithDrop) throws Exception {
+        MailRig rig = rig(queuedWithDrop ? "drop" : "keep").oneMailADay(true);
+        rig.send(LoginMail.ADMISSION.request);
+        assertEquals(LoginMail.ADMISSION.text, queued().getBody());
+
+        rig.switchedTo("drop").oneMailADay(false);
+        credits(rig, false);
+        drain(rig);
+        assertEquals(List.of(), rig.sent);
+        assertEquals(List.of("CANCELLED", NOTE), List.of(queued().getStatus(), queued().getBody()));
+        assertEquals(List.of("BLOCKED", LoginMail.ADMISSION.text), List.of(stopped().get("status"), stopped().get("body")));
+
+        credits(rig, true);
+        assertEquals(1, billing(rig).resend(MailRig.INST, null).resent());
+        assertEquals(LoginMail.ADMISSION.text, rig.sent.get(0).text());
+        assertEquals(List.of("RESENT", NOTE), List.of(stopped().get("status"), stopped().get("body")));
+        assertEquals(NOTE, rig.row().get("body"));
     }
 
     @ParameterizedTest

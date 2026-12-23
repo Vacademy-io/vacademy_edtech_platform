@@ -45,6 +45,7 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.UUID;
 import java.time.LocalDateTime;
+import vacademy.io.notification_service.features.credential_text.CredentialMailText;
 import vacademy.io.notification_service.features.credential_text.KeptText;
 import vacademy.io.notification_service.features.email_billing.BlockedEmailStore;
 import vacademy.io.notification_service.features.email_billing.EmailBillingClass;
@@ -173,6 +174,14 @@ public class EmailService {
     @Autowired(required = false)
     public void setAttachmentStore(NotificationLogAttachmentStore attachmentStore) {
         this.attachmentStore = attachmentStore;
+    }
+
+    /** What the history keeps of a mail that has waited and tells a person their password. */
+    private CredentialMailText credentialMailText = CredentialMailText.keeping();
+
+    @Autowired(required = false)
+    public void setCredentialMailText(CredentialMailText credentialMailText) {
+        this.credentialMailText = credentialMailText;
     }
 
     /**
@@ -995,8 +1004,16 @@ public class EmailService {
     public SendOutcome sendConfidentialHtmlEmail(String to, String subject, String service, String body,
             String instituteId, String customFromEmail, String customFromName, String emailType,
             List<String> cc, String ccMode, Map<String, String> logMeta) {
+        return sendConfidentialHtmlEmail(to, subject, service, body, instituteId, customFromEmail, customFromName,
+                emailType, cc, ccMode, logMeta, KeptText.NOTE);
+    }
+
+    /** As above, where {@code kept} also says whether the log row can have the subject. */
+    public SendOutcome sendConfidentialHtmlEmail(String to, String subject, String service, String body,
+            String instituteId, String customFromEmail, String customFromName, String emailType,
+            List<String> cc, String ccMode, Map<String, String> logMeta, KeptText kept) {
         return doSendHtml(to, subject, service, body, instituteId, customFromEmail, customFromName, emailType,
-                null, null, cc, ccMode, false, null, EmailBillingClass.FREE, logMeta, KeptText.NOTE, true);
+                null, null, cc, ccMode, false, null, EmailBillingClass.FREE, logMeta, kept, true);
     }
 
     /**
@@ -1014,12 +1031,14 @@ public class EmailService {
     /**
      * Replay of a deferred row. If the cap is still reached the outcome is DEFERRED and NO new
      * row is written — the drainer pushes the existing rows to the next window itself. The row's id
-     * says what the history keeps of the mail.
+     * says what the history keeps of the mail, and {@link CredentialMailText#ofWaiting} for one that
+     * says nothing.
      */
     public SendOutcome sendDeferred(DeferredEmail d, List<String> cc) {
         return doSendHtml(d.getToEmail(), d.getSubject(), d.getService(), d.getBody(), d.getInstituteId(),
                 d.getCustomFromEmail(), d.getCustomFromName(), d.getEmailType(), d.getCorrelationId(), d.getUserId(),
-                cc, d.getCcMode(), true, null, null, null, KeptText.ofRowId(d.getId()), false);
+                cc, d.getCcMode(), true, null, null, null,
+                credentialMailText.ofWaiting(d.getId(), d.getSubject(), d.getBody()), false);
     }
 
     /** True when this recipient opted out and the sender/type honours opt-outs. */
@@ -1305,7 +1324,7 @@ public class EmailService {
                 return SendOutcome.SKIPPED_BLOCKED;
             }
 
-            logger.info("Preparing to send email to: {} with subject: {}", to, kept.subject(subject));
+            logger.info("Preparing to send email with attachments to: {}", LogMask.email(to));
 
             // Use emailType parameter, default to UTILITY_EMAIL if not specified
             AbstractMap.SimpleEntry<JavaMailSender, String> config = getMailSenderConfig(instituteId, emailType);
