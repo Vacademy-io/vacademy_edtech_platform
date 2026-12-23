@@ -409,7 +409,8 @@ def test_other_requests_are_served_while_auth_service_is_asked(auth, monkeypatch
 
 # ── is_staff_of ──────────────────────────────────────────────────────────────
 
-STAFF_CHECKS = {caller_rules.is_staff_of, caller_rules.require_staff_of, caller_rules.staff_of_body_institute}
+STAFF_CHECKS = {caller_rules.is_staff_of, caller_rules.require_staff_of, caller_rules.staff_of_body_institute,
+                caller_rules.staff_of_every_institute}
 
 
 def _uses_a_staff_check(function, seen):

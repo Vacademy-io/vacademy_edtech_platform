@@ -438,7 +438,8 @@ def create_app() -> FastAPI:
     app.add_exception_handler(_demo_read_only.DemoReadOnlyRefused, _demo_read_only.refused_handler)
 
     # Dashboard-only AI tools need a staff sign-in (core/caller_rules.py). Inside CORS for
-    # the same reason as above. AI_CALLER_RULES_MODE=enforce (default) | log | off.
+    # the same reason as above. AI_CALLER_RULES_MODE=enforce (default) | log | off,
+    # AI_CALLER_INSTITUTE_NAMES_MODE=log (default) | enforce.
     from .core.caller_rules import CallerRulesMiddleware
     app.add_middleware(CallerRulesMiddleware, base_path=settings.api_base_path)
 

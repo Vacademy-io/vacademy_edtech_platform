@@ -15,6 +15,12 @@ Platform admins (SUPER_ADMIN_USER_IDS) always pass. Each rule is either always a
 rules. INTERNAL_ROUTES lie under a pattern of the table and are not in it: they are for our
 own services, whose requests carry the internal service token and nobody's sign-in.
 
+A STAFF rule looks at the first institute it finds in that order, a route at the one it reads
+itself. AI_CALLER_INSTITUTE_NAMES_MODE says what happens to a request that also names, in the
+query or in a header, an institute the caller is not staff of: `log` (the default, and any
+other value) serves it and writes AI_CALLER_WOULD_REFUSE reason=institute_names_differ,
+`enforce` answers 403 where the rule itself is applied.
+
 The rule is read from the token (signature, expiry, roles). A caller it lets pass must also
 hold a login that has not been ended (logout, password change, "log out everywhere"): under
 AI_ENDED_LOGIN_CHECK_MODE=enforce an ended one is "not signed in", under log (the default) it
@@ -33,7 +39,8 @@ An unexpected error is logged and answered 503: this table is where these routes
 sign-in.
 
 The table sees the address and the headers. A route whose institute is in the request body
-or on a stored row also uses `staff_of_body_institute` or `is_staff_of` below.
+or on a stored row also uses `staff_of_body_institute` or `is_staff_of` below, and one that
+picks one institute out of several in its body `staff_of_every_institute`.
 """
 from __future__ import annotations
 
@@ -177,6 +184,19 @@ def _named_institute(scope: dict) -> Optional[str]:
     return None
 
 
+def _named_institutes(scope: dict) -> set:
+    """
+    Every institute the query and the headers name, in each spelling a route may read:
+    `institute_id` and `instituteId`, the `clientId` header and its other spelling `client_id`
+    (security._client_id_from_request takes both).
+    """
+    query = parse_qs((scope.get("query_string") or b"").decode("latin-1"))
+    named = [value for key in ("institute_id", "instituteId") for value in query.get(key) or []]
+    named += [value.decode("latin-1") for name, value in scope.get("headers") or []
+              if name.lower() in (b"clientid", b"client_id")]
+    return {name.strip() for name in named} - {""}
+
+
 def refusal(rule: Rule, segments: List[str], claims: Optional[dict], institute: Optional[str]) -> Optional[Tuple[int, str]]:
     """None when the caller may go on, else (status, reason)."""
     from .security import is_platform_staff
@@ -197,6 +217,36 @@ def refusal(rule: Rule, segments: List[str], claims: Optional[dict], institute: 
 
 def _mode() -> str:
     return (os.getenv("AI_CALLER_RULES_MODE") or "enforce").strip().lower()
+
+
+def _mode_of(rule: Rule) -> str:
+    return _mode() if rule.staged else "enforce"
+
+
+# ── more than one institute in a request ─────────────────────────────────────
+
+# Set in a request's scope once the line about the institutes it names is written.
+_NAMES_WRITTEN = "app.caller_rules.institute_names_written"
+
+
+def _staff_of_all(claims: dict, institutes: set) -> bool:
+    """Whether the caller is staff of each of the institutes, or a platform admin."""
+    from .security import is_platform_staff
+    return is_platform_staff({"user_id": str(claims.get("user") or "")}) or institutes <= _staff_institutes(claims)
+
+
+def _names_refused(scope: dict, rule: Rule) -> bool:
+    """
+    For a request that names an institute the caller is not staff of, next to one they are:
+    writes the line, once per request, and says whether it is refused
+    (AI_CALLER_INSTITUTE_NAMES_MODE). A rule that only logs is not applied to these names either.
+    """
+    wanted = (os.getenv("AI_CALLER_INSTITUTE_NAMES_MODE") or "").strip().lower()
+    mode = "enforce" if wanted == "enforce" and _mode_of(rule) == "enforce" else "log"
+    if _NAMES_WRITTEN not in scope:
+        scope[_NAMES_WRITTEN] = True
+        _write_refusal(mode, "institute_names_differ", scope.get("method"), rule)
+    return mode == "enforce"
 
 
 # ── a login that was ended ───────────────────────────────────────────────────
@@ -324,6 +374,20 @@ async def staff_of_body_institute(request: Request) -> None:
         require_staff_of(request.headers.get("authorization"), institute)
 
 
+def staff_of_every_institute(request: Request, *parts: Any) -> None:
+    """
+    For a route that acts on one of the institutes its body may name, and has checked that one
+    with `require_staff_of`: 403 when any of the given parts of the body names an institute the
+    caller is not staff of, under AI_CALLER_INSTITUTE_NAMES_MODE like the query and the headers.
+    """
+    authorization = request.headers.get("authorization")
+    if all(is_staff_of(authorization, institute) for part in parts for institute in _institutes_in(part)):
+        return
+    found = rule_for(request.method, request.scope.get("path") or "", _base_path())
+    if found is not None and _mode_of(found[0]) != "off" and _names_refused(request.scope, found[0]):
+        raise HTTPException(status_code=403, detail=NOT_STAFF_HERE)
+
+
 class CallerRulesMiddleware:
     """Applies RULES to every HTTP request before routing. Other paths pass straight through."""
 
@@ -347,11 +411,14 @@ class CallerRulesMiddleware:
             if found is None:
                 return None
             rule, segments = found
-            mode = _mode() if rule.staged else "enforce"
+            mode = _mode_of(rule)
             if mode == "off":
                 return None
             claims = _claims(scope)
             refused = refusal(rule, segments, claims, _named_institute(scope))
+            if refused is None and rule.kind == STAFF and not _staff_of_all(claims, _named_institutes(scope)) \
+                    and _names_refused(scope, rule):
+                return self._answer(403, NOT_STAFF_HERE)
             if refused is None and await _login_is_refused(scope, rule, mode, claims):
                 refused = 401, "not_signed_in"
             if refused is None:
@@ -375,4 +442,5 @@ class CallerRulesMiddleware:
 
 
 __all__ = ["RULES", "INTERNAL_ROUTES", "Rule", "STAFF", "SELF", "rule_for", "refusal", "login_left_to_the_route",
-           "refuse_ended_login", "is_staff_of", "require_staff_of", "staff_of_body_institute", "CallerRulesMiddleware"]
+           "refuse_ended_login", "is_staff_of", "require_staff_of", "staff_of_body_institute", "staff_of_every_institute",
+           "CallerRulesMiddleware"]
