@@ -29,8 +29,11 @@ does not help: the code itself must not be in the binary.
 | `flavor.config.ts` | every app | only this app's entry |
 | Brand logos / splashes in `public/` | all | only this app's (`brandPublicFiles`) |
 | `.well-known/`, `_headers`, `_routes.json` | copied | removed |
-| OTA updates | on | **off** (`__STORE_BUILD__`): a shared OTA bundle would bring all of the above back after review |
+| OTA updates | on | on, unless the app sets `otaOffInAppleStoreBuild` in `flavor.config.ts` (then off in the store build only; its Android build keeps OTA). The shared OTA bundle brings all of the above back after review, so new store apps should set it |
 | `capacitor.config.json` appId / appName | default brand | this app (`CAP_APP_ID`, `CAP_APP_NAME`) |
+
+Every app that does not set the new flags behaves exactly as before: web, Android, desktop and
+OTA builds never run the plugin, and existing apps keep OTA.
 
 On the native side, each brand's splash lives in `ios/App/App/BrandAssets/<Key>.xcassets`,
 bundled only by that brand's target (`scripts/ios-brand/lib/split_brand_assets.rb`; the brand

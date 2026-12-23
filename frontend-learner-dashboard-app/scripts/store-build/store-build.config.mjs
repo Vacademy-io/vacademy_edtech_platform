@@ -9,7 +9,8 @@
  *
  * A store build is `VITE_STORE_APP_ID=<bundle id> pnpm build` (see scripts/store-build/README.md).
  * It replaces the modules below with inert stand-ins, keeps only the app's own flavor entry and
- * brand files, turns OTA off, and then FAILS if anything in `forbidden` is still in the output.
+ * brand files, turns OTA off for apps that set otaOffInAppleStoreBuild, and then FAILS if anything
+ * in `forbidden` is still in the output.
  * When the build fails on a new file, add that file to `stripModules` (or move the gateway code
  * into a file that is already listed) — do not loosen the patterns.
  */
@@ -137,3 +138,4 @@ export const forbiddenPatterns = [
  * person, not the build). Every OTHER brand's appName from flavor.config.ts is added at check time.
  */
 export const warnBrandNames = ["Code Circle", "codecircle.org", "Tutezy", "tutezy.ai", "shikshanation.com"];
+

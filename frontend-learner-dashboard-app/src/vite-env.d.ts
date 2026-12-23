@@ -27,7 +27,7 @@ declare const __MAC_APP_STORE__: boolean;
 declare const __ELECTRON_APP_ID__: string;
 
 // Injected by Vite `define`. True in an Apple store build (VITE_STORE_APP_ID set):
-// payment gateways and other brands are stripped and OTA is off.
+// payment gateways and other brands are stripped (OTA: see otaOffInAppleStoreBuild).
 declare const __STORE_BUILD__: boolean;
 
 // Injected by Vite `define`. The bundle id a store build is for; empty otherwise.

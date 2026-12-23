@@ -4,6 +4,11 @@ interface FlavorConfig {
   subdomain: string;
   /** Released through the App Store only: never checks or applies OTA bundles. */
   otaDisabled?: boolean;
+  /**
+   * No OTA in this app's Apple store build (VITE_STORE_APP_ID); its other builds
+   * (Android) keep OTA. See scripts/store-build/README.md.
+   */
+  otaOffInAppleStoreBuild?: boolean;
 }
 
 interface FlavorConfigs {
@@ -352,6 +357,7 @@ export const flavorConfig: FlavorConfigs = {
     appName: "e-CBSPD",
     domain: "ecbspd.com",
     subdomain: "student",
+    otaOffInAppleStoreBuild: true,
   },
 
   // Prepper Android app (learner portal lms.preppergurukul.com)

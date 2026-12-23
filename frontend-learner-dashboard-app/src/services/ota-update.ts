@@ -95,13 +95,6 @@ export async function checkForOtaUpdate(): Promise<OtaCheckResponse> {
     return { update_available: false };
   }
 
-  // Apple store builds (iOS / Mac App Store) never take OTA bundles: the shared
-  // OTA bundle carries payment gateways and every brand, i.e. exactly what the
-  // store build removed (Guideline 2.5.19). They update through the App Store.
-  if (__STORE_BUILD__) {
-    return { update_available: false };
-  }
-
   const platform = Capacitor.getPlatform();
   if (platform !== "android" && platform !== "ios") {
     return { update_available: false };
@@ -111,6 +104,15 @@ export async function checkForOtaUpdate(): Promise<OtaCheckResponse> {
 
   // Opt-out apps (e.g. Sadbhavana) never show the OTA banner.
   if (flavorConfig[appInfo.id]?.otaDisabled) {
+    return { update_available: false };
+  }
+
+  // An app with `otaOffInAppleStoreBuild` takes no OTA in its Apple store build:
+  // the shared OTA bundle carries the payment gateways and other brands that the
+  // store build removed (Guideline 2.5.19), so it updates through the App Store.
+  // Its Android build (not a store build) keeps OTA, and apps without the flag
+  // keep OTA everywhere, exactly as before.
+  if (__STORE_BUILD__ && flavorConfig[appInfo.id]?.otaOffInAppleStoreBuild) {
     return { update_available: false };
   }
 
