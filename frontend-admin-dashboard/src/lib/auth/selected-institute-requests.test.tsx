@@ -26,14 +26,20 @@ vi.mock(
     '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-helper/helper',
     () => ({ cleanVideoQuestions: (questions: unknown) => questions })
 );
+// The enrolment services look up the institute's custom fields in a cache; none is cached here.
+vi.mock('@/services/custom-field-settings', () => ({
+    getCustomFieldSettingsFromCache: () => null,
+}));
 
 import { TokenKey } from '@/constants/auth/tokens';
 import {
     DELETE_PAYMENT_OPTION_URL,
+    ENROLL_STUDENT_MANUALLY,
     GET_BATCH_LIST,
     GET_INVITE_BY_PAYMENT_OPTION_ID_URL,
     GET_PAYMENT_OPTIONS,
     GET_SESSION_DETAILS,
+    GET_USER_PLANS,
     INIT_COURSE_STUDY_LIBRARY,
     INIT_STUDY_LIBRARY,
     SAVE_PAYMENT_OPTION,
@@ -54,7 +60,10 @@ import {
     savePaymentOption,
     updateInvitePaymentOption,
 } from '@/services/payment-options';
+import { enrollStudent } from '@/services/student-list-section/enroll-manually';
+import { reEnrollStudent } from '@/services/student-list-section/re-enrollmanully';
 import { getSessionData } from '@/services/study-library/session-management/getSessionData';
+import { getUserPlans } from '@/services/user-plan';
 
 const api = vi.mocked(authenticatedAxiosInstance);
 
@@ -89,6 +98,18 @@ const SLIDE_SAVES = [
     'updateAssignmentOrder',
 ] as const;
 const SLIDE = { id: 'slide-1', new_slide: false } as never;
+
+// An enrolment form with nothing filled in: the services add the institute themselves.
+const ENROLMENT = {
+    formData: {
+        stepOneData: null,
+        stepTwoData: null,
+        stepThreeData: null,
+        stepFourData: null,
+        stepFiveData: null,
+    },
+    packageSessionId: 'batch-1',
+};
 
 function renderSlideSaves() {
     const client = new QueryClient();
@@ -169,6 +190,30 @@ describe('a person who works in an institute that is not the first one of the to
             ],
             [GET_SESSION_DETAILS, { params: { instituteId: SELECTED } }],
             [GET_BATCH_LIST, { params: { sessionId: 'session-1', instituteId: SELECTED } }],
+        ]);
+    });
+
+    it('a learner is enrolled, and enrolled again, in the selected institute', async () => {
+        const inSelected = expect.objectContaining({ institute_id: SELECTED });
+
+        await enrollStudent(ENROLMENT);
+        await reEnrollStudent(ENROLMENT);
+
+        expect(api.post.mock.calls).toEqual([
+            [ENROLL_STUDENT_MANUALLY, inSelected],
+            [ENROLL_STUDENT_MANUALLY, inSelected],
+        ]);
+    });
+
+    it('the plans of a learner are read from the selected institute', async () => {
+        await getUserPlans(1, 10, ['ACTIVE'], 'user-1');
+
+        expect(api.post.mock.calls).toEqual([
+            [
+                GET_USER_PLANS,
+                expect.objectContaining({ user_id: 'user-1', institute_id: SELECTED }),
+                { params: { pageNo: 0, pageSize: 10 } },
+            ],
         ]);
     });
 });
