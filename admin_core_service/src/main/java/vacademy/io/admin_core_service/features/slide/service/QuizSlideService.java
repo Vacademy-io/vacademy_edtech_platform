@@ -45,6 +45,9 @@ public class QuizSlideService {
     @Autowired
     private ContentScopeGuard contentScopeGuard;
 
+    @Autowired
+    private SlidePartIdsGuard slidePartIds;
+
     @Transactional
     public String addOrUpdateQuizSlide(SlideDTO slideDTO, String chapterId, String packageSessionId, String moduleId,
             String subjectId, CustomUserDetails userDetails) {
@@ -60,6 +63,8 @@ public class QuizSlideService {
     }
 
     public String addQuizSlide(SlideDTO slideDTO, String chapterId, CustomUserDetails user) {
+        partsNamedAreOfThisSlide(slideDTO, null, user);
+
         QuizSlide quizSlide = new QuizSlide(slideDTO.getQuizSlide());
 
         QuizSlide savedQuizSlide = quizSlideRepository.save(quizSlide);
@@ -87,6 +92,8 @@ public class QuizSlideService {
         QuizSlide quizSlide = quizSlideRepository.findById(quizSlideDTO.getId())
                 .orElseThrow(() -> new VacademyException("Quiz slide not found"));
 
+        partsNamedAreOfThisSlide(slideDTO, quizSlide, user);
+
         updateData(quizSlideDTO, quizSlide);
 
         quizSlideRepository.save(quizSlide);
@@ -106,6 +113,58 @@ public class QuizSlideService {
         );
 
         return "success";
+    }
+
+    /**
+     * The rule of {@link SlidePartIdsGuard} for a quiz slide, before anything of the save is stored.
+     * A question is the slide's own when it is among {@code stored}'s questions, an option when it is
+     * among the options of the stored question it is sent under: {@link #updateData} changes exactly
+     * those in place and builds every other one with the id as it was sent. The ids of those others
+     * are asked about, one statement for the questions and one for the options.
+     *
+     * @param stored the quiz slide as it was read, or null when the save creates it
+     */
+    private void partsNamedAreOfThisSlide(SlideDTO slideDTO, QuizSlide stored, CustomUserDetails user) {
+        if (slidePartIds.isOff()) {
+            return;
+        }
+        slidePartIds.beforeStoring(slideDTO.getId(), user, named -> {
+            QuizSlideDTO dto = slideDTO.getQuizSlide();
+            if (dto == null || dto.getId() == null || dto.getQuestions() == null) {
+                return;
+            }
+            Map<String, QuizSlideQuestion> ownQuestions = new HashMap<>();
+            if (stored != null && stored.getQuestions() != null) {
+                stored.getQuestions().forEach(question -> ownQuestions.put(question.getId(), question));
+            }
+            Set<String> questionIds = new LinkedHashSet<>();
+            Set<String> optionIds = new LinkedHashSet<>();
+            for (QuizSlideQuestionDTO question : dto.getQuestions()) {
+                if (question == null) {
+                    continue;
+                }
+                QuizSlideQuestion ownQuestion = question.getId() == null ? null : ownQuestions.get(question.getId());
+                if (ownQuestion == null && question.getId() != null) {
+                    questionIds.add(question.getId());
+                }
+                if (question.getOptions() == null) {
+                    continue;
+                }
+                Set<String> ownOptions = new HashSet<>();
+                if (ownQuestion != null && ownQuestion.getQuizSlideQuestionOptions() != null) {
+                    ownQuestion.getQuizSlideQuestionOptions().forEach(option -> ownOptions.add(option.getId()));
+                }
+                for (QuizSlideQuestionOptionDTO option : question.getOptions()) {
+                    if (option != null && option.getId() != null && !ownOptions.contains(option.getId())) {
+                        optionIds.add(option.getId());
+                    }
+                }
+            }
+            named.ids(SlidePartIdsGuard.Kind.QUIZ_QUESTION, questionIds,
+                    ids -> quizSlideRepository.findQuestionIdsNotOfSlide(ids, dto.getId()));
+            named.ids(SlidePartIdsGuard.Kind.QUIZ_OPTION, optionIds,
+                    ids -> quizSlideRepository.findOptionIdsNotOfSlide(ids, dto.getId()));
+        });
     }
 
     public void updateData(QuizSlideDTO dto, QuizSlide quizSlide) {

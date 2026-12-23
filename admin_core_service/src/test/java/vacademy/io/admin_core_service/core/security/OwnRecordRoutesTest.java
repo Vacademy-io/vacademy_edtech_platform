@@ -57,9 +57,15 @@ class OwnRecordRoutesTest {
         leftOut("a name used by another company's service", "vendorId", "gtmContainerId", "clientId", "externalAvatarId", "voiceId");
         leftOut("only kept with the row that is saved", "aiGenVideoId", "aiRunId", "CourseCatalogueRequest.sourceId",
                 "CreatePresentationDto.sourceId");
-        leftOut("a question, an option or a text inside a slide: the slide is looked at, these rows are not", "OptionDTO.id", "RichTextDataDTO.id", "AssignmentSlideQuestionDTO.id",
-                "AssignmentSlideQuestionOptionDTO.id", "assignmentSlideQuestionId", "QuizSlideQuestionDTO.id",
-                "QuizSlideQuestionOptionDTO.id", "quizSlideQuestionId", "VideoSlideQuestionDTO.id", "VideoSlideQuestionOptionDTO.id");
+        leftOut("a question or an option of a quiz, question or assignment slide: looked up among the slide's own rows by its "
+                + "service, switch security.slide-part-ids.mode", "OptionDTO.id", "AssignmentSlideQuestionDTO.id",
+                "AssignmentSlideQuestionOptionDTO.id", "QuizSlideQuestionDTO.id", "QuizSlideQuestionOptionDTO.id");
+        leftOut("a text inside a slide: where a question or assignment slide looks a text up by it, among the slide's own "
+                + "texts, switch security.slide-part-ids.mode; every other save writes a new text or the one its row has",
+                "RichTextDataDTO.id");
+        leftOut("not read: an option is saved under the question it is sent in", "assignmentSlideQuestionId", "quizSlideQuestionId");
+        leftOut("a question or an option of a video slide: looked up among the slide's own rows by its service, any other "
+                + "is stored under a new id", "VideoSlideQuestionDTO.id", "VideoSlideQuestionOptionDTO.id");
         leftOut("answer only", "guestId", "SlideDTO.sourceId", "BookingTypeDTO.id", "DripConditionItemDTO.id");
         leftOut("a line of the institute's own settings; the field it is for is looked at", "CustomFieldDto.id");
         leftOut("its route asks for the institute it belongs to", "zoomAccountId", "providerAccountId", "postId", "catalogueId", "linkId",
