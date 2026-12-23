@@ -963,58 +963,60 @@ const RecentLeadsContent = ({
         };
     }, [resolvedAudienceIds]);
 
+    // Everything that decides WHICH leads match — the query key minus page / size / sort.
+    // A change here clears the bulk selection, so a send or assign only ever reaches leads
+    // that match the filters on screen.
+    const leadFilterKey = [
+        'recent-leads',
+        instituteId,
+        duplicateFilter,
+        latestEnquiryDates,
+        reassignedOnTop,
+        appliedRange.from,
+        appliedRange.to,
+        (resolvedAudienceIds ?? []).join(','),
+        // Keeps a type with no audiences (request skipped) from reading the
+        // cached unfiltered list, which has the same empty audience ids.
+        campaignTypeFilters.join(','),
+        appliedSearch,
+        tierFilters.join(','),
+        leadStatusFilters.join(','),
+        leadStatusId,
+        leadStatusExcludeId,
+        leadStatusExcludeId,
+        conversionFilter,
+        audienceStatusFilter,
+        slaFilters.join(','),
+        counsellorFilters.join(','),
+        sourceFilter,
+        bulkAssigned,
+        callHistoryFilter,
+        callCountParam,
+        calledWindow,
+        workedWindow,
+        // The raw yyyy-mm-dd, NOT the derived instants: a preset's instant is
+        // Date.now()-based and would change the key on every single render.
+        calledRange.from,
+        calledRange.to,
+        workedRange.from,
+        workedRange.to,
+        markedKeysParam,
+        markedWindow,
+        markedRange.from,
+        markedRange.to,
+        markedStillParam,
+        customFieldFiltersKey,
+        utmFiltersKey,
+        intakeFilter,
+    ];
+    const leadFilterSignature = JSON.stringify(leadFilterKey);
+
     const {
         data,
         isLoading: leadsLoading,
         error,
     } = useQuery({
-        queryKey: [
-            'recent-leads',
-            instituteId,
-            duplicateFilter,
-            latestEnquiryDates,
-            reassignedOnTop,
-            appliedRange.from,
-            appliedRange.to,
-            (resolvedAudienceIds ?? []).join(','),
-            // Keeps a type with no audiences (request skipped) from reading the
-            // cached unfiltered list, which has the same empty audience ids.
-            campaignTypeFilters.join(','),
-            appliedSearch,
-            tierFilters.join(','),
-            leadStatusFilters.join(','),
-            leadStatusId,
-            leadStatusExcludeId,
-            leadStatusExcludeId,
-            conversionFilter,
-            audienceStatusFilter,
-            slaFilters.join(','),
-            counsellorFilters.join(','),
-            sourceFilter,
-            bulkAssigned,
-            callHistoryFilter,
-            callCountParam,
-            calledWindow,
-            workedWindow,
-            // The raw yyyy-mm-dd, NOT the derived instants: a preset's instant is
-            // Date.now()-based and would change the key on every single render.
-            calledRange.from,
-            calledRange.to,
-            workedRange.from,
-            workedRange.to,
-            markedKeysParam,
-            markedWindow,
-            markedRange.from,
-            markedRange.to,
-            markedStillParam,
-            customFieldFiltersKey,
-            utmFiltersKey,
-            intakeFilter,
-            page,
-            pageSize,
-            sortBy,
-            sortDirection,
-        ],
+        queryKey: [...leadFilterKey, page, pageSize, sortBy, sortDirection],
         queryFn: () =>
             fetchRecentLeads({
                 institute_id: instituteId ?? '',
@@ -1239,11 +1241,12 @@ const RecentLeadsContent = ({
 
     // Selection works in EVERY view (assign, reassign AND bulk-remove need
     // assigned leads too — it was previously Unassigned-only, which made the
-    // dialog's Remove mode unreachable). Drop it when the counsellor filter
-    // changes so stale ids can't leak into an assign.
+    // dialog's Remove mode unreachable). Drop it whenever any filter changes
+    // (date, search, list, status, counsellor…) so leads picked under the old
+    // filters can't leak into an assign, a move or a bulk Email / WhatsApp send.
     useEffect(() => {
         setSelectedLeads(new Map());
-    }, [counsellorFilters]);
+    }, [leadFilterSignature]);
 
     const toggleLeadRow = (responseId: string, vm: LeadCardVM) =>
         setSelectedLeads((prev) => {
