@@ -21,6 +21,7 @@ import vacademy.io.admin_core_service.features.audience.service.AudienceService;
 import vacademy.io.admin_core_service.features.audience.service.PublicLeadRateLimiter;
 import vacademy.io.admin_core_service.features.audience.util.CampaignCounsellorIds;
 import vacademy.io.admin_core_service.features.common.service.InstituteCustomFiledService;
+import vacademy.io.admin_core_service.core.security.OpenLeadUpdateGuard;
 import vacademy.io.admin_core_service.core.security.OpenStaffAddresses;
 import vacademy.io.admin_core_service.core.security.OpenUploadFormCheck;
 
@@ -46,6 +47,9 @@ public class PublicAudienceController {
 
     @Autowired
     private OpenStaffAddresses staffAddresses;
+
+    @Autowired
+    private OpenLeadUpdateGuard leadUpdateGuard;
 
     /** Files in the answers must have been uploaded for this audience's form. */
     private void checkUploads(String route, String audienceId, java.util.Map<String, String> answers) {
@@ -161,12 +165,15 @@ public class PublicAudienceController {
     /**
      * Update an existing lead with enquiry information
      * PUT /open/v1/audience/lead/update-with-enquiry/{audienceResponseId}
-     * Supports partial updates - only provided fields will be updated
+     * Supports partial updates - only provided fields will be updated.
+     * For staff of the lead's institute ({@link OpenLeadUpdateGuard}).
      */
     @PutMapping("/lead/update-with-enquiry/{audienceResponseId}")
     public ResponseEntity<UpdateLeadWithEnquiryResponseDTO> updateLeadWithEnquiry(
             @PathVariable String audienceResponseId,
-            @RequestBody UpdateLeadWithEnquiryRequestDTO requestDTO) {
+            @RequestBody UpdateLeadWithEnquiryRequestDTO requestDTO,
+            HttpServletRequest request) {
+        leadUpdateGuard.requireStaffOfLead(audienceResponseId, request);
         UpdateLeadWithEnquiryResponseDTO response = audienceService.updateLeadWithEnquiry(
                 audienceResponseId, requestDTO);
         return ResponseEntity.ok(response);
