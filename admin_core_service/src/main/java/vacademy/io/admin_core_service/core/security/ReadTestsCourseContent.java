@@ -60,10 +60,20 @@ public class ReadTestsCourseContent {
     }
 
     /**
+     * Staff of the institute in use, where a batch of that institute has a slide that shows the
+     * assessment. The slides of one assessment can be in the courses of several institutes; staff
+     * of each of them pass.
+     */
+    public boolean worksWhereAssessmentIsShown(CustomUserDetails user, String assessmentId) {
+        return instituteAccessValidator.isPlatformSuperAdmin(user)
+                || worksWhereItIs(user, InstituteRecord.ASSESSMENT_IN_SLIDES, assessmentId);
+    }
+
+    /**
      * Staff of the institute in use, where a batch of that institute has the record: one lookup that
-     * an index answers. Everyone this is true for is an author by {@link AuthoringAnswerAccess} too,
-     * which is asked when this is false and also counts the creator of a course and links marked as
-     * deleted.
+     * an index answers. For a chapter or a slide everyone this is true for is an author by
+     * {@link AuthoringAnswerAccess} too, which is asked when this is false and also counts the
+     * creator of a course and links marked as deleted.
      */
     private boolean worksWhereItIs(CustomUserDetails user, InstituteRecord kind, String id) {
         String institute = instituteAccessValidator.clientInstituteId();

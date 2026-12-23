@@ -4,6 +4,7 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
@@ -25,6 +26,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -33,6 +35,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -47,6 +50,8 @@ abstract class CourseContentReadRoutes {
     static final ObjectMapper JSON = new ObjectMapper();
     static final List<String> MODES = List.of("off", "log", "enforce");
     static final String REFUSED = "You do not have access to this record.";
+    /** What a refusal is made of: the address asked for, the sentence above, the status and the time. */
+    static final Set<String> REFUSAL_FIELDS = Set.of("url", "ex", "responseCode", "date");
 
     /** The course is linked to the first two institutes; the third has nothing of it. */
     static final String HERE = "inst-here";
@@ -76,6 +81,9 @@ abstract class CourseContentReadRoutes {
     /** Who writes the course: staff where it is, in either institute, and its creator. */
     static final List<SignedInCaller> AUTHORS = List.of(ADMIN, TEACHER, OWN_ROLE, ENROLLED_COUNSELLOR,
             ENROLLED_OWN_ROLE, CREATOR, CREATOR_IN_THE_SECOND_INSTITUTE, ADMIN_OF_THE_SECOND_INSTITUTE);
+    /** The authors who are staff. */
+    static final List<SignedInCaller> STAFF_OF_THE_COURSE = List.of(ADMIN, TEACHER, OWN_ROLE, ENROLLED_COUNSELLOR,
+            ENROLLED_OWN_ROLE, ADMIN_OF_THE_SECOND_INSTITUTE);
 
     static final SignedInCaller STAFF_ELSEWHERE =
             SignedInCaller.of("other-1").with(ELSEWHERE, "ADMIN").selecting(ELSEWHERE);
@@ -113,16 +121,32 @@ abstract class CourseContentReadRoutes {
 
     /**
      * A route by its name in the line, the word for what its caller lacks, a request to it, what its
-     * handler answers from the service behind it, and the check that this service was asked.
+     * handler answers from the service behind it, the check that this service was asked, and whether
+     * the handler reads from that service before it asks who is calling.
      */
-    record Route(String name, String reason, Class<?> handler, String path, Object answer, Check asked) {
+    record Route(String name, String reason, Class<?> handler, String path, Object answer, Check asked,
+                 boolean readsFirst) {
 
+        Route(String name, String reason, Class<?> handler, String path, Object answer, Check asked) {
+            this(name, reason, handler, path, answer, asked, false);
+        }
+
+        /** The answer as it is written and read back, so that numbers compare as a client reads them. */
         Answer served() {
-            return new Answer(200, JSON.valueToTree(answer));
+            try {
+                return new Answer(200, JSON.readTree(JSON.writeValueAsString(answer)));
+            } catch (JsonProcessingException e) {
+                throw new IllegalStateException(e);
+            }
         }
 
         Route at(String otherPath, Object otherAnswer, Check otherAsked) {
-            return new Route(name, reason, handler, otherPath, otherAnswer, otherAsked);
+            return new Route(name, reason, handler, otherPath, otherAnswer, otherAsked, readsFirst);
+        }
+
+        /** The same route, for a handler that needs the record to know whether to ask who is calling. */
+        Route readingFirst() {
+            return new Route(name, reason, handler, path, answer, asked, true);
         }
     }
 
@@ -222,7 +246,8 @@ abstract class CourseContentReadRoutes {
 
     /**
      * off and log give the handler's answer, off without a lookup and log with the line. enforce
-     * answers 403 in plain words, writes the line, and the handler reads nothing.
+     * answers 403 in plain words and nothing else, writes the line, and the handler reads nothing;
+     * a handler that reads first has read once and does nothing more.
      */
     void outside(SignedInCaller caller, Route route) throws Exception {
         assertEquals(route.served(), answer("off", caller, route), "off " + caller);
@@ -237,8 +262,16 @@ abstract class CourseContentReadRoutes {
         Answer refused = answer("enforce", caller, route);
         assertEquals(403, refused.status(), "enforce " + caller);
         assertEquals(REFUSED, refused.body().get("ex").asText(), "enforce " + caller);
+        Set<String> fields = new TreeSet<>();
+        refused.body().fieldNames().forEachRemaining(fields::add);
+        assertEquals(REFUSAL_FIELDS, fields, "enforce " + caller);
         assertEquals(List.of(line("READ_REFUSED", route, caller, "enforce")), lines(), "enforce " + caller);
-        verifyNoInteractions(behind());
+        if (route.readsFirst()) {
+            route.asked().run();
+            verifyNoMoreInteractions(behind());
+        } else {
+            verifyNoInteractions(behind());
+        }
     }
 
     /** While open, this person is on the list of platform super admins. */
