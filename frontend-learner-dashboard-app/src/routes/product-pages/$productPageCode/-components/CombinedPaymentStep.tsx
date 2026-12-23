@@ -24,6 +24,7 @@ import { resolveLearnerIdentity } from '../-utils/learner-identity';
 import { useCheckoutTax } from '@/components/common/checkout-tax/use-checkout-tax';
 import { getEasebuzzReturnUrl } from '@/services/easebuzz-payment';
 import { getCashfreeReturnUrl } from '@/services/cashfree-payment';
+import { getPhonePeReturnUrl } from '@/services/phonepe-payment';
 import { load as loadCashfree } from '@cashfreepayments/cashfree-js';
 import { taxBreakup } from '@/components/common/checkout-tax/checkout-tax';
 import {
@@ -193,6 +194,18 @@ export const CombinedPaymentStep = ({
                 instituteIds: cartInstituteIds,
                 packageSessionIds: purchasedPackageSessionIds(result, selectedPageMappings),
             });
+            // Some PhonePe return modes drop the query string: /payment-result
+            // recovers the order from here, as the invite flow leaves it.
+            if (vendor === 'PHONEPE' && result.payment_log_id) {
+                try {
+                    localStorage.setItem(
+                        'phonepe_pending_order',
+                        JSON.stringify({ orderId: result.payment_log_id, instituteId: pageData.institute_id })
+                    );
+                } catch {
+                    // storage blocked: the query string still carries the order
+                }
+            }
             window.location.href = outcome.paymentUrl;
             return;
         }
@@ -331,6 +344,19 @@ export const CombinedPaymentStep = ({
         // the institute's learner portal.
         ...(vendor === 'CASHFREE' && /^https?:$/.test(window.location.protocol)
             ? { cashfree_request: { return_url: getCashfreeReturnUrl() } }
+            : {}),
+        // PhonePe sends the learner back to redirect_url (/payment-result?vendor=PHONEPE,
+        // the server adds the order); same web-origin rule as Cashfree.
+        ...(vendor === 'PHONEPE'
+            ? {
+                  phonepe_request: {
+                      contact: userPhone || '',
+                      email: userEmail || '',
+                      ...(/^https?:$/.test(window.location.protocol)
+                          ? { redirect_url: getPhonePeReturnUrl(pageData.institute_id) }
+                          : {}),
+                  },
+              }
             : {}),
     });
 
