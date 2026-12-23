@@ -218,6 +218,19 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
               ELSE pl.created_at END)""";
 
   /**
+   * Leaves out the zero payment row of a free enrolment. Some free paths still write one
+   * (product-page checkout of a free course, older free flows), marked PAID with amount 0, and
+   * the payment lists showed it as a payment of 0 although nothing was paid. Only a plan on a
+   * FREE payment option is left out, so a paid course taken for 0 with a full discount still
+   * shows. The row stays in the database. Reads the payment_log alias {@code pl}; a log with no
+   * plan passes.
+   */
+  String NOT_FREE_ZERO_PL =
+      " NOT (COALESCE(pl.payment_amount, 0) = 0 AND EXISTS (SELECT 1 FROM user_plan fz_up"
+          + " JOIN payment_option fz_po ON fz_po.id = fz_up.payment_option_id"
+          + " WHERE fz_up.id = pl.user_plan_id AND fz_po.type = 'FREE')) ";
+
+  /**
    * Combined paginated query: returns payment log IDs from both regular (via user_plan/enroll_invite)
    * and admin-created invoice paths (via invoice_payment_log_mapping).
    *
@@ -376,6 +389,7 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
                     JOIN package pe ON ps.package_id = pe.id
                     WHERE pe.package_type IN ('DELIVERY_CHARGE', 'SECURITY_DEPOSIT')))
           AND""" + CommercePlans.NOT_COMMERCE_PLAN + """
+          AND""" + NOT_FREE_ZERO_PL + """
         UNION
         SELECT pl.id, pl.created_at, 'PAYMENT_LOG' AS row_type,
                CASE
@@ -438,6 +452,7 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
                         AND psg2.package_session_id IN (:packageSessionIds)))
           AND i.institute_id = :instituteId
           AND""" + CommercePlans.NOT_COMMERCE_LOG_PL + """
+          AND""" + NOT_FREE_ZERO_PL + """
           AND """ + PAID_AT + """
             >= :startDate
           AND """ + PAID_AT + """
