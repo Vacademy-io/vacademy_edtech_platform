@@ -17,6 +17,7 @@ import vacademy.io.admin_core_service.features.enroll_invite.entity.PackageSessi
 import vacademy.io.admin_core_service.features.enroll_invite.enums.EnrollInviteTag;
 import vacademy.io.admin_core_service.features.enroll_invite.repository.EnrollInviteRepository;
 import vacademy.io.admin_core_service.features.enroll_invite.repository.PackageSessionLearnerInvitationToPaymentOptionRepository;
+import vacademy.io.admin_core_service.features.enroll_invite.service.InviteRoleNamesGuard;
 import vacademy.io.admin_core_service.features.enroll_invite.service.PackageSessionEnrollInviteToPaymentOptionService;
 import vacademy.io.admin_core_service.features.faculty.dto.AddUserAccessDTO;
 import vacademy.io.admin_core_service.features.faculty.entity.FacultySubjectPackageSessionMapping;
@@ -41,6 +42,7 @@ import vacademy.io.admin_core_service.features.user_subscription.repository.User
 import vacademy.io.admin_core_service.features.user_subscription.enums.PaymentOptionType;
 import vacademy.io.admin_core_service.features.user_subscription.repository.PaymentOptionRepository;
 import vacademy.io.admin_core_service.features.user_subscription.service.PaymentOptionService;
+import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.admin_core_service.features.institute.setting_history.InstituteSettingWriter;
 import vacademy.io.common.institute.entity.Institute;
@@ -79,6 +81,7 @@ public class SubOrgSubscriptionService {
     private final InstituteRepository instituteRepository;
     private final UserPlanRepository userPlanRepository;
     private final InstituteSettingWriter instituteSettingWriter;
+    private final InviteRoleNamesGuard inviteRoleNames;
 
     /**
      * Creates a sub-org with an org-level EnrollInvite that the sub-org admin
@@ -1154,10 +1157,13 @@ public class SubOrgSubscriptionService {
      *
      * NOT YET editable (deferred — too entangled with already-enrolled UserPlans):
      *   - CPO swap (would require migrating the admin's UserPlan to a new mirror)
+     *
+     * @param caller the signed-in person whose request this is; see {@link InviteRoleNamesGuard}
+     *               for the auth_roles they may give
      */
     @Transactional
     public Map<String, Object> updateSubOrgConfiguration(String subOrgId, String parentInstituteId,
-                                                         Map<String, Object> body) {
+                                                         Map<String, Object> body, CustomUserDetails caller) {
         if (!StringUtils.hasText(subOrgId) || !StringUtils.hasText(parentInstituteId)) {
             throw new VacademyException("sub_org_id and parent_institute_id are required");
         }
@@ -1187,6 +1193,10 @@ public class SubOrgSubscriptionService {
         if (subSetting == null) {
             subSetting = new EnrollInviteSettingDTO.SubOrgSetting();
             dto.getSetting().setSubOrgSetting(subSetting);
+        }
+        if (body.containsKey("auth_roles")) {
+            inviteRoleNames.check("subOrgs.configuration", caller, invite.getInstituteId(), invite.getId(),
+                    stringList(body.get("auth_roles")), subSetting.getAuthRoles());
         }
 
         Map<String, Object> applied = new HashMap<>();

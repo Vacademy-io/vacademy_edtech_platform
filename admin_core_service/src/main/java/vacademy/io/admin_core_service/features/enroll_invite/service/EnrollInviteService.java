@@ -114,6 +114,10 @@ public class EnrollInviteService {
     @Autowired
     private AuthService authService;
 
+    /** Off in tests that build this service by hand. */
+    @Autowired(required = false)
+    private InviteRoleNamesGuard inviteRoleNames = InviteRoleNamesGuard.off();
+
     @org.springframework.beans.factory.annotation.Value("${default.learner.portal.url:https://learner.vacademy.io}")
     private String learnerBaseUrl;
 
@@ -144,6 +148,8 @@ public class EnrollInviteService {
             throw new VacademyException("Package session to payment options cannot be empty.");
         }
         refuseVariantMappings(mappingDTOs);
+        inviteRoleNames.check("enrollInvites.create", actor, enrollInviteDTO.getInstituteId(), null,
+                InviteRoleNamesGuard.rolesIn(enrollInviteDTO.getTag(), enrollInviteDTO.getSettingJson()), null);
 
         EnrollInvite enrollInviteToSave = new EnrollInvite(enrollInviteDTO);
         String actorId = actor != null ? actor.getUserId() : null;
@@ -236,6 +242,10 @@ public class EnrollInviteService {
         EnrollInvite enrollInviteToSave = findById(enrollInviteDTO.getId());
         commerceLegacyGuard.refuseCommerceInvites(List.of(enrollInviteToSave.getId()), COMMERCE_INVITE_ACTION);
         refuseVariantMappings(mappingDTOs);
+        inviteRoleNames.check("enrollInvites.update", actor, enrollInviteToSave.getInstituteId(),
+                enrollInviteToSave.getId(),
+                InviteRoleNamesGuard.rolesIn(enrollInviteToSave.getTag(), enrollInviteDTO.getSettingJson()),
+                InviteRoleNamesGuard.rolesIn(enrollInviteToSave.getTag(), enrollInviteToSave.getSettingJson()));
         updateEnrollInvite(enrollInviteDTO, enrollInviteToSave);
         if (actor != null) {
             enrollInviteToSave.setUpdatedByUserId(actor.getUserId());

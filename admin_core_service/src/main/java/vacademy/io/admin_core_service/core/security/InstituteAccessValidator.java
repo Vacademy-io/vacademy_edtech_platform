@@ -704,9 +704,15 @@ public class InstituteAccessValidator {
         requireInstituteAdmin(user, instituteId);
     }
 
-    /** The role names {@link #guardRolesOfNewPeople} looks for, in any case, with or without padding. */
     private static final List<String> ROLES_GIVEN_BY_ADMINS =
             List.of("ADMIN", HrAccessGuard.ROLE_HR_ADMIN, HrAccessGuard.ROLE_HR_MANAGER);
+
+    /** Which of ADMIN, HR_ADMIN and HR_MANAGER are among these names, in any case, with or without padding. */
+    public static List<String> rolesGivenByAdmins(Collection<String> roleNames) {
+        return roleNames == null ? List.of() : ROLES_GIVEN_BY_ADMINS.stream()
+                .filter(name -> roleNames.stream().anyMatch(role -> role != null && name.equalsIgnoreCase(role.trim())))
+                .toList();
+    }
 
     private String facultyRoleNamesMode = "log";
 
@@ -729,12 +735,10 @@ public class InstituteAccessValidator {
      * names of a list of people see {@link #rolesOf}.
      */
     public void guardRolesOfNewPeople(CustomUserDetails user, String instituteId, Collection<String> roleNames) {
-        if ("off".equals(facultyRoleNamesMode) || roleNames == null) {
+        if ("off".equals(facultyRoleNamesMode)) {
             return;
         }
-        List<String> asked = ROLES_GIVEN_BY_ADMINS.stream()
-                .filter(name -> roleNames.stream().anyMatch(role -> role != null && name.equalsIgnoreCase(role.trim())))
-                .toList();
+        List<String> asked = rolesGivenByAdmins(roleNames);
         if (asked.isEmpty()) {
             return;
         }

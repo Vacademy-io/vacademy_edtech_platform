@@ -19,6 +19,7 @@ import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.admin_core_service.features.enroll_invite.entity.EnrollInvite;
 import vacademy.io.admin_core_service.features.enroll_invite.entity.PackageSessionLearnerInvitationToPaymentOption;
 import vacademy.io.admin_core_service.features.enroll_invite.repository.EnrollInviteRepository;
+import vacademy.io.admin_core_service.features.enroll_invite.service.InviteRoleNamesGuard;
 import vacademy.io.admin_core_service.features.enroll_invite.service.PackageSessionEnrollInviteToPaymentOptionService;
 import vacademy.io.admin_core_service.features.user_subscription.entity.PaymentOption;
 import vacademy.io.common.institute.entity.session.PackageSession;
@@ -62,6 +63,7 @@ public class SubOrgController {
     private final SubOrgAccessScopeService subOrgAccessScopeService;
     private final SubOrgAdminCredentialService subOrgAdminCredentialService;
     private final SubOrgStatusService subOrgStatusService;
+    private final InviteRoleNamesGuard inviteRoleNames;
 
     private static final String ROLE_NAME_ADMIN = "ADMIN";
 
@@ -182,6 +184,9 @@ public class SubOrgController {
             @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
         subOrgAccessScopeService.assertRolePermission(user, parentInstituteId,
                 SubOrgAccessScopeService.PERM_CREATE);
+        // Asked here: a registration that is approved calls the service without a caller.
+        inviteRoleNames.check("subOrgs.createWithSubscription", user, parentInstituteId, null,
+                request.getAuthRoles(), null);
         return ResponseEntity.ok(
                 subOrgSubscriptionService.createSubOrgWithSubscription(request, parentInstituteId));
     }
@@ -306,7 +311,7 @@ public class SubOrgController {
                 SubOrgAccessScopeService.PERM_EDIT_CONFIG);
         java.util.Map<String, Object> applied = subOrgSubscriptionService
                 .updateSubOrgConfiguration(subOrgId, parentInstituteId,
-                        body != null ? body : new HashMap<>());
+                        body != null ? body : new HashMap<>(), user);
         java.util.Map<String, Object> out = new HashMap<>();
         out.put("sub_org_id", subOrgId);
         out.put("applied", applied);
