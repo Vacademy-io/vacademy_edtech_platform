@@ -10,9 +10,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.util.UriComponentsBuilder;
 import vacademy.io.admin_core_service.features.workflow.dto.HttpRequestNodeConfigDTO;
+import vacademy.io.admin_core_service.features.workflow.engine.WorkflowRun;
 import vacademy.io.common.core.internal_api_wrapper.InternalClientUtils; // Assuming this path
 
 import java.net.URI;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -52,6 +55,29 @@ public class InternalHttpRequestStrategy implements HttpRequestStrategy {
      */
     @Value("${workflow.http.internal-allowed-origins:https://backend-stage.vacademy.io,https://api.vacademy.ai}")
     private String extraAllowedOrigins;
+
+    /**
+     * The calls workflows are made of: the user lists of the workflow's institute, and the message
+     * filters. An INTERNAL request is signed as this service, so it is one of these; a workflow that
+     * calls anything else sends an EXTERNAL request, unsigned.
+     */
+    static final String CALLS_OF_WORKFLOWS = "POST /auth-service/internal/user/get-users-of-roles-of-institute,"
+            + "POST /auth-service/internal/user/get-users-inactive-for-days-or-more-csv,"
+            + "POST /notification-service/v1/combot/filter-adjacent-sequence,"
+            + "POST /notification-service/v1/combot/filter-inactive-users,"
+            + "POST /notification-service/v1/combot/filter-users-by-messages";
+
+    /** The user lists above: they answer for the institute named in this query parameter. */
+    private static final String AUTH_SERVICE_PATHS = "/auth-service/";
+    private static final String INSTITUTE_PARAMETER = "instituteId";
+
+    /** "METHOD /path", comma separated. The path of a request equals one of these, letter for letter. */
+    @Value("${workflow.http.internal-allowed-calls:" + CALLS_OF_WORKFLOWS + "}")
+    private String allowedCalls = CALLS_OF_WORKFLOWS;
+
+    /** {@code enforce} (default): a call outside the list, or for another institute, is not sent. {@code log}: only the line. */
+    @Value("${workflow.http.internal-calls.mode:enforce}")
+    private String callsMode = "enforce";
 
     @Override
     public boolean canHandle(String requestType) {
@@ -107,6 +133,21 @@ public class InternalHttpRequestStrategy implements HttpRequestStrategy {
                 result.put("error", "INTERNAL request target is not an allowed service URL");
                 return result;
             }
+            String refusal = refusal(method, finalUrl);
+            if (refusal != null) {
+                boolean onlyLog = "log".equalsIgnoreCase(callsMode == null ? "" : callsMode.trim());
+                WorkflowRun run = WorkflowRun.current();
+                log.warn("WORKFLOW_INTERNAL_CALL_NOT_ALLOWED reason={} method={} path={} workflowId={} instituteId={} mode={}",
+                        refusal, shown(method), shown(URI.create(finalUrl).getRawPath()),
+                        run == null ? null : run.workflowId(), run == null ? null : run.instituteId(),
+                        onlyLog ? "log" : "enforce");
+                if (!onlyLog) {
+                    result.put("error", NOT_A_CALL.equals(refusal)
+                            ? "INTERNAL request: this call is not open to workflows. Use an EXTERNAL request instead."
+                            : "INTERNAL request: instituteId has to be the workflow's own institute.");
+                    return result;
+                }
+            }
             if (!ownClientName.equals(clientName)) {
                 log.warn("Workflow INTERNAL request: node's clientName ignored, signing as this service (workflowId={})",
                         workflowId);
@@ -141,6 +182,61 @@ public class InternalHttpRequestStrategy implements HttpRequestStrategy {
             result.put("error", "InternalHttpRequestStrategy failed: " + e.getMessage());
         }
         return result;
+    }
+
+    private static final String NOT_A_CALL = "call";
+    private static final String NOT_ITS_INSTITUTE = "institute";
+
+    /**
+     * Why this request is not one a workflow may send, or null when it is. The path is compared as it is
+     * written, so a path with an escape, a parameter or an extra slash in it is another path. The
+     * institute is the one on the workflow's own row ({@link WorkflowRun}), not the one in the run
+     * context, and the request names it once.
+     */
+    private String refusal(String method, String url) {
+        URI uri = URI.create(url.trim());
+        String path = uri.getRawPath();
+        if (!allowedCalls().contains(method + " " + path)) {
+            return NOT_A_CALL;
+        }
+        List<String> institutes = valuesOf(uri.getRawQuery(), INSTITUTE_PARAMETER);
+        if (institutes.isEmpty() && !path.startsWith(AUTH_SERVICE_PATHS)) {
+            return null;
+        }
+        WorkflowRun run = WorkflowRun.current();
+        boolean itsOwn = run != null && run.instituteId() != null
+                && institutes.size() == 1 && run.instituteId().equals(institutes.get(0));
+        return itsOwn ? null : NOT_ITS_INSTITUTE;
+    }
+
+    private List<String> allowedCalls() {
+        List<String> out = new ArrayList<>();
+        for (String call : (allowedCalls == null ? "" : allowedCalls).split(",")) {
+            if (!call.isBlank()) {
+                out.add(call.trim());
+            }
+        }
+        return out;
+    }
+
+    /** Every value the query gives {@code name}, names and values decoded as the receiving service does. */
+    private static List<String> valuesOf(String rawQuery, String name) {
+        List<String> out = new ArrayList<>();
+        for (String pair : (rawQuery == null ? "" : rawQuery).split("&")) {
+            int eq = pair.indexOf('=');
+            String key = eq < 0 ? pair : pair.substring(0, eq);
+            if (name.equals(URLDecoder.decode(key, StandardCharsets.UTF_8))) {
+                out.add(eq < 0 ? "" : URLDecoder.decode(pair.substring(eq + 1), StandardCharsets.UTF_8));
+            }
+        }
+        return out;
+    }
+
+    /** For the log line: no ids or numbers a workflow put into the path, no odd characters, not too long. */
+    private static String shown(String value) {
+        String out = String.valueOf(value).replaceAll("[0-9a-fA-F-]{20,}|[0-9]{5,}", "#")
+                .replaceAll("[^A-Za-z0-9/_.#-]", "_");
+        return out.length() > 120 ? out.substring(0, 120) : out;
     }
 
     /** Scheme, host and port of {@code url} equal one of this service's configured service base URLs. */

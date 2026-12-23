@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.workflow.engine.NodeHandler;
 import vacademy.io.admin_core_service.features.workflow.engine.NodeHandlerRegistry;
+import vacademy.io.admin_core_service.features.workflow.engine.WorkflowRun;
 import vacademy.io.admin_core_service.features.workflow.entity.NodeTemplate;
 import vacademy.io.admin_core_service.features.workflow.entity.Workflow;
 import vacademy.io.admin_core_service.features.workflow.entity.WorkflowNodeMapping;
@@ -47,6 +48,7 @@ public class WorkflowEngineService {
     public static final String WORKFLOW_NAME_KEY = "__workflowName";
 
     public Map<String, Object> run(String workflowId, Map<String, Object> seedContext) {
+        WorkflowRun outerRun = WorkflowRun.current();
         try {
             // Check for dry-run mode from seedContext
             boolean dryRun = false;
@@ -56,6 +58,7 @@ public class WorkflowEngineService {
             }
 
             Workflow wf = workflowRepository.findById(workflowId).orElseThrow();
+            WorkflowRun.set(new WorkflowRun(workflowId, wf.getInstituteId()));
             List<WorkflowNodeMapping> mappings = mappingRepository.findByWorkflowIdOrderByNodeOrderAsc(workflowId);
 
             if (mappings.isEmpty()) {
@@ -363,6 +366,8 @@ public class WorkflowEngineService {
             SentryLogger.logError(e, "Unhandled exception in workflow engine",
                     Map.of("workflow.id", workflowId, "layer", "2-workflow-engine"));
             return seedContext != null ? seedContext : new HashMap<>();
+        } finally {
+            WorkflowRun.set(outerRun);
         }
     }
 
