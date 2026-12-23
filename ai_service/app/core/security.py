@@ -17,7 +17,8 @@ from jwt import DecodeError, ExpiredSignatureError, PyJWTError as JWTError
 import httpx
 
 from ..config import (
-    get_settings, Settings, ended_login_check_mode, is_legacy_jwt_key, legacy_key_mode, token_text_mode,
+    get_settings, Settings, ended_login_check_mode, is_legacy_jwt_key, legacy_key_mode, token_kind_mode,
+    token_text_mode,
 )
 from ..schemas.auth import CustomUserDetails, AuthError, PinnedPrincipal
 from . import account_match
@@ -120,6 +121,64 @@ def _refuse_inexact_text(kind: str, settings: Settings) -> bool:
     return mode == "enforce"
 
 
+def is_access_token(claims: dict) -> bool:
+    """
+    Whether a verified token is one a person signs in with: it carries the `authorities`
+    claim as a JSON object. An empty object counts, its account has no institute.
+
+    The tokens on the platform's key, and what they are:
+    - what a sign-in is given for the dashboard, the learner portal or an embedded panel
+      (auth_service), and the token of a guest lesson (services/tutor/demo.py): access tokens;
+    - what a sign-in is given to renew itself with, at auth_service: "refresh";
+    - what the sign-up forms of auth_service pass from step to step, which names an e-mail
+      address or a phone number and no account: "other".
+
+    Everything else is read elsewhere: the visitor tokens of app/site_assistant and
+    app/demo_guide have keys of their own, and API keys, the internal service token and the
+    MCP server's own tokens are not signed tokens. The MCP server replays an access token.
+    """
+    return isinstance(claims.get("authorities"), dict)
+
+
+# The users AI_TOKEN_KIND_NOT_ACCESS was written for within the hour, at most this many.
+_LINE_INTERVAL_S = 3600.0
+_LINE_USERS = 10_000
+_kind_lines = RecentKeys(_LINE_INTERVAL_S, _LINE_USERS)
+
+
+def _refuse_other_kind(claims: dict, settings: Settings) -> bool:
+    """
+    For a token that verified and is not an access token. Writes AI_TOKEN_KIND_NOT_ACCESS, at
+    most once per user and hour, and returns whether AI_TOKEN_KIND_MODE says to treat the
+    token as not valid (enforce). In log mode, the default, it signs its user in.
+    """
+    mode = token_kind_mode(settings)
+    user_id = account_match.loggable_id(claims.get("user"))
+    if _kind_lines.put(user_id):
+        # A refresh token names its user and nothing the user may do.
+        refresh = claims.get("user") and not any(name in claims for name in ("authorities", "permissions", "purpose"))
+        logger.warning("AI_TOKEN_KIND_NOT_ACCESS kind=%s user=%s mode=%s",
+                       "refresh" if refresh else "other", user_id, mode)
+    return mode == "enforce"
+
+
+class _NotAccepted(DecodeError):
+    """The token verified and is still not taken; the line that says why has been written."""
+
+
+def _require_accepted(token: str, claims: dict, settings: Settings) -> None:
+    """
+    What a token that verified with an accepted key has to be besides: written as it was
+    issued (AI_TOKEN_TEXT_MODE) and an access token (AI_TOKEN_KIND_MODE). Raises _NotAccepted
+    when it is not and that switch says enforce. Every token anybody signs in with comes
+    through here.
+    """
+    if not token_text_is_exact(token) and _refuse_inexact_text("token", settings):
+        raise _NotAccepted("Token text is not exact")
+    if not is_access_token(claims) and _refuse_other_kind(claims, settings):
+        raise _NotAccepted("Token is not an access token")
+
+
 def _verify(token: str, secret: str, settings: Settings) -> dict:
     """The claims when token verifies with secret and has not run out. Raises otherwise."""
     return jwt.decode(
@@ -135,11 +194,7 @@ def _verify(token: str, secret: str, settings: Settings) -> dict:
 
 def _decode_with(token: str, secret: str, settings: Settings) -> dict:
     claims = _verify(token, secret, settings)
-    # The token verified. It is accepted in the spelling it was issued in; written any
-    # other way, AI_TOKEN_TEXT_MODE decides, and enforce fails like a token that cannot
-    # be read.
-    if not token_text_is_exact(token) and _refuse_inexact_text("token", settings):
-        raise DecodeError("Token text is not exact")
+    _require_accepted(token, claims, settings)
     return claims
 
 
@@ -213,6 +268,7 @@ def _decode_with_other_key(token: str, key: str, settings: Settings) -> Optional
     Claims when token verifies with key (a verification-only key), else None. When
     key is the old public key, SECURITY_JWT_LEGACY_KEY_MODE (else SECURITY_JWT_ACCEPT_LEGACY_KEY) decides: accepted and
     logged (JWT_LEGACY_KEY_ACCEPTED), or refused and logged (JWT_LEGACY_KEY_REFUSED).
+    Raises _NotAccepted like _decode_with.
     """
     try:
         claims = _verify(token, key, settings)
@@ -223,10 +279,9 @@ def _decode_with_other_key(token: str, key: str, settings: Settings) -> Optional
         logger.info("JWT_LEGACY_KEY_REFUSED user=%s service=ai_service kind=%s exp=%s",
                     str(claims.get("user") or "-"), _token_kind(claims), _expiry_day(claims))
         return None
-    # The key is accepted, so the text counts, as in _decode_with. A token on a refused
-    # key was answered above however it is written, with no TOKEN_TEXT_NOT_EXACT line.
-    if not token_text_is_exact(token) and _refuse_inexact_text("token", settings):
-        return None
+    # The key is accepted, so the rest counts, as in _decode_with. A token on a refused key
+    # was answered above whatever it is, with none of the lines about its text or its kind.
+    _require_accepted(token, claims, settings)
     if legacy and legacy_key_mode(settings) == "log":
         _note_legacy_key_use(claims)
     return claims
@@ -240,29 +295,44 @@ def _decode_jwt_token(token: str, settings: Settings) -> Optional[dict]:
     only), like common_service JwtService, then any key in JWT_SECRET_KEY_ACCEPT.
     A verification-only key that is the old public key is accepted only while
     SECURITY_JWT_ACCEPT_LEGACY_KEY is true (the default).
-    A token that verifies but is not written exactly as it was issued is logged as
-    TOKEN_TEXT_NOT_EXACT and, when AI_TOKEN_TEXT_MODE is enforce, is invalid too.
+    A token that verifies but is not written exactly as it was issued
+    (TOKEN_TEXT_NOT_EXACT), or is not an access token (AI_TOKEN_KIND_NOT_ACCESS), is
+    logged and, when AI_TOKEN_TEXT_MODE or AI_TOKEN_KIND_MODE is enforce, is invalid too.
     This does not mutate the cached settings object.
     """
     try:
         return _decode_with(token, settings.jwt_secret_key, settings)
+    except _NotAccepted:
+        return None
     except Exception as e:
         # Only a signature mismatch can be fixed by another key; an expired or
         # malformed token stays rejected.
         if isinstance(e, JWTError) and not isinstance(e, ExpiredSignatureError):
-            previous = (getattr(settings, "jwt_secret_key_previous", "") or "").strip()
-            if previous and previous != settings.jwt_secret_key:
-                claims = _decode_with_other_key(token, previous, settings)
-                if claims is not None:
-                    if not is_legacy_jwt_key(previous):
-                        _note_previous_key_use(claims)
-                    return claims
-            for extra in _accepted_extra_keys(settings):
-                claims = _decode_with_other_key(token, extra, settings)
-                if claims is not None:
-                    return claims
+            try:
+                claims = _decode_with_any_other_key(token, settings)
+            except _NotAccepted:
+                return None
+            if claims is not None:
+                return claims
         logger.error(f"JWT Validation failed: {e}")
         return None
+
+
+def _decode_with_any_other_key(token: str, settings: Settings) -> Optional[dict]:
+    """Claims when token verifies with JWT_SECRET_KEY_PREVIOUS or a key of JWT_SECRET_KEY_ACCEPT, else None."""
+    previous = (getattr(settings, "jwt_secret_key_previous", "") or "").strip()
+    if previous and previous != settings.jwt_secret_key:
+        claims = _decode_with_other_key(token, previous, settings)
+        if claims is not None:
+            if not is_legacy_jwt_key(previous):
+                _note_previous_key_use(claims)
+            return claims
+    for extra in _accepted_extra_keys(settings):
+        claims = _decode_with_other_key(token, extra, settings)
+        if claims is not None:
+            return claims
+    return None
+
 
 def _login_key(token: str) -> str:
     """LoginCutoff.key in common_service: the login claim, else Java's String.hashCode as unsigned hex."""
@@ -313,7 +383,7 @@ def _login_was_ended(token: str, claims: dict, user: dict) -> bool:
 def decode_access_token(token: str) -> Optional[dict]:
     """
     Verify an access token outside the HTTP dependency chain and return its
-    claims, or None if it is missing/invalid.
+    claims, or None if it is missing/invalid (_decode_jwt_token).
 
     WebSockets cannot carry an Authorization header from a browser, so the voice
     socket verifies the token it is handed as its first message with this.

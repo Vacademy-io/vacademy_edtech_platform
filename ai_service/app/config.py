@@ -62,16 +62,24 @@ def legacy_key_mode(settings) -> str:
     return "log" if bool(getattr(settings, "jwt_accept_legacy_key", True)) else "refuse"
 
 
+def _log_or_enforce(value) -> str:
+    """The value of a staged switch: `enforce` when it is that word (any letter case), `log` for anything else."""
+    return "enforce" if isinstance(value, str) and value.strip().lower() == "enforce" else "log"
+
+
 def token_text_mode(settings) -> str:
     """log | enforce for a token that verifies but is not written as it was issued. Only "enforce" enforces."""
-    mode = getattr(settings, "ai_token_text_mode", "")
-    return "enforce" if isinstance(mode, str) and mode.strip().lower() == "enforce" else "log"
+    return _log_or_enforce(getattr(settings, "ai_token_text_mode", ""))
+
+
+def token_kind_mode(settings) -> str:
+    """log | enforce for a token that verifies but is not an access token (security.is_access_token)."""
+    return _log_or_enforce(getattr(settings, "ai_token_kind_mode", ""))
 
 
 def ended_login_check_mode(settings) -> str:
     """log | enforce for a login that was ended, where a token is read without asking auth-service who it is."""
-    mode = (getattr(settings, "ai_ended_login_check_mode", "") or "").strip().lower()
-    return "enforce" if mode == "enforce" else "log"
+    return _log_or_enforce(getattr(settings, "ai_ended_login_check_mode", ""))
 
 
 def _env_flag(name: str, default: bool) -> bool:
@@ -346,6 +354,13 @@ class Settings(BaseSettings):
     # a valid token. Only "enforce" enforces, see token_text_mode. The mode in use is logged
     # at startup.
     ai_token_text_mode: str = os.getenv("AI_TOKEN_TEXT_MODE", "log")
+    # log | enforce (AI_TOKEN_KIND_MODE). A person signs in with an access token: a verified
+    # token that carries the `authorities` claim as a JSON object (security.is_access_token).
+    # For any other token that verifies (a refresh token, say): log = it signs its user in,
+    # and AI_TOKEN_KIND_NOT_ACCESS is written at most once per user and hour (default);
+    # enforce = not a valid token. Only "enforce" enforces; the mode in use is logged at
+    # startup.
+    ai_token_kind_mode: str = os.getenv("AI_TOKEN_KIND_MODE", "log")
 
     @field_validator("jwt_secret_key", mode="before")
     @classmethod
@@ -532,7 +547,8 @@ def check_jwt_key_at_startup(settings: "Settings") -> None:
     Called by create_app(). Raises (the service does not start) when JWT_SECRET_KEY
     is unset, unless SECURITY_JWT_ALLOW_EPHEMERAL_KEY is true. Logs
     SIGNING_KEY_DEFAULT_IN_USE when the configured key is the old public one, and
-    the AI_TOKEN_TEXT_MODE in use. Never logs a key.
+    the AI_TOKEN_TEXT_MODE, AI_TOKEN_KIND_MODE and AI_ENDED_LOGIN_CHECK_MODE in use.
+    Never logs a key.
     """
     log = logging.getLogger(__name__)
     if not jwt_key_configured():
@@ -555,12 +571,15 @@ def check_jwt_key_at_startup(settings: "Settings") -> None:
                     "refused" if legacy_key_mode(settings) == "refuse" else "accepted",
                     str(settings.jwt_accept_legacy_key).lower())
         log.info("Old-key tokens: SECURITY_JWT_LEGACY_KEY_MODE=%s on service=ai_service.", legacy_key_mode(settings))
-    # The setting is read once per process and only the word "enforce" enforces, so say
+    # These settings are read once per process and only the word "enforce" enforces, so say
     # which mode is in use.
-    configured = getattr(settings, "ai_token_text_mode", "")
-    if not isinstance(configured, str) or configured.strip().lower() not in ("", "log", "enforce"):
-        log.warning("AI_TOKEN_TEXT_MODE is not one of log|enforce on service=ai_service; using log.")
-    log.info("Token text: AI_TOKEN_TEXT_MODE=%s on service=ai_service.", token_text_mode(settings))
+    for subject, setting, mode in (("Token text", "ai_token_text_mode", token_text_mode),
+                                   ("Token kind", "ai_token_kind_mode", token_kind_mode),
+                                   ("Ended logins", "ai_ended_login_check_mode", ended_login_check_mode)):
+        configured, name = getattr(settings, setting, ""), setting.upper()
+        if not isinstance(configured, str) or configured.strip().lower() not in ("", "log", "enforce"):
+            log.warning("%s is not one of log|enforce on service=ai_service; using log.", name)
+        log.info("%s: %s=%s on service=ai_service.", subject, name, mode(settings))
 
 
 @lru_cache(maxsize=1)
