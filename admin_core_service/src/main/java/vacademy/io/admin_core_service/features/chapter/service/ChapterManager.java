@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vacademy.io.admin_core_service.features.chapter.entity.Chapter;
 import vacademy.io.admin_core_service.features.chapter.entity.ChapterPackageSessionMapping;
+import vacademy.io.admin_core_service.features.chapter.enums.ChapterStatus;
 import vacademy.io.admin_core_service.features.chapter.repository.ChapterPackageSessionMappingRepository;
 import vacademy.io.admin_core_service.features.chapter.repository.ChapterRepository;
 import vacademy.io.admin_core_service.features.module.entity.ModuleChapterMapping;
@@ -47,6 +48,7 @@ public class ChapterManager {
                 newChapterPackageSessionMapping.setChapter(newChapter);
                 newChapterPackageSessionMapping.setPackageSession(newPackageSession);
                 newChapterPackageSessionMapping.setChapterOrder(chapterPackageSessionMapping.getChapterOrder());
+                newChapterPackageSessionMapping.setStatus(ChapterStatus.ACTIVE.name());
                 newChapterPackageSessionMappings.add(newChapterPackageSessionMapping);
                 newChapters.add(newChapter);
                 ModuleChapterMapping moduleChapterMapping = new ModuleChapterMapping(newChapter, newModule);

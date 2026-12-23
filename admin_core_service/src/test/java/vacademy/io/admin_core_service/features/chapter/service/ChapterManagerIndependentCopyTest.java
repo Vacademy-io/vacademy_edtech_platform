@@ -20,13 +20,15 @@ import vacademy.io.common.institute.entity.module.Module;
 import vacademy.io.common.institute.entity.session.PackageSession;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
-/** "Copy as a separate chapter" must create new rows, never link the original. */
+/** Copies of chapters: new rows, never a link to the original, and links that are in use from the start. */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class ChapterManagerIndependentCopyTest {
@@ -77,5 +79,36 @@ class ChapterManagerIndependentCopyTest {
         verify(slideService).copySlidesOfChapter(source, copy);
         verify(assessmentSlideBatchRegistrationService)
                 .registerChapterAssessmentsToBatches(copy.getId(), List.of("batch-2"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void aCopiedModuleHasItsChaptersInTheNewBatch() {
+        Chapter source = new Chapter();
+        source.setId("source");
+        source.setChapterName("Week 12");
+        source.setStatus("ACTIVE");
+        Module oldModule = new Module();
+        oldModule.setId("module-1");
+        PackageSession oldBatch = new PackageSession();
+        oldBatch.setId("batch-1");
+        PackageSession newBatch = new PackageSession();
+        newBatch.setId("batch-2");
+        ChapterPackageSessionMapping link = new ChapterPackageSessionMapping();
+        link.setChapterOrder(3);
+        when(moduleChapterMappingRepository.findChaptersByModuleIdAndStatusNotDeleted("module-1", "batch-1"))
+                .thenReturn(List.of(source));
+        when(chapterPackageSessionMappingRepository.findByChapterIdAndPackageSessionIdAndStatusNotDeleted("source", "batch-1"))
+                .thenReturn(Optional.of(link));
+
+        manager.copyChaptersOfModule(oldModule, new Module(), oldBatch, newBatch);
+
+        ArgumentCaptor<List<ChapterPackageSessionMapping>> links = ArgumentCaptor.forClass(List.class);
+        verify(chapterPackageSessionMappingRepository).saveAll(links.capture());
+        ChapterPackageSessionMapping made = links.getValue().get(0);
+        assertNotSame(source, made.getChapter());
+        assertSame(newBatch, made.getPackageSession());
+        assertEquals(3, made.getChapterOrder());
+        assertEquals("ACTIVE", made.getStatus());
     }
 }

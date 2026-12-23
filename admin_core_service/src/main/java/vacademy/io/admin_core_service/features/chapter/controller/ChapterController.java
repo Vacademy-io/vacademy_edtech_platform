@@ -86,8 +86,8 @@ public class ChapterController {
                 oldSubjectId,
                 newPackageSessionId,
                 moduleId,
-                chapterId,
                 subjectId,
+                chapterId,
                 user);
         return ResponseEntity.ok(response);
     }
