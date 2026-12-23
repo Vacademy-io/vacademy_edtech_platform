@@ -73,6 +73,13 @@ interface FlavorFile {
   flavor?: string;
   /** App id used for OTA `target_app_ids` matching, e.g. "io.zoeedtech.app". */
   otaAppId?: string;
+  /**
+   * false = this package never takes web-bundle OTA. Set by a Mac App Store build
+   * whose packaged bundle is an Apple store build: the shared OTA bundle carries
+   * the payment code and other brands that build removed (Guideline 2.5.19).
+   * Absent = OTA as before.
+   */
+  webOta?: boolean;
 }
 
 const log = (msg: string, ...rest: unknown[]) => console.log(`[ota] ${msg}`, ...rest);
@@ -135,7 +142,7 @@ function otaAppId(): string {
  * that should be made deliberately, not inherited from this one.
  */
 export function isWebBundleOtaShell(): boolean {
-  return process.mas === true;
+  return process.mas === true && readFlavorFile().webOta !== false;
 }
 
 /**
