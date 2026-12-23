@@ -13,7 +13,7 @@ const OPEN = `${BASE_URL}/admin-core-service/open/v1/free-preview`;
 // Visitors have no session, and a stale token must not decide what they see.
 const http = axios.create({ withCredentials: false });
 
-export type FreeLessonKind = "VIDEO" | "PDF" | "DOC" | "HTML";
+export type FreeLessonKind = "VIDEO" | "AUDIO" | "SCORM" | "PDF" | "DOC" | "HTML";
 
 export interface FreeLesson {
   slide_id: string;
@@ -37,6 +37,9 @@ export interface FreeLessonContent {
   lesson: FreeLesson;
   video_url?: string;
   document_url?: string;
+  audio_url?: string;
+  /** A SCORM lesson's player address. */
+  scorm_url?: string;
   html?: string;
   /** Locked lessons that follow in the same chapter. `kind` is absent for tests, assignments… */
   next: Array<{ title: string; kind?: FreeLessonKind }>;
