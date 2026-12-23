@@ -152,7 +152,7 @@ def set_brief(db: Session, agent_id: str, brief: dict, source: str, brief_hash: 
 
 
 JOB_KEYS = ("find", "write", "engine_run", "context")  # one running job of each kind per institute
-KEPT_KEYS = JOB_KEYS + ("engine", "contexts", "site")              # cursor keys set_cursor never overwrites
+KEPT_KEYS = JOB_KEYS + ("engine", "contexts", "site", "gsc")              # cursor keys set_cursor never overwrites
 
 
 def set_cursor(db: Session, agent_id: str, cursor: dict) -> None:

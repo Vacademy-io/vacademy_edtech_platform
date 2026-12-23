@@ -26,7 +26,7 @@ from decimal import Decimal
 from typing import Any, Dict, List, Optional, Sequence
 
 from . import brief as brief_mod
-from . import clustering, collectors, llm, scoring, site_learn, store, strategy
+from . import clustering, collectors, llm, scoring, search_console, site_learn, store, strategy, trends
 from . import db as btdb
 from .cost import RunCost
 from .providers import Counter
@@ -226,6 +226,41 @@ def about_context(pool: List[Dict[str, Any]], started: datetime, context_id: Opt
     return [t for t in pool if _since(t, added)]
 
 
+TRENDS_TOP = 5  # candidates compared on Google Trends per pick (Trends answers 429 when asked too often)
+
+
+async def demand(agent: Dict[str, Any], pool: List[Dict[str, Any]], brief: Dict[str, Any]) -> None:
+    """Real demand for the best candidates, saved on each: the website's own Google searches (Search Console:
+    impressions and position for the matching search) and Google Trends (interest relative to each other and
+    whether it is rising). Missing data stays missing: never estimated."""
+    saves: Dict[str, Dict[str, Any]] = {}
+    if search_console.data(agent).get("ok"):
+        for t in pool[:MEASURE_TOP]:
+            q = search_console.lookup(agent, t["primary_keyword"])
+            if q:
+                saves.setdefault(t["id"], {}).update(gsc_impressions=q["impressions"], gsc_clicks=q["clicks"],
+                                                     gsc_position=q["position"], gsc_query=q["query"])
+    top = pool[:TRENDS_TOP]
+    got = await trends.interest([t["primary_keyword"] for t in top], geo=(brief.get("country") or "in"))
+    for t in top:
+        tr = got.get(t["primary_keyword"].strip())
+        if tr:
+            saves.setdefault(t["id"], {}).update(trends_avg=tr["avg"], trends_relative=tr["relative"],
+                                                 trends_trend=tr["trend"], trends_change=tr["change"],
+                                                 trends_compared=len(got))
+    if not saves:
+        return
+    for t in pool:
+        if t["id"] in saves:
+            t["metrics_json"] = {**(t.get("metrics_json") or {}), **saves[t["id"]]}
+
+    def save():
+        with btdb.session() as db:
+            for tid, m in saves.items():
+                store.set_metrics(db, tid, m)
+    await asyncio.to_thread(save)
+
+
 def _since(t: Dict[str, Any], start: datetime) -> bool:
     try:
         seen = datetime.fromisoformat(str(t.get("last_seen_at")))
@@ -267,13 +302,16 @@ async def research(agent: Dict[str, Any], exclude: Sequence[str], step, *, cost:
             await asyncio.to_thread(_db, store.add_signals, agent_id, sig)
 
     gaps = site_learn.gap_signals(agent)  # a website engine: its pages with no post yet
-    if gaps:
-        await asyncio.to_thread(_db, store.add_signals, agent_id, gaps)
+    gsc = search_console.signals(agent, [agent.get("name") or ""])  # searches it nearly ranks for
+    if gaps or gsc:
+        await asyncio.to_thread(_db, store.add_signals, agent_id, gaps + gsc)
 
     await step("collect")
     found = await _collect(agent, run_brief, cursor, counter, only_context=only)
     if gaps:
         found["site_gap"] = len(gaps)
+    if gsc:
+        found["search_console"] = len(gsc)
     rivals = cursor.get("rivals") or []
 
     await step("group")
@@ -288,6 +326,7 @@ async def research(agent: Dict[str, Any], exclude: Sequence[str], step, *, cost:
     pool = await asyncio.to_thread(candidates, agent_id, exclude, brief, rivals, econ)
     stale = [t for t in pool[:MEASURE_TOP] if not _fresh(t)]
     await scoring.enrich_topics(stale, brief, counter)
+    await demand(agent, pool, brief)
 
     await step("rank")
     await asyncio.to_thread(scoring.rescore_all, agent_id, brief, rivals, econ)

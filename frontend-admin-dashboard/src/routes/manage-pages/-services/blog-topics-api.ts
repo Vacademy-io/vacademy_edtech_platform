@@ -465,6 +465,23 @@ export type EngineContext =
           read_credits: number;
       };
 
+/** A website's Google Search Console: the real searches it shows up for (last 28 days). */
+export interface SearchConsoleSummary {
+    /** the platform has a Google account to read Search Console with */
+    configured: boolean;
+    /** the address the website owner adds as a user in Search Console */
+    email: string | null;
+    connected: boolean;
+    property: string | null;
+    checked_at: string | null;
+    /** not_configured, no_access, unreachable or google_<status> */
+    error: string | null;
+    period: { start: string; end: string } | null;
+    totals: { searches: number; impressions: number; clicks: number } | null;
+    /** searches the website nearly ranks for: the engine picks these first */
+    opportunities: { query: string; impressions: number; clicks: number; position: number; page?: string | null }[];
+}
+
 export interface EngineState {
     settings: EngineSettings;
     runs: EngineRun[];
@@ -485,6 +502,7 @@ export interface EngineState {
     steps?: string[];
     /** A website's engine: what it learned from the website. */
     site?: SiteLearning | null;
+    search_console?: SearchConsoleSummary | null;
     credits_this_month: number;
     next_group: EngineGroup;
     tz: string;
@@ -511,6 +529,15 @@ export const saveEngine = async (settings: EngineSettings, engineId?: string | n
 /** Read the website again (its posts, selling pages, gaps and house style). */
 export const learnWebsite = async (engineId: string): Promise<void> => {
     await authenticatedAxiosInstance.post(`${BLOG_TOPICS_BASE}/engine/learn`, {}, { params: { engine_id: engineId } });
+};
+
+export const checkSearchConsole = async (engineId: string): Promise<SearchConsoleSummary> => {
+    const res = await authenticatedAxiosInstance.post(
+        `${BLOG_TOPICS_BASE}/engine/search-console`,
+        {},
+        { params: { engine_id: engineId } }
+    );
+    return res.data;
 };
 
 export const runEngine = async (engineId?: string | null): Promise<void> => {

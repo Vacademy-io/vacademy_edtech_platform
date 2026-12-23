@@ -279,6 +279,9 @@ async def learn_for(agent: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     if not site:
         return None
     brand_words = [agent.get("name") or "", site.get("name") or "", site["host"].split(".")[0]]
+    # the website's own Google searches (Search Console), read on the same weekly beat
+    from . import search_console
+    await search_console.refresh(agent, site["host"])
     try:
         result = await learn(site, brand_words)
     except Exception as exc:  # noqa: BLE001 - a site that cannot be read never stops a run

@@ -7,6 +7,7 @@ import { EstimateLine, WriteOptionsFields } from './WriteOptionsFields';
 import { ContextModePicker, ContextSourcesEditor } from './ContextSourcesEditor';
 import { RunProgress, RunRow } from './EngineRunViews';
 import { SiteLearningCard } from './SiteLearningCard';
+import { SearchDemandCard } from './SearchDemandCard';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CircleNotch, Robot } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
@@ -21,12 +22,14 @@ import {
     getEngine,
     isNotAvailable,
     learnWebsite,
+    checkSearchConsole,
     runEngine,
     saveEngine,
     type EngineMixKey,
     type EngineRepeat,
     type EngineSchedule,
     type EngineSettings,
+    type EngineState,
 } from '../../-services/blog-topics-api';
 
 /**
@@ -189,6 +192,22 @@ export const BlogEnginePanel = ({
             }),
     });
 
+    const searchConsole = useMutation({
+        mutationFn: () => checkSearchConsole(engineId as string),
+        onSuccess: (summary) => {
+            queryClient.setQueryData<EngineState>(['blog-engine', engineId ?? 'own'], (old) =>
+                old ? { ...old, search_console: summary } : old
+            );
+            toast(
+                summary.connected
+                    ? { title: 'Search Console connected', description: 'Its searches are used from the next post.' }
+                    : { title: 'Not connected yet', description: 'Add the address shown, then check again.', variant: 'destructive' }
+            );
+        },
+        onError: (err) =>
+            toast({ title: 'Error', description: apiError(err).message || 'Could not read Search Console', variant: 'destructive' }),
+    });
+
     const learn = useMutation({
         mutationFn: () => learnWebsite(engineId as string),
         onSuccess: () => {
@@ -307,6 +326,15 @@ export const BlogEnginePanel = ({
                     canManage={canManage}
                     pending={learn.isPending}
                     onLearnAgain={() => learn.mutate()}
+                />
+            )}
+
+            {engineId && state.search_console && (
+                <SearchDemandCard
+                    summary={state.search_console}
+                    canManage={canManage}
+                    pending={searchConsole.isPending}
+                    onCheck={() => searchConsole.mutate()}
                 />
             )}
 

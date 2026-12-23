@@ -103,6 +103,33 @@ def momentum(monthly: List[Dict[str, Any]]) -> Optional[float]:
     return max(0.0, min(1.0, 0.5 + math.log2(max(r, 1e-6)) / 2))
 
 
+TRENDS_MOMENTUM = {"rising": 0.8, "steady": 0.5, "falling": 0.25}
+
+
+def demand_source(m: Dict[str, Any]) -> Optional[str]:
+    """Where a topic's demand comes from, best first: Google Ads monthly searches, the impressions Google
+    showed the site for it (Search Console), or Google Trends against the other candidates."""
+    if m.get("volume_total") is not None:
+        return "planner"
+    if m.get("gsc_impressions") is not None:
+        return "search_console"
+    if m.get("trends_relative") is not None:
+        return "trends"
+    return None
+
+
+def demand_part(m: Dict[str, Any]) -> Optional[float]:
+    """The volume check from the best real source there is (None = no data, scored as neutral)."""
+    src = demand_source(m)
+    if src == "planner":
+        return volume_part(m.get("volume_total"))
+    if src == "search_console":  # impressions in 28 days, a floor on the monthly searches
+        return volume_part(float(m["gsc_impressions"]) * 30 / 28)
+    if src == "trends":  # relative only: the busiest candidate scores high, almost-no-searches scores low
+        return 0.05 if not m.get("trends_avg") else 0.15 + 0.7 * float(m["trends_relative"]) / 100
+    return None
+
+
 def volume_part(volume: Optional[float]) -> Optional[float]:
     if volume is None:
         return None
@@ -186,11 +213,13 @@ def score(topic: Dict[str, Any], brief: Optional[Dict[str, Any]] = None,
     intent_bonus = {"TRANSACTIONAL": 0.25, "COMMERCIAL": 0.25, "INFORMATIONAL": 0.1}.get(topic.get("intent"), 0.0)
     fit = min(1.0, (int(topic.get("buyer_fit") or 0) / 3) * 0.75 + intent_bonus
               + FORMAT_INTENT.get(topic.get("format"), 0.0) + GAP_BONUS * fills_gap(topic))
-    vol = volume_part(m.get("volume_total"))
+    vol = demand_part(m)
     win = None if m.get("difficulty") is None else 1 - float(m["difficulty"]) / 100
     if win is not None and m.get("own_rank"):
         win = min(1.0, win + (0.3 if int(m["own_rank"]) <= 10 else 0))
     mom = m.get("momentum")
+    if mom is None and m.get("trends_trend"):  # Google Trends: the last 3 months against the 9 before
+        mom = TRENDS_MOMENTUM.get(m["trends_trend"])
     if topic.get("expires_at") and mom is None:
         mom = 0.8  # a news-driven topic: rising now, by definition
     n_sources = len(ev)

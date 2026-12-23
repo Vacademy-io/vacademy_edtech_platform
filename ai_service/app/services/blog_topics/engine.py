@@ -401,6 +401,8 @@ SOURCE_LABELS = {
     "forums": "Forums and Q&A sites", "news": "News", "competitors": "Competitors' new posts",
     "internal": "Your leads' and calls' questions", "planner_ideas": "Google keyword ideas",
     "local_and_rivals": "Local searches and rivals",
+    "site_gap": "Your website's pages with no post yet",
+    "search_console": "Searches your site nearly ranks for (Search Console)",
 }
 
 
@@ -408,8 +410,17 @@ def _check_result(key: str, topic: Dict[str, Any]) -> Optional[str]:
     """What was found for one check, in words (None when the check had nothing to measure)."""
     m = topic.get("metrics_json") or {}
     if key == "volume":
-        v = m.get("volume_total") or m.get("volume")
-        return f"{int(v):,} searches a month" if v else "No search volume data yet"
+        src = scoring.demand_source(m)
+        if src == "planner":
+            return f"{int(m.get('volume_total') or m.get('volume') or 0):,} searches a month (Google Ads)"
+        if src == "search_console":
+            return (f"Google showed your site {int(m['gsc_impressions']):,} times in 28 days for "
+                    f"\u201c{m.get('gsc_query')}\u201d, at position {m.get('gsc_position')} (Search Console)")
+        if src == "trends":
+            if not m.get("trends_avg"):
+                return "Almost no Google searches for this exact phrase (Google Trends)"
+            return f"Google Trends {int(m['trends_relative'])}/100 against the other topics in the running"
+        return "No search volume data yet"
     if key == "winnability":
         d = m.get("difficulty")
         if d is None:
@@ -430,6 +441,10 @@ def _check_result(key: str, topic: Dict[str, Any]) -> Optional[str]:
         return "Estimated from your enquiries and prices" if v else None
     if key == "momentum":
         mom = m.get("momentum")
+        if mom is None and m.get("trends_trend"):
+            change = m.get("trends_change")
+            pct = f" ({'+' if (change or 0) >= 0 else ''}{round(100 * float(change or 0))}% in the last 3 months)"
+            return f"{m['trends_trend'].capitalize()} on Google Trends{pct if change is not None else ''}"
         return None if mom is None else ("Rising" if float(mom) > 0.55 else "Steady" if float(mom) > 0.4 else "Falling")
     if key == "fit":
         fit = int(topic.get("buyer_fit") or 0)
