@@ -19,7 +19,9 @@ import vacademy.io.admin_core_service.features.audience.dto.UpdateLeadWithEnquir
 import vacademy.io.admin_core_service.features.audience.dto.UpdateLeadWithEnquiryResponseDTO;
 import vacademy.io.admin_core_service.features.audience.service.AudienceService;
 import vacademy.io.admin_core_service.features.audience.service.PublicLeadRateLimiter;
+import vacademy.io.admin_core_service.features.audience.util.CampaignCounsellorIds;
 import vacademy.io.admin_core_service.features.common.service.InstituteCustomFiledService;
+import vacademy.io.admin_core_service.core.security.OpenStaffAddresses;
 import vacademy.io.admin_core_service.core.security.OpenUploadFormCheck;
 
 /**
@@ -41,6 +43,9 @@ public class PublicAudienceController {
 
     @Autowired(required = false)
     private OpenUploadFormCheck openUploadFormCheck;
+
+    @Autowired
+    private OpenStaffAddresses staffAddresses;
 
     /** Files in the answers must have been uploaded for this audience's form. */
     private void checkUploads(String route, String audienceId, java.util.Map<String, String> answers) {
@@ -167,12 +172,24 @@ public class PublicAudienceController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * A lead form with its fields, for the page that shows the form. {@link OpenStaffAddresses}
+     * says which callers also receive the addresses told about new leads ({@code to_notify}),
+     * the id of the account that created the form and the counsellor ids of the form's own
+     * allocation block; for every other caller those are unfilled.
+     */
     @GetMapping("/campaign/{instituteId}/{audienceId}")
     public ResponseEntity<AudienceDTO> getCampaign(
             @PathVariable String instituteId,
-            @PathVariable String audienceId) {
+            @PathVariable String audienceId,
+            HttpServletRequest request) {
 
         AudienceDTO campaign = audienceService.getCampaignById(audienceId, instituteId);
+        if (campaign != null && staffAddresses.reducedFor(OpenStaffAddresses.CAMPAIGN, instituteId, request)) {
+            campaign.setToNotify(null);
+            campaign.setCreatedByUserId(null);
+            campaign.setSettingJson(CampaignCounsellorIds.without(campaign.getSettingJson()));
+        }
         return ResponseEntity.ok(campaign);
     }
 }

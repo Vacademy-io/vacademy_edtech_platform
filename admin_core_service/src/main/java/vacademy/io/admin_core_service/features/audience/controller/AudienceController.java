@@ -76,6 +76,10 @@ public class AudienceController {
     @Autowired(required = false)
     private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
+    /** Absent in tests that build this controller by hand. */
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.core.security.OpenStaffAddresses staffAddresses;
+
     /**
      * Returns the candidate counsellors a caller is allowed to assign a lead
      * to: COUNSELLOR-role users only. A hierarchy-scoped caller (holds the
@@ -167,7 +171,11 @@ public class AudienceController {
             @RequestAttribute("user") CustomUserDetails user) {
 
         audienceService.requireCampaignEditor(audienceId, user);
-        String updatedId = audienceService.updateCampaign(audienceId, audienceDTO);
+        // Where the open lead form answer leaves the staff details out for some callers
+        // (OpenStaffAddresses), a body that does not carry them keeps the stored ones.
+        String updatedId = staffAddresses != null && staffAddresses.minimal()
+                ? audienceService.updateCampaign(audienceId, audienceDTO, true)
+                : audienceService.updateCampaign(audienceId, audienceDTO);
         return ResponseEntity.ok(updatedId);
     }
 

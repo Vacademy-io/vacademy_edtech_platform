@@ -34,6 +34,7 @@ import vacademy.io.admin_core_service.features.audience.entity.AudienceResponse;
 import vacademy.io.admin_core_service.features.audience.enums.CampaignStatusEnum;
 import vacademy.io.admin_core_service.features.audience.repository.AudienceRepository;
 import vacademy.io.admin_core_service.features.audience.util.AudienceTagsUtil;
+import vacademy.io.admin_core_service.features.audience.util.CampaignCounsellorIds;
 import vacademy.io.admin_core_service.features.audience.repository.AudienceResponseRepository;
 import vacademy.io.admin_core_service.features.audience.entity.LeadScore;
 import vacademy.io.admin_core_service.features.audience.entity.AudienceCommunication;
@@ -397,6 +398,21 @@ public class AudienceService {
      */
     @Transactional
     public String updateCampaign(String audienceId, AudienceDTO audienceDTO) {
+        return updateCampaign(audienceId, audienceDTO, false);
+    }
+
+    /**
+     * Update an existing audience campaign.
+     *
+     * @param keepStaffDetailsWhenAbsent for a caller whose copy of the list may have come without
+     *        its staff details: a body with no {@code to_notify} (null) leaves the stored
+     *        recipients as they are, and counsellor ids that the body's own allocation block does
+     *        not carry are taken from the stored one ({@link CampaignCounsellorIds#keepStored}).
+     *        An empty string, list or map still clears. With {@code false} the body's values
+     *        are stored as sent.
+     */
+    @Transactional
+    public String updateCampaign(String audienceId, AudienceDTO audienceDTO, boolean keepStaffDetailsWhenAbsent) {
         logger.info("Updating audience campaign: {}", audienceId);
 
         Audience audience = audienceRepository.findById(audienceId)
@@ -433,7 +449,9 @@ public class AudienceService {
             audience.setSessionId(audienceDTO.getSessionId());
         }
         if (StringUtils.hasText(audienceDTO.getSettingJson())) {
-            audience.setSettingJson(audienceDTO.getSettingJson());
+            audience.setSettingJson(keepStaffDetailsWhenAbsent
+                    ? CampaignCounsellorIds.keepStored(audienceDTO.getSettingJson(), audience.getSettingJson())
+                    : audienceDTO.getSettingJson());
         }
         // Allow explicit null to clear the floor; only update when the field is present
         // in the request
@@ -446,7 +464,10 @@ public class AudienceService {
         // dropped these fields — most visibly to_notify, which left the new-lead admin
         // notification with no recipients and never fired. Set unconditionally so the edit
         // form can add, change, or clear them (same single-caller reasoning as subOrgId).
-        audience.setToNotify(audienceDTO.getToNotify());
+        // With keepStaffDetailsWhenAbsent a null to_notify means "not sent"; "" clears.
+        if (!keepStaffDetailsWhenAbsent || audienceDTO.getToNotify() != null) {
+            audience.setToNotify(audienceDTO.getToNotify());
+        }
         audience.setSendRespondentEmail(audienceDTO.getSendRespondentEmail());
         audience.setCampaignObjective(audienceDTO.getCampaignObjective());
         // Tags: null = leave the saved tags alone (older clients do not send them); an empty
