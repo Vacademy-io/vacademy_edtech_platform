@@ -51,7 +51,7 @@ def staff_token(**claims):
 
 class TableRoute(NamedTuple):
     method: str
-    path: str       # with the person of the token in place of every parameter
+    path: str       # with the institute and the person of the token in place of the parameters
     rule: caller_rules.Rule
     sign_in: str    # "required", "optional" or "none": what the route's own dependencies do
     route: APIRoute
@@ -79,7 +79,7 @@ def table_routes(app):
         for method in sorted(getattr(route, "methods", None) or ()):
             rule = caller_rules.rule_for(method, route.path, BASE)
             if rule is not None:
-                path = re.sub(r"\{[^}]+\}", USER, route.path)
+                path = re.sub(r"\{[^}]+\}", USER, route.path.replace("{institute_id}", INST))
                 found.append(TableRoute(method, path, rule[0], _sign_in_of(route), route))
     return found
 

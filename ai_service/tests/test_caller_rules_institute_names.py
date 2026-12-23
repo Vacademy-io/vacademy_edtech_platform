@@ -1,6 +1,6 @@
 """
-Every institute a request names, on the routes of the table in core/caller_rules.py: both
-spellings in the query, the clientId header, and the body of the course content route.
+Every institute a request names, on the routes of the table in core/caller_rules.py: the path,
+both spellings in the query, the clientId header, and the body of the course content route.
 
 Under AI_CALLER_INSTITUTE_NAMES_MODE=enforce each of them must be one the caller is staff of,
 under log (the default) the request is served and AI_CALLER_WOULD_REFUSE is written. The
@@ -106,6 +106,25 @@ def test_a_rightful_caller_is_served_in_both_modes(ask, table_routes, auth, capl
     assert not _refusals(caplog)
 
 
+def test_an_institute_in_the_path_is_compared_like_the_others(ask, table_routes, auth, caplog, monkeypatch):  # noqa: F811
+    routes = [one for one in table_routes if "{institute_id}" in one.route.path]
+    assert len(routes) == 2
+    for one in routes:
+        path = one.path.replace(INST, OTHER)
+        for client_id in (INST, None):
+            monkeypatch.delenv(SWITCH, raising=False)
+            caplog.clear()
+            served, lookups = ask(one.method, path, staff_token(), client_id)
+            assert served[0] == 200 and len(lookups) == 1 and _refusals(caplog) == [_line(one)], one
+            monkeypatch.setenv(SWITCH, "enforce")
+            caplog.clear()
+            assert ask(one.method, path, staff_token(), client_id) == (NOT_STAFF_HERE, []), one
+            assert _refusals(caplog) == [_line(one, "REFUSED")], one
+        auth.settings.super_admin_user_ids = USER
+        assert ask(one.method, path, _token(), INST)[0][0] == 200, one
+        auth.settings.super_admin_user_ids = ""
+
+
 # ── the switch ───────────────────────────────────────────────────────────────
 
 PLAIN = ("GET", "/video/status/v-1", "/video/status/*")
@@ -204,6 +223,14 @@ def test_the_lines_carry_nothing_of_the_request(ask, caplog, monkeypatch):  # no
 def _parameters(dependant, kind):
     return [p.alias for p in getattr(dependant, kind)] + [
         alias for one in dependant.dependencies for alias in _parameters(one, kind)]
+
+
+def test_every_institute_in_a_path_is_known_to_the_table(table_routes):  # noqa: F811
+    """A route that is added with an institute in its path needs a line in INSTITUTE_IN_PATH."""
+    for one in table_routes:
+        segments = caller_rules._segments(one.route.path.removeprefix(BASE))
+        assert [at for at, segment in enumerate(segments) if segment.startswith("{") and "inst" in segment.lower()] == [
+            at for pattern, at in caller_rules.INSTITUTE_IN_PATH if caller_rules._matches(pattern, segments)], one
 
 
 def test_no_route_of_the_table_reads_an_institute_under_another_name(table_routes):  # noqa: F811

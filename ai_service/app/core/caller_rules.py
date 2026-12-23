@@ -16,10 +16,10 @@ rules. INTERNAL_ROUTES lie under a pattern of the table and are not in it: they 
 own services, whose requests carry the internal service token and nobody's sign-in.
 
 A STAFF rule looks at the first institute it finds in that order, a route at the one it reads
-itself. AI_CALLER_INSTITUTE_NAMES_MODE says what happens to a request that also names, in the
-query or in a header, an institute the caller is not staff of: `log` (the default, and any
-other value) serves it and writes AI_CALLER_WOULD_REFUSE reason=institute_names_differ,
-`enforce` answers 403 where the rule itself is applied.
+itself. AI_CALLER_INSTITUTE_NAMES_MODE says what happens to a request that also names, in its
+path, in the query or in a header, an institute the caller is not staff of: `log` (the
+default, and any other value) serves it and writes AI_CALLER_WOULD_REFUSE
+reason=institute_names_differ, `enforce` answers 403 where the rule itself is applied.
 
 The rule is read from the token (signature, expiry, roles). A caller it lets pass must also
 hold a login that has not been ended (logout, password change, "log out everywhere"): under
@@ -123,6 +123,10 @@ INTERNAL_ROUTES: List[Tuple[str, str]] = [
 ]
 
 
+# The routes of the table with an institute in their path: the pattern, and which segment it is.
+INSTITUTE_IN_PATH: List[Tuple[str, int]] = [("/validation/v1/institute/*/**", 3)]
+
+
 def rule_for(method: str, path: str, base_path: str) -> Optional[Tuple[Rule, List[str]]]:
     segments = _segments(_relative(path, base_path))
     if any(method == internal and _matches(pattern, segments) for internal, pattern in INTERNAL_ROUTES):
@@ -184,14 +188,15 @@ def _named_institute(scope: dict) -> Optional[str]:
     return None
 
 
-def _named_institutes(scope: dict) -> set:
+def _named_institutes(scope: dict, segments: List[str]) -> set:
     """
-    Every institute the query and the headers name, in each spelling a route may read:
-    `institute_id` and `instituteId`, the `clientId` header and its other spelling `client_id`
-    (security._client_id_from_request takes both).
+    Every institute the path, the query and the headers name, in each spelling a route may
+    read: `institute_id` and `instituteId`, the `clientId` header and its other spelling
+    `client_id` (security._client_id_from_request takes both).
     """
     query = parse_qs((scope.get("query_string") or b"").decode("latin-1"))
-    named = [value for key in ("institute_id", "instituteId") for value in query.get(key) or []]
+    named = [segments[at] for pattern, at in INSTITUTE_IN_PATH if _matches(pattern, segments)]
+    named += [value for key in ("institute_id", "instituteId") for value in query.get(key) or []]
     named += [value.decode("latin-1") for name, value in scope.get("headers") or []
               if name.lower() in (b"clientid", b"client_id")]
     return {name.strip() for name in named} - {""}
@@ -416,8 +421,8 @@ class CallerRulesMiddleware:
                 return None
             claims = _claims(scope)
             refused = refusal(rule, segments, claims, _named_institute(scope))
-            if refused is None and rule.kind == STAFF and not _staff_of_all(claims, _named_institutes(scope)) \
-                    and _names_refused(scope, rule):
+            if refused is None and rule.kind == STAFF \
+                    and not _staff_of_all(claims, _named_institutes(scope, segments)) and _names_refused(scope, rule):
                 return self._answer(403, NOT_STAFF_HERE)
             if refused is None and await _login_is_refused(scope, rule, mode, claims):
                 refused = 401, "not_signed_in"
@@ -441,6 +446,6 @@ class CallerRulesMiddleware:
                         headers=dict(NO_STORE))
 
 
-__all__ = ["RULES", "INTERNAL_ROUTES", "Rule", "STAFF", "SELF", "rule_for", "refusal", "login_left_to_the_route",
-           "refuse_ended_login", "is_staff_of", "require_staff_of", "staff_of_body_institute", "staff_of_every_institute",
-           "CallerRulesMiddleware"]
+__all__ = ["RULES", "INTERNAL_ROUTES", "INSTITUTE_IN_PATH", "Rule", "STAFF", "SELF", "rule_for", "refusal",
+           "login_left_to_the_route", "refuse_ended_login", "is_staff_of", "require_staff_of", "staff_of_body_institute",
+           "staff_of_every_institute", "CallerRulesMiddleware"]
