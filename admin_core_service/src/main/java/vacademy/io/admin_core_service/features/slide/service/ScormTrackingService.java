@@ -94,6 +94,8 @@ public class ScormTrackingService {
         ScormLearnerProgress progress = progressOpt.get();
         updateProgressFromDTO(progress, trackingDTO);
         scormLearnerProgressRepository.save(progress);
+        // Last-active time for the Activity Stats list.
+        scormLearnerProgressRepository.touchUpdatedAt(progress.getId());
 
         // Compute percentage and trigger the learner_operation cascade so the
         // slide / chapter / module / subject / package_session rollups stay in
