@@ -932,4 +932,28 @@ class ProductPageEnrollmentCurrencyTest {
                 () -> service.enrollForProductPage(checkout("CASHFREE", "INR", "a")));
         verifyNoInteractions(oneTimePaymentOptionOperation);
     }
+
+    @Test
+    @DisplayName("PhonePe's hosted page (redirectUrl) is followed like Easebuzz's, still unpaid")
+    void phonePeRedirectUrlIsThePaymentPage() {
+        course("a", 999, "PHONEPE", "INR", "INR");
+        gatewayAnswers(Map.of("redirectUrl", "https://phonepe.example/pay/1", "phonePeOrderId", "o-1"));
+
+        ProductPageEnrollResponse res = service.enrollForProductPage(checkout("PHONEPE", "INR", "a"));
+
+        assertEquals("PAYMENT_PENDING", res.getStatus());
+        assertEquals("https://phonepe.example/pay/1", res.getPaymentUrl());
+        assertEquals(List.of("ps-a"), res.getEnrolledPackageSessionIds());
+    }
+
+    @Test
+    @DisplayName("a PhonePe answer with no payment page is refused, not answered \"Enrollment successful\"")
+    void phonePeWithoutAPageIsRefused() {
+        course("a", 999, "PHONEPE", "INR", "INR");
+        gatewayAnswers(Map.of("phonePeOrderId", "o-1"));
+
+        assertThrows(VacademyException.class,
+                () -> service.enrollForProductPage(checkout("PHONEPE", "INR", "a")));
+        verifyNoInteractions(oneTimePaymentOptionOperation);
+    }
 }
