@@ -443,6 +443,8 @@ export interface EngineRun {
     why?: FindWhy | null;
     /** What was researched and checked before picking it. */
     research?: ResearchTrail | null;
+    /** Readers its post brought in the last 30 days (published posts). */
+    traffic?: PostTraffic | null;
     /** With several posts per run: this post's number and how many the run wrote. */
     post_no?: number;
     posts?: number;
@@ -538,6 +540,7 @@ export interface EngineState {
     search_console?: SearchConsoleSummary | null;
     competition?: CompetitionSummary | null;
     queue?: QueuedTopic[];
+    traffic?: EngineTraffic | null;
     queue_size?: number;
     /** picking the next topics now (not writing) */
     planning?: boolean;
@@ -628,6 +631,29 @@ export interface WebsiteConnection {
     label: string;
     detail: string;
     post_url?: string;
+}
+
+export interface PostTraffic {
+    visitors: number;
+    views: number;
+    from_search: number;
+    visitors_7d: number;
+    /** Google Search for the post's page, last 28 days (Search Console connected) */
+    google?: { impressions: number; clicks: number; position: number | null } | null;
+}
+
+/** What the engine's posts brought: counted on the pages showing them. */
+export interface EngineTraffic {
+    days: number;
+    posts_live: number;
+    visitors: number;
+    views: number;
+    from_search: number;
+    visitors_7d: number;
+    google_clicks: number | null;
+    google_impressions: number | null;
+    top: (PostTraffic & { post_id: string; title: string | null; url: string | null })[];
+    daily: { day: string; visitors: number }[];
 }
 
 /** One of the next topics, picked ahead: written at planned_for unless someone changes it. */

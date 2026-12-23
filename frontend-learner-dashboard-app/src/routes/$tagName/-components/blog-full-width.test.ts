@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const post = vi.hoisted(() => ({
   current: null as Record<string, unknown> | null,
 }));
+const recordView = vi.hoisted(() => vi.fn());
 
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => () => {},
@@ -24,6 +25,7 @@ vi.mock("../-services/blog-service", () => ({
   BlogService: {
     listPosts: () => new Promise(() => {}),
     getPost: () => Promise.resolve(post.current),
+    recordView,
   },
 }));
 
@@ -118,6 +120,13 @@ describe("Full width article", () => {
     expect(h1s[0].textContent).toBe("A Guide");
   });
 
+  it("counts the reader once the post is shown", async () => {
+    recordView.mockClear();
+    await renderArticle(DESIGNED, "FULL_WIDTH");
+    expect(recordView).toHaveBeenCalledTimes(1);
+    expect(recordView.mock.calls[0][0]).toBe(post.current?.id);
+  });
+
   it("adds no h1 when the post brings its own", async () => {
     const el = await renderArticle('<div class="guide"><h1>Own title</h1><p>x</p></div>', "FULL_WIDTH");
     const h1s = el.querySelectorAll("h1");
@@ -185,6 +194,12 @@ describe("Blog editor preview draft", () => {
     expect(el.querySelector(".catalogue-blog-article .d h1")?.textContent).toBe("Draft heading");
     expect(el.innerHTML).not.toContain("<script");
     expect(el.querySelector("style")?.textContent).toContain(".catalogue-blog-article .d{color:red}");
+  });
+
+  it("never counts the editor's preview as a reader", async () => {
+    recordView.mockClear();
+    await renderDraft(true);
+    expect(recordView).not.toHaveBeenCalled();
   });
 
   it("ignores a posted draft outside preview mode", async () => {

@@ -137,8 +137,34 @@ def by_query(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
     for q in queries:
         q.pop("_top", None)
         q["impressions"], q["clicks"], q["position"] = int(q["impressions"]), int(q["clicks"]), round(q["position"], 1)
-    return {"queries": queries, "totals": {"impressions": sum(q["impressions"] for q in queries),
-                                           "clicks": sum(q["clicks"] for q in queries), "searches": len(best)}}
+    pages: Dict[str, Dict[str, float]] = {}
+    for r in rows:
+        keys = r.get("keys") or []
+        if len(keys) < 2 or not keys[1]:
+            continue
+        p = pages.setdefault(keys[1], {"impressions": 0, "clicks": 0, "_pos": 0.0})
+        imp = float(r.get("impressions") or 0)
+        p["impressions"] += imp
+        p["clicks"] += float(r.get("clicks") or 0)
+        p["_pos"] += float(r.get("position") or 0) * imp
+    by_page = {u: {"impressions": int(v["impressions"]), "clicks": int(v["clicks"]),
+                   "position": round(v["_pos"] / v["impressions"], 1) if v["impressions"] else None}
+               for u, v in sorted(pages.items(), key=lambda kv: -kv[1]["impressions"])[:KEEP_QUERIES]}
+    return {"queries": queries, "pages": by_page,
+            "totals": {"impressions": sum(q["impressions"] for q in queries),
+                       "clicks": sum(q["clicks"] for q in queries), "searches": len(best)}}
+
+
+def page_stats(agent: Dict[str, Any], url: str) -> Optional[Dict[str, Any]]:
+    """Google Search for one page of the website (last 28 days): {impressions, clicks, position}."""
+    pages = data(agent).get("pages") or {}
+    if not url:
+        return None
+    u = url.rstrip("/")
+    for cand in (url, u, u + "/"):
+        if cand in pages:
+            return pages[cand]
+    return None
 
 
 def data(agent: Dict[str, Any]) -> Dict[str, Any]:
@@ -186,7 +212,8 @@ async def refresh(agent: Dict[str, Any], host: str) -> Dict[str, Any]:
     now = datetime.now(timezone.utc).isoformat()
     keep = data(agent) if not got.get("ok") else {}
     value = {**keep, "checked_at": now, "ok": got.get("ok", False), "error": got.get("error"),
-             **({k: got[k] for k in ("property", "start", "end", "queries", "totals")} if got.get("ok") else {})}
+             **({k: got.get(k) for k in ("property", "start", "end", "queries", "pages", "totals")}
+                if got.get("ok") else {})}
 
     def save():
         with btdb.session() as db:

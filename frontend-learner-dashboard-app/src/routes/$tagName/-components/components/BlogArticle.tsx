@@ -30,6 +30,7 @@ import { LeadFormComponent } from "./LeadFormComponent";
 import { CourseShowcaseComponent } from "./CourseShowcaseComponent";
 import { BlogCard, formatDate } from "./BlogCard";
 import { BlogLikeButton } from "./BlogLikeButton";
+import { siteVisitorId } from "../../-utils/site-visitor";
 
 /**
  * One blog article, laid out by the post's own `template` (picked in the post
@@ -192,6 +193,13 @@ export const BlogArticle: React.FC<BlogArticleProps> = ({
       cancelled = true;
     };
   }, [instituteId, slug]);
+
+  // Count the reader (not the editor's preview): once the post is loaded.
+  const countedId = post && !isPreviewMode ? post.id : null;
+  useEffect(() => {
+    if (!countedId || typeof document === "undefined") return;
+    BlogService.recordView(countedId, siteVisitorId(), document.referrer || "");
+  }, [countedId]);
 
   // A fresh article starts at the top, not wherever the list was scrolled to.
   useEffect(() => {

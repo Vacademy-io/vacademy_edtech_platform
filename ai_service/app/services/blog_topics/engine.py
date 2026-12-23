@@ -382,6 +382,46 @@ def live_runs(runs: List[Dict[str, Any]], posts: Dict[str, Dict[str, Any]],
     return out
 
 
+TRAFFIC_DAYS = 30
+
+
+def with_traffic(agent: Dict[str, Any], runs: List[Dict[str, Any]], traffic: Dict[str, Any]) -> Dict[str, Any]:
+    """The readers the engine's posts brought in the last TRAFFIC_DAYS days: each run gets its post's
+    numbers (run["traffic"]), and the page gets the totals, the busiest posts and readers per day.
+    Google Search clicks and impressions are added per post when Search Console is connected."""
+    from . import search_console
+
+    per = traffic.get("posts") or {}
+    gsc_on = bool(search_console.data(agent).get("ok"))
+    posts, seen = [], set()
+    for r in runs:
+        pid = r.get("post_id")
+        if not pid or pid in seen:
+            continue
+        seen.add(pid)
+        t = dict(per.get(pid) or {"visitors": 0, "views": 0, "from_search": 0, "visitors_7d": 0})
+        g = search_console.page_stats(agent, r.get("post_url") or "") if gsc_on else None
+        if g:
+            t["google"] = g
+        if r.get("post_status") == "published" or t["visitors"]:
+            r["traffic"] = t
+            posts.append({"post_id": pid, "title": r.get("post_title") or r.get("topic_title"),
+                          "url": r.get("post_url"), "published": r.get("post_status") == "published", **t})
+    live = [p for p in posts if p["published"]]
+    return {
+        "days": TRAFFIC_DAYS,
+        "posts_live": len(live),
+        "visitors": sum(p["visitors"] for p in posts),
+        "views": sum(p["views"] for p in posts),
+        "from_search": sum(p["from_search"] for p in posts),
+        "visitors_7d": sum(p["visitors_7d"] for p in posts),
+        "google_clicks": sum((p.get("google") or {}).get("clicks", 0) for p in posts) if gsc_on else None,
+        "google_impressions": sum((p.get("google") or {}).get("impressions", 0) for p in posts) if gsc_on else None,
+        "top": sorted(posts, key=lambda p: (-p["visitors"], -(p.get("google") or {}).get("clicks", 0)))[:10],
+        "daily": traffic.get("daily") or [],
+    }
+
+
 def run_why(why: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
     """What the Blog engine page shows under a run: why the topic won (the same reasons Find topics
     shows), trimmed so 60 kept runs stay small."""
