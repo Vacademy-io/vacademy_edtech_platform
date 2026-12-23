@@ -48,7 +48,9 @@ class OwnRecordRoutesTest {
     }
 
     static {
-        leftOut("a sub-organisation, kept as it was sent and not compared with the institute here", "subOrgId", "SubOrgInfoDTO.id");
+        leftOut("the sub-organisation of a new invite: looked up among those of the invite's institute by its route, switch "
+                + "security.invite-sub-org.mode; an update leaves the one the invite has", "EnrollInviteDTO.subOrgId");
+        leftOut("not read: an invite is answered with the name and logo of its sub-organisation", "SubOrgInfoDTO.id");
         leftOut("a person: adding people has a rule of its own", "UserDTO.id", "createdByUserId", "facultyUserIds", "counselorId",
                 "vendorUserId", "linkedParentId");
         leftOut("a file", "fileId", "thumbnailFileId", "thumbnailId", "profilePicFileId", "courseBannerMediaId", "courseMediaId",

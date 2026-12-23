@@ -11,6 +11,7 @@ import vacademy.io.admin_core_service.features.enroll_invite.dto.EnrollInviteFil
 import vacademy.io.admin_core_service.features.enroll_invite.dto.EnrollInviteListItemDTO;
 import vacademy.io.admin_core_service.features.enroll_invite.dto.UpdateEnrollInvitePackageSessionPaymentOptionDTO;
 import vacademy.io.admin_core_service.features.enroll_invite.service.EnrollInviteService;
+import vacademy.io.admin_core_service.features.enroll_invite.service.InviteSubOrgGuard;
 import vacademy.io.admin_core_service.features.enroll_invite.service.PackageSessionEnrollInviteToPaymentOptionService;
 import vacademy.io.common.auth.config.PageConstants;
 import vacademy.io.common.auth.model.CustomUserDetails;
@@ -26,9 +27,13 @@ public class EnrollInviteController {
     @Autowired
     private PackageSessionEnrollInviteToPaymentOptionService packageSessionEnrollInviteToPaymentOptionService;
 
+    @Autowired
+    private InviteSubOrgGuard inviteSubOrgGuard;
+
     // `user` is optional on the three mutations below on purpose: it only feeds
-    // created_by / updated_by and the rule for role names (InviteRoleNamesGuard), and
-    // a caller without the JWT attribute must keep getting the same response it
+    // created_by / updated_by, the rule for role names (InviteRoleNamesGuard) and the
+    // line of the rule asked on create, and a caller without the JWT attribute must
+    // keep getting the same response it
     // always did, not a 400.
     @PostMapping
     @Auditable(
@@ -38,6 +43,8 @@ public class EnrollInviteController {
             descriptionExpr = "'created invite link ' + #enrollInviteDTO?.name")
     public ResponseEntity<String> createEnrollInvite(@RequestBody EnrollInviteDTO enrollInviteDTO,
             @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
+        // Asked here, before the service's transaction begins: a lookup that fails cannot end the save.
+        inviteSubOrgGuard.checkCreate(user, enrollInviteDTO);
         return ResponseEntity.ok(enrollInviteService.createEnrollInvite(enrollInviteDTO, user));
     }
 

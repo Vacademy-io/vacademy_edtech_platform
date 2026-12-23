@@ -151,6 +151,7 @@ public class EnrollInviteService {
         inviteRoleNames.check("enrollInvites.create", actor, enrollInviteDTO.getInstituteId(), null,
                 InviteRoleNamesGuard.rolesIn(enrollInviteDTO.getTag(), enrollInviteDTO.getSettingJson()), null);
 
+        // The sub-organisation of the body is stored as it is: the route has asked InviteSubOrgGuard about it.
         EnrollInvite enrollInviteToSave = new EnrollInvite(enrollInviteDTO);
         String actorId = actor != null ? actor.getUserId() : null;
         // A create adds an invite: saved with an id from the body it would go to the invite that

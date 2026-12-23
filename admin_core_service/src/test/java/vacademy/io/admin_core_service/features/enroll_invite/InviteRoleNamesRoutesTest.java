@@ -27,6 +27,7 @@ import vacademy.io.admin_core_service.features.enroll_invite.dto.PackageSessionT
 import vacademy.io.admin_core_service.features.enroll_invite.entity.EnrollInvite;
 import vacademy.io.admin_core_service.features.enroll_invite.repository.EnrollInviteRepository;
 import vacademy.io.admin_core_service.features.enroll_invite.service.EnrollInviteService;
+import vacademy.io.admin_core_service.features.enroll_invite.service.InviteSubOrgGuard;
 import vacademy.io.admin_core_service.features.enroll_invite.service.InviteRoleNamesGuard;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingService;
@@ -272,7 +273,7 @@ class InviteRoleNamesRoutesTest {
         assertEquals(settingsBefore, invites.row(INVITE).getSettingJson(), what);
         verify(repository, never()).save(any());
         List<Object> asked = List.of(repository, others.get(CommerceLegacyGuard.class),
-                others.get(SubOrgAccessScopeService.class));
+                others.get(SubOrgAccessScopeService.class), others.get(InviteSubOrgGuard.class));
         verifyNoInteractions(Arrays.stream(others.mocks()).filter(mock -> !asked.contains(mock)).toArray());
     }
 
