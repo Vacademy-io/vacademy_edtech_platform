@@ -385,6 +385,7 @@ JOIN package_institute pi ON pi.package_id = p.id AND pi.institute_id = :inst
 JOIN module_chapter_mapping mcm ON mcm.chapter_id = c.id
 JOIN subject_module_mapping smm ON smm.module_id = mcm.module_id
 WHERE c.id = :id
+ORDER BY CASE WHEN ps.status = 'ACTIVE' THEN 0 ELSE 1 END, ps.created_at
 LIMIT 1
 """
 
