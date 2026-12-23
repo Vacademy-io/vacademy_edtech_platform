@@ -30,6 +30,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from . import db as btdb
 from . import form as form_mod
 from . import images as images_mod
+from . import links as links_mod
 from . import llm, providers, site_learn, site_posts, store
 from .cost import RunCost
 from .providers import Counter, ProviderFailed, ProviderUnavailable
@@ -217,8 +218,9 @@ def _context(topic: Dict[str, Any], brief: Dict[str, Any], research: Dict[str, A
     if research.get("context"):
         lines += ["", "CONTEXT THE INSTITUTE ADDED (build the post on it; cite its facts): " + research["context"]]
     if posts:
-        lines += ["", "ITS OWN POSTS (link 2-4 that fit with <a href=\"SLUG\">, the slug alone):"]
-        lines += [f"- {p['slug']} | {p['title']}" for p in posts[:40]]
+        lines += ["", "ITS OWN POSTS (link 2-4 that fit with <a href=\"ADDRESS\">, the address exactly as listed; "
+                  "never make one up):"]
+        lines += [f"- {p.get('url') or p['slug']} | {p['title']}" for p in posts[:40]]
     return "\n".join(lines)
 
 
@@ -274,7 +276,10 @@ async def _check(article: Article, ctx_text: str, ctx: llm.CallContext) -> Dict[
     try:
         out = await llm.ask(
             "You review a blog post before a human sees it. Flag every claim about another institute, a price, a "
-            "result, a ranking or a date that no FACT or SELLING POINT below supports, and anything misleading.",
+            "result, a ranking or a date that no FACT or SELLING POINT below supports, and anything misleading. "
+            "Recompute every cost example yourself against PRICING when it is given: flag an example that uses "
+            "a rate below its plan's volume, skips a plan's fixed yearly fee or minimum, or gets the sum wrong. "
+            "Flag a sentence that talks about the institute as if it were someone else (it is its own website).",
             ctx_text + "\n\nPOST:\n" + page_text(article.html, 30000), Check, purpose="write.check", ctx=ctx,
             max_tokens=1500)
         problems += [f"Unsupported claim: {c}" for c in out.unsupported_claims] + list(out.problems)
@@ -374,6 +379,13 @@ async def write(agent: Dict[str, Any], topic: Dict[str, Any], *, cost: RunCost,
         ctx_text += (f"\n\nTHE PAGE THIS POST LEADS TO: {target['url']} ({target.get('title') or target['path']}). "
                      "Link to it once where it helps the reader decide; the call to action at the end points there.")
     ctx_text += site_learn.style_brief(agent)
+    prices = site_learn.pricing_text(agent)
+    if prices:
+        ctx_text += ("\n\nPRICING (the website's own pricing page, the only prices to use for its product). Each "
+                     "plan has a yearly fee, pages included, a rate and an extra-page rate. A cost example must use "
+                     "the plan that applies at that volume: a plan's fee is paid in full even when fewer pages are "
+                     "used, a lower rate needs that plan's volume, and extra pages cost the extra-page rate. Show "
+                     "the cheapest honest option and the arithmetic.\n" + prices)
 
     await step("outline")
     outline = await _outline(ctx_text, topic, words, ctx)
@@ -388,6 +400,24 @@ async def write(agent: Dict[str, Any], topic: Dict[str, Any], *, cost: RunCost,
         article = await _draft(ctx_text, outline, topic, words, ctx, fix=check["problems"])
         await step("check")
         check = await _check(article, ctx_text, ctx)
+
+    # every link to the website opens: slugs and bare paths become real addresses, dead ones go
+    def blog_address() -> Optional[str]:
+        if not agent.get("destination_id"):
+            return None
+        with btdb.session() as db:
+            rows = store.destination_sites(db, institute_id, agent["destination_id"], active_only=False)
+        return rows[0]["blog_url"] if rows else None
+
+    async def opens(url: str) -> bool:
+        return bool(await providers.fetch_text(url, max_bytes=400_000))
+    fixed_html, link_stats = await links_mod.fix(
+        article.html, posts=own_posts, pages=site_learn.learned(agent).get("pages") or [],
+        blog_url=await asyncio.to_thread(blog_address), own_hosts=brief.get("own_hosts") or [], opens=opens)
+    article = article.model_copy(update={"html": fixed_html})
+    if link_stats["removed"]:
+        check["problems"] = (check["problems"] + [
+            f"{link_stats['removed']} link(s) to pages that do not exist were removed; add one if a sentence needs it"])[:12]
 
     await step("images")
     pics = await images_mod.for_post(
