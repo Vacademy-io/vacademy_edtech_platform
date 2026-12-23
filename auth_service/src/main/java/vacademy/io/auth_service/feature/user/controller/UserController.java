@@ -245,7 +245,7 @@ public class UserController {
         // Plaintext passwords: only for the ids the caller may see one by one through
         // user-credentials/{userId}; the rest are left out of the list (the UI shows its
         // "not found" placeholder for them).
-        List<String> allowed = new ArrayList<>(userAccountAccessGuard.loginsCallerMayView(customUserDetails, userIds));
+        List<String> allowed = new ArrayList<>(userAccountAccessGuard.loginsCallerMayList(customUserDetails, userIds));
         if (allowed.isEmpty()) {
             return ResponseEntity.ok(List.of());
         }

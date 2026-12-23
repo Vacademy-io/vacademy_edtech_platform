@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import vacademy.io.auth_service.feature.admin_core_service.service.InstitutePolicyService;
 import vacademy.io.auth_service.feature.user.dto.UserBasicDetailsDto;
 import vacademy.io.auth_service.feature.user.service.AdminRoleGrantGuard;
+import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.GrantRoute;
 import vacademy.io.auth_service.feature.user.service.UserAccountAccessGuard;
 import vacademy.io.common.auth.dto.UserJwtUpdateDetail;
 import vacademy.io.auth_service.feature.user.service.UserCredentialUpdateService;
@@ -77,6 +78,12 @@ public class UserDetailController {
                 () -> loginIdentityChanges(request, userId),
                 request.getAddUserRoleRequest(), request.getDeleteUserRoleRequest());
         adminRoleGrantGuard.requireAdminToGrantAdmin(userDetails, instituteId, request.getAddUserRoleRequest());
+        // Staged (security.role-grants.mode): one's own roles are an admin's to change, and the
+        // role is one this caller may give here.
+        userAccountAccessGuard.requireNoOwnRoleChange(userDetails, instituteId, userId,
+                request.getAddUserRoleRequest(), request.getDeleteUserRoleRequest());
+        adminRoleGrantGuard.requireMayGive(GrantRoute.USER_DETAILS_UPDATE, userDetails, instituteId, userId,
+                request.getAddUserRoleRequest());
         return ResponseEntity.ok(userService.updateUserDetails(userDetails,request,userId, instituteId));
     }
 

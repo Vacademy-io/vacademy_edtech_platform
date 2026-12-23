@@ -59,7 +59,7 @@ public class InviteUserService {
     private static final java.time.Duration CREATED_HERE_TOLERANCE = java.time.Duration.ofMinutes(10);
 
     /** Rows that still hold a role in an institute (paused ones included); everything else was removed. */
-    private static final Set<String> LIVE_STATUSES = Set.of(UserRoleStatus.ACTIVE.name(),
+    static final Set<String> LIVE_STATUSES = Set.of(UserRoleStatus.ACTIVE.name(),
             UserRoleStatus.INVITED.name(), UserRoleStatus.DISABLED.name(), "INACTIVE");
 
     private final UserService userService;

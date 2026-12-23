@@ -2,6 +2,7 @@ package vacademy.io.auth_service.feature.user.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -11,17 +12,23 @@ import vacademy.io.auth_service.feature.auth.constants.AuthConstants;
 import vacademy.io.auth_service.feature.auth.service.PublicSignupRoles;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository.InstituteRoleRow;
+import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository.RoleRowTime;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository.UserRoleRow;
+import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.GrantRoute;
+import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.Mode;
 import vacademy.io.common.auth.enums.UserRoleStatus;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.auth.service.UserRoleService;
 import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 import vacademy.io.common.exceptions.VacademyException;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -30,6 +37,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -61,12 +69,43 @@ import java.util.stream.Collectors;
  *
  * <p>A platform super-admin's account is outside all of that: only that person and other platform
  * super-admins see its login or change it, whatever institute it also belongs to.
+ *
+ * <p>Three staged rules ({@link MembershipRuleModes}) sit on top, each after the rules above have
+ * let a request through, so in {@code log} they change no answer and in {@code enforce} they only
+ * ever refuse more:
+ * <ul>
+ *   <li>{@code security.login-membership.live-rows.mode}: where belonging to an institute is what
+ *       opens a person's login or account to its staff, it takes a live role row there (ACTIVE,
+ *       INVITED, DISABLED or INACTIVE, {@link InviteUserService#LIVE_STATUSES}). The sets that hold
+ *       a caller back (target is ADMIN / staff / commerce somewhere, and every institute named by
+ *       {@link #mayChangeLoginIdentity}) keep counting every row that is not DELETED;</li>
+ *   <li>{@code security.login-membership.shared-accounts.mode}: the login of a person with live
+ *       rows in more than one institute is managed by an ADMIN of all of them, or by staff of the
+ *       institute the person joined first ({@link #firstInstitutes});</li>
+ *   <li>{@code security.role-grants.mode}: {@link #requireCanAddRoles},
+ *       {@link #requireRoleStatusInUse}, {@link #requireNoOwnRoleChange} and the two notes
+ *       {@link #noteRoleChangeOfColleague} and {@link #noteInviteOfExistingAccount}.</li>
+ * </ul>
  */
 @Component
 public class UserAccountAccessGuard {
 
     private static final Set<String> ADMIN_ROLE_ROWS = Set.of("ADMIN", "Admin");
     private static final Set<String> LEARNER_ROLES = Set.of("STUDENT", "PARENT", "GUARDIAN");
+
+    /**
+     * What PUT /user-roles/update-role-status is sent: enable, disable, delete (the apps send both
+     * spellings) and cancel an invitation.
+     */
+    private static final Set<String> ROLE_STATUSES_IN_USE = Set.of(UserRoleStatus.ACTIVE.name(),
+            UserRoleStatus.DISABLED.name(), UserRoleStatus.DELETED.name(), "DELETE", "CANCEL");
+
+    /** The words {@code LOGIN_MEMBERSHIP_WOULD_REFUSE} names its routes by. */
+    private static final String VIEW_LOGIN = "credentialsView";
+    private static final String LIST_LOGINS = "credentialsList";
+    private static final String CHANGE_LOGIN = "updatePassword";
+    private static final String END_LOGINS = "endLogins";
+    private static final String OTHER_ROUTE = "other";
 
     private static final Logger log = LoggerFactory.getLogger(UserAccountAccessGuard.class);
 
@@ -94,12 +133,25 @@ public class UserAccountAccessGuard {
 
     private final InstitutePolicyService institutePolicyService;
 
+    private final MembershipRuleModes modes;
+
+    @Autowired
     public UserAccountAccessGuard(UserInstituteRoleRepository userInstituteRoleRepository,
                                   UserInstituteLinkClient userInstituteLinkClient,
-                                  InstitutePolicyService institutePolicyService) {
+                                  InstitutePolicyService institutePolicyService,
+                                  MembershipRuleModes modes) {
         this.userInstituteRoleRepository = userInstituteRoleRepository;
         this.userInstituteLinkClient = userInstituteLinkClient;
         this.institutePolicyService = institutePolicyService;
+        this.modes = modes;
+    }
+
+    /** With the three staged rules in {@code log}, as when no property is set. */
+    public UserAccountAccessGuard(UserInstituteRoleRepository userInstituteRoleRepository,
+                                  UserInstituteLinkClient userInstituteLinkClient,
+                                  InstitutePolicyService institutePolicyService) {
+        this(userInstituteRoleRepository, userInstituteLinkClient, institutePolicyService,
+                MembershipRuleModes.allLog());
     }
 
     /**
@@ -119,6 +171,10 @@ public class UserAccountAccessGuard {
         if (!sharedAdmin || staffElsewhere) {
             throw forbidden("You can only change your own account, or that of a member of an institute you administer");
         }
+        if (!withheldByLoginSwitches(OTHER_ROUTE, caller.getUserId(), callerRoles, Map.of(targetUserId, target),
+                callerRoles::isAdmin, false).isEmpty()) {
+            throw forbidden("You can only change your own account, or that of a member of an institute you administer");
+        }
     }
 
     /**
@@ -128,13 +184,7 @@ public class UserAccountAccessGuard {
      * target is staff.
      */
     public void requireCanViewCredentials(CustomUserDetails caller, String targetUserId) {
-        if (isSelfOrSuperAdmin(caller, targetUserId)) {
-            return;
-        }
-        refusePlatformAccount(targetUserId, "You cannot view this user's login details");
-        if (!canManageLogin(callerMemberships(caller), targetMemberships(rows(targetUserId)))) {
-            throw forbidden("You cannot view this user's login details");
-        }
+        requireCanManageLogin(VIEW_LOGIN, caller, targetUserId, "You cannot view this user's login details");
     }
 
     /**
@@ -142,12 +192,51 @@ public class UserAccountAccessGuard {
      * user). Same rule as viewing them.
      */
     public void requireCanChangeCredentials(CustomUserDetails caller, String targetUserId) {
+        requireCanManageLogin(CHANGE_LOGIN, caller, targetUserId, "You cannot change this user's login details");
+    }
+
+    /**
+     * POST /user-operation/end-logins: the rule of {@link #requireCanChangeCredentials} for each of
+     * {@code targetUserIds} in turn, all or nothing. The two login-membership switches are asked once
+     * for the whole request, so they write one line each however many people it names.
+     */
+    public void requireCanEndLogins(CustomUserDetails caller, List<String> targetUserIds) {
+        String message = "You cannot change this user's login details";
+        Map<String, Memberships> given = new LinkedHashMap<>();
+        Memberships callerRoles = null;
+        for (String targetUserId : targetUserIds) {
+            if (isSelfOrSuperAdmin(caller, targetUserId)) {
+                continue;
+            }
+            refusePlatformAccount(targetUserId, message);
+            if (callerRoles == null) {
+                callerRoles = callerMemberships(caller);
+            }
+            Memberships target = targetMemberships(rows(targetUserId));
+            if (!canManageLogin(callerRoles, target)) {
+                throw forbidden(message);
+            }
+            given.put(targetUserId, target);
+        }
+        if (callerRoles != null && !withheldByLoginSwitches(END_LOGINS, caller.getUserId(), callerRoles, given,
+                callerRoles::isStaff, targetUserIds.size() > 1).isEmpty()) {
+            throw forbidden(message);
+        }
+    }
+
+    private void requireCanManageLogin(String route, CustomUserDetails caller, String targetUserId, String message) {
         if (isSelfOrSuperAdmin(caller, targetUserId)) {
             return;
         }
-        refusePlatformAccount(targetUserId, "You cannot change this user's login details");
-        if (!canManageLogin(callerMemberships(caller), targetMemberships(rows(targetUserId)))) {
-            throw forbidden("You cannot change this user's login details");
+        refusePlatformAccount(targetUserId, message);
+        Memberships callerRoles = callerMemberships(caller);
+        Memberships target = targetMemberships(rows(targetUserId));
+        if (!canManageLogin(callerRoles, target)) {
+            throw forbidden(message);
+        }
+        if (!withheldByLoginSwitches(route, caller.getUserId(), callerRoles, Map.of(targetUserId, target),
+                callerRoles::isStaff, false).isEmpty()) {
+            throw forbidden(message);
         }
     }
 
@@ -157,7 +246,17 @@ public class UserAccountAccessGuard {
      * the bulk credential read and the Teams listing to leave out the rest.
      */
     public Set<String> loginsCallerMayView(CustomUserDetails caller, Collection<String> targetUserIds) {
-        return loginsViewerMayView(caller == null ? null : caller.getUserId(), () -> isSuperAdmin(caller), targetUserIds);
+        return loginsViewerMayView(OTHER_ROUTE, caller == null ? null : caller.getUserId(), () -> isSuperAdmin(caller),
+                targetUserIds);
+    }
+
+    /**
+     * {@link #loginsCallerMayView} for POST /user/users-credential, which the login-membership lines
+     * name {@code credentialsList}.
+     */
+    public Set<String> loginsCallerMayList(CustomUserDetails caller, Collection<String> targetUserIds) {
+        return loginsViewerMayView(LIST_LOGINS, caller == null ? null : caller.getUserId(), () -> isSuperAdmin(caller),
+                targetUserIds);
     }
 
     /**
@@ -166,10 +265,11 @@ public class UserAccountAccessGuard {
      * platform super-admin is recognised by id.
      */
     public Set<String> loginsUserMayView(String viewerUserId, Collection<String> targetUserIds) {
-        return loginsViewerMayView(viewerUserId, () -> SuperAdminAuthUtil.isSuperAdminUserId(viewerUserId), targetUserIds);
+        return loginsViewerMayView(OTHER_ROUTE, viewerUserId, () -> SuperAdminAuthUtil.isSuperAdminUserId(viewerUserId),
+                targetUserIds);
     }
 
-    private Set<String> loginsViewerMayView(String viewerUserId, BooleanSupplier viewerIsSuperAdmin,
+    private Set<String> loginsViewerMayView(String route, String viewerUserId, BooleanSupplier viewerIsSuperAdmin,
                                             Collection<String> targetUserIds) {
         if (targetUserIds == null || targetUserIds.isEmpty() || viewerUserId == null) {
             return Set.of();
@@ -190,12 +290,23 @@ public class UserAccountAccessGuard {
             }
         }
         Set<String> allowed = new HashSet<>();
+        // The other people whose login the rule above gives the viewer: what the two switches look at.
+        Map<String, Memberships> given = new LinkedHashMap<>();
         for (String id : ids) {
-            if (id.equals(viewerUserId) || (!SuperAdminAuthUtil.isSuperAdminUserId(id)
-                    && canManageLogin(callerRoles, targetMemberships(byUser.getOrDefault(id, List.of()))))) {
+            if (id.equals(viewerUserId)) {
                 allowed.add(id);
+                continue;
+            }
+            if (SuperAdminAuthUtil.isSuperAdminUserId(id)) {
+                continue;
+            }
+            Memberships target = targetMemberships(byUser.getOrDefault(id, List.of()));
+            if (canManageLogin(callerRoles, target)) {
+                allowed.add(id);
+                given.put(id, target);
             }
         }
+        allowed.removeAll(withheldByLoginSwitches(route, viewerUserId, callerRoles, given, callerRoles::isStaff, true));
         return allowed;
     }
 
@@ -267,6 +378,7 @@ public class UserAccountAccessGuard {
         if (!mayChangeLoginIdentity(callerRoles, target, instituteId) && emailChanges.getAsBoolean()) {
             throw forbidden("Only an admin of every institute this user belongs to can change their email");
         }
+        requireLiveRowIn(instituteId, caller, targetUserId, target, "Only staff of this institute can update an invitation");
     }
 
     /**
@@ -291,6 +403,7 @@ public class UserAccountAccessGuard {
         if (target.admin.contains(instituteId) && !callerRoles.isAdmin(instituteId)) {
             throw forbidden("Only an admin of this institute can resend an admin's login details");
         }
+        requireLiveRowIn(instituteId, caller, targetUserId, target, "Only staff of this institute can resend login details");
     }
 
     /**
@@ -342,21 +455,19 @@ public class UserAccountAccessGuard {
             throw forbidden("You cannot update this user");
         }
         boolean self = caller.getUserId().equals(targetUserId);
+        Memberships target = null;
         if (self) {
             if (addRoleNames != null && !addRoleNames.isEmpty() && !callerRoles.isStaff(instituteId)) {
                 throw forbidden("Only staff of this institute can add roles");
             }
         } else {
             refusePlatformAccount(targetUserId, "Only staff of this institute can update its members");
-            Memberships target = targetMemberships(rows(targetUserId));
-            if (!callerRoles.isStaff(instituteId) || !target.belongs.contains(instituteId)) {
-                throw forbidden("Only staff of this institute can update its members");
-            }
-            if (target.admin.contains(instituteId) && !callerRoles.isAdmin(instituteId)) {
-                throw forbidden("Only an admin of this institute can update an admin");
-            }
-            if (target.commerce.contains(instituteId) && !callerRoles.isAdmin(instituteId)) {
-                throw forbidden("Only an admin of this institute can update a commerce staff member");
+            target = targetMemberships(rows(targetUserId));
+            switch (memberChange(callerRoles, target, target.belongs, instituteId)) {
+                case NOT_STAFF, NOT_MEMBER -> throw forbidden("Only staff of this institute can update its members");
+                case ADMIN_TARGET -> throw forbidden("Only an admin of this institute can update an admin");
+                case COMMERCE_TARGET -> throw forbidden("Only an admin of this institute can update a commerce staff member");
+                case ALLOWED -> { }
             }
             if (!mayChangeLoginIdentity(callerRoles, target, instituteId) && loginIdentityChanges.getAsBoolean()) {
                 throw forbidden("Only an admin of every institute this user belongs to can change their email or mobile number");
@@ -370,6 +481,169 @@ public class UserAccountAccessGuard {
             if (foreign) {
                 throw forbidden("Only this user's roles in this institute can be removed");
             }
+        }
+        if (target != null) {
+            requireLiveRowIn(instituteId, caller, targetUserId, target, "Only staff of this institute can update its members");
+        }
+    }
+
+    /**
+     * POST /user-details/update, after {@link #requireCanUpdateDetails} and the ADMIN rule
+     * ({@code security.role-grants.mode}, reason {@code own_roles}): the role rows of one's own
+     * account in {@code instituteId} are added to or removed by an ADMIN of it, not by oneself. A
+     * save that sends no role change passes, and so do an ADMIN there and a platform super-admin.
+     */
+    public void requireNoOwnRoleChange(CustomUserDetails caller, String instituteId, String targetUserId,
+                                       Collection<String> addRoleNames, Collection<String> deleteUserRoleIds) {
+        Mode mode = modes.roleGrants();
+        boolean changesRoles = (addRoleNames != null && !addRoleNames.isEmpty())
+                || (deleteUserRoleIds != null && !deleteUserRoleIds.isEmpty());
+        if (mode == Mode.OFF || !changesRoles || caller == null || caller.getUserId() == null
+                || !caller.getUserId().equals(targetUserId) || isSuperAdmin(caller)) {
+            return;
+        }
+        boolean admin;
+        try {
+            admin = callerMemberships(caller).isAdmin(instituteId);
+        } catch (RuntimeException e) {
+            if (mode == Mode.ENFORCE) {
+                throw e;
+            }
+            modes.roleGrantCheckFailed(GrantRoute.USER_DETAILS_UPDATE, caller.getUserId(), e);
+            return;
+        }
+        if (admin) {
+            return;
+        }
+        modes.roleGrant(GrantRoute.USER_DETAILS_UPDATE, caller.getUserId(), instituteId, targetUserId, addRoleNames,
+                "own_roles");
+        if (mode == Mode.ENFORCE) {
+            throw forbidden("Only an admin of this institute can change their own roles");
+        }
+    }
+
+    /**
+     * POST /user-roles/add-user-roles, after {@link #requireStaffOf} and
+     * {@link #requireNotPlatformAccount} ({@code security.role-grants.mode}): roles are added to a
+     * person of the institute, by the rule {@link #requireCanUpdateDetails} puts to a change of
+     * someone else's roles ({@link #memberChange}). The target holds a live role row in
+     * {@code instituteId} (reason {@code target_not_member}), and the caller is ADMIN of it when the
+     * target is ADMIN or commerce staff there ({@code staff_target_needs_admin}). Adding to one's
+     * own account, and a platform super-admin, pass.
+     */
+    public void requireCanAddRoles(CustomUserDetails caller, String instituteId, String targetUserId,
+                                   Collection<String> roleNames) {
+        Mode mode = modes.roleGrants();
+        if (mode == Mode.OFF || caller == null || caller.getUserId() == null
+                || caller.getUserId().equals(targetUserId) || isSuperAdmin(caller)) {
+            return;
+        }
+        MemberChange outcome;
+        try {
+            Memberships target = targetMemberships(rows(targetUserId));
+            outcome = memberChange(callerMemberships(caller), target, target.live, instituteId);
+        } catch (RuntimeException e) {
+            if (mode == Mode.ENFORCE) {
+                throw e;
+            }
+            modes.roleGrantCheckFailed(GrantRoute.ADD_USER_ROLES, caller.getUserId(), e);
+            return;
+        }
+        String reason;
+        String message;
+        switch (outcome) {
+            case NOT_MEMBER -> {
+                reason = "target_not_member";
+                message = "Roles can be added only to a member of this institute";
+            }
+            case ADMIN_TARGET -> {
+                reason = "staff_target_needs_admin";
+                message = "Only an admin of this institute can add roles to an admin";
+            }
+            case COMMERCE_TARGET -> {
+                reason = "staff_target_needs_admin";
+                message = "Only an admin of this institute can add roles to a commerce staff member";
+            }
+            default -> {
+                // ALLOWED, or NOT_STAFF: whether the caller is staff here is requireStaffOf's to say.
+                return;
+            }
+        }
+        modes.roleGrant(GrantRoute.ADD_USER_ROLES, caller.getUserId(), instituteId, targetUserId, roleNames, reason);
+        if (mode == Mode.ENFORCE) {
+            throw forbidden(message);
+        }
+    }
+
+    /**
+     * DELETE /user-roles/remove-user-roles and PUT /user-invitation/update, after their checks
+     * ({@code security.role-grants.mode}, reason {@code staff_changes_staff}). Never refuses: it
+     * writes the line when a caller who is not ADMIN of {@code instituteId} changes the roles of
+     * another person who works there (holds a live role row that is not a learner role).
+     *
+     * @param roleNames remove-user-roles: the roles to take away. Invitation update: the whole list
+     *                  the person is to hold, null when the request sends none.
+     */
+    public void noteRoleChangeOfColleague(GrantRoute route, CustomUserDetails caller, String instituteId,
+                                          String targetUserId, Collection<String> roleNames) {
+        if (modes.roleGrants() == Mode.OFF || roleNames == null || caller == null || caller.getUserId() == null
+                || isBlank(instituteId) || isBlank(targetUserId) || caller.getUserId().equals(targetUserId)
+                || isSuperAdmin(caller)) {
+            return;
+        }
+        try {
+            Set<String> named = roleNames.stream().filter(n -> n != null && !n.isBlank())
+                    .collect(Collectors.toCollection(LinkedHashSet::new));
+            if (named.isEmpty() || callerMemberships(caller).isAdmin(instituteId)) {
+                return;
+            }
+            List<InstituteRoleRow> targetRows = rows(targetUserId);
+            if (!targetMemberships(targetRows).liveStaff.contains(instituteId)) {
+                return;
+            }
+            Set<String> changed = new LinkedHashSet<>();
+            if (route == GrantRoute.INVITATION_UPDATE) {
+                // The service adds what is not held live and removes what is no longer listed.
+                Set<String> held = roleNamesIn(targetRows, instituteId, true);
+                held.stream().filter(n -> !named.contains(n)).forEach(changed::add);
+                named.stream().filter(n -> !held.contains(n)).forEach(changed::add);
+            } else {
+                Set<String> held = roleNamesIn(targetRows, instituteId, false);
+                named.stream().filter(held::contains).forEach(changed::add);
+            }
+            if (!changed.isEmpty()) {
+                modes.roleGrant(route, caller.getUserId(), instituteId, targetUserId, changed, "staff_changes_staff");
+            }
+        } catch (RuntimeException e) {
+            modes.roleGrantCheckFailed(route, caller.getUserId(), e);
+        }
+    }
+
+    /**
+     * POST /user-invitation/invite, after its checks ({@code security.role-grants.mode}, reason
+     * {@code existing_account}). Never refuses and changes nothing of what the route does: it writes
+     * the line when the address already has an account that holds no live role row in
+     * {@code instituteId}.
+     *
+     * @param existingAccountId looks the address up; asked only when the switch is not off
+     * @return the id of the account the address already has; null when it has none, when the switch
+     *         is off, for a platform super-admin and when the lookup failed
+     */
+    public String noteInviteOfExistingAccount(CustomUserDetails caller, String instituteId, Collection<String> roleNames,
+                                              Supplier<String> existingAccountId) {
+        if (modes.roleGrants() == Mode.OFF || caller == null || caller.getUserId() == null || isSuperAdmin(caller)) {
+            return null;
+        }
+        try {
+            String existing = existingAccountId.get();
+            if (existing != null && !targetMemberships(rows(existing)).live.contains(instituteId)) {
+                modes.roleGrant(GrantRoute.INVITE, caller.getUserId(), instituteId, existing, roleNames,
+                        "existing_account");
+            }
+            return existing;
+        } catch (RuntimeException e) {
+            modes.roleGrantCheckFailed(GrantRoute.INVITE, caller.getUserId(), e);
+            return null;
         }
     }
 
@@ -453,6 +727,25 @@ public class UserAccountAccessGuard {
             if (targetRoles.commerce.contains(instituteId)) {
                 throw forbidden("Only an admin of this institute can change a commerce staff member's access");
             }
+        }
+    }
+
+    /**
+     * PUT /user-roles/update-role-status, after {@link #requireCanChangeRoleStatus}
+     * ({@code security.role-grants.mode}, reason {@code status_not_allowed}): the status is one of
+     * ACTIVE, DISABLED, DELETED, DELETE and CANCEL, spelt exactly so. A platform super-admin passes.
+     */
+    public void requireRoleStatusInUse(CustomUserDetails caller, String instituteId, Collection<String> userIds,
+                                       String newStatus) {
+        Mode mode = modes.roleGrants();
+        if (mode == Mode.OFF || (newStatus != null && ROLE_STATUSES_IN_USE.contains(newStatus)) || isSuperAdmin(caller)) {
+            return;
+        }
+        String onlyTarget = userIds != null && userIds.size() == 1 ? userIds.iterator().next() : null;
+        modes.roleGrant(GrantRoute.UPDATE_ROLE_STATUS, caller == null ? null : caller.getUserId(), instituteId,
+                onlyTarget, null, "status_not_allowed");
+        if (mode == Mode.ENFORCE) {
+            throw forbidden("A member's access can only be enabled, disabled, deleted or cancelled");
         }
     }
 
@@ -636,6 +929,202 @@ public class UserAccountAccessGuard {
                 && target.staff.stream().allMatch(callerRoles::isAdmin);
     }
 
+    /** What stands between a caller and a change to another person's roles or profile in one institute. */
+    private enum MemberChange { ALLOWED, NOT_STAFF, NOT_MEMBER, ADMIN_TARGET, COMMERCE_TARGET }
+
+    /**
+     * Changing another person's roles or profile in {@code instituteId}: staff of it, for a person
+     * who belongs to it ({@code targetInstitutes}: {@link Memberships#belongs} or
+     * {@link Memberships#live}), and ADMIN of it when that person is ADMIN or commerce staff there.
+     */
+    private static MemberChange memberChange(Memberships callerRoles, Memberships target, Set<String> targetInstitutes,
+                                             String instituteId) {
+        if (!callerRoles.isStaff(instituteId)) {
+            return MemberChange.NOT_STAFF;
+        }
+        if (!targetInstitutes.contains(instituteId)) {
+            return MemberChange.NOT_MEMBER;
+        }
+        if (target.admin.contains(instituteId) && !callerRoles.isAdmin(instituteId)) {
+            return MemberChange.ADMIN_TARGET;
+        }
+        if (target.commerce.contains(instituteId) && !callerRoles.isAdmin(instituteId)) {
+            return MemberChange.COMMERCE_TARGET;
+        }
+        return MemberChange.ALLOWED;
+    }
+
+    /**
+     * {@code security.login-membership.live-rows.mode}, for a rule that has just found the target to
+     * belong to {@code instituteId}: with the switch enforcing, that takes a live role row there.
+     */
+    private void requireLiveRowIn(String instituteId, CustomUserDetails caller, String targetUserId, Memberships target,
+                                  String message) {
+        Mode mode = modes.liveRows();
+        if (mode == Mode.OFF || target.live.contains(instituteId)) {
+            return;
+        }
+        modes.rowNotLive(OTHER_ROUTE, caller.getUserId(), targetUserId);
+        if (mode == Mode.ENFORCE) {
+            throw forbidden(message);
+        }
+    }
+
+    /**
+     * The two login-membership switches, for the logins the rule before them gives the viewer
+     * ({@code given}, never the viewer's own). Writes their lines and returns the people an enforcing
+     * switch takes away again: nobody while both are {@code log} or {@code off}.
+     * <ul>
+     *   <li>live rows: the viewer passes {@code opens} (staff of it, or ADMIN of it, as the rule
+     *       before asks) in an institute where the person holds a live row. Worked out from the rows
+     *       already loaded;</li>
+     *   <li>shared accounts: {@link #inLaterInstitutesOnly}. At most one more query for the whole
+     *       request, and only when someone in it belongs to several institutes.</li>
+     * </ul>
+     *
+     * @param manyPeople the request names a list: one line per switch with counts, not one per person
+     */
+    private Set<String> withheldByLoginSwitches(String route, String viewerUserId, Memberships callerRoles,
+                                                Map<String, Memberships> given, Predicate<String> opens,
+                                                boolean manyPeople) {
+        Mode liveMode = modes.liveRows();
+        Mode sharedMode = modes.sharedAccounts();
+        Set<String> withheld = new LinkedHashSet<>();
+        if (given.isEmpty()) {
+            return withheld;
+        }
+        if (liveMode != Mode.OFF) {
+            List<String> notLive = given.entrySet().stream()
+                    .filter(e -> e.getValue().live.stream().noneMatch(opens))
+                    .map(Map.Entry::getKey).toList();
+            if (!notLive.isEmpty()) {
+                if (manyPeople) {
+                    modes.rowsNotLive(route, viewerUserId, notLive.size(), given.size());
+                } else {
+                    modes.rowNotLive(route, viewerUserId, notLive.get(0));
+                }
+                if (liveMode == Mode.ENFORCE) {
+                    withheld.addAll(notLive);
+                }
+            }
+        }
+        if (sharedMode != Mode.OFF) {
+            List<String> later;
+            try {
+                later = inLaterInstitutesOnly(callerRoles, given, withheld);
+            } catch (RuntimeException e) {
+                if (sharedMode == Mode.ENFORCE) {
+                    throw e;
+                }
+                modes.sharedAccountsCheckFailed(route, viewerUserId, e);
+                later = List.of();
+            }
+            if (!later.isEmpty()) {
+                if (manyPeople) {
+                    modes.laterInstitutes(route, viewerUserId, later.size(), given.size());
+                } else {
+                    modes.laterInstitute(route, viewerUserId, later.get(0),
+                            liveInstitutes(given.get(later.get(0))).size());
+                }
+                if (sharedMode == Mode.ENFORCE) {
+                    withheld.addAll(later);
+                }
+            }
+        }
+        return withheld;
+    }
+
+    /**
+     * Of {@code given}, the people with live rows in more than one institute whose login the viewer
+     * reaches from a later institute only: the viewer is neither ADMIN of every institute where the
+     * person holds a live row, nor staff of the one the person joined first
+     * ({@link #firstInstitutes}). People in {@code alreadyWithheld} are left out.
+     */
+    private List<String> inLaterInstitutesOnly(Memberships callerRoles, Map<String, Memberships> given,
+                                               Set<String> alreadyWithheld) {
+        Set<String> later = new LinkedHashSet<>();
+        // Person -> the institutes, among those where they hold a live row, the viewer is staff of.
+        Map<String, Set<String>> toDecide = new LinkedHashMap<>();
+        for (Map.Entry<String, Memberships> person : given.entrySet()) {
+            Set<String> live = liveInstitutes(person.getValue());
+            if (alreadyWithheld.contains(person.getKey()) || live.size() < 2
+                    || live.stream().allMatch(callerRoles::isAdmin)) {
+                continue;
+            }
+            Set<String> staffOf = live.stream().filter(callerRoles::isStaff).collect(Collectors.toSet());
+            if (staffOf.isEmpty()) {
+                later.add(person.getKey());
+            } else {
+                toDecide.put(person.getKey(), staffOf);
+            }
+        }
+        if (!toDecide.isEmpty()) {
+            Map<String, Set<String>> first = firstInstitutes(toDecide.keySet(), given);
+            toDecide.forEach((id, staffOf) -> {
+                if (Collections.disjoint(staffOf, first.getOrDefault(id, Set.of()))) {
+                    later.add(id);
+                }
+            });
+        }
+        return given.keySet().stream().filter(later::contains).toList();
+    }
+
+    /**
+     * For each of these people, the institute they joined first among those where they hold a live
+     * row: the one whose earliest role row, of any status, is the earliest. user_role.created_at is
+     * set by the database when a row is inserted and never written afterwards. Institutes whose
+     * earliest rows carry the same time (rows inserted in one transaction do) all count as first,
+     * and a row without a time counts as the earliest. An institute for which no row comes back is
+     * not first. One query for all of them.
+     */
+    private Map<String, Set<String>> firstInstitutes(Collection<String> userIds, Map<String, Memberships> people) {
+        List<RoleRowTime> times = userInstituteRoleRepository.findRoleRowTimesByUserIds(userIds);
+        Map<String, Map<String, LocalDateTime>> joined = new HashMap<>();
+        if (times != null) {
+            for (RoleRowTime row : times) {
+                if (row.getUserId() == null || row.getInstituteId() == null) {
+                    continue;
+                }
+                LocalDateTime at = row.getCreatedAt() == null ? LocalDateTime.MIN : row.getCreatedAt();
+                joined.computeIfAbsent(row.getUserId(), k -> new HashMap<>())
+                        .merge(row.getInstituteId(), at, (a, b) -> a.isBefore(b) ? a : b);
+            }
+        }
+        Map<String, Set<String>> first = new HashMap<>();
+        for (String userId : userIds) {
+            Map<String, LocalDateTime> byInstitute = joined.getOrDefault(userId, Map.of());
+            Set<String> live = liveInstitutes(people.get(userId));
+            LocalDateTime earliest = live.stream().map(byInstitute::get).filter(Objects::nonNull)
+                    .min(LocalDateTime::compareTo).orElse(null);
+            first.put(userId, earliest == null ? Set.of() : live.stream()
+                    .filter(institute -> earliest.equals(byInstitute.get(institute))).collect(Collectors.toSet()));
+        }
+        return first;
+    }
+
+    /** The institutes where a person holds a live row. A row that names no institute is not one. */
+    private static Set<String> liveInstitutes(Memberships person) {
+        return person.live.contains(null)
+                ? person.live.stream().filter(Objects::nonNull).collect(Collectors.toSet()) : person.live;
+    }
+
+    /**
+     * Role names a person holds in {@code instituteId}: through live rows only, or through any row.
+     */
+    private static Set<String> roleNamesIn(List<? extends InstituteRoleRow> rows, String instituteId, boolean liveOnly) {
+        Set<String> names = new LinkedHashSet<>();
+        for (InstituteRoleRow row : rows) {
+            if (row.getRoleName() != null && instituteId.equals(row.getInstituteId()) && (!liveOnly || isLive(row))) {
+                names.add(row.getRoleName());
+            }
+        }
+        return names;
+    }
+
+    private static boolean isLive(InstituteRoleRow row) {
+        return row.getStatus() != null && InviteUserService.LIVE_STATUSES.contains(row.getStatus());
+    }
+
     /**
      * Moving the email / mobile number that logs the target in: ADMIN of every institute the
      * target belongs to, except that staff of {@code instituteId} (already checked by the
@@ -702,11 +1191,18 @@ public class UserAccountAccessGuard {
                 continue;
             }
             m.belongs.add(institute);
+            boolean live = isLive(row);
+            if (live) {
+                m.live.add(institute);
+            }
             if (ADMIN_ROLE_ROWS.contains(row.getRoleName())) {
                 m.admin.add(institute);
             }
             if (!LEARNER_ROLES.contains(row.getRoleName().toUpperCase(Locale.ROOT))) {
                 m.staff.add(institute);
+                if (live) {
+                    m.liveStaff.add(institute);
+                }
             }
             if (AuthConstants.isCommerceRole(row.getRoleName())) {
                 m.commerce.add(institute);
@@ -728,10 +1224,16 @@ public class UserAccountAccessGuard {
         return new VacademyException(HttpStatus.FORBIDDEN, message);
     }
 
-    /** Caller side: access-granting role names per institute. Target side: the four sets. */
+    /**
+     * Caller side: access-granting role names per institute. Target side: the sets of institutes.
+     * {@code belongs}, {@code admin}, {@code staff} and {@code commerce} count every row that is not
+     * DELETED; {@code live} and {@code liveStaff} count live rows only.
+     */
     private static final class Memberships {
         final Map<String, Set<String>> callerRoleNames = new HashMap<>();
         final Set<String> belongs = new HashSet<>();
+        final Set<String> live = new HashSet<>();
+        final Set<String> liveStaff = new HashSet<>();
         final Set<String> admin = new HashSet<>();
         final Set<String> staff = new HashSet<>();
         final Set<String> commerce = new HashSet<>();

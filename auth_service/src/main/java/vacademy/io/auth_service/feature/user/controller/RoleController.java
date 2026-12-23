@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 import vacademy.io.auth_service.feature.user.dto.ModifyUserRolesDTO;
 import vacademy.io.auth_service.feature.user.dto.UserRoleFilterDTO;
 import vacademy.io.auth_service.feature.user.service.AdminRoleGrantGuard;
+import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.GrantRoute;
 import vacademy.io.auth_service.feature.user.service.RoleService;
 import vacademy.io.auth_service.feature.user.service.UserAccountAccessGuard;
 import vacademy.io.common.auth.dto.PagedUserWithRolesResponse;
@@ -49,6 +50,12 @@ public class RoleController {
         userAccountAccessGuard.requireNotPlatformAccount(customUserDetails, addRolesToUserDTO.getUserId());
         adminRoleGrantGuard.requireAdminToGrantAdmin(customUserDetails, addRolesToUserDTO.getInstituteId(),
                 addRolesToUserDTO.getRoles());
+        // Staged (security.role-grants.mode): the person is a member of the institute already, and
+        // the role is one this caller may give.
+        userAccountAccessGuard.requireCanAddRoles(customUserDetails, addRolesToUserDTO.getInstituteId(),
+                addRolesToUserDTO.getUserId(), addRolesToUserDTO.getRoles());
+        adminRoleGrantGuard.requireMayGive(GrantRoute.ADD_USER_ROLES, customUserDetails,
+                addRolesToUserDTO.getInstituteId(), addRolesToUserDTO.getUserId(), addRolesToUserDTO.getRoles());
         String response = roleService.addRolesToUser(addRolesToUserDTO, Optional.of(UserRoleStatus.ACTIVE.name()), customUserDetails);
         return ResponseEntity.ok(response);
     }
@@ -64,6 +71,8 @@ public class RoleController {
         userAccountAccessGuard.requireNotPlatformAccount(customUserDetails, removeUserRolesDTO.getUserId());
         adminRoleGrantGuard.requireAdminToRemoveAdmin(customUserDetails, removeUserRolesDTO.getInstituteId(),
                 removeUserRolesDTO.getRoles());
+        userAccountAccessGuard.noteRoleChangeOfColleague(GrantRoute.REMOVE_USER_ROLES, customUserDetails,
+                removeUserRolesDTO.getInstituteId(), removeUserRolesDTO.getUserId(), removeUserRolesDTO.getRoles());
         String response = roleService.removeRolesFromUser(removeUserRolesDTO, customUserDetails);
         return ResponseEntity.ok(response);
     }
@@ -149,6 +158,7 @@ public class RoleController {
         // A member may delete their own rows (the learner app's "delete my account");
         // anyone else's need staff of the institute, and an admin there for an admin.
         userAccountAccessGuard.requireCanChangeRoleStatus(customUserDetails, instituteId, userIds, status);
+        userAccountAccessGuard.requireRoleStatusInUse(customUserDetails, instituteId, userIds, status);
         String response = roleService.updateUserRoleStatusByInstituteIdAndUserId(status, instituteId, userIds, customUserDetails);
         return ResponseEntity.ok(response);
     }

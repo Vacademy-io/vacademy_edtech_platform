@@ -76,7 +76,7 @@ public class UserOperationController {
         if (ids.isEmpty() || ids.size() > 100) {
             throw new VacademyException(HttpStatus.BAD_REQUEST, "Send 1 to 100 user ids");
         }
-        ids.forEach(id -> userAccountAccessGuard.requireCanChangeCredentials(userDetails, id));
+        userAccountAccessGuard.requireCanEndLogins(userDetails, ids);
         ids.forEach(id -> loginCutoffService.endLogins(id, LoginCutoffService.LOGGED_OUT_EVERYWHERE, userDetails.getUserId()));
         return ResponseEntity.ok(Map.of("ended", ids.size()));
     }

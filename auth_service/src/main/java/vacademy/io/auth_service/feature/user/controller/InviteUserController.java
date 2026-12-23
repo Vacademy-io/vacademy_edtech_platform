@@ -6,8 +6,10 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.auth_service.feature.user.service.AdminRoleGrantGuard;
 import vacademy.io.auth_service.feature.user.service.InviteUserService;
+import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.GrantRoute;
 import vacademy.io.auth_service.feature.user.service.UserAccountAccessGuard;
 import vacademy.io.common.auth.dto.UserDTO;
+import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.auth.service.UserService;
 
@@ -30,6 +32,13 @@ public class InviteUserController {
         userAccountAccessGuard.requireStaffOf(customUserDetails, instituteId);
         adminRoleGrantGuard.requireAdminToGrantAdmin(customUserDetails, instituteId, userDTO.getRoles());
         productSeatGuard.requireSeatFor(instituteId, userDTO.getEmail(), userDTO.getRoles());
+        // Staged (security.role-grants.mode): an address that already has an account elsewhere is
+        // noted, and the role is one this caller may give. The lookup is the one the service makes.
+        String existingAccount = userAccountAccessGuard.noteInviteOfExistingAccount(customUserDetails, instituteId,
+                userDTO.getRoles(),
+                () -> userService.findExistingUserByEmail(userDTO.getEmail()).map(User::getId).orElse(null));
+        adminRoleGrantGuard.requireMayGive(GrantRoute.INVITE, customUserDetails, instituteId, existingAccount,
+                userDTO.getRoles());
         UserDTO response = inviteUserService.inviteUser(userDTO, instituteId);
         return ResponseEntity.ok(response);
     }
@@ -62,6 +71,10 @@ public class InviteUserController {
         userAccountAccessGuard.requireCanUpdateInvitation(customUserDetails, instituteId, user.getId(),
                 () -> emailChanges(user));
         adminRoleGrantGuard.requireAdminToGrantAdmin(customUserDetails, instituteId, user.getRoles());
+        userAccountAccessGuard.noteRoleChangeOfColleague(GrantRoute.INVITATION_UPDATE, customUserDetails, instituteId,
+                user.getId(), user.getRoles());
+        adminRoleGrantGuard.requireMayGive(GrantRoute.INVITATION_UPDATE, customUserDetails, instituteId, user.getId(),
+                user.getRoles());
         String response = inviteUserService.updateInvitationUser(user, instituteId, customUserDetails);
         return ResponseEntity.ok(response);
     }
