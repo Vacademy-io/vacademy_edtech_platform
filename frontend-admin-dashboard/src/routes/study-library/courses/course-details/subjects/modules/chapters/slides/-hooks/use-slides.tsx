@@ -562,6 +562,21 @@ export const useSlidesQuery = (chapterId: string) => {
     };
 };
 
+/**
+ * The slide a create call just made, to open it after the refetch. New slides land at the
+ * bottom or top of the chapter (course setting "Position of New Slides"), so look it up by
+ * id (the payload's, or the id the API returned); fall back to the last item, the old
+ * assumption, while the refetch has not brought it in yet.
+ */
+const findCreatedSlide = (items: Slide[], ...ids: unknown[]): Slide | undefined => {
+    for (const id of ids) {
+        if (typeof id !== 'string' || !id) continue;
+        const created = items.find((s) => s.id === id);
+        if (created) return created;
+    }
+    return items[items.length - 1];
+};
+
 // ✅ SEPARATED: Mutations hook (for write operations only)
 export const useSlidesMutations = (
     chapterId: string,
@@ -637,7 +652,7 @@ export const useSlidesMutations = (
             );
             return { data: response.data, isNewSlide: payload.new_slide };
         },
-        onSuccess: async (result) => {
+        onSuccess: async (result, variables) => {
             // Invalidate and wait for slides query to refetch
             await queryClient.invalidateQueries({ queryKey: ['slides'] });
             queryClient.invalidateQueries({ queryKey: ['GET_MODULES_WITH_CHAPTERS'] });
@@ -651,7 +666,9 @@ export const useSlidesMutations = (
                     const { setActiveItem, items } = useContentStore.getState();
 
                     if (items && items.length > 0) {
-                        setActiveItem(items[items.length - 1] as Slide);
+                        setActiveItem(
+                            findCreatedSlide(items as Slide[], variables.id, result.data) as Slide
+                        );
                     }
                 }, 1000); // Increased timeout to ensure refetch completes
             }
@@ -669,16 +686,15 @@ export const useSlidesMutations = (
             );
             return { data: response.data, isNewSlide: payload.new_slide };
         },
-        onSuccess: async (result) => {
+        onSuccess: async (result, variables) => {
             await queryClient.invalidateQueries({ queryKey: ['slides'] });
             queryClient.invalidateQueries({ queryKey: ['GET_MODULES_WITH_CHAPTERS'] });
             queryClient.invalidateQueries({ queryKey: ['GET_STUDENT_SUBJECTS_PROGRESS'] });
             queryClient.invalidateQueries({ queryKey: ['GET_STUDENT_SLIDES_PROGRESS'] });
 
-            // When a new DOC slide is created, auto-switch to it. New slides
-            // are appended at the end (highest slide_order), so the last
-            // item in the sorted list IS the new slide after the refetch
-            // lands. Poll the store briefly instead of using a fixed
+            // When a new DOC slide is created, auto-switch to it, found by id
+            // (it can land at the bottom or top, per the institute's "Position
+            // of New Slides" setting). Poll the store briefly instead of using a fixed
             // setTimeout — the old 1s delay raced with slow networks (new
             // slide didn't switch) and was redundantly late on fast ones.
             // Callers that want to control the active slide themselves
@@ -689,7 +705,9 @@ export const useSlidesMutations = (
                     await new Promise((r) => setTimeout(r, 100));
                     const { setActiveItem, items } = useContentStore.getState();
                     if (items && items.length > 0) {
-                        setActiveItem(items[items.length - 1] as Slide);
+                        setActiveItem(
+                            findCreatedSlide(items as Slide[], variables.id, result.data) as Slide
+                        );
                         break;
                     }
                 }
@@ -725,7 +743,7 @@ export const useSlidesMutations = (
             );
             return { data: response.data, isNewSlide: payload.new_slide };
         },
-        onSuccess: async (result) => {
+        onSuccess: async (result, variables) => {
             // Invalidate and wait for slides query to refetch
             await queryClient.invalidateQueries({ queryKey: ['slides'] });
             queryClient.invalidateQueries({ queryKey: ['GET_MODULES_WITH_CHAPTERS'] });
@@ -739,7 +757,9 @@ export const useSlidesMutations = (
                     const { setActiveItem, items } = useContentStore.getState();
 
                     if (items && items.length > 0) {
-                        setActiveItem(items[items.length - 1] as Slide);
+                        setActiveItem(
+                            findCreatedSlide(items as Slide[], variables.id, result.data) as Slide
+                        );
                     }
                 }, 1000); // Increased timeout to ensure refetch completes
             }
@@ -754,7 +774,7 @@ export const useSlidesMutations = (
             );
             return { data: response.data, isNewSlide: payload.new_slide };
         },
-        onSuccess: async (result) => {
+        onSuccess: async (result, variables) => {
             // Invalidate and wait for slides query to refetch
             await queryClient.invalidateQueries({ queryKey: ['slides'] });
             queryClient.invalidateQueries({ queryKey: ['GET_MODULES_WITH_CHAPTERS'] });
@@ -768,7 +788,9 @@ export const useSlidesMutations = (
                     const { setActiveItem, items } = useContentStore.getState();
 
                     if (items && items.length > 0) {
-                        setActiveItem(items[items.length - 1] as Slide);
+                        setActiveItem(
+                            findCreatedSlide(items as Slide[], variables.id, result.data) as Slide
+                        );
                     }
                 }, 1000);
             }
@@ -783,7 +805,7 @@ export const useSlidesMutations = (
             );
             return { data: response.data, isNewSlide: payload.new_slide };
         },
-        onSuccess: async (result) => {
+        onSuccess: async (result, variables) => {
             await queryClient.invalidateQueries({ queryKey: ['slides'] });
             queryClient.invalidateQueries({ queryKey: ['GET_MODULES_WITH_CHAPTERS'] });
             queryClient.invalidateQueries({ queryKey: ['GET_STUDENT_SUBJECTS_PROGRESS'] });
@@ -793,7 +815,9 @@ export const useSlidesMutations = (
                 setTimeout(() => {
                     const { setActiveItem, items } = useContentStore.getState();
                     if (items && items.length > 0) {
-                        setActiveItem(items[items.length - 1] as Slide);
+                        setActiveItem(
+                            findCreatedSlide(items as Slide[], variables.id, result.data) as Slide
+                        );
                     }
                 }, 1000);
             }
@@ -808,7 +832,7 @@ export const useSlidesMutations = (
             );
             return { data: response.data, isNewSlide: payload.new_slide };
         },
-        onSuccess: async (result) => {
+        onSuccess: async (result, variables) => {
             await queryClient.invalidateQueries({ queryKey: ['slides'] });
             queryClient.invalidateQueries({ queryKey: ['GET_MODULES_WITH_CHAPTERS'] });
             queryClient.invalidateQueries({ queryKey: ['GET_STUDENT_SUBJECTS_PROGRESS'] });
@@ -818,7 +842,9 @@ export const useSlidesMutations = (
                 setTimeout(() => {
                     const { setActiveItem, items } = useContentStore.getState();
                     if (items && items.length > 0) {
-                        setActiveItem(items[items.length - 1] as Slide);
+                        setActiveItem(
+                            findCreatedSlide(items as Slide[], variables.id, result.data) as Slide
+                        );
                     }
                 }, 1000);
             }
@@ -878,7 +904,7 @@ export const useSlidesMutations = (
             );
             return { data: response.data, isNewSlide: payload.new_slide };
         },
-        onSuccess: async (result) => {
+        onSuccess: async (result, variables) => {
             // Invalidate and wait for slides query to refetch
             await queryClient.invalidateQueries({ queryKey: ['slides'] });
             queryClient.invalidateQueries({ queryKey: ['GET_MODULES_WITH_CHAPTERS'] });
@@ -892,7 +918,9 @@ export const useSlidesMutations = (
                     const { setActiveItem, items } = useContentStore.getState();
 
                     if (items && items.length > 0) {
-                        setActiveItem(items[items.length - 1] as Slide);
+                        setActiveItem(
+                            findCreatedSlide(items as Slide[], variables.id, result.data) as Slide
+                        );
                     }
                 }, 1000); // Increased timeout to ensure refetch completes
             }
@@ -907,7 +935,7 @@ export const useSlidesMutations = (
             );
             return { data: response.data, isNewSlide: payload.new_slide };
         },
-        onSuccess: async (result) => {
+        onSuccess: async (result, variables) => {
             // Invalidate and wait for slides query to refetch
             await queryClient.invalidateQueries({ queryKey: ['slides'] });
             queryClient.invalidateQueries({ queryKey: ['GET_MODULES_WITH_CHAPTERS'] });
@@ -921,7 +949,9 @@ export const useSlidesMutations = (
                     const { setActiveItem, items } = useContentStore.getState();
 
                     if (items && items.length > 0) {
-                        setActiveItem(items[items.length - 1] as Slide);
+                        setActiveItem(
+                            findCreatedSlide(items as Slide[], variables.id, result.data) as Slide
+                        );
                     }
                 }, 1000); // Increased timeout to ensure refetch completes
             }
