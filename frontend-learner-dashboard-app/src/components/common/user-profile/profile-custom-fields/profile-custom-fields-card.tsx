@@ -23,12 +23,12 @@ export function ProfileCustomFieldsCard({ instituteId }: ProfileCustomFieldsCard
   if (filled.length === 0) return null;
 
   return (
-    <div className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section">
+    <div className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card">
       <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
-        <span className="w-1 h-6 bg-primary-500 rounded-full"></span>
+        <span className="w-1 h-6 bg-primary-500 rounded-full [.ui-play_&]:bg-play-brand"></span>
         {t("profileCustomFields.title")}
       </h3>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-section">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-section pw-lg:grid-cols-2 pw-xl:grid-cols-3">
         {filled.map((field) => (
           <div key={field.custom_field_id} className="min-w-0 space-y-2">
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">

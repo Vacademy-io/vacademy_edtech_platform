@@ -131,32 +131,38 @@ export function PlayDashboardHero(props: PlayDashboardHeroProps): JSX.Element {
 
       {/* Hero band: a wash of the institute's colour with the mascot standing
           on a disc of it, the greeting and today's chips, and the one button
-          that takes the learner back into their lesson. */}
+          that takes the learner back into their lesson.
+
+          Its arrangement follows the room the page has (the pw-* bands, see
+          usePlayContentBand), not the window: with the side menu open a
+          tablet leaves this band a phone's width, and a row squeezed into it
+          hid the chips behind the button. */}
       <section className="relative isolate overflow-hidden rounded-play-card border border-play-brand-tint bg-play-brand-soft">
         {/* Decoration only: flat shapes in the deeper wash, never a gradient. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-          <span className="absolute -start-12 -top-14 size-44 rounded-full bg-play-brand-tint md:-bottom-24 md:top-auto md:size-64" />
-          <span className="absolute -end-10 -top-20 hidden size-48 rounded-full border-8 border-play-brand-tint sm:block" />
-          <span className="absolute bottom-6 end-1/2 hidden size-3 rounded-full bg-play-brand-tint md:block" />
-          <Sparkle weight="fill" className="absolute end-6 top-5 size-5 text-play-brand-tint md:end-1/3" />
-          <Sparkle weight="fill" className="absolute start-1/2 top-4 hidden size-3 text-play-brand-tint md:block" />
+          <span className="absolute -start-12 -top-14 size-44 rounded-full bg-play-brand-tint pw-lg:-bottom-24 pw-lg:top-auto pw-lg:size-64" />
+          <span className="absolute -end-10 -top-20 hidden size-48 rounded-full border-8 border-play-brand-tint pw-md:block" />
+          <span className="absolute bottom-6 end-1/2 hidden size-3 rounded-full bg-play-brand-tint pw-lg:block" />
+          <Sparkle weight="fill" className="absolute end-6 top-5 size-5 text-play-brand-tint pw-lg:end-1/3" />
+          <Sparkle weight="fill" className="absolute start-1/2 top-4 hidden size-3 text-play-brand-tint pw-lg:block" />
         </div>
 
-        <div className="flex flex-col gap-4 p-4 sm:p-6 md:flex-row md:items-center md:gap-6 lg:px-8">
-          {/* Mascot + greeting + chips. On a phone the chips and the streak
-              note drop under the mascot and take the full width (the text
-              column dissolves into the wrapping row); from sm up they sit
-              in the column beside the mascot. */}
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3 sm:flex-nowrap sm:gap-5">
+        <div className="flex flex-col gap-4 p-4 pw-md:p-6 pw-lg:flex-row pw-lg:items-center pw-lg:gap-6 pw-lg:px-8">
+          {/* Mascot + greeting + chips. In a phone's width the chips and the
+              streak note drop under the mascot and take the full width (the
+              text column dissolves into the wrapping row); with more room
+              they sit in the column beside the mascot. The button joins that
+              row only when there is room for both. */}
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3 pw-md:flex-nowrap pw-md:gap-5">
             <img
               src={heroGreeting}
               alt=""
               aria-hidden="true"
-              className="play-float -my-2 h-24 w-auto shrink-0 sm:h-32 lg:h-36"
+              className="play-float -my-2 h-24 w-auto shrink-0 pw-md:h-32 pw-xl:h-36"
             />
-            <div className="contents sm:block sm:min-w-0">
+            <div className="contents pw-md:block pw-md:min-w-0">
               <h1 className="min-w-0 flex-1 text-h2 font-bold text-play-ink">{greeting}!</h1>
-              <div className="flex w-full flex-wrap items-center gap-2 sm:mt-3">
+              <div className="flex w-full flex-wrap items-center gap-2 pw-md:mt-3">
                 {/* Streak flame chip: the server streak, with its kept /
                     at-risk / zero states (filled, outlined, muted flame). */}
                 {showGamification && (
@@ -206,7 +212,7 @@ export function PlayDashboardHero(props: PlayDashboardHeroProps): JSX.Element {
                 )}
               </div>
               {prompt && (
-                <p className="flex w-full items-start gap-1.5 rounded-play-btn bg-play-warn-soft px-2.5 py-1.5 text-caption font-bold text-play-warn-soft-ink sm:mt-3 sm:inline-flex sm:w-auto">
+                <p className="flex w-full items-start gap-1.5 rounded-play-btn bg-play-warn-soft px-2.5 py-1.5 text-caption font-bold text-play-warn-soft-ink pw-md:mt-3 pw-md:inline-flex pw-md:w-auto">
                   <Timer aria-hidden="true" weight="fill" className="mt-px size-4 shrink-0" />
                   <span>
                     {prompt}
@@ -219,8 +225,10 @@ export function PlayDashboardHero(props: PlayDashboardHeroProps): JSX.Element {
             </div>
           </div>
 
-          {/* The one START / CONTINUE button */}
-          <div className="w-full shrink-0 md:w-80 lg:w-96">
+          {/* The one START / CONTINUE button. Beside the greeting it is a
+              size smaller until the page has room for the full one, so the
+              line under the label is not cut short. */}
+          <div className="w-full shrink-0 pw-lg:w-reg-350 pw-xl:w-96">
             <button
               type="button"
               onClick={goToCta}
@@ -237,12 +245,12 @@ export function PlayDashboardHero(props: PlayDashboardHeroProps): JSX.Element {
                     : t("hero.ctaStartLearningAria")
               }
               className={cn(
-                "group flex w-full items-center gap-3 rounded-play-card bg-play-brand p-3 pe-4 text-start text-play-brand-fg sm:gap-4 sm:p-4 sm:pe-5",
+                "group flex w-full items-center gap-3 rounded-play-card bg-play-brand p-3 pe-4 text-start text-play-brand-fg pw-md-only:gap-4 pw-md-only:p-4 pw-md-only:pe-5 pw-xl:gap-4 pw-xl:p-4 pw-xl:pe-5",
                 "shadow-play-4d-brand transition-transform active:translate-y-1 active:shadow-none",
                 "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-play-ink/30"
               )}
             >
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white text-play-brand-ink sm:size-14">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white text-play-brand-ink pw-md-only:size-14 pw-xl:size-14">
                 <Play aria-hidden="true" weight="fill" className="size-6 rtl:-scale-x-100" />
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -257,7 +265,9 @@ export function PlayDashboardHero(props: PlayDashboardHeroProps): JSX.Element {
                       className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none"
                     />
                   )}
-                  <span className="min-w-0 truncate">{ctaCaption}</span>
+                  {/* Two lines before it is cut: the caption is usually the
+                      lesson to go back to, and its name is the useful part. */}
+                  <span className="line-clamp-2 min-w-0 text-pretty break-words leading-snug">{ctaCaption}</span>
                 </span>
               </span>
               <ArrowRight

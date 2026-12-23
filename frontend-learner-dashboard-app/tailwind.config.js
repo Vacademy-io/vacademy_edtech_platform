@@ -1,3 +1,5 @@
+const plugin = require("tailwindcss/plugin");
+
 /** @type {import('tailwindcss').Config} */
 // Reusable viewport-fraction scales (shared across height/maxHeight/minHeight and width/maxWidth).
 const VH = {
@@ -655,5 +657,18 @@ module.exports = {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [
+    require("tailwindcss-animate"),
+    // Play: width bands of the page's content area. `sm:` / `lg:` follow the
+    // window, but the side menu can leave a page far less room than that, so
+    // usePlayContentBand measures the room and writes it to `data-pw`. The
+    // attribute only exists in the Play skin; these do nothing anywhere else.
+    plugin(({ addVariant }) => {
+      addVariant("pw-compact", '[data-pw=""] &'); // under 600px: phone arrangement
+      addVariant("pw-md", '[data-pw~="md"] &'); // 600px and up
+      addVariant("pw-md-only", '[data-pw="md"] &'); // 600px to 839px
+      addVariant("pw-lg", '[data-pw~="lg"] &'); // 840px and up: main + side column
+      addVariant("pw-xl", '[data-pw~="xl"] &'); // 1020px and up
+    }),
+  ],
 };

@@ -11,6 +11,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import useSidebarStore from "@/components/common/layout-container/sidebar/useSidebar";
 import { cn } from "@/lib/utils";
+import { usePlayTheme } from "@/hooks/use-play-theme";
 import iconDownloads from "@/assets/cleaner-play/icon-downloads.webp";
 
 /**
@@ -28,6 +29,7 @@ import iconDownloads from "@/assets/cleaner-play/icon-downloads.webp";
  */
 export function GetAppWidget() {
   const { t } = useTranslation("dashboard");
+  const isPlay = usePlayTheme();
   const playStoreAppLink = useSidebarStore((s) => s.playStoreAppLink);
   const appStoreAppLink = useSidebarStore((s) => s.appStoreAppLink);
   const windowsAppLink = useSidebarStore((s) => s.windowsAppLink);
@@ -75,14 +77,17 @@ export function GetAppWidget() {
     <Card className="[.ui-play_&]:rounded-play-card [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card">
       <CardHeader className="pb-3 [.ui-play_&]:p-4 [.ui-play_&]:pb-3 sm:[.ui-play_&]:p-5 sm:[.ui-play_&]:pb-3">
         <CardTitle className="flex items-center gap-2 text-body font-semibold [.ui-play_&]:gap-3 [.ui-play_&]:font-black [.ui-play_&]:uppercase [.ui-play_&]:tracking-wide [.ui-play_&]:text-play-ink">
-          <DeviceMobile className="size-5 text-primary-500 [.ui-play_&]:hidden" weight="duotone" />
-          {/* Play: the clay icon on its tinted square, as on every other card. */}
-          <span
-            aria-hidden="true"
-            className="hidden size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-info-soft [.ui-play_&]:flex"
-          >
-            <img src={iconDownloads} alt="" className="size-8 object-contain" />
-          </span>
+          {isPlay ? (
+            // Play: the clay icon on its tinted square, as on every other card.
+            <span
+              aria-hidden="true"
+              className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-info-soft"
+            >
+              <img src={iconDownloads} alt="" className="size-8 object-contain" />
+            </span>
+          ) : (
+            <DeviceMobile className="size-5 text-primary-500" weight="duotone" />
+          )}
           {t("getApp.title")}
         </CardTitle>
       </CardHeader>

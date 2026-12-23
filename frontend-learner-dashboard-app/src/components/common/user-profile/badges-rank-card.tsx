@@ -100,15 +100,15 @@ export const BadgesRankCard: React.FC = () => {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="rounded-lg bg-primary-50 px-3 py-2 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:bg-play-brand-soft">
+      <div className="flex flex-wrap items-center gap-3 [.ui-play_&]:items-stretch">
+        <div className="rounded-lg bg-primary-50 px-3 py-2 [.ui-play_&]:grow [.ui-play_&]:basis-36 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:bg-play-brand-soft">
           <p className="text-h2 font-bold text-primary-600 [.ui-play_&]:font-black [.ui-play_&]:text-play-brand-ink">{count}</p>
           <p className="text-caption text-muted-foreground">
             {t("badgesRank.badgesEarned", { count })}
           </p>
         </div>
         {bestRank != null && (
-          <div className="flex items-center gap-1.5 rounded-lg bg-secondary-50 px-3 py-2 [.ui-play_&]:gap-2 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:bg-play-gold-soft">
+          <div className="flex items-center gap-1.5 rounded-lg bg-secondary-50 px-3 py-2 [.ui-play_&]:grow [.ui-play_&]:basis-36 [.ui-play_&]:gap-2 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:bg-play-gold-soft">
             <Crown weight="fill" className="h-4 w-4 text-warning-500 [.ui-play_&]:text-play-gold-deep" />
             <div>
               <p className="text-body font-bold text-secondary-500 [.ui-play_&]:font-black [.ui-play_&]:text-play-gold-soft-ink">#{bestRank}</p>
@@ -117,7 +117,7 @@ export const BadgesRankCard: React.FC = () => {
           </div>
         )}
         {instituteRank != null && (
-          <div className="flex items-center gap-1.5 rounded-lg bg-tertiary-50 px-3 py-2 [.ui-play_&]:gap-2 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:bg-play-info-soft">
+          <div className="flex items-center gap-1.5 rounded-lg bg-tertiary-50 px-3 py-2 [.ui-play_&]:grow [.ui-play_&]:basis-36 [.ui-play_&]:gap-2 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:bg-play-info-soft">
             <Buildings weight="fill" className="h-4 w-4 text-tertiary-500 [.ui-play_&]:text-play-info-soft-ink" />
             <div>
               <p className="text-body font-bold text-tertiary-500 [.ui-play_&]:font-black [.ui-play_&]:text-play-info-soft-ink">#{instituteRank}</p>

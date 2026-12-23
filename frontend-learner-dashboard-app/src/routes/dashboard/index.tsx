@@ -113,6 +113,7 @@ import cleanerIconCourses from "@/assets/cleaner-play/icon-courses.webp";
 import cleanerIconAssessments from "@/assets/cleaner-play/icon-assessments.webp";
 import cleanerIconLive from "@/assets/cleaner-play/icon-live-sessions.webp";
 import { usePlayTheme } from "@/hooks/use-play-theme";
+import { usePlayContentBand } from "@/components/design-system/play/use-play-content-band";
 import { useCleanerPlayTheme } from "@/hooks/use-cleaner-play-theme";
 import { useFunTheme } from "@/hooks/use-fun-theme";
 import { FunHomeTop } from "./-components/fun/FunHomeTop";
@@ -393,6 +394,9 @@ function DashboardComponent() {
   const { setActiveItem } = useContentStore();
   const { getUserTimezone } = useServerTime();
   const isPlayTheme = usePlayTheme();
+  // Play arranges the page by the room it has, not by the window (the side menu
+  // can leave a tablet a phone's width): the page wrapper carries the measure.
+  const playBandRef = usePlayContentBand<HTMLDivElement>(isPlayTheme);
   const isCleanerPlayTheme = useCleanerPlayTheme();
   // The Fun skin draws its own home (FunHomeTop and the Fun branches of the widgets).
   const isFunTheme = useFunTheme();
@@ -1896,6 +1900,7 @@ function DashboardComponent() {
 
       {builderHome ? (
         <div
+          ref={playBandRef}
           className={`relative z-10 ${pagePaddingClass(true)} mx-auto w-full max-w-7xl animate-in fade-in duration-500${isFunTheme ? " fun-home__inner" : ""}`}
         >
           <LearnerHomeRenderer
@@ -1920,6 +1925,7 @@ function DashboardComponent() {
         </div>
       ) : (
       <div
+        ref={playBandRef}
         className={
           phoneLayoutFixed
             ? `relative z-10 space-y-3 sm:space-y-4 ${pagePaddingClass(true)} mx-auto w-full max-w-7xl animate-in fade-in duration-500${isFunTheme ? " fun-home__inner" : ""}`
@@ -1962,16 +1968,20 @@ function DashboardComponent() {
                 then survived as a zero-height div that still collected a
                 space-y margin, leaving a phantom gap. `display: none`
                 generates no box at all, so the margin stops applying. */}
+            {/* Play: the side column only stands beside the main one when the
+                page itself has the room (pw-lg, see usePlayContentBand). A
+                1024px window with the side menu open does not, and a third of
+                what is left squeezed every card in the rail. */}
             <div
               className={cn(
                 "grid grid-cols-1 gap-4 lg:gap-6 items-start",
-                showRail && "lg:grid-cols-3"
+                showRail && "lg:grid-cols-3 pw-compact:grid-cols-1 pw-md-only:grid-cols-1 pw-lg:grid-cols-3"
               )}
             >
               <div
                 className={cn(
                   "space-y-4 lg:space-y-6",
-                  showRail && "lg:col-span-2"
+                  showRail && "lg:col-span-2 pw-compact:col-span-1 pw-md-only:col-span-1 pw-lg:col-span-2"
                 )}
               >
                 {isFunTheme && (
@@ -2015,7 +2025,17 @@ function DashboardComponent() {
                 // something later brings the column back.
                 <div
                   ref={railRef}
-                  className={cn("space-y-4 lg:col-span-1 lg:space-y-6", !railHasContent && "hidden")}
+                  className={cn(
+                    "lg:col-span-1",
+                    !railHasContent
+                      ? "hidden"
+                      : isPlayTheme
+                        ? // Play spaces the rail with a gap (the 20px its space-y
+                          // rule gives every other column), so that under the main
+                          // column, with room for two cards, they can pair up.
+                          "flex flex-col gap-5 pw-md-only:grid pw-md-only:grid-cols-2 pw-md-only:items-start"
+                        : "space-y-4 lg:space-y-6"
+                  )}
                 >
                   {railWidgets.map((w) => (
                     <div key={w.id} className="empty:hidden">

@@ -137,44 +137,50 @@ export const ContinueLearningCard = ({
 
         if (isPlay) {
             return (
-                <div className="flex h-full flex-col items-center gap-4 rounded-play-card border border-play-line bg-white p-5 text-center shadow-play-card sm:flex-row sm:gap-5 sm:text-start">
-                    <span className="flex size-24 shrink-0 items-end justify-center overflow-hidden rounded-full bg-play-brand-soft sm:size-28">
+                // The arrangement follows the room the page has (the pw-*
+                // bands, see usePlayContentBand): stacked and centred in a
+                // phone's width, the picture beside the words with the button
+                // under them from 600px, and one row once there is room for it.
+                <div className="flex h-full flex-col items-center gap-4 rounded-play-card border border-play-line bg-white p-5 text-center shadow-play-card pw-md:flex-row pw-md:gap-5 pw-md:text-start">
+                    <span className="flex size-24 shrink-0 items-end justify-center overflow-hidden rounded-full bg-play-brand-soft pw-md:size-28">
                         <img
                             src={emptyLearningIllustration}
                             alt=""
                             aria-hidden="true"
-                            className="h-24 w-auto sm:h-28"
+                            className="h-24 w-auto pw-md:h-28"
                         />
                     </span>
-                    <div className="min-w-0 flex-1 space-y-1">
-                        <h3 className="text-h3 font-black text-play-ink">
-                            {isFirstRun ? t("continueLearning.startLearningTitle") : t("continueLearning.allCaughtUpTitle")}
-                        </h3>
-                        <p className="text-body font-medium text-play-ink/70">
-                            {isFirstRun
-                                ? t("continueLearning.browsePrompt", {
-                                      courses: coursesPluralTerm,
-                                      slide: slideTerm,
-                                  })
-                                : t("continueLearning.allCompletePrompt", {
-                                      slides: slidesPluralTerm,
-                                  })}
-                        </p>
+                    <div className="flex min-w-0 flex-col items-center gap-4 pw-md:flex-1 pw-md:items-start pw-md:gap-3 pw-xl:flex-row pw-xl:items-center pw-xl:gap-5">
+                        <div className="min-w-0 space-y-1 pw-xl:flex-1">
+                            <h3 className="text-h3 font-black text-play-ink">
+                                {isFirstRun ? t("continueLearning.startLearningTitle") : t("continueLearning.allCaughtUpTitle")}
+                            </h3>
+                            <p className="text-body font-medium text-play-ink/70">
+                                {isFirstRun
+                                    ? t("continueLearning.browsePrompt", {
+                                          courses: coursesPluralTerm,
+                                          slide: slideTerm,
+                                      })
+                                    : t("continueLearning.allCompletePrompt", {
+                                          slides: slidesPluralTerm,
+                                      })}
+                            </p>
+                        </div>
+                        {/* The hero already carries the one filled button, so this
+                            one is the quieter white button with a lip. */}
+                        <button
+                            type="button"
+                            onClick={() => navigate({ to: "/study-library/courses" })}
+                            className="inline-flex h-11 shrink-0 items-center gap-2 rounded-play-btn border border-play-line bg-white px-5 text-body font-black uppercase tracking-wide text-play-brand-ink shadow-play-lip transition-transform active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-play-ink/30"
+                        >
+                            {isFirstRun ? (
+                                <Play weight="fill" size={16} />
+                            ) : (
+                                <BookOpen weight="fill" size={16} />
+                            )}
+                            {isFirstRun ? t("continueLearning.startFirstSlideButton", { slide: slideTerm }) : t("continueLearning.exploreContentButton")}
+                        </button>
                     </div>
-                    {/* The hero already carries the one filled button, so this
-                        one is the quieter white button with a lip. */}
-                    <button
-                        type="button"
-                        onClick={() => navigate({ to: "/study-library/courses" })}
-                        className="inline-flex h-11 shrink-0 items-center gap-2 rounded-play-btn border border-play-line bg-white px-5 text-body font-black uppercase tracking-wide text-play-brand-ink shadow-play-lip transition-transform active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-play-ink/30"
-                    >
-                        {isFirstRun ? (
-                            <Play weight="fill" size={16} />
-                        ) : (
-                            <BookOpen weight="fill" size={16} />
-                        )}
-                        {isFirstRun ? t("continueLearning.startFirstSlideButton", { slide: slideTerm }) : t("continueLearning.exploreContentButton")}
-                    </button>
                 </div>
             );
         }

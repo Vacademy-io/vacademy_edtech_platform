@@ -89,9 +89,10 @@ const PlayInlineStat = ({
   icon: React.ComponentType<{ size?: number | string; className?: string }>;
 }) => (
   <div className="flex min-w-0 items-center gap-2 rounded-play-card-sm bg-play-brand-soft px-2.5 py-2">
-    {/* No room for the icon in three chips across a phone: the figure and
-        its label get the width instead. */}
-    <div className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-play-brand-ink sm:flex">
+    {/* No room for the icon in three chips across a phone's width (which is
+        also what a tablet has left beside the side menu, hence the pw band,
+        see usePlayContentBand): the figure and its label get the width. */}
+    <div className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-play-brand-ink pw-md:flex">
       <Icon size={14} />
     </div>
     <div className="min-w-0 leading-tight">

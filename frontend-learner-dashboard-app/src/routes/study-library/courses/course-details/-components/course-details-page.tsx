@@ -68,6 +68,8 @@ import { ChapterMasteryPanel } from "@/components/review-queue/ChapterMasteryPan
 import { CourseCompanions } from "@/routes/companion/-components/CourseCompanions";
 import { ClassBoardsEntryCard } from "@/components/class-board/class-boards-entry-card";
 import { useFunTheme } from "@/hooks/use-fun-theme";
+import { usePlayTheme } from "@/hooks/use-play-theme";
+import { usePlayContentBand } from "@/components/design-system/play/use-play-content-band";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { courseColourClass } from "@/components/design-system/fun/course-palette";
 import { FunCourseBand, FunCourseBandSkeleton } from "./fun/FunCourseBand";
@@ -100,6 +102,9 @@ export const CourseDetailsPage = () => {
 
   useCourseDetailsNavHeading();
   const isFun = useFunTheme();
+  // Play puts the details column beside the outline only when the page has the
+  // room for both, measured on the page itself, not the window (see the hook).
+  const playBandRef = usePlayContentBand<HTMLDivElement>(usePlayTheme());
   // Fun on a laptop: the course's own video or image goes in the right column,
   // above the pick-up card, so the outline starts on the first screen.
   const funWide = useMediaQuery("(min-width: 1024px)");
@@ -680,15 +685,19 @@ export const CourseDetailsPage = () => {
         )}
 
         {/* Main Content Container */}
-        <div className="relative z-10 w-full px-2 sm:px-0 py-2 lg:py-3">
+        <div ref={playBandRef} className="relative z-10 w-full px-2 sm:px-0 py-2 lg:py-3">
+          {/* The pw-* classes are Play's: with the side menu open a 1024px
+              window leaves this grid about 690px, and a third of that folded
+              every heading in the details column onto two lines. Below 840px
+              of room the column goes under the outline instead. */}
           <div
             className={`grid grid-cols-1 ${
-              hasRightSidebar ? "lg:grid-cols-3" : ""
+              hasRightSidebar ? "lg:grid-cols-3 pw-compact:grid-cols-1 pw-md-only:grid-cols-1 pw-lg:grid-cols-3" : ""
             } gap-3`}
           >
             {/* Left Column - Course Content (3/4) */}
             <div
-              className={`${hasRightSidebar ? "lg:col-span-2" : ""} space-y-3`}
+              className={`${hasRightSidebar ? "lg:col-span-2 pw-compact:col-span-1 pw-md-only:col-span-1 pw-lg:col-span-2" : ""} space-y-3`}
             >
               {/* Certificate Completion Banner - Show above course structure if threshold is met */}
               <CertificateCompletionBanner

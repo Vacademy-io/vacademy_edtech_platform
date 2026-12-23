@@ -52,6 +52,29 @@ const MAX_WIDGETS = 4;
  */
 const COLUMN_RHYTHM = "space-y-4 lg:space-y-6";
 
+/**
+ * Play only: the row follows the room the page has (the pw-* bands, see
+ * usePlayContentBand) instead of the window. With the side menu open a tablet
+ * leaves the list a phone's width, and the `sm:` row squeezed the course name
+ * down to a letter.
+ *
+ * - Under 600px of room on a phone, the card stacks under its full-width
+ *   cover, as before.
+ * - Under 600px of room on a wider window (a tablet beside the side menu),
+ *   a small cover sits beside the name and the progress line runs under
+ *   both, so four courses are not four banners.
+ * - From 600px it is the row, with the cover and the progress column a size
+ *   smaller than the `sm:` ones: the room goes to the course name, which was
+ *   being cut short beside them even on a 1440px laptop.
+ *
+ * On every other skin these classes match nothing.
+ */
+const ROW_BANDS =
+  "pw-compact:flex-col pw-compact:items-stretch pw-compact:gap-3 sm:pw-compact:flex-row sm:pw-compact:flex-wrap sm:pw-compact:items-center pw-md:flex-row pw-md:items-center pw-md:gap-4";
+const COVER_BANDS = "pw-compact:w-full sm:pw-compact:w-28 pw-md:w-36";
+const RAIL_BANDS =
+  "pw-compact:w-auto pw-compact:border-l-0 pw-compact:border-t pw-compact:pl-0 pw-compact:pt-3 sm:pw-compact:w-full sm:pw-compact:flex-row sm:pw-compact:items-center sm:pw-compact:gap-3 pw-md:w-44 pw-md:shrink-0 pw-md:border-l pw-md:border-t-0 pw-md:pl-4 pw-md:pt-0";
+
 type Skin = "play" | "cleanerPlay" | "default";
 
 /**
@@ -416,6 +439,7 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string }> = ({
             aria-hidden="true"
             className={cn(
               "aspect-video w-full shrink-0 bg-white object-contain ring-1 ring-black/5 sm:w-44",
+              COVER_BANDS,
               s.cover,
             )}
           />
@@ -424,6 +448,7 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string }> = ({
             aria-hidden="true"
             className={cn(
               "flex aspect-video w-full shrink-0 items-center justify-center font-black uppercase sm:w-44",
+              COVER_BANDS,
               s.cover,
               s.coverText,
               tint.thumbBg,
@@ -454,10 +479,11 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string }> = ({
         <span
           className={cn(
             "flex flex-col gap-2 border-t pt-3 sm:w-52 sm:shrink-0 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0",
+            RAIL_BANDS,
             s.divider,
           )}
         >
-          <span className="flex items-center gap-2">
+          <span className="flex items-center gap-2 sm:pw-compact:flex-1">
             <span className={cn("flex-1", s.track)}>
               <span
                 className={cn("block h-full rounded-full", tint.fill)}
@@ -500,6 +526,7 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string }> = ({
 
     const shellClass = cn(
       "flex w-full flex-col items-stretch gap-3 text-start transition-transform duration-200 hover:-translate-y-0.5 sm:flex-row sm:items-center sm:gap-4",
+      ROW_BANDS,
       s.shell,
       s.tintShell && tint.surface,
     );
@@ -540,12 +567,14 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string }> = ({
             key={i}
             className={cn(
               "flex w-full flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-4",
+              ROW_BANDS,
               s.shell,
             )}
           >
             <div
               className={cn(
                 "aspect-video w-full shrink-0 animate-pulse sm:w-44",
+                COVER_BANDS,
                 s.cover,
                 s.skeletonFill,
               )}
@@ -554,7 +583,7 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string }> = ({
               <div className={cn(block, "h-5 w-2/3")} />
               <div className={cn(block, "h-4 w-1/3")} />
             </div>
-            <div className="flex flex-col gap-2 sm:w-52 sm:shrink-0">
+            <div className="flex flex-col gap-2 sm:w-52 sm:shrink-0 pw-compact:w-auto sm:pw-compact:w-full pw-md:w-44">
               <div className={cn(block, "h-2.5 w-full")} />
               <div className={cn(block, "h-7 w-full")} />
             </div>

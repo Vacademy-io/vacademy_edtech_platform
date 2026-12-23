@@ -43,6 +43,8 @@ import {
 } from "@/components/ui/select";
 import { useLanguageStore } from "@/stores/localization/useLanguageStore";
 import { useSyncLanguage } from "@/hooks/useSyncLanguage";
+import { usePlayTheme } from "@/hooks/use-play-theme";
+import { usePlayContentBand } from "@/components/design-system/play/use-play-content-band";
 import { LOCALE_LABELS } from "@/i18n/locales";
 import { getEnabledLocales } from "@/services/language-settings";
 // import { SessionExpiry } from "./sessionExpiery";
@@ -53,6 +55,16 @@ interface CourseDetails {
   startDate: string;
   status: string;
 }
+
+// Play arranges this page by the room the page actually has (the side menu
+// can take a third of a laptop screen), not by the window width. These classes
+// do nothing on other themes: only Play measures the page.
+const PLAY_PAGE_GRID = "pw-compact:grid-cols-1 pw-md-only:grid-cols-1 pw-lg:grid-cols-12";
+const PLAY_SUMMARY_COLUMN =
+  "pw-compact:col-span-1 pw-md-only:col-span-1 pw-lg:col-span-4 pw-xl:col-span-3";
+const PLAY_DETAILS_COLUMN =
+  "pw-compact:col-span-1 pw-md-only:col-span-1 pw-lg:col-span-8 pw-xl:col-span-9";
+const PLAY_FIELD_GRID = "pw-lg:grid-cols-2 pw-xl:grid-cols-3";
 
 // Treats empty strings and legacy "N/A" placeholders as missing so detail rows
 // are hidden instead of printing a bold "N/A".
@@ -118,6 +130,7 @@ export default function ProfilePage() {
   // Honor the admin's system-field toggles (Settings → Custom Fields). Fails open.
   const { isFieldVisible } = useSystemFieldVisibility();
   const { setNavHeading } = useNavHeadingStore();
+  const playBandRef = usePlayContentBand<HTMLDivElement>(usePlayTheme());
 
   // Standard navbar heading; replaces the old bespoke sticky header.
   useEffect(() => {
@@ -434,11 +447,24 @@ export default function ProfilePage() {
           The inner wrapper mirrors the LayoutContainer content contract
           because the route opts out of it to keep this full-bleed
           background. */}
-      <div className="mx-auto w-full max-w-screen-xl px-4 py-6 sm:px-6 md:py-8 lg:px-8">
+      <div
+        ref={playBandRef}
+        className="mx-auto w-full max-w-screen-xl px-4 py-6 sm:px-6 md:py-8 lg:px-8"
+      >
         <div className="w-full">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6">
+          <div
+            className={cn(
+              "grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6",
+              PLAY_PAGE_GRID
+            )}
+          >
             {/* Left Column - Profile Summary */}
-            <div className="lg:col-span-4 xl:col-span-3 space-y-4 md:space-y-6">
+            <div
+              className={cn(
+                "lg:col-span-4 xl:col-span-3 space-y-4 md:space-y-6",
+                PLAY_SUMMARY_COLUMN
+              )}
+            >
               {/* Profile Card. Play mode turns the identity band into a gold
                   celebration surface (highlight band, gold avatar ring,
                   mascot in the corner); vibrant gets the primary-50 wash +
@@ -451,7 +477,7 @@ export default function ProfilePage() {
                 )}
               >
                 <playIllustrations.FeelingHappy
-                  className="pointer-events-none absolute end-3 top-3 hidden h-16 w-auto text-play-accent [.ui-play_&]:!block"
+                  className="pointer-events-none absolute end-3 top-3 hidden h-16 w-auto text-play-accent pw-lg:end-2 pw-lg:top-2 pw-lg:h-14 [.ui-play_&]:!block"
                   aria-hidden="true"
                 />
                 <div className="p-6 flex flex-col items-center">
@@ -571,7 +597,12 @@ export default function ProfilePage() {
             </div>
 
             {/* Right Column - Details */}
-            <div className="lg:col-span-8 xl:col-span-9 space-y-4 md:space-y-6">
+            <div
+              className={cn(
+                "lg:col-span-8 xl:col-span-9 space-y-4 md:space-y-6",
+                PLAY_DETAILS_COLUMN
+              )}
+            >
               {/* Academic Journey Card */}
               {showAcademicSection && !profileCards.hideAcademicJourney && (
                 <div className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card">
@@ -579,7 +610,12 @@ export default function ProfilePage() {
                     <span className="w-1 h-6 bg-primary-500 rounded-full [.ui-play_&]:bg-play-brand"></span>
                     Academic Journey
                   </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-section">
+                  <div
+                    className={cn(
+                      "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-section",
+                      PLAY_FIELD_GRID
+                    )}
+                  >
                     {showCourse && (
                       <div className="space-y-2">
                         <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
@@ -651,7 +687,12 @@ export default function ProfilePage() {
                     <span className="w-1 h-6 bg-secondary-500 rounded-full [.ui-play_&]:bg-play-brand"></span>
                     Contact & Location
                   </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-section">
+                  <div
+                    className={cn(
+                      "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-section",
+                      PLAY_FIELD_GRID
+                    )}
+                  >
                     {showMobile && (
                       <div className="space-y-2">
                         <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
@@ -663,7 +704,7 @@ export default function ProfilePage() {
                       </div>
                     )}
                     {showEmail && (
-                      <div className="sm:col-span-2 xl:col-span-1 space-y-2">
+                      <div className="sm:col-span-2 space-y-2">
                         <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                           Email Address
                         </p>
@@ -691,7 +732,7 @@ export default function ProfilePage() {
                     {showAddress && (
                       <div
                         className={cn(
-                          "sm:col-span-2 xl:col-span-3",
+                          "sm:col-span-2 xl:col-span-3 pw-lg:col-span-2 pw-xl:col-span-3",
                           showLocationDivider && "pt-6 border-t border-border"
                         )}
                       >
@@ -784,7 +825,14 @@ export default function ProfilePage() {
                       </div>
                     )}
                     {showParentsEmail && (
-                      <div className="space-y-2">
+                      <div
+                        className={cn(
+                          "space-y-2",
+                          // Alone in its row: take the whole row instead of
+                          // breaking the address mid-word beside an empty cell.
+                          !showParentsMobile && "sm:col-span-2"
+                        )}
+                      >
                         <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                           Guardian's Email
                         </p>
