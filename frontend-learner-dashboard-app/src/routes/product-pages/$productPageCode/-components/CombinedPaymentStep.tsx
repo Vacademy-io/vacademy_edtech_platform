@@ -24,7 +24,8 @@ import { resolveLearnerIdentity } from '../-utils/learner-identity';
 import { useCheckoutTax } from '@/components/common/checkout-tax/use-checkout-tax';
 import { getEasebuzzReturnUrl } from '@/services/easebuzz-payment';
 import { getCashfreeReturnUrl } from '@/services/cashfree-payment';
-import { load as loadCashfree } from '@cashfreepayments/cashfree-js';
+import { getPhonePeReturnUrl } from '@/services/phonepe-payment';
+import { openCashfreeCheckout } from '../-utils/cashfree-checkout';
 import { taxBreakup } from '@/components/common/checkout-tax/checkout-tax';
 import {
     clearPurchasedFromSiteCart,
@@ -193,6 +194,18 @@ export const CombinedPaymentStep = ({
                 instituteIds: cartInstituteIds,
                 packageSessionIds: purchasedPackageSessionIds(result, selectedPageMappings),
             });
+            // Some PhonePe return modes drop the query string: /payment-result
+            // recovers the order from here, as the invite flow leaves it.
+            if (vendor === 'PHONEPE' && result.payment_log_id) {
+                try {
+                    localStorage.setItem(
+                        'phonepe_pending_order',
+                        JSON.stringify({ orderId: result.payment_log_id, instituteId: pageData.institute_id })
+                    );
+                } catch {
+                    // storage blocked: the query string still carries the order
+                }
+            }
             window.location.href = outcome.paymentUrl;
             return;
         }
@@ -203,30 +216,11 @@ export const CombinedPaymentStep = ({
                 instituteIds: cartInstituteIds,
                 packageSessionIds: purchasedPackageSessionIds(result, selectedPageMappings),
             });
-            // The SDK mode must match the environment the session was made in:
-            // a sandbox SDK rejects a production session ("Broken Link!").
-            const mode =
-                outcome.environment === 'sandbox' || outcome.environment === 'production'
-                    ? outcome.environment
-                    : import.meta.env.VITE_CASHFREE_SANDBOX === 'true'
-                      ? 'sandbox'
-                      : 'production';
-            const cashfree = await loadCashfree({ mode });
-            if (!cashfree) {
-                failCheckout(null, fallback);
-                return;
-            }
-            // Cashfree brings the learner back to /payment-result, which waits
-            // for the payment to be confirmed.
-            const checkoutResult = await cashfree.checkout({
-                paymentSessionId: outcome.paymentSessionId,
-                returnUrl: `${getCashfreeReturnUrl()}?orderId=${encodeURIComponent(
-                    result.payment_log_id
-                )}&instituteId=${encodeURIComponent(pageData.institute_id)}`,
+            const opened = await openCashfreeCheckout(outcome, {
+                orderId: result.payment_log_id,
+                instituteId: pageData.institute_id,
             });
-            if (checkoutResult?.error) {
-                failCheckout(null, checkoutResult.error.message || fallback);
-            }
+            if (!opened.ok) failCheckout(null, opened.message || fallback);
             return;
         }
 
@@ -331,6 +325,19 @@ export const CombinedPaymentStep = ({
         // the institute's learner portal.
         ...(vendor === 'CASHFREE' && /^https?:$/.test(window.location.protocol)
             ? { cashfree_request: { return_url: getCashfreeReturnUrl() } }
+            : {}),
+        // PhonePe sends the learner back to redirect_url (/payment-result?vendor=PHONEPE,
+        // the server adds the order); same web-origin rule as Cashfree.
+        ...(vendor === 'PHONEPE'
+            ? {
+                  phonepe_request: {
+                      contact: userPhone || '',
+                      email: userEmail || '',
+                      ...(/^https?:$/.test(window.location.protocol)
+                          ? { redirect_url: getPhonePeReturnUrl(pageData.institute_id) }
+                          : {}),
+                  },
+              }
             : {}),
     });
 

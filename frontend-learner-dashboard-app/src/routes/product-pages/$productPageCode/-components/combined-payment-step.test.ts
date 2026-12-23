@@ -460,6 +460,26 @@ describe('answers that already worked keep working exactly as before', () => {
         expect(onSuccess).not.toHaveBeenCalled();
     });
 
+    it('a PhonePe page says where to come back to, and keeps the order for /payment-result', async () => {
+        mocks.enroll.mockResolvedValueOnce(
+            answer({ status: 'PAYMENT_PENDING', payment_url: 'http://localhost:3000/#phonepe', payment_log_id: 'log-3' })
+        );
+        await mount('PHONEPE', ['opt-a']);
+
+        await pay();
+
+        const sent = mocks.enroll.mock.calls[0]![0].paymentInitiationRequest;
+        expect(sent.phonepe_request.redirect_url).toBe(
+            `${window.location.origin}/payment-result?vendor=PHONEPE&instituteId=inst-1`
+        );
+        expect(JSON.parse(localStorage.getItem('phonepe_pending_order') ?? '{}')).toEqual({
+            orderId: 'log-3',
+            instituteId: 'inst-1',
+        });
+        expect(window.location.hash).toBe('#phonepe');
+        expect(onSuccess).not.toHaveBeenCalled();
+    });
+
     it('a Cashfree checkout that fails to open shows an error, not success', async () => {
         cashfree.load.mockResolvedValueOnce({ checkout: cashfree.checkout });
         cashfree.checkout.mockResolvedValueOnce({ error: { message: 'session expired' } });

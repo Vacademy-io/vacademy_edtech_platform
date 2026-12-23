@@ -10,6 +10,7 @@ import {
     payCpoInstallments,
     mapCpoScheduleToDues,
     type CpoInstallmentDue,
+    type CpoPayVendor,
 } from '@/components/common/enroll-by-invite/-services/enroll-invite-services';
 import { CpoInstallmentSelectionStep } from '@/components/common/enroll-by-invite/-components';
 import { RazorpayCheckoutForm } from '@/components/common/enroll-by-invite/-components/razorpay-checkout-form';
@@ -18,11 +19,9 @@ import { ArrowLeft, SpinnerGap, ShieldCheck } from '@phosphor-icons/react';
 import type { ProductPageData, ProductPageSettings } from '../-types/product-page-types';
 import type { FieldValue } from '../-types/product-page-types';
 import { resolveLearnerIdentity } from '../-utils/learner-identity';
-import {
-    clearPurchasedFromSiteCart,
-    isPaidCpoPayment,
-    notePendingSiteCartPurchase,
-} from '../-utils/site-cart-housekeeping';
+import { clearPurchasedFromSiteCart, notePendingSiteCartPurchase } from '../-utils/site-cart-housekeeping';
+import { cpoPayOutcomeOf } from '../-utils/cpo-pay-outcome';
+import { openCashfreeCheckout } from '../-utils/cashfree-checkout';
 
 interface CpoInstallmentsCheckoutStepProps {
     pageData: ProductPageData;
@@ -81,7 +80,7 @@ export const CpoInstallmentsCheckoutStep = ({
     // Same resolver the submit calls use — a label search for "name" also
     // matches "School Name", and the first MATCH is not necessarily the first
     // ANSWER. See learner-identity.
-    const { email: userEmail, name: userName } = resolveLearnerIdentity(
+    const { email: userEmail, phone: userPhone, name: userName } = resolveLearnerIdentity(
         Object.values(registrationData as Record<string, FieldValue>)
     );
 
@@ -187,6 +186,70 @@ export const CpoInstallmentsCheckoutStep = ({
         await buildPayRequest(currentUserId, currentUserPlanId, pendingSfpIds);
     };
 
+    /**
+     * Acts on the gateway's answer (see cpo-pay-outcome): open Razorpay for its
+     * order, follow a hosted payment page, open Cashfree checkout, or finish.
+     * An answer with nothing to pay on is an error — never the success screen.
+     */
+    const settlePayment = async (result: unknown, fallback: string) => {
+        const outcome = cpoPayOutcomeOf(result);
+        const paymentLogId = (result as { order_id?: string } | null)?.order_id;
+
+        if (outcome.kind === 'razorpay') {
+            if (!razorpayRef.current) {
+                setPaymentError(fallback);
+                return;
+            }
+            razorpayRef.current.openPayment({
+                razorpayKeyId: outcome.keyId,
+                razorpayOrderId: outcome.orderId,
+                amount: payAmount * 100,
+                currency,
+                contact: userPhone || '',
+                email: userEmail,
+            });
+            return;
+        }
+
+        if (outcome.kind === 'redirect' || outcome.kind === 'cashfree') {
+            // The gateway confirms by webhook after the learner has left; the
+            // course leaves the site cart once that payment log is paid.
+            await notePendingSiteCartPurchase({
+                paymentLogId,
+                instituteIds: [pageData.institute_id],
+                packageSessionIds: cpoSessionIds,
+            });
+            if (outcome.kind === 'redirect') {
+                window.location.href = outcome.paymentUrl;
+                return;
+            }
+            const opened = await openCashfreeCheckout(outcome, {
+                orderId: paymentLogId,
+                instituteId: pageData.institute_id,
+            });
+            if (!opened.ok) setPaymentError(opened.message || fallback);
+            return;
+        }
+
+        if (outcome.kind === 'unpayable') {
+            setPaymentError(fallback);
+            return;
+        }
+
+        // Only a confirmed payment clears the site cart; a payment still being
+        // processed is noted against its log, so the course leaves once paid.
+        if (outcome.paid) {
+            void clearPurchasedFromSiteCart([pageData.institute_id], cpoSessionIds);
+        } else {
+            await notePendingSiteCartPurchase({
+                paymentLogId,
+                instituteIds: [pageData.institute_id],
+                packageSessionIds: cpoSessionIds,
+            });
+        }
+        onSuccess();
+    };
+
     const handleRazorpayPay = async () => {
         setIsProcessing(true);
         setPaymentError(null);
@@ -204,15 +267,9 @@ export const CpoInstallmentsCheckoutStep = ({
                     name: userName,
                 });
 
-                if (result?.order_id && result?.razorpay_key_id && razorpayRef.current) {
-                    razorpayRef.current.openPayment({
-                        razorpayKeyId: result.razorpay_key_id,
-                        razorpayOrderId: result.order_id,
-                        amount: payAmount * 100,
-                        currency,
-                        email: userEmail,
-                    });
-                }
+                // The order sits in response_data: reading it from the top
+                // level found nothing, so Razorpay never opened.
+                await settlePayment(result, t('common.couldNotInitiatePayment'));
             });
         } catch (err) {
             failPayment(err, t('common.couldNotInitiatePayment'));
@@ -271,36 +328,16 @@ export const CpoInstallmentsCheckoutStep = ({
                     instituteId: pageData.institute_id,
                     studentFeePaymentIds: sfpIds,
                     customAmount: payAmount,
-                    paymentVendor: vendor as 'STRIPE' | 'EWAY' | 'RAZORPAY' | 'CASHFREE',
+                    paymentVendor: vendor as CpoPayVendor,
                     currency,
                     email: userEmail,
                     name: userName,
                 });
 
-                if (result?.payment_url) {
-                    // order_id is the payment log the gateway settles.
-                    await notePendingSiteCartPurchase({
-                        paymentLogId: result?.order_id,
-                        instituteIds: [pageData.institute_id],
-                        packageSessionIds: cpoSessionIds,
-                    });
-                    window.location.href = result.payment_url;
-                } else {
-                    // Only a confirmed payment clears the site cart. Anything
-                    // else (a gateway still settling, or one whose payment page
-                    // this step does not open) is noted against its payment
-                    // log, so the course leaves the cart once it is paid.
-                    if (isPaidCpoPayment(result)) {
-                        void clearPurchasedFromSiteCart([pageData.institute_id], cpoSessionIds);
-                    } else {
-                        await notePendingSiteCartPurchase({
-                            paymentLogId: result?.order_id,
-                            instituteIds: [pageData.institute_id],
-                            packageSessionIds: cpoSessionIds,
-                        });
-                    }
-                    onSuccess();
-                }
+                // Used to read a top-level payment_url that the answer never
+                // has, so every hosted gateway (Cashfree, Easebuzz, PhonePe)
+                // reached the success screen without the learner paying.
+                await settlePayment(result, t('common.genericPaymentFailed'));
             });
         } catch (err) {
             failPayment(err, t('common.genericPaymentFailed'));

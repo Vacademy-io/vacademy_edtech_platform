@@ -16,6 +16,7 @@ import {
 import { isNullOrEmptyOrUndefined } from "@/lib/utils";
 import { getCashfreeReturnUrl } from "@/services/cashfree-payment";
 import { getEasebuzzReturnUrl } from "@/services/easebuzz-payment";
+import { getPhonePeReturnUrl } from "@/services/phonepe-payment";
 import axios from "axios";
 import {
   FieldRenderType,
@@ -981,13 +982,16 @@ export const fetchCpoDues = async ({
   return response?.data || [];
 };
 
+/** Gateways an installment (CPO) payment can go through. */
+export type CpoPayVendor = "STRIPE" | "EWAY" | "RAZORPAY" | "CASHFREE" | "EASEBUZZ" | "PHONEPE";
+
 export interface CpoPayInstallmentsRequest {
   userId: string;
   userPlanId: string;
   instituteId: string;
   studentFeePaymentIds: string[];
   customAmount?: number;
-  paymentVendor?: "STRIPE" | "EWAY" | "RAZORPAY" | "CASHFREE";
+  paymentVendor?: CpoPayVendor;
   currency?: string;
   email?: string;
   name?: string;
@@ -1029,6 +1033,11 @@ export const payCpoInstallments = async (req: CpoPayInstallmentsRequest) => {
       razorpay_request,
       eway_request,
       cashfree_request: vendor === "CASHFREE" ? { return_url: getCashfreeReturnUrl() } : {},
+      // Hosted pages: where the gateway brings the learner back (the server adds the order).
+      ...(vendor === "EASEBUZZ" ? { easebuzz_request: { return_url: getEasebuzzReturnUrl() } } : {}),
+      ...(vendor === "PHONEPE"
+        ? { phonepe_request: { email: req.email || "", redirect_url: getPhonePeReturnUrl(req.instituteId) } }
+        : {}),
       pay_pal_request: {},
       include_pending_items: true,
     },

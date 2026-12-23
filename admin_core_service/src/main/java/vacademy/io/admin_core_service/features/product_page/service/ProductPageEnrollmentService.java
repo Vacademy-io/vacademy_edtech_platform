@@ -705,9 +705,11 @@ public class ProductPageEnrollmentService {
                 Object urlObj = gatewayResponse.getResponseData().get("paymentUrl");
                 if (urlObj instanceof String)
                     paymentUrl = (String) urlObj;
-                // Easebuzz names its hosted payment page redirectUrl. Only Easebuzz is read
-                // this way here, so no other gateway's checkout changes.
-                if (paymentUrl == null && PaymentGateway.EASEBUZZ.name().equalsIgnoreCase(payReq.getVendor())
+                // Easebuzz and PhonePe name their hosted payment page redirectUrl. Only they
+                // are read this way here, so no other gateway's checkout changes. (PhonePe used
+                // to fall through to the offline branch and answer "Enrollment successful"
+                // without the learner ever reaching its payment page.)
+                if (paymentUrl == null && redirectUrlIsHostedPage(payReq.getVendor())
                         && gatewayResponse.getResponseData().get("redirectUrl") instanceof String hostedPage
                         && StringUtils.hasText(hostedPage)) {
                     paymentUrl = hostedPage;
@@ -736,7 +738,7 @@ public class ProductPageEnrollmentService {
                 throw new VacademyException("Could not open the payment page. Please try again.");
             }
             if (paymentUrl != null || paymentSessionId != null) {
-                // Redirect-based gateway (Easebuzz) or Cashfree session: create UserPlan + SSIGM entries
+                // Redirect-based gateway (Easebuzz, PhonePe) or Cashfree session: create UserPlan + SSIGM entries
                 // in INVITED status now so the webhook can activate them when the gateway
                 // confirms payment via applyOperationsOnFirstPayment().
                 List<String> redirectEnrolledSessionIds = provisionPendingEnrollments(
@@ -1251,13 +1253,18 @@ public class ProductPageEnrollmentService {
         return phase1Log != null && "RAZORPAY".equalsIgnoreCase(phase1Log.getVendor()) ? phase1Log : null;
     }
 
+    /** Gateways whose answer names their hosted payment page redirectUrl. */
+    private static boolean redirectUrlIsHostedPage(String vendor) {
+        return PaymentGateway.EASEBUZZ.name().equalsIgnoreCase(vendor)
+                || PaymentGateway.PHONEPE.name().equalsIgnoreCase(vendor);
+    }
+
     /**
-     * Gateways this checkout sends to their own page (Easebuzz) or opens from a session
-     * (Cashfree): an answer without one leaves nothing to pay on.
+     * Gateways this checkout sends to their own page (Easebuzz, PhonePe) or opens from a
+     * session (Cashfree): an answer without one leaves nothing to pay on.
      */
     static boolean isHostedPageGateway(String vendor) {
-        return PaymentGateway.EASEBUZZ.name().equalsIgnoreCase(vendor)
-                || PaymentGateway.CASHFREE.name().equalsIgnoreCase(vendor);
+        return redirectUrlIsHostedPage(vendor) || PaymentGateway.CASHFREE.name().equalsIgnoreCase(vendor);
     }
 
     /** publishableKey, else keySecret: the precedence RazorpayPaymentManager creates orders with. */
