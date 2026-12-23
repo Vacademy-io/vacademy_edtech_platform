@@ -79,4 +79,13 @@ public class LearnerQuizAccessService {
         }
         return score;
     }
+
+    /**
+     * Whether the caller has a live membership in a batch that has this slide: the first of the two
+     * ways into {@link #requireAccess}, as an answer. Nothing is written and nothing is thrown.
+     */
+    public boolean hasLiveMembership(CustomUserDetails user, String slideId) {
+        return user != null && StringUtils.hasText(user.getUserId()) && StringUtils.hasText(slideId)
+                && !repository.findLiveMemberships(user.getUserId(), slideId).isEmpty();
+    }
 }

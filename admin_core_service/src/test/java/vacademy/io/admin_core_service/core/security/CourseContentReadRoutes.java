@@ -16,6 +16,8 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import vacademy.io.admin_core_service.features.learner_quiz.answerkey.AuthoringAnswerAccess;
 import vacademy.io.admin_core_service.features.learner_quiz.repository.LearnerQuizAttemptRepository;
 import vacademy.io.admin_core_service.features.learner_quiz.repository.LearnerQuizAttemptRepository.CourseOwnerRow;
+import vacademy.io.admin_core_service.features.learner_quiz.repository.LearnerQuizAttemptRepository.SlideMembershipRow;
+import vacademy.io.admin_core_service.features.learner_quiz.service.LearnerQuizAccessService;
 import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 
 import java.util.ArrayList;
@@ -77,7 +79,10 @@ abstract class CourseContentReadRoutes {
 
     static final SignedInCaller STAFF_ELSEWHERE =
             SignedInCaller.of("other-1").with(ELSEWHERE, "ADMIN").selecting(ELSEWHERE);
+    /** A learner of the institute, in no batch of the course. */
     static final SignedInCaller LEARNER = SignedInCaller.of("learner-1").with(HERE, "STUDENT").selecting(HERE);
+    /** A learner with a live membership in the batch. */
+    static final SignedInCaller ENROLLED = SignedInCaller.of("learner-3").with(HERE, "STUDENT").selecting(HERE);
     /** Signed up as a learner where learners make courses; this course is someone else's. */
     static final SignedInCaller LEARNER_WITH_OWN_COURSES =
             SignedInCaller.of("learner-2").with(HERE, "STUDENT", "TEACHER").selecting(HERE);
@@ -92,7 +97,7 @@ abstract class CourseContentReadRoutes {
     static final SignedInCaller STAFF_ELSEWHERE_LEARNER_HERE =
             SignedInCaller.of("other-2").with(ELSEWHERE, "ADMIN").with(HERE, "STUDENT").selecting(HERE);
 
-    /** Everyone else who can sign in. */
+    /** Everyone else who can sign in, the learners of the batch aside. */
     static final List<SignedInCaller> NOT_AUTHORS = List.of(STAFF_ELSEWHERE, LEARNER, LEARNER_WITH_OWN_COURSES,
             PARENT, SHOP_STAFF, ADMIN_WITH_ANOTHER_INSTITUTE_SELECTED, ADMIN_WITH_NO_INSTITUTE_SELECTED,
             STAFF_ELSEWHERE_LEARNER_HERE);
@@ -144,6 +149,8 @@ abstract class CourseContentReadRoutes {
         when(links.findOwnersOfChapter(CHAPTER)).thenReturn(owners);
         when(links.findOwnersOfBatch(BATCH)).thenReturn(owners);
         when(links.findOwnersOfSlide(SLIDE)).thenReturn(owners);
+        when(links.findInstitutesOfSlide(SLIDE)).thenReturn(List.of(HERE, ALSO));
+        when(links.findLiveMemberships(ENROLLED.userId(), SLIDE)).thenReturn(List.of(mock(SlideMembershipRow.class)));
         when(resolver.institutesOf(InstituteRecord.CHAPTER, List.of(CHAPTER)))
                 .thenReturn(Map.of(CHAPTER, Set.of(HERE, ALSO)));
         when(resolver.institutesOf(InstituteRecord.SLIDE, List.of(SLIDE)))
@@ -171,7 +178,7 @@ abstract class CourseContentReadRoutes {
 
     private RuleDeployment start(String mode) {
         List<Class<?>> classes = new ArrayList<>(List.of(ReadRule.class, AuthoringAnswerAccess.class,
-                ReadTestsCourseContent.class));
+                LearnerQuizAccessService.class, ReadTestsCourseContent.class));
         classes.addAll(List.of(handlers()));
         return RuleDeployment.readingIn(mode).given(links, resolver, validator).given(behind())
                 .start(classes.toArray(Class<?>[]::new));

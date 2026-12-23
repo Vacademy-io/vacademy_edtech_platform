@@ -121,7 +121,9 @@ public class SlideController {
 
     @WithoutAnswerKeys(AnswerKeySurface.AUTHORING)
     @GetMapping("/slide")
-    public ResponseEntity<SlideDTO> getSlideById(@RequestParam String slideId) {
+    public ResponseEntity<SlideDTO> getSlideById(@RequestParam String slideId,
+                                                 @RequestAttribute(name = "user", required = false) CustomUserDetails user) {
+        readRule.require("slide.one", "not_member", user, () -> readTests.readsSlide(user, slideId));
         return ResponseEntity.ok(slideService.getSlideDTOById(slideId));
     }
 

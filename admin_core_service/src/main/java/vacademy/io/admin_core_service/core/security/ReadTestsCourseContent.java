@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import vacademy.io.admin_core_service.features.learner_quiz.answerkey.AuthoringAnswerAccess;
+import vacademy.io.admin_core_service.features.learner_quiz.service.LearnerQuizAccessService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
 import java.util.List;
@@ -25,6 +26,7 @@ public class ReadTestsCourseContent {
     private final InstituteAccessValidator instituteAccessValidator;
     private final AuthoringAnswerAccess authoringAnswerAccess;
     private final RecordInstituteResolver recordInstituteResolver;
+    private final LearnerQuizAccessService learnerQuizAccessService;
 
     /** An author of the chapter. A request that names no chapter reads none. */
     public boolean authorsChapter(CustomUserDetails user, String chapterId) {
@@ -37,6 +39,24 @@ public class ReadTestsCourseContent {
     public boolean authorsBatch(CustomUserDetails user, String packageSessionId) {
         return !StringUtils.hasText(packageSessionId) || instituteAccessValidator.isPlatformSuperAdmin(user)
                 || authoringAnswerAccess.keepsAnswersOnBatch(user, packageSessionId);
+    }
+
+    /** An author of the slide. */
+    public boolean authorsSlide(CustomUserDetails user, String slideId) {
+        return instituteAccessValidator.isPlatformSuperAdmin(user)
+                || worksWhereItIs(user, InstituteRecord.SLIDE, slideId)
+                || authoringAnswerAccess.keepsAnswersOnSlide(user, slideId);
+    }
+
+    /**
+     * A learner with a live membership in a batch that has the slide, or an author of the slide.
+     * These are the people {@link LearnerQuizAccessService#requireAccess} lets in on the slide, and
+     * the creator of its course: the staff that method lets in are authors.
+     */
+    public boolean readsSlide(CustomUserDetails user, String slideId) {
+        return instituteAccessValidator.isPlatformSuperAdmin(user)
+                || learnerQuizAccessService.hasLiveMembership(user, slideId)
+                || authorsSlide(user, slideId);
     }
 
     /**

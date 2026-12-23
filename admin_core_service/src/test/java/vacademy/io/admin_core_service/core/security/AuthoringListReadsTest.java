@@ -144,6 +144,7 @@ class AuthoringListReadsTest extends CourseContentReadRoutes {
             for (SignedInCaller other : NOT_AUTHORS) {
                 outside(other, route);
             }
+            outside(ENROLLED, route);
         }
     }
 

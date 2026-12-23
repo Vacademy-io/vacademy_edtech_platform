@@ -19,7 +19,11 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class LearnerQuizAccessServiceTest {
@@ -127,5 +131,23 @@ class LearnerQuizAccessServiceTest {
     void noUserIsRefused() {
         assertThatThrownBy(() -> service.requireAccess(null, "s", "i1", null, null))
                 .isInstanceOf(ForbiddenException.class);
+    }
+
+    @Test
+    @DisplayName("a live membership is an answer: one lookup for the caller, nothing thrown")
+    void liveMembershipAsAnAnswer() {
+        when(repository.findLiveMemberships("u1", "s")).thenReturn(List.of(membership("i1", "ps1", "c1")));
+        assertThat(service.hasLiveMembership(user(false, "STUDENT"), "s")).isTrue();
+        verify(repository, times(1)).findLiveMemberships("u1", "s");
+        // Whatever the app has selected, and whatever else the caller is.
+        clientId("i2");
+        assertThat(service.hasLiveMembership(user(true), "s")).isTrue();
+
+        assertThat(service.hasLiveMembership(user(false, "STUDENT"), "another-slide")).isFalse();
+        assertThat(service.hasLiveMembership(user(true, "ADMIN"), "another-slide")).isFalse();
+        assertThat(service.hasLiveMembership(null, "s")).isFalse();
+        assertThat(service.hasLiveMembership(user(false, "STUDENT"), " ")).isFalse();
+        assertThat(service.hasLiveMembership(user(false, "STUDENT"), null)).isFalse();
+        verify(repository, never()).findInstitutesOfSlide(any());
     }
 }
