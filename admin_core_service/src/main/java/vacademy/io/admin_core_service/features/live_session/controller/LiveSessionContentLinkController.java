@@ -3,6 +3,8 @@ package vacademy.io.admin_core_service.features.live_session.controller;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.core.security.ReadRule;
+import vacademy.io.admin_core_service.core.security.ReadTestsB2;
 import vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable;
 import vacademy.io.admin_core_service.features.live_session.dto.ContentLinkOutcomeDTO;
 import vacademy.io.admin_core_service.features.live_session.dto.LinkContentRequestDTO;
@@ -24,6 +26,8 @@ import java.util.List;
 public class LiveSessionContentLinkController {
 
     private final LiveSessionContentLinkService liveSessionContentLinkService;
+    private final ReadRule readRule;
+    private final ReadTestsB2 readTests;
 
     @PostMapping("/link")
     @Auditable(
@@ -40,6 +44,9 @@ public class LiveSessionContentLinkController {
     @GetMapping("/links")
     public ResponseEntity<List<LiveSessionContentLinkDTO>> getLinks(@RequestParam String sessionId,
             @RequestAttribute("user") CustomUserDetails user) {
+        // Class material is listed for the staff of the class's institute.
+        readRule.require("liveSession.links", "not_staff", user,
+                () -> readTests.isStaffOfLiveClass(user, sessionId, null));
         return ResponseEntity.ok(liveSessionContentLinkService.getLinksForSession(sessionId));
     }
 

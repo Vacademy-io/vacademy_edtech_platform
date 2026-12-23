@@ -74,6 +74,8 @@ public class LiveSessionProviderController {
     private final vacademy.io.admin_core_service.features.live_class_feedback.service.LiveClassFeedbackService classFeedbackService;
     private final vacademy.io.admin_core_service.features.live_session.service.ClassCheckinService classCheckinService;
     private final vacademy.io.admin_core_service.features.class_start.service.ClassStartService classStartService;
+    private final vacademy.io.admin_core_service.core.security.ReadRule readRule;
+    private final vacademy.io.admin_core_service.core.security.ReadTestsB2 readTests;
 
     /** Largest activeness report accepted — the real payload is ~200 bytes. */
     private static final int ACTIVENESS_MAX_BODY_CHARS = 4096;
@@ -335,7 +337,11 @@ public class LiveSessionProviderController {
      */
     @GetMapping("/meeting/session-links")
     public ResponseEntity<Map<String, String>> getSessionLinks(
-            @RequestParam String scheduleId) {
+            @RequestParam String scheduleId,
+            @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
+        // The host link starts the class: it is for the staff of the class's institute.
+        readRule.require("liveSession.sessionLinks", "not_staff", user,
+                () -> readTests.isStaffOfLiveClass(user, null, scheduleId));
         return ResponseEntity.ok(providerService.getSessionLinks(scheduleId));
     }
 
