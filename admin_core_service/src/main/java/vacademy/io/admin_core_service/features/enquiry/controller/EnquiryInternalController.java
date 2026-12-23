@@ -30,8 +30,9 @@ public class EnquiryInternalController {
 
     @GetMapping("/v1/admin/details")
     public ResponseEntity<AdminEnquiryDetailResponseDTO> getAdminEnquiryDetails(
-            @RequestParam String enquiryId) {
-        AdminEnquiryDetailResponseDTO response = enquiryService.getAdminEnquiryDetails(enquiryId);
+            @RequestParam String enquiryId,
+            @RequestAttribute(name = "user", required = false) vacademy.io.common.auth.model.CustomUserDetails user) {
+        AdminEnquiryDetailResponseDTO response = enquiryService.getAdminEnquiryDetails(enquiryId, user);
         return ResponseEntity.ok(response);
     }
 

@@ -11,6 +11,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vacademy.io.admin_core_service.core.security.InstituteRecord;
+import vacademy.io.admin_core_service.core.security.ReadRule;
+import vacademy.io.admin_core_service.core.security.ReadTestsD;
 import vacademy.io.admin_core_service.features.applicant.dto.*;
 
 import vacademy.io.admin_core_service.features.applicant.entity.Applicant;
@@ -166,6 +169,12 @@ public class ApplicantService {
 
         @Autowired
         private PaymentLogService paymentLogService;
+
+        @Autowired
+        private ReadRule readRule;
+
+        @Autowired
+        private ReadTestsD readTests;
 
         // Correct Imports for Payment DTOs
         // using fully qualified names in method signature to avoid ambiguity if needed
@@ -679,39 +688,63 @@ public class ApplicantService {
         }
 
         /**
-         * Get enquiry details by enquiry ID for form pre-fill
+         * Get enquiry details by enquiry ID for form pre-fill, for staff of the institute the
+         * enquiry belongs to
          */
-        public EnquiryDetailsResponseDTO getEnquiryDetailsByEnquiryId(String enquiryId) {
+        public EnquiryDetailsResponseDTO getEnquiryDetailsByEnquiryId(String enquiryId, CustomUserDetails user) {
                 AudienceResponse audienceResponse = audienceResponseRepository.findByEnquiryId(enquiryId)
                                 .orElseThrow(() -> new VacademyException("No enquiry found for ID: " + enquiryId));
+                readRule.require("enquiry.byId", "not_staff", user,
+                                () -> readTests.staffOf(user, InstituteRecord.ENQUIRY, enquiryId));
 
                 return buildEnquiryDetailsResponse(audienceResponse);
         }
 
         /**
-         * Get enquiry details by phone number for form pre-fill
+         * Get enquiry details by phone number for form pre-fill, for staff of the institute the
+         * newest response with that number belongs to. Where the rule holds a caller back, only the
+         * responses of the institute the caller is staff of are looked at.
          */
-        public EnquiryDetailsResponseDTO getEnquiryDetailsByPhone(String phone) {
+        public EnquiryDetailsResponseDTO getEnquiryDetailsByPhone(String phone, CustomUserDetails user) {
                 AudienceResponse audienceResponse = audienceResponseRepository
                                 .findFirstByParentMobileOrderByCreatedAtDesc(phone)
                                 .orElseThrow(() -> new VacademyException("No enquiry found for phone: " + phone));
+                if (!readRule.allows("enquiry.byPhone", "not_staff", user,
+                                () -> readTests.staffOfLead(user, audienceResponse.getId()))) {
+                        return buildEnquiryDetailsResponse(newestOfStaffInstitute(phone, user));
+                }
 
                 return buildEnquiryDetailsResponse(audienceResponse);
         }
 
         /**
          * Get enquiry details by tracking ID for form pre-fill
-         * Lookup flow: tracking_id -> enquiry -> enquiry_id -> existing logic
+         * Lookup flow: tracking_id -> enquiry -> enquiry_id -> response of that enquiry
+         *
+         * For a member of the institute the enquiry belongs to who is staff there, an account the
+         * enquiry is about, or a guardian linked to one. The second rule is asked of members only.
          */
-        public EnquiryDetailsResponseDTO getEnquiryDetailsByTrackingId(String trackingId) {
+        public EnquiryDetailsResponseDTO getEnquiryDetailsByTrackingId(String trackingId, CustomUserDetails user) {
                 // Step 1: Find Enquiry by tracking ID
                 vacademy.io.admin_core_service.features.enquiry.entity.Enquiry enquiry = enquiryRepository
                                 .findByEnquiryTrackingId(trackingId)
                                 .orElseThrow(() -> new VacademyException(
                                                 "No enquiry found for tracking ID: " + trackingId));
+                String enquiryId = enquiry.getId().toString();
+                boolean[] member = new boolean[1];
+                readRule.require("enquiry.byTrackingCode", "not_member", user,
+                                () -> member[0] = readTests.memberOf(user, InstituteRecord.ENQUIRY, enquiryId));
 
-                // Step 2: Reuse existing logic with enquiry ID
-                return getEnquiryDetailsByEnquiryId(enquiry.getId().toString());
+                // Step 2: The response of that enquiry, as the lookup by enquiry ID finds it
+                AudienceResponse audienceResponse = audienceResponseRepository.findByEnquiryId(enquiryId)
+                                .orElseThrow(() -> new VacademyException("No enquiry found for ID: " + enquiryId));
+                if (member[0]) {
+                        readRule.require("enquiry.byTrackingCode.account", "not_own", user,
+                                        () -> readTests.accountStaffOrGuardian(user, audienceResponse.getUserId(),
+                                                        audienceResponse.getStudentUserId()));
+                }
+
+                return buildEnquiryDetailsResponse(audienceResponse);
         }
 
         /**
@@ -2598,5 +2631,22 @@ public class ApplicantService {
                                 "</div>" +
                                 "</body>" +
                                 "</html>";
+        }
+
+        /**
+         * The newest response with this parent phone number in the institute the caller is staff
+         * of. Without one the answer is that of a number no response carries.
+         */
+        private AudienceResponse newestOfStaffInstitute(String phone, CustomUserDetails user) {
+                List<AudienceResponse> withNumber = readTests.staffHere(user)
+                                ? audienceResponseRepository.findByParentMobile(phone)
+                                : List.of();
+                Set<String> ofStaffInstitute = readTests.leadsOfStaffInstitute(user,
+                                withNumber.stream().map(AudienceResponse::getId).toList());
+                return withNumber.stream()
+                                .filter(response -> ofStaffInstitute.contains(response.getId()))
+                                .max(Comparator.comparing(AudienceResponse::getCreatedAt,
+                                                Comparator.nullsFirst(Comparator.naturalOrder())))
+                                .orElseThrow(() -> new VacademyException("No enquiry found for phone: " + phone));
         }
 }
