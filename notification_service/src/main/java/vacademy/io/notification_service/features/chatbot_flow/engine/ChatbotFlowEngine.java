@@ -5,6 +5,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import vacademy.io.notification_service.features.chatbot_flow.entity.*;
 import vacademy.io.notification_service.features.chatbot_flow.enums.ChatbotFlowStatus;
@@ -14,6 +15,7 @@ import vacademy.io.notification_service.features.chatbot_flow.repository.*;
 import vacademy.io.notification_service.features.chatbot_flow.service.UserLookupService;
 import vacademy.io.notification_service.features.chatbot_flow.service.WhatsAppOptOutStore;
 import vacademy.io.notification_service.features.chatbot_flow.service.WhatsAppSendFailureService;
+import vacademy.io.notification_service.features.credential_text.CredentialWhatsAppText;
 import vacademy.io.notification_service.features.notification_log.MessageOriginPayload;
 import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
 import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
@@ -43,6 +45,14 @@ public class ChatbotFlowEngine {
     private final WhatsAppSendFailureService sendFailureService;
     private final WhatsAppOptOutStore optOuts;
 
+    /** What the row of a template step keeps of a password among its values. */
+    private CredentialWhatsAppText credentialWhatsAppText = CredentialWhatsAppText.keeping();
+
+    @Autowired(required = false)
+    public void setCredentialWhatsAppText(CredentialWhatsAppText credentialWhatsAppText) {
+        this.credentialWhatsAppText = credentialWhatsAppText;
+    }
+
     /** Session context: the branch to continue on once the contact of a flow we started replies. */
     private static final String KEY_AWAITING_REPLY = "__awaiting_reply";
     /** Session context: that contact has replied, so the flow now runs like any other. */
@@ -52,6 +62,8 @@ public class ChatbotFlowEngine {
             ChatbotNodeType.ASK_FIELD.name(), ChatbotNodeType.SEND_MESSAGE.name(),
             ChatbotNodeType.SEND_INTERACTIVE.name(), ChatbotNodeType.CRM_LEAD_CHECK.name(),
             ChatbotNodeType.SAVE_TO_CRM.name());
+    /** The parts of a template step's record that hold values filled in for the person. */
+    private static final List<String> RECORDED_VALUES = List.of("bodyParams", "headerParams", "buttonParams");
 
     /**
      * Main entry point called from CombotWebhookService.
@@ -856,7 +868,9 @@ public class ChatbotFlowEngine {
             // A template send keeps its name and params, so the Inbox renders the real message
             // (header image, body, buttons) rather than the "Template: name" body line; every
             // bot message keeps which flow sent it.
-            outLog.setMessagePayload(toJson(logPayload(takeTemplateSend(context), node)));
+            Map<String, Object> templateSend = takeTemplateSend(context);
+            outLog.setMessagePayload(toJson(logPayload(
+                    withoutPasswords(templateSend, passwordsOf(templateSend, context)), node)));
             outLog.setSenderBusinessChannelId(context.getBusinessChannelId());
             outLog.setNotificationDate(Instant.now());
             outLog.setUserId(context.getUserId());
@@ -918,10 +932,48 @@ public class ChatbotFlowEngine {
             context.setSendFailureLogged(false);
             return;
         }
+        // The row has the values and the reason as the history keeps them; the caller has the reason as it came.
+        Set<String> passwords = passwordsOf(templateSend, context);
         sendFailureService.logFailure(context.getInstituteId(), context.getPhoneNumber(),
                 context.getBusinessChannelId(), context.getUserId(),
-                attemptedTypeOf(node), describeNodeMessage(node), "CHATBOT_FLOW", error,
-                logPayload(templateSend, node));
+                attemptedTypeOf(node), describeNodeMessage(node), "CHATBOT_FLOW",
+                CredentialWhatsAppText.without(passwords, error),
+                logPayload(withoutPasswords(templateSend, passwords), node));
+    }
+
+    /**
+     * The passwords among the values a template step recorded, as {@link CredentialWhatsAppText} tells
+     * them by the template's name. None with {@code keep}, and none for a step of another kind.
+     */
+    private Set<String> passwordsOf(Map<String, Object> templateSend, FlowExecutionContext context) {
+        if (templateSend == null || !(templateSend.get("bodyParams") instanceof Map<?, ?> recorded)) {
+            return Set.of();
+        }
+        Map<String, String> values = new LinkedHashMap<>();
+        recorded.forEach((slot, value) -> values.put(String.valueOf(slot), value == null ? null : value.toString()));
+        Object template = templateSend.get("templateName");
+        Set<String> found = credentialWhatsAppText.passwordsIn(context.getInstituteId(),
+                template == null ? null : template.toString(), List.of(Map.of("", values))).get("");
+        return found == null ? Set.of() : found;
+    }
+
+    /**
+     * The record of a template step with {@link CredentialWhatsAppText#MARK} in place of each of
+     * {@code passwords}, for its row; the record itself when there is none. The step has run by now,
+     * and what it handed to the provider was built from other maps than this one.
+     */
+    private static Map<String, Object> withoutPasswords(Map<String, Object> templateSend, Set<String> passwords) {
+        if (templateSend == null || passwords.isEmpty()) return templateSend;
+        Map<String, Object> kept = new LinkedHashMap<>(templateSend);
+        for (String part : RECORDED_VALUES) {
+            if (templateSend.get(part) instanceof Map<?, ?> values) {
+                Map<Object, Object> marked = new LinkedHashMap<>();
+                values.forEach((name, value) -> marked.put(name,
+                        value instanceof String text ? CredentialWhatsAppText.without(passwords, text) : value));
+                kept.put(part, marked);
+            }
+        }
+        return kept;
     }
 
     /**

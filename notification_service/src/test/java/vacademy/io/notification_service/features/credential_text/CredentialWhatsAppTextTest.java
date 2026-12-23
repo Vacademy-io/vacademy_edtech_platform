@@ -17,10 +17,22 @@ import vacademy.io.common.core.internal_api_wrapper.InternalClientUtils;
 import vacademy.io.notification_service.features.announcements.client.AdminCoreServiceClient;
 import vacademy.io.notification_service.features.announcements.service.UserAnnouncementPreferenceService;
 import vacademy.io.notification_service.features.chatbot_flow.engine.ChatbotFlowEngine;
+import vacademy.io.notification_service.features.chatbot_flow.engine.VariableResolver;
+import vacademy.io.notification_service.features.chatbot_flow.engine.executors.SendTemplateNodeExecutor;
+import vacademy.io.notification_service.features.chatbot_flow.engine.provider.ChatbotMessageProvider;
 import vacademy.io.notification_service.features.chatbot_flow.engine.provider.CombotMessageProvider;
+import vacademy.io.notification_service.features.chatbot_flow.entity.ChatbotFlowNode;
+import vacademy.io.notification_service.features.chatbot_flow.entity.ChatbotFlowSession;
 import vacademy.io.notification_service.features.chatbot_flow.entity.NotificationTemplate;
+import vacademy.io.notification_service.features.chatbot_flow.repository.ChatbotDelayTaskRepository;
+import vacademy.io.notification_service.features.chatbot_flow.repository.ChatbotFlowEdgeRepository;
+import vacademy.io.notification_service.features.chatbot_flow.repository.ChatbotFlowNodeRepository;
+import vacademy.io.notification_service.features.chatbot_flow.repository.ChatbotFlowRepository;
+import vacademy.io.notification_service.features.chatbot_flow.repository.ChatbotFlowSessionRepository;
 import vacademy.io.notification_service.features.chatbot_flow.repository.NotificationTemplateRepository;
+import vacademy.io.notification_service.features.chatbot_flow.service.UserLookupService;
 import vacademy.io.notification_service.features.chatbot_flow.service.WhatsAppOptOutStore;
+import vacademy.io.notification_service.features.chatbot_flow.service.WhatsAppSendFailureService;
 import vacademy.io.notification_service.features.chatbot_flow.service.WhatsAppTemplateRenderer;
 import vacademy.io.notification_service.features.combot.action.service.FlowActionRouter;
 import vacademy.io.notification_service.features.combot.dto.WhatsAppTemplateRequest;
@@ -514,6 +526,101 @@ class CredentialWhatsAppTextTest {
         onFile("class_today", "Hi {{1}}, class at {{2}}. Forgot your password? Ask us.", "[\"name\",\"time\"]");
         assertEquals(MailRig.row(sentByAnAutomation("keep", "class_today", "Person One", "17:00").getValue()),
                 MailRig.row(sentByAnAutomation("drop", "class_today", "Person One", "17:00").getValue()));
+    }
+
+    // ==================== The template step of a chatbot ====================
+
+    /** What a flow that opens with a template leaves: its answer, what the provider got, and its row. */
+    private record Opened(String answer, Object sent, NotificationLog row) {
+    }
+
+    /**
+     * Starts a flow whose first step sends {@code template} with two values of the conversation, through
+     * the real engine and step. {@code refusal} is what the provider refuses the send with; null when it
+     * takes it.
+     */
+    private Opened openedByAChatbot(String value, String template, String refusal) throws Exception {
+        ChatbotMessageProvider provider = mock(ChatbotMessageProvider.class);
+        when(provider.supports("WHATSAPP_META")).thenReturn(true);
+        if (refusal == null) {
+            when(provider.sendTemplate(anyString(), any(), anyString(), any())).thenReturn("wamid.9");
+        } else {
+            when(provider.sendTemplate(anyString(), any(), anyString(), any()))
+                    .thenThrow(new IllegalStateException(refusal));
+        }
+        ChatbotFlowEngine engine = new ChatbotFlowEngine(mock(ChatbotFlowRepository.class),
+                mock(ChatbotFlowNodeRepository.class), mock(ChatbotFlowEdgeRepository.class),
+                mock(ChatbotFlowSessionRepository.class), mock(ChatbotDelayTaskRepository.class), logs,
+                List.of(new SendTemplateNodeExecutor(JSON, List.of(provider), new VariableResolver(null, null))), JSON,
+                mock(UserLookupService.class), new WhatsAppSendFailureService(logs, JSON), mock(WhatsAppOptOutStore.class));
+        if (value != null) engine.setCredentialWhatsAppText(new CredentialWhatsAppText(value, templates));
+        ChatbotFlowSession conversation = ChatbotFlowSession.builder().id("s-1").flowId("flow-1").instituteId(INST)
+                .userPhone(PHONE).userId("u-1").channelType("WHATSAPP_META").businessChannelId("channel-1")
+                .context("{\"username\":\"asha-1\",\"login_code\":\"kestrel-42\"}").build();
+        ChatbotFlowNode opening = ChatbotFlowNode.builder().id("node-1").flowId("flow-1").nodeType("SEND_TEMPLATE")
+                .name("Login").config("""
+                        {"templateName":"%s","languageCode":"en",
+                         "bodyParams":[{"index":1,"value":"{{session.username}}"},{"index":2,"value":"{{session.login_code}}"}],
+                         "headerConfig":{"type":"image","url":"https://files.example.com/a.png"},
+                         "buttonConfig":[{"type":"url","index":0,"urlSuffix":"?code={{session.login_code}}"}]}"""
+                        .formatted(template)).build();
+
+        String answer = engine.startOutbound(conversation, opening);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> sent = ArgumentCaptor.forClass(Map.class);
+        verify(provider).sendTemplate(eq(PHONE), sent.capture(), eq(INST), eq("channel-1"));
+        assertEquals(1, rows.size());
+        return new Opened(answer, sent.getValue(), rows.remove(0));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @DisplayName("the template step of a chatbot, taken or refused: keep stores what was sent, drop the mark in place of the password")
+    void theTemplateStepOfAChatbot(boolean refused) throws Exception {
+        onFile("login_details", "Username: {{1}} Password: {{2}}", null);
+        String refusal = refused ? "Parameter kestrel-42 is not allowed" : null;
+        Opened without = openedByAChatbot(null, "login_details", refusal);
+        Opened keep = openedByAChatbot("keep", "login_details", refusal);
+        verify(templates, never()).findByInstituteIdAndName(any(), any());
+        Opened drop = openedByAChatbot("drop", "login_details", refusal);
+        verify(templates).findByInstituteIdAndName(INST, "login_details");
+
+        // The person gets the same message and the caller the same answer, whatever the switch says.
+        assertEquals(List.of("asha-1", PASSWORD), ((Map<?, ?>) without.sent()).get("bodyParams"));
+        assertEquals(without.sent(), keep.sent());
+        assertEquals(without.sent(), drop.sent());
+        assertEquals(refused ? "Failed to send template: Parameter kestrel-42 is not allowed" : null, without.answer());
+        assertEquals(without.answer(), keep.answer());
+        assertEquals(without.answer(), drop.answer());
+
+        assertEquals(MailRig.values(without.row()).toString().replaceAll("notificationDate=[^,}]+", ""),
+                MailRig.values(keep.row()).toString().replaceAll("notificationDate=[^,}]+", ""));
+        Map<String, Object> kept = MailRig.row(keep.row());
+        assertEquals(Map.of("1", "asha-1", "2", PASSWORD), bodyParams(kept));
+        assertEquals(Map.of("0", "?code=" + PASSWORD), ((Map<?, ?>) kept.get("messagePayload")).get("buttonParams"));
+        assertEquals(refused ? "FAILED" : null, ((Map<?, ?>) kept.get("messagePayload")).get("deliveryStatus"));
+
+        assertFalse(MailRig.values(drop.row()).toString().contains(PASSWORD));
+        // The row differs from the one with keep in the password only, wherever it stood.
+        assertEquals(JSON.writeValueAsString(kept).replace(PASSWORD, MARK), JSON.writeValueAsString(MailRig.row(drop.row())));
+        assertEquals(keep.row().getSourceId(), drop.row().getSourceId());
+        assertEquals(refused ? null : "wamid.9", drop.row().getSourceId());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @DisplayName("drop: the template step of a chatbot whose template tells nobody a password is stored as with keep")
+    void anotherTemplateStepOfAChatbot(boolean refused) throws Exception {
+        onFile("class_today", "Hi {{1}}, the code of your class is {{2}}. Forgot your password? Ask us.", "[\"name\",\"code\"]");
+        String refusal = refused ? "Parameter kestrel-42 is not allowed" : null;
+        Opened keep = openedByAChatbot("keep", "class_today", refusal);
+        Opened drop = openedByAChatbot("drop", "class_today", refusal);
+
+        assertEquals(keep.sent(), drop.sent());
+        assertEquals(keep.answer(), drop.answer());
+        assertEquals(MailRig.row(keep.row()), MailRig.row(drop.row()));
+        assertEquals(Map.of("1", "asha-1", "2", PASSWORD), bodyParams(MailRig.row(drop.row())));
     }
 
     // ==================== What the provider reports back ====================
