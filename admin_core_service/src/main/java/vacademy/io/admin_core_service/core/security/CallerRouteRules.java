@@ -77,6 +77,7 @@ public class CallerRouteRules implements WebMvcConfigurer, HandlerInterceptor {
             new Person("/documents/v1/**", "userId"), new Person("/folder/v1/**", "userId"),
             new Person("/booking/v1/calendar", "userId"), new Person("/get-sessions/by-user-id", "userId"),
             new Person("/learner-tracking/**", "userId"), new Person("/rating/action/**", "userId"),
+            new Person("/scorm/tracking/v1/*/admin/learner-answers", "userId"),
             new Person("/v1/referral-detail/**", "userId"),
             new Person("/institute/v1/certificate/learner/get", "learnerId"));
 

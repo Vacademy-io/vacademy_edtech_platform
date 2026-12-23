@@ -51,6 +51,7 @@ import { downloadAllAssignmentSubmissions } from '@/services/study-library/slide
 import { useRouter } from '@tanstack/react-router';
 import AssessmentAttemptActivity from './assessment-attempt-activity';
 import DocumentInteractionsPanel from './document-interactions-panel';
+import ScormAnswersPanel from './scorm-answers-panel';
 import AiInsightsPanel from './ai-insights-panel';
 import { AssignmentAiEvaluator } from './assignment-ai-evaluator';
 import type { AssignmentAiEvaluation } from '@/services/study-library/slide-operations/assignment-ai-evaluation';
@@ -1099,15 +1100,20 @@ export const ActivityLogDialog = ({
     // Assessment activity is served by its own component (assessment data lives in
     // the assessment-service, not learner-tracking), so skip the generic log fetch.
     const isAssessment = activeItem?.source_type?.toUpperCase() === 'ASSESSMENT';
+    // SCORM answers are read from the SCORM tracking store by their own panel. In the
+    // student side view the slide comes from props, not the course content store.
+    const isScorm =
+        (selectedUser && slideData ? slideData.source_type : activeItem?.source_type)
+            ?.toUpperCase() === 'SCORM';
     const { data: activityLogs, isLoading, error } = useQuery({
         ...queryConfig,
-        enabled: !isAssessment,
+        enabled: !isAssessment && !isScorm,
     });
     const {
         data: activityLogsVideoResponse,
         isLoading: isVideoResponseLoading,
         error: isVideoResponseError,
-    } = useQuery({ ...queryConfigVideoResponse, enabled: !isAssessment });
+    } = useQuery({ ...queryConfigVideoResponse, enabled: !isAssessment && !isScorm });
 
     const quizSlideIdForFetch =
         activeItem?.source_type === 'QUIZ'
@@ -1628,6 +1634,19 @@ export const ActivityLogDialog = ({
                             }
                             userName={selectedUserName || selectedUser?.full_name || ''}
                             assessmentTitle={activeItem?.title}
+                        />
+                    ) : isScorm ? (
+                        <ScormAnswersPanel
+                            slideId={
+                                selectedUser && slideData
+                                    ? slideData.slide_id
+                                    : activeItem?.id || ''
+                            }
+                            userId={
+                                selectedUser && slideData
+                                    ? selectedUser.user_id
+                                    : selectedUserId || ''
+                            }
                         />
                     ) : isLoading || isVideoResponseLoading ? (
                         <div className="flex items-center justify-center p-8">
