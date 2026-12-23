@@ -129,4 +129,43 @@ class ReadTestsB2Test {
         assertSame(failure, assertThrows(IllegalStateException.class,
                 () -> tests.isStaffOfLiveClass(admin, "ses-1", null)));
     }
+
+    @Test
+    @DisplayName("learners and staff are members of the institute their request names, and of no other")
+    void membersOfAnInstitute() {
+        for (String role : List.of("STUDENT", "PARENT", "TEACHER", "ADMIN", "FRONT DESK")) {
+            assertTrue(tests.isMemberOfInstitute(asked(in(HERE, role)), HERE), role);
+            assertFalse(tests.isMemberOfInstitute(asked(in(HERE, role)), THERE), role);
+        }
+        // A role here, while the request names the other institute, or none.
+        assertFalse(tests.isMemberOfInstitute(asked(
+                SignedInCaller.of("user-1").with(HERE, "STUDENT").with(THERE, "STUDENT").selecting(THERE)), HERE));
+        assertFalse(tests.isMemberOfInstitute(asked(in(HERE, "STUDENT").selecting(null)), HERE));
+        // No role here, while the request names this institute.
+        assertFalse(tests.isMemberOfInstitute(asked(in(THERE, "ADMIN").selecting(HERE)), HERE));
+        assertFalse(tests.isMemberOfInstitute(asked(in(HERE, "ADMIN")), null));
+        assertFalse(tests.isMemberOfInstitute(asked(in(HERE, "ADMIN")), " "));
+        asked(in(HERE, "ADMIN"));
+        assertFalse(tests.isMemberOfInstitute(null, HERE));
+        assertTrue(tests.isMemberOfInstitute(asked(SignedInCaller.of(PLATFORM)), HERE));
+        assertTrue(tests.isMemberOfInstitute(asked(SignedInCaller.of(PLATFORM).selecting(THERE)), null));
+        verifyNoInteractions(records);
+    }
+
+    @Test
+    @DisplayName("staff of an institute hold a staff role in the institute their request names")
+    void staffOfAnInstitute() {
+        for (String role : List.of("ADMIN", "TEACHER", "FRONT DESK")) {
+            assertTrue(tests.isStaffOfInstitute(asked(in(HERE, role)), HERE), role);
+            assertFalse(tests.isStaffOfInstitute(asked(in(HERE, role)), THERE), role);
+            assertFalse(tests.isStaffOfInstitute(asked(in(HERE, role)), null), role);
+        }
+        assertFalse(tests.isStaffOfInstitute(asked(in(HERE, "STUDENT")), HERE));
+        assertFalse(tests.isStaffOfInstitute(asked(in(THERE, "ADMIN").selecting(HERE)), HERE));
+        asked(in(HERE, "ADMIN"));
+        assertFalse(tests.isStaffOfInstitute(null, HERE));
+        assertTrue(tests.isStaffOfInstitute(asked(SignedInCaller.of(PLATFORM)), HERE));
+        assertTrue(tests.isStaffOfInstitute(asked(SignedInCaller.of(PLATFORM).selecting(THERE)), null));
+        verifyNoInteractions(records);
+    }
 }

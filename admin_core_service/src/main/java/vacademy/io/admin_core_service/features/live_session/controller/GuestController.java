@@ -62,6 +62,12 @@ public class GuestController {
     @Autowired
     private vacademy.io.admin_core_service.features.live_session.service.LiveSessionPaymentService liveSessionPaymentService;
 
+    @Autowired
+    private vacademy.io.admin_core_service.core.security.ReadRule readRule;
+
+    @Autowired
+    private vacademy.io.admin_core_service.core.security.ReadTestsB2 readTests;
+
     /**
      * Open schedule → session resolution. Lets a guest page that only knows the
      * scheduleId (embed / waiting-room deep links) find the parent session so it
@@ -109,11 +115,16 @@ public class GuestController {
 
     /**
      * Guests (no sign-in) may open only classes the institute made public
-     * (live_session.access_level = public). Staged by security.open-routes.mode; a signed-in
-     * caller is not checked here.
+     * (live_session.access_level = public). Staged by security.open-routes.mode. A signed-in
+     * caller who belongs to the class's institute is not checked here; any other signed-in caller
+     * is checked like a guest when security.reads.mode is enforce.
      */
     private void ensureGuestsAllowed(String route, String sessionId) {
-        if (openRouteGuard == null || openRouteGuard.signedInUser() != null || sessionId == null) {
+        if (openRouteGuard == null || sessionId == null) {
+            return;
+        }
+        vacademy.io.common.auth.model.CustomUserDetails signedIn = openRouteGuard.signedInUser();
+        if (signedIn != null && opensWithoutTheGuestTest(route, signedIn, sessionId)) {
             return;
         }
         LiveSession session;
@@ -126,7 +137,7 @@ public class GuestController {
         if (session == null) {
             return;
         }
-        if (!"public".equalsIgnoreCase(session.getAccessLevel() == null ? "" : session.getAccessLevel().trim())) {
+        if (!isPublic(session)) {
             openRouteGuard.refuseOrLog(route, "session_not_public", session.getInstituteId());
         }
     }
@@ -298,5 +309,24 @@ public class GuestController {
         } catch (Exception e) {
             log.warn("[BBB Guest] Failed to mark attendance: {}", e.getMessage());
         }
+    }
+
+    private static boolean isPublic(LiveSession session) {
+        return "public".equalsIgnoreCase(session.getAccessLevel() == null ? "" : session.getAccessLevel().trim());
+    }
+
+    /**
+     * Whether a signed-in caller opens the class without the test for guests: a learner or staff
+     * member of the class's institute, or a platform super admin. A public class and a class that
+     * is not on record pass too, as a guest opens those. One read of the class by its id.
+     */
+    private boolean opensWithoutTheGuestTest(String route, vacademy.io.common.auth.model.CustomUserDetails signedIn,
+                                             String sessionId) {
+        String read = GUEST_BBB_JOIN_ROUTE.equals(route) ? "liveSession.guestBbbJoin" : "liveSession.guestSession";
+        return readRule.allows(read, "not_member", signedIn, () -> {
+            LiveSession session = liveSessionRepository.findById(sessionId).orElse(null);
+            return session == null || isPublic(session)
+                    || readTests.isMemberOfInstitute(signedIn, session.getInstituteId());
+        });
     }
 }

@@ -116,7 +116,7 @@ public class GetRegistrationData {
             return ResponseEntity.ok(payable(liveSessionPaymentService.getPaymentInfoByRegistrationId(sessionId, registrationId)));
         }
         LiveSessionRegistrationPaymentResponseDTO info = liveSessionPaymentService.getPaymentInfo(sessionId, email, mobileNumber);
-        return ResponseEntity.ok(payable(guardIdentityLookup(info, openRouteGuard, openRouteGuard.signedInUser() != null)));
+        return ResponseEntity.ok(payable(guardIdentityLookup(info, openRouteGuard, keepsIdentityLookup(info))));
     }
 
     @Autowired
@@ -203,5 +203,24 @@ public class GetRegistrationData {
             info.setInvoiceId(null);
         }
         return info;
+    }
+
+    @Autowired
+    vacademy.io.admin_core_service.core.security.ReadRule readRule;
+
+    @Autowired
+    vacademy.io.admin_core_service.core.security.ReadTestsB2 readTests;
+
+    /**
+     * Whether the look-up by email or phone of a signed-in caller keeps the registration id and
+     * the invoice id: for staff of the class's institute and a platform super admin. Any other
+     * signed-in caller gets the answer of a caller without sign-in when security.reads.mode is
+     * enforce. The institute is the one the answer carries, so nothing more is read.
+     */
+    private boolean keepsIdentityLookup(LiveSessionRegistrationPaymentResponseDTO info) {
+        CustomUserDetails signedIn = openRouteGuard.signedInUser();
+        return signedIn != null && readRule.allows("liveSession.paymentInfo", "not_staff", signedIn,
+                () -> info == null || info.getRegistrationId() == null || info.getRegistrationId().isBlank()
+                        || readTests.isStaffOfInstitute(signedIn, info.getInstituteId()));
     }
 }

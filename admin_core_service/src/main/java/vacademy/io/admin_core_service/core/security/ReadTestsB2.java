@@ -2,6 +2,7 @@ package vacademy.io.admin_core_service.core.security;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
 import java.util.List;
@@ -38,5 +39,24 @@ public class ReadTestsB2 {
             }
         }
         return true;
+    }
+
+    /** Staff of this institute (the request names it and the caller holds a staff role there), or a platform super admin. */
+    public boolean isStaffOfInstitute(CustomUserDetails user, String instituteId) {
+        return validator.isPlatformSuperAdmin(user) || validator.isStaffOfInstitute(user, instituteId);
+    }
+
+    /**
+     * A learner or staff member of this institute: the request names it and the caller holds a role
+     * there (the roles of a signed-in caller are the ones held in the institute the request names).
+     * Or a platform super admin. Nothing is looked up.
+     */
+    public boolean isMemberOfInstitute(CustomUserDetails user, String instituteId) {
+        if (validator.isPlatformSuperAdmin(user)) {
+            return true;
+        }
+        return user != null && StringUtils.hasText(instituteId)
+                && user.getAuthorities() != null && !user.getAuthorities().isEmpty()
+                && instituteId.equals(validator.clientInstituteId());
     }
 }
