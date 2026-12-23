@@ -25,7 +25,7 @@ const TAGS = new Set(
 const ATTRS = new Set(
     (
         "class id style title role aria-label aria-hidden href target rel src alt width height loading datetime " +
-        "data-vacademy data-route data-target data-href data-audience data-course"
+        "data-vacademy data-route data-target data-href data-audience data-course data-media"
     ).split(" ")
 );
 const URL_ATTRS = new Set(["href", "src"]);

@@ -71,6 +71,8 @@ export const SVG_ATTR = [
 const HOOK_ATTR = [
     'data-vacademy', 'data-route', 'data-target', 'data-href',
     'data-audience', 'data-course',
+    // data-vacademy="course-image": the file the written src shows (see live-course-names.ts)
+    'data-media',
     // data-vacademy="video" placeholder → PlainVideoPlayer (see collectVideoMounts)
     'data-src', 'data-poster', 'data-aspect',
 ];
