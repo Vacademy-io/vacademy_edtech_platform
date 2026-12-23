@@ -73,7 +73,7 @@ public class PresentationCrudManager {
         for (PresentationSlideDto presentationSlideDto : questionSlides) {
             PresentationSlide presentationSlide = null;
             if (presentationSlideDto.getId() != null) {
-                presentationSlide = presentationSlideRepository.findById(presentationSlideDto.getId()).get();
+                presentationSlide = ownSlide(presentation, presentationSlideDto.getId());
                 updatePresentationSlide(presentation, presentationSlideDto, presentationSlide);
             } else presentationSlide = createNewPresentationSlide(presentation, presentationSlideDto);
             if (presentationSlideDto.getAddedQuestion() != null) {
@@ -97,13 +97,35 @@ public class PresentationCrudManager {
         for (PresentationSlideDto presentationSlideDto : excalidrawSlides) {
             PresentationSlide presentationSlide = null;
             if (presentationSlideDto.getId() != null) {
-                presentationSlide = presentationSlideRepository.findById(presentationSlideDto.getId()).get();
+                presentationSlide = ownSlide(presentation, presentationSlideDto.getId());
                 presentationSlide = updatePresentationSlide(presentation, presentationSlideDto, presentationSlide);
             } else presentationSlide = createNewPresentationSlide(presentation, presentationSlideDto);
             presentationSlides.add(presentationSlide);
         }
 
         return presentationSlideRepository.saveAll(presentationSlides);
+    }
+
+    /**
+     * The slide with this id, only if it belongs to the deck being edited. A slide id from
+     * another deck (or institute) is refused instead of being moved into this one.
+     */
+    private PresentationSlide ownSlide(Presentation presentation, String slideId) {
+        PresentationSlide slide = presentationSlideRepository.findById(slideId)
+                .orElseThrow(() -> new VacademyException("Slide not found: " + slideId));
+        if (slide.getPresentation() == null || presentation.getId() == null
+                || !presentation.getId().equals(slide.getPresentation().getId())) {
+            throw new VacademyException("Slide " + slideId + " does not belong to this presentation");
+        }
+        return slide;
+    }
+
+    /** Institute that owns the deck, or null when the deck is unknown. */
+    public String getPresentationInstituteId(String presentationId) {
+        if (presentationId == null) {
+            return null;
+        }
+        return presentationRepository.findById(presentationId).map(Presentation::getInstituteId).orElse(null);
     }
 
     private PresentationSlide createNewPresentationSlide(Presentation presentation, PresentationSlideDto presentationSlideDto) {
@@ -179,8 +201,13 @@ public class PresentationCrudManager {
 
         List<PresentationSlide> deletedSlides = new ArrayList<>();
         for (PresentationSlideDto presentationSlideDto : editPresentationDto.getDeletedSlides()) {
+            if (presentationSlideDto.getId() == null) continue;
             Optional<PresentationSlide> presentationSlide = presentationSlideRepository.findById(presentationSlideDto.getId());
             if(presentationSlide.isEmpty()) continue;
+            if (presentationSlide.get().getPresentation() == null
+                    || !presentation.get().getId().equals(presentationSlide.get().getPresentation().getId())) {
+                throw new VacademyException("Slide " + presentationSlideDto.getId() + " does not belong to this presentation");
+            }
             presentationSlide.get().setStatus("DELETED");
             deletedSlides.add(presentationSlide.get());
         }

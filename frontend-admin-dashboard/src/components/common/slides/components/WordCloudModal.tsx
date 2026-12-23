@@ -10,9 +10,11 @@ import {
 import { Button } from '@/components/ui/button';
 import { Cloud, Feather, MessageSquare, Hash } from 'lucide-react';
 import { WordCloud, WordCloudProps } from '@isoterik/react-word-cloud';
+import { buildWordCloud, wordCloudAnswers } from '../utils/liveSession';
 
 interface ResponseData {
     username: string;
+    submitted_at?: number;
     response_data: {
         text_answer: string | null;
     };
@@ -30,16 +32,6 @@ export const WordCloudModal: React.FC<WordCloudModalProps> = ({ isOpen, onClose,
     const resizeObserverRef = useRef<ResizeObserver | null>(null);
 
     useEffect(() => {
-        if (isOpen) {
-            console.log('[WordCloud] Modal opened. Responses:', responses.length);
-            console.log(
-                '[WordCloud] Text answers:',
-                responses.map((r) => r.response_data?.text_answer).filter(Boolean)
-            );
-        }
-    }, [isOpen, responses]);
-
-    useEffect(() => {
         if (!isOpen) {
             setSize(null);
             return;
@@ -55,7 +47,6 @@ export const WordCloudModal: React.FC<WordCloudModalProps> = ({ isOpen, onClose,
                 const entry = entries[0];
                 if (entry) {
                     const { width, height } = entry.contentRect;
-                    console.log('[WordCloud] ResizeObserver detected size:', { width, height });
                     if (width > 0 && height > 0) {
                         setSize({ width, height });
                     }
@@ -69,16 +60,11 @@ export const WordCloudModal: React.FC<WordCloudModalProps> = ({ isOpen, onClose,
         const timeoutId = setTimeout(() => {
             const currentRef = containerRef.current;
             if (currentRef) {
-                console.log('[WordCloud] Starting ResizeObserver on container');
                 observer.observe(currentRef);
 
                 // Also manually get initial size as a backup
                 const rect = currentRef.getBoundingClientRect();
                 if (rect.width > 0 && rect.height > 0) {
-                    console.log('[WordCloud] Manual size detection:', {
-                        width: rect.width,
-                        height: rect.height,
-                    });
                     setSize({ width: rect.width, height: rect.height });
                 }
             }
@@ -92,235 +78,16 @@ export const WordCloudModal: React.FC<WordCloudModalProps> = ({ isOpen, onClose,
         };
     }, [isOpen]);
 
-    const words = useMemo(() => {
-        if (!responses || responses.length === 0) {
-            console.log('[WordCloud] No responses available');
-            return [];
-        }
-
-        const textBlob = responses
-            .map((r) => r.response_data?.text_answer)
-            .filter(Boolean)
-            .join(' ');
-
-        console.log('[WordCloud] Combined text blob:', textBlob);
-
-        if (!textBlob.trim()) {
-            console.log('[WordCloud] No text content found');
-            return [];
-        }
-
-        // Professional stop words to filter out
-        const stopWords = new Set([
-            'the',
-            'and',
-            'or',
-            'but',
-            'in',
-            'on',
-            'at',
-            'to',
-            'for',
-            'of',
-            'with',
-            'by',
-            'is',
-            'are',
-            'was',
-            'were',
-            'be',
-            'been',
-            'being',
-            'have',
-            'has',
-            'had',
-            'do',
-            'does',
-            'did',
-            'will',
-            'would',
-            'could',
-            'should',
-            'may',
-            'might',
-            'must',
-            'can',
-            'cannot',
-            'cant',
-            'wont',
-            'dont',
-            'doesnt',
-            'didnt',
-            'isnt',
-            'arent',
-            'wasnt',
-            'werent',
-            'hasnt',
-            'havent',
-            'hadnt',
-            'wouldnt',
-            'couldnt',
-            'shouldnt',
-            'mightnt',
-            'mustnt',
-            'i',
-            'you',
-            'he',
-            'she',
-            'it',
-            'we',
-            'they',
-            'me',
-            'him',
-            'her',
-            'us',
-            'them',
-            'my',
-            'your',
-            'his',
-            'her',
-            'its',
-            'our',
-            'their',
-            'mine',
-            'yours',
-            'hers',
-            'ours',
-            'theirs',
-            'this',
-            'that',
-            'these',
-            'those',
-            'here',
-            'there',
-            'where',
-            'when',
-            'why',
-            'how',
-            'what',
-            'which',
-            'who',
-            'whom',
-            'whose',
-            'a',
-            'an',
-            'some',
-            'any',
-            'all',
-            'each',
-            'every',
-            'no',
-            'none',
-            'both',
-            'either',
-            'neither',
-            'one',
-            'two',
-            'three',
-            'first',
-            'second',
-            'last',
-            'next',
-            'previous',
-            'very',
-            'much',
-            'many',
-            'more',
-            'most',
-            'less',
-            'least',
-            'few',
-            'little',
-            'big',
-            'small',
-            'large',
-            'good',
-            'bad',
-            'best',
-            'worst',
-            'better',
-            'worse',
-            'yes',
-            'no',
-            'ok',
-            'okay',
-            'well',
-            'just',
-            'only',
-            'also',
-            'too',
-            'so',
-            'then',
-            'now',
-            'again',
-            'once',
-            'always',
-            'never',
-            'sometimes',
-            'often',
-            'usually',
-            'maybe',
-            'perhaps',
-            'probably',
-        ]);
-
-        const wordCounts: { [key: string]: number } = {};
-
-        // Process text and split into words
-        const words = textBlob
-            .toLowerCase()
-            .replace(/[^\w\s]/g, '') // Remove punctuation
-            .replace(/\b\d+\b/g, '') // Remove standalone numbers
-            .split(/\s+/)
-            .filter((word) => word.trim().length > 0); // Remove empty strings
-
-        console.log('[WordCloud] All words after initial processing:', words);
-
-        words.forEach((word, index) => {
-            console.log(`[WordCloud] Processing word ${index}: "${word}"`);
-
-            // More stringent filtering for professional appearance
-            if (
-                word &&
-                word.length >= 3 && // Minimum 3 characters
-                word.length <= 20 && // Maximum 20 characters to avoid very long words
-                !stopWords.has(word.toLowerCase()) && // Check stop words in lowercase
-                !/^\d+$/.test(word) && // Not just numbers
-                /^[a-zA-Z]+$/.test(word) // Only letters, no mixed alphanumeric
-            ) {
-                // Always use lowercase as the key to avoid case duplicates
-                const normalizedWord = word.toLowerCase();
-                wordCounts[normalizedWord] = (wordCounts[normalizedWord] || 0) + 1;
-                console.log(
-                    `[WordCloud] Added word: "${normalizedWord}" (count: ${wordCounts[normalizedWord]})`
-                );
-            } else {
-                console.log(`[WordCloud] Filtered out word: "${word}" - reasons:`, {
-                    tooShort: word.length < 3,
-                    tooLong: word.length > 20,
-                    isStopWord: stopWords.has(word.toLowerCase()),
-                    isNumber: /^\d+$/.test(word),
-                    hasNonLetters: !/^[a-zA-Z]+$/.test(word),
-                });
-            }
-        });
-
-        console.log('[WordCloud] Final word counts before sorting:', wordCounts);
-
-        const result = Object.entries(wordCounts)
-            .map(([text, value]) => ({
-                text: text.charAt(0).toUpperCase() + text.slice(1), // Capitalize for display
-                value,
-            }))
-            .sort((a, b) => b.value - a.value) // Sort by frequency
-            .slice(0, 40); // Limit to top 40 words for better visual appearance
-
-        console.log('[WordCloud] Final result:', result);
-        console.log('[WordCloud] Total unique words found:', Object.keys(wordCounts).length);
-        console.log('[WordCloud] Words in final result:', result.length);
-
-        return result;
-    }, [responses]);
+    // Same word rules as the participant cloud and the classroom panel: any script, 2-30
+    // characters, English stop words, top 40, one answer per participant (latest attempt).
+    const words = useMemo(
+        () =>
+            buildWordCloud(wordCloudAnswers(responses || [])).map((word) => ({
+                text: word.text.charAt(0).toUpperCase() + word.text.slice(1), // Capitalize for display
+                value: word.value,
+            })),
+        [responses]
+    );
 
     const fontSize: WordCloudProps['fontSize'] = (word) => {
         const minSize = 32; // Increased from 16
@@ -358,14 +125,6 @@ export const WordCloudModal: React.FC<WordCloudModalProps> = ({ isOpen, onClose,
     ];
 
     const shouldRenderCloud = size && size.width > 0 && size.height > 0 && words.length > 0;
-
-    console.log('[WordCloud] Render conditions:', {
-        hasSize: !!size,
-        sizeValues: size,
-        hasWords: words.length > 0,
-        wordCount: words.length,
-        shouldRender: shouldRenderCloud,
-    });
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
@@ -445,11 +204,6 @@ export const WordCloudModal: React.FC<WordCloudModalProps> = ({ isOpen, onClose,
                                         <p className="text-sm text-slate-400">
                                             Please wait while we generate your word cloud.
                                         </p>
-                                        {/* Debug info */}
-                                        <div className="mt-4 text-xs text-slate-400">
-                                            Words: {words.length} | Size:{' '}
-                                            {size ? `${size.width}x${size.height}` : 'detecting...'}
-                                        </div>
                                     </>
                                 )}
                             </div>

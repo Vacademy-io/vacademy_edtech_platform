@@ -23,8 +23,22 @@ import { ActualPresentationDisplay } from './ActualPresentationDisplay'; // Impo
 import { SessionOptionsModal, type SessionOptions } from './components/SessionOptionModel'; // Assumed path
 import { SessionLeaderboardModal } from './components/SessionLeaderboardModal';
 import { WaitingRoom } from './components/SessionWaitingRoom'; // Assumed path
-import { ADD_PRESENTATION, AI_SERVICE_BASE_URL, BASE_URL, EDIT_PRESENTATION, CREATE_SESSION_API_URL, FINISH_SESSION_API_URL } from '@/constants/urls';
-import { SlideRenderer } from './SlideRenderer'; // Import the extracted SlideRenderer
+import { ADD_PRESENTATION, AI_SERVICE_BASE_URL, BASE_URL, EDIT_PRESENTATION, FINISH_SESSION_API_URL } from '@/constants/urls';
+import { SlideRenderer, flushPendingSlideEdits, markSlideContentReplaced } from './SlideRenderer'; // Import the extracted SlideRenderer
+import { buildQuestionPayload, slideFromAiQuestion } from './utils/questionPayload';
+import {
+    clearActiveSession,
+    createPresenterSession,
+    engageErrorMessage,
+    FINISH_SEND_NOTIFICATIONS_URL,
+    getUpdatedSessionDetails,
+    isServerRejection,
+    readActiveSession,
+    updateActiveSession,
+    writeActiveSession,
+    type WebActiveSession,
+} from './utils/presenterAuth';
+import { isEndedSessionStatus } from './utils/liveSession';
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { fetchFile } from '@ffmpeg/util';
 import {
@@ -123,19 +137,56 @@ const SlidesEditorComponent = ({
         }
     }, [setEditMode, autoStartLive]);
 
+    // State to store the IDs of slides initially loaded for an existing presentation
+    const [originalSlideIds, setOriginalSlideIds] = useState(new Set<string>());
+    // Reorder / AI / PPT changes that are not tracked per slide.
+    const [structureDirty, setStructureDirty] = useState(false);
+    // The deck whose slides are in the store (null until its fetch has been applied).
+    const [loadedDeckId, setLoadedDeckId] = useState<string | null>(null);
+
+    // Switching decks: drop the previous deck's slides and unsaved marks BEFORE the new
+    // deck loads, so another deck's slides can never be shown or saved into this one.
+    const deckIdRef = useRef<string | null>(null);
+    useEffect(() => {
+        const nextDeckId = presentationId || '';
+        if (deckIdRef.current === nextDeckId) return;
+        deckIdRef.current = nextDeckId;
+        if (presentationId) {
+            setSlides([], true);
+            setCurrentSlideId(undefined);
+        }
+        useSlideStore.setState({ dirtySlideIds: new Set<string>() });
+        setOriginalSlideIds(new Set());
+        setStructureDirty(false);
+        setLoadedDeckId(null);
+    }, [presentationId, setSlides, setCurrentSlideId]);
+
+    const handleDeckLoaded = (result: { presentationId: string; slides: AppSlide[]; failedSlideCount: number }) => {
+        setSlides(result.slides);
+        setCurrentSlideId(result.slides[0]?.id);
+        useSlideStore.setState({ dirtySlideIds: new Set<string>() });
+        setOriginalSlideIds(new Set(result.slides.map((s) => s.id).filter((id) => !!id)));
+        setStructureDirty(false);
+        setLoadedDeckId(result.presentationId);
+        if (result.failedSlideCount > 0) {
+            toast.warning(
+                `${result.failedSlideCount} slide(s) could not be loaded. They are kept unchanged when you save; drawing on them replaces their content.`
+            );
+        }
+    };
+
     const {
         isLoading: isLoadingPresentation,
         isRefetching: isRefetchingPresentation,
+        isError: isPresentationLoadError,
+        error: presentationLoadError,
+        refetch: refetchPresentation,
     } = useGetSinglePresentation({
         presentationId,
-        setSlides,
-        setCurrentSlideId,
-        isEdit: isEdit && !justExitedSession,
+        onLoaded: handleDeckLoaded,
     });
-
-    useEffect(() => {
-        console.log(`[Debug] Render | isEdit: ${isEdit} | editMode from store: ${editMode} | slides: ${slides.length} | isLoading: ${isLoadingPresentation} | isRefetching: ${isRefetchingPresentation}`);
-    }, [isEdit, slides, isLoadingPresentation, isRefetchingPresentation, editMode]);
+    // A saved deck is "loading" until its fetched slides are in the store.
+    const isAwaitingDeck = !!presentationId && loadedDeckId !== presentationId && !isPresentationLoadError;
 
     const [isSaving, setIsSaving] = useState<boolean>(false);
     const [isExitDialogOpen, setIsExitDialogOpen] = useState<boolean>(false);
@@ -155,12 +206,13 @@ const SlidesEditorComponent = ({
     } | null>(null);
     const [isWaitingForParticipants, setIsWaitingForParticipants] = useState<boolean>(false);
 
-    // State to store the IDs of slides initially loaded for an existing presentation
-    const [originalSlideIds, setOriginalSlideIds] = useState(new Set<string>());
-
     // A deletion is pending if any originally-loaded slide ID is no longer in the slides array
     const hasPendingDeletions = isEdit && [...originalSlideIds].some(id => !slides.find(s => s.id === id));
-    const hasUnsavedChanges = dirtySlideIds.size > 0 || hasPendingDeletions;
+    const hasUnsavedChanges =
+        dirtySlideIds.size > 0 ||
+        hasPendingDeletions ||
+        structureDirty ||
+        (!isEdit && slides.length > 0); // a deck that was never saved
 
     const handleBackNavigation = () => {
         if (hasUnsavedChanges) {
@@ -180,6 +232,33 @@ const SlidesEditorComponent = ({
     const [recordingDuration, setRecordingDuration] = useState<number>(0);
     const recordingIntervalRef = useRef<NodeJS.Timeout | null>(null);
     const ffmpegRef = useRef<FFmpeg>(new FFmpeg()); // Ref to store initialized ffmpeg instance
+    // Every microphone stream opened for a session (the main one and its clone for the
+    // recommendation recorder). stopAllMediaStreams() releases them all.
+    const mediaStreamsRef = useRef<MediaStream[]>([]);
+    const stopAllMediaStreams = () => {
+        mediaStreamsRef.current.forEach((stream) => {
+            stream.getTracks().forEach((track) => track.stop());
+        });
+        mediaStreamsRef.current = [];
+    };
+    useEffect(() => () => stopAllMediaStreams(), []);
+    // True while this tab is ending the session (ignore the server's own FINISHED echo).
+    const endingSessionRef = useRef(false);
+    const [isEndingSession, setIsEndingSession] = useState(false);
+    // Live session found in storage when the deck opened (offer Resume / End).
+    const [resumeCandidate, setResumeCandidate] = useState<{ record: WebActiveSession; server: any } | null>(null);
+    const [isResolvingResume, setIsResolvingResume] = useState(false);
+    // "Later" on the resume prompt: do not ask again for that session while this page is open.
+    const dismissedResumeRef = useRef<string | null>(null);
+    const dismissResumePrompt = () => {
+        if (resumeCandidate) dismissedResumeRef.current = resumeCandidate.record.sessionId;
+        setResumeCandidate(null);
+    };
+    // Slide whose trash icon was clicked, waiting for confirmation.
+    const [slidePendingDelete, setSlidePendingDelete] = useState<string | null>(null);
+    // Start Live on a never-saved deck: open the session options once it is saved and loaded.
+    const pendingStartLiveRef = useRef(false);
+    const saveInFlightRef = useRef(false);
     const [isFFmpegLoaded, setIsFFmpegLoaded] = useState<boolean>(false);
 
     // State for inline title editing
@@ -219,19 +298,12 @@ const SlidesEditorComponent = ({
     const recommendationMediaRecorderRef = useRef<MediaRecorder | null>(null);
     const recommendationAudioChunksRef = useRef<Blob[]>([]);
     const [recommendationBatchCounter, setRecommendationBatchCounter] = useState(0);
+    // Wall-clock start of the recording and of the audio chunk being collected (T22 labels).
+    const recommendationSessionStartRef = useRef<number>(0);
+    const recommendationChunkStartRef = useRef<number>(0);
     const [isGeneratingRecommendation, setIsGeneratingRecommendation] = useState(false);
     const [isRecommendationOverlayOpen, setIsRecommendationOverlayOpen] = useState(false);
     // -----------------------------------------
-
-    useEffect(() => {
-        // Populate originalSlideIds when editing an existing presentation and slides are loaded
-        if (isEdit && !justExitedSession && slides && slides.length > 0 && originalSlideIds.size === 0 && !isLoadingPresentation && !isRefetchingPresentation) {
-            const ids = new Set(slides.map(s => s.id).filter(id => !!id)); // Ensure only valid IDs are stored
-            setOriginalSlideIds(ids);
-            console.log("Original slide IDs captured:", ids);
-        }
-        // Do not run this if originalSlideIds is already populated, to avoid resetting on re-renders where slides might change
-    }, [isEdit, slides, isLoadingPresentation, isRefetchingPresentation, originalSlideIds.size, justExitedSession]);
 
     useEffect(() => {
         const source = searchParams?.source;
@@ -244,27 +316,20 @@ const SlidesEditorComponent = ({
     }, [presentationId, searchParams, initializeNewPresentationState]);
 
     useEffect(() => {
-        console.log("SlideEditorComponent useEffect fired");
         const loadFFmpeg = async () => {
-            console.log("loadFFmpeg called");
             if (isFFmpegLoaded) {
-                console.log("FFmpeg already considered loaded, skipping load attempt.");
                 return;
             }
             try {
-                console.log("Attempting to call ffmpegRef.current.load()");
                 await ffmpegRef.current.load()
                     .then(() => {
-                        console.log("ffmpegRef.current.load() promise resolved.");
                         setIsFFmpegLoaded(true);
-                        console.log("FFmpeg loaded successfully.");
                     })
                     .catch(loadError => {
                         console.error("ffmpegRef.current.load() promise rejected:", loadError);
                         toast.error("MP3 converter failed to initialize during load. Details in console.");
                         setIsFFmpegLoaded(false);
                     });
-                console.log("After ffmpegRef.current.load() attempt");
             } catch (error) {
                 console.error("Outer catch: Failed to load FFmpeg:", error);
                 toast.error("Failed to initialize MP3 converter. MP3 download may not be available.");
@@ -322,7 +387,6 @@ const SlidesEditorComponent = ({
         }
 
         setIsTranscribing(true);
-        setTranscriptResult(''); // Reset previous results
         toast.info("Transcription has started in the background. You will be notified when it's ready.");
 
 
@@ -347,7 +411,6 @@ const SlidesEditorComponent = ({
         } catch (error: any) {
             console.error("Error generating transcript:", error);
             toast.error(error.message || "Failed to generate transcript.");
-            setTranscriptResult("");
         } finally {
             setIsTranscribing(false);
         }
@@ -473,19 +536,95 @@ const SlidesEditorComponent = ({
         addSlide(type);
     };
 
-    const handleDeleteCurrentSlide = () => {
-        if (currentSlideId) {
-            deleteSlide(currentSlideId);
-        }
+    // The trash icon passes the id of the slide it belongs to; confirm before deleting.
+    const handleDeleteSlide = (slideId: string) => {
+        if (slideId) setSlidePendingDelete(slideId);
     };
 
-    const handleOpenSessionOptions = () => {
-        if (slides && slides.length > 0) {
-            setShowSessionOptionsModal(true);
-        } else {
-            toast.error('Add slides before starting a live session.');
-        }
+    const confirmDeleteSlide = () => {
+        const slideId = slidePendingDelete;
+        setSlidePendingDelete(null);
+        if (!slideId) return;
+        const before = useSlideStore.getState().slides.length;
+        deleteSlide(slideId);
+        if (useSlideStore.getState().slides.length === before) return; // refused (last slide)
+        const dirty = new Set(useSlideStore.getState().dirtySlideIds);
+        dirty.delete(slideId);
+        useSlideStore.setState({ dirtySlideIds: dirty });
+        setStructureDirty(true);
     };
+
+    const handleReorderSlides = (reorderedSlides: AppSlide[]) => {
+        setSlides(reorderedSlides.map((slide, index) => ({ ...slide, slide_order: index })));
+        setStructureDirty(true);
+    };
+
+    /** Marks slides added outside the editor (AI, PPT, import) as needing an upload. */
+    const markSlidesDirty = (slideIds: string[]) => {
+        const dirty = new Set(useSlideStore.getState().dirtySlideIds);
+        slideIds.forEach((id) => id && dirty.add(id));
+        useSlideStore.setState({ dirtySlideIds: dirty });
+        setStructureDirty(true);
+    };
+
+    const handleOpenSessionOptions = async () => {
+        if (!slides || slides.length === 0) {
+            toast.error('Add slides before starting a live session.');
+            return;
+        }
+        if (isSaving) return;
+        // One live session per deck: an open one must be resumed or ended first.
+        if (isEdit && presentationId && !sessionDetails) {
+            const stored = readActiveSession(presentationId);
+            if (stored) {
+                try {
+                    const server = await getUpdatedSessionDetails<any>(stored.sessionId);
+                    if (server && !isEndedSessionStatus(server.session_status)) {
+                        setResumeCandidate({ record: stored, server });
+                        return;
+                    }
+                    clearActiveSession(presentationId, stored.sessionId);
+                } catch (error) {
+                    if (isServerRejection(error)) {
+                        clearActiveSession(presentationId, stored.sessionId);
+                    } else {
+                        setResumeCandidate({ record: stored, server: null });
+                        return;
+                    }
+                }
+            }
+        }
+        // The live session runs the SAVED deck, so what is on screen must be saved first.
+        if (!isEdit || !presentationId) {
+            pendingStartLiveRef.current = true;
+            toast.info(`Saving the ${PRODUCT_NAME.toLowerCase()} before going live...`);
+            const saved = await savePresentation({ afterCreate: 'editor' });
+            if (!saved) {
+                pendingStartLiveRef.current = false;
+                toast.error('Live session not started: the presentation could not be saved.');
+            }
+            return; // the options open once the saved deck has loaded
+        }
+        if (hasUnsavedChanges) {
+            toast.info('Saving your changes before going live...');
+            const saved = await savePresentation();
+            if (!saved) {
+                // Never block a class over a failed save: run the last saved version, as before.
+                toast.warning(
+                    'Your latest changes could not be saved. Going live with the last saved version.'
+                );
+            }
+        }
+        setShowSessionOptionsModal(true);
+    };
+
+    useEffect(() => {
+        if (!pendingStartLiveRef.current) return;
+        if (isEdit && presentationId && loadedDeckId === presentationId && slides.length > 0) {
+            pendingStartLiveRef.current = false;
+            setShowSessionOptionsModal(true);
+        }
+    }, [isEdit, presentationId, loadedDeckId, slides.length]);
 
     const handleCreateSession = async (options: SessionOptions) => {
         clearRecommendations(); // Clear out any old recommendations before creating a new session
@@ -495,6 +634,7 @@ const SlidesEditorComponent = ({
         if (options.is_session_recorded) {
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaStreamsRef.current.push(stream);
                 // Setup for main recording
                 mediaRecorderRef.current = new MediaRecorder(stream, { mimeType: 'audio/webm' });
                 audioChunksRef.current = [];
@@ -514,6 +654,7 @@ const SlidesEditorComponent = ({
 
                 // Setup for recommendation interval recording (using a clone of the stream)
                 const recommendationStream = stream.clone();
+                mediaStreamsRef.current.push(recommendationStream);
                 recommendationMediaRecorderRef.current = new MediaRecorder(recommendationStream, { mimeType: 'audio/webm' });
                 recommendationAudioChunksRef.current = [];
 
@@ -540,23 +681,30 @@ const SlidesEditorComponent = ({
                 default_seconds_for_question: Number(options.default_seconds_for_question),
                 student_attempts: Number(options.student_attempts),
             };
-            const response = await authenticatedAxiosInstance.post(CREATE_SESSION_API_URL, payload);
-            if (response.data && response.data.session_id && response.data.invite_code) {
-                setSessionDetails(response.data);
-                setShowSessionOptionsModal(false);
-                setIsWaitingForParticipants(true);
-                toast.success('Session created! Waiting for participants.');
-            } else {
-                toast.error(
-                    response.data?.message ||
-                    'Failed to create session. Invalid response from server.'
-                );
-            }
+            // v2 create returns a presenter key; presenterAuth sends it on every presenter call.
+            const { session } = await createPresenterSession<any>(payload);
+            setSessionDetails(session);
+            writeActiveSession({
+                sessionId: session.session_id,
+                inviteCode: session.invite_code,
+                presentationId,
+                status: 'waiting',
+                createdAt: Date.now(),
+                showResultsAtLastSlide: session.show_results_at_last_slide ?? options.show_results_at_last_slide,
+                defaultSecondsForQuestion:
+                    session.default_seconds_for_question ?? Number(options.default_seconds_for_question),
+            });
+            setShowSessionOptionsModal(false);
+            setIsWaitingForParticipants(true);
+            toast.success('Session created! Waiting for participants.');
         } catch (error: any) {
             console.error('Error creating session:', error);
+            stopAllMediaStreams();
+            mediaRecorderRef.current = null;
+            recommendationMediaRecorderRef.current = null;
+            setShouldRecordAudio(false);
             toast.error(
-                error.response?.data?.message ||
-                'An unexpected error occurred while creating the session.'
+                engageErrorMessage(error, 'An unexpected error occurred while creating the session.')
             );
         } finally {
             setIsCreatingSession(false);
@@ -570,14 +718,16 @@ const SlidesEditorComponent = ({
         }
         setIsStartingSessionInProgress(true);
         try {
-            const firstSlide = slides[0];
-            const initialSlideOrder =
-                typeof firstSlide?.slide_order === 'number' ? firstSlide.slide_order : 0;
-
-            await authenticatedAxiosInstance.post(START_SESSION_API_URL, {
+            // The server always starts on its first slide (index 0).
+            const startResponse = await authenticatedAxiosInstance.post(START_SESSION_API_URL, {
                 session_id: sessionDetails.session_id,
-                move_to: initialSlideOrder,
+                move_to: 0,
             });
+            // Keep the server's slide_start_timestamp (first slide timer) and slide list.
+            if (startResponse?.data && typeof startResponse.data === 'object') {
+                setSessionDetails((prev) => (prev ? { ...prev, ...startResponse.data } : prev));
+            }
+            updateActiveSession(presentationId, sessionDetails.session_id, { status: 'live' });
 
             // Start recording if permission was granted and it's a recording session
             if (shouldRecordAudio && mediaRecorderRef.current && mediaRecorderRef.current.state === 'inactive') {
@@ -601,33 +751,42 @@ const SlidesEditorComponent = ({
             toast.success(`${PRODUCT_NAME} started!`);
         } catch (error: any) {
             console.error(`Error starting ${PRODUCT_NAME.toLowerCase()}:`, error);
-            toast.error(error.response?.data?.message || `Failed to start the ${PRODUCT_NAME.toLowerCase()}.`);
+            toast.error(engageErrorMessage(error, `Failed to start the ${PRODUCT_NAME.toLowerCase()}.`));
         } finally {
             setIsStartingSessionInProgress(false);
         }
     };
 
+    /** "4-6 mins": real minutes since recording started for the chunk just collected. */
+    const recommendationBatchLabel = () => {
+        const sessionStart = recommendationSessionStartRef.current || Date.now();
+        const chunkStart = recommendationChunkStartRef.current || sessionStart;
+        const now = Date.now();
+        recommendationChunkStartRef.current = now;
+        const from = Math.max(0, Math.round((chunkStart - sessionStart) / 60000));
+        const to = Math.max(from + 1, Math.round((now - sessionStart) / 60000));
+        return `${from}-${to} mins`;
+    };
+
     const handleProcessRecommendationChunk = async () => {
-        console.log('[Rec AI] Processing 5-minute audio chunk.');
         if (!recommendationMediaRecorderRef.current || recommendationAudioChunksRef.current.length === 0) {
-            console.log('[Rec AI] No audio in chunk to process. Skipping.');
             return;
         }
 
         setIsGeneratingRecommendation(true);
         const audioBlob = new Blob(recommendationAudioChunksRef.current, { type: 'audio/webm' });
         recommendationAudioChunksRef.current = []; // Clear chunks for the next interval
+        const batchTimestamp = recommendationBatchLabel();
 
         try {
             // 1. Transcribe audio
             const client = new AssemblyAI({ apiKey: ASSEMBLYAI_API_KEY });
-            toast.info(`Generating recommendations from audio (${recommendationBatchCounter * 2}-${(recommendationBatchCounter + 1) * 2} mins)...`);
+            toast.info(`Generating recommendations from audio (${batchTimestamp})...`);
             const transcript = await client.transcripts.transcribe({ audio: audioBlob });
 
             if (transcript.status !== 'completed' || !transcript.text) {
                 throw new Error(`Transcription failed or returned no text. Status: ${transcript.status}`);
             }
-            console.log('[Rec AI] Transcript received:', transcript.text);
 
             const promptText = transcript.text + " When Generating Slides, Make one or two Excalidraw slides for Key Points Discussed Summary in an engaging way, one question for taking the feedback for learning";
             // 2. Generate slides from transcript
@@ -641,7 +800,6 @@ const SlidesEditorComponent = ({
             if (!data.slides || !data.assessment) {
                 throw new Error('Invalid response from slide generation service.');
             }
-            console.log('[Rec AI] Received generated slide data:', data);
 
             // 3. Process slides into frontend format
             const recommendedSlides = [];
@@ -655,13 +813,16 @@ const SlidesEditorComponent = ({
                 });
             });
             data.assessment.questions.forEach((q) => {
-                const type = q.question_type === 'MCQS' ? SlideTypeEnum.Quiz : SlideTypeEnum.Feedback;
-                const newSlide = createNewSlide(type);
-                (newSlide as QuizSlideData).elements = {
-                    questionName: q.question.content,
-                    singleChoiceOptions: (q.options || []).map(opt => ({ id: `rec-opt-${Math.random()}`, name: opt.content, isSelected: false })),
-                };
-                recommendedSlides.push(newSlide);
+                // Recommendations are asked live, so choice questions stay polls (no correct
+                // option, ungraded); the question type itself is kept.
+                const fields = slideFromAiQuestion(q, () => `rec-opt-${Math.random()}`);
+                const newSlide = createNewSlide(fields.type);
+                if (fields.type === SlideTypeEnum.Quiz) {
+                    fields.elements.singleChoiceOptions = (fields.elements.singleChoiceOptions || []).map(
+                        (opt) => ({ ...opt, isSelected: false })
+                    );
+                }
+                recommendedSlides.push({ ...newSlide, ...fields });
             });
 
             const feedbackQuestionSlide = createNewSlide(SlideTypeEnum.Quiz);
@@ -679,7 +840,6 @@ const SlidesEditorComponent = ({
 
             if (recommendedSlides.length > 0) {
                 // 4. Add to store
-                const batchTimestamp = `${recommendationBatchCounter * 2}-${(recommendationBatchCounter + 1) * 2} mins`;
                 useSlideStore.getState().addRecommendationBatch({
                     timestamp: batchTimestamp,
                     slides: recommendedSlides,
@@ -702,9 +862,10 @@ const SlidesEditorComponent = ({
         if (recommendationIntervalRef.current) clearInterval(recommendationIntervalRef.current);
 
         setRecommendationBatchCounter(0);
+        recommendationSessionStartRef.current = Date.now();
+        recommendationChunkStartRef.current = recommendationSessionStartRef.current;
 
         recommendationIntervalRef.current = setInterval(() => {
-            console.log('[Rec AI] 2-minute interval reached.');
             // Stop the current recording to process the chunk
             recommendationMediaRecorderRef.current?.stop();
             // The ondataavailable handles pushing the blob, then we process it
@@ -731,23 +892,60 @@ const SlidesEditorComponent = ({
         }
         recommendationAudioChunksRef.current = [];
         setRecommendationBatchCounter(0);
-        console.log('[Rec AI] Recommendation interval stopped and cleared.');
     };
 
-    const cleanupAndExitSession = async (callFinishApi: boolean = false) => {
+    /** Result emails without an AI summary (contract C12: the transcript is optional). */
+    const sendResultEmails = async (sessionId: string) => {
+        try {
+            await authenticatedAxiosInstance.post(FINISH_SEND_NOTIFICATIONS_URL, {
+                session_id: sessionId,
+                transcript: '',
+            });
+            toast.success('Result emails sent to participants who joined with an email address.');
+        } catch (error) {
+            console.error('Error sending result emails:', error);
+            toast.error(engageErrorMessage(error, 'Could not send the result emails.'));
+        }
+    };
+
+    /**
+     * Ends the live-session UI. With callFinishApi the session is finished on the server
+     * first; a network failure keeps the stored session so it can be ended later.
+     */
+    const cleanupAndExitSession = async (
+        callFinishApi: boolean = false,
+        options: { sendResults?: boolean } = {}
+    ) => {
         const currentSessionId = sessionDetails?.session_id;
         const showLeaderboard = sessionDetails?.show_results_at_last_slide === true;
+        let finishedOnServer = !callFinishApi;
 
         if (callFinishApi && currentSessionId) {
+            endingSessionRef.current = true;
+            setIsEndingSession(true);
             try {
                 await authenticatedAxiosInstance.post(FINISH_SESSION_API_URL, {
                     session_id: currentSessionId,
                     move_to: null, // move_to can be null for this API
                 });
+                finishedOnServer = true;
                 toast.success("Session has been successfully ended on the server.");
             } catch (error) {
                 console.error('Error ending session via API:', error);
-                toast.error("Failed to notify the server about the session ending. It may still be active.");
+                // The server no longer knows the session: it has ended anyway.
+                finishedOnServer = isServerRejection(error);
+                if (!finishedOnServer) {
+                    toast.error("Failed to notify the server about the session ending. It may still be active; reopen this presentation to end it.");
+                }
+            } finally {
+                setIsEndingSession(false);
+            }
+        }
+
+        if (currentSessionId && finishedOnServer) {
+            clearActiveSession(presentationId, currentSessionId);
+            if (options.sendResults && callFinishApi) {
+                void sendResultEmails(currentSessionId);
             }
         }
 
@@ -755,6 +953,16 @@ const SlidesEditorComponent = ({
         if (currentSessionId && showLeaderboard) {
             setFinishedSessionId(currentSessionId);
         }
+
+        // Release the microphone (main stream and the recommendation clone).
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+            mediaRecorderRef.current.stop();
+        }
+        stopDurationTracker();
+        stopRecommendationInterval();
+        stopAllMediaStreams();
+        mediaRecorderRef.current = null;
+        recommendationMediaRecorderRef.current = null;
 
         // UI state resets
         setJustExitedSession(true);
@@ -764,12 +972,14 @@ const SlidesEditorComponent = ({
         setSessionDetails(null);
         setIsCreatingSession(false);
         setIsStartingSessionInProgress(false);
+        setIsRecording(false);
+        setIsRecordingPaused(false);
         clearRecommendations();
         // Clear audio data
         audioChunksRef.current = [];
         setShouldRecordAudio(false);
         setAudioBlobUrl(null);
-        toast.info('Exited live session flow.');
+        endingSessionRef.current = false;
 
         // Show leaderboard only if it was a scored session
         if (currentSessionId && showLeaderboard) {
@@ -785,51 +995,60 @@ const SlidesEditorComponent = ({
 
         if (inBackground) {
             setIsFinishModalOpen(false);
-            // We call cleanupAndExitSession with callFinishApi: false because the API is called inside this function.
-            // This will reset the UI and let the user continue.
+            // The finish API is called below; this only resets the UI.
             cleanupAndExitSession(false);
             toast.info("Generating session summary in the background. You'll be notified.", { duration: 5000 });
         } else {
             setIsTranscribingOnFinish(true);
         }
+        endingSessionRef.current = true;
 
+        let finished = false;
         try {
             // Step 1: Call the main finish API to end the session
             await authenticatedAxiosInstance.post(FINISH_SESSION_API_URL, {
                 session_id: localSessionId,
                 move_to: null,
             });
+            finished = true;
+            clearActiveSession(presentationId, localSessionId);
 
             if (!inBackground) {
                 toast.success("Session ended. Now generating transcript...");
-            } else {
-                // For background tasks, a simple console log is better to avoid spamming toasts
-                console.log(`[Background] Session ${localSessionId} ended. Starting transcript generation.`);
             }
 
-            // Step 2: Transcribe audio
+            // Step 2: Transcribe audio. Without usable audio the results still go out.
+            let transcriptText = '';
             const audioBlob = new Blob(audioChunksToProcess, { type: 'audio/webm' });
-            if (audioBlob.size === 0) throw new Error("Audio recording is empty.");
-
-            const client = new AssemblyAI({ apiKey: ASSEMBLYAI_API_KEY });
-            const transcript = await client.transcripts.transcribe({ audio: audioBlob });
-
-            if (transcript.status !== 'completed' || !transcript.text) {
-                throw new Error(`Transcription failed or returned no text. Status: ${transcript.status}`);
+            if (audioBlob.size > 0) {
+                try {
+                    const client = new AssemblyAI({ apiKey: ASSEMBLYAI_API_KEY });
+                    const transcript = await client.transcripts.transcribe({ audio: audioBlob });
+                    if (transcript.status === 'completed' && transcript.text) {
+                        transcriptText = transcript.text;
+                    }
+                } catch (transcriptError) {
+                    console.error('Transcription failed; sending results without a summary:', transcriptError);
+                }
+            }
+            if (!transcriptText) {
+                toast.info('No transcript available: sending results without an AI summary.');
             }
 
-            // Step 3: Send the transcript to the notifications API
-            await authenticatedAxiosInstance.post(
-                `${BACKEND_URL}/community-service/engage/admin/finish-send-notifications`,
-                { transcript: transcript.text, session_id: localSessionId }
-            );
+            // Step 3: Send the results (and the summary, when there is a transcript)
+            await authenticatedAxiosInstance.post(FINISH_SEND_NOTIFICATIONS_URL, {
+                transcript: transcriptText,
+                session_id: localSessionId,
+            });
 
-            toast.success("Session summary sent successfully!");
+            toast.success(transcriptText ? "Session summary sent successfully!" : "Result emails sent.");
 
         } catch (error: any) {
             console.error("Error during session finalization:", error);
-            toast.error(error.response?.data?.message || "Failed to finalize session and send summary.");
+            if (!finished && isServerRejection(error)) clearActiveSession(presentationId, localSessionId);
+            toast.error(engageErrorMessage(error, "Failed to finalize session and send summary."));
         } finally {
+            endingSessionRef.current = false;
             if (!inBackground) {
                 setIsTranscribingOnFinish(false);
                 setIsFinishModalOpen(false);
@@ -840,7 +1059,12 @@ const SlidesEditorComponent = ({
         }
     };
 
-    const handleExitSessionFlow = async () => {
+    // "End session" / "End & email results" from the presenter bar, or Cancel in the
+    // waiting room.
+    const sendResultsOnExitRef = useRef(false);
+    const handleExitSessionFlow = async (options: { sendResults?: boolean } = {}) => {
+        if (endingSessionRef.current) return;
+        sendResultsOnExitRef.current = !!options.sendResults;
         // Stop recording to finalize audio blob.
         if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
             mediaRecorderRef.current.stop();
@@ -853,7 +1077,100 @@ const SlidesEditorComponent = ({
             setIsFinishModalOpen(true);
         } else {
             // No audio, or no session ID, so just exit cleanly.
-            await cleanupAndExitSession(true);
+            await cleanupAndExitSession(true, options);
+        }
+    };
+
+    /** The server reported the session as finished (another tab, a panel, or a restart). */
+    const handleSessionFinishedRemotely = () => {
+        if (endingSessionRef.current || !sessionDetails?.session_id) return;
+        toast.info('This live session has ended.');
+        clearActiveSession(presentationId, sessionDetails.session_id);
+        cleanupAndExitSession(false);
+    };
+
+    // ---- Resume a live session after a refresh (T8) ----
+    useEffect(() => {
+        if (!presentationId || loadedDeckId !== presentationId) return;
+        // Ending in the background: the session is being finished, not resumable.
+        if (sessionDetails || resumeCandidate || endingSessionRef.current) return;
+        const record = readActiveSession(presentationId);
+        if (!record || dismissedResumeRef.current === record.sessionId) return;
+        let cancelled = false;
+        (async () => {
+            try {
+                const server = await getUpdatedSessionDetails<any>(record.sessionId);
+                if (cancelled || endingSessionRef.current) return;
+                if (!server || isEndedSessionStatus(server.session_status)) {
+                    clearActiveSession(presentationId, record.sessionId);
+                    return;
+                }
+                setResumeCandidate({ record, server });
+            } catch (error) {
+                if (cancelled || endingSessionRef.current) return;
+                if (isServerRejection(error)) {
+                    // Unknown to the server (finished, or lost in a restart).
+                    clearActiveSession(presentationId, record.sessionId);
+                } else {
+                    setResumeCandidate({ record, server: null });
+                }
+            }
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, [presentationId, loadedDeckId, sessionDetails, resumeCandidate]);
+
+    const handleResumeSession = () => {
+        if (!resumeCandidate) return;
+        const { record, server } = resumeCandidate;
+        setResumeCandidate(null);
+        setSessionDetails({
+            show_results_at_last_slide: record.showResultsAtLastSlide,
+            default_seconds_for_question: record.defaultSecondsForQuestion,
+            ...(server || {}),
+            session_id: record.sessionId,
+            invite_code: record.inviteCode,
+        });
+        const isLive = server ? server.session_status === 'LIVE' : record.status === 'live';
+        if (isLive) {
+            const index = typeof server?.current_slide_index === 'number' ? server.current_slide_index : 0;
+            const serverSlides = [...(server?.slides?.added_slides || [])].sort(
+                (a, b) => (a.slide_order ?? 0) - (b.slide_order ?? 0)
+            );
+            const targetId = serverSlides[index]?.id;
+            const target = slides.find((slide) => slide.id === targetId) || slides[index] || slides[0];
+            if (target) setCurrentSlideId(target.id);
+            setIsWaitingForParticipants(false);
+            setEditMode(false);
+            toast.success('Live session resumed.');
+        } else {
+            setIsWaitingForParticipants(true);
+        }
+    };
+
+    const handleEndStoredSession = async () => {
+        if (!resumeCandidate) return;
+        const { record } = resumeCandidate;
+        setIsResolvingResume(true);
+        try {
+            await authenticatedAxiosInstance.post(FINISH_SESSION_API_URL, {
+                session_id: record.sessionId,
+                move_to: null,
+            });
+            clearActiveSession(presentationId, record.sessionId);
+            setResumeCandidate(null);
+            toast.success('The live session has been ended.');
+        } catch (error) {
+            if (isServerRejection(error)) {
+                clearActiveSession(presentationId, record.sessionId);
+                setResumeCandidate(null);
+                toast.info('That live session had already ended.');
+            } else {
+                toast.error(engageErrorMessage(error, 'Could not end the live session. Try again.'));
+            }
+        } finally {
+            setIsResolvingResume(false);
         }
     };
 
@@ -869,33 +1186,52 @@ const SlidesEditorComponent = ({
         }
     };
 
-    const savePresentation = async (isAutoSave: boolean = false) => {
+    /**
+     * Saves the deck. Returns true on success. Pending drawing edits are flushed first;
+     * the slides are read from the store when the save starts, and the result is merged
+     * into the store as it is when the save ends, so edits made meanwhile are kept (and
+     * stay marked unsaved). Only the slides actually saved lose their unsaved mark.
+     */
+    const savePresentation = async (
+        options: { isAutoSave?: boolean; afterCreate?: 'list' | 'editor' } = {}
+    ): Promise<boolean> => {
+        const { isAutoSave = false, afterCreate = 'list' } = options;
+        if (saveInFlightRef.current) return false;
+        saveInFlightRef.current = true;
+        flushPendingSlideEdits();
         setIsSaving(true);
-        let autoCreateNavigated = false; // Flag to track if auto-create navigation happened
 
         try {
             const accessToken = getTokenFromCookie(TokenKey.accessToken);
             if (!accessToken) {
                 toast.error(`Please login to save ${PRODUCT_NAME.toLowerCase()}s`);
-                setIsSaving(false); // Reset saving state
-                return;
+                return false;
             }
 
             const tokenData = getTokenDecodedData(accessToken);
             const INSTITUTE_ID = tokenData?.authorities && Object.keys(tokenData.authorities)[0];
             if (!INSTITUTE_ID) {
                 toast.error('Organization information missing');
-                setIsSaving(false); // Reset saving state
-                return;
+                return false;
             }
 
-            // Renamed from addedSlides to avoid confusion, this holds all slides processed in this save operation.
+            // Snapshot of what is being saved.
+            const storeAtStart = useSlideStore.getState();
+            const slidesToSave: AppSlide[] = storeAtStart.slides;
+            const dirtyAtStart = new Set(storeAtStart.dirtySlideIds);
+            const originalIdsAtStart = new Set(originalSlideIds);
+            const uploadedFileIds = new Map<string, string>();
+
             const allProcessedSlidesInCurrentSave = [];
-            for (let index = 0; index < slides.length; index++) {
-                const slide = slides[index];
+            for (let index = 0; index < slidesToSave.length; index++) {
+                const slide = slidesToSave[index];
                 let fileId: string;
 
-                const isDirty = dirtySlideIds.has(slide.id);
+                // A drawing that failed to load is a blank placeholder: Excalidraw's first
+                // onChange marks it dirty, but until something is drawn its old file is kept.
+                const isUntouchedPlaceholder =
+                    !!slide.loadFailed && Array.isArray(slide.elements) && slide.elements.length === 0;
+                const isDirty = dirtyAtStart.has(slide.id) && !isUntouchedPlaceholder;
                 const hasExistingSourceId = !!slide.source_id;
 
                 if (!isDirty && hasExistingSourceId) {
@@ -911,11 +1247,11 @@ const SlidesEditorComponent = ({
                             tokenData.sub,
                             true
                         );
+                        uploadedFileIds.set(slide.id, fileId);
                     } catch (uploadError) {
                         console.error('Upload failed for slide:', slide.id, uploadError);
                         toast.error(`Failed to upload content for slide ${index + 1}.`);
-                        setIsSaving(false);
-                        return;
+                        return false;
                     }
                 }
 
@@ -924,7 +1260,7 @@ const SlidesEditorComponent = ({
                 );
 
                 // Determine if the slide is new from the backend's perspective
-                const isNewSlideForBackend = !isEdit || !originalSlideIds.has(slide.id);
+                const isNewSlideForBackend = !isEdit || !originalIdsAtStart.has(slide.id);
 
                 const baseSlideObject = {
                     id: isNewSlideForBackend ? null : slide.id, // Use null for new slides for the backend
@@ -941,70 +1277,14 @@ const SlidesEditorComponent = ({
                 };
 
                 if (isQuestionSlide) {
-                    const questionData = slide as QuizSlideData | FeedbackSlideData;
-
-                    // Find the correct option to populate auto_evaluation_json correctly
-                    const singleChoiceOptions = (questionData?.elements as QuestionFormData)?.singleChoiceOptions || [];
-                    const correctOptionIndex = singleChoiceOptions.findIndex(opt => opt.isSelected);
-                    const correctOptionIds = correctOptionIndex !== -1 ? [`${correctOptionIndex + 1}`] : [];
-                    const correctOptionPreviewIdAsNumber = correctOptionIndex !== -1 ? (correctOptionIndex + 1) : null;
-
-                    baseSlideObject.added_question = {
-                        preview_id: '1',
-                        section_id: null,
-                        question_order_in_section: 1,
-                        text: {
-                            id: null,
-                            type: 'HTML',
-                            content: questionData?.elements?.questionName || 'Question text',
-                        },
-                        media_id: '',
-                        question_response_type: slide.type === SlideTypeEnum.Quiz ? 'AUTO' : 'MANUAL',
-                        question_type: slide.type === SlideTypeEnum.Quiz ? 'MCQS' : 'LONG_ANSWER',
-                        access_level: 'public',
-                        auto_evaluation_json: slide.type === SlideTypeEnum.Quiz ? JSON.stringify({ type: 'MCQS', data: { correctOptionIds: correctOptionIds }, }) : null,
-                        options_json: null,
-                        parsed_evaluation_object: slide.type === SlideTypeEnum.Quiz ? { correct_option: correctOptionPreviewIdAsNumber, } : null,
-                        evaluation_type: slide.type === SlideTypeEnum.Quiz ? 'auto' : 'manual',
-                        explanation_text: {
-                            id: null,
-                            type: 'HTML',
-                            content: '',
-                        },
-                        parent_rich_text_id: 'prt_001',
-                        parent_rich_text: {
-                            id: null,
-                            type: 'HTML',
-                            content: '',
-                        },
-                        default_question_time_mins: (questionData?.elements as QuestionFormData)?.timeLimit || 1,
-                        options: ((questionData?.elements as QuestionFormData)?.singleChoiceOptions || []).map(
-                            (option, optIndex) => ({
-                                id: isNewSlideForBackend || !option.id ? null : option.id, // null for new options or if option.id is falsy
-                                preview_id: `${optIndex + 1}`,
-                                question_id: isNewSlideForBackend || !questionData.questionId ? null : questionData.questionId, // null for new questions
-                                text: {
-                                    id: null,
-                                    type: 'HTML',
-                                    content: option.name || `Option ${optIndex + 1}`,
-                                },
-                                media_id: '',
-                                option_order: optIndex,
-                                explanation_text: {
-                                    id: null,
-                                    type: 'HTML',
-                                    content: '',
-                                },
-                            })
-                        ),
-                        errors: [],
-                        warnings: [],
-                    };
+                    // Keeps MCQM / ONE_WORD / NUMERIC types and answer keys as loaded.
+                    // A choice question with no correct option is saved as a poll.
+                    baseSlideObject.added_question = buildQuestionPayload(slide, isNewSlideForBackend);
                 }
                 allProcessedSlidesInCurrentSave.push(baseSlideObject);
             }
 
-            if (slides.length === 0 && isEdit) { // Handle case where all slides are deleted from an existing presentation
+            if (slidesToSave.length === 0 && isEdit) { // Handle case where all slides are deleted from an existing presentation
                 const payload = {
                     id: presentationId,
                     title: metaData?.title || `New ${PRODUCT_NAME}`,
@@ -1012,27 +1292,24 @@ const SlidesEditorComponent = ({
                     cover_file_id: '',
                     added_slides: [],
                     updated_slides: [],
-                    deleted_slides: Array.from(originalSlideIds).map(id => ({ id })), // All original slides are deleted
+                    deleted_slides: Array.from(originalIdsAtStart).map(id => ({ id })), // All original slides are deleted
                     status: 'PUBLISHED',
                 };
                 await authenticatedAxiosInstance.post(
                     EDIT_PRESENTATION,
                     payload,
-                    { /* headers and params */ }
+                    { params: { instituteId: INSTITUTE_ID } }
                 );
+                setOriginalSlideIds(new Set());
+                setStructureDirty(false);
                 toast.success(`${PRODUCT_NAME} updated: All slides deleted.`);
-                if (!isAutoSave) router.navigate({ to: '/study-library/volt' });
-                setIsSaving(false);
-                return;
+                return true;
             }
 
-
-            if (slides.length === 0 && !isEdit) {
+            if (slidesToSave.length === 0 && !isEdit) {
                 toast.error(`Cannot create an empty ${PRODUCT_NAME.toLowerCase()}. Please add slides.`);
-                setIsSaving(false);
-                return;
+                return false;
             }
-
 
             const finalPayload = {
                 id: isEdit ? presentationId : null, // Use null for new presentation ID
@@ -1050,7 +1327,7 @@ const SlidesEditorComponent = ({
                 const updatedSlidesForPayload = [];
 
                 allProcessedSlidesInCurrentSave.forEach(processedSlide => {
-                    if (originalSlideIds.has(processedSlide.id)) {
+                    if (processedSlide.id && originalIdsAtStart.has(processedSlide.id)) {
                         updatedSlidesForPayload.push(processedSlide);
                     } else {
                         newSlidesForPayload.push(processedSlide);
@@ -1060,18 +1337,15 @@ const SlidesEditorComponent = ({
                 finalPayload.added_slides = newSlidesForPayload;
                 finalPayload.updated_slides = updatedSlidesForPayload;
 
-                const currentSlideIdSet = new Set(allProcessedSlidesInCurrentSave.map(s => s.id));
-                const deletedBackendSlideObjects = Array.from(originalSlideIds)
+                const currentSlideIdSet = new Set(slidesToSave.map(s => s.id));
+                finalPayload.deleted_slides = Array.from(originalIdsAtStart)
                     .filter(id => !currentSlideIdSet.has(id))
-                    .map(id => ({ id: id })); // Ensure it's an object with an id property
-                finalPayload.deleted_slides = deletedBackendSlideObjects;
+                    .map(id => ({ id: id }));
             } else {
                 // For a new presentation, all slides are "added"
                 finalPayload.added_slides = allProcessedSlidesInCurrentSave;
-                // updated_slides and deleted_slides remain empty as initialized
             }
 
-            // Store the response from the API call
             const response = await authenticatedAxiosInstance.post(
                 isEdit ? EDIT_PRESENTATION : ADD_PRESENTATION,
                 finalPayload,
@@ -1084,82 +1358,87 @@ const SlidesEditorComponent = ({
                 }
             );
 
-            // After a successful save, update the frontend state to match the backend.
-            if (response.data) {
-                let backendSlides = [];
+            let backendSlides = [];
+            if (isEdit) {
+                // For EDIT, the response data is the array of slides itself.
+                backendSlides = Array.isArray(response.data) ? response.data : [];
+            } else if (response.data && Array.isArray(response.data.added_slides)) {
+                // For ADD, the response is a presentation object containing the slides.
+                backendSlides = response.data.added_slides;
+            }
 
-                if (isEdit) {
-                    // For EDIT, the response data is the array of slides itself.
-                    backendSlides = Array.isArray(response.data) ? response.data : [];
-                } else {
-                    // For ADD, the response is a presentation object containing the slides.
-                    const presentationData = response.data;
-                    if (presentationData && Array.isArray(presentationData.added_slides)) {
-                        backendSlides = presentationData.added_slides;
+            if (backendSlides.length > 0) {
+                // backend slide_order = index in slidesToSave at save time.
+                const backendByLocalId = new Map<string, any>();
+                backendSlides.forEach((backendSlide) => {
+                    const localSlide = slidesToSave[backendSlide.slide_order];
+                    if (localSlide) backendByLocalId.set(localSlide.id, backendSlide);
+                    else console.error(`Save sync: no local slide for slide_order ${backendSlide.slide_order}`);
+                });
+
+                const storeNow = useSlideStore.getState();
+                const dirtyNow = new Set(storeNow.dirtySlideIds);
+                const savedSlideIds = new Set<string>();
+                let currentIdNow = storeNow.currentSlideId;
+
+                const merged = storeNow.slides.map((slide) => {
+                    const backendSlide = backendByLocalId.get(slide.id);
+                    if (!backendSlide) return slide; // added during the save: still unsaved
+                    const savedVersion = slidesToSave.find((s) => s.id === slide.id);
+                    const unchangedSinceSave = savedVersion === slide;
+                    const next = { ...slide, id: backendSlide.id };
+                    savedSlideIds.add(backendSlide.id);
+                    if (unchangedSinceSave && uploadedFileIds.has(slide.id)) {
+                        next.source_id = uploadedFileIds.get(slide.id);
                     }
-                }
-
-                if (backendSlides.length > 0) {
-                    // The backend response is the source of truth for IDs and order.
-                    // We create a new local slides array by merging local content with backend metadata.
-                    const syncedSlides = backendSlides.map(backendSlide => {
-                        // The slide_order from the backend corresponds to the index of the slide
-                        // in the local `slides` array at the time of the save request.
-                        const localSlide = slides[backendSlide.slide_order];
-
-                        if (!localSlide) {
-                            console.error(`State Sync Error: Could not find local slide for backend slide_order: ${backendSlide.slide_order}`);
-                            return null; // This slide will be filtered out.
-                        }
-
-                        // Start with the rich content from the local slide
-                        const newSlideData = { ...localSlide };
-
-                        // Update with authoritative data from the backend
-                        newSlideData.id = backendSlide.id;
-                        newSlideData.slide_order = backendSlide.slide_order;
-
-                        // Special handling for question slides to sync question/option IDs
-                        if (backendSlide.added_question &&
-                            (localSlide.type === SlideTypeEnum.Quiz || localSlide.type === SlideTypeEnum.Feedback)) {
-
-                            newSlideData.questionId = backendSlide.added_question.id;
-
-                            const localOptions = newSlideData.elements.singleChoiceOptions || [];
+                    if (backendSlide.added_question &&
+                        (slide.type === SlideTypeEnum.Quiz || slide.type === SlideTypeEnum.Feedback)) {
+                        next.questionId = backendSlide.added_question.id;
+                        if (unchangedSinceSave && slide.type === SlideTypeEnum.Quiz) {
                             const backendOptions = backendSlide.added_question.options || [];
-
-                            newSlideData.elements.singleChoiceOptions = localOptions.map((localOpt, optIndex) => {
-                                // Assuming backend options are also in order.
-                                const backendOpt = backendOptions[optIndex];
-                                return backendOpt ? { ...localOpt, id: backendOpt.id } : localOpt;
-                            });
+                            next.elements = {
+                                ...slide.elements,
+                                singleChoiceOptions: (slide.elements?.singleChoiceOptions || []).map((localOpt, optIndex) => {
+                                    const backendOpt = backendOptions[optIndex];
+                                    return backendOpt ? { ...localOpt, id: backendOpt.id } : localOpt;
+                                }),
+                            };
                         }
-
-                        return newSlideData;
-                    }).filter(Boolean); // Remove any nulls from sync errors
-
-                    if (syncedSlides.length > 0) {
-                        // Sort one last time to be certain, then update the global state.
-                        syncedSlides.sort((a, b) => a.slide_order - b.slide_order);
-                        setSlides(syncedSlides);
-                        // After successfully syncing, update the originalSlideIds to reflect the new state.
-                        // This prevents re-adding slides that were just saved.
-                        setOriginalSlideIds(new Set(syncedSlides.map(s => s.id)));
-                        // All saved slides are now clean — future saves will only upload changed ones.
-                        clearDirtySlides();
                     }
-                } else if (!isEdit && response.data.id) {
-                    // This is the case for auto-create where the slide array might be empty in the response,
-                    // but we got a new presentation ID. We should trigger a navigation or refetch.
-                    const newPresentationId = response.data.id;
-                    console.log(`Auto-create successful. New ${PRODUCT_NAME} ID: ${newPresentationId}. Navigating.`);
+                    // Unsaved mark: cleared only for what this save actually saved.
+                    const wasDirty = dirtyNow.has(slide.id);
+                    dirtyNow.delete(slide.id);
+                    if (wasDirty && !(unchangedSinceSave && dirtyAtStart.has(slide.id))) {
+                        dirtyNow.add(backendSlide.id); // edited during the save
+                    }
+                    if (currentIdNow === slide.id) currentIdNow = backendSlide.id;
+                    return next;
+                });
 
+                setSlides(merged);
+                useSlideStore.setState({ dirtySlideIds: dirtyNow, currentSlideId: currentIdNow });
+                setOriginalSlideIds(savedSlideIds);
+                // Order changes made during the save stay unsaved.
+                const orderUnchanged =
+                    storeNow.slides.length === slidesToSave.length &&
+                    storeNow.slides.every((slide, index) => slide.id === slidesToSave[index]?.id);
+                if (orderUnchanged) setStructureDirty(false);
+            } else if (isEdit) {
+                console.error('Save returned no slides; reloading the deck to stay in sync.');
+                setStructureDirty(false);
+                void refetchPresentation();
+            }
+
+            if (!isEdit) {
+                const newPresentationId = response.data?.id;
+                if (afterCreate === 'editor' && newPresentationId) {
+                    toast.success(`${PRODUCT_NAME} created successfully`);
                     router.navigate({
                         to: '/study-library/volt/add',
                         search: { id: newPresentationId, isEdit: 'true', title: metaData.title, description: metaData.description },
                         replace: true,
                     });
-                    autoCreateNavigated = true;
+                    return true;
                 }
             }
 
@@ -1171,14 +1450,14 @@ const SlidesEditorComponent = ({
             if (!isAutoSave && !isEdit) { // Only navigate for explicit create action
                 router.navigate({ to: '/study-library/volt' });
             }
-            // If we reach here and didn't auto-create-navigate, it's safe to set isSaving to false.
-            if (!autoCreateNavigated) {
-                setIsSaving(false);
-            }
+            return true;
         } catch (error: any) {
             console.error('Save error:', error);
-            toast.error(error.response?.data?.message || `Failed to save ${PRODUCT_NAME.toLowerCase()}.`);
-            setIsSaving(false); // Ensure isSaving is reset on error
+            toast.error(error.response?.data?.ex || error.response?.data?.message || `Failed to save ${PRODUCT_NAME.toLowerCase()}.`);
+            return false;
+        } finally {
+            saveInFlightRef.current = false;
+            setIsSaving(false);
         }
     };
 
@@ -1272,11 +1551,7 @@ const SlidesEditorComponent = ({
                 const combined = [...slides, ...importedSlides].map((s, i) => ({ ...s, slide_order: i }));
                 setSlides(combined);
                 // Mark all imported slides dirty so they get uploaded on next save
-                importedSlides.forEach(s => {
-                    const newDirty = new Set(useSlideStore.getState().dirtySlideIds);
-                    newDirty.add(s.id);
-                    useSlideStore.setState({ dirtySlideIds: newDirty });
-                });
+                markSlidesDirty(importedSlides.map((s) => s.id));
                 toast.success(`${importedSlides.length} slide(s) imported successfully.`);
             } catch (err) {
                 console.error('Import failed:', err);
@@ -1408,48 +1683,33 @@ const SlidesEditorComponent = ({
         }
     }, [justExitedSession]);
 
-    // New useEffect to reset isSaving after successful auto-create and navigation
-    useEffect(() => {
-        if (isEdit && presentationId && isSaving) {
-            // This condition means we were saving (likely an auto-create that just finished)
-            // and the component has now re-rendered with isEdit=true and a presentationId.
-            console.log("Auto-create navigation complete. Resetting isSaving state.");
-            setIsSaving(false);
-        }
-    }, [isEdit, presentationId, isSaving]);
-
     // Function to toggle the participants panel visibility
     const handleToggleParticipantsPanel = () => {
         setIsParticipantsPanelOpen(prev => !prev);
     };
 
-    const handleAddQuickQuestion = async (newSlideData: AppSlide, insertionBehavior: InsertionBehavior) => {
-        console.log('--- handleAddQuickQuestion Initiated ---');
-        console.log('Received insertion behavior:', insertionBehavior);
-        console.log('Current slide ID at start:', currentSlideId);
+    /** Server slide list of the live session, in the order the server indexes it. */
+    const sessionSlideList = (): any[] =>
+        [...((sessionDetails as any)?.slides?.added_slides || [])].sort(
+            (a, b) => (a.slide_order ?? 0) - (b.slide_order ?? 0)
+        );
 
+    const handleAddQuickQuestion = async (newSlideData: AppSlide, insertionBehavior: InsertionBehavior) => {
         if (!sessionDetails?.session_id) {
             toast.error("No active session found to add a question to.");
             return;
         }
 
         toast.info("Preparing your quick question...");
-        const tempId = newSlideData.id;
 
-        // 1. Determine insertion order
-        const currentSlide = getSlide(currentSlideId);
-
-        let afterSlideOrder = -1; // Default to adding at the beginning if no slides/current slide.
-        if (insertionBehavior === 'next' && currentSlide) {
-            // Based on logs, the API seems to expect the desired *index* for the new slide,
-            // not the order of the slide to place it after.
-            afterSlideOrder = currentSlide.slide_order;
-        } else { // 'end', or fallback if current slide isn't found.
-            // To add at the very end, the new slide's index is the current total number of slides.
-            afterSlideOrder = slides.length - 1;
-        }
-
-        console.log('[Add Quick Question] Calculated target index to send as afterSlideOrder:', afterSlideOrder);
+        // 1. Position: the server inserts after this index of its own slide list.
+        const serverSlides = sessionSlideList();
+        const localSlides = useSlideStore.getState().slides;
+        const currentId = useSlideStore.getState().currentSlideId;
+        const serverIndex = serverSlides.findIndex((s) => s.id === currentId);
+        const currentIndex = serverIndex >= 0 ? serverIndex : localSlides.findIndex((s) => s.id === currentId);
+        const total = serverSlides.length || localSlides.length;
+        const afterSlideOrder = insertionBehavior === 'next' && currentIndex >= 0 ? currentIndex : total - 1;
 
         try {
             // 2. Construct the payload
@@ -1474,130 +1734,83 @@ const SlidesEditorComponent = ({
                 slide_order: 0, // Backend will recalculate
                 default_time: 0,
                 content: fileId,
-                added_question: null,
+                // Quick questions have no correct option: they are polls (ungraded).
+                added_question: isQuestionSlide ? buildQuestionPayload(newSlideData, true) : null,
             };
 
-            if (isQuestionSlide) {
-                const questionData = newSlideData as QuizSlideData;
-                const questionElements = questionData.elements;
-                payload.added_question = {
-                    preview_id: '1',
-                    text: { id: null, type: 'HTML', content: questionElements.questionName || '' },
-                    question_response_type: newSlideData.type === SlideTypeEnum.Quiz ? 'AUTO' : 'MANUAL',
-                    question_type: newSlideData.type === SlideTypeEnum.Quiz ? 'MCQS' : 'LONG_ANSWER',
-                    access_level: 'public',
-                    auto_evaluation_json: newSlideData.type === SlideTypeEnum.Quiz ? JSON.stringify({ type: 'MCQS', data: { correctOptionIds: [] } }) : null,
-                    parsed_evaluation_object: {},
-                    evaluation_type: 'auto',
-                    explanation_text: { id: null, type: 'HTML', content: '' },
-                    parent_rich_text_id: 'prt_001',
-                    parent_rich_text: { id: null, type: 'HTML', content: '' },
-                    default_question_time_mins: 1,
-                    options: (questionElements.singleChoiceOptions || []).map((option, optIndex) => ({
-                        id: null,
-                        preview_id: `${optIndex + 1}`,
-                        question_id: null,
-                        text: { id: null, type: 'HTML', content: option.name || '' },
-                        media_id: '',
-                        option_order: optIndex,
-                        explanation_text: { id: null, type: 'HTML', content: '' },
-                    })),
-                    errors: [],
-                    warnings: [],
-                };
-            }
-
-            const url = `${ADD_SLIDE_IN_SESSION_API_URL}?sessionId=${sessionDetails.session_id}&afterSlideOrder=${afterSlideOrder}`;
-            console.log('Making POST request to URL:', url);
+            const url = `${ADD_SLIDE_IN_SESSION_API_URL}?sessionId=${encodeURIComponent(sessionDetails.session_id)}&afterSlideOrder=${afterSlideOrder}`;
 
             // 3. Make API call
             const response = await authenticatedAxiosInstance.post(url, payload);
-            console.log('Received API response:', response);
+            const backendSlideList = response.data?.slides?.added_slides;
 
-            if (response.data?.slides?.added_slides) {
-                const backendSlideList = response.data.slides.added_slides;
-                console.log('Full slide list from backend:', JSON.stringify(backendSlideList, null, 2));
-
-                // The backend provides the full, correct list of slides for the session.
-                // We will re-format this entire list for our frontend state.
-                const newFrontendSlidesPromises = backendSlideList.map(async (backendSlide: any) => {
-                    if (backendSlide.source === 'question') {
-                        const questionData = backendSlide.added_question;
-                        const slideType = questionData.question_type === 'MCQS' ? SlideTypeEnum.Quiz : SlideTypeEnum.Feedback;
-
-                        const questionElements: any = {
-                            questionName: questionData.text?.content || '',
-                            feedbackAnswer: '',
-                        };
-
-                        if (slideType === SlideTypeEnum.Quiz) {
-                            questionElements.singleChoiceOptions = (questionData.options || []).map((opt: any) => ({
-                                id: opt.id,
-                                name: opt.text?.content || '',
-                                isSelected: false,
-                            }));
-                        }
-
-                        return {
-                            id: backendSlide.id,
-                            type: slideType,
-                            slide_order: backendSlide.slide_order,
-                            questionId: questionData.id,
-                            elements: questionElements,
-                        };
-                    } else { // Handle excalidraw-based slides
-                        let excalidrawContent = { elements: [], appState: {}, files: {} };
-                        try {
-                            if (backendSlide.source_id) {
-                                const s3PublicUrl = await getPublicUrl(backendSlide.source_id);
-                                const res = await fetch(s3PublicUrl);
-                                if (res.ok) excalidrawContent = await res.json();
-                            }
-                        } catch (error) {
-                            console.error(`Error fetching Excalidraw content for slide ${backendSlide.id}:`, error);
-                        }
-
-                        const oldSlide = slides.find(s => s.id === backendSlide.id);
-
-                        return {
-                            id: backendSlide.id,
-                            type: oldSlide?.type || SlideTypeEnum.Excalidraw,
-                            slide_order: backendSlide.slide_order,
-                            elements: excalidrawContent.elements || [],
-                            appState: excalidrawContent.appState || {},
-                            files: excalidrawContent.files || {},
-                        };
-                    }
-                });
-
-                const newFrontendSlides = (await Promise.all(newFrontendSlidesPromises)).filter(Boolean);
-
-                newFrontendSlides.sort((a: AppSlide, b: AppSlide) => a.slide_order - b.slide_order);
-
-                console.log('Newly constructed frontend slides (sorted):', JSON.stringify(newFrontendSlides, null, 2));
-                setSlides(newFrontendSlides as AppSlide[]);
-
-                // After syncing state, find the newly added slide by its temporary ID's order
-                const newlyAddedBackendSlide = backendSlideList.find(
-                    (s: any) => s.added_question?.text?.content === (newSlideData as QuizSlideData).elements.questionName
-                );
-
-                console.log('Identified newly added slide from backend response:', newlyAddedBackendSlide);
-
-                if (newlyAddedBackendSlide) {
-                    // As per user request, do not navigate to the newly added slide.
-                    // setCurrentSlideId(newlyAddedBackendSlide.id);
-                    console.log(`A new slide was added (ID: ${newlyAddedBackendSlide.id}). Staying on the current slide as per user request.`);
-                }
-
-                toast.success("Your question has been added!");
-            } else {
+            if (!Array.isArray(backendSlideList)) {
                 toast.error("Slide added, but the slide list could not be updated automatically.");
+                return;
             }
 
+            // 4. Merge: keep every local slide as it is (correct marks, drawings) and only
+            // add the new one, in the server's order, with its real ids.
+            const sortedBackend = [...backendSlideList].sort((a, b) => (a.slide_order ?? 0) - (b.slide_order ?? 0));
+            const current = useSlideStore.getState().slides;
+            const byId = new Map(current.map((slide) => [slide.id, slide]));
+            const added = sortedBackend.filter((b) => !byId.has(b.id));
+            const questionName = (newSlideData as QuizSlideData).elements?.questionName;
+            const newBackendSlide =
+                added.length === 1
+                    ? added[0]
+                    : added.find((b) => questionName && b.added_question?.text?.content === questionName) ||
+                      added[added.length - 1];
+
+            if (!newBackendSlide) {
+                toast.error("Slide added, but the slide list could not be updated automatically.");
+                return;
+            }
+
+            const backendOptions = newBackendSlide.added_question?.options || [];
+            const newLocalSlide: any = {
+                ...newSlideData,
+                id: newBackendSlide.id,
+                slide_order: newBackendSlide.slide_order,
+                source_id: fileId,
+            };
+            if (newBackendSlide.added_question) {
+                newLocalSlide.questionId = newBackendSlide.added_question.id;
+                if (newSlideData.type === SlideTypeEnum.Quiz) {
+                    newLocalSlide.elements = {
+                        ...(newSlideData as QuizSlideData).elements,
+                        singleChoiceOptions: ((newSlideData as QuizSlideData).elements?.singleChoiceOptions || []).map(
+                            (option, index) => (backendOptions[index] ? { ...option, id: backendOptions[index].id } : option)
+                        ),
+                    };
+                }
+            }
+
+            const merged: AppSlide[] = [];
+            sortedBackend.forEach((backendSlide) => {
+                if (backendSlide.id === newBackendSlide.id) {
+                    merged.push(newLocalSlide);
+                    return;
+                }
+                const local = byId.get(backendSlide.id);
+                if (!local) return; // not in this editor (should not happen)
+                merged.push(local.slide_order === backendSlide.slide_order ? local : { ...local, slide_order: backendSlide.slide_order });
+            });
+            // Never drop a local slide the server list did not mention.
+            current.forEach((slide) => {
+                if (!merged.some((m) => m.id === slide.id)) merged.push(slide);
+            });
+
+            setSlides(merged);
+            // The server saved it into the deck: the next Save must update, not re-add it.
+            setOriginalSlideIds((prev) => new Set([...prev, newBackendSlide.id]));
+            // Keep the session's slide list (server indexes, real option ids) current.
+            setSessionDetails((prev) => (prev ? { ...prev, slides: response.data.slides } : prev));
+
+            toast.success("Your question has been added!");
         } catch (error: any) {
             console.error("Failed to add quick question:", error);
-            toast.error(error.response?.data?.message || "An error occurred while adding the question.");
+            toast.error(engageErrorMessage(error, "An error occurred while adding the question."));
         }
     };
 
@@ -1608,7 +1821,6 @@ const SlidesEditorComponent = ({
             return;
         }
         setIsGenerating(true);
-        console.log(`[AI Gen Editor] Starting generation for topic: "${aiTopic}"`);
 
         try {
             const response = await authenticatedAxiosInstance.post(
@@ -1622,7 +1834,6 @@ const SlidesEditorComponent = ({
             );
 
             const data = response.data;
-            console.log('[AI Gen Editor] Received data:', data);
 
             if (!data.slides || !data.assessment) {
                 throw new Error('Invalid response structure from AI service.');
@@ -1646,31 +1857,11 @@ const SlidesEditorComponent = ({
                 newSlidesFromAi.push(excalidrawSlide);
             });
 
-            // Process Questions
+            // Process Questions (types MCQS / MCQM / ONE_WORD / LONG_ANSWER are kept)
             data.assessment.questions.forEach((questionData) => {
-                const isMcq = questionData.question_type === 'MCQS';
-                const type = isMcq ? SlideTypeEnum.Quiz : SlideTypeEnum.Feedback;
-                const newSlide = createNewSlide(type);
-
-                const questionElements: any = {
-                    questionName: questionData.question.content,
-                };
-
-                if (isMcq) {
-                    questionElements.singleChoiceOptions = questionData.options.map((opt) => ({
-                        id: `option_${Math.random()}`, // temp id
-                        name: opt.content,
-                        isSelected: (questionData.correct_options || []).includes(opt.preview_id),
-                    }));
-                } else {
-                    questionElements.feedbackAnswer = '';
-                }
-
-                const questionSlide = {
-                    ...newSlide,
-                    elements: questionElements,
-                };
-                newSlidesFromAi.push(questionSlide);
+                const fields = slideFromAiQuestion(questionData, () => `option_${Math.random()}`);
+                const newSlide = createNewSlide(fields.type);
+                newSlidesFromAi.push({ ...newSlide, ...fields });
             });
 
             const combinedSlides = [...currentSlides, ...newSlidesFromAi];
@@ -1679,8 +1870,8 @@ const SlidesEditorComponent = ({
                 slide_order: index,
             }));
 
-            console.log('[AI Gen Editor] Appending new slides. Final list:', finalSlides);
             setStoreSlides(finalSlides);
+            markSlidesDirty(newSlidesFromAi.map((slide) => slide.id));
 
             toast.success(`${newSlidesFromAi.length} new slides added by AI!`);
             setAiTopic('');
@@ -1702,7 +1893,6 @@ const SlidesEditorComponent = ({
             return;
         }
         setIsImporting(true);
-        console.log(`[PPT Import Editor] Starting import for file: "${pptFile.name}"`);
 
         const formData = new FormData();
         formData.append('file', pptFile);
@@ -1713,7 +1903,6 @@ const SlidesEditorComponent = ({
             });
 
             const newSlidesFromPpt = response.data;
-            console.log('[PPT Import Editor] Received slides:', newSlidesFromPpt);
 
             if (!Array.isArray(newSlidesFromPpt) || newSlidesFromPpt.length === 0) {
                 throw new Error('No slides were generated from the PPT file.');
@@ -1727,8 +1916,8 @@ const SlidesEditorComponent = ({
                 slide_order: index,
             }));
 
-            console.log('[PPT Import Editor] Appending new slides. Final list:', finalSlides);
             setStoreSlides(finalSlides);
+            markSlidesDirty(newSlidesFromPpt.map((slide) => slide.id));
 
             toast.success(`${newSlidesFromPpt.length} new slides imported from PPT!`);
             setPptFile(null);
@@ -1757,10 +1946,6 @@ const SlidesEditorComponent = ({
         const { getSlide, updateSlide } = useSlideStore.getState();
 
         const slideToRegenerate = getSlide(regenerateSlideId);
-        console.log(
-            '[Regen] Slide from store before regeneration:',
-            JSON.parse(JSON.stringify(slideToRegenerate))
-        );
 
         if (!slideToRegenerate) {
             toast.error('Could not find the slide to regenerate.');
@@ -1796,8 +1981,6 @@ const SlidesEditorComponent = ({
 
             const response = await authenticatedAxiosInstance.post(REGENERATE_SLIDE_API_URL, payload);
             const regeneratedData = response.data;
-            console.log('[Regen] API response received:', JSON.parse(JSON.stringify(regeneratedData)));
-
 
             if (!regeneratedData.elements || !regeneratedData.appState) {
                 throw new Error('Invalid response from AI regeneration service.');
@@ -1825,6 +2008,8 @@ const SlidesEditorComponent = ({
                 newAppState,
                 existingFilesMap
             );
+            // The drawing was replaced from outside the editor: remount it with the new content.
+            markSlideContentReplaced(regenerateSlideId);
 
             toast.success('Slide has been regenerated!');
 
@@ -1838,7 +2023,33 @@ const SlidesEditorComponent = ({
         }
     };
 
-    if (isLoadingPresentation || isRefetchingPresentation) {
+    if (isPresentationLoadError && presentationId && loadedDeckId !== presentationId) {
+        return (
+            <div className="flex h-screen flex-col items-center justify-center gap-4 bg-slate-50 p-6 text-center">
+                <h2 className="text-xl font-semibold text-slate-700">
+                    Could not load this {PRODUCT_NAME.toLowerCase()}
+                </h2>
+                <p className="max-w-md text-sm text-slate-500">
+                    {(presentationLoadError as Error)?.message ||
+                        'Check your connection and try again.'}
+                </p>
+                <div className="flex gap-3">
+                    <MyButton
+                        type="button"
+                        buttonType="secondary"
+                        onClick={() => router.navigate({ to: '/study-library/volt' })}
+                    >
+                        Back
+                    </MyButton>
+                    <MyButton type="button" onClick={() => refetchPresentation()}>
+                        Retry
+                    </MyButton>
+                </div>
+            </div>
+        );
+    }
+
+    if (isLoadingPresentation || isRefetchingPresentation || isAwaitingDeck) {
         return (
             <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-white/80 backdrop-blur-sm">
                 <Loader2 className="size-12 animate-spin text-orange-500" />
@@ -1866,7 +2077,7 @@ const SlidesEditorComponent = ({
             <WaitingRoom
                 sessionDetails={{ ...sessionDetails, title: metaData.title }}
                 onStartVolt={handleStartActualPresentation}
-                onCancelSession={handleExitSessionFlow}
+                onCancelSession={() => handleExitSessionFlow()}
                 isStarting={isStartingSessionInProgress}
             />
         );
@@ -1920,6 +2131,8 @@ const SlidesEditorComponent = ({
                         }
                     }}
                     onDownloadAudio={downloadCurrentAudioSnapshot}
+                    isEndingSession={isEndingSession}
+                    onSessionFinished={handleSessionFinishedRemotely}
                     isParticipantsPanelOpen={isParticipantsPanelOpen} // Pass state
                     onToggleParticipantsPanel={handleToggleParticipantsPanel} // Pass handler
                     onAddQuickQuestion={handleAddQuickQuestion} // Pass handler for FAB
@@ -1936,13 +2149,12 @@ const SlidesEditorComponent = ({
                 <TranscriptModal
                     isOpen={isTranscriptModalOpen}
                     onClose={() => {
+                        // Keep the transcript: viewing it again must not transcribe (and bill) again.
                         setIsTranscriptModalOpen(false);
-                        setTranscriptResult(''); // Clear transcript when modal is closed
                     }}
                     transcriptText={transcriptResult}
                     onGenerateNew={() => {
                         setIsTranscriptModalOpen(false);
-                        setTranscriptResult(''); // Clear transcript before generating new one
                         setTimeout(() => {
                             startTranscription();
                         }, 100);
@@ -1977,10 +2189,11 @@ const SlidesEditorComponent = ({
                                     <MyButton
                                         type="button"
                                         buttonType="secondary"
-                                        onClick={() => cleanupAndExitSession(true)}
+                                        onClick={() => cleanupAndExitSession(true, { sendResults: sendResultsOnExitRef.current })}
+                                        disabled={isEndingSession}
                                         className="w-full sm:w-auto text-sm px-4 py-2"
                                     >
-                                        Exit Without Summary
+                                        {sendResultsOnExitRef.current ? 'End and Email Results (No Summary)' : 'Exit Without Summary'}
                                     </MyButton>
                                     <MyButton
                                         type="button"
@@ -2136,8 +2349,10 @@ const SlidesEditorComponent = ({
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                     onClick={async () => {
-                                        await savePresentation();
-                                        router.navigate({ to: '/study-library/volt' });
+                                        // Leave only when the save worked.
+                                        if (await savePresentation()) {
+                                            router.navigate({ to: '/study-library/volt' });
+                                        }
                                     }}
                                     disabled={isSaving}
                                 >
@@ -2172,7 +2387,8 @@ const SlidesEditorComponent = ({
                     </Button>
                     <Button
                         onClick={handleOpenSessionOptions}
-                        disabled={!slides || slides.length === 0}
+                        disabled={!slides || slides.length === 0 || isSaving}
+                        title={hasUnsavedChanges ? 'Saves your changes, then starts the live session' : 'Start a live session'}
                         size="sm"
                         className="gap-1.5 bg-green-500 px-3 text-white hover:bg-green-600 focus-visible:ring-green-400 sm:px-4 relative overflow-hidden transition-all duration-300 ease-in-out hover:scale-105 focus-visible:scale-105 hover:shadow-lg group"
                     >
@@ -2202,10 +2418,10 @@ const SlidesEditorComponent = ({
                     currentSlideId={currentSlideId}
                     onSlideChange={changeCurrentSlide}
                     onAddSlide={handleAddSlide}
-                    onDeleteSlide={handleDeleteCurrentSlide}
+                    onDeleteSlide={handleDeleteSlide}
                     onExport={exportPresentationToFile}
                     onImport={importPresentationFromFile}
-                    onReorderSlides={(reorderedSlides) => setSlides(reorderedSlides)}
+                    onReorderSlides={handleReorderSlides}
                     onAiGenerateClick={() => setIsAiModalOpen(true)}
                     onPptImportClick={() => setIsPptModalOpen(true)}
                 />
@@ -2408,6 +2624,61 @@ const SlidesEditorComponent = ({
                 />
             )}
 
+            {/* Delete slide confirmation */}
+            <Dialog open={!!slidePendingDelete} onOpenChange={(open) => !open && setSlidePendingDelete(null)}>
+                <DialogContent className="sm:max-w-sm">
+                    <DialogHeader>
+                        <DialogTitle>Delete this slide?</DialogTitle>
+                        <DialogDescription>
+                            {(() => {
+                                const index = slides.findIndex((s) => s.id === slidePendingDelete);
+                                return index >= 0
+                                    ? `Slide ${index + 1} will be removed when you save.`
+                                    : 'The slide will be removed when you save.';
+                            })()}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter className="flex-col gap-2 sm:flex-row">
+                        <Button variant="outline" onClick={() => setSlidePendingDelete(null)}>
+                            Cancel
+                        </Button>
+                        <Button variant="destructive" onClick={confirmDeleteSlide}>
+                            Delete slide
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* A live session of this deck is still open (after a refresh) */}
+            <Dialog open={!!resumeCandidate} onOpenChange={(open) => !open && !isResolvingResume && dismissResumePrompt()}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>A live session is still open</DialogTitle>
+                        <DialogDescription>
+                            {resumeCandidate
+                                ? `Session ${resumeCandidate.record.inviteCode}, started ${new Date(resumeCandidate.record.createdAt).toLocaleString()}${resumeCandidate.server ? '' : ' (could not check its status)'}. Resume presenting it, or end it for everyone.`
+                                : ''}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter className="flex-col gap-2 sm:flex-row">
+                        <Button variant="outline" disabled={isResolvingResume} onClick={dismissResumePrompt}>
+                            Later
+                        </Button>
+                        <Button variant="destructive" disabled={isResolvingResume} onClick={handleEndStoredSession}>
+                            {isResolvingResume ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
+                            End session
+                        </Button>
+                        <Button
+                            className="bg-primary-500 text-white hover:bg-primary-600"
+                            disabled={isResolvingResume}
+                            onClick={handleResumeSession}
+                        >
+                            Resume
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
             {/* Unsaved Changes Exit Dialog */}
             <Dialog open={isExitDialogOpen} onOpenChange={setIsExitDialogOpen}>
                 <DialogContent className="sm:max-w-sm">
@@ -2431,9 +2702,10 @@ const SlidesEditorComponent = ({
                             className="bg-orange-500 text-white hover:bg-orange-600"
                             disabled={isSaving}
                             onClick={async () => {
-                                await savePresentation();
-                                setIsExitDialogOpen(false);
-                                router.navigate({ to: '/study-library/volt' });
+                                if (await savePresentation()) {
+                                    setIsExitDialogOpen(false);
+                                    router.navigate({ to: '/study-library/volt' });
+                                }
                             }}
                         >
                             {isSaving ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Save className="mr-2 size-4" />}

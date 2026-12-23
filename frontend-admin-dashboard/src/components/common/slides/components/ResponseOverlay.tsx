@@ -8,6 +8,7 @@ import { ResponseDistributionModal } from './ResponseDistributionModal';
 import type { QuizSlideData } from '../utils/types';
 import { WordCloudModal } from './WordCloudModal';
 import { BASE_URL } from '@/constants/urls';
+import { latestResponsePerParticipant } from '../utils/liveSession';
 
 const RESPONSES_API_URL_BASE = `${BASE_URL}/community-service/engage/admin/`;
 
@@ -94,7 +95,6 @@ export const ResponseOverlay: React.FC<ResponseOverlayProps> = ({ sessionId, sli
     const [isDistributionOpen, setIsDistributionOpen] = useState(false);
     const [isWordCloudOpen, setIsWordCloudOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
-    const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
     // Timer state
     const [secondsRemaining, setSecondsRemaining] = useState(defaultSecondsForQuestion);
@@ -132,46 +132,40 @@ export const ResponseOverlay: React.FC<ResponseOverlayProps> = ({ sessionId, sli
     }, [slideData]);
 
     useEffect(() => {
-        // Reset state for the new slide so stale data from the previous slide is cleared
+        // Reset state for the new slide so stale data from the previous slide is cleared.
+        // `cancelled` drops an in-flight poll of the previous slide (it must not land here).
+        let cancelled = false;
         setIsLoading(true);
         setResponses([]);
 
-        // Function to fetch responses
         const fetchResponses = async () => {
             if (!sessionId || !slideData.id) return;
             try {
                 const response = await authenticatedAxiosInstance.get(
-                    `${RESPONSES_API_URL_BASE}${sessionId}/slide/${slideData.id}/responses`
+                    `${RESPONSES_API_URL_BASE}${encodeURIComponent(sessionId)}/slide/${encodeURIComponent(slideData.id)}/responses`
                 );
-                if (Array.isArray(response.data)) {
+                if (!cancelled && Array.isArray(response.data)) {
                     setResponses(response.data);
                 }
             } catch (error) {
-                console.error('Failed to fetch slide responses:', error);
-                // Don't show toast on interval, it would be annoying.
-                // toast.error("Could not fetch latest responses.");
+                // Polling: stay quiet, the next tick retries.
+                if (!cancelled) console.error('Failed to fetch slide responses:', error);
             } finally {
-                setIsLoading(false);
+                if (!cancelled) setIsLoading(false);
             }
         };
 
-        // Fetch immediately on mount, then set up polling
         fetchResponses();
+        const timer = setInterval(fetchResponses, 5000); // Poll every 5 seconds
 
-        // Clear any existing interval before setting a new one
-        if (pollingIntervalRef.current) {
-            clearInterval(pollingIntervalRef.current);
-        }
-
-        pollingIntervalRef.current = setInterval(fetchResponses, 5000); // Poll every 5 seconds
-
-        // Cleanup function
         return () => {
-            if (pollingIntervalRef.current) {
-                clearInterval(pollingIntervalRef.current);
-            }
+            cancelled = true;
+            clearInterval(timer);
         };
     }, [sessionId, slideData.id]);
+
+    // One answer per participant (their latest attempt).
+    const respondentCount = useMemo(() => latestResponsePerParticipant(responses).length, [responses]);
 
     return (
         <>
@@ -202,7 +196,7 @@ export const ResponseOverlay: React.FC<ResponseOverlayProps> = ({ sessionId, sli
                                 <Loader2 size={18} className="animate-spin text-blue-400" />
                             ) : (
                                 <span className="text-xl font-bold text-white">
-                                    {responses.length}
+                                    {respondentCount}
                                 </span>
                             )}
                             <Users size={16} className="text-white/60" />

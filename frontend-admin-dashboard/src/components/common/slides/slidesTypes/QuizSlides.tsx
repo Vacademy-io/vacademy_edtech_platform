@@ -30,6 +30,10 @@ interface QuizSlideProps {
     className?: string;
     currentSlideId: string;
     isPresentationMode?: boolean;
+    /** MCQM: more than one option can be marked correct. */
+    multipleCorrect?: boolean;
+    /** Shown on a free-text slide whose question type and answer key are kept as loaded. */
+    preservedTypeLabel?: string;
 }
 
 export const QuizSlide: React.FC<QuizSlideProps> = ({
@@ -38,6 +42,8 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
     className,
     currentSlideId,
     isPresentationMode = false,
+    multipleCorrect = false,
+    preservedTypeLabel,
 }) => {
     const { updateQuizFeedbackSlide } = useSlideStore();
 
@@ -132,7 +138,12 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
 
         const updatedOptions = currentOptions.map((option: any, index: number) => ({
             ...option,
-            isSelected: index === optionIndex ? !isCurrentlySelected : false,
+            isSelected:
+                index === optionIndex
+                    ? !isCurrentlySelected
+                    : multipleCorrect
+                      ? !!option.isSelected
+                      : false,
         }));
 
         setValue('singleChoiceOptions', updatedOptions, {
@@ -338,8 +349,18 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
                             <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-slate-200/50 p-6 shadow-lg space-y-6">
                                 <FormLabel className="mb-4 flex items-center gap-3 text-lg font-semibold text-slate-700">
                                     <CheckCircle className="text-blue-500" size={24} />
-                                Answer Options (Mark the correct one)
+                                {multipleCorrect
+                                    ? 'Answer Options (Mark every correct one)'
+                                    : 'Answer Options (Mark the correct one)'}
                             </FormLabel>
+                            {Array.isArray(currentOptions) &&
+                                currentOptions.length > 0 &&
+                                !currentOptions.some((option: any) => option?.isSelected) && (
+                                    <p className="rounded-lg border border-warning-200 bg-warning-50 px-3 py-2 text-sm font-medium text-warning-700">
+                                        Poll – no correct answer. Responses are not scored; mark an
+                                        option as correct to grade this question.
+                                    </p>
+                                )}
                             {Array.isArray(currentOptions) &&
                                 currentOptions.map((option: any, idx: number) => (
                                     <div
@@ -430,6 +451,12 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
                                     <MessageCircle className="text-purple-500" size={24} />
                                 Feedback Area Configuration
                             </FormLabel>
+                            {preservedTypeLabel && (
+                                <p className="mb-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
+                                    {preservedTypeLabel} question. Its answer key is kept as saved;
+                                    only the question text can be edited here.
+                                </p>
+                            )}
                             <FormField
                                 control={control}
                                     name="feedbackAnswer"

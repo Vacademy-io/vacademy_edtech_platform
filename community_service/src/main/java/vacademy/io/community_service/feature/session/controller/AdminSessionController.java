@@ -7,6 +7,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import vacademy.io.community_service.feature.presentation.controller.PresentationAccess;
 import vacademy.io.community_service.feature.presentation.dto.question.PresentationSlideDto;
 import vacademy.io.community_service.feature.session.dto.admin.*;
 import vacademy.io.community_service.feature.session.manager.LiveSessionPersistenceService;
@@ -44,6 +45,9 @@ public class AdminSessionController {
     LiveSessionPersistenceService persistenceService;
 
     @Autowired
+    PresentationAccess presentationAccess;
+
+    @Autowired
     @Qualifier("sseHeartbeatScheduler")
     private ScheduledExecutorService sseHeartbeatScheduler;
 
@@ -73,22 +77,20 @@ public class AdminSessionController {
 
         SseEmitter emitter = new SseEmitter(3L * 60 * 60 * 1000); // 3 hours, for example
 
-        liveSessionService.setPresenterEmitter(sessionId, emitter, true); // Send initial state
-
         Runnable heartbeatTask = () -> {
             try {
                 emitter.send(
                         SseEmitter.event().name("presenter_heartbeat").id(UUID.randomUUID().toString()).data("ping"));
             } catch (IOException | IllegalStateException ignored) {
-                // Emitter already closed; the future will be cancelled by the handlers below.
+                // Emitter already closed; its close callback cancels this future.
             }
         };
         ScheduledFuture<?> heartbeatFuture =
-                sseHeartbeatScheduler.scheduleAtFixedRate(heartbeatTask, 0, 30, TimeUnit.SECONDS);
+                sseHeartbeatScheduler.scheduleAtFixedRate(heartbeatTask, 30, 30, TimeUnit.SECONDS);
 
-        emitter.onCompletion(() -> heartbeatFuture.cancel(false));
-        emitter.onTimeout(() -> heartbeatFuture.cancel(false));
-        emitter.onError(e -> heartbeatFuture.cancel(false));
+        // The service registers the emitter's only close callbacks (Spring keeps one per event)
+        // and runs the heartbeat cancel from them too.
+        liveSessionService.setPresenterEmitter(sessionId, emitter, true, () -> heartbeatFuture.cancel(false));
 
         return emitter;
     }
@@ -144,7 +146,7 @@ public class AdminSessionController {
             @PathVariable String slideId,
             @RequestHeader(value = PRESENTER_KEY_HEADER, required = false) String presenterKey,
             @RequestParam(value = PRESENTER_KEY_PARAM, required = false) String queryKey) {
-        requirePresenterKey(sessionId, presenterKey, queryKey);
+        requirePresenterKeyOrStaff(sessionId, presenterKey, queryKey);
         List<AdminSlideResponseViewDto> responses = liveSessionService.getSlideResponses(sessionId, slideId);
         return ResponseEntity.ok(responses);
     }
@@ -154,15 +156,18 @@ public class AdminSessionController {
     public ResponseEntity<List<LeaderboardEntryDto>> getLeaderboard(@PathVariable String sessionId,
             @RequestHeader(value = PRESENTER_KEY_HEADER, required = false) String presenterKey,
             @RequestParam(value = PRESENTER_KEY_PARAM, required = false) String queryKey) {
-        requirePresenterKey(sessionId, presenterKey, queryKey);
+        requirePresenterKeyOrStaff(sessionId, presenterKey, queryKey);
         List<LeaderboardEntryDto> leaderboard = liveSessionService.computeLeaderboard(sessionId);
         return ResponseEntity.ok(leaderboard);
     }
 
     // Session history for a presentation (DB-backed, works even after in-memory cleanup)
+    // Staff of the deck's institute only (lists invite codes).
     @GetMapping("/presentation/{presentationId}/sessions")
     public ResponseEntity<List<Map<String, Object>>> getSessionHistory(
-            @PathVariable String presentationId) {
+            @PathVariable String presentationId,
+            @RequestHeader(value = "clientId", required = false) String clientId) {
+        presentationAccess.toPresentation(presentationId, clientId);
         return ResponseEntity.ok(persistenceService.getSessionHistoryForPresentation(presentationId));
     }
 
@@ -171,7 +176,7 @@ public class AdminSessionController {
     public ResponseEntity<String> getLeaderboardCsv(@PathVariable String sessionId,
             @RequestHeader(value = PRESENTER_KEY_HEADER, required = false) String presenterKey,
             @RequestParam(value = PRESENTER_KEY_PARAM, required = false) String queryKey) {
-        requirePresenterKey(sessionId, presenterKey, queryKey);
+        requirePresenterKeyOrStaff(sessionId, presenterKey, queryKey);
         List<LeaderboardEntryDto> leaderboard = liveSessionService.computeLeaderboard(sessionId);
         StringBuilder csv = new StringBuilder();
         csv.append("Rank,Username,Score,Total Time (ms),Correct,Wrong,Unanswered,Total MCQ Questions\n");
@@ -215,15 +220,34 @@ public class AdminSessionController {
             return;
         }
         // A session with no key (made by /create, or lost to a restart) used to let anyone
-        // drive it. Its presenter is a signed-in admin: a bearer token, or ?token= on the
+        // drive it, then any signed-in user. Its presenter is staff of the institute that owns
+        // the deck: a bearer token (with that institute in clientId), or ?token= on the
         // EventSource stream that cannot send headers.
-        if (unkeyedSessionCallerKnown()) {
+        String refusal = unkeyedRefusalReason(sessionId);
+        if (refusal == null) {
             return;
         }
-        log.warn("PRESENTER_KEY_WOULD_REFUSE reason=unkeyed_anonymous");
+        log.warn("PRESENTER_KEY_WOULD_REFUSE reason={}", refusal);
         if (unkeyedSessionsEnforced()) {
             throw new PresenterKeyRejectedException();
         }
+    }
+
+    /**
+     * For read-only results (responses, leaderboard, CSV): the presenter key, or staff of the
+     * session's institute, who could open results from session history before sessions had keys.
+     * Calls that drive the session stay key-only.
+     */
+    private void requirePresenterKeyOrStaff(String sessionId, String headerKey, String queryKey) {
+        String presented = headerKey != null ? headerKey : queryKey;
+        if (presenterKeyService.hasKey(sessionId)
+                && !presenterKeyService.allows(sessionId, PresenterKeyService.hash(presented))) {
+            if (staffRefusalReason(sessionId, false) != null) {
+                throw new PresenterKeyRejectedException();
+            }
+            return;
+        }
+        requirePresenterKey(sessionId, headerKey, queryKey);
     }
 
     /**
@@ -238,27 +262,77 @@ public class AdminSessionController {
         return unkeyedMode != null && "enforce".equalsIgnoreCase(unkeyedMode.trim());
     }
 
-    static boolean unkeyedSessionCallerKnown() {
+    /** Null when the caller is staff of the session's institute; otherwise why not. */
+    String unkeyedRefusalReason(String sessionId) {
+        return staffRefusalReason(sessionId, true);
+    }
+
+    /**
+     * @param anySignedInWhenInstituteUnknown the earlier rule for key-less sessions whose deck has
+     *                                        no institute; keyed sessions never fall back to it.
+     */
+    String staffRefusalReason(String sessionId, boolean anySignedInWhenInstituteUnknown) {
         org.springframework.security.core.Authentication auth =
                 org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.isAuthenticated()
-                && !(auth instanceof org.springframework.security.authentication.AnonymousAuthenticationToken)) {
-            return true;
+        boolean signedIn = auth != null && auth.isAuthenticated()
+                && !(auth instanceof org.springframework.security.authentication.AnonymousAuthenticationToken);
+        jakarta.servlet.http.HttpServletRequest request = currentRequest();
+        String queryToken = request != null ? request.getParameter("token") : null;
+        if (!signedIn && (queryToken == null || queryToken.isBlank())) {
+            return "unkeyed_anonymous";
         }
-        org.springframework.web.context.request.RequestAttributes attrs =
-                org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
-        if (!(attrs instanceof org.springframework.web.context.request.ServletRequestAttributes sra)) {
-            return false;
+        String instituteId = liveSessionService.getSessionInstituteId(sessionId);
+        if (instituteId == null) {
+            if (!anySignedInWhenInstituteUnknown) {
+                return "unkeyed_institute_unknown";
+            }
+            // An old deck with no institute (or a session we do not know): keep the earlier rule,
+            // any signed-in user or a token we signed for a user.
+            return signedIn || tokenNamesUser(queryToken.trim()) ? null : "unkeyed_anonymous";
         }
-        String token = sra.getRequest().getParameter("token");
-        if (token == null || token.isBlank()) {
-            return false;
+        if (signedIn) {
+            String clientId = request != null ? request.getHeader("clientId") : null;
+            return PresentationAccess.isStaffOf(instituteId, clientId) ? null : "unkeyed_not_institute_staff";
         }
+        return tokenIsStaffOf(queryToken.trim(), instituteId) ? null : "unkeyed_not_institute_staff";
+    }
+
+    /**
+     * The ?token= JWT (an access token we signed) holds a staff role in the institute. Read from
+     * its signed authorities claim: {instituteId: {roles: [...]}}.
+     */
+    static boolean tokenIsStaffOf(String token, String instituteId) {
         try {
-            return vacademy.io.common.auth.service.JwtService.parseSignedClaims(token.trim()).get("user") != null;
+            io.jsonwebtoken.Claims claims = vacademy.io.common.auth.service.JwtService.parseSignedClaims(token);
+            Object user = claims.get("user");
+            if (user != null && vacademy.io.common.auth.util.SuperAdminAuthUtil.isSuperAdminUserId(String.valueOf(user))) {
+                return true;
+            }
+            if (!(claims.get("authorities") instanceof Map<?, ?> byInstitute)
+                    || !(byInstitute.get(instituteId) instanceof Map<?, ?> institute)
+                    || !(institute.get("roles") instanceof java.util.Collection<?> roles)) {
+                return false;
+            }
+            return roles.stream().anyMatch(role -> role != null && PresentationAccess.isStaffRole(String.valueOf(role)));
         } catch (Exception e) {
             return false;
         }
+    }
+
+    static boolean tokenNamesUser(String token) {
+        try {
+            return vacademy.io.common.auth.service.JwtService.parseSignedClaims(token).get("user") != null;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static jakarta.servlet.http.HttpServletRequest currentRequest() {
+        org.springframework.web.context.request.RequestAttributes attrs =
+                org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        return attrs instanceof org.springframework.web.context.request.ServletRequestAttributes sra
+                ? sra.getRequest()
+                : null;
     }
 
     private static class PresenterKeyRejectedException extends RuntimeException {

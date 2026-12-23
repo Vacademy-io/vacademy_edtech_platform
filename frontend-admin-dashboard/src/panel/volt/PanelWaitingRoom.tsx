@@ -21,6 +21,7 @@ import { goBack } from '../router';
 import { SseStatusChip } from './SseStatusChip';
 import type { PresenterSseStatus } from './presenterSse';
 import type { VoltParticipant } from './types';
+import { isActiveParticipant } from '@/components/common/slides/utils/liveSession';
 
 const MAX_NAMES = 36;
 
@@ -91,8 +92,10 @@ export function PanelWaitingRoom({
 }: PanelWaitingRoomProps) {
     const { t } = useTranslation('volt');
     const [confirmCancel, setConfirmCancel] = useState(false);
-    const shown = participants.slice(0, MAX_NAMES);
-    const extra = participants.length - shown.length;
+    // People who left stay in the list as INACTIVE: show and count only the active ones.
+    const activeParticipants = participants.filter(isActiveParticipant);
+    const shown = activeParticipants.slice(0, MAX_NAMES);
+    const extra = activeParticipants.length - shown.length;
 
     return (
         <PanelStage>
@@ -118,10 +121,10 @@ export function PanelWaitingRoom({
                                 <p className="flex shrink-0 items-center space-x-3 text-h2 font-semibold text-neutral-800">
                                     <Users size={36} aria-hidden />
                                     <span role="status">
-                                        {t('waiting.joinedCount', { count: participants.length })}
+                                        {t('waiting.joinedCount', { count: activeParticipants.length })}
                                     </span>
                                 </p>
-                                {participants.length === 0 ? (
+                                {activeParticipants.length === 0 ? (
                                     <p className="mt-3 shrink-0 text-title text-neutral-500">
                                         {t('waiting.nobodyYet')}
                                     </p>

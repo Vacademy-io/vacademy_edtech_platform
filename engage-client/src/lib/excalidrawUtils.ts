@@ -37,13 +37,10 @@ export const getPublicUrl = async (fileId: string | undefined | null): Promise<s
 
 
 export const fetchExcalidrawContent = async (fileId: string): Promise<ExcalidrawSceneData | null> => {
-    console.log(`[ExcalidrawUtils] Attempting to fetch content for file ID: ${fileId}`);
     try {
     
         const publicUrl = await getPublicUrl(fileId);
-        console.log(`[ExcalidrawUtils] Public URL: ${publicUrl}`);
         const response = await fetch(publicUrl);
-        console.log(`[ExcalidrawUtils] Public Response: ${response}`);
 
         if (!response.ok) {
             console.error(`Failed to fetch Excalidraw content for ${fileId}: ${response.statusText}`);

@@ -9,12 +9,10 @@ import { Presentation } from "../types";
 
 
 export const fetchPresntation = async () => {
-    console.log('[fetchPresntation] Starting fetch...');
     const accessToken = getTokenFromCookie(TokenKey.accessToken);
     const tokenData = getTokenDecodedData(accessToken);
     const INSTITUTE_ID = tokenData && Object.keys(tokenData.authorities)[0];
 
-    console.log('[fetchPresntation] Institute ID:', INSTITUTE_ID);
 
     const response = await authenticatedAxiosInstance.get(GET_PRESENTATION_LIST, {
         params: {
@@ -22,7 +20,6 @@ export const fetchPresntation = async () => {
         },
     });
 
-    console.log('[fetchPresntation] API response:', response.data);
     return response.data;
 };
 
@@ -30,9 +27,7 @@ export const useGetPresntation = () => {
     return useQuery<Presentation[] | null>({
         queryKey: ["GET_PRESENTATIONS"],
         queryFn: async () => {
-            console.log('[useGetPresntation] Fetching presentations...');
             const response = await fetchPresntation();
-            console.log('[useGetPresntation] Fetched presentations:', response);
             return response;
         },
         staleTime: 0,

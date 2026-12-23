@@ -53,6 +53,9 @@ import {
 import { ChevronDown } from 'lucide-react';
 import { useSlideStore } from '@/stores/Slides/useSlideStore';
 import { createNewSlide } from './utils/util';
+import { slideFromAiQuestion } from './utils/questionPayload';
+// Registers the X-Presenter-Token header for session results opened from history.
+import './utils/presenterAuth';
 import { SlideTypeEnum } from './utils/types';
 import { AiGeneratingLoader, aiSteps, pptSteps } from './AiGeneratingLoader';
 import { PRODUCT_NAME } from '@/config/branding';
@@ -73,6 +76,16 @@ import { SessionLeaderboardModal } from './components/SessionLeaderboardModal';
 const BACKEND_URL = BASE_URL;
 const IMPORT_PPT_API_URL = `${BACKEND_URL}/media-service/convert-presentations/import-ppt`;
 const VOLT_FIRST_VISIT_KEY = 'volt-has-visited';
+
+/**
+ * A session still marked LIVE more than 24 h after it started was never ended (closed
+ * tab, server restart): it is not really running, so it gets no pulsing LIVE dot.
+ */
+const STALE_LIVE_SESSION_MS = 24 * 60 * 60 * 1000;
+const isRecentSession = (session: { started_at?: string; created_at?: string }) => {
+    const startedAt = new Date(session.started_at || session.created_at || 0).getTime();
+    return Number.isFinite(startedAt) && Date.now() - startedAt < STALE_LIVE_SESSION_MS;
+};
 
 export default function ManageVolt() {
     const router = useRouter();
@@ -151,14 +164,6 @@ export default function ManageVolt() {
             const activePresentations = (fetchedPresentations as PresentationData[]).filter(
                 (presentation) => presentation.status !== 'DELETED'
             );
-            console.log('[ManageVolt] Filtered presentations:', {
-                total: fetchedPresentations.length,
-                active: activePresentations.length,
-                deleted: fetchedPresentations.length - activePresentations.length,
-                deletedIds: (fetchedPresentations as PresentationData[])
-                    .filter(p => p.status === 'DELETED')
-                    .map(p => ({ id: p.id, title: p.title, status: p.status }))
-            });
             setPresentations(activePresentations);
         }
     }, [fetchedPresentations]);
@@ -170,7 +175,6 @@ export default function ManageVolt() {
             return;
         }
         setIsImporting(true);
-        console.log(`[PPT Import] Starting import for file: "${pptFile.name}"`);
 
         try {
             const tokenData = getTokenDecodedData(getTokenFromCookie(TokenKey.accessToken));
@@ -198,7 +202,6 @@ export default function ManageVolt() {
             );
 
             const importedSlides = response.data;
-            console.log('[PPT Import] Received slides:', importedSlides);
 
             if (!Array.isArray(importedSlides) || importedSlides.length === 0) {
                 throw new Error('No slides were generated from the PPT file.');
@@ -214,7 +217,6 @@ export default function ManageVolt() {
                 slide_order: index,
             }));
 
-            console.log('[PPT Import] Processed slides for store:', finalSlides);
             setSlides(finalSlides);
             setCurrentSlideId(finalSlides.length > 0 ? finalSlides[0].id : undefined);
 
@@ -252,7 +254,6 @@ export default function ManageVolt() {
             return;
         }
         setIsGenerating(true);
-        console.log(`[AI Gen] Starting generation for topic: "${aiTopic}"`);
 
         try {
             const response = await authenticatedAxiosInstance.post(
@@ -268,7 +269,6 @@ export default function ManageVolt() {
             );
 
             const data = response.data;
-            console.log('[AI Gen] Received data:', data);
 
             if (!data.slides || !data.assessment) {
                 throw new Error('Invalid response structure from AI service.');
@@ -295,31 +295,11 @@ export default function ManageVolt() {
                 allNewSlides.push(excalidrawSlide);
             });
 
-            // Process Questions
+            // Process Questions (types MCQS / MCQM / ONE_WORD / LONG_ANSWER are kept)
             data.assessment.questions.forEach((questionData) => {
-                const isMcq = questionData.question_type === 'MCQS';
-                const type = isMcq ? SlideTypeEnum.Quiz : SlideTypeEnum.Feedback;
-                const newSlide = createNewSlide(type);
-
-                const questionElements: any = {
-                    questionName: questionData.question.content,
-                };
-
-                if (isMcq) {
-                    questionElements.singleChoiceOptions = questionData.options.map((opt) => ({
-                        id: `option_${Math.random()}`, // temp id
-                        name: opt.content,
-                        isSelected: (questionData.correct_options || []).includes(opt.preview_id),
-                    }));
-                } else {
-                    questionElements.feedbackAnswer = '';
-                }
-
-                const questionSlide = {
-                    ...newSlide,
-                    elements: questionElements,
-                };
-                allNewSlides.push(questionSlide);
+                const fields = slideFromAiQuestion(questionData, () => `option_${Math.random()}`);
+                const newSlide = createNewSlide(fields.type);
+                allNewSlides.push({ ...newSlide, ...fields });
             });
 
             const finalSlides = allNewSlides.map((slide, index) => ({
@@ -327,7 +307,6 @@ export default function ManageVolt() {
                 slide_order: index,
             }));
 
-            console.log('[AI Gen] Processed slides for store:', finalSlides);
             setSlides(finalSlides);
             setCurrentSlideId(finalSlides.length > 0 ? finalSlides[0].id : undefined);
 
@@ -399,7 +378,6 @@ export default function ManageVolt() {
         if (!presentationToDelete) return;
         setIsProcessingDelete(true);
         try {
-            console.log('[Delete] Starting deletion for presentation:', presentationToDelete.id);
 
             const accessToken = getTokenFromCookie(TokenKey.accessToken);
             if (!accessToken) {
@@ -415,7 +393,6 @@ export default function ManageVolt() {
                 return;
             }
 
-            console.log('[Delete] Making API call to delete presentation');
             const response = await authenticatedAxiosInstance.post(
                 EDIT_PRESENTATION,
                 {
@@ -431,9 +408,6 @@ export default function ManageVolt() {
                 }
             );
 
-            console.log('[Delete] API call successful:', response.data);
-            console.log('[Delete] Response status:', response.status);
-            console.log('[Delete] Response headers:', response.headers);
 
             // Immediately remove from local state to provide instant feedback
             setPresentations(prev => prev.filter(p => p.id !== presentationToDelete.id));
@@ -446,7 +420,6 @@ export default function ManageVolt() {
             // Also manually refetch as a fallback
             await refetch();
 
-            console.log('[Delete] Query invalidated and refetched');
 
             toast.success(`Volt "${presentationToDelete.title}" deleted successfully.`);
         } catch (error: any) {
@@ -642,7 +615,7 @@ export default function ManageVolt() {
                                         className="h-8 w-8 rounded-md text-neutral-500 hover:bg-blue-100 hover:text-blue-600"
                                         onClick={(e) => {
                                             e.stopPropagation();
-                                            const shareUrl = `https://${import.meta.env.VITE_ENGAGE_DOMAIN || 'engage.vacademy.io'}/volt/public/${p.id}`;
+                                            const shareUrl = `https://${import.meta.env.VITE_ENGAGE_DOMAIN || 'engage.vacademy.io'}/presentation/public/${p.id}`;
                                             window.open(shareUrl, '_blank');
                                             toast.info(`Public ${PRODUCT_NAME.toLowerCase()} link opened!`);
                                         }}
@@ -759,7 +732,7 @@ export default function ManageVolt() {
                                             <div className="flex items-center gap-2">
                                                 <span className={`inline-block h-2 w-2 rounded-full ${
                                                     s.status === 'FINISHED' ? 'bg-green-500' :
-                                                    s.status === 'LIVE' ? 'bg-blue-500 animate-pulse' :
+                                                    s.status === 'LIVE' && isRecentSession(s) ? 'bg-blue-500 animate-pulse' :
                                                     'bg-slate-300'
                                                 }`} />
                                                 <span className="text-sm font-medium text-slate-700">

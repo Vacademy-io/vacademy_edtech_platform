@@ -35,6 +35,10 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import type { QuizSlideData } from '@/components/common/slides/utils/types';
+import {
+    isActiveParticipant,
+    sortParticipantsActiveFirst,
+} from '@/components/common/slides/utils/liveSession';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { PanelConfirmDialog } from '../components/PanelConfirmDialog';
@@ -123,6 +127,8 @@ export function PanelVoltPresenter({
     const total = deck.slides.length;
     const safeIndex = Math.max(0, Math.min(index, total - 1));
     const slide = deck.slides[safeIndex];
+    // People who left stay in the list as INACTIVE: count only the active ones.
+    const activeCount = live ? live.participants.filter(isActiveParticipant).length : 0;
     const [qrOpen, setQrOpen] = useState(false);
     const [peopleOpen, setPeopleOpen] = useState(false);
     const [confirmEnd, setConfirmEnd] = useState(false);
@@ -326,7 +332,7 @@ export function PanelVoltPresenter({
                                 <span className="flex items-center space-x-3">
                                     <Users size={32} aria-hidden />
                                     <span className="text-h3 font-semibold tabular-nums">
-                                        {live.participants.length}
+                                        {activeCount}
                                     </span>
                                 </span>
                             </MyButton>
@@ -438,7 +444,7 @@ export function PanelVoltPresenter({
                         <DialogContent className="w-11/12 max-w-4xl p-8">
                             <DialogHeader>
                                 <DialogTitle className="text-h2 font-semibold text-neutral-800">
-                                    {t('waiting.joinedCount', { count: live.participants.length })}
+                                    {t('waiting.joinedCount', { count: activeCount })}
                                 </DialogTitle>
                                 <DialogDescription className="sr-only">
                                     {t('present.showParticipants')}
@@ -450,12 +456,19 @@ export function PanelVoltPresenter({
                                 </p>
                             ) : (
                                 <ul className="grid max-h-96 grid-cols-3 gap-3 overflow-y-auto pt-4">
-                                    {live.participants.map((participant, i) => (
+                                    {sortParticipantsActiveFirst(live.participants).map((participant, i) => (
                                         <li
                                             key={participant.user_id || participant.username || i}
-                                            className="truncate rounded-md bg-muted px-3 py-2 text-title text-neutral-700"
+                                            className={cn(
+                                                'truncate rounded-md bg-muted px-3 py-2 text-title',
+                                                isActiveParticipant(participant)
+                                                    ? 'text-neutral-700'
+                                                    : 'text-neutral-400'
+                                            )}
                                         >
                                             {participantName(participant)}
+                                            {!isActiveParticipant(participant) &&
+                                                ` (${t('present.leftLabel')})`}
                                         </li>
                                     ))}
                                 </ul>

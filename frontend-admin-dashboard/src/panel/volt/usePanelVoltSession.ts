@@ -114,6 +114,15 @@ export function usePanelVoltSession(sessionId: string | undefined): PanelVoltSes
         getUpdatedDetails(sessionId)
             .then((server) => {
                 if (cancelled) return;
+                // An ended session comes back as 200 {session_status: FINISHED} with no
+                // slides: nothing left to resume, same as the server refusing it.
+                const status = String(server.session_status || '').toUpperCase();
+                if (status === 'FINISHED' || status === 'ENDED' || status === 'CANCELLED') {
+                    clearActiveSession(sessionId);
+                    forgetPresenterKey();
+                    setPhase('lost');
+                    return;
+                }
                 cacheSession(server);
                 setSession(server);
                 const live = server.session_status === 'LIVE';
