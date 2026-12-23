@@ -9,6 +9,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpEntity;
@@ -25,6 +28,7 @@ import vacademy.io.notification_service.features.announcements.client.AdminCoreS
 import vacademy.io.notification_service.features.announcements.service.UserAnnouncementPreferenceService;
 import vacademy.io.notification_service.features.chatbot_flow.engine.ChatbotFlowEngine;
 import vacademy.io.notification_service.features.chatbot_flow.engine.FlowExecutionContext;
+import vacademy.io.notification_service.features.chatbot_flow.engine.NodeExecutionResult;
 import vacademy.io.notification_service.features.chatbot_flow.engine.VariableResolver;
 import vacademy.io.notification_service.features.chatbot_flow.engine.executors.AiResponseNodeExecutor;
 import vacademy.io.notification_service.features.chatbot_flow.engine.executors.CrmLeadNodeSupport;
@@ -82,6 +86,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -373,6 +378,34 @@ class MessageLogLinesTest {
                 "SEND_MESSAGE node node-1: phone=919876543210, text=5 characters, variables=[], configKeys=[text]");
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "[\"name\"] | [(not an object)]",
+            "[7] | [(not an object)]",
+            "[true] | [(not an object)]",
+            "[[\"a\"]] | [(not an object)]",
+            "[null] | [(not an object)]",
+            "[{\"name\":\"city\"},\"name\",{\"field\":\"city\"}] | [city, (not an object), null]"})
+    void aMessageOfAChatbotWhoseVariablesAreNotAllObjects(String variables, String names) {
+        capture(SendMessageNodeExecutor.class);
+        ChatbotMessageProvider provider = mock(ChatbotMessageProvider.class);
+        when(provider.supports("WHATSAPP_WATI")).thenReturn(true);
+        when(provider.sendText(PHONE, "Hello", INST, null)).thenReturn("wamid.7");
+        SendMessageNodeExecutor step = new SendMessageNodeExecutor(JSON, List.of(provider),
+                new VariableResolver(null, null));
+        FlowExecutionContext conversation = conversation();
+
+        NodeExecutionResult sent = step.execute(node("SEND_MESSAGE", "{\"text\":\"Hello\",\"variables\":" + variables + "}"),
+                null, null, conversation);
+
+        // The text has nothing to fill in, so no entry is read for it: the message goes out.
+        assertEquals(NodeExecutionResult.builder().success(true).build(), sent);
+        verify(provider).sendText(PHONE, "Hello", INST, null);
+        assertEquals("wamid.7", conversation.getLastProviderMessageId());
+        assertLogged("SEND_MESSAGE node node-1: phone=919876543210, text=5 characters, variables=" + names
+                + ", configKeys=[text, variables]");
+    }
+
     @Test
     void aReplyThatEndsTheTalkWithTheAi() {
         capture(AiResponseNodeExecutor.class);
@@ -661,6 +694,29 @@ class MessageLogLinesTest {
                 handler.parse("{\"note\":\"" + TEXT + "\"}", new HttpHeaders()).getEventType());
 
         assertLogged("WATI listReply: id=row-1, title=10 characters", "Unknown WATI payload structure: keys=[note]");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"null", " ", "\n\t"})
+    void aCallFromWatiWithoutFields(String body) {
+        capture(WatiWebhookController.class, WatiWebhookHandler.class);
+        WebhookEventProcessor processor = new WebhookEventProcessor(logs, JSON, mock(FlowActionRouter.class), channels,
+                rules, mock(ChatbotFlowEngine.class));
+        WatiWebhookController controller = new WatiWebhookController(new WatiWebhookHandler(JSON), processor, everyone());
+
+        ResponseEntity<Map<String, String>> answer = controller.handleWebhookWithChannel("1001", null, body,
+                new HttpHeaders());
+
+        assertEquals(HttpStatus.OK, answer.getStatusCode());
+        assertEquals(Map.of("status", "success"), answer.getBody());
+        ArgumentCaptor<NotificationLog> row = ArgumentCaptor.forClass(NotificationLog.class);
+        verify(logs).save(row.capture());
+        NotificationLog stored = row.getValue();
+        assertEquals(List.of("WEBHOOK_UNKNOWN", "WATI", "1001", INST, ""), List.of(stored.getNotificationType(),
+                stored.getSource(), stored.getSenderBusinessChannelId(), stored.getInstituteId(), stored.getBody()));
+        assertNull(stored.getMessagePayload());
+        assertLogged("Unknown WATI payload structure: keys=null",
+                "Parsed WATI event: type=UNKNOWN, messageId=null, channelId=1001");
     }
 
     @Test

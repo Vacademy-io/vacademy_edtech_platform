@@ -122,10 +122,14 @@ public class SendMessageNodeExecutor implements ChatbotNodeExecutor {
         }
     }
 
-    /** What the variables of a node are called, for its log line. */
-    private static List<Object> names(List<Map<String, Object>> variables) {
-        return variables == null ? List.of()
-                : variables.stream().map(variable -> variable == null ? null : variable.get("name")).toList();
+    /**
+     * What the variables of a node are called, for its log line: the name of an entry with fields, and
+     * fixed words for an entry of any other kind.
+     */
+    private static List<Object> names(List<?> variables) {
+        return variables == null ? List.of() : variables.stream()
+                .<Object>map(variable -> variable instanceof Map<?, ?> fields ? fields.get("name") : "(not an object)")
+                .toList();
     }
 
     private Map<String, Object> parseConfig(String json) {

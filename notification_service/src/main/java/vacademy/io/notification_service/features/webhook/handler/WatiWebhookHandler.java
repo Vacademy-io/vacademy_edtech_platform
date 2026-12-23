@@ -54,7 +54,8 @@ public class WatiWebhookHandler implements VendorWebhookHandler {
             } else if (root.has("text") || root.has("type")) {
                 return parseIncomingMessage(root, rawPayload);
             } else {
-                log.warn("Unknown WATI payload structure: keys={}", rawPayload.keySet());
+                // A body of null, or an empty one, has no fields.
+                log.warn("Unknown WATI payload structure: keys={}", rawPayload == null ? null : rawPayload.keySet());
                 return UnifiedWebhookEvent.builder()
                         .vendor(getVendorName())
                         .channel(UnifiedWebhookEvent.Channels.WHATSAPP)
