@@ -201,10 +201,9 @@ async def voice_session(websocket: WebSocket, session_id: str):
         opening_started = False
         # A voice turn spends real money (STT + LLM + TTS) and exposes the
         # transcript, so the socket checks any token it is given and refuses one
-        # that belongs to somebody else. Sockets with no token at all are still
-        # served until VOICE_REQUIRE_AUTH is switched on — the rest of
-        # /chat-agent is unauthenticated today, and cutting them off before
-        # every client sends a token would drop live calls.
+        # that belongs to somebody else. A socket without a token is served while
+        # VOICE_REQUIRE_AUTH and chatbot.voice.require_auth are off, because a
+        # client that sends none would lose its call.
         settings = get_settings()
         require_auth = bool(
             settings.voice_require_auth

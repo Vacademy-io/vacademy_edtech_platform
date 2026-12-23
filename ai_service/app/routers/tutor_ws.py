@@ -71,8 +71,8 @@ IDLE_SECONDS = 5 * 60
 # A client that can show the teacher's face waits to hear her until the face
 # is on screen and audio is unlocked: it sends `hold: true` in its auth frame
 # and `{"type": "begin"}` when it is ready. Older bundles (OTA, electron) send
-# neither and get the opening at once, as before. The cap keeps a broken
-# client from holding a lesson forever.
+# neither and get the opening at once. The cap keeps a broken client from
+# holding a lesson forever.
 # Longer than the client's own 25 s cap (tutorAudioGate.ts): the client decides;
 # this only rescues a client that never says `begin` at all.
 BEGIN_WAIT_SECONDS = 30.0
@@ -557,8 +557,8 @@ async def tutor_socket(websocket: WebSocket, tutor_session_id: str) -> None:
         awaiting_answer_since: Optional[float] = None
         nudged = False
         # Did any microphone audio arrive since this question opened? Voice
-        # answers are tap-to-talk; most voice sessions used to end with no answer
-        # at all, because the student spoke to a microphone that was never on.
+        # answers are tap-to-talk, so a learner can speak to a microphone that is
+        # not on.
         heard_audio = False
 
         # The camera says the learner stepped away (activeness tracker, opt-in):

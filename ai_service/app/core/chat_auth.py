@@ -1,22 +1,21 @@
 """
 Caller identity for the learner chatbot (/chat-agent).
 
-The learner app now sends its access token on every /chat-agent call (REST and
-the fetch-based SSE stream). Older app builds — including installed native
-apps — send none, so enforcement is a rollout:
+The learner app sends its access token on every /chat-agent call (REST and the
+fetch-based SSE stream). Installed apps of an older version send none, so a
+setting decides about a request without a valid one:
 
 * A request whose token is missing, expired, or names a different learner or
   institute is a *violation*.
 * While `chatbot.text.require_auth` (env CHAT_REQUIRE_AUTH) is off, violations
-  are served and counted ("shadow"), so we can see who would be cut off.
-* Once it is on, the same violations are refused with 401/403.
+  are served and counted ("shadow"): the counts show whom the setting would
+  refuse.
+* While it is on, the same violations are refused with 401/403.
 
 Tokens are verified locally (HS256, same secret as the Java services), and
 who the caller is and which institutes they belong to are read from the
-token. The JWT's per-institute
-`authorities` map is the membership check — there is deliberately NO
-is_root_user bypass, because ordinary learners carry that flag (185k of 189k
-users on prod).
+token. The JWT's per-institute `authorities` map is the membership check;
+is_root_user is not read, because ordinary learners carry that flag.
 
 auth-service is asked one thing, once per request that carries a valid token:
 whether that login was ended (logout, password change, "log out everywhere"),
@@ -163,8 +162,8 @@ def get_chat_caller(request: Request, authorization: Optional[str] = Header(None
 
     user_id = str((claims or {}).get("user") or "")
     if not user_id:
-        # Expired or forged. The app refreshes before opening the stream, so a
-        # steady stream of these means a client bug, not a learner problem.
+        # No valid token, or an ended login. The app refreshes before opening the
+        # stream, so a steady stream of these means a client bug, not a learner problem.
         _violation("invalid_token", "Session expired — please log in again", status.HTTP_401_UNAUTHORIZED, request)
         return ChatCaller(anonymous_reason="invalid")
 
@@ -196,9 +195,9 @@ def check_owns_session(caller: ChatCaller, session_user_id: Optional[str]) -> No
 
 
 # ── rate limit ───────────────────────────────────────────────────────────────
-# A learner once sent the same sentence 39 times in 37 s, each a billed LLM
-# turn. In-process sliding window: ai-service runs one replica, so per-pod is
-# per-platform today; with more replicas it becomes N x the limit, still a cap.
+# Each message is a billed LLM turn, also when a client sends the same one over
+# and over. In-process sliding window: the limit counts per pod, so with N
+# replicas a learner has N x the limit, still a cap.
 
 _RATE_WINDOW_S = 60.0
 _RATE_MAX = 12

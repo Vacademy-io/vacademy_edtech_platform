@@ -9,6 +9,7 @@ the same set-up with the token's own account signs in. No database, no network.
 """
 import asyncio
 import base64
+import json
 import logging
 import sys
 import time
@@ -57,12 +58,14 @@ class Directory:
     """
     auth-service's internal user route, as far as these tests need it: `userName` is trimmed
     and cut at its first '@' into an institute and a username, and the answer is the account
-    with that username. `answer`, when set, is given for every lookup instead.
+    with that username. `answer`, when set, is given for every lookup instead, and `raw`, a
+    status and the bytes of a body, before anything else.
     """
 
     def __init__(self):
         self.accounts = {}
         self.answer = None
+        self.raw = None
         self.requests = []
 
     def add(self, username, user_id, authorities=("ADMIN",)):
@@ -79,6 +82,9 @@ class Directory:
     def __call__(self, request):
         assert request.url.path == USER_ROUTE
         self.requests.append(request)
+        if self.raw is not None:
+            status, body = self.raw
+            return httpx.Response(status, content=body)
         if self.answer is not None:
             return httpx.Response(200, json=self.answer)
         institute, at, username = request.url.params["userName"].strip().partition("@")
@@ -97,7 +103,7 @@ def fresh(monkeypatch):
     monkeypatch.delenv(MODE, raising=False)
     monkeypatch.setattr(security, "_ended_logins", recent_keys.RecentKeys(60, 100))
     monkeypatch.setattr(account_match, "_failed_line_at", {})
-    monkeypatch.setattr(account_match, "_client_id_line_at", None)
+    monkeypatch.setattr(account_match, "_client_id_line_at", {})
     monkeypatch.setattr(security, "get_settings", lambda: SETTINGS)
     monkeypatch.setattr(security, "_is_enrolled_in", lambda user_id, institute_id: False)
 
@@ -537,28 +543,126 @@ def test_characters_the_text_sanitizer_removes_do_not_make_another_username(dire
     assert verify(token("asha")) is None
 
 
+@pytest.fixture
+def every_sign_in(settings_everywhere, http):
+    """
+    Sends a token through every sign-in, the three dependencies also over HTTP, and says who is
+    signed in by all of them: a user id, or None when each answers it like a token that does not verify.
+    """
+    def who(access_token):
+        found = set()
+        for name, (sign_in, _) in {**REQUIRED, **OPTIONAL}.items():
+            result = outcome(sign_in(access_token, INSTITUTE))
+            nobody = None if name in OPTIONAL else REJECTED
+            found.add(None if result == nobody else "u-1" if signed_in_as(result) == expected(name, "u-1") else result)
+        for route in ("required", "pinned", "optional"):
+            answer = get(http, route, access_token, INSTITUTE)
+            nobody = (200, {"user_id": None}) if route == "optional" else (401, {"detail": "Could not validate credentials"})
+            found.add(None if (answer.status_code, answer.json()) == nobody else answer.json().get("user_id", answer.text))
+        assert len(found) == 1, found
+        return found.pop()
+
+    return who
+
+
+NO_USER_ID = "Auth Service answered without a user id for user u-1"
+
+
+def of_the_sign_in(caplog, text):
+    """The lines of core/security.py that begin with this text."""
+    return [r.getMessage() for r in caplog.records
+            if r.name == security.__name__ and r.getMessage().startswith(text)]
+
+
 @pytest.mark.parametrize("answer", [{"username": "asha"}, {"username": "asha", "userId": None}], ids=["absent", "null"])
 @pytest.mark.parametrize("mode", [None, "log"])
-def test_an_answer_without_a_user_id_signs_nobody_in(monkeypatch, directory, lines, mode, answer):
+def test_an_answer_without_a_user_id_signs_nobody_in(monkeypatch, every_sign_in, directory, lines, caplog, mode, answer):
     """The comparison passes on the username, as in JwtAuthFilter.issuedTo; a caller needs a user id."""
     if mode is not None:
         monkeypatch.setenv(MODE, mode)
     directory.answer = answer
-    assert required(token("asha")) == REJECTED
-    assert optional(token("asha")) is None
+    assert every_sign_in(token("asha")) is None
     assert lines(FAILED) == []
+    assert set(of_the_sign_in(caplog, "Auth Service")) == {NO_USER_ID}
 
+    caplog.clear()
     directory.answer = {"username": "asha", "userId": "u-1"}
-    assert required(token("asha")).user_id == "u-1"
-    assert optional(token("asha")).user_id == "u-1"
+    assert every_sign_in(token("asha")) == "u-1"
+    assert of_the_sign_in(caplog, "Auth Service") == []
 
 
-def test_log_mode_builds_no_caller_from_an_id_that_is_not_a_string(monkeypatch, directory, lines):
+@pytest.mark.parametrize("answer", [
+    {"username": "asha", "userId": 42}, {"username": "asha", "userId": ["u-1"]}, {"username": "asha", "userId": True},
+    {}, [], ["u-1"], "asha", 7, None,
+], ids=["number", "array", "boolean", "no field", "an empty array", "an array", "text", "a number", "null"])
+def test_log_mode_builds_no_caller_from_an_answer_without_a_user_id_in_text(
+        monkeypatch, every_sign_in, directory, lines, caplog, answer):
     monkeypatch.setenv(MODE, "log")
-    directory.answer = {"username": "asha", "userId": 42}
-    assert required(token("asha", user="42")) == REJECTED
-    assert optional(token("asha", user="42")) is None
-    assert lines(FAILED) == [f"ACCOUNT_MATCH_FAILED mode=log path={PATH} token_user=42 found_user=42"]
+    directory.raw = 200, json.dumps(answer).encode()
+    assert every_sign_in(token("asha")) is None
+    assert len(lines(FAILED)) == 1 and lines(FAILED)[0].startswith("ACCOUNT_MATCH_FAILED mode=log ")
+    assert set(of_the_sign_in(caplog, "Auth Service")) == {NO_USER_ID}
+
+
+@pytest.mark.parametrize("body", [b"", b"<html></html>", b"{", b"\xff\xfe"], ids=["empty", "html", "cut off", "bytes"])
+@pytest.mark.parametrize("mode", [None, "log"])
+def test_an_answer_that_is_not_json_signs_nobody_in(monkeypatch, http, directory, lines, caplog, mode, body):
+    if mode is not None:
+        monkeypatch.setenv(MODE, mode)
+    directory.raw = 200, body
+    access_token = token("asha")
+    assert required(access_token) == REJECTED and optional(access_token) is None
+    for route in ("required", "pinned"):
+        assert get(http, route, access_token, INSTITUTE).status_code == 401
+    assert outcome(security.resolve_pinned_principal(access_token, INSTITUTE, SETTINGS)) == REJECTED
+    assert lines(FAILED) == []
+    assert set(of_the_sign_in(caplog, "Auth Service")) == {"Auth Service answered without JSON for user u-1"}
+    # The MCP server is told that auth-service could not answer: it says nothing about the token it keeps.
+    with pytest.raises(security.AuthServiceUnavailable):
+        asyncio.run(mcp_principal.build_pinned_principal(access_token, INSTITUTE, SETTINGS))
+
+
+# ── the order ────────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("mode", [None, "log"])
+def test_the_account_is_compared_before_its_ended_logins_are_read(monkeypatch, every_sign_in, directory, lines, caplog, mode):
+    """Another account's answer that names this very login among its ended ones: it is another account."""
+    if mode is not None:
+        monkeypatch.setenv(MODE, mode)
+    caplog.set_level(logging.INFO, logger=security.__name__)
+    access_token = token("asha", iat=1_790_000_000)
+    ended = {"endedLogins": [security._login_key(access_token)], "loginsValidAfter": 1_790_000_060_000}
+    directory.answer = {"username": "ravi", "userId": "u-2", **ended}
+    assert every_sign_in(access_token) is None
+    assert lines(FAILED) == [f"ACCOUNT_MATCH_FAILED mode={mode or 'enforce'} path={PATH} token_user=u-1 found_user=u-2"]
+    # In log mode the answer is used, its ended logins too; nothing is kept from it.
+    assert bool(of_the_sign_in(caplog, "Login was ended")) is (mode == "log")
+    assert len(security._ended_logins) == 0
+
+    # The same ended login on the token's own account.
+    caplog.clear()
+    directory.answer = {"username": "asha", "userId": "u-1", **ended}
+    assert every_sign_in(access_token) is None
+    assert lines(FAILED) == []
+    assert set(of_the_sign_in(caplog, "Login was ended")) == {"Login was ended before its token ran out (user=u-1)"}
+
+
+# ── what is written about a lookup ───────────────────────────────────────────
+
+@pytest.mark.parametrize("client_id, status", [(INSTITUTE, 511), (INSTITUTE, 403), (None, 511)])
+def test_a_refused_lookup_is_written_with_the_user_id_only(directory, caplog, client_id, status):
+    caplog.set_level(logging.DEBUG, logger=security.__name__)
+    directory.raw = status, json.dumps({"url": f"http://auth.test{USER_ROUTE}", "ex": "a reason"}).encode()
+    access_token = token("asha@example.com", username="asha@example.com", fullname="A Person")
+    assert required(access_token, client_id) == REJECTED
+    (written,) = of_the_sign_in(caplog, "Auth Service returned")
+    assert written.startswith(f"Auth Service returned {status} for user u-1: ") and "a reason" in written
+    said = "\n".join(r.getMessage() for r in caplog.records if r.name == security.__name__)
+    for private in ("asha", "example.com", "Person", INSTITUTE, access_token):
+        assert private not in said
+    nameless = token("asha", user=ABSENT)
+    assert verify(nameless, client_id) is None
+    assert of_the_sign_in(caplog, "Auth Service returned")[1].startswith(f"Auth Service returned {status} for user -: ")
 
 
 # ── the lines ────────────────────────────────────────────────────────────────

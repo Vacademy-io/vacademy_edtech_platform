@@ -5,8 +5,9 @@ Pinned here: who counts as the demo user (the role under any institute in the to
 root or not), what that user may do (reads pass, every write is refused, the GETs that
 call a model or synthesise speech are refused), the exact 403 body shared with the
 Java services, that the middleware and the auth dependencies both apply it, that web
-sockets and the MCP token replay refuse the demo user outright, and that a user
-without the role sees no change at all.
+sockets and the MCP token replay refuse the demo user outright, that the gate reads the
+token from the same text as the sign-in, and that a user without the role sees no change
+at all.
 """
 from __future__ import annotations
 
@@ -45,7 +46,7 @@ def _token(roles_by_institute, root=False, signed=True, **extra) -> str:
         "sub": "demo@example.com",
         "user": "u-demo",
         "is_root_user": root,
-        "exp": int(time.time()) + 600,
+        "exp": int(time.time()) + 24 * 3600,     # the tokens below are made when the tests are collected
         "authorities": {
             institute: {"roles": list(roles), "permissions": []}
             for institute, roles in roles_by_institute.items()
@@ -390,6 +391,84 @@ def test_dependency_judges_the_path_the_router_matched(monkeypatch):
     assert client.get("/ai-service/assistant/sessions", headers=_bearer(DEMO)).status_code == 200
     assert client.get("/ai-service/assistant/session/s-1/stream", headers=_bearer(ADMIN)).status_code == 200
     assert ran == ["sessions", "s-1"]
+
+
+# ── the text the token is read from ─────────────────────────────────────────
+
+def _headers_with_the_word_again(token):
+    """The token with the scheme word written once more, before, inside and after it, at every place."""
+    return [f"Bearer {token[:at]}Bearer {token[at:]}" for at in range(len(token) + 1)]
+
+
+@pytest.fixture
+def signs_in(monkeypatch):
+    """Who a header signs in, as security._verify_and_fetch_user reads it: a user id, or None."""
+    settings = SimpleNamespace(jwt_secret_key=get_settings().jwt_secret_key, jwt_algorithm="HS256", client_secret=None)
+    monkeypatch.setattr(security, "get_settings", lambda: settings)
+
+    def who(header):
+        user = asyncio.run(security._verify_and_fetch_user(header, DEMO_INSTITUTE, settings))
+        return user.user_id if user else None
+
+    who.settings = settings
+    return who
+
+
+def test_the_gate_knows_the_demo_user_in_every_header_that_signs_the_user_in(signs_in):
+    for token in (DEMO, DEMO_ROOT):
+        for header in (f"Bearer {token}", f"Bearer {token}=", *_headers_with_the_word_again(token)):
+            assert signs_in(header) == "u-demo", header
+            assert gate.authorization_holds_role(header), header
+
+
+def test_the_gate_takes_nobody_else_for_the_demo_user(signs_in):
+    for header in (f"Bearer {ADMIN}", f"Bearer {ADMIN}=", *_headers_with_the_word_again(ADMIN)):
+        assert signs_in(header) == "u-demo", header     # the user id of every token of this file
+        assert not gate.authorization_holds_role(header), header
+
+
+def test_a_header_that_signs_nobody_in_is_judged_by_what_follows_the_word():
+    for header, text in (
+        (f"bearer {DEMO}", None), (f"BEARER  {DEMO} ", None), (f" Bearer {DEMO}", None), (DEMO, None), ("", None),
+        (None, None), (12345, None), (f"Basic {DEMO}", None), ("Bearer ", ""), (f"Bearer {DEMO}", DEMO),
+        (f"Bearer Bearer {DEMO}", DEMO), (f"Bearer {DEMO} ", f"{DEMO} "),
+    ):
+        assert gate.sign_in_text(header) == text
+    for header in (f"bearer {DEMO}", f"BEARER  {DEMO} ", f" Bearer {DEMO}", f"Bearer {DEMO} "):
+        assert gate.authorization_holds_role(header), header
+    for header in (DEMO, "", None, 12345, f"Basic {DEMO}", f"Token {DEMO}", "Bearer ", "Bearer Bearer "):
+        assert not gate.authorization_holds_role(header), header
+
+
+def test_the_middleware_and_the_dependencies_judge_the_token_that_signs_in(signs_in):
+    app = _app()
+    app.dependency_overrides[get_settings] = lambda: signs_in.settings
+    hits = app.state.hits
+
+    @app.api_route("/ai-service/own/things", methods=["GET", "POST"])
+    async def own_things(user=Depends(security.get_current_user)):
+        hits.append(user.user_id)
+        return {"user": user.user_id}
+
+    without_middleware = FastAPI()
+    without_middleware.add_exception_handler(gate.DemoReadOnlyRefused, gate.refused_handler)
+    without_middleware.dependency_overrides[get_settings] = lambda: signs_in.settings
+    without_middleware.add_api_route("/ai-service/own/things", own_things, methods=["GET", "POST"])
+
+    head, body, signature = DEMO.split(".")
+    for header in (f"Bearer {DEMO}", f"Bearer Bearer {DEMO}", f"Bearer {head}.Bearer {body}.{signature}",
+                   f"Bearer {head}.{body[:9]}Bearer {body[9:]}.{signature}", f"Bearer {DEMO}Bearer "):
+        for client in (TestClient(app), TestClient(without_middleware)):
+            hits.clear()
+            _assert_refused(client.post("/ai-service/own/things", headers={"Authorization": header}))
+            assert hits == []
+            assert client.get("/ai-service/own/things", headers={"Authorization": header}).json() == {"user": "u-demo"}
+        _assert_refused(TestClient(app).post("/ai-service/things", headers={"Authorization": header}))
+
+    head, body, signature = ADMIN.split(".")
+    for header in (f"Bearer {ADMIN}", f"Bearer {head}.Bearer {body}.{signature}"):
+        for client in (TestClient(app), TestClient(without_middleware)):
+            assert client.post("/ai-service/own/things", headers={"Authorization": header}).json() == {"user": "u-demo"}
 
 
 # ── callers with no HTTP request to judge ───────────────────────────────────

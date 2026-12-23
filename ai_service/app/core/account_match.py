@@ -11,7 +11,9 @@ compared with the token by the rule of common_service JwtAuthFilter.issuedTo:
   (absent, blank or not a string) is matched by the username alone, and so is an answer
   without a `userId`.
 
-A field of the answer that is present but is not a JSON string is not the token's value.
+A field of the answer that is present but is not a JSON string is not the token's value. A
+`userId` of null counts as absent; nobody is signed in from an answer without one
+(security._verify_and_fetch_user).
 
 The environment variable AI_ACCOUNT_MATCH_MODE says what a failed comparison means. It is
 read each time one fails:
@@ -27,9 +29,9 @@ Both modes write, at most once per token user in a minute:
 
     ACCOUNT_MATCH_FAILED mode=<log|enforce> path=<request path or -> token_user=<id> found_user=<id>
 
-One more line refuses nothing. It is written, at most once in a minute, when the lookup has
-no `clientId`, or one that is not written as the platform writes an institute id (a UUID in
-lower case):
+One more line refuses nothing. It is written, at most once in a minute for each of its two
+kinds, when the lookup has no `clientId`, or one that is not written as the platform writes an
+institute id (a UUID in lower case):
 
     LOOKUP_CLIENT_ID_UNUSUAL kind=<missing|shape> path=<request path or ->
 
@@ -82,8 +84,8 @@ _lookup_path: ContextVar[str] = ContextVar("account_match_lookup_path", default=
 _lock = threading.Lock()
 # token user id -> when its last ACCOUNT_MATCH_FAILED line was written
 _failed_line_at: Dict[str, float] = {}
-# when the last LOOKUP_CLIENT_ID_UNUSUAL line was written
-_client_id_line_at: Optional[float] = None
+# kind -> when its last LOOKUP_CLIENT_ID_UNUSUAL line was written
+_client_id_line_at: Dict[str, float] = {}
 
 
 def _now() -> float:
@@ -157,7 +159,6 @@ def accepts(claims: Any, found: Any) -> bool:
 
 def note_client_id(client_id: Optional[str]) -> None:
     """Writes LOOKUP_CLIENT_ID_UNUSUAL for a lookup whose clientId is missing or not written as an institute id."""
-    global _client_id_line_at
     if not client_id:
         kind = "missing"
     elif isinstance(client_id, str) and _INSTITUTE_ID.fullmatch(client_id):
@@ -166,9 +167,10 @@ def note_client_id(client_id: Optional[str]) -> None:
         kind = "shape"
     now = _now()
     with _lock:
-        if _client_id_line_at is not None and now - _client_id_line_at < LINE_INTERVAL_S:
+        last = _client_id_line_at.get(kind)
+        if last is not None and now - last < LINE_INTERVAL_S:
             return
-        _client_id_line_at = now
+        _client_id_line_at[kind] = now
     logger.warning("LOOKUP_CLIENT_ID_UNUSUAL kind=%s path=%s", kind, _lookup_path.get())
 
 

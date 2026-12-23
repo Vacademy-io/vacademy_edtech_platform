@@ -23,7 +23,9 @@ This file is the one place for the rule. It is applied three ways:
 The role is read from the token's `authorities` claim under ANY institute, because the
 `clientId` header is chosen by the caller. The claims are read WITHOUT checking the
 signature: that costs nothing for ordinary users, and a forged token that names the
-role only gets refused earlier than the real check would have refused it.
+role only gets refused earlier than the real check would have refused it. They are read
+from the same text as the sign-in verifies (sign_in_text), so the gate and the sign-in
+always speak about the same token.
 
 The visitor routes of app/site_assistant and app/demo_guide use their own tokens,
 which carry no `authorities` claim, so they are not affected.
@@ -105,14 +107,30 @@ def _bearer(authorization: Optional[str]) -> Optional[str]:
     return None
 
 
+def sign_in_text(authorization: Any) -> Optional[str]:
+    """
+    The token core/security.py verifies when somebody signs in with this Authorization header;
+    None for a header that does not begin with "Bearer ". The word is taken out wherever it
+    stands: a header that holds it again is another way to write the same token
+    (AI_TOKEN_TEXT_MODE).
+    """
+    if not isinstance(authorization, str) or not authorization.startswith("Bearer "):
+        return None
+    return authorization.replace("Bearer ", "")
+
+
 def token_holds_role(token: Optional[str]) -> bool:
     """True when a raw access token (no 'Bearer ' prefix) belongs to the demo user."""
     return claims_hold_role(_unverified_claims(token))
 
 
 def authorization_holds_role(authorization: Optional[str]) -> bool:
-    """True when an Authorization header value carries the demo user's token."""
-    return token_holds_role(_bearer(authorization))
+    """
+    True when an Authorization header value carries the demo user's token: in what follows the
+    scheme word, which the table of core/caller_rules.py and some routes verify, or in
+    sign_in_text. In a header as it is normally written these are the same text.
+    """
+    return any(token_holds_role(text) for text in {_bearer(authorization), sign_in_text(authorization)})
 
 
 def _segments(path: str) -> List[str]:
@@ -245,6 +263,6 @@ class DemoReadOnlyMiddleware:
 
 __all__ = [
     "ROLE", "REFUSAL_BODY", "READS", "BLOCKED_GETS", "DemoReadOnlyRefused", "DemoReadOnlyMiddleware",
-    "claims_hold_role", "token_holds_role", "authorization_holds_role", "is_refused",
+    "claims_hold_role", "sign_in_text", "token_holds_role", "authorization_holds_role", "is_refused",
     "enforce_request", "refusal_response", "refused_handler",
 ]

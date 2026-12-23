@@ -28,7 +28,7 @@ def fresh(monkeypatch):
     """The switch unset and no line written yet."""
     monkeypatch.delenv(account_match.MODE_ENV, raising=False)
     monkeypatch.setattr(account_match, "_failed_line_at", {})
-    monkeypatch.setattr(account_match, "_client_id_line_at", None)
+    monkeypatch.setattr(account_match, "_client_id_line_at", {})
 
 
 @pytest.fixture
@@ -354,18 +354,23 @@ def test_an_institute_id_writes_nothing(lines, clock, client_id):
     assert lines(UNUSUAL) == ["LOOKUP_CLIENT_ID_UNUSUAL kind=missing path=-"]
 
 
-def test_the_client_id_line_is_written_once_in_a_minute(lines, clock):
-    for client_id in (None, "inst-1", None, "", "x@asha"):
+def test_each_kind_of_the_client_id_line_is_written_once_in_a_minute(lines, clock):
+    """A client that never sends a clientId does not hide the ones that send an unusual one."""
+    missing, shape = (f"LOOKUP_CLIENT_ID_UNUSUAL kind={kind} path=-" for kind in ("missing", "shape"))
+    for client_id in (None, "inst-1", None, "", "x@asha", "inst-1"):    # at 10, 20 ... 60 seconds
         clock.value += 10
         account_match.note_client_id(client_id)
-    assert lines(UNUSUAL) == ["LOOKUP_CLIENT_ID_UNUSUAL kind=missing path=-"]
-    clock.value += account_match.LINE_INTERVAL_S - 40
+    assert lines(UNUSUAL) == [missing, shape]
+    clock.value += account_match.LINE_INTERVAL_S - 50       # a minute after the first of the two
     account_match.note_client_id("inst-1")
-    assert lines(UNUSUAL) == ["LOOKUP_CLIENT_ID_UNUSUAL kind=missing path=-",
-                              "LOOKUP_CLIENT_ID_UNUSUAL kind=shape path=-"]
-    clock.value += account_match.LINE_INTERVAL_S - 0.1
+    assert lines(UNUSUAL) == [missing, shape]
     account_match.note_client_id(None)
-    assert len(lines(UNUSUAL)) == 2
+    assert lines(UNUSUAL) == [missing, shape, missing]
+    clock.value += 10                                       # and a minute after the second
+    account_match.note_client_id(None)
+    account_match.note_client_id("inst-1")
+    assert lines(UNUSUAL) == [missing, shape, missing, shape]
+    assert set(account_match._client_id_line_at) == {"missing", "shape"}
 
 
 def test_the_client_id_line_carries_no_header_value(lines):

@@ -169,17 +169,15 @@ class Settings(BaseSettings):
     # garbled English (with or without language=hi), whisper-large-v3 dropped
     # sentences, gpt-4o-mini-transcribe ($0.0017/min) was clean Devanagari with
     # code-switching intact — so that is the default. Both overridable.
-    # (The render-box Whisper this replaces failed 45% of runs "at capacity".)
     call_intel_llm_model: str = os.getenv("CALL_INTEL_LLM_MODEL", "z-ai/glm-5.3-flash")
     call_intel_stt_model: str = os.getenv("CALL_INTEL_STT_MODEL", "openai/gpt-4o-mini-transcribe")
     # "openrouter" (default) | "render" — the render worker stays as the fallback
     # when OpenRouter transcription fails and RENDER_SERVER_URL is configured.
     call_intel_stt_backend: str = os.getenv("CALL_INTEL_STT_BACKEND", "openrouter")
     # AI-agent calls already carry a speaker-labelled transcript from the call's own
-    # live speech recognition (ai_call_result.transcript). Re-transcribing the
-    # recording paid OpenRouter for the same words again (~$33 in 1-21 Dec 2026,
-    # ~all Kashi AI calls) and lost the speaker turns. On by default; "false"
-    # sends every call back through recording transcription.
+    # live speech recognition (ai_call_result.transcript), and that one is used:
+    # transcribing the recording costs money for the same words and has no speaker
+    # turns. On by default; "false" sends every call through recording transcription.
     call_intel_use_live_transcript: bool = os.getenv(
         "CALL_INTEL_USE_LIVE_TRANSCRIPT", "true").strip().lower() not in ("false", "0", "no", "off")
     # NOTE: the deploy workflow (docker-publish-ai-service.yml) re-applies
@@ -330,8 +328,8 @@ class Settings(BaseSettings):
     # is true (local development).
     jwt_secret_key: str = (os.getenv("JWT_SECRET_KEY") or "").strip() or _EPHEMERAL_JWT_SECRET
     # Optional second key, accepted for verification only (never for signing), same as
-    # common_service JwtService. Unset = one key, as before. Lets JWT_SECRET_KEY change
-    # without signing anyone out.
+    # common_service JwtService. Unset = one key. Lets JWT_SECRET_KEY change without signing
+    # anyone out.
     jwt_secret_key_previous: str = os.getenv("JWT_SECRET_KEY_PREVIOUS", "").strip()
     # Further keys accepted for verification only, comma-separated: deployments that sign with
     # their own key and use this ai_service. Unset = none.
@@ -339,7 +337,7 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     # Whether tokens that verify only with the old (pre-rotation) key, configured as
     # JWT_SECRET_KEY_PREVIOUS or in JWT_SECRET_KEY_ACCEPT, are still accepted. Default
-    # true (today's behaviour); each use logs JWT_LEGACY_KEY_ACCEPTED. Same setting as
+    # true; each use logs JWT_LEGACY_KEY_ACCEPTED. Same setting as
     # security.jwt.accept-legacy-key on the Java services.
     jwt_accept_legacy_key: bool = _env_flag("SECURITY_JWT_ACCEPT_LEGACY_KEY", True)
     # accept | log | refuse, as security.jwt.legacy-key-mode on the Java services: accept =

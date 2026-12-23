@@ -190,9 +190,8 @@ def _verify(token: str, secret: str, settings: Settings) -> dict:
         token,
         _key_bytes(secret),
         algorithms=[settings.jwt_algorithm],
-        # verify_iat off: python-jose (used before) never refused a token whose iat
-        # is ahead of this clock, and a second of skew against auth-service must
-        # not log people out. exp and nbf are still checked.
+        # verify_iat off: a token whose iat is ahead of this clock is valid too, so that a
+        # second of skew against auth-service does not log people out. exp and nbf are checked.
         options={"verify_aud": False, "verify_iss": False, "verify_iat": False},
     )
 
@@ -520,7 +519,7 @@ def jwt_institute_roles(authorization: Optional[str], institute_id: Optional[str
     per-institute authorities map, or None when the token is missing/invalid or
     names no such institute. Roles are uppercased with spaces/hyphens as '_'.
 
-    No root bypass: is_root_user is set for ordinary admins and learners, so it
+    is_root_user is not read: it is set for ordinary admins and learners, so it
     says nothing about membership of a particular institute.
     """
     token = _extract_bearer(authorization)
@@ -686,14 +685,11 @@ async def _verify_and_fetch_user(
 
     The account auth-service returns becomes the caller only when it is the token's own
     (core/account_match.py). When it is not, and AI_ACCOUNT_MATCH_MODE is enforce, the
-    result is None, as for a rejected token.
+    result is None, as for a rejected token. So it is for an answer without a user id.
     """
-    if not auth_header.startswith("Bearer "):
-        # Log to debug
-        # logger.debug(f"Invalid auth header format: {auth_header[:10]}...")
+    token = demo_read_only.sign_in_text(auth_header)
+    if token is None:
         return None # Do not raise immediately to allow optional auth to fail gracefully if header is just wrong
-        
-    token = auth_header.replace("Bearer ", "")
 
     # 1. Decode and Validate JWT locally first (shared helper; does not mutate settings)
     payload = _decode_jwt_token(token, settings)
@@ -707,6 +703,7 @@ async def _verify_and_fetch_user(
     if not username:
         logger.warning("JWT decoded but missing 'sub' claim")
         return None
+    token_user = account_match.loggable_id(payload.get("user"))
         
     # 2. Call Auth Service (Internal API)
     if not settings.client_secret:
@@ -731,9 +728,19 @@ async def _verify_and_fetch_user(
         response = await _fetch_auth_user(full_username, settings)
 
         if response.status_code == 200:
-            data = response.json()
+            try:
+                data = response.json()
+            except ValueError:
+                # Not what auth-service answers, so it says nothing about the token.
+                logger.warning("Auth Service answered without JSON for user %s", token_user)
+                if raise_on_unavailable:
+                    raise AuthServiceUnavailable("auth-service answered without JSON")
+                return None
             # Before anything of the answer is used: it must be the token's own account.
             if not account_match.accepts(payload, data):
+                return None
+            if not isinstance(data, dict) or not isinstance(data.get("userId"), str):
+                logger.warning("Auth Service answered without a user id for user %s", token_user)
                 return None
             if _login_was_ended(token, payload, data):
                 logger.info("Login was ended before its token ran out (user=%s)", data.get("userId"))
@@ -752,7 +759,7 @@ async def _verify_and_fetch_user(
                 authorities=data.get("authorities") or []
             )
         else:
-             logger.warning(f"Auth Service returned {response.status_code} for user {full_username}: {response.text}")
+             logger.warning("Auth Service returned %s for user %s: %s", response.status_code, token_user, response.text)
              # Fallback to JWT if Auth Service fails? 
              # User said "verify via auth service". If verification fails, we should fail.
              if raise_on_unavailable and _auth_service_could_not_answer(response):
@@ -847,7 +854,7 @@ async def resolve_pinned_principal(
     raise_on_unavailable, also AuthServiceUnavailable.
     """
     # 1. Enforce authentication (and liveness/enabled checks when CLIENT_SECRET
-    #    is configured). Reuses the existing, audited verification path.
+    #    is configured), with the verification every other sign-in goes through.
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

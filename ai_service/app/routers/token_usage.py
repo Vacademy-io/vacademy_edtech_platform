@@ -33,9 +33,10 @@ router = APIRouter(prefix="/token-usage", tags=["token-usage"])
 # Auth
 # ============================================================================
 #
-# Every read here used to be open to anyone who knew (or guessed) an institute
-# or user id. The callers are the admin AI Settings screen (activity-log) and the
-# learner AI-settings page (/v1/user/{id}); both send `Authorization: Bearer`.
+# Every read here asks for a sign-in: an institute's usage is for its members, a
+# user's for that user, and platform staff see both. The callers are the admin
+# AI Settings screen (activity-log) and the learner AI-settings page
+# (/v1/user/{id}); both send `Authorization: Bearer`.
 # The learner call is a plain axios request WITHOUT the clientId header, so the
 # check is made against the signed JWT itself (the same claims
 # require_institute_member reads) rather than get_current_user's auth-service
@@ -70,7 +71,7 @@ def _is_staff(claims: dict) -> bool:
 def _admins_only() -> bool:
     """security.credit_history_scope = own_unless_admin: these institute-wide views
     (every user's usage and cost) are then for institute admins only, the same
-    line the credit history draws. Any read failure keeps today's rule."""
+    line the credit history draws. A setting that cannot be read counts as not set."""
     try:
         from ..services.platform_settings_service import get_platform_setting
 

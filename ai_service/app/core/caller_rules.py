@@ -62,7 +62,7 @@ class Rule(NamedTuple):
 
 
 RULES: List[Rule] = [
-    # The dashboard has always sent its sign-in on these, or nothing calls them.
+    # The dashboard sends its sign-in on these, or nothing calls them.
     Rule("POST", "/institute/ai-settings/v1/update", STAFF, False),
     Rule("POST", "/institute/video-branding/v1/update", STAFF, False),
     Rule("POST", "/institute/video-style/v1/update", STAFF, False),
@@ -89,7 +89,7 @@ RULES: List[Rule] = [
     Rule("*", "/course/assist/v1/**", STAFF, False),
     Rule("*", "/utils/scrape-url", STAFF, False),
     Rule("*", "/admin/vimotion/v1/brand-kits/scrape", STAFF, False),
-    # Staged: some screens called these without the sign-in, or are yet to be confirmed.
+    # Staged, see AI_CALLER_RULES_MODE above.
     Rule("GET", "/institute/ai-settings/v1/get", STAFF, True),
     Rule("GET", "/institute/video-branding/v1/get", STAFF, True),
     Rule("GET", "/institute/video-style/v1/get", STAFF, True),

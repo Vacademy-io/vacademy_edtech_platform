@@ -33,9 +33,9 @@ router = APIRouter(prefix="/api-keys", tags=["api-keys"])
 async def _require_self(authorization: Optional[str], user_id: str) -> None:
     """
     User-level keys belong to one user: only that user's own token may read or
-    change them. Verified locally (signature + expiry) instead of through
+    change them. Verified locally (decode_access_token) instead of through
     get_current_user, because the learner app calls without a clientId header
-    and the auth-service lookup needs one. A login that was ended is answered
+    and that dependency's lookup needs one. A login that was ended is answered
     like a token that is not valid (ended_login_refused).
     """
     token = authorization[len("Bearer "):] if authorization and authorization.startswith("Bearer ") else None
