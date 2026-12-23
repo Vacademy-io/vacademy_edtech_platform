@@ -921,4 +921,15 @@ class ProductPageEnrollmentCurrencyTest {
         assertEquals(List.of("ps-a"), res.getEnrolledPackageSessionIds());
         assertEquals("CASHFREE", charged().getVendor());
     }
+
+    @Test
+    @DisplayName("a Cashfree answer with no session is refused, not answered \"Enrollment successful\"")
+    void cashfreeWithoutASessionIsRefused() {
+        course("a", 23364, "CASHFREE", "INR", "INR");
+        gatewayAnswers(Map.of("paymentStatus", "PAYMENT_PENDING"));
+
+        assertThrows(VacademyException.class,
+                () -> service.enrollForProductPage(checkout("CASHFREE", "INR", "a")));
+        verifyNoInteractions(oneTimePaymentOptionOperation);
+    }
 }

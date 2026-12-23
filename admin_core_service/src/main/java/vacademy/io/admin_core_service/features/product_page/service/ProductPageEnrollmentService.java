@@ -725,6 +725,16 @@ public class ProductPageEnrollmentService {
                     isGatewayPaidSync = true;
                 }
             }
+            if (paymentUrl == null && paymentSessionId == null && !isGatewayPaidSync
+                    && isHostedPageGateway(payReq.getVendor())) {
+                // A hosted-page gateway that gave no page to pay on. Enrolling anyway used to
+                // answer "Enrollment successful" for a course nobody paid for (and the success
+                // screen said "Total paid"). Nothing has been charged: refuse, so the learner
+                // sees an error and can try again.
+                log.error("Product page checkout: {} returned no payment page for paymentLog={}",
+                        payReq.getVendor(), parentPaymentLogId);
+                throw new VacademyException("Could not open the payment page. Please try again.");
+            }
             if (paymentUrl != null || paymentSessionId != null) {
                 // Redirect-based gateway (Easebuzz) or Cashfree session: create UserPlan + SSIGM entries
                 // in INVITED status now so the webhook can activate them when the gateway
@@ -1239,6 +1249,15 @@ public class ProductPageEnrollmentService {
         }
         PaymentLog phase1Log = findPhase1PaymentLog(orderId);
         return phase1Log != null && "RAZORPAY".equalsIgnoreCase(phase1Log.getVendor()) ? phase1Log : null;
+    }
+
+    /**
+     * Gateways this checkout sends to their own page (Easebuzz) or opens from a session
+     * (Cashfree): an answer without one leaves nothing to pay on.
+     */
+    static boolean isHostedPageGateway(String vendor) {
+        return PaymentGateway.EASEBUZZ.name().equalsIgnoreCase(vendor)
+                || PaymentGateway.CASHFREE.name().equalsIgnoreCase(vendor);
     }
 
     /** publishableKey, else keySecret: the precedence RazorpayPaymentManager creates orders with. */
