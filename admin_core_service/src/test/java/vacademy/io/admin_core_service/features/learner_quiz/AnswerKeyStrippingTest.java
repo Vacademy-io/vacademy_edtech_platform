@@ -265,6 +265,25 @@ class AnswerKeyStrippingTest {
     }
 
     @Test
+    @DisplayName("every slide, batch and chapter an address names has to be one the caller keeps the answers of")
+    void authoringReadsThatNameMoreThanOneRecord() throws Exception {
+        MockMvc mvc = mvc(access(false, false, true));
+        CustomUserDetails staff = user("TEACHER");
+        when(authoring.keepsAnswersOnSlide(eq(staff), eq("kept"))).thenReturn(true);
+        when(authoring.keepsAnswersOnChapter(eq(staff), eq("kept"))).thenReturn(true);
+        when(authoring.keepsAnswersOnBatch(eq(staff), eq("kept"))).thenReturn(true);
+
+        assertThat(body(mvc, "/authoring?slideId=kept&packageSessionId=kept&chapterId=kept", staff)).contains("KEYVALUE");
+        assertThat(body(mvc, "/authoring/kept?chapterId=kept", staff)).contains("KEYVALUE");
+        for (String address : List.of("/authoring?slideId=kept&packageSessionId=other", "/authoring?slideId=other&packageSessionId=kept",
+                "/authoring?slideId=kept&chapterId=other", "/authoring?packageSessionId=kept&chapterId=other",
+                "/authoring/other?slideId=kept", "/authoring/other?packageSessionId=kept", "/authoring/other?chapterId=kept",
+                "/authoring/kept?chapterId=other", "/authoring?slideId=&packageSessionId=kept")) {
+            assertThat(body(mvc, address, staff)).as(address).doesNotContain("KEYVALUE");
+        }
+    }
+
+    @Test
     void endpointsWithoutTheAnnotationAreUntouched() throws Exception {
         assertThat(body(mvc(access(true, true, true)), "/other", user("STUDENT"))).contains("KEYVALUE");
     }

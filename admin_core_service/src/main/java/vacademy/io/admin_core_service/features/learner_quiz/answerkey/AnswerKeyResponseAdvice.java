@@ -43,7 +43,10 @@ public class AnswerKeyResponseAdvice implements ResponseBodyAdvice<Object> {
         return stripper.strip(body);
     }
 
-    /** Judged on what is being read: a slide, a chapter, or a batch, as each endpoint names it. */
+    /**
+     * Judged on every slide, batch and chapter the address names, not only on the one its endpoint
+     * reads: a name the endpoint does not read must not stand in for the one it does.
+     */
     private boolean keepsAnswers(ServerHttpRequest request) {
         if (!(request instanceof ServletServerHttpRequest servlet)) {
             return false;
@@ -52,16 +55,17 @@ public class AnswerKeyResponseAdvice implements ResponseBodyAdvice<Object> {
         if (!(http.getAttribute("user") instanceof CustomUserDetails user)) {
             return false;
         }
-        if (http.getParameter("slideId") != null) {
-            return authoringAccess.keepsAnswersOnSlide(user, http.getParameter("slideId"));
-        }
-        if (http.getParameter("packageSessionId") != null) {
-            return authoringAccess.keepsAnswersOnBatch(user, http.getParameter("packageSessionId"));
-        }
+        String slideId = http.getParameter("slideId");
+        String batchId = http.getParameter("packageSessionId");
         String chapterId = http.getParameter("chapterId");
-        if (chapterId == null && http.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE) instanceof Map<?, ?> path) {
-            chapterId = (String) path.get("chapterId");
+        Object chapterInPath = http.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE) instanceof Map<?, ?> path
+                ? path.get("chapterId") : null;
+        if (slideId == null && batchId == null && chapterId == null && chapterInPath == null) {
+            return false;
         }
-        return authoringAccess.keepsAnswersOnChapter(user, chapterId);
+        return (slideId == null || authoringAccess.keepsAnswersOnSlide(user, slideId))
+                && (batchId == null || authoringAccess.keepsAnswersOnBatch(user, batchId))
+                && (chapterId == null || authoringAccess.keepsAnswersOnChapter(user, chapterId))
+                && (chapterInPath == null || authoringAccess.keepsAnswersOnChapter(user, chapterInPath.toString()));
     }
 }
