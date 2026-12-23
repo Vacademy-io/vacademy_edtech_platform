@@ -9,6 +9,7 @@ import { RunProgress, RunRow } from './EngineRunViews';
 import { SiteLearningCard } from './SiteLearningCard';
 import { SearchDemandCard } from './SearchDemandCard';
 import { CompetitorsCard } from './CompetitorsCard';
+import { NextTopicsCard } from './NextTopicsCard';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CircleNotch, Robot } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
@@ -24,6 +25,8 @@ import {
     isNotAvailable,
     learnWebsite,
     checkSearchConsole,
+    changeQueuedTopic,
+    planEngine,
     runEngine,
     saveEngine,
     type EngineMixKey,
@@ -174,6 +177,27 @@ export const BlogEnginePanel = ({
                 description: apiError(err).message || 'Could not save the settings',
                 variant: 'destructive',
             }),
+    });
+
+    const pickTopics = useMutation({
+        mutationFn: () => planEngine(engineId),
+        onSuccess: () => {
+            toast({ title: 'Picking the next topics', description: 'A few minutes. You can leave this page.' });
+            setTimeout(() => queryClient.invalidateQueries({ queryKey: ['blog-engine', engineId ?? 'own'] }), 1500);
+        },
+        onError: (err) =>
+            toast({ title: 'Error', description: apiError(err).message || 'Could not pick topics', variant: 'destructive' }),
+    });
+
+    const changeTopic = useMutation({
+        mutationFn: ({ topicId, reason }: { topicId: string; reason: string | null }) =>
+            changeQueuedTopic(topicId, reason, engineId),
+        onSuccess: (next) => {
+            queryClient.setQueryData(['blog-engine', engineId ?? 'own'], next);
+            toast({ title: 'Topic changed', description: 'The next best topic of the same type took its place.' });
+        },
+        onError: (err) =>
+            toast({ title: 'Error', description: apiError(err).message || 'Could not change the topic', variant: 'destructive' }),
     });
 
     const run = useMutation({
@@ -339,7 +363,7 @@ export const BlogEnginePanel = ({
                 />
             )}
 
-            {state.running && (
+            {state.running && !state.planning && (
                 <RunProgress
                     steps={state.steps ?? []}
                     post={state.running_post}
@@ -350,6 +374,19 @@ export const BlogEnginePanel = ({
                     isWebsite={!!engineId}
                 />
             )}
+
+            <NextTopicsCard
+                queue={state.queue ?? []}
+                size={state.queue_size ?? 5}
+                enabled={state.settings.enabled}
+                canManage={canManage}
+                planning={!!state.planning || pickTopics.isPending}
+                busy={state.running}
+                note={state.plan_note}
+                onPlan={() => pickTopics.mutate()}
+                onChange={(topicId, reason) => changeTopic.mutate({ topicId, reason })}
+                changingId={changeTopic.isPending ? changeTopic.variables?.topicId ?? null : null}
+            />
 
             <div className="grid gap-6 lg:grid-cols-2">
                 <Card title="Schedule">

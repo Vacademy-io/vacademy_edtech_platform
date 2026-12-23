@@ -28,6 +28,7 @@ const STEP_LABEL: Record<string, string> = {
     images: 'Adding images',
     seo: 'Title, description and links for Google',
     save: 'Saving the draft',
+    next_topics: 'Picking the next topics',
 };
 
 /** The steps a person sees: the engine's own "find" start and an unused context step are left out. */

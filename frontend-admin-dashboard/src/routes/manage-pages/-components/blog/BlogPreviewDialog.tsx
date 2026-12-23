@@ -71,6 +71,47 @@ export const buildBlogPreviewUrl = (
     }
 };
 
+const esc = (s: unknown) =>
+    String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+
+/**
+ * The post on its own, as a plain article page: for a post that goes to an
+ * outside website, or when no Vacademy page has a Blog section. Shown in a
+ * sandboxed frame (no scripts run).
+ */
+export const articleDocument = (post: Record<string, unknown>): string => {
+    const date = post.published_at ? new Date(String(post.published_at)) : null;
+    const meta = [
+        post.author_name ? esc(post.author_name) : null,
+        date && !Number.isNaN(date.getTime())
+            ? date.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+            : null,
+        post.reading_minutes ? `${esc(post.reading_minutes)} min read` : null,
+    ]
+        .filter(Boolean)
+        .join(' · ');
+    return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#fff;color:#1f2937;font:17px/1.7 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:2.1em;line-height:1.2;margin:0 0 12px;color:#111827}
+.meta{color:#6b7280;font-size:.9em;margin-bottom:24px}
+.lead{font-size:1.1em;color:#4b5563;margin:0 0 24px}
+.cover{width:100%;border-radius:12px;margin:0 0 28px;display:block}
+article img{max-width:100%;height:auto;border-radius:8px}
+article h2{font-size:1.5em;margin:1.8em 0 .6em;color:#111827}article h3{font-size:1.2em;margin:1.5em 0 .5em}
+article table{border-collapse:collapse;width:100%;font-size:.92em}article td,article th{border:1px solid #e5e7eb;padding:8px;text-align:left}
+article blockquote{border-left:4px solid #e5e7eb;margin:1em 0;padding:.2em 1em;color:#4b5563}
+article a{color:#2563eb}
+</style></head><body><main>
+${post.cover_image_url ? `<img class="cover" src="${esc(post.cover_image_url)}" alt="">` : ''}
+<h1>${esc(post.title || 'Untitled post')}</h1>
+${meta ? `<div class="meta">${meta}</div>` : ''}
+${post.excerpt ? `<p class="lead">${esc(post.excerpt)}</p>` : ''}
+<article>${String(post.content_html ?? '')}</article>
+</main></body></html>`;
+};
+
 /** Roughly what the server computes: ~200 words a minute, at least 1. */
 export const estimateReadingMinutes = (html: string): number => {
     const text = (html || '')
@@ -181,10 +222,16 @@ export const BlogPreviewDialog = ({
 
                 <div className="relative min-h-0 flex-1 overflow-auto bg-neutral-100">
                     {!frameUrl ? (
-                        <div className="flex h-full items-center justify-center p-6 text-center text-sm text-neutral-500">
-                            No website page has a Blog section yet, so there is nowhere to preview
-                            this post.
-                        </div>
+                        <iframe
+                            key={`article-${device}`}
+                            sandbox=""
+                            srcDoc={articleDocument(post)}
+                            title="Blog post preview"
+                            className={cn(
+                                'mx-auto block h-full border-0 bg-white',
+                                device === 'mobile' ? 'w-full max-w-sm shadow-md' : 'w-full'
+                            )}
+                        />
                     ) : (
                         <>
                             <iframe

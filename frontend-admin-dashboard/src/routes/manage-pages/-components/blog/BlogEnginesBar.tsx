@@ -5,7 +5,13 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { getInstituteId } from '@/constants/helper';
 import { isAdminForInstitute } from '@/lib/auth/roleUtils';
-import { addEngine, apiError, listEngines, type BlogEngineSummary } from '../../-services/blog-topics-api';
+import {
+    addEngine,
+    apiError,
+    listEngines,
+    type BlogEngineSummary,
+    type WebsiteConnection,
+} from '../../-services/blog-topics-api';
 import { listBlogDestinations } from '../../-services/blog-destinations-service';
 import { AddWebsiteDialog } from './AddWebsiteDialog';
 
@@ -14,6 +20,23 @@ import { AddWebsiteDialog } from './AddWebsiteDialog';
  * websites. Each website has its own engine (what to write about, when) and
  * its own connection; "+ Add website" adds both in one step.
  */
+
+const PILL: Record<WebsiteConnection['state'], string> = {
+    connected: 'bg-emerald-50 text-emerald-700',
+    updating: 'bg-amber-50 text-amber-700',
+    hook_failed: 'bg-rose-50 text-rose-700',
+    not_showing: 'bg-rose-50 text-rose-700',
+    no_hook: 'bg-amber-50 text-amber-700',
+    waiting: 'bg-neutral-100 text-neutral-600',
+    paused: 'bg-neutral-100 text-neutral-600',
+};
+
+/** Whether the website really shows the posts, next to its tab (checked on the website itself). */
+const ConnectionPill = ({ c }: { c: WebsiteConnection }) => (
+    <span className={cn('rounded-full px-1.5 py-0.5 text-[11px] font-medium', PILL[c.state])} title={c.detail}>
+        {c.label}
+    </span>
+);
 
 export const engineLabel = (e: BlogEngineSummary) =>
     e.destination_id ? e.website?.name || e.name || 'Website' : 'Your institute';
@@ -32,7 +55,15 @@ export const BlogEnginesBar = ({ selectedId, onSelect }: BlogEnginesBarProps) =>
     const queryClient = useQueryClient();
     const [adding, setAdding] = useState(false);
 
-    const engines = useQuery({ queryKey: ['blog-engines'], queryFn: listEngines });
+    const engines = useQuery({
+        queryKey: ['blog-engines'],
+        queryFn: listEngines,
+        // a website being rebuilt: check again until its post shows
+        refetchInterval: (q) =>
+            (Array.isArray(q.state.data) ? q.state.data : []).some((e) => e.connection?.state === 'updating')
+                ? 60_000
+                : false,
+    });
     const websites = useQuery({
         queryKey: ['catalogue-blog-destinations', instituteId],
         queryFn: () => listBlogDestinations(instituteId!),
@@ -77,6 +108,7 @@ export const BlogEnginesBar = ({ selectedId, onSelect }: BlogEnginesBarProps) =>
                         >
                             {e.destination_id ? <Globe className="size-4" /> : <Buildings className="size-4" />}
                             {engineLabel(e)}
+                            {e.connection && <ConnectionPill c={e.connection} />}
                             <span
                                 className={cn('size-2 rounded-full', e.enabled ? 'bg-emerald-500' : 'bg-neutral-300')}
                                 aria-label={e.enabled ? 'Writing on schedule' : 'Off'}
@@ -106,6 +138,27 @@ export const BlogEnginesBar = ({ selectedId, onSelect }: BlogEnginesBarProps) =>
                     </button>
                 )}
             </div>
+            {(() => {
+                const sel = list.find((e) => e.destination_id && e.id === selectedId);
+                return sel?.connection ? (
+                    <p className="text-xs text-neutral-500">
+                        <span className="font-medium text-neutral-700">{sel.connection.label}:</span> {sel.connection.detail}
+                        {sel.connection.post_url && (
+                            <>
+                                {' '}
+                                <a
+                                    href={sel.connection.post_url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="font-medium text-primary-600 hover:underline"
+                                >
+                                    Open the newest post
+                                </a>
+                            </>
+                        )}
+                    </p>
+                ) : null;
+            })()}
             {canManage && list.length === 1 && withoutEngine.length === 0 && (
                 <p className="text-xs text-neutral-500">
                     Have a website for a product or brand? Add it: it gets its own posts about what it sells, published on

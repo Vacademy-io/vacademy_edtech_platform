@@ -537,6 +537,12 @@ export interface EngineState {
     site?: SiteLearning | null;
     search_console?: SearchConsoleSummary | null;
     competition?: CompetitionSummary | null;
+    queue?: QueuedTopic[];
+    queue_size?: number;
+    /** picking the next topics now (not writing) */
+    planning?: boolean;
+    /** why the last picking added nothing (credits, no topics) */
+    plan_note?: string | null;
     credits_this_month: number;
     next_group: EngineGroup;
     tz: string;
@@ -574,6 +580,25 @@ export const checkSearchConsole = async (engineId: string): Promise<SearchConsol
     return res.data;
 };
 
+export const planEngine = async (engineId?: string | null): Promise<void> => {
+    await authenticatedAxiosInstance.post(`${BLOG_TOPICS_BASE}/engine/plan`, {}, {
+        params: engineId ? { engine_id: engineId } : {},
+    });
+};
+
+export const changeQueuedTopic = async (
+    topicId: string,
+    reason: string | null,
+    engineId?: string | null
+): Promise<EngineState> => {
+    const res = await authenticatedAxiosInstance.post(
+        `${BLOG_TOPICS_BASE}/engine/queue/change`,
+        { topic_id: topicId, reason: reason || null },
+        { params: engineId ? { engine_id: engineId } : {} }
+    );
+    return res.data;
+};
+
 export const runEngine = async (engineId?: string | null): Promise<void> => {
     await authenticatedAxiosInstance.post(`${BLOG_TOPICS_BASE}/engine/run`, {}, engineParams(engineId));
 };
@@ -593,6 +618,28 @@ export interface BlogEngineSummary {
     approval: 'REVIEW' | 'AUTO_PUBLISH';
     next_run_at: string | null;
     last_run: EngineRun | null;
+    /** a website engine: whether the website really shows the posts */
+    connection?: WebsiteConnection | null;
+}
+
+/** Checked on the website itself: its newest post opens there (cached about 10 minutes). */
+export interface WebsiteConnection {
+    state: 'connected' | 'updating' | 'hook_failed' | 'no_hook' | 'not_showing' | 'waiting' | 'paused';
+    label: string;
+    detail: string;
+    post_url?: string;
+}
+
+/** One of the next topics, picked ahead: written at planned_for unless someone changes it. */
+export interface QueuedTopic {
+    topic_id: string;
+    title: string | null;
+    keyword: string | null;
+    format: string | null;
+    group: string;
+    why: EngineRun['why'];
+    research: ResearchTrail | null;
+    planned_for: string | null;
 }
 
 export const listEngines = async (): Promise<BlogEngineSummary[]> => {

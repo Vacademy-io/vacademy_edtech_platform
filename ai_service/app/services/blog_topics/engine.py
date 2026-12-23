@@ -17,6 +17,7 @@ cursor_json.engine.runs (the newest 60).
 from __future__ import annotations
 
 import asyncio
+import html
 import logging
 import uuid
 import calendar
@@ -283,7 +284,10 @@ def next_group(agent: Dict[str, Any], now: Optional[datetime] = None) -> str:
 
 
 def credits_this_month(agent: Dict[str, Any], now: Optional[datetime] = None) -> float:
-    return sum(float(r.get("credits") or 0) for r in month_runs(agent, now))
+    """Posts written this month, plus picking the next topics (the queue's research)."""
+    month = local_now(agent, now).strftime("%Y-%m")
+    planned = float((state_of(agent).get("plan_credits") or {}).get(month) or 0)
+    return sum(float(r.get("credits") or 0) for r in month_runs(agent, now)) + planned
 
 
 # ----------------------------------------------------------------------
@@ -509,13 +513,273 @@ async def _posts_checked(agent: Dict[str, Any]) -> int:
         return 0
 
 
+# ----------------------------------------------------------------------
+# the next topics: picked ahead, shown on the page, written unless changed
+# ----------------------------------------------------------------------
+QUEUE_SIZE = 5
+PLAN_RETRY_H = 6  # a running engine whose queue is short tries to fill it at most this often
+OPEN = ("SUGGESTED", "ACCEPTED")
+
+
+def queue_of(agent: Dict[str, Any]) -> List[Dict[str, Any]]:
+    return [q for q in state_of(agent).get("queue") or [] if q.get("topic_id")]
+
+
+def planned_times(agent: Dict[str, Any], n: int, now: Optional[datetime] = None) -> List[Optional[str]]:
+    """When each of the next n posts is written: the schedule's next runs, posts_per_run posts each."""
+    s = settings_of(agent)
+    out: List[Optional[str]] = []
+    t = now or datetime.now(timezone.utc)
+    fake = agent
+    while len(out) < n:
+        at = next_run(fake, t)
+        if at is None:
+            break
+        out += [at.isoformat()] * s.posts_per_run
+        st = {**state_of(fake), "last_run_day": at.date().isoformat()}
+        fake = {**fake, "cursor_json": {**(fake.get("cursor_json") or {}), "engine": st}}
+        t = at + timedelta(minutes=1)
+    return (out + [None] * n)[:n]
+
+
+def planned_groups(agent: Dict[str, Any], n: int) -> List[str]:
+    """The topic-mix group of each of the next n posts, as if each earlier one were written."""
+    st = dict(state_of(agent))
+    runs = list(st.get("runs") or [])
+    today = local_now(agent).date().isoformat()
+    out = []
+    for _ in range(n):
+        fake = {**agent, "cursor_json": {**(agent.get("cursor_json") or {}), "engine": {**st, "runs": runs}}}
+        g = next_group(fake)
+        out.append(g)
+        runs = [{"day": today, "status": "drafted", "group": g}] + runs
+    return out
+
+
+def fill_queue(queue: List[Dict[str, Any]], pool: List[Dict[str, Any]], groups: List[str]) -> List[Dict[str, Any]]:
+    """Topics from the pool (best first) for the empty places, each of its place's type when there is one."""
+    taken = {q["topic_id"] for q in queue}
+    picked: List[Dict[str, Any]] = []
+    for k in range(len(queue), min(QUEUE_SIZE, len(groups))):
+        free = [t for t in pool if t["id"] not in taken]
+        if not free:
+            break
+        formats = MIX_GROUPS.get(groups[k])
+        t = next((x for x in free if formats and x.get("format") in formats), free[0])
+        taken.add(t["id"])
+        picked.append({"topic": t, "group": groups[k]})
+    return picked
+
+
+def queue_item(t: Dict[str, Any], group: str, why: Optional[Dict[str, Any]],
+               research: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    return {"topic_id": t["id"], "title": t.get("title"), "keyword": t.get("primary_keyword"),
+            "format": t.get("format"), "group": group, "why": run_why(why), "research": research,
+            "added_at": datetime.now(timezone.utc).isoformat()}
+
+
+def _open_topics(agent: Dict[str, Any], ids: List[str]) -> Dict[str, Dict[str, Any]]:
+    with btdb.session() as db:
+        out = {}
+        for tid in ids:
+            t = store.get_topic(db, tid, agent["institute_id"])
+            if t and t.get("status") in OPEN:
+                out[tid] = t
+        return out
+
+
+def queue_view(agent: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The queue as the page shows it: each topic with when it is written."""
+    q = queue_of(agent)
+    times = planned_times(agent, len(q))
+    return [{**item, "planned_for": times[i]} for i, item in enumerate(q)]
+
+
+async def _notify_plan(agent: Dict[str, Any], s: EngineSettings, added: List[Dict[str, Any]],
+                       first_at: Optional[str]) -> None:
+    """Tell the reviewers which topics come next, so they can change one before it is written."""
+    from ..staff_notify import email
+
+    if not added or not s.reviewer_emails:
+        return
+    where = f" ({agent['name']})" if agent.get("destination_id") and agent.get("name") else ""
+    base = _admin_url(agent["institute_id"])
+    link = f"{base.rstrip('/')}/manage-pages?blogEngine={agent['id']}" if base else None
+    items = "".join(f"<li>{html.escape(a.get('title') or '')}</li>" for a in added)
+    when = ""
+    if first_at:
+        try:
+            when = datetime.fromisoformat(first_at).strftime(" (the next one on %a %d %b, %H:%M)")
+        except ValueError:
+            when = ""
+    body = (f"<p>The blog engine picked the next topics{where}. Each is written at its planned time{when} "
+            "unless you change it.</p><ul>" + items + "</ul>"
+            + (f'<p><a href="{link}">See or change the topics</a></p>' if link else ""))
+    await email(agent["institute_id"], [{"email": e} for e in s.reviewer_emails],
+                "Next blog topics" + where, body, source="BLOG_ENGINE", source_id=agent["id"])
+
+
+async def plan(agent: Dict[str, Any], s: EngineSettings, step, *, by: Optional[str],
+               brief_ctx: Optional[Dict[str, Any]] = None, ctx_id: Optional[str] = None) -> Dict[str, Any]:
+    """Fill the queue to QUEUE_SIZE topics with one research pass. {added, reason?}; its credits count
+    toward the month's limit. Topics already in the queue stay where they are."""
+    agent = await asyncio.to_thread(_db, store.get_agent_by_id, agent["id"]) or agent
+    queue = queue_of(agent)
+    still = await asyncio.to_thread(_open_topics, agent, [q["topic_id"] for q in queue])
+    queue = [q for q in queue if q["topic_id"] in still]
+    await asyncio.to_thread(_db, store.set_engine_state, agent["id"],
+                            {"queue": queue, "plan_tried_at": datetime.now(timezone.utc).isoformat()})
+    if len(queue) >= QUEUE_SIZE:
+        return {"added": 0}
+    limit = s.monthly_credit_limit
+    if limit is not None and credits_this_month(agent) >= limit:
+        return {"added": 0, "reason": "This month's AI credit limit for the blog engine is used up."}
+    need = float(await asyncio.to_thread(finder.estimate_credits, finder.EST_USD))
+    if float(await asyncio.to_thread(finder.balance, agent["institute_id"])) < need:
+        return {"added": 0, "reason": "Not enough AI credits."}
+    groups = planned_groups(agent, QUEUE_SIZE)
+    cost = RunCost()
+    added: List[Dict[str, Any]] = []
+    try:
+        res = await finder.research(agent, [q["topic_id"] for q in queue], step, cost=cost,
+                                    prefer=MIX_GROUPS.get(groups[len(queue)]), context=brief_ctx,
+                                    mode=s.context_mode, context_id=ctx_id)
+        pool = res.get("pool") or []
+        checked = await _posts_checked(agent)
+        for p in fill_queue(queue, pool, groups):
+            t = p["topic"]
+            others = [o for o in pool if o["id"] != t["id"]][:3]
+            added.append(queue_item(t, p["group"], scoring.explain(t, others, res.get("brief"), res.get("rivals")),
+                                    research_trail(res, t, checked)))
+        fresh = await asyncio.to_thread(_db, store.get_agent_by_id, agent["id"]) or agent
+        current = [q for q in queue_of(fresh) if q["topic_id"] in still]  # a change made meanwhile wins
+        taken = {q["topic_id"] for q in current}
+        new_queue = (current + [a for a in added if a["topic_id"] not in taken])[:QUEUE_SIZE]
+        await asyncio.to_thread(_db, store.set_engine_state, agent["id"], {"queue": new_queue})
+    finally:
+        credits = await asyncio.to_thread(finder.charge, agent["institute_id"], by or s.updated_by,
+                                          f"plan-{uuid.uuid4()}", cost, kind="engine",
+                                          description="Blog engine: picking the next topics")
+        if credits:
+            fresh = await asyncio.to_thread(_db, store.get_agent_by_id, agent["id"]) or agent
+            month = local_now(agent).strftime("%Y-%m")
+            spent = dict(state_of(fresh).get("plan_credits") or {})
+            spent = {month: round(float(spent.get(month) or 0) + float(credits), 2)}  # this month only
+            await asyncio.to_thread(_db, store.set_engine_state, agent["id"], {"plan_credits": spent})
+    try:
+        await _notify_plan(agent, s, added, (planned_times(agent, 1) or [None])[0])
+    except Exception:  # noqa: BLE001 - a missed email never fails planning
+        logger.warning("blog engine: plan email failed for %s", agent["id"], exc_info=True)
+    return {"added": len(added)}
+
+
+def replace_queued(agent: Dict[str, Any], topic_id: str, *, by: Optional[str],
+                   reason: Optional[str]) -> Optional[Dict[str, Any]]:
+    """Change one queued topic: it is set aside (rejected, so it is not picked again) and the best open
+    topic of the same type takes its place, from the research already done (no AI credits). Returns the
+    new item, or None when the place is left empty (the next planning fills it)."""
+    queue = queue_of(agent)
+    idx = next((i for i, q in enumerate(queue) if q["topic_id"] == topic_id), None)
+    if idx is None:
+        raise KeyError(topic_id)
+    old = queue[idx]
+    with btdb.session() as db:
+        store.decide_topic(db, topic_id, agent["institute_id"], status="REJECTED", user_id=by,
+                           reason=reason or "Changed on the Blog engine page")
+    brief = agent.get("brief_json") or {}
+    rivals = (agent.get("cursor_json") or {}).get("rivals") or []
+    pool = finder.candidates(agent["id"], [q["topic_id"] for q in queue], brief, rivals)
+    formats = MIX_GROUPS.get(old.get("group") or "")
+    t = next((x for x in pool if formats and x.get("format") in formats), pool[0] if pool else None)
+    item = None
+    if t:
+        prev = old.get("research") or {}
+        trail = research_trail({"found": {}, "considered": len(pool)}, t, int(prev.get("posts_checked") or 0))
+        trail.update(sources=prev.get("sources") or [], new_signals=prev.get("new_signals") or 0)
+        others = [o for o in pool if o["id"] != t["id"]][:3]
+        item = queue_item(t, old.get("group") or BEST_GROUP, scoring.explain(t, others, brief, rivals), trail)
+        queue[idx] = item
+    else:
+        queue.pop(idx)
+    with btdb.session() as db:
+        store.set_engine_state(db, agent["id"], {"queue": queue})
+    return item
+
+
+def needs_plan(agent: Dict[str, Any], now: Optional[datetime] = None) -> bool:
+    """A running engine with fewer than QUEUE_SIZE topics ahead, not tried in the last PLAN_RETRY_H hours."""
+    if not settings_of(agent).enabled or len(queue_of(agent)) >= QUEUE_SIZE:
+        return False
+    tried = state_of(agent).get("plan_tried_at")
+    if not tried:
+        return True
+    try:
+        return (now or datetime.now(timezone.utc)) - datetime.fromisoformat(tried) > timedelta(hours=PLAN_RETRY_H)
+    except ValueError:
+        return True
+
+
+async def plan_once(agent: Dict[str, Any], *, by: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """Pick the next topics as its own job (the page shows it like a run). None when a run is going."""
+    s = settings_of(agent)
+    job = {"id": str(uuid.uuid4()), "status": "running", "step": "find", "kind": "plan",
+           "started_at": datetime.now(timezone.utc).isoformat(), "by": by}
+    if await asyncio.to_thread(_db, store.claim_job, agent["id"], "engine_run", job) is not None:
+        return None
+
+    async def step(name: str) -> None:
+        await asyncio.to_thread(_db, store.set_job, agent["id"], "engine_run", job["id"], {"step": name})
+    out: Dict[str, Any] = {"added": 0}
+    try:
+        if agent.get("destination_id") and site_learn.stale(agent):
+            await step("learn")
+            await site_learn.learn_for(agent)
+        brief_ctx, ctx_id = None, None
+        if s.context_sources:
+            await step("context")
+            ctx_cost = RunCost()
+            got = await engine_context(agent, s, ctx_cost)
+            await asyncio.to_thread(finder.charge, agent["institute_id"], by or s.updated_by, f"ctx-{job['id']}",
+                                    ctx_cost, kind="engine", description="Blog engine: reading its context")
+            if got is None:
+                return {"added": 0, "reason": "The engine's context could not be read; check its sources."}
+            brief_ctx, ctx_id = got
+        out = await plan(agent, s, step, by=by, brief_ctx=brief_ctx, ctx_id=ctx_id)
+        return out
+    except Exception:  # noqa: BLE001
+        logger.exception("blog engine: planning failed for %s", agent["id"])
+        return {"added": 0, "reason": "Something went wrong; it tries again later."}
+    finally:
+        await asyncio.to_thread(_db, store.set_job, agent["id"], "engine_run", job["id"],
+                                {"status": "done", "finished_at": datetime.now(timezone.utc).isoformat(),
+                                 "planned": out.get("added", 0), "reason": out.get("reason")})
+
+
+_PLANNING: set = set()
+
+
+def start_plan(agent: Dict[str, Any], by: Optional[str]) -> None:
+    """Pick the next topics in the background (Plan now, or turning the engine on)."""
+    async def go():
+        try:
+            await plan_once(agent, by=by)
+        finally:
+            _PLANNING.discard(agent["id"])
+    _PLANNING.add(agent["id"])
+    task = asyncio.get_running_loop().create_task(go(), name=f"blog-plan-{agent['id']}")
+    _TASKS.add(task)
+    task.add_done_callback(_TASKS.discard)
+
+
 async def _one_post(agent: Dict[str, Any], s: EngineSettings, job: Dict[str, Any], step, *, by: Optional[str],
                     exclude: List[str], brief_ctx: Optional[Dict[str, Any]], ctx_id: Optional[str],
-                    extra_cost: Optional[RunCost] = None, n: int = 1, total: int = 1) -> Dict[str, Any]:
-    """Find a topic (not one in exclude), write the post, save it, publish it with auto-publish. Each post
-    is its own run on the page and its own AI-credit charge."""
+                    extra_cost: Optional[RunCost] = None, n: int = 1, total: int = 1,
+                    queued: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Write the next queued topic, or find one (not one in exclude) when the queue is empty; save the
+    post and publish it with auto-publish. Each post is its own run on the page and its own AI-credit
+    charge."""
     now = datetime.now(timezone.utc)
-    group = next_group(agent)
+    group = (queued or {}).get("group") or next_group(agent)
     run: Dict[str, Any] = {"id": str(uuid.uuid4()), "day": local_now(agent, now).date().isoformat(), "at": now.isoformat(),
                            "by": by or "schedule", "group": group, "status": "failed", "credits": 0}
     if total > 1:
@@ -529,19 +793,26 @@ async def _one_post(agent: Dict[str, Any], s: EngineSettings, job: Dict[str, Any
             run.update(status="skipped", reason="This month's AI credit limit for the blog engine is used up.")
             return run
         est = await asyncio.to_thread(writer.estimate, s.write_options())
-        need = float(await asyncio.to_thread(finder.estimate_credits, finder.EST_USD)) + est["total_credits"]
+        need = est["total_credits"] + (0 if queued else float(
+            await asyncio.to_thread(finder.estimate_credits, finder.EST_USD)))
         if float(await asyncio.to_thread(finder.balance, agent["institute_id"])) < need:
             run.update(status="skipped", reason="Not enough AI credits.")
             return run
-        res = await finder.research(agent, exclude, step, cost=cost, prefer=MIX_GROUPS.get(group), context=brief_ctx,
-                                    mode=s.context_mode, context_id=ctx_id)
-        top = res["top"]
-        if not top:
-            run.update(status="skipped", reason="No new topic was found today.")
-            return run
+        if queued:  # picked ahead and shown on the page; nobody changed it, so it is written now
+            top = queued["topic"]
+            res = {"econ": None}
+            run.update(topic_id=top["id"], topic_title=top["title"], topic_keyword=top.get("primary_keyword"),
+                       why=queued.get("why"), research=queued.get("research"), from_queue=True)
+        else:
+            res = await finder.research(agent, exclude, step, cost=cost, prefer=MIX_GROUPS.get(group),
+                                        context=brief_ctx, mode=s.context_mode, context_id=ctx_id)
+            top = res["top"]
+            if not top:
+                run.update(status="skipped", reason="No new topic was found today.")
+                return run
+            run.update(topic_id=top["id"], topic_title=top["title"], topic_keyword=top.get("primary_keyword"),
+                       why=run_why(res.get("why")), research=research_trail(res, top, await _posts_checked(agent)))
         exclude.append(top["id"])
-        run.update(topic_id=top["id"], topic_title=top["title"], topic_keyword=top.get("primary_keyword"),
-                   why=run_why(res.get("why")), research=research_trail(res, top, await _posts_checked(agent)))
         fresh = await asyncio.to_thread(_db, store.get_agent_by_id, agent["id"]) or agent
         await step("write")
         post = await writer.write(fresh, top, cost=cost, step=step, econ=res["econ"],
@@ -611,11 +882,20 @@ async def run_once(agent: Dict[str, Any], *, by: Optional[str] = None) -> Option
             if n > 1:
                 await asyncio.to_thread(_db, store.set_job, agent["id"], "engine_run", job["id"],
                                         {"post": n, "step": "find"})
-                agent = await asyncio.to_thread(_db, store.get_agent_by_id, agent["id"]) or agent
+            agent = await asyncio.to_thread(_db, store.get_agent_by_id, agent["id"]) or agent
+            queued = await _take_queued(agent)
+            if queued:
+                await step("write")
             last = await _one_post(agent, s, job, step, by=by, exclude=used, brief_ctx=brief_ctx, ctx_id=ctx_id,
-                                   extra_cost=ctx_cost if n == 1 else None, n=n, total=total)
+                                   extra_cost=ctx_cost if n == 1 else None, n=n, total=total, queued=queued)
             if last["status"] in ("skipped", "failed"):
                 break  # out of credits, no topic left or an error: the next posts would fail the same way
+        if last and last["status"] not in ("skipped", "failed"):
+            await step("next_topics")  # pick the topics after these, so the page shows what comes next
+            try:
+                await plan(agent, s, step, by=by, brief_ctx=brief_ctx, ctx_id=ctx_id)
+            except Exception:  # noqa: BLE001 - the posts are written; planning is tried again later
+                logger.warning("blog engine: planning after the run failed for %s", agent["id"], exc_info=True)
         return last
     finally:
         await asyncio.to_thread(_db, store.set_job, agent["id"], "engine_run", job["id"],
@@ -673,6 +953,19 @@ def start_now(agent: Dict[str, Any], by: Optional[str]) -> None:
     task.add_done_callback(_TASKS.discard)
 
 
+async def _take_queued(agent: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """The first queued topic still open (taken out of the queue), with its topic row; None when none."""
+    queue = queue_of(agent)
+    taken: Optional[Dict[str, Any]] = None
+    while queue and taken is None:
+        item = queue.pop(0)
+        still = await asyncio.to_thread(_open_topics, agent, [item["topic_id"]])
+        if item["topic_id"] in still:
+            taken = {**item, "topic": still[item["topic_id"]]}
+    await asyncio.to_thread(_db, store.set_engine_state, agent["id"], {"queue": queue})
+    return taken
+
+
 async def tick() -> int:
     """Run every engine that is due, one after the other. Returns how many ran."""
     agents = await asyncio.to_thread(_db, store.engine_agents)
@@ -685,4 +978,10 @@ async def tick() -> int:
             continue
         if await run_once(agent) is not None:
             ran += 1
+    for agent in agents:  # engines with fewer than QUEUE_SIZE topics ahead pick the next ones
+        if is_due(agent) or not needs_plan(agent):
+            continue
+        from . import flags
+        if flags.available(agent["institute_id"]):
+            await plan_once(agent)
     return ran

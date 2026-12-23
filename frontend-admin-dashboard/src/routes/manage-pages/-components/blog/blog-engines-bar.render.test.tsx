@@ -8,7 +8,9 @@ const data = vi.hoisted(() => ({
           next_run_at: null, last_run: null },
         { id: 'e-brand', name: 'Brand A', destination_id: 'd-brand',
           website: { name: 'Brand A', blog_url: 'https://yourdomain.com/blog' }, enabled: true,
-          approval: 'AUTO_PUBLISH', next_run_at: null, last_run: null },
+          approval: 'AUTO_PUBLISH', next_run_at: null, last_run: null,
+          connection: { state: 'connected', label: 'Connected', detail: 'Your newest post opens on the website.',
+                        post_url: 'https://yourdomain.com/blog/first/' } },
     ],
     websites: [
         { id: 'd-brand', name: 'Brand A' },
@@ -62,5 +64,12 @@ describe('BlogEnginesBar', () => {
         fireEvent.click(screen.getByText('Add website'));
         expect(screen.getByLabelText('Website name')).toBeTruthy();
         expect((screen.getByLabelText('Blog address') as HTMLInputElement).placeholder).toBe('https://yourdomain.com/blog');
+    });
+
+    it('shows next to a website tab whether the website really shows the posts', () => {
+        render(<BlogEnginesBar selectedId="e-brand" onSelect={vi.fn()} />);
+        const pill = screen.getByText('Connected');
+        expect(pill.getAttribute('title')).toBe('Your newest post opens on the website.');
+        expect(screen.getByText('Open the newest post').getAttribute('href')).toBe('https://yourdomain.com/blog/first/');
     });
 });
