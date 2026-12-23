@@ -68,6 +68,9 @@ public class AssessmentLinkQuestionsManager {
     @Autowired(required = false)
     vacademy.io.assessment_service.features.assessment.service.evaluation_ai.AssessmentChoiceService assessmentChoiceService;
 
+    @Autowired
+    vacademy.io.assessment_service.features.learner_assessment.service.StartAnswerContent startAnswerContent;
+
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(AssessmentLinkQuestionsManager.class);
 
     @Transactional
@@ -421,6 +424,7 @@ public class AssessmentLinkQuestionsManager {
                         fillOptionsExplanationsOfQuestion.getEvaluationJson(),
                         fillOptionsExplanationsOfQuestion.getQuestionType()));
                 applyLearnerReportOptions(fillOptionsExplanationsOfQuestion, options);
+                if (applyReportOptions) startAnswerContent.applyToList(fillOptionsExplanationsOfQuestion);
             }
             response.get(sectionId).add(fillOptionsExplanationsOfQuestion);
         }

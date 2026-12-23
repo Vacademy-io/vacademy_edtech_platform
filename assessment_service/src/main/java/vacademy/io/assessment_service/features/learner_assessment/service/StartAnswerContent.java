@@ -8,12 +8,15 @@ import vacademy.io.assessment_service.features.question_core.enums.QuestionTypes
 import vacademy.io.assessment_service.features.question_core.util.CbeConfigRedactor;
 
 /**
- * What a question carries when a learner starts or resumes a test.
+ * What a question carries for a learner: when a test starts or resumes ({@link #apply}), and in the
+ * question list the result screens read ({@link #applyToList}).
  *
  * <p>The test screen reads the stored evaluation data of two question types: the test cases of a
  * coding question and the parts of a CBE question. With {@code assessment.start-answer=minimal}
  * only those two carry it, and no question carries its marking criteria, which the screen does not
- * read. {@code full} (default, and for any other value) changes nothing.
+ * read. The result screens read the text of the questions and of their options from the list, so
+ * with {@code minimal} a listed question carries neither evaluation data, nor marking criteria, nor
+ * the explanations of its options. {@code full} (default, and for any other value) changes nothing.
  */
 @Slf4j
 @Component
@@ -31,6 +34,16 @@ public class StartAnswerContent {
         if (!screenReadsEvaluationData(question.getQuestionType())) question.setEvaluationJson(null);
         question.setEvaluationCriteriaJson(null);
         question.setCriteriaTemplateId(null);
+    }
+
+    public void applyToList(AssessmentQuestionPreviewDto question) {
+        if (!minimal || question == null) return;
+        question.setEvaluationJson(null);
+        question.setEvaluationCriteriaJson(null);
+        question.setCriteriaTemplateId(null);
+        if (question.getOptionsWithExplanation() != null) {
+            question.getOptionsWithExplanation().forEach(option -> option.setExplanationText(null));
+        }
     }
 
     private static boolean screenReadsEvaluationData(String questionType) {
