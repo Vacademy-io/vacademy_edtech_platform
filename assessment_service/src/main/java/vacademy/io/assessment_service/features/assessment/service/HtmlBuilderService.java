@@ -13,6 +13,7 @@ import vacademy.io.assessment_service.features.assessment.dto.admin_get_dto.resp
 import vacademy.io.assessment_service.features.assessment.entity.Section;
 import vacademy.io.assessment_service.features.assessment.manager.AdminAssessmentGetManager;
 import vacademy.io.assessment_service.features.assessment.repository.SectionRepository;
+import vacademy.io.assessment_service.features.assessment.service.aireport.ReportOptions;
 import vacademy.io.assessment_service.features.learner_assessment.dto.QuestionStatusDto;
 import vacademy.io.assessment_service.features.learner_assessment.dto.ReportBrandingDto;
 import vacademy.io.assessment_service.features.question_core.entity.Option;
@@ -443,6 +444,18 @@ public class HtmlBuilderService {
                                              StudentComparisonDto comparison,
                                              Map<String, Map<String, Double>> optionDistribution,
                                              ReportBrandingDto branding) {
+        return generateStudentReportHtml(title, reportDetail, comparison, optionDistribution, branding, ReportOptions.ALL);
+    }
+
+    /**
+     * Same, with what the report shows about each question. Without the question-wise part neither the
+     * time chart nor the answer review is printed; the shares of the options ("How others answered")
+     * are printed only together with the right answers.
+     */
+    public String generateStudentReportHtml(String title, StudentReportOverallDetailDto reportDetail,
+                                             StudentComparisonDto comparison,
+                                             Map<String, Map<String, Double>> optionDistribution,
+                                             ReportBrandingDto branding, ReportOptions options) {
         if (branding == null) branding = ReportBrandingDto.builder().build();
         String primaryColor = branding.getPrimaryColor() != null ? branding.getPrimaryColor() : "#FF6B35";
         String secondaryColor = branding.getSecondaryColor() != null ? branding.getSecondaryColor() : "#6C5CE7";
@@ -770,7 +783,7 @@ public class HtmlBuilderService {
         }
 
         // ===== TIME ANALYSIS PER QUESTION =====
-        if (reportDetail != null && reportDetail.getAllSections() != null) {
+        if (options.showQuestionWise() && reportDetail != null && reportDetail.getAllSections() != null) {
             List<Long> qTimes = new ArrayList<>();
             List<String> qLabels = new ArrayList<>();
             List<String> qStatuses = new ArrayList<>();
@@ -1013,7 +1026,7 @@ public class HtmlBuilderService {
         }
 
         // ===== ANSWER REVIEW =====
-        if (reportDetail != null && reportDetail.getAllSections() != null) {
+        if (options.showQuestionWise() && reportDetail != null && reportDetail.getAllSections() != null) {
             // Question Progress Strip (all questions at a glance)
             html.append("<div class=\"section\">");
             html.append("<div class=\"section-title\">").append(SYM_SECTION).append(" Answer Review</div>");
@@ -1060,7 +1073,9 @@ public class HtmlBuilderService {
                             .append(stripHtmlTags(review.getQuestionName())).append("</p>");
 
                     // Student answer
-                    if (review.getStudentResponseOptions() != null
+                    if (!options.showYourAnswer()) {
+                        // left out by the report options
+                    } else if (review.getStudentResponseOptions() != null
                             && "CODING".equals(review.getQuestionType())) {
                         appendCodingAnswerBlock(html, review.getStudentResponseOptions(),
                                 review.getCorrectOptions(), status);
@@ -1086,7 +1101,7 @@ public class HtmlBuilderService {
                     }
 
                     // Correct answer (shown when wrong, partial, or skipped)
-                    if (review.getCorrectOptions() != null && !"CORRECT".equals(status)) {
+                    if (options.showCorrectAnswer() && review.getCorrectOptions() != null && !"CORRECT".equals(status)) {
                         List<String> correctAnswers = extractContent(review.getCorrectOptions());
                         html.append("<table style=\"font-size: 12px; margin-bottom: 4px;\"><tr>");
                         html.append("<td style=\"font-weight: 600; color: #555; width: 120px; vertical-align: top;\">Correct Answer:</td>");
@@ -1096,7 +1111,7 @@ public class HtmlBuilderService {
 
                     // Option distribution (MCQ questions only)
                     String qType = review.getQuestionType();
-                    if (optionDistribution != null && review.getQuestionId() != null
+                    if (options.showCorrectAnswer() && optionDistribution != null && review.getQuestionId() != null
                             && optionDistribution.containsKey(review.getQuestionId())
                             && ("MCQS".equals(qType) || "MCQM".equals(qType) || "TRUE_FALSE".equals(qType))) {
                         Map<String, Double> dist = optionDistribution.get(review.getQuestionId());
@@ -1144,7 +1159,7 @@ public class HtmlBuilderService {
                     html.append("</p>");
 
                     // Explanation
-                    if (review.getExplanation() != null && !review.getExplanation().isEmpty()) {
+                    if (options.showExplanation() && review.getExplanation() != null && !review.getExplanation().isEmpty()) {
                         html.append("<div class=\"q-explanation\"><b>Explanation:</b> ")
                                 .append(stripHtmlTags(review.getExplanation())).append("</div>");
                     }

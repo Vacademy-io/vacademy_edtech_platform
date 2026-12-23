@@ -5,6 +5,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.mockito.Mockito;
 import org.mockito.invocation.Invocation;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -53,6 +54,7 @@ import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.media.service.FileService;
 
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -62,6 +64,7 @@ import java.util.Optional;
 import java.util.TreeSet;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
@@ -188,17 +191,21 @@ abstract class LearnerReportRoutesSupport {
                 });
         when(profiles.reportOptions(anyString(), nullable(String.class))).thenReturn(ReportOptions.ALL);
         when(aiPdf.isEnabled()).thenReturn(true);
-        when(aiPdf.renderStudentReport(anyString(), anyString(), anyString(), nullable(String.class), any(), any(), any()))
+        when(aiPdf.renderStudentReport(anyString(), anyString(), anyString(), nullable(String.class), any(), any(), any(), any()))
                 .thenAnswer(call -> {
                     AiReportPdfService.NormalReport normal = call.getArgument(6);
                     return normal == null ? "ai report".getBytes() : normal.render();
                 });
-        when(aiPdf.renderWebHtml(anyString(), anyString(), anyString(), nullable(String.class), any(), anyString()))
+        when(aiPdf.renderWebHtml(anyString(), anyString(), anyString(), nullable(String.class), any(), anyString(), any()))
                 .thenReturn("<p>report</p>");
         // The normal report prints what it is given.
         when(pdfRender.render(any(), any(), any())).thenAnswer(call -> printed(call.getArgument(0), call.getArgument(1),
                 call.getArgument(2)).getBytes());
+        when(pdfRender.renderWithOptions(any(), any(), any(), any())).thenAnswer(call -> printed(call.getArgument(0),
+                call.getArgument(1), call.getArgument(2)).getBytes());
         when(aiHtml.generateAiReportHtml(nullable(String.class), any(), any(), any(), any()))
+                .thenReturn("<html><body><p>report</p></body></html>");
+        when(aiHtml.generateAiReportHtml(nullable(String.class), any(), any(), any(), any(), anyBoolean()))
                 .thenReturn("<html><body><p>report</p></body></html>");
         when(adminCore.getProcessedAIReport(anyString(), anyString(), nullable(String.class))).thenReturn("{}");
         rulesRead();
@@ -235,8 +242,9 @@ abstract class LearnerReportRoutesSupport {
             if (!ReportInstitute.SQL.equals(call.getArgument(0))) {
                 throw new IllegalStateException("a statement no rule sends");
             }
-            return ReportInstituteTest.found(testOf, call.getArgument(1));
-        }).when(jdbc).queryForObject(anyString(), any(SqlParameterSource.class), eq(String.class));
+            accepted(call.getArgument(1));
+            return ((RowMapper<Object>) call.getArgument(2)).mapRow(ReportInstituteTest.row(testOf, call.getArgument(1)), 0);
+        }).when(jdbc).queryForObject(anyString(), any(SqlParameterSource.class), any(RowMapper.class));
         doAnswer(call -> {
             if (readFails != null) {
                 throw readFails;
@@ -244,13 +252,28 @@ abstract class LearnerReportRoutesSupport {
             if (!LeaderboardRelease.QUESTION_WISE_SQL.equals(call.getArgument(0))) {
                 throw new IllegalStateException("a statement no rule sends");
             }
+            accepted(call.getArgument(1));
             ResultSet row = mock(ResultSet.class);
-            when(row.getBoolean("held")).thenReturn(solutionsHeld);
-            when(row.getString("own_options")).thenReturn(ownReportOptions);
+            questionWise(row, call.getArgument(1));
             List<Object> out = new ArrayList<>();
             out.add(((RowMapper<Object>) call.getArgument(2)).mapRow(row, 0));
             return out;
         }).when(jdbc).query(anyString(), any(SqlParameterSource.class), any(RowMapper.class));
+    }
+
+    /** The columns of the class-figures read; this test has no report profile. */
+    protected void questionWise(ResultSet row, SqlParameterSource given) throws SQLException {
+        when(row.getBoolean("held")).thenReturn(solutionsHeld);
+        when(row.getString("own_options")).thenReturn(ownReportOptions);
+    }
+
+    /** Like the database: a text with a zero byte is refused. */
+    private static void accepted(SqlParameterSource given) {
+        for (String name : given.getParameterNames()) {
+            if (given.getValue(name) instanceof String text && text.indexOf('\0') >= 0) {
+                throw new DataIntegrityViolationException("invalid byte sequence for encoding \"UTF8\": 0x00");
+            }
+        }
     }
 
     /** The service with each rule in the given mode. A service without the rules is built as it is. */
@@ -274,7 +297,7 @@ abstract class LearnerReportRoutesSupport {
         // No cache in between: the cached methods run every time.
         ReflectionTestUtils.setField(service, "self", service);
         rule(service, "resultBeforeEnd", new ResultBeforeEnd(resultBeforeEnd));
-        rule(service, "reportInstitute", new ReportInstitute(reportInstitute, jdbc));
+        rule(service, "reportInstitute", new ReportInstitute(reportInstitute, jdbc, profiles));
         rule(service, "leaderboardRelease", new LeaderboardRelease(leaderboardRelease, 30, jdbc, profiles));
         rule(service, "releasedClassFigures", released);
         return service;

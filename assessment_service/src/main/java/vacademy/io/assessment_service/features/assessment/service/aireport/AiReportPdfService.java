@@ -64,14 +64,30 @@ public class AiReportPdfService {
     public byte[] renderStudentReport(String userId, String assessmentId, String attemptId, String instituteId,
                                       StudentReportOverallDetailDto detail, String knownProcessedJson,
                                       NormalReport normal) throws Exception {
-        return renderWithProfile(userId, assessmentId, attemptId, instituteId, detail, knownProcessedJson, normal,
-                profileService.resolve(assessmentId, instituteId));
+        return renderStudentReport(userId, assessmentId, attemptId, instituteId, detail, knownProcessedJson, normal, null);
+    }
+
+    /**
+     * Same, with the report settings of the caller ({@link ReportSettings}: a setting that cannot be
+     * read hides); null = read here, where everything is shown when a read fails.
+     */
+    public byte[] renderStudentReport(String userId, String assessmentId, String attemptId, String instituteId,
+                                      StudentReportOverallDetailDto detail, String knownProcessedJson,
+                                      NormalReport normal, ReportSettings settings) throws Exception {
+        return render(userId, assessmentId, attemptId, instituteId, detail, knownProcessedJson, normal,
+                settings == null ? profileService.resolve(assessmentId, instituteId) : settings.profile(), settings);
     }
 
     /** Same as {@link #renderStudentReport} with an explicit profile (null = none), for previews. */
     public byte[] renderWithProfile(String userId, String assessmentId, String attemptId, String instituteId,
                                     StudentReportOverallDetailDto detail, String knownProcessedJson,
                                     NormalReport normal, ReportProfileService.Profile profile) throws Exception {
+        return render(userId, assessmentId, attemptId, instituteId, detail, knownProcessedJson, normal, profile, null);
+    }
+
+    private byte[] render(String userId, String assessmentId, String attemptId, String instituteId,
+                          StudentReportOverallDetailDto detail, String knownProcessedJson, NormalReport normal,
+                          ReportProfileService.Profile profile, ReportSettings settings) throws Exception {
         boolean wrap = profile != null && profile.hasPages();
 
         String processed = knownProcessedJson;
@@ -88,7 +104,7 @@ public class AiReportPdfService {
         if (enabled && processed != null && !processed.isBlank()) {
             try {
                 model = withReportOptions(dataService.load(userId, assessmentId, attemptId, instituteId,
-                        objectMapper.readTree(processed), branding(instituteId), detail), assessmentId, attemptId, profile);
+                        objectMapper.readTree(processed), branding(instituteId), detail), assessmentId, attemptId, profile, settings);
                 core = toPdf(builder.build(model));
             } catch (Exception e) {
                 if (normal == null) throw e;
@@ -122,13 +138,14 @@ public class AiReportPdfService {
 
     /**
      * The profile this render uses (resolved, or chosen for a preview); the assessment's own
-     * report_options win over it.
+     * report_options win over it. {@code settings} of the caller, when given, answer both questions.
      */
     private AiReportModel withReportOptions(AiReportModel model, String assessmentId, String attemptId,
-                                            ReportProfileService.Profile profile) {
-        ReportOptions opts = profileService.reportOptions(assessmentId, profile);
+                                            ReportProfileService.Profile profile, ReportSettings settings) {
+        ReportOptions opts = settings != null ? settings.options() : profileService.reportOptions(assessmentId, profile);
+        boolean solutionsHeld = settings != null ? settings.solutionsHeld() : profileService.solutionsHeld(assessmentId);
         // Revision flashcards are written from the questions, so they wait with the solutions.
-        if (profileService.solutionsHeld(assessmentId) && model.getAi() instanceof ObjectNode ai) {
+        if (solutionsHeld && model.getAi() instanceof ObjectNode ai) {
             ObjectNode held = ai.deepCopy();
             held.remove("flashcards");
             model = model.toBuilder().ai(held).build();
@@ -151,9 +168,24 @@ public class AiReportPdfService {
      */
     public String renderWebHtml(String userId, String assessmentId, String attemptId, String instituteId,
                                 StudentReportOverallDetailDto detail, String processedJson) throws Exception {
+        return renderWebHtml(userId, assessmentId, attemptId, instituteId, detail, processedJson, null);
+    }
+
+    /** Same, with the report settings of the caller, as in {@link #renderStudentReport}; null = read here. */
+    public String renderWebHtml(String userId, String assessmentId, String attemptId, String instituteId,
+                                StudentReportOverallDetailDto detail, String processedJson,
+                                ReportSettings settings) throws Exception {
+        return builder.buildWeb(webModel(userId, assessmentId, attemptId, instituteId, detail, processedJson, settings));
+    }
+
+    private AiReportModel webModel(String userId, String assessmentId, String attemptId, String instituteId,
+                                   StudentReportOverallDetailDto detail, String processedJson,
+                                   ReportSettings settings) throws Exception {
         AiReportModel model = dataService.load(userId, assessmentId, attemptId, instituteId,
                 objectMapper.readTree(processedJson), branding(instituteId), detail);
-        return builder.buildWeb(withReportOptions(model, assessmentId, attemptId, profileService.resolve(assessmentId, instituteId)));
+        // The caller's settings bring their own profile; it is read only when it decides.
+        return withReportOptions(model, assessmentId, attemptId,
+                settings != null ? null : profileService.resolve(assessmentId, instituteId), settings);
     }
 
     /**
@@ -162,9 +194,14 @@ public class AiReportPdfService {
      */
     public AiReportWebData renderWebData(String userId, String assessmentId, String attemptId, String instituteId,
                                          StudentReportOverallDetailDto detail, String processedJson) throws Exception {
-        AiReportModel model = dataService.load(userId, assessmentId, attemptId, instituteId,
-                objectMapper.readTree(processedJson), branding(instituteId), detail);
-        return AiReportWebData.from(withReportOptions(model, assessmentId, attemptId, profileService.resolve(assessmentId, instituteId)), builder);
+        return renderWebData(userId, assessmentId, attemptId, instituteId, detail, processedJson, null);
+    }
+
+    /** Same, with the report settings of the caller, as in {@link #renderStudentReport}; null = read here. */
+    public AiReportWebData renderWebData(String userId, String assessmentId, String attemptId, String instituteId,
+                                         StudentReportOverallDetailDto detail, String processedJson,
+                                         ReportSettings settings) throws Exception {
+        return AiReportWebData.from(webModel(userId, assessmentId, attemptId, instituteId, detail, processedJson, settings), builder);
     }
 
     // The model and profile of the last render on this thread, so notification variables can be

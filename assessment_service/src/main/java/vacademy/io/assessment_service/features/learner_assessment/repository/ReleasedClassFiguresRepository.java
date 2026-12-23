@@ -19,11 +19,13 @@ import java.util.List;
  * <p>Each statement answers with the columns and figures of the one of the same name in
  * {@link vacademy.io.assessment_service.features.assessment.repository.StudentAttemptRepository}
  * or {@link QuestionWiseMarksRepository}, with that row condition in place of its status
- * condition. Where the narrower condition could lead the planner to repeat a step for every
- * learner or to read a whole table, the statement is written so that it cannot: the participants
- * are counted once, a section's marks are added up in the pass that reads them, and the attempts
- * of the option answers are reached through the test's registrations. The caller's own attempt
- * always stays in {@link #findParticipantsQuestionOverallDetails}, which answers about that attempt.
+ * condition. The narrower condition makes the planner expect few rows, so the statements leave it
+ * less to choose: the participants are counted once, a section's marks are added up in the pass that
+ * reads them, and the attempts of the option answers are looked up from the test's registrations.
+ * How the attempts of a registration are found stays the planner's choice, and only
+ * {@code idx_sa_registration} (V25) finds them without reading the whole table: these statements
+ * need that index, and need it valid. The caller's own attempt always stays in
+ * {@link #findParticipantsQuestionOverallDetails}, which answers about that attempt.
  */
 public interface ReleasedClassFiguresRepository extends Repository<StudentAttempt, String> {
 
@@ -333,8 +335,10 @@ public interface ReleasedClassFiguresRepository extends Repository<StudentAttemp
 
     /**
      * question_id and stored response of every answer of the counted attempts. {@code OFFSET 0}
-     * keeps the inner part a step of its own: each registration's attempts and their answers are
-     * looked up by index.
+     * keeps the inner part a step of its own, which runs once for each registration of the test: it
+     * finds the registration's attempts through {@code idx_sa_registration} (V25) and their answers
+     * through {@code idx_qwm_attempt} (V34). Without the first index every registration costs a read
+     * of the whole table of attempts.
      */
     @Query(value = """
             SELECT answers.question_id AS questionId, answers.response_json AS responseJson

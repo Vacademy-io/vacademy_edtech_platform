@@ -67,6 +67,16 @@ class ReportRuleLinesTest {
     }
 
     @Test
+    void anIdHasLettersDigitsHyphensAndUnderscoresAndAtMostSixtyFourOfThem() {
+        for (String id : new String[] {"3f2c9a10-77aa-4c1e-9d0b-5b1f0c2d7e11", "as_1-b", "7", "x".repeat(64)}) {
+            assertThat(ReportRuleLines.isId(id)).as(id).isTrue();
+        }
+        for (String notAnId : new String[] {null, "", " ", "as-1 ", "as-1\n", "as-1\0", "a%b", "as-1,as-2", "x".repeat(65)}) {
+            assertThat(ReportRuleLines.isId(notAnId)).as("[%s]", notAnId).isFalse();
+        }
+    }
+
+    @Test
     void aStoredWordIsWrittenOnlyWhenItIsAPlainWord() {
         assertThat(ReportRuleLines.word("LIVE")).isEqualTo("LIVE");
         assertThat(ReportRuleLines.word("AUTO_AFTER_ASSESSMENT_END")).isEqualTo("AUTO_AFTER_ASSESSMENT_END");

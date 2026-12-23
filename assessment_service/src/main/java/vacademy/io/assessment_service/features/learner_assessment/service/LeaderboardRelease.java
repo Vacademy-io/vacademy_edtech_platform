@@ -44,17 +44,21 @@ import java.util.function.Supplier;
  *
  * <p>The rule decides from what the route has loaded. Only the option distribution of an
  * enforced rule costs a read, and only a leaderboard caller who is neither registered nor staff
- * costs one there. A question that cannot be answered changes nothing and is written with
- * {@code reason=unknown}.
+ * costs one there. When it cannot be decided whose attempts count, every started one does; when
+ * the report options of the option distribution cannot be read, it shows nothing. Both are
+ * written with {@code reason=unknown}.
  *
  * <p>{@code assessment.leaderboard-release.mode} (env ASSESSMENT_LEADERBOARD_RELEASE_MODE):
  * {@code off} = every started attempt; {@code log} (default, and any unknown value) = the same,
- * and {@code LEADERBOARD_BEFORE_RELEASE} when a learner asks while their own attempt has not
- * ended ({@code own_not_ended}), their result is held ({@code own_held}) or the test's end time
- * is still ahead ({@code window_open}); {@code enforce} = ended attempts with an open result
- * only. The line carries ids and stored words only, at most once in ten minutes for a caller,
- * test, route and reason. The leaderboard loads no attempt of the caller: its line shows none,
- * and is written at most once in ten minutes for a caller and reason, whatever the test.
+ * and {@code LEADERBOARD_BEFORE_RELEASE} for the first of these that holds: the learner's own
+ * attempt has not ended ({@code own_not_ended}), the test's end time is still ahead
+ * ({@code window_open}), the test counts attempts marked {@code RELEASED} only
+ * ({@code released_only}); {@code enforce} = ended attempts with an open result only. Without a
+ * line the figures can still differ, by what no route loads: another learner's attempt that has
+ * not ended or is held. The line carries ids and stored words only, at most once in ten minutes
+ * for a caller, test, route and reason. The leaderboard loads no attempt of the caller: its line
+ * shows none, and is written at most once in ten minutes for a caller and reason, whatever the
+ * test.
  */
 @Slf4j
 @Component
@@ -183,7 +187,7 @@ public class LeaderboardRelease {
      * Whether the option distribution has nothing to show: the test's solutions are held, or its
      * report options leave out the question-wise section, as
      * {@link ReportProfileService#hideQuestionWise} says. One read; the options of a profile are
-     * read again only when the profile has changed. False when it cannot be read.
+     * read again only when the profile has changed. True when it cannot be read.
      */
     public boolean questionWiseHidden(CustomUserDetails user, String assessmentId, String registrationInstitute,
                                       String namedInstitute, Assessment assessment, StudentAttempt attempt) {
@@ -198,7 +202,7 @@ public class LeaderboardRelease {
         } catch (RuntimeException e) {
             lines.failed(log, PROPERTY, e);
             line(OPTION_DISTRIBUTION, user, assessmentId, assessment, attempt, "unknown");
-            return false;
+            return true;
         }
     }
 
@@ -221,8 +225,9 @@ public class LeaderboardRelease {
         if (known != null) {
             return known;
         }
-        ReportProfileService.Profile profile = reportProfileService.get(found.profileId(), found.profileInstitute());
+        ReportProfileService.Profile profile = reportProfileService.getOrThrow(found.profileId(), found.profileInstitute());
         if (profile == null) {
+            // Deleted since the statement ran: no profile applies.
             return false;
         }
         boolean hidden = !ReportOptions.fromJson(profile.config().path("report_options")).showQuestionWise();
@@ -240,25 +245,21 @@ public class LeaderboardRelease {
 
     private Rows decide(String route, CustomUserDetails user, String assessmentId, Assessment assessment,
                         StudentAttempt attempt) {
+        // A new attempt carries no release mark: it is held exactly when the test counts released results only.
+        boolean releasedOnly = LearnerReportService.isHeldManualResult(assessment, new StudentAttempt());
+        Date end = ReportRuleLines.end(assessment);
         String reason = null;
         if (attempt != null && !ResultBeforeEnd.ended(attempt)) {
             reason = "own_not_ended";
-        } else if (attempt != null && LearnerReportService.isHeldManualResult(assessment, attempt)) {
-            reason = "own_held";
-        } else {
-            Date end = ReportRuleLines.end(assessment);
-            if (end != null && !new Date().after(end)) {
-                reason = "window_open";
-            }
+        } else if (end != null && !new Date().after(end)) {
+            reason = "window_open";
+        } else if (releasedOnly) {
+            reason = "released_only";
         }
         if (reason != null) {
             line(route, user, assessmentId, assessment, attempt, reason);
         }
-        if (!ReportRuleLines.ENFORCE.equals(mode)) {
-            return Rows.EVERY_STARTED;
-        }
-        // A new attempt carries no release mark: it is held exactly when the test counts released results only.
-        return new Rows(true, LearnerReportService.isHeldManualResult(assessment, new StudentAttempt()));
+        return ReportRuleLines.ENFORCE.equals(mode) ? new Rows(true, releasedOnly) : Rows.EVERY_STARTED;
     }
 
     private void line(String route, CustomUserDetails user, String assessmentId, Assessment assessment,

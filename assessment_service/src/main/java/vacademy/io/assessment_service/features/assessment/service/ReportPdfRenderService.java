@@ -13,6 +13,7 @@ import vacademy.io.assessment_service.features.assessment.entity.AssessmentUserR
 import vacademy.io.assessment_service.features.assessment.entity.StudentAttempt;
 import vacademy.io.assessment_service.features.assessment.repository.AssessmentRepository;
 import vacademy.io.assessment_service.features.assessment.repository.StudentAttemptRepository;
+import vacademy.io.assessment_service.features.assessment.service.aireport.ReportOptions;
 import vacademy.io.assessment_service.features.assessment.service.render.ReportRenderResources;
 import vacademy.io.assessment_service.features.learner_assessment.dto.ReportClassContext;
 import vacademy.io.assessment_service.features.learner_assessment.dto.StudentComparisonDto;
@@ -38,7 +39,8 @@ import java.util.List;
  * assessment's evaluation type / schedule (fetched here, since neither is on
  * the DTO chain). Any v2 failure falls back to the legacy
  * {@link HtmlBuilderService} output so a release/export batch never dies on
- * the new path.
+ * the new path. The older layout prints every part, unless the caller gives
+ * the report options ({@link #renderWithOptions}).
  */
 @Slf4j
 @Service
@@ -71,7 +73,16 @@ public class ReportPdfRenderService {
     private boolean reportV2Enabled;
 
     public byte[] render(StudentReportOverallDetailDto detail, StudentComparisonDto comparison, ReportClassContext ctx) {
-        return renderInternal(detail, comparison, ctx, null);
+        return renderInternal(detail, comparison, ctx, null, null);
+    }
+
+    /**
+     * Same as {@link #render(StudentReportOverallDetailDto, StudentComparisonDto, ReportClassContext)} with
+     * the report options the caller has read: they hold for the older layout too, and are not read again.
+     */
+    public byte[] renderWithOptions(StudentReportOverallDetailDto detail, StudentComparisonDto comparison,
+                                    ReportClassContext ctx, ReportOptions options) {
+        return renderInternal(detail, comparison, ctx, null, options);
     }
 
     /**
@@ -83,42 +94,44 @@ public class ReportPdfRenderService {
      */
     public byte[] render(StudentReportOverallDetailDto detail, StudentComparisonDto comparison,
                           ReportClassContext ctx, ReportRenderResources resources) {
-        return renderInternal(detail, comparison, ctx, resources);
+        return renderInternal(detail, comparison, ctx, resources, null);
     }
 
     private byte[] renderInternal(StudentReportOverallDetailDto detail, StudentComparisonDto comparison,
-                                   ReportClassContext ctx, ReportRenderResources resources) {
-        String html = buildHtml(detail, comparison, ctx);
+                                   ReportClassContext ctx, ReportRenderResources resources, ReportOptions given) {
+        String html = buildHtml(detail, comparison, ctx, given);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ConverterProperties props = resources != null ? resources.getConverterProperties() : new ConverterProperties();
         HtmlConverter.convertToPdf(html, out, props);
         return out.toByteArray();
     }
 
+    /** {@code given}: the options of the caller for both layouts; null = read for v2, everything in the older one. */
     private String buildHtml(StudentReportOverallDetailDto detail, StudentComparisonDto comparison,
-                              ReportClassContext ctx) {
+                              ReportClassContext ctx, ReportOptions given) {
         if (reportV2Enabled) {
             try {
-                return buildV2Html(detail, comparison, ctx);
+                return buildV2Html(detail, comparison, ctx, given);
             } catch (Exception e) {
                 log.warn("[report-v2] Falling back to legacy report builder for assessment {}: {}",
                         ctx.getAssessmentId(), e.getMessage(), e);
             }
         }
         return htmlBuilderService.generateStudentReportHtml(
-                ctx.getAssessmentName(), detail, comparison, ctx.getOptionDistribution(), ctx.getBranding());
+                ctx.getAssessmentName(), detail, comparison, ctx.getOptionDistribution(), ctx.getBranding(),
+                given != null ? given : ReportOptions.ALL);
     }
 
     private String buildV2Html(StudentReportOverallDetailDto detail, StudentComparisonDto comparison,
-                                ReportClassContext ctx) {
+                                ReportClassContext ctx, ReportOptions given) {
         Assessment assessment = ctx.getAssessmentId() != null
                 ? assessmentRepository.findById(ctx.getAssessmentId()).orElse(null)
                 : null;
         String evaluationType = assessment != null ? assessment.getEvaluationType() : null;
-        vacademy.io.assessment_service.features.assessment.service.aireport.ReportOptions options =
-                ctx.getAssessmentId() != null && ctx.getInstituteId() != null
+        ReportOptions options = given != null ? given
+                : ctx.getAssessmentId() != null && ctx.getInstituteId() != null
                         ? reportProfileService.reportOptions(ctx.getAssessmentId(), ctx.getInstituteId())
-                        : vacademy.io.assessment_service.features.assessment.service.aireport.ReportOptions.ALL;
+                        : ReportOptions.ALL;
         boolean autoEvaluated = !"MANUAL".equalsIgnoreCase(evaluationType);
 
         String attemptId = detail != null && detail.getQuestionOverallDetailDto() != null

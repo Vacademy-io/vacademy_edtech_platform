@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BiFunction;
 
 /**
  * Report profiles (V57): pages an institute adds before and after a student's report.
@@ -116,11 +117,16 @@ public class ReportProfileService {
     public boolean solutionsHeld(String assessmentId) {
         if (assessmentId == null) return false;
         try {
-            return !jdbc.queryForList(SOLUTIONS_HELD_SQL, String.class, assessmentId, examWindowDays).isEmpty();
+            return solutionsHeldOrThrow(assessmentId);
         } catch (Exception e) {
             log.warn("[report-options] could not check the solutions hold of assessment {}: {}", assessmentId, e.getMessage());
             return false;
         }
+    }
+
+    /** {@link #solutionsHeld} for a caller that has to know when it cannot be read: a failure is thrown. */
+    public boolean solutionsHeldOrThrow(String assessmentId) {
+        return !jdbc.queryForList(SOLUTIONS_HELD_SQL, String.class, assessmentId, examWindowDays).isEmpty();
     }
 
     /** Exams open for at most this many days keep their solutions until they end; 0 = only by option. */
@@ -140,7 +146,7 @@ public class ReportProfileService {
               AND EXTRACT(YEAR FROM bound_end_time) < 9000
             """;
 
-    private static ReportOptions fromProfile(Profile p) {
+    static ReportOptions fromProfile(Profile p) {
         return p == null ? ReportOptions.ALL : ReportOptions.fromJson(p.config().path("report_options"));
     }
 
@@ -148,19 +154,30 @@ public class ReportProfileService {
     private ReportOptions ownReportOptions(String assessmentId) {
         if (assessmentId == null) return null;
         try {
-            List<String> own = jdbc.queryForList(
-                    "SELECT report_options::text FROM assessment WHERE id = ? AND report_options IS NOT NULL",
-                    String.class, assessmentId);
-            if (!own.isEmpty() && own.get(0) != null) {
-                JsonNode node = objectMapper.readTree(own.get(0));
-                // No switches saved (student_fields / solutions_after_end only): institute default.
-                if (ReportOptions.followsInstituteDefault(node)) return null;
-                return ReportOptions.fromJson(node);
-            }
+            return ownReportOptionsOrThrow(assessmentId);
         } catch (Exception e) {
             log.warn("[report-options] could not read report_options of assessment {}: {}", assessmentId, e.getMessage());
+            return null;
         }
-        return null;
+    }
+
+    /**
+     * assessment.report_options (V69), or null when the test has none of the four switches and so
+     * follows its institute. A failure to read it is thrown.
+     */
+    public ReportOptions ownReportOptionsOrThrow(String assessmentId) {
+        List<String> own = jdbc.queryForList(
+                "SELECT report_options::text FROM assessment WHERE id = ? AND report_options IS NOT NULL",
+                String.class, assessmentId);
+        if (own.isEmpty() || own.get(0) == null) return null;
+        JsonNode node;
+        try {
+            node = objectMapper.readTree(own.get(0));
+        } catch (Exception e) {
+            throw new UnreadableJson(e);
+        }
+        // No switches saved (student_fields / solutions_after_end only): institute default.
+        return ReportOptions.followsInstituteDefault(node) ? null : ReportOptions.fromJson(node);
     }
 
     /**
@@ -198,21 +215,33 @@ public class ReportProfileService {
     /** The profile that applies to this assessment, or null for "no extra pages". Never throws. */
     public Profile resolve(String assessmentId, String instituteId) {
         try {
-            List<String> linked = jdbc.queryForList(
-                    "SELECT profile_id FROM assessment_report_profile_link WHERE assessment_id = ?", String.class, assessmentId);
-            if (!linked.isEmpty()) {
-                return NONE.equals(linked.get(0)) ? null : get(linked.get(0), instituteId);
-            }
-            List<Map<String, Object>> rows = jdbc.queryForList("""
-                    SELECT id FROM assessment_report_profile
-                    WHERE institute_id = ? AND is_institute_default AND status = 'ACTIVE'
-                    ORDER BY updated_at DESC LIMIT 1
-                    """, instituteId);
-            return rows.isEmpty() ? null : get((String) rows.get(0).get("id"), instituteId);
+            return applicable(assessmentId, instituteId, this::get);
         } catch (Exception e) {
             log.warn("[report-profile] could not resolve the profile for assessment {}: {}", assessmentId, e.getMessage());
             return null;
         }
+    }
+
+    /**
+     * {@link #resolve} for a caller that has to know when the profile cannot be read: null means there
+     * is none. A failure to read it, or to parse its config, is thrown.
+     */
+    public Profile resolveOrThrow(String assessmentId, String instituteId) {
+        return applicable(assessmentId, instituteId, this::getOrThrow);
+    }
+
+    private Profile applicable(String assessmentId, String instituteId, BiFunction<String, String, Profile> get) {
+        List<String> linked = jdbc.queryForList(
+                "SELECT profile_id FROM assessment_report_profile_link WHERE assessment_id = ?", String.class, assessmentId);
+        if (!linked.isEmpty()) {
+            return NONE.equals(linked.get(0)) ? null : get.apply(linked.get(0), instituteId);
+        }
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT id FROM assessment_report_profile
+                WHERE institute_id = ? AND is_institute_default AND status = 'ACTIVE'
+                ORDER BY updated_at DESC LIMIT 1
+                """, instituteId);
+        return rows.isEmpty() ? null : get.apply((String) rows.get(0).get("id"), instituteId);
     }
 
     private record Cached(Object version, Profile profile) {
@@ -221,8 +250,25 @@ public class ReportProfileService {
     /** Profiles can carry inline pages (several MB): parsed once, reloaded only when updated_at changes. */
     private final java.util.concurrent.ConcurrentHashMap<String, Cached> cache = new java.util.concurrent.ConcurrentHashMap<>();
 
-    /** An ACTIVE profile of this institute, or null. */
+    /** Stored JSON that cannot be parsed. */
+    private static final class UnreadableJson extends RuntimeException {
+        private UnreadableJson(Exception cause) {
+            super(cause.getMessage(), cause);
+        }
+    }
+
+    /** An ACTIVE profile of this institute, or null; null too when its config cannot be parsed. */
     public Profile get(String profileId, String instituteId) {
+        try {
+            return getOrThrow(profileId, instituteId);
+        } catch (UnreadableJson e) {
+            log.warn("[report-profile] profile {} has unreadable config: {}", profileId, e.getMessage());
+            return null;
+        }
+    }
+
+    /** An ACTIVE profile of this institute, or null. A failure to parse its config is thrown. */
+    public Profile getOrThrow(String profileId, String instituteId) {
         List<Map<String, Object>> meta = jdbc.queryForList("""
                 SELECT updated_at FROM assessment_report_profile
                 WHERE id = ? AND institute_id = ? AND status = 'ACTIVE'
@@ -244,8 +290,7 @@ public class ReportProfileService {
             cache.put(profileId, new Cached(r.get("updated_at"), p));
             return p;
         } catch (Exception e) {
-            log.warn("[report-profile] profile {} has unreadable config: {}", profileId, e.getMessage());
-            return null;
+            throw new UnreadableJson(e);
         }
     }
 

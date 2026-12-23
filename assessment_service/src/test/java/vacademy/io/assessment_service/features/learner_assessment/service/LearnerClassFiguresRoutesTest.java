@@ -64,8 +64,8 @@ class LearnerClassFiguresRoutesTest extends LearnerReportRoutesSupport {
             new Case("PRACTICE", "AUTO_AFTER_ASSESSMENT_END", NEVER, "ENDED", null, ENDED_OPEN, null),
             new Case("MOCK", "AUTO_AFTER_ASSESSMENT_END", NEXT_WEEK, "ENDED", null, ENDED_OPEN, "window_open"),
             // Released by hand: those released so far.
-            new Case("EXAM", "MANUAL", LAST_WEEK, "ENDED", "RELEASED", ENDED_RELEASED, null),
-            new Case("EXAM", "NO_AUTO_RELEASE", LAST_WEEK, "ENDED", "RELEASED", ENDED_RELEASED, null),
+            new Case("EXAM", "MANUAL", LAST_WEEK, "ENDED", "RELEASED", ENDED_RELEASED, "released_only"),
+            new Case("EXAM", "NO_AUTO_RELEASE", LAST_WEEK, "ENDED", "RELEASED", ENDED_RELEASED, "released_only"),
             // The caller's own attempt is still running (answered while the ended rule is not enforced).
             new Case("EXAM", "AUTO_AFTER_SUBMISSION", NEXT_WEEK, "LIVE", null, ENDED_OPEN, "own_not_ended"),
             new Case("PRACTICE", null, NEVER, "LIVE", null, ENDED_OPEN, "own_not_ended"));
@@ -304,9 +304,9 @@ class LearnerClassFiguresRoutesTest extends LearnerReportRoutesSupport {
         classFigures();
         for (Case c : CASES) {
             test(c);
-            // This route loads no attempt of the caller: only the end of the test can be known.
+            // This route loads no attempt of the caller: only what the test says can be known.
             Case known = new Case(c.playMode(), c.resultType(), c.end(), c.status(), c.release(), c.learners(),
-                    c.end() == NEXT_WEEK ? "window_open" : null);
+                    c.end() == NEXT_WEEK ? "window_open" : c.learners() == ENDED_RELEASED ? "released_only" : null);
             String today = offAndLog(LEADERBOARD, known);
             assertThat(participants(today)).as("today: " + c).isEqualTo(EVERY_STARTED);
             assertThat(json(today).path("student_rank").asInt()).as("today: " + c).isEqualTo(rankAmong(EVERY_STARTED));
@@ -378,16 +378,27 @@ class LearnerClassFiguresRoutesTest extends LearnerReportRoutesSupport {
     // ---- together with the other rules, and when a read fails ----
 
     @Test
-    void aFailedReadOfTheOptionDistributionShowsTheFiguresOfTheRule() {
+    void aFailedReadOfTheOptionDistributionShowsNoShares() {
         classFigures();
         test(CASES.get(0));
         readFails = new QueryTimeoutException("timeout");
+        for (String mode : new String[] {"off", "log"}) {
+            // Nothing is read for the options: today's figures.
+            forget();
+            assertThat(json(answer(OPTIONS, rule(mode))).path("q-1").path("o-1").asDouble()).as(mode)
+                    .isEqualTo(firstOptionShare(EVERY_STARTED));
+            assertThat(lines.of(BEFORE_RELEASE)).as(mode).isEmpty();
+        }
         forget();
-        assertThat(json(answer(OPTIONS, rule("enforce"))).path("q-1").path("o-1").asDouble())
-                .isEqualTo(firstOptionShare(ENDED_OPEN));
+        assertThat(answer(OPTIONS, rule("enforce"))).isEqualTo("200 {}");
+        assertThat(releasedQueries()).isEmpty();
         assertThat(lines.of(BEFORE_RELEASE)).containsExactly(BEFORE_RELEASE + " route=option-distribution user=" + USER
                 + " assessment=" + TEST + " caller_attempt_status=ENDED caller_release_status=- result_type=-"
                 + " mode=enforce reason=unknown");
+        // The same request with a read that works.
+        readFails = null;
+        assertThat(json(answer(OPTIONS, rule("enforce"))).path("q-1").path("o-1").asDouble())
+                .isEqualTo(firstOptionShare(ENDED_OPEN));
     }
 
     @Test

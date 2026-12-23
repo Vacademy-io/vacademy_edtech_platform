@@ -26,6 +26,7 @@ import vacademy.io.assessment_service.features.assessment.repository.AssessmentR
 import vacademy.io.assessment_service.features.assessment.repository.AssessmentUserRegistrationRepository;
 import vacademy.io.assessment_service.features.assessment.repository.SectionRepository;
 import vacademy.io.assessment_service.features.assessment.repository.StudentAttemptRepository;
+import vacademy.io.assessment_service.features.assessment.service.aireport.ReportOptions;
 import vacademy.io.assessment_service.features.assessment.service.bulk_entry_services.QuestionAssessmentSectionMappingService;
 import vacademy.io.assessment_service.features.learner_assessment.dto.*;
 import vacademy.io.assessment_service.features.learner_assessment.dto.context.AssessmentOverviewSnapshot;
@@ -296,13 +297,15 @@ public class LearnerReportService {
     public ResponseEntity<StudentReportOverallDetailDto> getStudentReportDetail(CustomUserDetails user, String assessmentId,
                                                                                  String attemptId, String instituteId) {
         OwnAttempt own = ownAttempt("detail", user, assessmentId, attemptId);
-        String institute = reportInstitute.resolve("detail", user, assessmentId, own.registration(), instituteId);
+        ReportInstitute.Report report = reportInstitute.resolve("detail", user, assessmentId, own.registration(), instituteId);
 
         StudentReportOverallDetailDto reportDetail = assessmentParticipantsManager
-                .createStudentReportDetailResponse(assessmentId, attemptId, institute);
+                .createStudentReportDetailResponse(assessmentId, attemptId, report.institute());
         // The assessment's report options decide what leaves the server, not just
         // what the app draws: a hidden correct answer must not be in the payload.
-        reportProfileService.reportOptions(assessmentId, institute).stripFrom(reportDetail);
+        ReportOptions options = report.settings() != null ? report.settings().options()
+                : reportProfileService.reportOptions(assessmentId, report.institute());
+        options.stripFrom(reportDetail);
 
         return ResponseEntity.ok(reportDetail);
     }
@@ -313,11 +316,12 @@ public class LearnerReportService {
     public ResponseEntity<StudentComparisonDto> getComparisonData(CustomUserDetails user, String assessmentId,
                                                                     String attemptId, String instituteId) {
         OwnAttempt own = ownAttempt("comparison", user, assessmentId, attemptId);
-        String institute = reportInstitute.resolve("comparison", user, assessmentId, own.registration(), instituteId);
+        ReportInstitute.Report report = reportInstitute.resolve("comparison", user, assessmentId, own.registration(), instituteId);
         LeaderboardRelease.Rows rows = leaderboardRelease.rows("comparison", user, assessmentId, own.test(), own.attempt());
-        StudentComparisonDto comparison = comparisonData(user.getUserId(), assessmentId, attemptId, institute, rows);
+        StudentComparisonDto comparison = comparisonData(user.getUserId(), assessmentId, attemptId, report.institute(), rows);
         if (comparison != null) {
-            comparison.setQuestionWiseHidden(reportProfileService.hideQuestionWise(assessmentId, institute));
+            comparison.setQuestionWiseHidden(report.settings() != null ? !report.settings().options().showQuestionWise()
+                    : reportProfileService.hideQuestionWise(assessmentId, report.institute()));
         }
         return ResponseEntity.ok(comparison);
     }
@@ -331,15 +335,23 @@ public class LearnerReportService {
     }
 
     /**
-     * Core comparison data builder — cached for 15 minutes per attempt.
-     * Reused by both the API endpoint and PDF generation.
-     *
-     * Re-expressed (PR2, bulk report export) as loadClassContext +
-     * buildComparisonFromContext. Signature and @Cacheable are unchanged —
-     * six call sites depend on both (see ARCHITECTURE.md §5.2 / X5):
-     * the /comparison endpoint, the learner PDF, the AI-report PDF, the
-     * release flow, AssessmentDataEnrichmentService.addComparisonContext, and
-     * StudentAnalysisInternalService (admin_core v2 student report, via HMAC).
+     * Core comparison data builder — cached for 15 minutes per attempt: the class
+     * figures of every started attempt, as loadClassContext +
+     * buildComparisonFromContext. Its callers depend on the signature and on
+     * @Cacheable:
+     * <ul>
+     * <li>in this class, through comparisonData(): the /comparison endpoint, the
+     * learner's normal PDF and the older AI-report layout. Once
+     * {@link LeaderboardRelease} is enforced they ask buildEndedComparisonData
+     * instead, except for platform super admins and when the rule could not be
+     * decided;</li>
+     * <li>in every mode, the profile previews (ReportProfileController), the staff
+     * downloads (AdminExportManager),
+     * AssessmentDataEnrichmentService.addComparisonContext and
+     * StudentAnalysisInternalService (admin_core v2 student report, via HMAC).</li>
+     * </ul>
+     * The release flow, the bulk export and the copy-check context take
+     * loadClassContext directly and do not come through here.
      *
      * Self-invocation note: loadClassContext/buildComparisonFromContext below
      * are plain `this.` calls, which is correct — neither carries
@@ -642,7 +654,8 @@ public class LearnerReportService {
     public ResponseEntity<byte[]> getStudentReportPdf(CustomUserDetails user, String assessmentId,
                                                         String attemptId, String instituteId) {
         OwnAttempt own = ownAttempt("pdf", user, assessmentId, attemptId);
-        String institute = reportInstitute.resolve("pdf", user, assessmentId, own.registration(), instituteId);
+        ReportInstitute.Report report = reportInstitute.resolve("pdf", user, assessmentId, own.registration(), instituteId);
+        String institute = report.institute();
 
         // Always render fresh. There IS a pre-generated PDF on the attempt
         // (report_pdf_file_id, produced at result-release time for the email
@@ -671,9 +684,12 @@ public class LearnerReportService {
                         if (rows.ended()) {
                             rankAsIn(comparison, reportDetail);
                         }
-                        return reportPdfRenderService.render(reportDetail, comparison,
-                                loadClassContext(assessmentId, institute, rows));
-                    });
+                        ReportClassContext context = loadClassContext(assessmentId, institute, rows);
+                        return report.settings() != null
+                                ? reportPdfRenderService.renderWithOptions(reportDetail, comparison, context,
+                                        report.settings().options())
+                                : reportPdfRenderService.render(reportDetail, comparison, context);
+                    }, report.settings());
         } catch (Exception e) {
             log.error("Error generating student report PDF for attempt {}", attemptId, e);
             throw new VacademyException("Failed to generate report PDF");
@@ -973,8 +989,9 @@ public class LearnerReportService {
             AiReportAttempt target = resolveAiReportAttempt("ai-pdf", user, assessmentId, attemptId);
             String resolvedAttemptId = target.attemptId();
             OwnAttempt own = target.own();
-            String institute = reportInstitute.resolve("ai-pdf", user, assessmentId,
+            ReportInstitute.Report report = reportInstitute.resolve("ai-pdf", user, assessmentId,
                     own != null ? own.registration() : null, instituteId);
+            String institute = report.institute();
             String processedJson = adminCoreServiceClient.getProcessedAIReport(user.getUserId(), assessmentId, resolvedAttemptId);
             if (processedJson == null || processedJson.isEmpty()) {
                 throw new VacademyException("AI report not yet available for this assessment");
@@ -1001,7 +1018,8 @@ public class LearnerReportService {
             if (aiReportPdfService.isEnabled() && resolvedAttemptId != null && !resolvedAttemptId.isEmpty()) {
                 try {
                     byte[] pdf = aiReportPdfService.renderStudentReport(user.getUserId(), assessmentId, resolvedAttemptId,
-                            institute, reviewDetailOrNull(assessmentId, resolvedAttemptId, institute), processedJson, null);
+                            institute, reviewDetailOrNull(assessmentId, resolvedAttemptId, institute), processedJson, null,
+                            report.settings());
                     return ResponseEntity.ok()
                             .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
                                     "attachment; filename=ai-report-" + assessmentId + ".pdf")
@@ -1026,9 +1044,13 @@ public class LearnerReportService {
             }
 
             // Build HTML and convert to PDF
-            // The assessment's report options apply to this older layout too.
-            String html = aiReportHtmlBuilder.generateAiReportHtml(assessmentName, processedJson, branding, comparison,
-                    reportProfileService.reportOptions(assessmentId, institute));
+            // The assessment's report options apply to this older layout too; the flashcards wait with
+            // the solutions once the institute rule is enforced.
+            String html = report.settings() != null
+                    ? aiReportHtmlBuilder.generateAiReportHtml(assessmentName, processedJson, branding, comparison,
+                            report.settings().options(), report.settings().solutionsHeld())
+                    : aiReportHtmlBuilder.generateAiReportHtml(assessmentName, processedJson, branding, comparison,
+                            reportProfileService.reportOptions(assessmentId, institute));
 
             java.io.ByteArrayOutputStream pdfOutputStream = new java.io.ByteArrayOutputStream();
             com.itextpdf.html2pdf.ConverterProperties converterProperties = new com.itextpdf.html2pdf.ConverterProperties();
@@ -1056,9 +1078,10 @@ public class LearnerReportService {
     public ResponseEntity<Map<String, String>> getAiReportWebHtml(CustomUserDetails user, String assessmentId,
                                                                   String attemptId, String instituteId) {
         String html = onScreenAiReport("ai-html", user, assessmentId, attemptId, instituteId,
-                (resolvedAttemptId, processedJson, institute) ->
-                        aiReportPdfService.renderWebHtml(user.getUserId(), assessmentId, resolvedAttemptId, institute,
-                                reviewDetailOrNull(assessmentId, resolvedAttemptId, institute), processedJson));
+                (resolvedAttemptId, processedJson, report) ->
+                        aiReportPdfService.renderWebHtml(user.getUserId(), assessmentId, resolvedAttemptId, report.institute(),
+                                reviewDetailOrNull(assessmentId, resolvedAttemptId, report.institute()), processedJson,
+                                report.settings()));
         return ResponseEntity.ok(Map.of("html", html));
     }
 
@@ -1069,14 +1092,15 @@ public class LearnerReportService {
     public ResponseEntity<vacademy.io.assessment_service.features.assessment.service.aireport.AiReportWebData> getAiReportWebData(CustomUserDetails user, String assessmentId,
                                                               String attemptId, String instituteId) {
         return ResponseEntity.ok(onScreenAiReport("ai-data", user, assessmentId, attemptId, instituteId,
-                (resolvedAttemptId, processedJson, institute) ->
-                        aiReportPdfService.renderWebData(user.getUserId(), assessmentId, resolvedAttemptId, institute,
-                                reviewDetailOrNull(assessmentId, resolvedAttemptId, institute), processedJson)));
+                (resolvedAttemptId, processedJson, report) ->
+                        aiReportPdfService.renderWebData(user.getUserId(), assessmentId, resolvedAttemptId, report.institute(),
+                                reviewDetailOrNull(assessmentId, resolvedAttemptId, report.institute()), processedJson,
+                                report.settings())));
     }
 
     @FunctionalInterface
     private interface OnScreenRender<T> {
-        T render(String resolvedAttemptId, String processedJson, String instituteId) throws Exception;
+        T render(String resolvedAttemptId, String processedJson, ReportInstitute.Report report) throws Exception;
     }
 
     /** The checks every on-screen AI report goes through: report exists, attempt is the learner's own and released. */

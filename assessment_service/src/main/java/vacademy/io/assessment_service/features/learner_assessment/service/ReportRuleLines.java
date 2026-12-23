@@ -66,7 +66,12 @@ final class ReportRuleLines {
         if (value == null || value.isBlank()) {
             return "-";
         }
-        return ID.matcher(value).matches() ? value : "invalid";
+        return isId(value) ? value : "invalid";
+    }
+
+    /** Whether the value has the form of an id. */
+    static boolean isId(String value) {
+        return value != null && ID.matcher(value).matches();
     }
 
     static String word(String value) {

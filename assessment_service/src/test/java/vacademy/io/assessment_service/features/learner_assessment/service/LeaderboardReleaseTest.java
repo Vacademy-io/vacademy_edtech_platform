@@ -35,6 +35,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -110,7 +111,7 @@ class LeaderboardReleaseTest {
             new Case("EXAM", "AUTO_AFTER_ASSESSMENT_END", NEXT_WEEK, "ENDED", "RELEASED", "window_open", ENDED_AND_RELEASED),
             new Case("EXAM", "MANUAL", NEXT_WEEK, "ENDED", "RELEASED", "window_open", ENDED_AND_RELEASED),
             new Case("MOCK", "AUTO_AFTER_ASSESSMENT_END", NEXT_WEEK, "ENDED", null, "window_open", ENDED_AND_OPEN),
-            // Ended and open, and the test is over or has no end: nothing to write.
+            // Ended and open, the test is over or has no end, and every ended result of it is open: nothing to write.
             new Case("EXAM", "AUTO_AFTER_SUBMISSION", LAST_WEEK, "ENDED", null, null, ENDED_AND_OPEN),
             new Case("EXAM", null, LAST_WEEK, "ENDED", null, null, ENDED_AND_OPEN),
             new Case("EXAM", null, null, "ENDED", null, null, ENDED_AND_OPEN),
@@ -119,12 +120,14 @@ class LeaderboardReleaseTest {
             new Case("EXAM", "AUTO_AFTER_ASSESSMENT_END", null, "ENDED", null, null, ENDED_AND_OPEN),
             new Case("EXAM", "AUTO_AFTER_ASSESSMENT_END", NEVER, "ENDED", null, null, ENDED_AND_OPEN),
             new Case("PRACTICE", "AUTO_AFTER_ASSESSMENT_END", NEVER, "ENDED", null, null, ENDED_AND_OPEN),
-            new Case("EXAM", "MANUAL", LAST_WEEK, "ENDED", "RELEASED", null, ENDED_AND_RELEASED),
-            new Case("EXAM", "NO_AUTO_RELEASE", LAST_WEEK, "ENDED", "RELEASED", null, ENDED_AND_RELEASED),
-            new Case("SURVEY", "MANUAL", null, "ENDED", "RELEASED", null, ENDED_AND_RELEASED),
-            // Held: the shared check stops these; were one to get here, the line says so.
-            new Case("EXAM", "MANUAL", LAST_WEEK, "ENDED", null, "own_held", ENDED_AND_RELEASED),
-            new Case("EXAM", "AUTO_AFTER_SUBMISSION", LAST_WEEK, "ENDED", "PENDING", "own_held", ENDED_AND_OPEN));
+            // The same for a test whose results are released by hand: those not released yet leave the figures.
+            new Case("EXAM", "MANUAL", LAST_WEEK, "ENDED", "RELEASED", "released_only", ENDED_AND_RELEASED),
+            new Case("EXAM", "NO_AUTO_RELEASE", LAST_WEEK, "ENDED", "RELEASED", "released_only", ENDED_AND_RELEASED),
+            new Case("EXAM", "MANUAL", null, "ENDED", "RELEASED", "released_only", ENDED_AND_RELEASED),
+            new Case("SURVEY", "MANUAL", NEVER, "ENDED", "RELEASED", "released_only", ENDED_AND_RELEASED),
+            // A held result of the caller's own is stopped by the shared check and has no reason of its own.
+            new Case("EXAM", "MANUAL", LAST_WEEK, "ENDED", null, "released_only", ENDED_AND_RELEASED),
+            new Case("EXAM", "AUTO_AFTER_SUBMISSION", LAST_WEEK, "ENDED", "PENDING", null, ENDED_AND_OPEN));
 
     @Test
     void theRowsForARouteThatHasLoadedTheCallersAttempt() {
@@ -152,6 +155,8 @@ class LeaderboardReleaseTest {
                     .as(what).isEqualTo(c.enforced());
             assertThat(lines.of(BEFORE_RELEASE)).as(what).isEqualTo(c.reason() == null ? List.of()
                     : List.of(line("comparison", c.status(), release, resultType, "enforce", c.reason())));
+            // No line: the figures count every ended attempt that is not held one by one.
+            assertThat(c.reason() != null || !c.enforced().releasedOnly()).as(what).isTrue();
         }
         // None of it reads anything.
         verifyNoInteractions(jdbc, profiles);
@@ -221,8 +226,9 @@ class LeaderboardReleaseTest {
             new BoardCase("EXAM", "AUTO_AFTER_SUBMISSION", LAST_WEEK, null, ENDED_AND_OPEN),
             new BoardCase("EXAM", null, LAST_WEEK, null, ENDED_AND_OPEN),
             new BoardCase("EXAM", "MANUAL", NEXT_WEEK, "window_open", ENDED_AND_RELEASED),
-            new BoardCase("EXAM", "MANUAL", LAST_WEEK, null, ENDED_AND_RELEASED),
-            new BoardCase("EXAM", "NO_AUTO_RELEASE", LAST_WEEK, null, ENDED_AND_RELEASED),
+            new BoardCase("EXAM", "MANUAL", LAST_WEEK, "released_only", ENDED_AND_RELEASED),
+            new BoardCase("EXAM", "NO_AUTO_RELEASE", LAST_WEEK, "released_only", ENDED_AND_RELEASED),
+            new BoardCase("SURVEY", "MANUAL", null, "released_only", ENDED_AND_RELEASED),
             new BoardCase("EXAM", "AUTO_AFTER_ASSESSMENT_END", NEXT_WEEK, "window_open", ENDED_AND_RELEASED),
             new BoardCase("EXAM", "AUTO_AFTER_ASSESSMENT_END", LAST_WEEK, null, ENDED_AND_OPEN),
             new BoardCase("PRACTICE", "AUTO_AFTER_ASSESSMENT_END", NEVER, null, ENDED_AND_OPEN),
@@ -346,7 +352,7 @@ class LeaderboardReleaseTest {
     private void profileSays(String profileId, String reportOptions) throws Exception {
         ReportProfileService.Profile profile = new ReportProfileService.Profile(profileId, "inst-a", "Reports",
                 new ObjectMapper().readTree("{\"report_options\":" + reportOptions + "}"), true);
-        when(profiles.get(profileId, "inst-a")).thenReturn(profile);
+        when(profiles.getOrThrow(profileId, "inst-a")).thenReturn(profile);
     }
 
     private boolean hidden(LeaderboardRelease rule) {
@@ -398,14 +404,14 @@ class LeaderboardReleaseTest {
             assertThat(hidden(rule)).isTrue();
             verify(jdbc, times(i)).query(anyString(), any(SqlParameterSource.class), any(RowMapper.class));
         }
-        verify(profiles, times(1)).get("p-1", "inst-a");
+        verify(profiles, times(1)).getOrThrow("p-1", "inst-a");
         // Saved again: another version.
         profileSays("p-1", "{\"question_wise\":\"SHOW\"}");
         theReadReturns(new Row(false, null, "p-1", "2026-12-02 10:00:00"));
         assertThat(hidden(rule)).isFalse();
         assertThat(hidden(rule)).isFalse();
         // Once for each version.
-        verify(profiles, times(2)).get("p-1", "inst-a");
+        verify(profiles, times(2)).getOrThrow("p-1", "inst-a");
         // Held or decided by the test's own options: the profile is not asked.
         theReadReturns(new Row(true, null, "p-2", "v1"));
         assertThat(hidden(rule)).isTrue();
@@ -426,6 +432,20 @@ class LeaderboardReleaseTest {
         assertThat(given.getValue().getValue("registrationInstitute")).isEqualTo("inst-a");
         assertThat(given.getValue().getValue("namedInstitute")).isEqualTo("inst-b");
         assertThat(given.getValue().getValue("examWindowDays")).isEqualTo(12);
+    }
+
+    @Test
+    void aNamedInstituteWithoutTheFormOfAnIdIsNoPartOfTheRead() {
+        theReadReturns(new Row(false, null, null, null));
+        Assessment test = assessment("as-1", "EXAM", null, LAST_WEEK);
+        List<String> named = List.of("", "inst b", "inst-b\0", "inst-b");
+        for (String institute : named) {
+            rule("enforce").questionWiseHidden(learner, "as-1", "inst-a", institute, test, own(test, "ENDED", null));
+        }
+        ArgumentCaptor<SqlParameterSource> given = ArgumentCaptor.forClass(SqlParameterSource.class);
+        verify(jdbc, times(named.size())).query(eq(LeaderboardRelease.QUESTION_WISE_SQL), given.capture(), any(RowMapper.class));
+        assertThat(given.getAllValues()).extracting(source -> source.getValue("namedInstitute"))
+                .containsExactly(null, null, null, "inst-b");
     }
 
     @Test
@@ -450,16 +470,38 @@ class LeaderboardReleaseTest {
     }
 
     @Test
-    void aReadThatFailsHidesNothingAndIsWrittenAsUnknown() {
+    void aReadThatFailsHidesTheSectionAndIsWrittenAsUnknown() {
         doThrow(new QueryTimeoutException("timeout")).when(jdbc)
                 .query(anyString(), any(SqlParameterSource.class), any(RowMapper.class));
-        assertThat(hidden(rule("enforce"))).isFalse();
+        assertThat(hidden(rule("enforce"))).isTrue();
         assertThat(lines.atLevel(Level.WARN)).containsExactly(
                 "assessment.leaderboard-release.mode could not be decided: QueryTimeoutException",
                 line("option-distribution", "ENDED", "-", "-", "enforce", "unknown"));
         // The same request with a read that works is decided.
-        theReadReturns(new Row(true, null, null, null));
+        theReadReturns(new Row(false, null, null, null));
+        assertThat(hidden(rule("enforce"))).isFalse();
+    }
+
+    @Test
+    void optionsThatCannotBeReadHideTheSectionUntilTheyCan() throws Exception {
+        LeaderboardRelease rule = rule("enforce");
+        // The test's own options are not JSON.
+        theReadReturns(new Row(false, "{\"show_question_wise\"", null, null));
+        assertThat(hidden(rule)).isTrue();
+        assertThat(lines.of(BEFORE_RELEASE)).containsExactly(line("option-distribution", "ENDED", "-", "-", "enforce", "unknown"));
+        // The profile that applies cannot be read, or its config not parsed.
+        theReadReturns(new Row(false, null, "p-1", "v1"));
+        when(profiles.getOrThrow("p-1", "inst-a")).thenThrow(new QueryTimeoutException("timeout"));
+        lines.clear();
         assertThat(hidden(rule("enforce"))).isTrue();
+        assertThat(lines.of(BEFORE_RELEASE)).containsExactly(line("option-distribution", "ENDED", "-", "-", "enforce", "unknown"));
+        assertThat(hidden(rule)).isTrue();
+        // It is asked for again, so the section comes back with it.
+        reset(profiles);
+        profileSays("p-1", "{\"question_wise\":\"SHOW\"}");
+        assertThat(hidden(rule)).isFalse();
+        // The older reader of a profile, which hides such a failure, is not used.
+        verify(profiles, times(0)).get(anyString(), anyString());
     }
 
     // ---- what holds for all of it ----

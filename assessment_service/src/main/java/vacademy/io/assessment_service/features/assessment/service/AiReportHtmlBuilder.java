@@ -50,6 +50,22 @@ public class AiReportHtmlBuilder {
     /** Same report, leaving out the answers the assessment's report options hide. */
     public String generateAiReportHtml(String assessmentName, String processedJson, ReportBrandingDto branding, StudentComparisonDto comparison,
                                        vacademy.io.assessment_service.features.assessment.service.aireport.ReportOptions options) {
+        return build(assessmentName, processedJson, branding, comparison, options, true, true);
+    }
+
+    /**
+     * Same report with the rules of the newer layout: without the question-wise part neither the cards of
+     * the missed questions nor the confidence per question, and no flashcards while the solutions are held.
+     */
+    public String generateAiReportHtml(String assessmentName, String processedJson, ReportBrandingDto branding, StudentComparisonDto comparison,
+                                       vacademy.io.assessment_service.features.assessment.service.aireport.ReportOptions options,
+                                       boolean solutionsHeld) {
+        return build(assessmentName, processedJson, branding, comparison, options, options.showQuestionWise(), !solutionsHeld);
+    }
+
+    private String build(String assessmentName, String processedJson, ReportBrandingDto branding, StudentComparisonDto comparison,
+                         vacademy.io.assessment_service.features.assessment.service.aireport.ReportOptions options,
+                         boolean questionParts, boolean flashcards) {
         if (options == null) options = vacademy.io.assessment_service.features.assessment.service.aireport.ReportOptions.ALL;
         StringBuilder html = new StringBuilder();
         if (branding == null) branding = ReportBrandingDto.builder().build();
@@ -77,16 +93,16 @@ public class AiReportHtmlBuilder {
             }
 
             appendMarkdownSection(html, "Performance Analysis", "\u25A0", PURPLE, textOrEmpty(report, "performance_analysis"));
-            if (report.has("confidence_estimation")) appendConfidence(html, report.get("confidence_estimation"));
+            if (report.has("confidence_estimation")) appendConfidence(html, report.get("confidence_estimation"), questionParts);
             if (report.has("topic_analysis") && report.get("topic_analysis").isArray()) appendTopics(html, report.get("topic_analysis"));
             if (report.has("strengths") || report.has("weaknesses")) appendStrengthsWeaknesses(html, report);
             if (report.has("blooms_taxonomy")) appendBlooms(html, report.get("blooms_taxonomy"));
-            if (report.has("misconception_analysis") && report.get("misconception_analysis").isArray()) appendMisconceptions(html, report.get("misconception_analysis"), options);
+            if (questionParts && report.has("misconception_analysis") && report.get("misconception_analysis").isArray()) appendMisconceptions(html, report.get("misconception_analysis"), options);
             if (report.has("behavioral_insights")) appendBehavioral(html, report.get("behavioral_insights"));
             if (report.has("recommended_learning_path") && report.get("recommended_learning_path").isArray()) appendLearningPath(html, report.get("recommended_learning_path"), accent);
             appendMarkdownSection(html, "Areas of Improvement", "\u25B6", YELLOW, textOrEmpty(report, "areas_of_improvement"));
             appendMarkdownSection(html, "Improvement Path", "\u25B6", GREEN, textOrEmpty(report, "improvement_path"));
-            if (report.has("flashcards") && report.get("flashcards").isArray()) appendFlashcards(html, report.get("flashcards"), accent);
+            if (flashcards && report.has("flashcards") && report.get("flashcards").isArray()) appendFlashcards(html, report.get("flashcards"), accent);
 
             html.append("</div>");
         } catch (Exception e) {
@@ -150,7 +166,7 @@ public class AiReportHtmlBuilder {
     }
 
     // ── CONFIDENCE ──
-    private void appendConfidence(StringBuilder html, JsonNode ce) {
+    private void appendConfidence(StringBuilder html, JsonNode ce, boolean perQuestion) {
         int conf = ce.has("overall_confidence") ? ce.get("overall_confidence").asInt() : 0;
         String confColor = conf >= 70 ? GREEN : conf >= 40 ? ORANGE : RED;
 
@@ -176,7 +192,7 @@ public class AiReportHtmlBuilder {
                     .append(esc(ce.get("insight").asText())).append("</div>");
         }
 
-        if (ce.has("per_question") && ce.get("per_question").isObject()) {
+        if (perQuestion && ce.has("per_question") && ce.get("per_question").isObject()) {
             try {
                 java.util.LinkedHashMap<String, Integer> qConf = new java.util.LinkedHashMap<>();
                 ce.get("per_question").fields().forEachRemaining(e -> qConf.put(e.getKey(), e.getValue().asInt()));

@@ -10,6 +10,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /** The on-screen report data carries the PDF's numbers and never more than the PDF shows. */
@@ -112,5 +114,50 @@ class AiReportWebDataTest {
         assertThat(open.ai().has("misconception_analysis")).isTrue();
         // The loaded model itself is not edited.
         assertThat(m.getAi().has("flashcards")).isTrue();
+    }
+
+    @Test
+    void theSettingsOfTheCallerDecideAndAreNotReadHereAgain() throws Exception {
+        AiReportDataService data = mock(AiReportDataService.class);
+        when(data.load(any(), any(), any(), any(), any(), any(), any())).thenReturn(model());
+        ReportProfileService notAsked = mock(ReportProfileService.class);
+        AiReportPdfService service = new AiReportPdfService(data, BUILDER, mock(AiReportFonts.class),
+                mock(AdminCoreServiceClient.class), notAsked, mock(ReportComposer.class));
+
+        ReportSettingsRows rows = new ReportSettingsRows();
+        rows.ownOptions = "{\"show_correct_answer\": false}";
+        AiReportWebData hidden = service.renderWebData("u", "as-1", "att", "inst", null, "{}", settings(rows));
+        assertThat(hidden.questions()).allSatisfy(q -> {
+            assertThat(q.text()).isNotBlank();
+            assertThat(q.correctAnswer()).isNull();
+        });
+        assertThat(hidden.ai().path("flashcards").isArray()).isTrue();
+        assertThat(service.renderWebHtml("u", "as-1", "att", "inst", null, "{}", settings(rows)))
+                .contains("Sample question", "Option A").doesNotContain("Option B");
+
+        // An answer about the hold that cannot be read: nothing per question, no flashcards.
+        rows.fails = ReportSettingsRows.Read.HOLD;
+        AiReportWebData unread = service.renderWebData("u", "as-1", "att", "inst", null, "{}", settings(rows));
+        assertThat(unread.hideQuestionWise()).isTrue();
+        assertThat(unread.questions()).allSatisfy(q -> assertThat(q.text()).isNull());
+        assertThat(unread.ai().has("flashcards")).isFalse();
+        assertThat(service.renderWebHtml("u", "as-1", "att", "inst", null, "{}", settings(rows)))
+                .doesNotContain("Sample question", "Option A", "Option B", "1/f = 1/v");
+
+        // Nothing hidden: the report the caller without settings gets.
+        rows.fails = null;
+        rows.ownOptions = "{\"show_correct_answer\": true}";
+        when(notAsked.reportOptions(any(), any(ReportProfileService.Profile.class))).thenReturn(ReportOptions.ALL);
+        when(notAsked.reportOptions(any(), (ReportProfileService.Profile) eq(null))).thenReturn(ReportOptions.ALL);
+        String whole = service.renderWebHtml("u", "as-1", "att", "inst", null, "{}", settings(rows));
+        verify(notAsked, never()).resolve(any(), any());
+        verify(notAsked, never()).solutionsHeld(any());
+        assertThat(whole).contains("Option B", "1/f = 1/v")
+                .isEqualTo(service.renderWebHtml("u", "as-1", "att", "inst", null, "{}"));
+        verify(notAsked).resolve("as-1", "inst");
+    }
+
+    private static ReportSettings settings(ReportSettingsRows rows) {
+        return new ReportSettings(new ReportProfileService(rows.jdbc), "as-1", "inst", true, e -> { });
     }
 }
