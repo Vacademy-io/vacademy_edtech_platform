@@ -63,6 +63,10 @@ public class InvoiceController {
     @Autowired
     private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
+    // The people a staff-made invoice is for are known in its institute (security.invoice-person.mode).
+    @Autowired
+    private vacademy.io.admin_core_service.core.security.InvoicePersonGuard invoicePersonGuard;
+
     private void centreInvoice(CustomUserDetails user, String instituteId, String invoiceId) {
         if (centreScopeGuard != null) {
             centreScopeGuard.requireInvoice(user, instituteId, invoiceId);
@@ -454,6 +458,8 @@ public class InvoiceController {
                 .isRequested(request.getAdminDiscount())) {
             adminDiscountPermissionService.requireCanApplyDiscounts(userDetails, request.getInstituteId());
         }
+        // Before anything is stored or numbered: everyone named is known in the institute.
+        invoicePersonGuard.check("create", userDetails, request.getInstituteId(), request.getUserIds());
         List<AdminInvoicePaymentLinkResponseDTO> result =
                 invoiceService.createAdminInvoices(request, userDetails.getUserId());
         return ResponseEntity.ok(result);
@@ -475,6 +481,8 @@ public class InvoiceController {
         // Cross-tenant guard: preview resolves the institute's template + billed user's PII, so
         // the caller must belong to the requested institute (mirrors createAdminInvoices).
         instituteAccessValidator.guardStaff("invoices.previewAdminInvoice", userDetails, request.getInstituteId());
+        // Before anything is answered: everyone named is known in the institute.
+        invoicePersonGuard.check("preview", userDetails, request.getInstituteId(), request.getUserIds());
         return ResponseEntity.ok(invoiceService.previewAdminInvoice(request));
     }
 

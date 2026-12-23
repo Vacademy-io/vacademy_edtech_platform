@@ -366,6 +366,65 @@ public class RecordInstituteResolver {
         return institutes("SELECT p.institute_id FROM user_lead_profile p WHERE p.user_id IN (:ids)", List.of(userId));
     }
 
+    /** How many people one statement of {@link #ofPeople} asks about; a longer list takes one more for each such part. */
+    static final int PEOPLE_PER_STATEMENT = 1000;
+
+    /** The person, an institute they are on record in, and 1 for a row that is a lead profile. */
+    private static final String PEOPLE = "SELECT m.user_id, m.institute_id, 0 FROM student_session_institute_group_mapping m "
+            + "WHERE m.user_id IN (:ids) "
+            + "UNION SELECT ar.user_id, a.institute_id, 0 FROM audience_response ar "
+            + "JOIN audience a ON a.id = ar.audience_id WHERE ar.user_id IN (:ids) "
+            + "UNION SELECT ar.student_user_id, a.institute_id, 0 FROM audience_response ar "
+            + "JOIN audience a ON a.id = ar.audience_id WHERE ar.student_user_id IN (:ids) "
+            + "UNION SELECT p.user_id, p.institute_id, 1 FROM user_lead_profile p WHERE p.user_id IN (:ids)";
+
+    /**
+     * {@link #ofPerson} for many people: for each of these user ids the institutes that person is
+     * known in, with the same meaning, and an empty set for someone on record nowhere. An id
+     * without text is left out. One statement for the whole list, whatever its length up to
+     * {@link #PEOPLE_PER_STATEMENT} people.
+     */
+    public Map<String, Set<String>> ofPeople(Collection<String> userIds) {
+        Map<String, Set<String>> known = new java.util.LinkedHashMap<>();
+        if (userIds != null) {
+            for (String id : userIds) {
+                if (StringUtils.hasText(id)) {
+                    known.putIfAbsent(id, new LinkedHashSet<>());
+                }
+            }
+        }
+        // Counted only for someone with neither an enrolment nor a form response, as in ofPerson.
+        Map<String, Set<String>> ofLeadProfiles = new java.util.HashMap<>();
+        for (List<String> ids : parts(new ArrayList<>(known.keySet()))) {
+            jdbc.query(PEOPLE, Map.of("ids", ids), rs -> {
+                Set<String> institutes = known.get(rs.getString(1));
+                String institute = rs.getString(2);
+                if (institutes == null || !StringUtils.hasText(institute)) {
+                    return;
+                }
+                if (rs.getInt(3) == 0) {
+                    institutes.add(institute);
+                } else {
+                    ofLeadProfiles.computeIfAbsent(rs.getString(1), k -> new LinkedHashSet<>()).add(institute);
+                }
+            });
+        }
+        ofLeadProfiles.forEach((person, institutes) -> {
+            if (known.get(person).isEmpty()) {
+                known.get(person).addAll(institutes);
+            }
+        });
+        return known;
+    }
+
+    private static List<List<String>> parts(List<String> ids) {
+        List<List<String>> parts = new ArrayList<>();
+        for (int from = 0; from < ids.size(); from += PEOPLE_PER_STATEMENT) {
+            parts.add(ids.subList(from, Math.min(ids.size(), from + PEOPLE_PER_STATEMENT)));
+        }
+        return parts;
+    }
+
     /**
      * Institutes a person is known in through an enrolment row of any status or a form response
      * (their own, or one about them). A lead profile is derived data and is not counted.
@@ -435,6 +494,24 @@ public class RecordInstituteResolver {
         }
         return institutes("SELECT DISTINCT so.institute_id FROM institute_suborg so WHERE so.suborg_id IN (:ids)",
                 List.of(subOrgId));
+    }
+
+    /**
+     * Those of {@code ids} that name a sub-organization linked under {@code instituteId}, by a
+     * link of any status as in {@link #ofSubOrg}. One statement for up to
+     * {@link #PEOPLE_PER_STATEMENT} ids.
+     */
+    public Set<String> subOrgsLinkedUnder(String instituteId, Collection<String> ids) {
+        Set<String> linked = new LinkedHashSet<>();
+        if (!StringUtils.hasText(instituteId)) {
+            return linked;
+        }
+        for (List<String> part : parts(clean(ids))) {
+            linked.addAll(jdbcStrings("SELECT DISTINCT so.suborg_id FROM institute_suborg so "
+                    + "WHERE so.institute_id = :institute AND so.suborg_id IN (:ids)",
+                    Map.of("institute", instituteId, "ids", part)));
+        }
+        return linked;
     }
 
     /**
