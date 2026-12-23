@@ -9,7 +9,9 @@ import vacademy.io.assessment_service.features.assessment.entity.StudentAttempt;
 import vacademy.io.assessment_service.features.assessment.enums.AiEvaluationStatusEnum;
 import vacademy.io.assessment_service.features.assessment.repository.AiEvaluationProcessRepository;
 import vacademy.io.assessment_service.features.assessment.repository.QuestionAssessmentSectionMappingRepository;
+import vacademy.io.assessment_service.features.learner_assessment.entity.QuestionWiseMarks;
 import vacademy.io.assessment_service.features.learner_assessment.repository.QuestionWiseMarksRepository;
+import vacademy.io.assessment_service.features.question_core.entity.Question;
 
 import java.util.List;
 
@@ -20,6 +22,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -35,6 +38,7 @@ class AiEvaluationSubmissionEnqueuerTest {
         private AiEvaluationProcessRepository repository;
         private AiEvaluationSubmissionEnqueuer enqueuer;
         private QuestionAssessmentSectionMappingRepository mappingRepository;
+        private final QuestionWiseMarksRepository marks = mock(QuestionWiseMarksRepository.class);
 
         @BeforeEach
         void setUp() {
@@ -45,7 +49,7 @@ class AiEvaluationSubmissionEnqueuerTest {
                 EvaluationUtilityService utility = new EvaluationUtilityService(
                                 new com.fasterxml.jackson.databind.ObjectMapper(), mappingRepository);
                 TypedAnswerEvaluation typed = new TypedAnswerEvaluation(utility, mappingRepository,
-                                mock(QuestionWiseMarksRepository.class), new com.fasterxml.jackson.databind.ObjectMapper());
+                                marks, new com.fasterxml.jackson.databind.ObjectMapper());
                 enqueuer = new AiEvaluationSubmissionEnqueuer(repository, typed);
                 ReflectionTestUtils.setField(enqueuer, "onSubmitEnabled", true);
                 when(repository.findActiveByAttemptId(anyString(), anyList())).thenReturn(List.of());
@@ -227,6 +231,76 @@ class AiEvaluationSubmissionEnqueuerTest {
                                 org.mockito.ArgumentCaptor.forClass(AiEvaluationProcess.class);
                 verify(repository).save(captor.capture());
                 assertThat(captor.getValue().getLane()).isEqualTo("TYPED");
+        }
+
+        // ---- a hand-in that is repeated and leaves the stored paper as it is ----
+
+        private void anEarlierRunIs(AiEvaluationStatusEnum status) {
+                AiEvaluationProcess run = new AiEvaluationProcess();
+                run.setId("earlier-run");
+                run.setStatus(status.name());
+                when(repository.findActiveByAttemptId("attempt-1", AiEvaluationSubmissionEnqueuer.FINISHED_STATUSES))
+                                .thenReturn(List.of(run));
+        }
+
+        private void theAnswersAreMarkedBy(String... sources) {
+                when(marks.findByStudentAttemptId("attempt-1")).thenReturn(java.util.Arrays.stream(sources).map(source -> {
+                        Question question = new Question();
+                        question.setQuestionType("LONG_ANSWER");
+                        return QuestionWiseMarks.builder().question(question).marksSource(source).build();
+                }).toList());
+        }
+
+        @Test
+        void aRepeatedHandInIsNotQueuedOverTheMarksAFailedRunLeft() {
+                anEarlierRunIs(AiEvaluationStatusEnum.FAILED);
+                theAnswersAreMarkedBy(null, "AI");
+
+                assertNull(enqueuer.enqueueAgainIfEnabled(attempt("attempt-1"), assessment(true)));
+                verify(repository, never()).save(any(AiEvaluationProcess.class));
+
+                // A hand-in that is stored brings its own paper: it is queued as before.
+                assertThat(enqueuer.enqueueIfEnabled(attempt("attempt-1"), assessment(true))).isEqualTo("process-1");
+                // Both look at the answers of the attempt once.
+                verify(marks, times(2)).findByStudentAttemptId("attempt-1");
+        }
+
+        @Test
+        void aRepeatedHandInIsQueuedWhereNoRunHasMarkedAnAnswer() {
+                // The first hand-in left no row in the queue.
+                assertThat(enqueuer.enqueueAgainIfEnabled(attempt("attempt-1"), assessment(true))).isEqualTo("process-1");
+                // A run failed before it marked anything.
+                anEarlierRunIs(AiEvaluationStatusEnum.FAILED);
+                theAnswersAreMarkedBy(null, "KEYWORD", "AUTO");
+                assertThat(enqueuer.enqueueAgainIfEnabled(attempt("attempt-1"), assessment(true))).isEqualTo("process-1");
+                verify(repository, times(2)).save(any(AiEvaluationProcess.class));
+        }
+
+        @Test
+        void aRepeatedHandInFollowsTheOtherRulesOfTheQueue() {
+                for (AiEvaluationStatusEnum settled : List.of(AiEvaluationStatusEnum.COMPLETED,
+                                AiEvaluationStatusEnum.CANCELLED)) {
+                        anEarlierRunIs(settled);
+                        assertNull(enqueuer.enqueueAgainIfEnabled(attempt("attempt-1"), assessment(true)));
+                }
+                anEarlierRunIs(AiEvaluationStatusEnum.FAILED);
+                theAnswersAreMarkedBy("MANUAL");
+                assertNull(enqueuer.enqueueAgainIfEnabled(attempt("attempt-1"), assessment(true)));
+
+                assertNull(enqueuer.enqueueAgainIfEnabled(attempt("attempt-1"), assessment(null)));
+                StudentAttempt released = attempt("attempt-1");
+                released.setReportReleaseStatus("RELEASED");
+                assertNull(enqueuer.enqueueAgainIfEnabled(released, assessment(true)));
+                assertNull(enqueuer.enqueueAgainIfEnabled(null, assessment(true)));
+
+                AiEvaluationProcess inFlight = new AiEvaluationProcess();
+                inFlight.setId("running");
+                when(repository.findActiveByAttemptId("attempt-1", AiEvaluationSubmissionEnqueuer.ACTIVE_STATUSES))
+                                .thenReturn(List.of(inFlight));
+                assertThat(enqueuer.enqueueAgainIfEnabled(attempt("attempt-1"), assessment(true))).isEqualTo("running");
+                ReflectionTestUtils.setField(enqueuer, "onSubmitEnabled", false);
+                assertNull(enqueuer.enqueueAgainIfEnabled(attempt("attempt-1"), assessment(true)));
+                verify(repository, never()).save(any(AiEvaluationProcess.class));
         }
 
         @Test

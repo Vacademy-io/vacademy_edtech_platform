@@ -23,6 +23,7 @@ import vacademy.io.assessment_service.features.learner_assessment.dto.status_jso
 import vacademy.io.assessment_service.features.learner_assessment.entity.QuestionWiseMarks;
 import vacademy.io.assessment_service.features.learner_assessment.enums.AssessmentAttemptEnum;
 import vacademy.io.assessment_service.features.learner_assessment.enums.AssessmentAttemptResultEnum;
+import vacademy.io.assessment_service.features.learner_assessment.service.AttemptOwnerRule;
 import vacademy.io.assessment_service.features.learner_assessment.service.QuestionWiseMarksService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.core.utils.DateUtil;
@@ -161,9 +162,12 @@ public class LearnerAssessmentManualStatusManager {
         studentAttempt.setReportReleaseStatus(ReleaseResultStatusEnum.PENDING.name());
         studentAttempt.setClientLastSync(DateUtil.convertStringToUTCDate(clientSyncTime));
         studentAttempt.setTotalTimeInSeconds(assessmentAttemptDto.getTimeElapsedInSeconds());
-        setMapping.ifPresent(studentAttempt::setAssessmentSetMapping);
+        // AttemptOwnerRule, by its mode: a set of another test is not linked, and the evaluators come
+        // from the test's mapping to the institute of the attempt's registration where it has one.
+        setMapping.filter(set -> AttemptOwnerRule.current().linksSet(studentAttempt, assessment, set))
+                .ifPresent(studentAttempt::setAssessmentSetMapping);
         studentAttempt.setCommaSeparatedEvaluatorUserIds(
-                convertListToCommaSeparatedString(getEvaluatorsForAttempt(assessment.getId(), instituteId)));
+                convertListToCommaSeparatedString(getEvaluatorsForAttempt(studentAttempt, assessment.getId(), instituteId)));
 
         // Save the updated attempt
         studentAttemptService.updateStudentAttempt(studentAttempt);
@@ -176,10 +180,14 @@ public class LearnerAssessmentManualStatusManager {
         }
     }
 
-    private List<String> getEvaluatorsForAttempt(String assessmentId, String instituteId) {
+    private List<String> getEvaluatorsForAttempt(StudentAttempt studentAttempt, String assessmentId, String instituteId) {
         try {
-            Optional<AssessmentInstituteMapping> assessmentInstituteMapping = assessmentInstituteMappingRepository
-                    .findByAssessmentIdAndInstituteId(assessmentId, instituteId);
+            Optional<AssessmentInstituteMapping> assessmentInstituteMapping = AttemptOwnerRule.current()
+                    .mappingForManualSubmit(studentAttempt, instituteId,
+                            institute -> assessmentInstituteMappingRepository
+                                    .findByAssessmentIdAndInstituteId(assessmentId, institute),
+                            () -> assessmentInstituteMappingRepository
+                                    .findByAssessmentIdOrderByCreatedAtAscIdAsc(assessmentId));
             if (assessmentInstituteMapping.isEmpty())
                 throw new VacademyException("Institute Mapping not Found");
 

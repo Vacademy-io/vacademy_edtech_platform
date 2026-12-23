@@ -22,7 +22,10 @@ import vacademy.io.assessment_service.features.learner_assessment.dto.response.L
 import vacademy.io.assessment_service.features.learner_assessment.enums.AssessmentAttemptEnum;
 import vacademy.io.assessment_service.features.learner_assessment.enums.AssessmentAttemptResultEnum;
 import vacademy.io.assessment_service.features.learner_assessment.service.AssessmentLLMAnalyticsService;
+import vacademy.io.assessment_service.features.learner_assessment.service.AttemptAfterHandIn;
+import vacademy.io.assessment_service.features.learner_assessment.service.AttemptOwnerRule;
 import vacademy.io.assessment_service.features.learner_assessment.service.RestartAssessmentService;
+import vacademy.io.assessment_service.features.learner_assessment.service.StoredPaperMarksJob;
 import vacademy.io.assessment_service.features.question_core.enums.EvaluationTypes;
 import vacademy.io.assessment_service.features.assessment.service.StudentAttemptService;
 import vacademy.io.common.auth.model.CustomUserDetails;
@@ -73,6 +76,16 @@ public class LearnerAssessmentAttemptStatusManager {
         @Autowired
         vacademy.io.assessment_service.features.assessment.service.AssessmentWorkflowEventPublisher assessmentWorkflowEventPublisher;
 
+        @Autowired
+        vacademy.io.assessment_service.features.assessment.service.evaluation_ai.TypedAnswerEvaluation typedAnswerEvaluation;
+
+        @Autowired
+        StoredPaperMarksJob storedPaperMarksJob;
+
+        /** Set by the container; a manager built by hand gets the default mode. */
+        @Autowired
+        AttemptAfterHandIn attemptAfterHandIn = new AttemptAfterHandIn("log");
+
         /**
          * Attempt ids with a live-sync marks recalculation currently queued or
          * running. During a live exam every 60s sync enqueues a full recalc; when
@@ -94,20 +107,26 @@ public class LearnerAssessmentAttemptStatusManager {
          * Staff are let through deliberately: evaluators and admins legitimately act on
          * a learner's attempt, and this guard exists to stop learner-on-learner access,
          * not to narrow what staff can already do.
+         * <p>
+         * {@link AttemptOwnerRule} is asked each time. In its enforce mode it decides instead: by
+         * the verified token on update, submit and restart, and for staff by the attempt's institute.
          */
         static void assertOwnershipOrStaff(StudentAttempt attempt, CustomUserDetails user, String operation) {
                 if (user == null) {
                         throw new ForbiddenException("Not allowed to access this attempt");
                 }
                 String ownerId = attempt.getRegistration() == null ? null : attempt.getRegistration().getUserId();
-                if (ownerId != null && ownerId.equals(user.getUserId())) {
+                boolean owner = ownerId != null && ownerId.equals(user.getUserId());
+                boolean allowed = owner || isStaff(user);
+                // Null leaves the decision as it is.
+                Boolean ruled = AttemptOwnerRule.current().decide(attempt, user, operation, owner, allowed);
+                if (ruled == null ? allowed : ruled) {
                         return;
                 }
-                if (isStaff(user)) {
-                        return;
+                if (!allowed) {
+                        log.warn("Blocked cross-user attempt access during {}: attemptId={}, ownerUserId={}, callerUserId={}",
+                                        operation, attempt.getId(), ownerId, user.getUserId());
                 }
-                log.warn("Blocked cross-user attempt access during {}: attemptId={}, ownerUserId={}, callerUserId={}",
-                                operation, attempt.getId(), ownerId, user.getUserId());
                 throw new ForbiddenException("Not allowed to access this attempt");
         }
 
@@ -241,12 +260,20 @@ public class LearnerAssessmentAttemptStatusManager {
                         throw new VacademyException("Currently Assessment is in preview");
                 }
 
+                // An attempt that was handed in: by its mode, AttemptAfterHandIn answers the save from
+                // the stored attempt and nothing is written.
+                if (attemptAfterHandIn.leavesAsHandedIn(studentAttempt.get(), "update", request.getJsonContent())) {
+                        return ResponseEntity.ok(createResponseForUpdateStatus(Optional.of(assessment), studentAttempt));
+                }
+
                 StudentAttempt attempt = new StudentAttempt();
                 boolean stored = true;
 
                 // Handle cases where the attempt status is either 'ENDED' or 'LIVE'
-                if (AssessmentAttemptEnum.ENDED.name().equals(studentAttempt.get().getStatus()))
-                        attempt = handleAttemptEndedStatus(studentAttempt, request.getJsonContent());
+                if (AssessmentAttemptEnum.ENDED.name().equals(studentAttempt.get().getStatus())) {
+                        attempt = studentAttempt.get();
+                        stored = handleAttemptEndedStatus(studentAttempt, request.getJsonContent());
+                }
 
                 if (AssessmentAttemptEnum.LIVE.name().equals(studentAttempt.get().getStatus())) {
                         attempt = studentAttempt.get();
@@ -363,9 +390,10 @@ public class LearnerAssessmentAttemptStatusManager {
          *
          * @param studentAttemptOptional the optional student attempt
          * @param attemptDataJson        the attempt data in JSON format
-         * @return the updated student attempt
+         * @return false when the attempt was handed in meanwhile and nothing was stored, which only
+         *         AttemptAfterHandIn in enforce mode asks for
          */
-        private StudentAttempt handleAttemptEndedStatus(Optional<StudentAttempt> studentAttemptOptional,
+        private boolean handleAttemptEndedStatus(Optional<StudentAttempt> studentAttemptOptional,
                         String attemptDataJson) {
                 // Check if student attempt data has changed
                 if (Objects.isNull(studentAttemptOptional.get().getAttemptData())
@@ -383,10 +411,13 @@ public class LearnerAssessmentAttemptStatusManager {
                                                                                                    // client
                                                                                                    // sync
                                                                                                    // time
-                        return studentAttemptRepository.save(studentAttempt); // Save updated attempt
+                        if (attemptAfterHandIn.isEnforced()) {
+                                return studentAttemptService.saveUntilHandedIn(studentAttempt);
+                        }
+                        studentAttemptRepository.save(studentAttempt); // Save updated attempt
                 }
 
-                return studentAttemptOptional.get(); // If no changes, return existing attempt
+                return true; // If no changes, the stored paper is the one sent
         }
 
         /**
@@ -446,6 +477,21 @@ public class LearnerAssessmentAttemptStatusManager {
                         throw new VacademyException("Currently Assessment is in preview");
                 }
 
+                // An attempt that was handed in: by its mode, AttemptAfterHandIn answers as a hand-in
+                // is answered and the stored paper stays. While its result is still missing, the
+                // work that follows a hand-in is started once more: now, or, for a repeat within
+                // the first minute after the hand-in, when that minute is over.
+                if (attemptAfterHandIn.leavesAsHandedIn(studentAttempt.get(), "submit", request.getJsonContent())) {
+                        long wait = attemptAfterHandIn.millisUntilWorkStartsAgain(studentAttempt.get());
+                        if (wait == 0) {
+                                startWorkAgain(studentAttempt.get(), assessment);
+                        } else if (wait > 0) {
+                                String id = studentAttempt.get().getId();
+                                attemptAfterHandIn.later(wait, () -> startWorkAgainIfItStillWaits(id));
+                        }
+                        return ResponseEntity.ok("Done");
+                }
+
                 StudentAttempt attempt = new StudentAttempt();
 
                 // Handle cases where the attempt status is either 'ENDED' or 'LIVE'
@@ -475,16 +521,7 @@ public class LearnerAssessmentAttemptStatusManager {
                 // pool is full, on this one: then it is done by now.
                 studentAttemptService.keepOnlyToRead(attempt);
 
-                try {
-                        // Send assessment data to admin core service for LLM analytics (async,
-                        // fire-and-forget)
-                        assessmentLLMAnalyticsService.sendAssessmentDataForAnalysisAsync(
-                                        attempt, assessment.getId(), assessment.getName(),
-                                        assessment.getAssessmentType(), assessment.getDuration(), 0);
-                } catch (Exception e) {
-                        log.error("Failed to send assessment data for analysis - continuing anyway: {}", e.getMessage(),
-                                        e);
-                }
+                sendForAnalysis(attempt, assessment);
 
                 // Queue AI evaluation for assessments that opted in (V43). Enqueue only --
                 // the poller dispatches -- so the work belongs to a database row rather
@@ -495,6 +532,81 @@ public class LearnerAssessmentAttemptStatusManager {
 
                 log.info("[SUBMIT-ASSESSMENT] Submission completed successfully for attemptId: {}", attemptId);
                 return ResponseEntity.ok("Done");
+        }
+
+        private void sendForAnalysis(StudentAttempt attempt, Assessment assessment) {
+                try {
+                        // Send assessment data to admin core service for LLM analytics (async,
+                        // fire-and-forget)
+                        assessmentLLMAnalyticsService.sendAssessmentDataForAnalysisAsync(
+                                        attempt, assessment.getId(), assessment.getName(),
+                                        assessment.getAssessmentType(), assessment.getDuration(), 0);
+                } catch (Exception e) {
+                        log.error("Failed to send assessment data for analysis - continuing anyway: {}", e.getMessage(),
+                                        e);
+                }
+        }
+
+        /**
+         * The three pieces of work of a hand-in, from the stored paper, for a hand-in that is repeated
+         * while its result is missing. None of them replaces a mark that the AI or a person has set:
+         * the marks job keeps those (see StoredPaperMarksJob), the analysis marks nothing, and the AI
+         * is not asked again where an earlier run has marked an answer. An uploaded sheet is handed in
+         * on another route, with other work after it, and is left as it is. The marks job is handed
+         * over last: it keeps the row of the attempt locked for as long as it works, and the row of
+         * the AI queue, which refers to that row, is written before it. The answer of the hand-in
+         * depends on none of them, and waits for the marks job only where the pool that takes it is
+         * full, as a first hand-in does.
+         */
+        private void startWorkAgain(StudentAttempt attempt, Assessment assessment) {
+                boolean marksAgain = false;
+                try {
+                        if (typedAnswerEvaluation.hasAnswerSheet(attempt)) {
+                                return;
+                        }
+                        marksAgain = true;
+                } catch (Exception e) {
+                        log.error("[RESULT ERROR] Marks calculation not triggered again for attemptId: {}: {}",
+                                        attempt.getId(), e.getMessage());
+                }
+
+                sendForAnalysis(attempt, assessment);
+
+                try {
+                        aiEvaluationSubmissionEnqueuer.enqueueAgainIfEnabled(attempt, assessment);
+                } catch (Exception e) {
+                        log.error("AI evaluation not queued again for attemptId: {}: {}", attempt.getId(),
+                                        e.getMessage());
+                }
+
+                if (!marksAgain) {
+                        return;
+                }
+                try {
+                        storedPaperMarksJob.markAgain(attempt);
+                        log.info("[SUBMIT-ASSESSMENT] Marks calculation triggered again for attemptId: {}",
+                                        attempt.getId());
+                } catch (Exception e) {
+                        log.error("[RESULT ERROR] Marks calculation not triggered again for attemptId: {}: {}",
+                                        attempt.getId(), e.getMessage());
+                }
+        }
+
+        /**
+         * What a hand-in that is repeated within the first minute leaves for the end of that minute,
+         * on the thread AttemptAfterHandIn keeps for it: the attempt is read again, and the same
+         * work starts when its result is still missing. With a result there, nothing happens.
+         */
+        private void startWorkAgainIfItStillWaits(String attemptId) {
+                try {
+                        StudentAttempt attempt = studentAttemptRepository.findById(attemptId).orElse(null);
+                        if (attempt != null && AttemptAfterHandIn.waitsForItsResult(attempt)) {
+                                startWorkAgain(attempt, attempt.getRegistration().getAssessment());
+                        }
+                } catch (Exception e) {
+                        log.error("[RESULT ERROR] Work of a hand-in not started again for attemptId: {}: {}",
+                                        attemptId, e.getMessage());
+                }
         }
 
         private StudentAttempt handleAttemptLiveOrEndedStatusWhenSubmit(Optional<StudentAttempt> studentAttempt,
@@ -540,7 +652,7 @@ public class LearnerAssessmentAttemptStatusManager {
                                 throw new VacademyException("Currently Assessment is in preview");
 
                         if (AssessmentAttemptEnum.ENDED.name().equals(studentAttempt.get().getStatus()))
-                                throw new VacademyException("Assessment Already Ended");
+                                throw new VacademyException(RestartAssessmentService.ALREADY_ENDED);
 
                         LearnerUpdateStatusResponse updateStatusResponse = handleStatusResponse(studentAttempt,
                                         assessment,

@@ -119,6 +119,20 @@ public class AssessmentInstituteGuard {
         return reason == null ? Staff.YES : ROLES_NOT_KNOWN.equals(reason) ? Staff.UNKNOWN : Staff.NO;
     }
 
+    /**
+     * {@link #isStaffOf} with a third answer, for the caller of a request. With {@code readRoles} the
+     * roles the institute assigned are read as {@link #isStaffOf} reads them; without it nothing is
+     * read, and {@code UNKNOWN} is the answer whenever only those roles can tell.
+     */
+    public Staff staffOf(CustomUserDetails user, String clientId, boolean readRoles) {
+        String userId = user == null ? null : user.getUserId();
+        if (userId == null || clientId == null || clientId.isBlank()) {
+            return Staff.NO;
+        }
+        String reason = notStaffReason(userId, authorities(user), clientId, readRoles ? roleLookup : null);
+        return reason == null ? Staff.YES : ROLES_NOT_KNOWN.equals(reason) ? Staff.UNKNOWN : Staff.NO;
+    }
+
     private boolean allowed(String route, CustomUserDetails user, String clientId, Supplier<Claim> claim) {
         String reason;
         try {

@@ -42,8 +42,10 @@ import vacademy.io.assessment_service.features.assessment.service.export.ReportE
 import vacademy.io.assessment_service.features.exam_interface.service.ExamInterfaceService;
 import vacademy.io.assessment_service.features.learner_assessment.dto.AssessmentAttemptUpdateRequest;
 import vacademy.io.assessment_service.features.learner_assessment.service.AssessmentLLMAnalyticsService;
+import vacademy.io.assessment_service.features.learner_assessment.service.AttemptAfterHandIn;
 import vacademy.io.assessment_service.features.learner_assessment.service.QuestionWiseMarksService;
 import vacademy.io.assessment_service.features.learner_assessment.service.RestartAssessmentService;
+import vacademy.io.assessment_service.features.learner_assessment.service.StoredPaperMarksJob;
 import vacademy.io.assessment_service.features.notification.service.AssessmentNotificationService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
@@ -99,7 +101,7 @@ class HandInAndItsMarksJobDbTest {
             "vacademy.io.assessment_service.features.question_core.repository"})
     @Import({LearnerAssessmentAttemptStatusManager.class, StudentAttemptService.class, QuestionWiseMarksService.class,
             AttemptDataParserService.class, TypedAnswerEvaluation.class, EvaluationUtilityService.class,
-            AiEvaluationSubmissionEnqueuer.class})
+            AiEvaluationSubmissionEnqueuer.class, AttemptAfterHandIn.class, StoredPaperMarksJob.class})
     static class ExamConfig {
         @Bean
         ObjectMapper objectMapper() {

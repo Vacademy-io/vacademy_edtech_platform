@@ -32,9 +32,13 @@ import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.request.ServletWebRequest;
+import vacademy.io.assessment_service.core.exception.VacademyException;
 import vacademy.io.assessment_service.features.announcement.service.AnnouncementService;
 import vacademy.io.assessment_service.features.assessment.entity.StudentAttempt;
 import vacademy.io.assessment_service.features.assessment.repository.StudentAttemptRepository;
@@ -51,8 +55,11 @@ import vacademy.io.assessment_service.features.learner_assessment.dto.StartAsses
 import vacademy.io.assessment_service.features.learner_assessment.dto.response.AssessmentRestartResponse;
 import vacademy.io.assessment_service.features.learner_assessment.dto.response.LearnerUpdateStatusResponse;
 import vacademy.io.assessment_service.features.learner_assessment.service.AssessmentLLMAnalyticsService;
+import vacademy.io.assessment_service.features.learner_assessment.service.AttemptAfterHandIn;
+import vacademy.io.assessment_service.features.learner_assessment.service.LaterStarts;
 import vacademy.io.assessment_service.features.learner_assessment.service.QuestionWiseMarksService;
 import vacademy.io.assessment_service.features.learner_assessment.service.RestartAssessmentService;
+import vacademy.io.assessment_service.features.learner_assessment.service.StoredPaperMarksJob;
 import vacademy.io.assessment_service.features.learner_assessment.service.UserRegistrationService;
 import vacademy.io.assessment_service.features.notification.service.AssessmentNotificationService;
 import vacademy.io.assessment_service.features.scheduler.service.AssessmentAttemptEndTaskExecutor;
@@ -69,6 +76,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
@@ -88,6 +96,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.InstanceOfAssertFactories.LONG;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -107,6 +117,10 @@ import static org.mockito.Mockito.when;
  * <p>An overlap stops the writer between its reads and its first write, hands the paper in
  * through the learner's own route, lets the writer go on and compares every stored column. Each
  * writer also has a test without the overlap, which shows what it stores.
+ *
+ * <p>{@link AttemptAfterHandIn} is in log mode, as the service starts, unless a test sets it. The
+ * two last parts show its enforce mode: a save or restart that is overtaken by the hand-in, and a
+ * hand-in that is repeated while its result is missing.
  *
  * <p>Several connections take part, so the rows are committed and removed again after each test,
  * and the ending job ends every attempt of the database whose time is over: a local throwaway
@@ -134,7 +148,8 @@ class HandedInPaperDbTest {
             vacademy.io.assessment_service.features.learner_assessment.service.StartAnswerContent.class,
             RestartAssessmentService.class, StudentAttemptService.class, QuestionWiseMarksService.class,
             AttemptDataParserService.class, AnnouncementService.class, ExamInterfaceService.class,
-            TypedAnswerEvaluation.class, EvaluationUtilityService.class, AssessmentAttemptEndTaskExecutor.class})
+            TypedAnswerEvaluation.class, EvaluationUtilityService.class, AssessmentAttemptEndTaskExecutor.class,
+            AttemptAfterHandIn.class, StoredPaperMarksJob.class})
     static class ExamConfig {
         @Bean
         ObjectMapper objectMapper() {
@@ -180,6 +195,7 @@ class HandedInPaperDbTest {
         static final List<Sent> SENT = new CopyOnWriteArrayList<>();
         static final AtomicReference<Stop> STOP = new AtomicReference<>();
         private static final Pattern TABLE = Pattern.compile("(?i)\\b(?:from|into|update)\\s+(\\w+)");
+        private static final Pattern LOCKING = Pattern.compile("(?i)\\bfor (?:no key )?update\\b");
 
         @Override
         public String inspect(String sql) {
@@ -202,7 +218,7 @@ class HandedInPaperDbTest {
 
         private static String brief(String sql) {
             Matcher table = TABLE.matcher(sql);
-            String verb = sql.toLowerCase().contains("for update") ? "lock" : sql.trim().split("\\s+")[0].toLowerCase();
+            String verb = LOCKING.matcher(sql).find() ? "lock" : sql.trim().split("\\s+")[0].toLowerCase();
             return verb + " " + (table.find() ? table.group(1) : "?");
         }
     }
@@ -349,6 +365,8 @@ class HandedInPaperDbTest {
     @Autowired CacheManager caches;
     @Autowired JdbcTemplate jdbc;
     @Autowired Jobs jobs;
+    @Autowired RestartAssessmentService restarts;
+    @Autowired PlatformTransactionManager transactions;
 
     @MockBean AssessmentWorkflowEventPublisher events;
     @MockBean AiEvaluationSubmissionEnqueuer aiQueue;
@@ -369,6 +387,8 @@ class HandedInPaperDbTest {
     private final CustomUserDetails learner = mock(CustomUserDetails.class);
     private final List<Thread> lateCalls = Collections.synchronizedList(new ArrayList<>());
     private final List<String> runIds = new ArrayList<>();
+    /** What the hand-in rule leaves for later: it starts when a test says so. Its clock is the machine's. */
+    private final LaterStarts later = new LaterStarts();
 
     @BeforeEach
     void anExamInProgress() {
@@ -389,7 +409,15 @@ class HandedInPaperDbTest {
                 attempt, registration);
         jobs.where = Jobs.Where.OWN_THREAD;
         jobs.started.set(0);
+        handInSwitch("log");     // as the service starts
         Statements.SENT.clear();
+    }
+
+    /** Sets assessment.attempt-after-hand-in.mode; nothing is counted yet. */
+    private void handInSwitch(String mode) {
+        AttemptAfterHandIn rule = later.rule(mode);
+        ReflectionTestUtils.setField(manager, "attemptAfterHandIn", rule);
+        ReflectionTestUtils.setField(restarts, "attemptAfterHandIn", rule);
     }
 
     private void question(String id, int order) {
@@ -1235,5 +1263,461 @@ class HandedInPaperDbTest {
         assertThat(Statements.columnsSetBy("job-")).hasSize(2);
         assertThat(Statements.columnsSetBy("job-").get(0)).contains("status", "result_marks", "total_marks");
         assertThat(Statements.columnsSetBy("job-").get(1)).startsWith("result_notice_pending = TRUE");
+    }
+
+    // ---- the hand-in switch in enforce mode: a save or a restart that is overtaken ----------------------
+
+    @Test
+    void inEnforceModeAnOvertakenSaveIsAnsweredLikeALaterOneAndNeitherIsStored() {
+        handInSwitch("enforce");
+        LearnerUpdateStatusResponse usual = autosave(paper(60, WRONG, WRONG));
+        jobs.awaitDone();
+
+        assertAnOvertakenAndALaterSaveLeaveTheHandInAsItIs(usual);
+    }
+
+    @Test
+    void inEnforceModeTheSameHoldsForAnAttemptTheClockHasEnded() {
+        handInSwitch("enforce");
+        timeIsOver(paper(60, WRONG, WRONG), true);
+        theEndingJobRuns();
+        jobs.awaitDone();
+        assertThat(stored().attempt()).containsEntry("status", "ENDED").containsEntry("submit_time", null);
+        LearnerUpdateStatusResponse usual = autosave(paper(90, WRONG, WRONG));
+        jobs.awaitDone();
+        assertThat(stored().attempt()).as("without a hand-in it is stored")
+                .containsEntry("attempt_data", paper(90, WRONG, WRONG));
+
+        assertAnOvertakenAndALaterSaveLeaveTheHandInAsItIs(usual);
+    }
+
+    private void assertAnOvertakenAndALaterSaveLeaveTheHandInAsItIs(LearnerUpdateStatusResponse usual) {
+        Stop save = stop("late-call", ITS_FIRST_WRITE);
+        CompletableFuture<LearnerUpdateStatusResponse> late = late(() -> autosave(paper(120, WRONG, WRONG)));
+        save.awaitReached();
+        String handedIn = paper(180, RIGHT, RIGHT);
+        handIn(handedIn);
+        jobs.awaitDone();
+        Stored afterHandIn = stored();
+        assertHandedIn(afterHandIn, handedIn);
+        int jobsSoFar = jobs.started.get();
+
+        save.letGo();
+        assertThat(of(late)).usingRecursiveComparison().isEqualTo(usual);
+        assertThat(autosave(paper(120, WRONG, WRONG))).usingRecursiveComparison().isEqualTo(usual);
+        jobs.awaitDone();
+
+        assertThat(stored()).isEqualTo(afterHandIn);
+        assertThat(jobs.started.get()).isEqualTo(jobsSoFar);
+    }
+
+    @Test
+    void inEnforceModeASaveOfAnAttemptTheClockHasEndedStoresThePaperAndItsTimesOnly() {
+        handInSwitch("enforce");
+        timeIsOver(paper(60, WRONG, WRONG), true);
+        theEndingJobRuns();
+        jobs.awaitDone();
+        jobs.where = Jobs.Where.KEPT_BACK;
+        jobs.started.set(0);
+        Statements.SENT.clear();
+        Stored before = stored();
+        String saved = paper(90, RIGHT, WRONG);
+        long asked = System.currentTimeMillis();
+
+        autosave(saved);
+
+        assertThat(jobs.started.get()).as("its marks job").isEqualTo(1);
+        assertThat(Statements.columnsSetBy(Thread.currentThread().getName()))
+                .containsExactly("attempt_data,server_last_sync,client_last_sync");
+        assertOnlyThePaperAndItsTimesChanged(before, saved, asked);
+    }
+
+    @Test
+    void inEnforceModeAnOvertakenRestartIsRefusedLikeALaterOne() {
+        handInSwitch("enforce");
+        String refused = "Failed To Restart: Assessment Already Ended";
+        Stop save = stop("late-call", ITS_FIRST_WRITE);
+        CompletableFuture<AssessmentRestartResponse> late = late(() -> restart(paper(120, WRONG, WRONG)));
+        save.awaitReached();
+        String handedIn = paper(180, RIGHT, RIGHT);
+        handIn(handedIn);
+        jobs.awaitDone();
+        Stored afterHandIn = stored();
+        assertHandedIn(afterHandIn, handedIn);
+
+        save.letGo();
+        assertThatThrownBy(() -> of(late)).hasRootCauseInstanceOf(VacademyException.class).rootCause().hasMessage(refused);
+        assertThatThrownBy(() -> restart(paper(120, WRONG, WRONG))).isInstanceOf(VacademyException.class)
+                .hasMessage(refused);
+
+        assertThat(stored()).isEqualTo(afterHandIn);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"off", "log", "enforce"})
+    void aSaveARestartAndAHandInSendTheSameStatementsInEveryMode(String mode) {
+        handInSwitch(mode);
+        String thread = Thread.currentThread().getName();
+
+        autosave(paper(60, WRONG, RIGHT));
+        jobs.awaitDone();
+        assertThat(Statements.by(thread)).as("a save").containsExactly(
+                "select student_attempt", "update student_attempt", "select assessment_announcement");
+        List<String> itsJob = Statements.by("job-");
+        assertThat(itsJob).filteredOn(s -> s.endsWith(" student_attempt")).containsExactly("update student_attempt");
+        assertThat(itsJob).noneMatch(s -> s.startsWith("lock"));
+
+        Statements.SENT.clear();
+        restart("{\"clientLastSync\":\"2099-01-01T00:00:00.000Z\",\"sections\":[]}");
+        assertThat(Statements.by(thread)).as("a restart").filteredOn(s -> s.endsWith(" student_attempt"))
+                .containsExactly("select student_attempt", "update student_attempt");
+        assertThat(Statements.by(thread)).noneMatch(s -> s.startsWith("lock"));
+
+        Statements.SENT.clear();
+        handIn(paper(180, RIGHT, RIGHT));
+        jobs.awaitDone();
+        assertThat(Statements.by(thread)).as("a hand-in").containsExactly("select student_attempt", "update student_attempt");
+        assertThat(Statements.by("job-")).filteredOn(s -> s.endsWith(" student_attempt")).containsExactly(
+                "select student_attempt", "update student_attempt", "update student_attempt");
+        assertThat(Statements.by("job-")).noneMatch(s -> s.startsWith("lock"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"off", "log", "enforce"})
+    void aSaveOfAnAttemptTheClockHasEndedIsOneStatementInEveryMode(String mode) {
+        handInSwitch(mode);
+        timeIsOver(paper(60, WRONG, WRONG), true);
+        theEndingJobRuns();
+        jobs.awaitDone();
+        Statements.SENT.clear();
+
+        autosave(paper(90, RIGHT, WRONG));
+        jobs.awaitDone();
+
+        assertThat(Statements.by(Thread.currentThread().getName())).containsExactly(
+                "select student_attempt", "update student_attempt", "select assessment_announcement");
+        assertThat(stored().attempt()).containsEntry("attempt_data", paper(90, RIGHT, WRONG)).containsEntry("status", "ENDED");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"off", "log", "enforce"})
+    void afterTheHandInASaveAndAHandInAreStoredInTheOtherModesOnly(String mode) {
+        boolean stores = !"enforce".equals(mode);
+        handInSwitch(mode);
+        handIn(paper(180, RIGHT, RIGHT));
+        jobs.awaitDone();
+        jobs.where = Jobs.Where.KEPT_BACK;
+        jobs.started.set(0);
+        Stored handedIn = stored();
+        String thread = Thread.currentThread().getName();
+
+        Statements.SENT.clear();
+        assertThatThrownBy(() -> restart(paper(200, WRONG, WRONG))).isInstanceOf(VacademyException.class);
+        assertThat(Statements.by(thread)).as("a restart").containsExactly("select student_attempt");
+        assertThat(stored()).isEqualTo(handedIn);
+
+        Statements.SENT.clear();
+        autosave(paper(220, WRONG, WRONG));
+        assertThat(Statements.by(thread)).as("a save").containsExactly(stores
+                ? new String[] {"select student_attempt", "update student_attempt", "select assessment_announcement"}
+                : new String[] {"select student_attempt", "select assessment_announcement"});
+        assertThat(stored().equals(handedIn)).isEqualTo(!stores);
+
+        Statements.SENT.clear();
+        handIn(paper(240, WRONG, WRONG));
+        assertThat(Statements.by(thread)).as("a hand-in").containsExactly(stores
+                ? new String[] {"select student_attempt", "update student_attempt"}
+                : new String[] {"select student_attempt"});
+        assertThat(stored().attempt()).containsEntry("submit_data", stores ? paper(240, WRONG, WRONG) : paper(180, RIGHT, RIGHT));
+        assertThat(stored().equals(handedIn)).isEqualTo(!stores);
+        assertThat(jobs.started.get()).isEqualTo(stores ? 2 : 0);
+    }
+
+    // ---- a hand-in that is repeated while its result is missing ------------------------------------------
+
+    /** Handed in two minutes ago with both answers right; the job that works out its result was lost. */
+    private String handedInWithoutAResult() {
+        autosave(paper(60, WRONG, WRONG));     // its rows are there
+        jobs.awaitDone();
+        String handedIn = handedInAndTheJobIsLost();
+        assertThat(stored().attempt()).containsEntry("report_release_status", null);
+        return handedIn;
+    }
+
+    private String handedInAndTheJobIsLost() {
+        String handedIn = paper(180, RIGHT, RIGHT);
+        jobs.where = Jobs.Where.KEPT_BACK;
+        handIn(handedIn);
+        jobs.kept.clear();
+        jobs.where = Jobs.Where.OWN_THREAD;
+        jobs.started.set(0);
+        assertThat(jdbc.update("UPDATE student_attempt SET submit_time = submit_time - interval '2 minutes', "
+                + "report_last_release_date = report_last_release_date - interval '1 hour' WHERE id = ?", attempt)).isEqualTo(1);
+        assertThat(stored().attempt()).containsEntry("result_status", "PENDING").containsEntry("submit_data", handedIn);
+        assertRows(stored(), "INCORRECT -1.0 60", "INCORRECT -1.0 60");
+        Statements.SENT.clear();
+        return handedIn;
+    }
+
+    private void verifyTheWorkOfAHandIn(int stored, int again) {
+        verify(events, times(stored)).publishAssessmentEnd(any(), eq("SUBMITTED"));
+        verify(aiQueue, times(stored)).enqueueIfEnabled(any(), any());
+        verify(aiQueue, times(again)).enqueueAgainIfEnabled(any(), any());
+        verify(submitAnalysis, times(stored + again)).sendAssessmentDataForAnalysisAsync(any(), any(), any(), any(), any(),
+                any());
+    }
+
+    @Test
+    void aRepeatedHandInWorksOutTheLostResultFromTheStoredPaper() {
+        handInSwitch("enforce");
+        String handedIn = handedInWithoutAResult();
+        Object handInTime = stored().attempt().get("submit_time");
+        caches.getCache("comparisonData").put("key", "value");
+
+        handIn(paper(240, WRONG, WRONG));
+        jobs.awaitDone();
+
+        assertHandedIn(stored(), handedIn);
+        assertThat(stored().attempt()).containsEntry("submit_time", handInTime);
+        assertThat(Statements.by("job-")).filteredOn(s -> s.startsWith("lock")).containsExactly("lock student_attempt");
+        assertThat(caches.getCache("comparisonData").get("key")).isNull();
+        verifyTheWorkOfAHandIn(1, 1);
+        verify(events, times(1)).publishResultReleased(any(StudentAttempt.class), any(), any());
+
+        // The result is there now: a further repeat starts nothing.
+        Stored marked = stored();
+        handInSwitch("enforce");
+        handIn(paper(240, WRONG, WRONG));
+        jobs.awaitDone();
+        assertThat(stored()).isEqualTo(marked);
+        verifyTheWorkOfAHandIn(1, 1);
+    }
+
+    @Test
+    void theLostResultOfALateHandInIsWorkedOutToo() {
+        handInSwitch("enforce");
+        timeIsOver(paper(60, WRONG, WRONG), true);
+        theEndingJobRuns();
+        jobs.awaitDone();
+        assertThat(stored().attempt()).containsEntry("submit_time", null).containsEntry("result_status", "COMPLETED")
+                .containsEntry("report_release_status", "RELEASED").containsEntry("result_marks", -2.0);
+        String handedIn = handedInAndTheJobIsLost();
+        assertThat(stored().attempt()).containsEntry("report_release_status", "RELEASED").containsEntry("result_marks", -2.0);
+
+        handIn(paper(240, WRONG, WRONG));
+        jobs.awaitDone();
+
+        assertHandedIn(stored(), handedIn);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"off", "log"})
+    void inTheOtherModesARepeatedHandInIsStoredAndMarkedAsBefore(String mode) {
+        handInSwitch(mode);
+        handedInWithoutAResult();
+        Object handInTime = stored().attempt().get("submit_time");
+        String again = paper(240, WRONG, RIGHT);
+
+        handIn(again);
+        jobs.awaitDone();
+
+        assertThat(stored().attempt()).containsEntry("attempt_data", again).containsEntry("submit_data", again)
+                .containsEntry("result_marks", 3.0).containsEntry("result_status", "COMPLETED");
+        assertThat(stored().attempt().get("submit_time")).isNotEqualTo(handInTime);
+        assertRows(stored(), "INCORRECT -1.0 240", "CORRECT 4.0 240");
+        verifyTheWorkOfAHandIn(2, 0);
+    }
+
+    @Test
+    void theWorkOfARepeatedHandInStartsOnceWithinTenMinutes() {
+        handInSwitch("enforce");
+        handedInWithoutAResult();
+        jobs.where = Jobs.Where.KEPT_BACK;     // its result stays missing
+        for (int repeat = 0; repeat < 3; repeat++) handIn(paper(240, WRONG, WRONG));
+        assertThat(jobs.started.get()).isEqualTo(1);
+        assertThat(later.waits()).isEmpty();
+        verifyTheWorkOfAHandIn(1, 1);
+    }
+
+    @Test
+    void aRepeatInTheFirst60SecondsStartsNothingItselfAndTheWorkStartsWhenTheyAreOver() {
+        handInSwitch("enforce");
+        String handedIn = handedInWithoutAResult();
+        // Not two minutes ago but twenty seconds.
+        jdbc.update("UPDATE student_attempt SET submit_time = submit_time + interval '100 seconds' WHERE id = ?", attempt);
+        Stored before = stored();
+
+        for (int repeat = 0; repeat < 3; repeat++) handIn(paper(240, WRONG, WRONG));
+
+        // The requests have read the attempt and no more; one start is left for the end of the minute.
+        assertThat(Statements.by(Thread.currentThread().getName())).containsOnly("select student_attempt").hasSize(3);
+        assertThat(jobs.started.get()).isZero();
+        assertThat(stored()).isEqualTo(before);
+        verifyTheWorkOfAHandIn(1, 0);
+        assertThat(later.waits()).hasSize(1).first().asInstanceOf(LONG).isBetween(30_000L, 40_001L);
+        assertThat(later.startDue()).isZero();
+
+        later.pass(40_001);
+        assertThat(later.startDue()).isEqualTo(1);
+        jobs.awaitDone();
+
+        assertHandedIn(stored(), handedIn);
+        assertThat(jobs.started.get()).isEqualTo(1);
+        verifyTheWorkOfAHandIn(1, 1);
+        verify(events, times(1)).publishResultReleased(any(StudentAttempt.class), any(), any());
+        assertThat(Statements.by(AttemptAfterHandIn.THREAD)).containsExactly("select student_attempt");
+    }
+
+    /** The marks job of a repeated hand-in is started; this is stored before it runs. */
+    private void assertTheRepeatLeaves(String... changes) {
+        handInSwitch("enforce");
+        handedInWithoutAResult();
+        jobs.where = Jobs.Where.KEPT_BACK;
+        handIn(paper(240, WRONG, WRONG));
+        assertThat(jobs.kept).hasSize(1);
+        jobs.where = Jobs.Where.OWN_THREAD;
+        for (String change : changes) assertThat(jdbc.update(change, attempt)).as(change).isPositive();
+        Stored since = stored();
+
+        jobs.startKept();
+        jobs.awaitDone();
+
+        assertThat(stored()).isEqualTo(since);
+        assertThat(Statements.by("job-")).containsExactly("lock student_attempt", "select student_attempt");
+    }
+
+    /** Set on one answer, as every change of a mark by a person: with the total and its count on the attempt. */
+    private static final String[] THE_MARK_OF_A_PERSON = {
+            "UPDATE question_wise_marks SET marks = 2.5, marks_source = 'MANUAL', status = 'PARTIAL_CORRECT' "
+                    + "WHERE id = (SELECT max(id) FROM question_wise_marks WHERE attempt_id = ?)",
+            "UPDATE student_attempt SET total_marks = 1.5, result_marks = 1.5, marks_revision = marks_revision + 1 WHERE id = ?"};
+
+    @Test
+    void aMarkOfAPersonStoredBeforeTheRepeatedJobRunsStays() {
+        assertTheRepeatLeaves(THE_MARK_OF_A_PERSON);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"RELEASED", "PENDING"})     // and hidden again
+    void aReleaseBeforeTheRepeatedJobRunsStays(String now) {
+        assertTheRepeatLeaves("UPDATE student_attempt SET report_release_status = '" + now + "', "
+                + "report_last_release_date = submit_time + interval '90 seconds' WHERE id = ?");
+    }
+
+    @Test
+    void aResultStoredBeforeTheRepeatedJobRunsStays() {
+        assertTheRepeatLeaves("UPDATE student_attempt SET result_status = 'COMPLETED', result_marks = 8 WHERE id = ?");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"AI", "AI_REVIEWED", "MANUAL"})
+    void theRepeatedJobKeepsAMarkOfTheAiOrAPersonAndCountsIt(String source) {
+        handInSwitch("enforce");
+        handedInWithoutAResult();
+        jdbc.update("UPDATE question_wise_marks SET marks = 2.5, marks_source = ?, status = 'PARTIAL_CORRECT' "
+                + "WHERE attempt_id = ? AND question_id = ?", source, attempt, first);
+
+        handIn(paper(240, WRONG, WRONG));
+        jobs.awaitDone();
+
+        assertRows(stored(), "PARTIAL_CORRECT 2.5 60", "CORRECT 4.0 180");
+        assertThat(stored().rows().get(0)).containsEntry("marks_source", source);
+        assertThat(stored().attempt()).containsEntry("total_marks", 6.5).containsEntry("result_status", "COMPLETED");
+    }
+
+    /** Every other session that is waiting for a lock right now, asked on a connection of its own. */
+    private int waitingForALock() {
+        return of(late(() -> jdbc.queryForObject("SELECT count(*) FROM pg_locks WHERE NOT granted", Integer.class)));
+    }
+
+    @Test
+    void theRepeatedJobWaitsForAPersonWhoIsMarkingAndThenLeavesTheirMark() {
+        handInSwitch("enforce");
+        handedInWithoutAResult();
+        jobs.where = Jobs.Where.KEPT_BACK;
+        handIn(paper(240, WRONG, WRONG));
+        jobs.where = Jobs.Where.OWN_THREAD;
+
+        new TransactionTemplate(transactions).executeWithoutResult(marking -> {
+            assertThat(attempts.lockById(attempt)).isEqualTo(attempt);     // as every writer of marks starts
+            jobs.startKept();
+            await("the job waits for the row", () -> waitingForALock() > 0);
+            for (String change : THE_MARK_OF_A_PERSON) jdbc.update(change, attempt);
+        });
+        jobs.awaitDone();
+
+        assertThat(stored().attempt()).containsEntry("result_status", "PENDING").containsEntry("total_marks", 1.5)
+                .containsEntry("marks_revision", 1);
+        assertThat(stored().rows()).extracting(row -> row.get("marks")).containsExactlyInAnyOrder(2.5, -1.0);
+    }
+
+    @Test
+    void aPersonWhoMarksWhileTheRepeatedJobWritesComesAfterIt() {
+        handInSwitch("enforce");
+        String handedIn = handedInWithoutAResult();
+        Stop job = stop("job-", ITS_ROWS + "|^\\s*update\\s+student_attempt\\b");
+        handIn(paper(240, WRONG, WRONG));
+        job.awaitReached();
+
+        CompletableFuture<String> marking = late(() -> new TransactionTemplate(transactions).execute(status -> {
+            attempts.lockById(attempt);
+            return jdbc.queryForObject("SELECT result_status FROM student_attempt WHERE id = ?", String.class, attempt);
+        }));
+        awaitDoneOrWaitingForTheRow(marking);
+        assertThat(marking).isNotDone();
+        job.letGo();
+
+        assertThat(of(marking)).isEqualTo("COMPLETED");
+        jobs.awaitDone();
+        assertHandedIn(stored(), handedIn);
+    }
+
+    @Test
+    void onTheThreadOfTheRequestTheRepeatedJobReadsTheRowAgain() {
+        handInSwitch("enforce");
+        String handedIn = handedInWithoutAResult();
+        jobs.where = Jobs.Where.CALLERS_THREAD;     // the pool is full
+
+        handIn(paper(240, WRONG, WRONG));
+
+        assertHandedIn(stored(), handedIn);
+        assertThat(Statements.by(Thread.currentThread().getName())).filteredOn(s -> s.endsWith(" student_attempt"))
+                .startsWith("select student_attempt", "lock student_attempt", "select student_attempt", "update student_attempt");
+        assertThat(Statements.by("job-")).isEmpty();
+    }
+
+    @Test
+    void onTheThreadOfTheRequestWhatWasStoredSinceItReadTheAttemptStays() {
+        handInSwitch("enforce");
+        handedInWithoutAResult();
+        jobs.where = Jobs.Where.CALLERS_THREAD;
+        jobs.ahead.set(() -> of(late(() -> jdbc.update("UPDATE student_attempt SET total_marks = 1.5, marks_revision = 1 "
+                + "WHERE id = ?", attempt))));
+
+        handIn(paper(240, WRONG, WRONG));
+
+        assertThat(stored().attempt()).containsEntry("result_status", "PENDING").containsEntry("total_marks", 1.5);
+        assertRows(stored(), "INCORRECT -1.0 60", "INCORRECT -1.0 60");
+    }
+
+    @Test
+    void aRepeatedHandInSendsNoMoreStatementsThanInLogMode() {
+        Map<String, List<String>> sent = new LinkedHashMap<>();
+        for (String mode : new String[] {"log", "enforce"}) {
+            handInSwitch(mode);
+            jdbc.update("DELETE FROM question_wise_marks WHERE attempt_id = ?", attempt);
+            jdbc.update("UPDATE student_attempt SET status = 'LIVE', submit_time = NULL, submit_data = NULL, result_status = NULL, "
+                    + "report_release_status = NULL, report_last_release_date = NULL, result_marks = NULL WHERE id = ?", attempt);
+            handedInWithoutAResult();
+            handIn(paper(240, WRONG, WRONG));
+            jobs.awaitDone();
+            assertThat(stored().attempt()).as(mode).containsEntry("result_status", "COMPLETED");
+            sent.put(mode + " request", Statements.by(Thread.currentThread().getName()));
+            sent.put(mode + " job", Statements.by("job-"));
+        }
+        assertThat(sent.get("log request")).containsExactly("select student_attempt", "update student_attempt");
+        assertThat(sent.get("enforce request")).containsExactly("select student_attempt");
+        assertThat(sent.get("enforce job").size() + sent.get("enforce request").size())
+                .as(String.valueOf(sent)).isLessThanOrEqualTo(sent.get("log job").size() + sent.get("log request").size());
     }
 }

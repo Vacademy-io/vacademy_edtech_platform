@@ -21,6 +21,9 @@ import java.util.stream.Collectors;
 @Service
 public class RestartAssessmentService {
 
+    /** What a restart of an ended attempt is refused with. */
+    public static final String ALREADY_ENDED = "Assessment Already Ended";
+
     @Autowired
     StudentAttemptService studentAttemptService;
 
@@ -32,6 +35,10 @@ public class RestartAssessmentService {
 
     @Autowired
     QuestionAssessmentSectionMappingRepository questionAssessmentSectionMappingRepository;
+
+    /** Set by the container; a service built by hand gets the default mode. */
+    @Autowired
+    AttemptAfterHandIn attemptAfterHandIn = new AttemptAfterHandIn("log");
 
     /**
      * Retrieves the new duration for an assessment attempt by validating and
@@ -82,8 +89,12 @@ public class RestartAssessmentService {
 
             studentAttempt.setServerLastSync(DateUtil.getCurrentUtcTime());
 
-            // Not stored when the attempt was handed in meanwhile; the answer is the same.
-            studentAttemptService.saveRunningAttempt(studentAttempt);
+            // Not stored when the attempt was handed in or ended meanwhile. By its mode,
+            // AttemptAfterHandIn refuses the restart then, as one that comes later is refused;
+            // otherwise the answer is the same as if it were stored.
+            if (!studentAttemptService.saveRunningAttempt(studentAttempt) && attemptAfterHandIn.isEnforced()) {
+                throw new VacademyException(ALREADY_ENDED);
+            }
 
             return requestAttemptJson;
         }

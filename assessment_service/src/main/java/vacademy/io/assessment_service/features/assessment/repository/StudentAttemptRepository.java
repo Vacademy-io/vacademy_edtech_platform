@@ -849,8 +849,9 @@ public interface StudentAttemptRepository extends CrudRepository<StudentAttempt,
 
     // ---- Writers that work beside the learner: the autosave, its marks job, and the job that
     // ends attempts after their time. Each holds a copy that can be older than the hand-in, so
-    // each asks the row itself whether the attempt is still running. FlushMode COMMIT: the
-    // statement goes out on its own, nothing the session still holds back is written before it.
+    // each asks the row itself whether the attempt is still running, or, for one that has ended,
+    // whether it was handed in. FlushMode COMMIT: the statement goes out on its own, nothing the
+    // session still holds back is written before it.
 
     /** The paper and the sync times of a running attempt. 0 when it was handed in or ended. */
     @Modifying
@@ -862,6 +863,17 @@ public interface StudentAttemptRepository extends CrudRepository<StudentAttempt,
     int updatePaperWhileRunning(@Param("id") String id, @Param("attemptData") String attemptData,
                                 @Param("serverLastSync") Date serverLastSync,
                                 @Param("clientLastSync") Date clientLastSync);
+
+    /** The paper and the sync times of an attempt that ended without a hand-in. 0 when it was handed in. */
+    @Modifying
+    @Transactional
+    @QueryHints(@QueryHint(name = HibernateHints.HINT_FLUSH_MODE, value = "COMMIT"))
+    @Query("UPDATE StudentAttempt a SET a.attemptData = :attemptData, a.serverLastSync = :serverLastSync, "
+            + "a.clientLastSync = :clientLastSync "
+            + "WHERE a.id = :id AND a.submitTime IS NULL")
+    int updatePaperUntilHandedIn(@Param("id") String id, @Param("attemptData") String attemptData,
+                                 @Param("serverLastSync") Date serverLastSync,
+                                 @Param("clientLastSync") Date clientLastSync);
 
     /** The totals so far of a running attempt. 0 when it was handed in or ended. */
     @Modifying

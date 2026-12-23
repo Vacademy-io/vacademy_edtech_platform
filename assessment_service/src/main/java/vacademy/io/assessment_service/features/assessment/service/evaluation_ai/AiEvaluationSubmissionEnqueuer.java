@@ -75,6 +75,20 @@ public class AiEvaluationSubmissionEnqueuer {
          */
         @Transactional(propagation = Propagation.REQUIRES_NEW)
         public String enqueueIfEnabled(StudentAttempt attempt, Assessment assessment) {
+                return enqueue(attempt, assessment, false);
+        }
+
+        /**
+         * The same for a hand-in that is repeated and leaves the stored paper as it is (see
+         * AttemptAfterHandIn), with one more reason not to queue: an earlier run failed after
+         * it had marked an answer. A further run would write its own marks over those.
+         */
+        @Transactional(propagation = Propagation.REQUIRES_NEW)
+        public String enqueueAgainIfEnabled(StudentAttempt attempt, Assessment assessment) {
+                return enqueue(attempt, assessment, true);
+        }
+
+        private String enqueue(StudentAttempt attempt, Assessment assessment, boolean keepAiMarks) {
                 try {
                         if (!onSubmitEnabled) {
                                 return null;
@@ -147,9 +161,10 @@ public class AiEvaluationSubmissionEnqueuer {
                                                 attempt.getId(), settled.getId(), settled.getStatus());
                                 return null;
                         }
-                        if (!finished.isEmpty() && typedAnswerEvaluation.hasTeacherReviewedMarks(attempt)) {
-                                log.info("[AI-EVAL-ENQUEUE] Attempt {} has marks a teacher reviewed; not queued again",
-                                                attempt.getId());
+                        if (!finished.isEmpty() && (keepAiMarks ? typedAnswerEvaluation.hasTeacherOrAiMarks(attempt)
+                                        : typedAnswerEvaluation.hasTeacherReviewedMarks(attempt))) {
+                                log.info("[AI-EVAL-ENQUEUE] Attempt {} has marks a teacher reviewed{}; not queued again",
+                                                attempt.getId(), keepAiMarks ? " or a failed run left" : "");
                                 return null;
                         }
 

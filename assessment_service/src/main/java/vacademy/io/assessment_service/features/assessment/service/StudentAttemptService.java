@@ -167,6 +167,17 @@ public class StudentAttemptService {
     }
 
     /**
+     * The same for an attempt that ended without a hand-in, which its learner can still hand in.
+     *
+     * @return false when the attempt was handed in meanwhile; nothing is stored then
+     */
+    public boolean saveUntilHandedIn(StudentAttempt studentAttempt) {
+        neverWriteAsAWholeRow(studentAttempt);
+        return studentAttemptRepository.updatePaperUntilHandedIn(studentAttempt.getId(), studentAttempt.getAttemptData(),
+                studentAttempt.getServerLastSync(), studentAttempt.getClientLastSync()) > 0;
+    }
+
+    /**
      * A request keeps one session for its whole length, and a session writes the whole row of
      * every attempt it holds whose fields have changed. This copy stays in the session, so nothing
      * has to be read again, but the session no longer compares or writes it.

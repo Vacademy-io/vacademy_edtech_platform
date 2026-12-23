@@ -14,7 +14,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** Which teacher marks stop an automatic AI re-run: only marks an AI run would overwrite. */
+/**
+ * Which teacher marks stop an automatic AI re-run: only marks an AI run would overwrite. For a
+ * repeated hand-in the marks of an earlier AI run stop it as well.
+ */
 class TypedAnswerEvaluationTeacherMarksTest {
 
     private final QuestionWiseMarksRepository marks = mock(QuestionWiseMarksRepository.class);
@@ -28,11 +31,19 @@ class TypedAnswerEvaluationTeacherMarksTest {
         return QuestionWiseMarks.builder().question(q).marksSource(source).build();
     }
 
-    private boolean reviewed(QuestionWiseMarks... rows) {
+    private StudentAttempt with(QuestionWiseMarks... rows) {
         StudentAttempt attempt = new StudentAttempt();
         attempt.setId("att-1");
         when(marks.findByStudentAttemptId("att-1")).thenReturn(List.of(rows));
-        return typed.hasTeacherReviewedMarks(attempt);
+        return attempt;
+    }
+
+    private boolean reviewed(QuestionWiseMarks... rows) {
+        return typed.hasTeacherReviewedMarks(with(rows));
+    }
+
+    private boolean reviewedOrByAi(QuestionWiseMarks... rows) {
+        return typed.hasTeacherOrAiMarks(with(rows));
     }
 
     @Test
@@ -50,6 +61,18 @@ class TypedAnswerEvaluationTeacherMarksTest {
     @Test
     void teacher_bonus_on_an_mcq_does_not_stop_an_ai_rerun() {
         assertThat(reviewed(row("MCQS", "TEACHER"), row("NUMERIC", "TEACHER"))).isFalse();
+    }
+
+    @Test
+    void for_a_repeated_hand_in_a_mark_of_the_ai_counts_too() {
+        assertThat(reviewedOrByAi(row("LONG_ANSWER", "AI"), row("MCQS", null))).isTrue();
+        assertThat(reviewedOrByAi(row("LONG_ANSWER", "AI_REVIEWED"))).isTrue();
+        assertThat(reviewedOrByAi(row("CBE_RESPONSE", "MANUAL"))).isTrue();
+        assertThat(reviewedOrByAi(row("LONG_ANSWER", "KEYWORD"), row("LONG_ANSWER", null), row("MCQS", "AUTO"),
+                row("MCQS", "MANUAL"))).isFalse();
+        assertThat(reviewedOrByAi()).isFalse();
+        assertThat(typed.hasTeacherOrAiMarks(null)).isFalse();
+        assertThat(typed.hasTeacherOrAiMarks(new StudentAttempt())).isFalse();
     }
 
     @Test

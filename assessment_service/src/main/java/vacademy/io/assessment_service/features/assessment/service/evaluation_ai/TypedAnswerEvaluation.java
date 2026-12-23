@@ -459,8 +459,22 @@ public class TypedAnswerEvaluation {
     public boolean hasTeacherReviewedMarks(StudentAttempt attempt) {
         if (attempt == null || attempt.getId() == null) return false;
         return questionWiseMarksRepository.findByStudentAttemptId(attempt.getId()).stream()
-                .anyMatch(marks -> MarksSource.AI_REVIEWED.equals(marks.getMarksSource())
-                        || (MarksSource.isHandMarked(marks.getMarksSource()) && isAiGraded(marks.getQuestion())));
+                .anyMatch(TypedAnswerEvaluation::isTeacherReviewed);
+    }
+
+    /**
+     * {@link #hasTeacherReviewedMarks}, or a mark an earlier AI run has left: a further run
+     * writes its own mark over that one.
+     */
+    public boolean hasTeacherOrAiMarks(StudentAttempt attempt) {
+        if (attempt == null || attempt.getId() == null) return false;
+        return questionWiseMarksRepository.findByStudentAttemptId(attempt.getId()).stream()
+                .anyMatch(marks -> MarksSource.AI.equals(marks.getMarksSource()) || isTeacherReviewed(marks));
+    }
+
+    private static boolean isTeacherReviewed(QuestionWiseMarks marks) {
+        return MarksSource.AI_REVIEWED.equals(marks.getMarksSource())
+                || (MarksSource.isHandMarked(marks.getMarksSource()) && isAiGraded(marks.getQuestion()));
     }
 
     /**

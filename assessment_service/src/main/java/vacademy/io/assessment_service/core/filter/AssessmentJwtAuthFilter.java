@@ -15,6 +15,7 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import vacademy.io.assessment_service.core.config.AssessmentInternalUserDetailsService;
+import vacademy.io.assessment_service.core.security.SignedTokenIdentity;
 import vacademy.io.common.auth.util.LoginCutoff;
 import vacademy.io.common.auth.apikey.ApiKeyAuthentication;
 import vacademy.io.common.auth.demo.DemoReadOnlyGate;
@@ -29,6 +30,7 @@ import vacademy.io.common.exceptions.ExpiredTokenException;
 import vacademy.io.common.exceptions.InvalidTokenException;
 
 import java.io.IOException;
+import java.util.Date;
 
 @Component
 @Slf4j
@@ -182,7 +184,14 @@ public class AssessmentJwtAuthFilter extends OncePerRequestFilter {
                 // A login ended by a password change or "log out everywhere"; see JwtAuthFilter. Users
                 // loaded from this service's own database (saving and submitting an attempt) carry no
                 // cutoff, so an attempt in progress can still be handed in.
-                if (LoginCutoff.ended(jwt, jwtService.extractClaim(jwt, claims -> claims.getIssuedAt()), userDetails)) {
+                // The same read of the verified token gives its user id to the rules that ask
+                // whose token it is (SignedTokenIdentity).
+                String[] signedUserId = new String[1];
+                Date issuedAt = jwtService.extractClaim(jwt, claims -> {
+                    signedUserId[0] = JwtAuthFilter.claimedUserId(claims.get("user"));
+                    return claims.getIssuedAt();
+                });
+                if (LoginCutoff.ended(jwt, issuedAt, userDetails)) {
                     request.setAttribute(JwtAuthFilter.AUTH_FAILURE_REASON, JwtAuthFilter.TOKEN_INVALID);
                     filterChain.doFilter(request, response); // not signed in: open routes still answer
                     return;
@@ -190,6 +199,7 @@ public class AssessmentJwtAuthFilter extends OncePerRequestFilter {
 
                 // Pass User ID with request
                 request.setAttribute("user", userDetails);
+                request.setAttribute(SignedTokenIdentity.ATTRIBUTE, new SignedTokenIdentity(signedUserId[0], username));
 
                 // Validate the JWT token using user details and JwtService
                 if (jwtService.isTokenValid(jwt, userDetails)) {
