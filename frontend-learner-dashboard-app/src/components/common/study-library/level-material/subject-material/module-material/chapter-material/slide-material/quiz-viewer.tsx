@@ -1067,7 +1067,10 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
         else skipped++;
         return;
       }
-      const isAnswered = finalAnswers[q.id] != null;
+      // Same rule as buildSubmission: a blank box ("", or a lone "-" / ".") is skipped, so
+      // the score shown matches the one recorded.
+      const given = finalAnswers[q.id];
+      const isAnswered = given != null && !(typeof given === "string" && given.trim() === "");
       const isCorrect = isAnswered && checkAnswerCorrect(q, finalAnswers[q.id]);
       const partialShare =
         !isCorrect && isAnswered && partialMarking
