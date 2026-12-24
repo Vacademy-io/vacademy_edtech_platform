@@ -331,6 +331,12 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
   const [numericErrors, setNumericErrors] = useState<{ [questionId: string]: string }>({});
   // What the learner typed in each numeric box ("0.", "-"); the answer itself stays a number.
   const [numericDrafts, setNumericDrafts] = useState<{ [questionId: string]: string }>({});
+  // Wherever the answers are replaced as a whole (new attempt, retake, another learner,
+  // another tab), the boxes start from those answers, not from the last attempt's text.
+  const resetNumericInputs = () => {
+    setNumericDrafts({});
+    setNumericErrors({});
+  };
   // Study mode: questions checked in this attempt (their answers are locked) and what each showed.
   const [checkedIds, setCheckedIds] = useState<string[]>(() =>
     submittedAnswers ? [] : session?.checked ?? []
@@ -392,6 +398,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
       if (opened?.userId && id && opened.userId !== id) {
         setSession(null);
         setAnswers({});
+        resetNumericInputs();
         setCurrent(0);
         setTimeUp(null);
         setCheckedIds([]);
@@ -456,6 +463,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
     timerExpiredRef.current = false;
     setShowReview(false);
     setAnswers(running.answers);
+    resetNumericInputs();
     setCheckedIds(running.checked ?? []);
     setFeedbackById({});
     setCurrent(Math.min(running.current, Math.max((questions?.length ?? 1) - 1, 0)));
@@ -478,6 +486,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
       if (e.key === answersKey && e.newValue) {
         try {
           setAnswers(JSON.parse(e.newValue));
+          resetNumericInputs();
           setSession(null);
           setTimeUp(null);
           setShowReview(true);
@@ -621,6 +630,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
       console.log("ℹ️ [QuizViewer] No stored answers - quiz not completed yet, resetting state");
       // ✅ Reset state when navigating to a different quiz that hasn't been completed
       setAnswers(session?.answers ?? {});
+      resetNumericInputs();
       setShowReview(false);
       setCurrent(resumeAt);
     }
@@ -1225,6 +1235,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
         setShowReview(false);
         setCurrent(0);
         setAnswers({});
+        resetNumericInputs();
         setCheckedIds([]);
         setFeedbackById({});
         setScoreCard(null);
@@ -1698,6 +1709,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
           localStorage.removeItem(`quiz_answers_${slideId}_${getUrlParams().chapterId}`);
           setShowReview(false);
           setAnswers({});
+          resetNumericInputs();
           setCheckedIds([]);
           setFeedbackById({});
           setCurrent(0);
