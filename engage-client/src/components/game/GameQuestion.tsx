@@ -9,7 +9,6 @@ import { LiveWordCloud } from '@/components/LiveWordCloud';
 import { submitGameResponse } from '@/services/gameShowApi';
 import {
     EMPTY_GAME_STATE,
-    QUESTION_KIND_LABEL,
     htmlToText,
     loadLockedAnswer,
     questionKindOf,
@@ -301,7 +300,6 @@ export const GameQuestion: React.FC<GameQuestionProps> = ({ sessionState, slide,
     const chips = (
         <div className="gs-row">
             <span className="gt-chip">{questionLabel}</span>
-            <span className="gt-chip">{QUESTION_KIND_LABEL[kind]}</span>
         </div>
     );
 
@@ -322,7 +320,6 @@ export const GameQuestion: React.FC<GameQuestionProps> = ({ sessionState, slide,
             <>
                 <div className="gs-row is-center">
                     <span className="gt-chip">{questionLabel}</span>
-                    <span className="gt-chip">{QUESTION_KIND_LABEL[kind]}</span>
                 </div>
                 <p className="gt-heading gs-subtitle">{copy.getReady}</p>
                 <span className="gt-count-big gs-count" key={snap.count} aria-hidden="true">
