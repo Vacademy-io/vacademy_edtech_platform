@@ -10,7 +10,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChartBar, Cloud, Timer, Trophy, Users } from '@phosphor-icons/react';
+import { ChartBar, ChatText, Cloud, Timer, Trophy, Users } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { LeaderboardModal } from '@/components/common/slides/components/LeaderboardModal';
 import { ResponseDistributionModal } from '@/components/common/slides/components/ResponseDistributionModal';
@@ -182,9 +182,10 @@ export function PanelResponseOverlay({
                     className="h-16 px-5 sm:min-w-0"
                     onClick={() => setOpen('leaderboard')}
                 >
+                    {/* Typed-answer slides: who wrote what (same list, no ranking). */}
                     <span className="flex items-center space-x-2">
-                        <Trophy size={28} aria-hidden />
-                        <span>{t('responses.leaderboard')}</span>
+                        {isMcq ? <Trophy size={28} aria-hidden /> : <ChatText size={28} aria-hidden />}
+                        <span>{t(isMcq ? 'responses.leaderboard' : 'responses.typedAnswers')}</span>
                     </span>
                 </MyButton>
                 {isMcq ? (

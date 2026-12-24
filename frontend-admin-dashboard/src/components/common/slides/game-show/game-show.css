@@ -598,6 +598,56 @@
     font-size: clamp(2.6rem, 7vmin, 6rem);
 }
 
+/* Who wrote what (host's "Show names" on a text question). Physical margins, no flex gap
+   and no min(): the classroom panel runs an old Chrome WebView. */
+.gs-answer-list {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    grid-gap: 1.4vmin;
+    align-content: start;
+    align-items: start;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0.4vmin;
+}
+
+.gt-root .gs-answer-card {
+    display: block;
+    width: 100%;
+    padding: 1.4vmin 1.8vmin;
+    font: inherit;
+    font-size: clamp(1rem, 2.2vmin, 1.8rem);
+    text-align: left;
+    cursor: pointer;
+}
+
+.gt-root .gs-answer-card:focus-visible {
+    outline: 3px solid var(--gt-accent);
+    outline-offset: 2px;
+}
+
+.gt-root .gs-answer-name {
+    display: block;
+    margin-bottom: 0.6vmin;
+    font-size: 0.8em;
+}
+
+.gt-root .gs-answer-body {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
+    overflow: hidden;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+
+.gt-root .gs-answer-card.is-open .gs-answer-body {
+    display: block;
+    overflow: visible;
+}
+
 /* ============================================================ scoreboard */
 
 .gs-board {

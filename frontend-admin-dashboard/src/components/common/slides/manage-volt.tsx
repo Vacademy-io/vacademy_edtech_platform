@@ -126,6 +126,7 @@ export default function ManageVolt() {
     const [sessionHistorySessions, setSessionHistorySessions] = useState<any[]>([]);
     const [isLoadingSessionHistory, setIsLoadingSessionHistory] = useState(false);
     const [historyPresentationTitle, setHistoryPresentationTitle] = useState('');
+    const [historyPresentationId, setHistoryPresentationId] = useState('');
     const [leaderboardSessionId, setLeaderboardSessionId] = useState<string | null>(null);
 
     useEffect(() => {
@@ -468,6 +469,7 @@ export default function ManageVolt() {
 
     const openSessionHistory = async (presentation: PresentationData) => {
         setHistoryPresentationTitle(presentation.title || 'Untitled');
+        setHistoryPresentationId(presentation.id);
         setSessionHistorySessions([]);
         setIsSessionHistoryOpen(true);
         setIsLoadingSessionHistory(true);
@@ -781,6 +783,7 @@ export default function ManageVolt() {
                     isOpen={!!leaderboardSessionId}
                     onClose={() => setLeaderboardSessionId(null)}
                     sessionId={leaderboardSessionId}
+                    presentationId={historyPresentationId}
                 />
             )}
 

@@ -125,6 +125,25 @@ export function wordCloudAnswers(responses: LiveResponseLike[]): string[] {
         .filter((answer) => answer.trim().length > 0);
 }
 
+/** One participant's typed answer (for "who wrote what"). */
+export interface TypedAnswer {
+    username: string;
+    text: string;
+    submittedAt: number;
+}
+
+/** Who typed what: latest attempt per participant, blanks dropped, earliest answer first. */
+export function typedAnswersByParticipant(responses: LiveResponseLike[]): TypedAnswer[] {
+    return latestResponsePerParticipant(responses)
+        .map((response) => ({
+            username: response.username || '',
+            text: (response.response_data?.text_answer || '').trim(),
+            submittedAt: response.submitted_at ?? 0,
+        }))
+        .filter((answer) => answer.text.length > 0)
+        .sort((a, b) => a.submittedAt - b.submittedAt);
+}
+
 // ------------------------------------------------------------------ misc ---
 
 /** Session statuses that mean the class is over (contract C8). */

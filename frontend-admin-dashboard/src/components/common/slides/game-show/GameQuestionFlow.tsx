@@ -9,7 +9,8 @@
  */
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { buildWordCloud, wordCloudAnswers } from '../utils/liveSession';
+import { buildWordCloud, typedAnswersByParticipant, wordCloudAnswers } from '../utils/liveSession';
+import type { TypedAnswer } from '../utils/liveSession';
 import { gameErrorMessage } from './gameShowApi';
 import type { GameShowApi } from './gameShowApi';
 import { isChoiceQuestion, LEGACY_LEADERBOARD_AUTO_SECONDS } from './gameShowModel';
@@ -89,6 +90,9 @@ export const GameQuestionFlow = forwardRef<GameQuestionFlowHandle, GameQuestionF
     const [busy, setBusy] = useState(false);
     const [words, setWords] = useState<GameWordCloudWord[] | null>(null);
     const [wordsLoading, setWordsLoading] = useState(false);
+    // Text questions: who wrote what. Hidden until the host asks (the big screen is shared).
+    const [typedAnswers, setTypedAnswers] = useState<TypedAnswer[] | null>(null);
+    const [namesShown, setNamesShown] = useState(false);
     const alive = useRef(true);
     const started = useRef(false);
     const onErrorRef = useRef(onError);
@@ -155,17 +159,23 @@ export const GameQuestionFlow = forwardRef<GameQuestionFlowHandle, GameQuestionF
         if (phase === 'CLOSED' || phase === 'REVEALED') void closeAndReveal(null);
     }, [slideTiming?.phase, step, closeAndReveal]);
 
-    // Word cloud for unscored text answers.
+    // Word cloud (and the names list) for unscored text answers.
+    const textCloud =
+        !!reveal && !reveal.scored && !isChoiceQuestion(question) && (reveal.distribution || []).length === 0;
     useEffect(() => {
         if (!reveal || reveal.scored || isChoiceQuestion(question) || (reveal.distribution || []).length > 0) return;
         let cancelled = false;
         setWordsLoading(true);
         api.slideResponses(question.slideId)
             .then((responses) => {
-                if (!cancelled) setWords(buildWordCloud(wordCloudAnswers(responses)));
+                if (cancelled) return;
+                setWords(buildWordCloud(wordCloudAnswers(responses)));
+                setTypedAnswers(typedAnswersByParticipant(responses));
             })
             .catch(() => {
-                if (!cancelled) setWords([]);
+                if (cancelled) return;
+                setWords([]);
+                setTypedAnswers([]);
             })
             .finally(() => {
                 if (!cancelled) setWordsLoading(false);
@@ -233,6 +243,16 @@ export const GameQuestionFlow = forwardRef<GameQuestionFlowHandle, GameQuestionF
     const finalControls = (
         <>
             {leadingControls}
+            {textCloud ? (
+                <button
+                    type="button"
+                    className="gt-btn"
+                    aria-pressed={namesShown}
+                    onClick={() => setNamesShown((shown) => !shown)}
+                >
+                    {namesShown ? 'Hide names' : 'Show names'}
+                </button>
+            ) : null}
             {isLastQuestion && onShowPodium && hasNextSlide ? (
                 <button type="button" className="gt-btn" onClick={onNext}>
                     Next slide
@@ -296,6 +316,8 @@ export const GameQuestionFlow = forwardRef<GameQuestionFlowHandle, GameQuestionF
             reveal={reveal}
             wordCloud={words}
             wordCloudLoading={wordsLoading}
+            typedAnswers={typedAnswers}
+            showNames={textCloud && namesShown}
             avatarImageUrl={avatarImageUrl}
             instant={instant}
             controls={
