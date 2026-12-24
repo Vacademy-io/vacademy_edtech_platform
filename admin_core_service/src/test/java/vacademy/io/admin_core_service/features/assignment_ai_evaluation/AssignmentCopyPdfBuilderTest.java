@@ -3,9 +3,11 @@ package vacademy.io.admin_core_service.features.assignment_ai_evaluation;
 import com.sun.net.httpserver.HttpServer;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
 import vacademy.io.admin_core_service.features.assignment_ai_evaluation.service.AssignmentCopyPdfBuilder;
 import vacademy.io.admin_core_service.features.assignment_ai_evaluation.service.AssignmentCopyPdfBuilder.SourceFile;
+import vacademy.io.admin_core_service.features.learner_tracking.dto.AssignmentQuestionAnswerDTO;
 import vacademy.io.common.exceptions.VacademyException;
 
 import javax.imageio.ImageIO;
@@ -41,6 +43,62 @@ class AssignmentCopyPdfBuilderTest {
     @Test
     void emptyUploadIsRefused() {
         assertThrows(VacademyException.class, () -> new AssignmentCopyPdfBuilder().build(List.of()));
+    }
+
+    @Test
+    void typedAnswersBecomeReadablePagesWithTurkishAndFrenchLetters() throws Exception {
+        AssignmentQuestionAnswerDTO essay = new AssignmentQuestionAnswerDTO();
+        essay.setQuestionText("Décrivez votre ville.");
+        essay.setAnswerText("Ağaçlı bir şehir, très calme.\n" + "mot ".repeat(1500).trim());
+        AssignmentQuestionAnswerDTO choice = new AssignmentQuestionAnswerDTO();
+        choice.setQuestionText("Le passé composé de aller ?");
+        choice.setSelectedOptionTexts(List.of("je suis allé"));
+
+        byte[] pdf = new AssignmentCopyPdfBuilder().build(List.of(), List.of(essay, choice));
+
+        try (PDDocument doc = PDDocument.load(pdf)) {
+            assertTrue(doc.getNumberOfPages() >= 2, "a long answer runs over pages");
+            String text = new PDFTextStripper().getText(doc);
+            assertTrue(text.contains("Answers typed on screen"));
+            assertTrue(text.contains("1. Décrivez votre ville."));
+            assertTrue(text.contains("Answer: Ağaçlı bir şehir, très calme."), text.substring(0, 200));
+            assertTrue(text.contains("2. Le passé composé de aller ?"));
+            assertTrue(text.contains("Answer: je suis allé"));
+        }
+    }
+
+    @Test
+    void aLongAnswerWithNoSpacesIsCutQuickly() throws Exception {
+        AssignmentQuestionAnswerDTO answer = new AssignmentQuestionAnswerDTO();
+        answer.setQuestionText("Q");
+        answer.setAnswerText("x".repeat(20_000) + "\uD83D\uDE00");
+
+        long started = System.nanoTime();
+        byte[] pdf = new AssignmentCopyPdfBuilder().build(List.of(), List.of(answer));
+        long millis = (System.nanoTime() - started) / 1_000_000;
+
+        assertTrue(millis < 5_000, "took " + millis + " ms");
+        try (PDDocument doc = PDDocument.load(pdf)) {
+            String text = new PDFTextStripper().getText(doc).replaceAll("\\s", "");
+            assertEquals(20_000, text.chars().filter(c -> c == 'x').count(), "no letter is lost at a cut");
+        }
+    }
+
+    @Test
+    void scriptsThatNeedJoiningAreNotPutOnTheCopy() {
+        assertTrue(AssignmentCopyPdfBuilder.typedAnswersFitTheCopy(List.of(
+                typed("Ağaçlı bir şehir, très calme"), typed("Привет, мир"), typed("x² + 3 = 7 ✓"))));
+        assertFalse(AssignmentCopyPdfBuilder.typedAnswersFitTheCopy(List.of(typed("मेरा नाम राम है"))));
+        assertFalse(AssignmentCopyPdfBuilder.typedAnswersFitTheCopy(List.of(typed("مرحبا"))));
+        AssignmentQuestionAnswerDTO option = new AssignmentQuestionAnswerDTO();
+        option.setSelectedOptionTexts(List.of("सही"));
+        assertFalse(AssignmentCopyPdfBuilder.typedAnswersFitTheCopy(List.of(option)));
+    }
+
+    private static AssignmentQuestionAnswerDTO typed(String text) {
+        AssignmentQuestionAnswerDTO answer = new AssignmentQuestionAnswerDTO();
+        answer.setAnswerText(text);
+        return answer;
     }
 
     @Test

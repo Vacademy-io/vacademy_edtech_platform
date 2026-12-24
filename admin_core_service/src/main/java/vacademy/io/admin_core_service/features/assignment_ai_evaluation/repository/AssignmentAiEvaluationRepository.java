@@ -62,6 +62,7 @@ public interface AssignmentAiEvaluationRepository extends JpaRepository<Assignme
 
         Boolean getGraded();
 
+        /** Files or typed answers: something the AI can check. */
         Boolean getHasFiles();
 
         /** Status of the latest AI check that did not fail (QUEUED, PROCESSING, COMPLETED), or null. */
@@ -71,22 +72,24 @@ public interface AssignmentAiEvaluationRepository extends JpaRepository<Assignme
     /**
      * The latest submission of every learner on the slide (scoped to the learners enrolled
      * in the batch being viewed, like the Activity Stats list), with whether a teacher has
-     * already graded it (same rule as that list), whether it has files and the state of
-     * its latest AI check that did not fail.
+     * already graded it (same rule as that list), whether it has anything to check (files
+     * or typed answers) and the state of its latest AI check that did not fail.
      */
     @Query(value = """
             SELECT latest.id AS trackedId,
                    ((latest.marks IS NOT NULL AND latest.marks > 0)
                      OR latest.feedback IS NOT NULL
                      OR latest.checked_file_id IS NOT NULL) AS graded,
-                   (latest.comma_separated_file_ids IS NOT NULL
-                     AND latest.comma_separated_file_ids <> '') AS hasFiles,
+                   ((latest.comma_separated_file_ids IS NOT NULL
+                     AND latest.comma_separated_file_ids <> '')
+                     OR latest.answers_json IS NOT NULL) AS hasFiles,
                    (SELECT e.status FROM assignment_ai_evaluation e
                      WHERE e.tracked_id = latest.id AND e.status <> 'FAILED'
                      ORDER BY e.created_at DESC LIMIT 1) AS aiStatus
             FROM (
                 SELECT DISTINCT ON (a.user_id)
-                       ast.id, ast.marks, ast.feedback, ast.checked_file_id, ast.comma_separated_file_ids
+                       ast.id, ast.marks, ast.feedback, ast.checked_file_id, ast.comma_separated_file_ids,
+                       ast.answers_json
                 FROM assignment_slide_tracked ast
                 JOIN activity_log a ON a.id = ast.activity_id
                 WHERE a.slide_id = :slideId

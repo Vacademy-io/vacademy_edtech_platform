@@ -20,6 +20,7 @@ import vacademy.io.admin_core_service.features.assignment_ai_evaluation.service.
 import vacademy.io.admin_core_service.features.assignment_ai_evaluation.service.AssignmentCopyPdfBuilder;
 import vacademy.io.admin_core_service.features.common.entity.RichTextData;
 import vacademy.io.admin_core_service.features.credits.client.CreditClient;
+import vacademy.io.admin_core_service.features.learner_tracking.dto.AssignmentQuestionAnswerDTO;
 import vacademy.io.admin_core_service.features.learner_tracking.dto.AssignmentSlideActivityLogDTO;
 import vacademy.io.admin_core_service.features.learner_tracking.entity.ActivityLog;
 import vacademy.io.admin_core_service.features.learner_tracking.entity.AssignmentSlideTracked;
@@ -44,6 +45,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.*;
@@ -227,6 +229,75 @@ class AssignmentAiEvaluationServiceTest {
         @SuppressWarnings("unchecked")
         String questionId = (String) ((List<Map<String, Object>>) request.getValue().get("questions")).get(0).get("question_id");
         assertFalse(questionId.startsWith("asg-t-"), questionId);
+    }
+
+    @Test
+    void answersTypedOnScreenWithoutAnUploadAreGradedAsText() {
+        useSubmission("", List.of(
+                answer("Name the pigment.", "Chlorophyll, because a < b"),
+                answer("Draw the leaf.", "It has veins.\nAnd a stalk.")));
+
+        service.trigger(TRACKED, INSTITUTE, teacher);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> request = ArgumentCaptor.forClass(Map.class);
+        verify(copyCheckClient).submitGrade(request.capture());
+        Map<String, Object> body = request.getValue();
+        assertEquals("TYPED", body.get("answer_mode"));
+        assertFalse(body.containsKey("pdf_url"));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> q = ((List<Map<String, Object>>) body.get("questions")).get(0);
+        String typed = (String) q.get("student_answer");
+        assertTrue(typed.startsWith("1. Name the pigment.\nAnswer: Chlorophyll, because a &lt; b"), typed);
+        assertTrue(typed.contains("2. Draw the leaf.\nAnswer: It has veins.\nAnd a stalk."), typed);
+        verifyNoInteractions(pdfBuilder);
+        verify(mediaService, never()).getFilesByIds(any());
+    }
+
+    @Test
+    void answersTypedNextToAnUploadBecomePagesOfTheCopy() throws Exception {
+        useSubmission("f1", List.of(answer("Name the pigment.", "Chlorophyll")));
+        when(pdfBuilder.build(anyList(), anyList())).thenReturn(new byte[]{1, 2, 3});
+        FileDetailsDTO merged = new FileDetailsDTO();
+        merged.setId("merged-1");
+        when(mediaService.uploadFileV2(any())).thenReturn(merged);
+        when(mediaService.getFilePublicUrlById("merged-1")).thenReturn("https://cdn/merged.pdf");
+
+        service.trigger(TRACKED, INSTITUTE, teacher);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<AssignmentQuestionAnswerDTO>> typed = ArgumentCaptor.forClass(List.class);
+        verify(pdfBuilder).build(anyList(), typed.capture());
+        assertEquals("Chlorophyll", typed.getValue().get(0).getAnswerText());
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> request = ArgumentCaptor.forClass(Map.class);
+        verify(copyCheckClient).submitGrade(request.capture());
+        assertEquals("COPY", request.getValue().get("answer_mode"));
+        assertEquals("https://cdn/merged.pdf", request.getValue().get("pdf_url"));
+    }
+
+    @Test
+    void hindiTypedNextToAnUploadStopsTheCheckInsteadOfMarkingGarbledPages() {
+        useSubmission("f1", List.of(answer("Name the pigment.", "पर्णहरित")));
+
+        AssignmentAiEvaluationDTO result = service.trigger(TRACKED, INSTITUTE, teacher);
+
+        assertEquals(AssignmentAiEvaluation.STATUS_FAILED, result.getStatus());
+        assertTrue(rows.get(result.getId()).getErrorMessage().contains("check this submission by hand"));
+        verifyNoInteractions(pdfBuilder);
+        verify(copyCheckClient, never()).submitGrade(any());
+    }
+
+    @Test
+    void hindiTypedWithoutAnUploadIsGradedAsText() {
+        useSubmission("", List.of(answer("Name the pigment.", "पर्णहरित")));
+
+        service.trigger(TRACKED, INSTITUTE, teacher);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> request = ArgumentCaptor.forClass(Map.class);
+        verify(copyCheckClient).submitGrade(request.capture());
+        assertEquals("TYPED", request.getValue().get("answer_mode"));
     }
 
     @Test
@@ -529,6 +600,26 @@ class AssignmentAiEvaluationServiceTest {
             public Boolean getHasFiles() { return hasFiles; }
             public String getAiStatus() { return aiStatus; }
         };
+    }
+
+    /** Replaces the submission under test with one that has these files and typed answers. */
+    private void useSubmission(String fileIds, List<AssignmentQuestionAnswerDTO> answers) {
+        ActivityLog log = new ActivityLog();
+        log.setSlideId(SLIDE);
+        log.setUserId("learner-1");
+        AssignmentSlideActivityLogDTO dto = new AssignmentSlideActivityLogDTO();
+        dto.setId(TRACKED);
+        dto.setCommaSeparatedFileIds(fileIds);
+        dto.setAnswers(answers);
+        when(trackedRepository.findById(TRACKED)).thenReturn(Optional.of(new AssignmentSlideTracked(dto, log)));
+    }
+
+    private static AssignmentQuestionAnswerDTO answer(String question, String text) {
+        AssignmentQuestionAnswerDTO answer = new AssignmentQuestionAnswerDTO();
+        answer.setQuestionId(question);
+        answer.setQuestionText(question);
+        answer.setAnswerText(text);
+        return answer;
     }
 
     private static RichTextData richText(String content) {
