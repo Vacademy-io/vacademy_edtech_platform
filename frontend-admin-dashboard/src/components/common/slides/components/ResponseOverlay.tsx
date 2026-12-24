@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { BarChart, Trophy, Loader2, PieChart, Cloud, Activity, Users } from 'lucide-react';
+import { ChatText } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { LeaderboardModal } from './LeaderboardModal';
@@ -253,8 +254,13 @@ export const ResponseOverlay: React.FC<ResponseOverlayProps> = ({ sessionId, sli
                         className="h-10 rounded-xl border-orange-400/50 bg-orange-500/10 px-4 font-semibold text-orange-300 shadow-lg backdrop-blur-sm transition-all duration-300 ease-out hover:scale-105 hover:border-orange-400 hover:bg-orange-500/20 hover:text-orange-200"
                         onClick={() => setIsLeaderboardOpen(true)}
                     >
-                        <Trophy size={16} className="mr-2" />
-                        <span className="hidden sm:inline">Leaderboard</span>
+                        {/* Typed-answer slides: who wrote what (same list, no ranking). */}
+                        {isMcqQuestion ? (
+                            <Trophy size={16} className="mr-2" />
+                        ) : (
+                            <ChatText size={16} className="mr-2" />
+                        )}
+                        <span className="hidden sm:inline">{isMcqQuestion ? 'Leaderboard' : 'Typed answers'}</span>
                     </Button>
 
                     {isMcqQuestion ? (
