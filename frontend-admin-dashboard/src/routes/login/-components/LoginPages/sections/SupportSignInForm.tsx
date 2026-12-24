@@ -447,3 +447,9 @@ export function SupportSignInForm({
         </section>
     );
 }
+
+/** What the second step needs to offer support sign-in: this screen and the name of its link. */
+export const SUPPORT_SIGN_IN_SCREEN = {
+    Form: SupportSignInForm,
+    title: SUPPORT_SIGN_IN_TEXT.title,
+};

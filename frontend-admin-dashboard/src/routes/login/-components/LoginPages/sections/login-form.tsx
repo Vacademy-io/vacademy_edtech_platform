@@ -16,7 +16,7 @@ import {
     type SecondStepChallenge,
     type SignInAnswer,
 } from '@/lib/auth/sign-in-step';
-import { SecondStepCard } from './SecondStepForm';
+import { SecondStepCard } from './SecondStepCard';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAnimationStore } from '@/stores/login/animationStore';
 import { toast } from 'sonner';

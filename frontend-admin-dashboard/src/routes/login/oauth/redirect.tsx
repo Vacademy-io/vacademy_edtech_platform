@@ -6,7 +6,7 @@ import {
     challengeFromAddress,
     type SignInTokens,
 } from '@/lib/auth/sign-in-step';
-import { SecondStepCard } from '../-components/LoginPages/sections/SecondStepForm';
+import { SecondStepCard } from '../-components/LoginPages/sections/SecondStepCard';
 import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { handleLoginOAuthCallback } from '@/hooks/login/oauth-login';

@@ -4,7 +4,15 @@
  *
  * Plain elements and Tailwind only: the classroom phone page uses this too and has a size budget.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    type ComponentType,
+    type FormEvent,
+} from 'react';
 import {
     getSupportRecord,
     sendSignInCode,
@@ -15,11 +23,7 @@ import {
     type SecondStepMethod,
     type SignInTokens,
 } from '@/lib/auth/sign-in-step';
-import {
-    SupportSignInForm,
-    SUPPORT_SIGN_IN_TEXT,
-    type SupportSignInApi,
-} from './SupportSignInForm';
+import type { SupportSignInApi, SupportSignInFormProps } from './SupportSignInForm';
 
 /** Used when the server does not say how long to wait before another code. */
 export const RESEND_WAIT_SECONDS = 30;
@@ -91,6 +95,11 @@ export interface SecondStepFormProps {
     api?: SecondStepApi;
     /** For tests. */
     supportApi?: SupportSignInApi;
+    /**
+     * The support sign-in screen and the name of its link. Without it support sign-in is not
+     * offered, whatever the server says: a page with a size budget leaves it out.
+     */
+    supportForm?: { Form: ComponentType<SupportSignInFormProps>; title: string };
     className?: string;
 }
 
@@ -102,6 +111,7 @@ export function SecondStepForm({
     baseUrl,
     api = DEFAULT_API,
     supportApi,
+    supportForm,
     className,
 }: SecondStepFormProps) {
     const methods = useMemo<SecondStepMethod[]>(
@@ -125,7 +135,10 @@ export function SecondStepForm({
     const [resendIn, setResendIn] = useState(0);
     // A browser that has used support sign-in opens on it, so the account is not sent a code.
     const [support, setSupport] = useState(
-        () => challenge.support_sign_in === true && getSupportRecord() !== null
+        () =>
+            challenge.support_sign_in === true &&
+            supportForm !== undefined &&
+            getSupportRecord() !== null
     );
     const inputRef = useRef<HTMLInputElement>(null);
     const submitting = useRef(false);
@@ -305,9 +318,9 @@ export function SecondStepForm({
         'text-left text-sm font-medium text-primary-500 hover:underline disabled:cursor-not-allowed disabled:text-neutral-400 disabled:no-underline';
     const locked = busy || ended;
 
-    if (support) {
+    if (support && supportForm) {
         return (
-            <SupportSignInForm
+            <supportForm.Form
                 challenge={challenge.challenge}
                 stepText={SECOND_STEP_TEXT}
                 onSignedIn={onSignedIn}
@@ -425,14 +438,14 @@ export function SecondStepForm({
                                 {option.label}
                             </button>
                         ))}
-                        {challenge.support_sign_in === true && (
+                        {challenge.support_sign_in === true && supportForm && (
                             <button
                                 type="button"
                                 className="text-start text-sm font-medium text-neutral-500 hover:underline disabled:cursor-not-allowed disabled:text-neutral-400 disabled:no-underline"
                                 disabled={busy}
                                 onClick={() => setSupport(true)}
                             >
-                                {SUPPORT_SIGN_IN_TEXT.title}
+                                {supportForm.title}
                             </button>
                         )}
                         <button
@@ -446,16 +459,5 @@ export function SecondStepForm({
                 </form>
             )}
         </section>
-    );
-}
-
-/** The form in a centred card, for full-page sign-in screens. */
-export function SecondStepCard(props: SecondStepFormProps) {
-    return (
-        <div className="flex min-h-screen w-full items-center justify-center bg-neutral-50 px-4 py-6">
-            <div className="w-full max-w-md rounded-xl border border-neutral-200 bg-white p-6 sm:p-8">
-                <SecondStepForm {...props} />
-            </div>
-        </div>
     );
 }

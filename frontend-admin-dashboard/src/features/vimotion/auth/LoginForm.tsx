@@ -24,7 +24,7 @@ import {
     type SecondStepChallenge,
 } from '@/lib/auth/sign-in-step';
 import { SignInUpdateNeededError } from '@/hooks/login/login-button';
-import { SecondStepCard } from '@/routes/login/-components/LoginPages/sections/SecondStepForm';
+import { SecondStepCard } from '@/routes/login/-components/LoginPages/sections/SecondStepCard';
 import { vimotionLogin } from '../api/signup';
 import type { JwtResponseDto } from '../api/types';
 import { VimotionLogoMark } from '../brand/VimotionLogoMark';

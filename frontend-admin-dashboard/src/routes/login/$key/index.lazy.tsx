@@ -11,7 +11,7 @@ import {
   type SecondStepChallenge,
   type SignInTokens,
 } from '@/lib/auth/sign-in-step';
-import { SecondStepCard } from '../-components/LoginPages/sections/SecondStepForm';
+import { SecondStepCard } from '../-components/LoginPages/sections/SecondStepCard';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import CryptoJS from 'crypto-js';

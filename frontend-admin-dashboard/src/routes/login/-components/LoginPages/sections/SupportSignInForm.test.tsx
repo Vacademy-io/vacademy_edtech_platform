@@ -10,8 +10,9 @@ import {
     SUPPORT_SIGN_IN_PREFIX,
     type SecondStepChallenge,
 } from '@/lib/auth/sign-in-step';
+import { SecondStepCard } from './SecondStepCard';
 import { SecondStepForm, SECOND_STEP_TEXT } from './SecondStepForm';
-import { SUPPORT_SIGN_IN_TEXT as TEXT } from './SupportSignInForm';
+import { SUPPORT_SIGN_IN_SCREEN, SUPPORT_SIGN_IN_TEXT as TEXT } from './SupportSignInForm';
 
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -57,6 +58,7 @@ describe('support sign-in on the second step', () => {
                     challenge={{ ...challenge, ...over }}
                     api={api}
                     supportApi={supportApi}
+                    supportForm={SUPPORT_SIGN_IN_SCREEN}
                     onSignedIn={onSignedIn}
                     onBack={onBack}
                     onSessionLimit={handleLimit ? onSessionLimit : undefined}
@@ -117,6 +119,41 @@ describe('support sign-in on the second step', () => {
         expect(inSupport()).toBe(false);
         expect(host.textContent).not.toContain(TEXT.title);
         expect(api.send).toHaveBeenCalledTimes(1);
+    });
+
+    it('is not part of the bare form, whatever the server and this browser say', async () => {
+        hold();
+        await act(async () =>
+            root.render(
+                <SecondStepForm
+                    challenge={challenge}
+                    api={api}
+                    supportApi={supportApi}
+                    onSignedIn={onSignedIn}
+                    onBack={onBack}
+                />
+            )
+        );
+        expect(inSupport()).toBe(false);
+        expect(host.textContent).not.toContain(TEXT.title);
+        expect(api.send).toHaveBeenCalledTimes(1);
+    });
+
+    it('comes with the card of the full-page sign-in screens', async () => {
+        await act(async () =>
+            root.render(
+                <SecondStepCard
+                    challenge={challenge}
+                    api={api}
+                    supportApi={supportApi}
+                    onSignedIn={onSignedIn}
+                    onBack={onBack}
+                />
+            )
+        );
+        expect(button(TEXT.title)).toBeTruthy();
+        await click(TEXT.title);
+        expect(inSupport()).toBe(true);
     });
 
     it('offers a link, and sends the usual code, in a browser that never used it', async () => {
