@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox'; // For multiple choice if needed
 import { toast } from 'sonner';
-import { Loader2, Send, Hourglass, Clock, AlertTriangle } from 'lucide-react';
+import { Loader2, Send, Hourglass, Clock } from 'lucide-react';
 import { GlassmorphismInput } from '@/components/ui/input'; // Added Input
 import { Textarea } from '@/components/ui/textarea'; // Added Textarea
 import { BASE_URL } from '@/config/baseUrl';
@@ -33,63 +33,28 @@ interface QuizInteractionProps {
   liveWordCloud?: WordCloudSnapshot | null;
 }
 
-// Countdown Timer Component
-const CountdownTimer: React.FC<{ secondsRemaining: number; totalSeconds: number; isExpired: boolean }> = ({
+// Countdown: one slim line above the question, so the question keeps the full width
+const CountdownBar: React.FC<{ secondsRemaining: number; totalSeconds: number }> = ({
   secondsRemaining,
   totalSeconds,
-  isExpired,
 }) => {
-  const percentage = totalSeconds > 0 ? (secondsRemaining / totalSeconds) * 100 : 0;
-  const circumference = 2 * Math.PI * 22; // radius = 22
-  const strokeDashoffset = circumference - (percentage / 100) * circumference;
-
-  const getColor = () => {
-    if (isExpired) return 'text-red-500';
-    if (secondsRemaining <= 5) return 'text-red-400';
-    if (secondsRemaining <= 15) return 'text-amber-400';
-    return 'text-emerald-400';
-  };
-
-  const getStrokeColor = () => {
-    if (isExpired) return '#ef4444';
-    if (secondsRemaining <= 5) return '#f87171';
-    if (secondsRemaining <= 15) return '#fbbf24';
-    return '#34d399';
-  };
+  const percentage = totalSeconds > 0 ? Math.max(0, Math.min(100, (secondsRemaining / totalSeconds) * 100)) : 0;
+  const tone =
+    secondsRemaining <= 5
+      ? { bar: 'bg-red-400', text: 'text-red-400' }
+      : secondsRemaining <= 15
+        ? { bar: 'bg-amber-400', text: 'text-amber-400' }
+        : { bar: 'bg-emerald-400', text: 'text-emerald-400' };
 
   return (
-    <div className="flex items-center gap-2">
-      <div className="relative w-12 h-12">
-        <svg className="w-12 h-12 -rotate-90" viewBox="0 0 48 48">
-          <circle cx="24" cy="24" r="22" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="3" />
-          <circle
-            cx="24"
-            cy="24"
-            r="22"
-            fill="none"
-            stroke={getStrokeColor()}
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeDasharray={circumference}
-            strokeDashoffset={strokeDashoffset}
-            className="transition-all duration-1000 ease-linear"
-          />
-        </svg>
-        <div className={`absolute inset-0 flex items-center justify-center text-xs font-bold ${getColor()}`}>
-          {isExpired ? (
-            <AlertTriangle className="w-4 h-4" />
-          ) : (
-            secondsRemaining
-          )}
-        </div>
+    <div className="flex items-center gap-3 mb-2" role="timer" aria-label={`${secondsRemaining} seconds left`}>
+      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+        <div
+          className={`h-full rounded-full ${tone.bar} transition-[width] duration-1000 ease-linear`}
+          style={{ width: `${percentage}%` }}
+        />
       </div>
-      {isExpired ? (
-        <span className="text-red-400 text-sm font-semibold animate-pulse">Time's up!</span>
-      ) : (
-        <span className={`text-sm font-medium ${getColor()}`}>
-          {secondsRemaining}s
-        </span>
-      )}
+      <span className={`shrink-0 text-sm font-bold tabular-nums ${tone.text}`}>{secondsRemaining}s</span>
     </div>
   );
 };
@@ -396,19 +361,13 @@ export const QuizInteraction: React.FC<QuizInteractionProps> = ({
       <div className="absolute inset-0 bg-gradient-to-r from-blue-900/20 to-cyan-900/15 rounded-2xl pointer-events-none" />
       
       <CardHeader className="p-4 relative z-10">
-        <div className="flex items-start justify-between gap-4">
-          <CardTitle className="text-lg font-semibold text-white max-h-[25vh] overflow-y-auto flex-1 min-w-0 [&_*]:![color:inherit] [&_*]:!bg-transparent">
-            <span dangerouslySetInnerHTML={createMarkup(questionData.text?.content || "Question")} />
-          </CardTitle>
-          {/* Countdown Timer */}
-          {defaultSecondsForQuestion > 0 && !isTimerExpired && (
-            <CountdownTimer
-              secondsRemaining={secondsRemaining}
-              totalSeconds={defaultSecondsForQuestion}
-              isExpired={isTimerExpired}
-            />
-          )}
-        </div>
+        {/* Timer on its own slim line above, so the question gets the full width */}
+        {defaultSecondsForQuestion > 0 && !isTimerExpired && (
+          <CountdownBar secondsRemaining={secondsRemaining} totalSeconds={defaultSecondsForQuestion} />
+        )}
+        <CardTitle className="text-lg font-semibold text-white max-h-[25vh] overflow-y-auto min-w-0 [&_*]:![color:inherit] [&_*]:!bg-transparent">
+          <span dangerouslySetInnerHTML={createMarkup(questionData.text?.content || "Question")} />
+        </CardTitle>
       </CardHeader>
       {/* On phones the page scrolls (no nested scroll box); on larger screens the options scroll inside */}
       <CardContent className="space-y-3 p-4 pt-0 sm:max-h-[45vh] sm:overflow-y-auto relative z-10">
