@@ -284,7 +284,8 @@ def normalize_question(q: Any, index: int) -> Tuple[Optional[Dict[str, Any]], Op
     # ± margin of a numeric answer; absent or 0 = exact match, as before.
     tolerance: Optional[float] = None
     if qtype == "NUMERIC" and q.get("tolerance") not in (None, ""):
-        tolerance = _num(q.get("tolerance"))
+        # bool is an int in Python: `true` would quietly become ±1.
+        tolerance = None if isinstance(q.get("tolerance"), bool) else _num(q.get("tolerance"))
         if tolerance is None or not math.isfinite(tolerance) or tolerance < 0:
             return None, f"question {index + 1}: NUMERIC `tolerance` must be a number of 0 or more"
         tolerance = tolerance or None

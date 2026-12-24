@@ -374,7 +374,7 @@ def test_numeric_tolerance_goes_beside_the_answer_on_quiz_and_question_slides():
     assert "tolerance" in cc.QUESTION_CONTRACT
 
 
-@pytest.mark.parametrize("tolerance", ["about 1", -0.5, "nan", "inf"])
+@pytest.mark.parametrize("tolerance", ["about 1", -0.5, "nan", "inf", True])
 def test_bad_numeric_tolerance_is_named(tolerance):
     req, report = cc.build_slide_request({"type": "quiz", "title": "Q", "questions": [
         {"type": "NUMERIC", "question": "q", "answer": 1, "tolerance": tolerance}]}, slide_order=1)
