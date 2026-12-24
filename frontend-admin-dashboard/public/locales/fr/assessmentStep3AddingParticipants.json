@@ -76,7 +76,8 @@
             "whenStudentAppearsSurvey": "Quand les étudiants se présentent au sondage",
             "whenStudentAppearsAssessment": "Quand les étudiants se présentent à l'évaluation",
             "whenStudentFinishesSurvey": "Quand les étudiants terminent le sondage",
-            "whenStudentFinishesAssessment": "Quand les étudiants terminent l'évaluation"
+            "whenStudentFinishesAssessment": "Quand les étudiants terminent l'évaluation",
+            "reportHint": "Envoyé au père, à la mère et au tuteur indiqués sur le profil de chaque apprenant à la publication du résultat, avec les modèles pour les parents dans Paramètres → Évaluation → Notifications."
         }
     }
 }

@@ -76,7 +76,8 @@
             "whenStudentAppearsSurvey": "عندما يحضر الطلاب الاستبيان",
             "whenStudentAppearsAssessment": "عندما يحضر الطلاب التقييم",
             "whenStudentFinishesSurvey": "عندما ينهي الطلاب الاستبيان",
-            "whenStudentFinishesAssessment": "عندما ينهي الطلاب التقييم"
+            "whenStudentFinishesAssessment": "عندما ينهي الطلاب التقييم",
+            "reportHint": "يُرسل إلى الأب والأم وولي الأمر المسجلين في ملف كل متعلم عند إعلان النتيجة، عبر قوالب أولياء الأمور في الإعدادات ← التقييم ← الإشعارات."
         }
     }
 }

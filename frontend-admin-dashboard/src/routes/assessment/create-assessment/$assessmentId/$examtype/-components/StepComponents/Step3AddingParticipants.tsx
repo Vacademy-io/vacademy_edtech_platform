@@ -575,7 +575,9 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
         when_assessment_live: notifications?.parent_when_assessment_live || false,
         when_student_appears: true,
         when_student_finishes_test: true,
-        when_assessment_report_generated: notifications?.parent_when_assessment_report_generated || false,
+        // The Notify Parents box: parent_report_on_release, null until someone chose (= ticked,
+        // the institute decides). Not parent_when_assessment_report_generated: never read, mostly false.
+        when_assessment_report_generated: notifications?.parent_report_on_release !== false,
     });
 
     // Helper function to get notification settings
@@ -1457,147 +1459,25 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                 />
                             </div>
                         )}
-                        {(examType === 'SURVEY' || getStepKey({
-                            assessmentDetails,
-                            currentStep,
-                            key: "notify_parents",
-                        }) === "REQUIRED") && (
+                        {/* Parents: only the result. The other parent events (test created, goes
+                            live, student starts or finishes) were never sent, so they are not shown.
+                            Not shown for surveys (titled "Notify Participants" there, and nothing in
+                            it was ever used); a survey follows the institute's Parents switch. */}
+                        {examType !== 'SURVEY' &&
+                            getStepKey({
+                                assessmentDetails,
+                                currentStep,
+                                key: 'notify_parents',
+                            }) === 'REQUIRED' && (
                             <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-neutral-50/40 p-4">
                                 <div className="flex items-center gap-2 pb-1">
                                     <div className="flex size-7 items-center justify-center rounded-md bg-info-100 text-info-600">
                                         <UsersFour size={15} weight="bold" />
                                     </div>
                                     <h3 className="text-sm font-semibold text-neutral-800">
-                                        {examType === 'SURVEY'
-                                            ? t('notifications.parents.sectionTitleSurvey')
-                                            : t('notifications.parents.sectionTitleAssessment')}
+                                        {t('notifications.parents.sectionTitleAssessment')}
                                     </h3>
                                 </div>
-                                <FormField
-                                    control={control}
-                                    name={`notify_parent.when_assessment_created`}
-                                    render={({ field }) => (
-                                        <FormItem className="flex items-center gap-2.5 space-y-0 rounded-lg px-2 py-1.5 transition-colors hover:bg-white">
-                                            <FormControl>
-                                                <Checkbox
-                                                    checked={field.value}
-                                                    onCheckedChange={field.onChange}
-                                                    className={`size-4 rounded-sm border-2 shadow-none ${
-                                                        field.value
-                                                            ? 'border-none bg-primary-500 text-white'
-                                                            : ''
-                                                    }`}
-                                                />
-                                            </FormControl>
-                                            <FormLabel className="!mt-0 cursor-pointer text-sm font-normal text-neutral-700">
-                                                {examType === 'SURVEY' ? t('notifications.items.whenCreatedSurvey') : t('notifications.items.whenCreatedAssessment')}
-                                            </FormLabel>
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    control={control}
-                                    name={`notify_parent.before_assessment_goes_live.checked`}
-                                    render={({ field }) => (
-                                        <FormItem className="flex items-center gap-2.5 space-y-0 rounded-lg px-2 py-1.5 transition-colors hover:bg-white">
-                                            <FormControl>
-                                                <Checkbox
-                                                    checked={field.value}
-                                                    onCheckedChange={field.onChange}
-                                                    className={`size-4 rounded-sm border-2 shadow-none ${
-                                                        field.value
-                                                            ? 'border-none bg-primary-500 text-white'
-                                                            : ''
-                                                    }`}
-                                                />
-                                            </FormControl>
-                                            <FormLabel className="!mt-0 cursor-pointer text-sm font-normal text-neutral-700">
-                                                {examType === 'SURVEY' ? t('notifications.items.beforeLiveSurvey') : t('notifications.items.beforeLiveAssessment')}
-                                            </FormLabel>
-                                        </FormItem>
-                                    )}
-                                />
-                                {watch("notify_parent.before_assessment_goes_live").checked && (
-                                    <SelectField
-                                        label={t('notifications.notifyBeforeLabel')}
-                                        labelStyle="font-thin"
-                                        name="notify_parent.before_assessment_goes_live.value"
-                                        options={timeLimit.map((option, index) => ({
-                                            value: option,
-                                            label: option,
-                                            _id: index,
-                                        }))}
-                                        control={form.control}
-                                        required
-                                        className="ms-2 w-full max-w-56 font-normal"
-                                    />
-                                )}
-                                <FormField
-                                    control={control}
-                                    name={`notify_parent.when_assessment_live`}
-                                    render={({ field }) => (
-                                        <FormItem className="flex items-center gap-2.5 space-y-0 rounded-lg px-2 py-1.5 transition-colors hover:bg-white">
-                                            <FormControl>
-                                                <Checkbox
-                                                    checked={field.value}
-                                                    onCheckedChange={field.onChange}
-                                                    className={`size-4 rounded-sm border-2 shadow-none ${
-                                                        field.value
-                                                            ? 'border-none bg-primary-500 text-white'
-                                                            : ''
-                                                    }`}
-                                                />
-                                            </FormControl>
-                                            <FormLabel className="!mt-0 cursor-pointer text-sm font-normal text-neutral-700">
-                                                {examType === 'SURVEY' ? t('notifications.items.whenLiveSurvey') : t('notifications.items.whenLiveAssessment')}
-                                            </FormLabel>
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    control={control}
-                                    name={`notify_parent.when_student_appears`}
-                                    render={({ field }) => (
-                                        <FormItem className="flex items-center gap-2.5 space-y-0 rounded-lg px-2 py-1.5 transition-colors hover:bg-white">
-                                            <FormControl>
-                                                <Checkbox
-                                                    checked={field.value}
-                                                    onCheckedChange={field.onChange}
-                                                    className={`size-4 rounded-sm border-2 shadow-none ${
-                                                        field.value
-                                                            ? 'border-none bg-primary-500 text-white'
-                                                            : ''
-                                                    }`}
-                                                />
-                                            </FormControl>
-                                            <FormLabel className="!mt-0 cursor-pointer text-sm font-normal text-neutral-700">
-                                                {examType === 'SURVEY' ? t('notifications.parents.whenStudentAppearsSurvey') : t('notifications.parents.whenStudentAppearsAssessment')}
-                                            </FormLabel>
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    control={control}
-                                    name={`notify_parent.when_student_finishes_test`}
-                                    render={({ field }) => (
-                                        <FormItem className="flex items-center gap-2.5 space-y-0 rounded-lg px-2 py-1.5 transition-colors hover:bg-white">
-                                            <FormControl>
-                                                <Checkbox
-                                                    checked={field.value}
-                                                    onCheckedChange={field.onChange}
-                                                    className={`size-4 rounded-sm border-2 shadow-none ${
-                                                        field.value
-                                                            ? 'border-none bg-primary-500 text-white'
-                                                            : ''
-                                                    }`}
-                                                />
-                                            </FormControl>
-                                            <FormLabel className="!mt-0 cursor-pointer text-sm font-normal text-neutral-700">
-                                                {examType === 'SURVEY' ? t('notifications.parents.whenStudentFinishesSurvey') : t('notifications.parents.whenStudentFinishesAssessment')}
-                                            </FormLabel>
-                                        </FormItem>
-                                    )}
-                                />
                                 <FormField
                                     control={control}
                                     name={`notify_parent.when_assessment_report_generated`}
@@ -1615,11 +1495,14 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                                 />
                                             </FormControl>
                                             <FormLabel className="!mt-0 cursor-pointer text-sm font-normal text-neutral-700">
-                                                {examType === 'SURVEY' ? t('notifications.items.reportGeneratedSurvey') : t('notifications.items.reportGeneratedAssessment')}
+                                                {t('notifications.items.reportGeneratedAssessment')}
                                             </FormLabel>
                                         </FormItem>
                                     )}
                                 />
+                                <p className="px-2 text-caption text-neutral-500">
+                                    {t('notifications.parents.reportHint')}
+                                </p>
                             </div>
                         )}
                         </CardContent>

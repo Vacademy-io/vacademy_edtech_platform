@@ -76,7 +76,8 @@
             "whenStudentAppearsSurvey": "Оқушы сауалнамаға қатысқанда",
             "whenStudentAppearsAssessment": "Оқушы бағалауға қатысқанда",
             "whenStudentFinishesSurvey": "Оқушы сауалнаманы аяқтағанда",
-            "whenStudentFinishesAssessment": "Оқушы бағалауды аяқтағанда"
+            "whenStudentFinishesAssessment": "Оқушы бағалауды аяқтағанда",
+            "reportHint": "Нәтиже жарияланғанда әр білім алушы профиліндегі әкесіне, анасына және қамқоршысына Баптаулар → Бағалау → Хабарландырулар бөліміндегі ата-ана үлгілері арқылы жіберіледі."
         }
     }
 }

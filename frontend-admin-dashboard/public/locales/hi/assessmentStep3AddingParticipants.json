@@ -76,7 +76,8 @@
             "whenStudentAppearsSurvey": "जब छात्र सर्वेक्षण में शामिल हों",
             "whenStudentAppearsAssessment": "जब छात्र असेसमेंट में शामिल हों",
             "whenStudentFinishesSurvey": "जब छात्र सर्वेक्षण पूरा करें",
-            "whenStudentFinishesAssessment": "जब छात्र असेसमेंट पूरा करें"
+            "whenStudentFinishesAssessment": "जब छात्र असेसमेंट पूरा करें",
+            "reportHint": "परिणाम जारी होने पर हर शिक्षार्थी की प्रोफ़ाइल में दर्ज पिता, माता और अभिभावक को भेजा जाता है, सेटिंग्स → असेसमेंट → नोटिफ़िकेशन के अभिभावक टेम्पलेट से।"
         }
     }
 }
