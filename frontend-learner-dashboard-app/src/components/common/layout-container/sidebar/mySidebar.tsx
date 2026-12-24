@@ -1062,7 +1062,7 @@ export const MySidebar = ({
                       closeMobileSidebar();
                       navigate({ to: "/user-profile" });
                     }}
-                    className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 text-start hover:bg-nav-surface-hover/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [.ui-play_&]:rounded-xl"
+                    className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1 text-start hover:bg-nav-surface-hover/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [.ui-play_&]:rounded-xl"
                   >
                     <span
                       aria-hidden
@@ -1070,7 +1070,11 @@ export const MySidebar = ({
                     >
                       {learnerInitials}
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-body font-medium [.ui-play_&]:font-bold">
+                    {/* A long name takes a second line before it is cut; the full name is the tooltip. */}
+                    <span
+                      title={learnerDisplayName}
+                      className="line-clamp-2 min-w-0 flex-1 break-words text-body font-medium !leading-tight [.ui-play_&]:font-bold"
+                    >
                       {learnerDisplayName}
                     </span>
                   </button>
