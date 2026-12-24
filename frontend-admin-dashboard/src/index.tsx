@@ -60,6 +60,7 @@ import { rememberComponentStack } from '@/lib/error-component-stack';
 import { initNative, isNative, getPlatform, shouldForceVimShell, getFlavor } from '@/native';
 import { hostProduct } from '@/lib/product-host';
 import { withinSentryBudget } from '@/lib/sentry-budget';
+import { REPLAY_PRIVACY } from '@/lib/sentry-replay-privacy';
 import { completeOAuthCodeHandoff } from '@/lib/auth/oauth-code-handoff';
 import { BASE_URL } from '@/constants/urls';
 
@@ -136,17 +137,10 @@ if (import.meta.env.VITE_ENABLE_SENTRY === 'true') {
     Sentry.init({
         dsn: import.meta.env.VITE_SENTRY_DSN,
         sendDefaultPii: true,
-        // Session Replay. Defaults mask all text/inputs and block all media so
-        // student PII and grades on the admin dashboard are not captured as
-        // readable content — keep these on unless a specific element is
-        // explicitly opted in via data-sentry-unmask.
-        integrations: [
-            Sentry.replayIntegration({
-                maskAllText: false,
-                maskAllInputs: false,
-                blockAllMedia: true,
-            }),
-        ],
+        // Session Replay. Text, typed values and media stay out of a recording
+        // (see REPLAY_PRIVACY), so student PII and grades on the admin dashboard
+        // are not captured as readable content.
+        integrations: [Sentry.replayIntegration(REPLAY_PRIVACY)],
         // 0 = no continuous recording. We only spin up the replay buffer when
         // an error fires (see replaysOnErrorSampleRate). Bump this once quota
         // usage is understood.
