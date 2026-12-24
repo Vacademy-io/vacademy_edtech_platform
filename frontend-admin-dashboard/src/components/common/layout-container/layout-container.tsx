@@ -24,6 +24,7 @@ import { hasFacultyAssignedPermission } from '@/lib/auth/facultyAccessUtils';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { RouteAccessGuard } from './route-access-guard';
 import { TrialBanner } from '@/components/common/trial-banner/TrialBanner';
+import { SecondStepNotice } from '@/components/common/auth/SecondStepNotice';
 import { useNavSnapshotStore } from '@/lib/capabilities/use-entitlement';
 import { TELLEO_PLANS_PATH } from '@/services/ai-plans/storefront';
 import { isIOS } from '@/native/platform';
@@ -212,6 +213,9 @@ export const LayoutContainer = ({
                         )
                     }
                 />
+                {/* Staff only, and only once the server announces the sign-in code: a strip in the
+                    page flow, so it pushes the page down instead of covering it. */}
+                <SecondStepNotice />
                 <StudentSidebarProvider>
                     <div
                         className={cn(

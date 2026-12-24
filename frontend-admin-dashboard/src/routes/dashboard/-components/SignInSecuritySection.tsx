@@ -70,7 +70,8 @@ export const SIGN_IN_SECURITY_TEXT = {
     } as Record<SecondStepMethod, string>,
 };
 
-const messageOf = (failure: unknown): string => {
+/** A refusal from the own-settings routes, in plain words. Shared with the sign-in notice. */
+export const messageOf = (failure: unknown): string => {
     const kind = failure instanceof SignInStepError ? failure.kind : 'FAILED';
     switch (kind) {
         case 'WRONG_CODE':

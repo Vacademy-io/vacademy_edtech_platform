@@ -338,7 +338,14 @@ const LOGOUT_PRESERVE_KEYS = [
 // `crm-saved-views:` = a person's saved Recent Leads filter views, keyed by institute + user.
 // `vac_device_trust_` = "remember this device" from two-step sign-in (lib/auth/sign-in-step.ts):
 // it must outlive the session it was made in, or the next sign-in asks for a code again.
-const LOGOUT_PRESERVE_PREFIXES = ['crm-lead-columns:', 'crm-saved-views:', 'vac_device_trust_'];
+// `second_step_notice_later:` = "Remind me later" on the sign-in notice (lib/auth/second-step-notice.ts),
+// keyed by user: a time at most a day ahead, so signing in again does not cut the day short.
+const LOGOUT_PRESERVE_PREFIXES = [
+    'crm-lead-columns:',
+    'crm-saved-views:',
+    'vac_device_trust_',
+    'second_step_notice_later:',
+];
 
 // Expire every cookie visible to this document on the current host AND every
 // parent domain (so legacy `.vacademy.io`-scoped cookies are removed too).
