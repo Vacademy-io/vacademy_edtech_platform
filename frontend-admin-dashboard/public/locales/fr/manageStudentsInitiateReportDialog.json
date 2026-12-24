@@ -36,7 +36,8 @@
         "certificates": "Certificats",
         "assignments": "Devoirs",
         "doubts": "Questions",
-        "login": "Activité de connexion"
+        "login": "Activité de connexion",
+        "learningInsights": "Thèmes et compétences de réflexion"
     },
     "validation": {
         "missingDates": "Veuillez sélectionner une date de début et une date de fin",

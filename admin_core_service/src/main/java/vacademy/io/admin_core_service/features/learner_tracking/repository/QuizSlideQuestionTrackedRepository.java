@@ -25,7 +25,10 @@ public interface QuizSlideQuestionTrackedRepository extends JpaRepository<QuizSl
      * <p>Assumption: to avoid double-counting across multiple quiz attempts, only the LATEST
      * activity_log per (user, slide) in the window is used (see reference impl:
      * LLMActivityAnalyticsService#buildQuizQuestionData). Per-question marks come from
-     * quiz_slide_question.marks; obtained = sum of marks where response_status='CORRECT',
+     * quiz_slide_question.marks, falling back to the quiz's marks_per_question and then 1 when a
+     * question has none (as the learner app and the quiz AI report score it; a quiz whose
+     * questions carry no marks used to total 0 and drop out of the report).
+     * Obtained = sum of marks where response_status='CORRECT',
      * total = sum of marks over all tracked questions for that attempt. Subject is resolved
      * via the standard slide→chapter→module→subject join, aggregated separately from the
      * marks CTE to avoid fan-out double-counting when a slide maps to multiple subjects/chapters.
@@ -42,11 +45,13 @@ public interface QuizSlideQuestionTrackedRepository extends JpaRepository<QuizSl
             quiz_marks AS (
                 SELECT
                     la.slide_id AS slide_id,
-                    SUM(CASE WHEN qsqt.response_status = 'CORRECT' THEN qsq.marks ELSE 0 END) AS marks_obtained,
-                    SUM(qsq.marks) AS total_marks
+                    SUM(CASE WHEN qsqt.response_status = 'CORRECT'
+                             THEN COALESCE(qsq.marks, qs.marks_per_question, 1) ELSE 0 END) AS marks_obtained,
+                    SUM(COALESCE(qsq.marks, qs.marks_per_question, 1)) AS total_marks
                 FROM latest_activity la
                 JOIN quiz_slide_question_tracked qsqt ON qsqt.activity_id = la.activity_id
                 JOIN quiz_slide_question qsq ON qsq.id = qsqt.question_id
+                LEFT JOIN quiz_slide qs ON qs.id = qsq.quiz_slide_id
                 GROUP BY la.slide_id
             ),
             slide_info AS (

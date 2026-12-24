@@ -36,7 +36,8 @@
         "certificates": "Certificates",
         "assignments": "Assignments",
         "doubts": "Doubts",
-        "login": "Login Activity"
+        "login": "Login Activity",
+        "learningInsights": "Topics & Thinking Skills"
     },
     "validation": {
         "missingDates": "Please select both start and end dates",

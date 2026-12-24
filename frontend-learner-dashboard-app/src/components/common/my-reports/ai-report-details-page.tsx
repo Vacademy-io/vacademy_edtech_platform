@@ -16,12 +16,14 @@ import {
 import { saveFile } from "@/lib/download/save-file";
 
 // ─── Types ───
+// The model does not always keep to the schema: a markdown field can come back as a list of
+// lines and a {topic: percent} value as "40". Both are normalised below before rendering.
 interface AIReportData {
-  performance_analysis: string;
-  weaknesses: Record<string, number>;
-  strengths: Record<string, number>;
-  areas_of_improvement: string;
-  improvement_path: string;
+  performance_analysis: string | string[];
+  weaknesses: Record<string, number | string>;
+  strengths: Record<string, number | string>;
+  areas_of_improvement: string | string[];
+  improvement_path: string | string[];
   flashcards: { front: string; back: string }[];
   confidence_estimation?: AiConfidence;
   topic_analysis?: AiTopic[];
@@ -48,6 +50,18 @@ interface AIReportDetailsPageProps {
   subtitle?: string;
 }
 
+/** Markdown text of a field that may arrive as a string or a list of lines. */
+const markdownText = (v: unknown): string =>
+  typeof v === "string" ? v
+    : Array.isArray(v) ? v.filter((x) => typeof x === "string").join("\n")
+    : "";
+
+/** {topic: percent} map entries with numeric values; anything unparseable is dropped. */
+const percentEntries = (m: unknown): [string, number][] =>
+  Object.entries((m ?? {}) as Record<string, unknown>)
+    .map(([k, v]) => [k, Number(v)] as [string, number])
+    .filter(([, v]) => Number.isFinite(v));
+
 // ─── Main Component ───
 export default function AIReportDetailsPage({
   report, assessmentId, assessmentName, attemptId, instituteId, comparisonData, subtitle,
@@ -73,8 +87,17 @@ export default function AIReportDetailsPage({
     finally { setDownloading(false); }
   };
 
-  const strengths = Object.entries(report.strengths || {}).filter(([, v]) => v > 0);
-  const weaknesses = Object.entries(report.weaknesses || {}).filter(([, v]) => v > 0);
+  const strengths = percentEntries(report.strengths).filter(([, v]) => v > 0);
+  // A 0% weakness is the one that matters most (a topic the learner got entirely wrong), so it
+  // is kept, as in the rich assessment view.
+  const weaknesses = percentEntries(report.weaknesses).filter(([, v]) => v >= 0);
+  // One or two topics still get the table; TopicAnalysisCard draws its radar only from three.
+  const topics = Array.isArray(report.topic_analysis)
+    ? report.topic_analysis.filter((x) => x?.topic)
+    : [];
+  const performanceAnalysis = markdownText(report.performance_analysis);
+  const areasOfImprovement = markdownText(report.areas_of_improvement);
+  const improvementPath = markdownText(report.improvement_path);
 
   return (
     <div className="w-full space-y-4 p-4 md:p-6 lg:p-8">
@@ -165,15 +188,13 @@ export default function AIReportDetailsPage({
 
         {comparisonData?.leaderboard && <LeaderboardCard comparisonData={comparisonData} />}
 
-        {report.performance_analysis && (
-          <MarkdownCard title={t("aiReportDetails.performanceAnalysis.title")} text={report.performance_analysis} />
+        {performanceAnalysis && (
+          <MarkdownCard title={t("aiReportDetails.performanceAnalysis.title")} text={performanceAnalysis} />
         )}
 
         {report.confidence_estimation && <ConfidenceCard confidence={report.confidence_estimation} />}
 
-        {report.topic_analysis && report.topic_analysis.length >= 3 && (
-          <TopicAnalysisCard topics={report.topic_analysis} />
-        )}
+        {topics.length > 0 && <TopicAnalysisCard topics={topics} />}
 
         <StrengthsWeaknessesCards strengths={strengths} weaknesses={weaknesses} />
 
@@ -189,11 +210,11 @@ export default function AIReportDetailsPage({
           <LearningPathCard steps={report.recommended_learning_path} />
         )}
 
-        {report.areas_of_improvement && (
-          <MarkdownCard title={t("aiReportDetails.areasOfImprovement.title")} text={report.areas_of_improvement} />
+        {areasOfImprovement && (
+          <MarkdownCard title={t("aiReportDetails.areasOfImprovement.title")} text={areasOfImprovement} />
         )}
-        {report.improvement_path && (
-          <MarkdownCard title={t("aiReportDetails.improvementPath.title")} text={report.improvement_path} />
+        {improvementPath && (
+          <MarkdownCard title={t("aiReportDetails.improvementPath.title")} text={improvementPath} />
         )}
 
         {report.flashcards && report.flashcards.length > 0 && <FlashcardsCard cards={report.flashcards} />}

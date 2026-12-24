@@ -36,7 +36,8 @@
         "certificates": "الشهادات",
         "assignments": "الواجبات",
         "doubts": "الاستفسارات",
-        "login": "نشاط تسجيل الدخول"
+        "login": "نشاط تسجيل الدخول",
+        "learningInsights": "الموضوعات ومهارات التفكير"
     },
     "validation": {
         "missingDates": "يرجى تحديد تاريخي البدء والانتهاء",

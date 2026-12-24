@@ -36,7 +36,8 @@
         "certificates": "Certificados",
         "assignments": "Tareas",
         "doubts": "Dudas",
-        "login": "Actividad de inicio de sesión"
+        "login": "Actividad de inicio de sesión",
+        "learningInsights": "Temas y habilidades de pensamiento"
     },
     "validation": {
         "missingDates": "Selecciona las fechas de inicio y de fin",
