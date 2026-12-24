@@ -153,6 +153,8 @@
         "attemptOfMax": "(Attempt {{current}} of {{max}})",
         "lateWindowNotice": "Submission window closed on {{date}}. Your submission will be marked late.",
         "uploadAtLeastOneFile": "Upload at least one file before submitting",
+        "uploadOrAnswer": "Upload a file or answer a question before submitting",
+        "draftSavedOnDevice": "Your answers are saved on this device",
         "submitting": "Submitting...",
         "submitLate": "Submit Late",
         "submitAssignment": "Submit Assignment",
