@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -137,5 +137,64 @@ describe('platform staff tools', () => {
         const own = wrap(<ResetSecondStepButton userId="me" />);
         await new Promise((resolve) => setTimeout(resolve, 20));
         expect(own.container).toBeEmptyDOMElement();
+    });
+
+    const PAUSE_URL =
+        'https://api.test/auth-service/super-admin/v1/institutes/inst-1/second-step-pause';
+    const pauseButton = { name: 'Pause two-step sign-in for this institute' };
+
+    /** The staff answers of `serve`, and this answer for the institute's pause. */
+    const servePause = (answer: () => unknown) => {
+        serve(status());
+        const others = axiosMock.get.getMockImplementation();
+        axiosMock.get.mockImplementation(async (url: string) =>
+            url === PAUSE_URL ? { data: answer() } : others?.(url)
+        );
+    };
+
+    it('says until when the institute is paused, and why', async () => {
+        const until = '2030-01-31T18:30:00Z';
+        servePause(() => ({ paused: true, until, reason: 'Mail outage' }));
+        wrap(<SecondStepPauseCard instituteId="inst-1" />);
+        expect(await screen.findByRole('status')).toHaveTextContent(
+            `Paused until ${new Date(until).toLocaleString()}`
+        );
+        expect(screen.getByText('Reason: Mail outage')).toBeInTheDocument();
+        expect(screen.getByRole('button', pauseButton)).toBeInTheDocument();
+    });
+
+    it.each([
+        ['there is no pause', () => ({ paused: false, until: null, reason: null })],
+        [
+            'the pause cannot be read',
+            () => {
+                throw new Error('down');
+            },
+        ],
+    ])('shows only the button when %s', async (_name, answer) => {
+        servePause(answer);
+        wrap(<SecondStepPauseCard instituteId="inst-1" />);
+        expect(await screen.findByRole('button', pauseButton)).toBeInTheDocument();
+        await waitFor(() => expect(axiosMock.get).toHaveBeenCalledWith(PAUSE_URL));
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    });
+
+    it('reads the pause again after it is ended', async () => {
+        let paused = true;
+        servePause(() => ({
+            paused,
+            until: paused ? '2030-01-31T18:30:00Z' : null,
+            reason: paused ? 'Mail outage' : null,
+        }));
+        axiosMock.delete.mockImplementation(async () => {
+            paused = false;
+            return { data: { institute_id: 'inst-1', was_paused: true } };
+        });
+        wrap(<SecondStepPauseCard instituteId="inst-1" />);
+        await screen.findByRole('status');
+        fireEvent.click(screen.getByRole('button', pauseButton));
+        fireEvent.click(await screen.findByRole('button', { name: 'End pause now' }));
+        await waitFor(() => expect(screen.queryByText(/Paused until/)).not.toBeInTheDocument());
     });
 });

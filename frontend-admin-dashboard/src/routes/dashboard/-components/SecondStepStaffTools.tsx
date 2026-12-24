@@ -5,7 +5,7 @@
  * here renders and the staff check is not even made.
  */
 import { useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
 import {
@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import {
     endInstituteSecondStepPause,
+    getInstituteSecondStepPause,
     latestPauseEnd,
     MAX_PAUSE_HOURS,
     pauseInstituteSecondStep,
@@ -146,6 +147,16 @@ export function SecondStepPauseCard({ instituteId }: { instituteId?: string | nu
     const [open, setOpen] = useState(false);
     const [until, setUntil] = useState('');
     const [reason, setReason] = useState('');
+    const queryClient = useQueryClient();
+    const pauseKey = ['second-step', 'institute-pause', instituteId];
+    const current = useQuery({
+        queryKey: pauseKey,
+        queryFn: () => getInstituteSecondStepPause(instituteId ?? ''),
+        enabled: isStaff && !!instituteId,
+        retry: false,
+        staleTime: 0,
+    });
+    const readAgain = () => queryClient.invalidateQueries({ queryKey: pauseKey });
 
     const close = () => {
         setOpen(false);
@@ -162,6 +173,7 @@ export function SecondStepPauseCard({ instituteId }: { instituteId?: string | nu
                     : 'Two-step sign-in paused'
             );
             close();
+            void readAgain();
         },
         onError: () => toast.error('Could not pause it. Please try again.'),
     });
@@ -170,6 +182,7 @@ export function SecondStepPauseCard({ instituteId }: { instituteId?: string | nu
         onSuccess: (answer) => {
             toast.success(answer.was_paused ? 'Pause ended' : 'There was no pause to end');
             close();
+            void readAgain();
         },
         onError: () => toast.error('Could not end the pause. Please try again.'),
     });
@@ -182,6 +195,8 @@ export function SecondStepPauseCard({ instituteId }: { instituteId?: string | nu
     const untilValid =
         !!untilDate && !Number.isNaN(untilDate.getTime()) && untilDate > now && untilDate <= latest;
     const busy = pause.isPending || end.isPending;
+    // Without a readable answer the card says nothing about the current state.
+    const live = !current.isError && current.data?.paused ? current.data : null;
 
     return (
         <section className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4">
@@ -194,6 +209,16 @@ export function SecondStepPauseCard({ instituteId }: { instituteId?: string | nu
                     {MAX_PAUSE_HOURS} hours.
                 </p>
             </div>
+            {live?.until && (
+                <p role="status" className="break-words text-body text-neutral-700">
+                    Paused until {new Date(live.until).toLocaleString()}
+                    {live.reason && (
+                        <span className="block text-caption text-neutral-500">
+                            Reason: {live.reason}
+                        </span>
+                    )}
+                </p>
+            )}
             <div>
                 <MyButton
                     buttonType="secondary"

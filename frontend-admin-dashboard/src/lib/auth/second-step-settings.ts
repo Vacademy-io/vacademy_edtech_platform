@@ -268,6 +268,27 @@ export const pauseInstituteSecondStep = async (
     return { institute_id: String(data?.institute_id ?? instituteId), paused_until: text(data?.paused_until) };
 };
 
+export interface SecondStepPauseState {
+    paused: boolean;
+    /** When the pause ends (ISO instant). */
+    until: string | null;
+    reason: string | null;
+}
+
+/** The institute's pause now; one whose time has passed reads as not paused. */
+export const getInstituteSecondStepPause = async (
+    instituteId: string
+): Promise<SecondStepPauseState> => {
+    const { data } = await authenticatedAxiosInstance.get(
+        `${STAFF_BASE}/institutes/${encodeURIComponent(instituteId)}/second-step-pause`
+    );
+    return {
+        paused: data?.paused === true,
+        until: instant(data?.until),
+        reason: text(data?.reason),
+    };
+};
+
 /** Ends a pause. `was_paused` is false when there was none. */
 export const endInstituteSecondStepPause = async (
     instituteId: string,
