@@ -630,14 +630,18 @@ def _answer_rows_hint(question: dict[str, Any], layout_map: dict[str, Any]) -> s
 
 
 # A criterion that is about how the student writes: by its name ("Expression",
-# "Grammar", "Language accuracy") or by what its guidelines ask for ("All the
-# sentences are formed correctly"). A bare "expression" in the guidelines is not
+# "Grammar", "Language accuracy", "Accuracy of the sentences") or by what its
+# guidelines ask for ("All the sentences are formed correctly", "Correct
+# formation of sentences"). A bare "expression" in the guidelines is not
 # enough: a maths scheme says "simplifies the expression".
 _LANGUAGE_NAME = re.compile(
-    r"\b(expression|language|grammar|grammatical|spellings?|punctuation|fluency|vocabulary)\b", re.I)
+    r"\b(expression|language|grammar|grammatical|spellings?|punctuation|fluency|vocabulary|sentences?)\b", re.I)
 _LANGUAGE_GUIDELINE = re.compile(
-    r"\b(grammar|grammatical(ly)?|spellings?|punctuation|fluency|fluent|sentence (formation|structure|construction)"
-    r"|sentences?\b[^.]{0,20}\b(formed|correct|framed))\b", re.I)
+    r"\b(grammar|grammatical(ly)?|spellings?|punctuation|fluency|fluent"
+    r"|sentence (formation|structure|construction|framing)"
+    r"|(formation|structure|construction|framing) of (the )?sentences?"
+    r"|(correct(ly)?|well|properly) (formed|framed|constructed|structured) sentences?|correct sentences?"
+    r"|sentences?\b[^.]{0,20}\b(formed|framed|constructed|structured|correct))\b", re.I)
 
 
 def has_language_criterion(rubric: dict[str, Any] | None) -> bool:
@@ -650,22 +654,67 @@ def has_language_criterion(rubric: dict[str, Any] | None) -> bool:
     )
 
 
+# A criterion on how the answer is put together: "Organisation", "Coherence",
+# or guidelines such as "Efficient organization of ideas" / "logical flow". A
+# bare "Efficiency" counts only with no guidelines (a CS answer's "Efficiency"
+# is about the algorithm and says so); "organises the data" is not about ideas.
+_ORGANISATION_NAME = re.compile(r"\b(organi[sz]ation|coherence)\b", re.I)
+_ORGANISATION_GUIDELINE = re.compile(
+    r"\borgani[sz]\w*\b[^.]{0,25}\b(ideas?|points?|answer|thoughts?|content|paragraphs?)\b"
+    r"|\b(ideas?|points?|thoughts?)\b[^.]{0,25}\borgani[sz]\w*"
+    r"|\bcoheren(ce|t)\b|\bflow of (ideas|thoughts?)\b|\bsequence of ideas\b|\blogical (flow|order|sequence)\b",
+    re.I)
+
+
+def has_organisation_criterion(rubric: dict[str, Any] | None) -> bool:
+    """True when the rubric gives marks for how the answer is organised."""
+    items = (rubric or {}).get("rubric") if isinstance(rubric, dict) else None
+    for c in items or []:
+        if not isinstance(c, dict):
+            continue
+        name = str(c.get("criteria_name") or "")
+        guidelines = str(c.get("evaluation_guidelines") or "")
+        if (_ORGANISATION_NAME.search(name) or _ORGANISATION_GUIDELINE.search(guidelines)
+                or (name.strip().lower() == "efficiency" and not guidelines.strip())):
+            return True
+    return False
+
+
+# "Content Quality - Efficient organization of ideas" kept its full mark on 16
+# of 17 answers (2026-12-24), even when the feedback itself asked for a closing
+# line: nothing told the grader what an organised answer has.
+_ORGANISATION_CRITERIA_RULE = (
+    "The rubric also has a criterion on how the answer is organised (organisation "
+    "of ideas, efficiency, coherence). Mark it strictly: full marks only when the "
+    "answer opens on the question, takes its ideas in a logical order with each "
+    "linked to the next, has no repeated or off-question lines, and ends with a "
+    "conclusion. Each of these that is missing costs part of it - half its marks "
+    "for one, more for several. If your feedback suggests a better order, a link "
+    "between ideas or a closing line, the answer did not earn full marks on it."
+)
+
+
 # An English paper marked "Content 3, Expression 2, Accuracy 1" was graded under
 # "spelling errors do NOT reduce marks", so broken English earned the same as
-# fluent English (a Class X literature test, 2026-12-19).
+# fluent English (a Class X literature test, 2026-12-19). Even when the rule
+# applied, a 1-mark "sentences formed correctly" criterion kept its full mark on
+# answers with a dozen grammar slips (2026-12-24), so the cut is spelled out.
 _LANGUAGE_CRITERIA_RULE = (
     "LONG_ANSWER: Evaluate conceptual depth, structure, and examples per "
     "the rubric. The rubric has a criterion on the student's own language "
     "(expression, grammar, spelling, sentence formation). Mark THAT criterion on "
     "the language actually written, as its guidelines describe, from 0 to its full "
-    "marks: errors in most sentences earn little or nothing on it. On every "
-    "other criterion spelling errors do NOT reduce marks. A word that only looks "
+    "marks: full marks only when the sentences are correctly formed, with at most "
+    "one or two small slips; several real errors (a wrong verb form or tense, "
+    "subject-verb agreement, a missing or wrong word, a broken sentence) cost at "
+    "least half of it; errors in most sentences earn little or nothing on it. "
+    "On every other criterion spelling errors do NOT reduce marks. A word that only looks "
     "misread by the handwriting reader is never counted as the student's error."
 )
 
 
 def _type_instructions(question_type: str, has_key: bool = False, printed_options: bool = False,
-                       language_criterion: bool = False) -> str:
+                       language_criterion: bool = False, organisation_criterion: bool = False) -> str:
     """Per-type grading rule. `has_key` = a correct answer was supplied above;
     only then is the grader told not to decide the key itself — a legacy
     question with no stored key must still be gradable on the model's judgement,
@@ -696,12 +745,11 @@ def _type_instructions(question_type: str, has_key: bool = False, printed_option
             "the correct answer." + key_rule
         )
     if t in ("LONG_ANSWER", "DESCRIPTIVE"):
-        if language_criterion:
-            return _LANGUAGE_CRITERIA_RULE
-        return (
+        rule = _LANGUAGE_CRITERIA_RULE if language_criterion else (
             "LONG_ANSWER: Evaluate conceptual depth, structure, and examples per "
             "the rubric. Spelling/OCR errors do NOT reduce marks."
         )
+        return f"{rule} {_ORGANISATION_CRITERIA_RULE}" if organisation_criterion else rule
     if t == "CODING":
         return (
             "CODING: No execution results (test verdicts, pass counts, runtime, or "
@@ -834,7 +882,7 @@ def build_grading_prompt(
 {_transcript_for_prompt(layout_map, page_ids)}
 
 **Type-specific grading:**
-{_type_instructions(question.get('question_type'), bool(question.get('correct_answer')), bool(letters_out_of_order(question.get('options'))), has_language_criterion(rubric))}
+{_type_instructions(question.get('question_type'), bool(question.get('correct_answer')), bool(letters_out_of_order(question.get('options'))), has_language_criterion(rubric), has_organisation_criterion(rubric))}
 
 **Annotation regime for this question:**
 {_annotation_regime(question.get('question_type'), max_marks)}

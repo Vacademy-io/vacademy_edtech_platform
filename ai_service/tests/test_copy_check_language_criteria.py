@@ -37,21 +37,69 @@ def _question(max_marks=6.0):
     ("Grammar and spelling", 1, ""),
     ("Accuracy of content", 1, "All the sentences are formed correctly"),
     ("Accuracy", 1, "Grammar, spelling, tense and punctuation"),
+    # 2026-12-24: missed, so the answer was told spelling costs nothing
+    ("Accuracy of the sentences", 1, "Correct formation of sentences"),
+    ("Accuracy", 1, "Correct formation of sentences"),
+    ("Accuracy", 1, "Correctly formed sentences"),
+    ("Accuracy", 1, "Correct construction of the sentences"),
+    ("Sentence formation", 1, ""),
 ])
 def test_a_language_criterion_is_marked_on_the_language(criterion):
     prompt = pb.build_grading_prompt(_question(), _rubric(("Content", 3, "Points"), criterion), LAYOUT)
     assert SPELLING_FREE not in prompt
     assert "Mark THAT criterion on the language actually written" in prompt
+    assert "several real errors" in prompt and "cost at least half of it" in prompt
 
 
 @pytest.mark.parametrize("criterion", [
     ("Point 2", 3, "Photosynthesis needs chlorophyll"),
     ("Step 2", 3, "Simplifies the expression and gets x = 5"),
     ("Accuracy", 1, "Final value correct to two decimals"),
+    ("Content Quality", 1, "Efficient Organization of ideas"),
+    ("above 120 words", 1, "Above 120 words with accuracy"),   # accuracy of what is not said
 ])
 def test_other_papers_keep_the_rule_that_spelling_costs_nothing(criterion):
     prompt = pb.build_grading_prompt(_question(), _rubric(("Content", 3, "Points"), criterion), LAYOUT)
     assert SPELLING_FREE in prompt
+
+
+# ── organisation criteria (2026-12-24: full marks on 16 of 17 answers) ──────
+
+ORGANISED = "Mark it strictly: full marks only when the answer opens on the question"
+
+
+@pytest.mark.parametrize("criterion", [
+    ("Content Quality", 1, "Efficient Organization of ideas"),
+    ("Efficiency", 2, "Organization of ideas"),
+    ("Efficiency", 2, ""),
+    ("Organisation", 1, ""),
+    ("Presentation", 1, "Ideas well organised with a conclusion"),
+    ("Expression", 2, "Coherence and flow of ideas"),
+])
+def test_an_organisation_criterion_is_marked_strictly(criterion):
+    prompt = pb.build_grading_prompt(_question(), _rubric(("Content", 3, "Points"), criterion), LAYOUT)
+    assert ORGANISED in prompt
+
+
+@pytest.mark.parametrize("criterion", [
+    ("Point 2", 3, "Photosynthesis needs chlorophyll"),
+    ("Efficiency", 2, "Discusses the time complexity of the algorithm"),
+    ("Step 1", 1, "Organises the data in a frequency table"),
+    ("Content", 3, "Depth of content"),
+])
+def test_other_criteria_get_no_organisation_rule(criterion):
+    prompt = pb.build_grading_prompt(_question(), _rubric(("Content", 3, "Points"), criterion), LAYOUT)
+    assert ORGANISED not in prompt
+
+
+def test_both_rules_apply_together_and_only_to_long_answers():
+    rubric = _rubric(("Content", 3, "Points"), ("Efficiency", 2, "Organization of ideas"),
+                     ("Accuracy", 1, "All the sentences are formed correctly"))
+    prompt = pb.build_grading_prompt(_question(), rubric, LAYOUT)
+    assert ORGANISED in prompt and "Mark THAT criterion on the language" in prompt
+    assert SPELLING_FREE not in prompt
+    short = pb.build_grading_prompt(dict(_question(), question_type="SHORT_ANSWER"), rubric, LAYOUT)
+    assert ORGANISED not in short
 
 
 # ── the paper's split of marks ──────────────────────────────────────────────
