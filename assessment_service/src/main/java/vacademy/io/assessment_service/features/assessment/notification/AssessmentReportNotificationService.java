@@ -40,15 +40,30 @@ public class AssessmentReportNotificationService {
      */
     public void sendAssessmentReportsToLearners(Map<StudentAttempt, byte[]> participantPdfReport, String assessmentId, String instituteId) {
         if (resultNotificationService != null) {
-            sendWithResultTemplate(participantPdfReport, assessmentId, instituteId);
+            sendWithResultTemplate(participantPdfReport, assessmentId, instituteId, true);
             return;
         }
         sendAssessmentReportsToLearners(participantPdfReport, assessmentId, instituteId, "Assessment Report",
                 AssessmentNotificationEmailBody.getAssessmentReportBody());
     }
 
+    /**
+     * The same release told only to the parents (the institute turned learner notifications off):
+     * the parent templates with each learner's checked copy. Nothing goes out when the parents are
+     * not told (no parent template, the institute's Parents switch off, or the assessment's Notify
+     * Parents box unticked).
+     */
+    public void sendAssessmentReportsToParentsOnly(Map<StudentAttempt, byte[]> participantPdfReport, String assessmentId,
+                                                   String instituteId) {
+        if (resultNotificationService == null || participantPdfReport == null || participantPdfReport.isEmpty()) {
+            return;
+        }
+        sendWithResultTemplate(participantPdfReport, assessmentId, instituteId, false);
+    }
+
+    /** @param learners false = the parents' copy only (no learner email or WhatsApp) */
     private void sendWithResultTemplate(Map<StudentAttempt, byte[]> participantPdfReport, String assessmentId,
-                                        String instituteId) {
+                                        String instituteId, boolean learners) {
         // Resolve once, first: only the institute's own templates can use the full report values,
         // so the per-learner report load is skipped when nothing but the built-in email goes out.
         ResultNotificationService.Templates resolved = null;
@@ -58,15 +73,23 @@ public class AssessmentReportNotificationService {
             log.warn("Result template lookup failed for assessment {}; sending the built-in email: {}",
                     assessmentId, e.getMessage());
         }
+        if (!learners && (resolved == null || resolved.parents() == null || !resolved.parents().hasAny())) {
+            return;
+        }
         String level = resolved == null ? null : resolved.emailLevel();
         boolean bound = "ASSESSMENT".equals(level) || "INSTITUTE".equals(level);
-        boolean needsValues = bound || usesReportValues(resolved);
+        boolean needsValues = (learners && bound) || usesReportValues(resolved);
 
         List<ResultNotificationService.Item> items = new ArrayList<>();
         for (Map.Entry<StudentAttempt, byte[]> entry : participantPdfReport.entrySet()) {
             StudentAttempt attempt = entry.getKey();
             // Same skip as below: no API candidates, no blank addresses (and no values loaded for them).
-            if (attempt == null || !ApiCandidatePolicy.mayMessage(attempt.getRegistration()) || entry.getValue() == null) {
+            // The parents' copy alone does not need the learner's address, only who the learner is.
+            boolean reachable = learners
+                    ? ApiCandidatePolicy.mayMessage(attempt == null ? null : attempt.getRegistration())
+                    : attempt != null && attempt.getRegistration() != null && !ApiCandidatePolicy.isApi(attempt.getRegistration())
+                    && StringUtils.hasText(attempt.getRegistration().getUserId());
+            if (!reachable || entry.getValue() == null) {
                 continue;
             }
             Map<String, String> variables = needsValues && aiReportPdfService != null
@@ -76,6 +99,10 @@ public class AssessmentReportNotificationService {
             items.add(new ResultNotificationService.Item(attempt, entry.getValue(), withAssessmentName(variables, attempt)));
         }
         if (items.isEmpty()) {
+            return;
+        }
+        if (!learners) {
+            sendCheckedCopyToParents(items, assessmentId, instituteId, resolved);
             return;
         }
         RuntimeException emailFailure = null;

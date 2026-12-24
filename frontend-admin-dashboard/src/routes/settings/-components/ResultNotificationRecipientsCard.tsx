@@ -15,6 +15,9 @@ interface Props {
     /** roleKey -> receives result notification. Absent role => resolved default. */
     roles: Record<string, boolean>;
     onChange: (roles: Record<string, boolean>) => void;
+    /** The learners' parents get the result (parent templates below). Independent of the roles. */
+    parents: boolean;
+    onParentsChange: (on: boolean) => void;
 }
 
 /**
@@ -23,7 +26,12 @@ interface Props {
  * stored name as the key (so the backend can resolve their users). Editing here
  * updates the parent AssessmentSettings state; the parent's Save persists it.
  */
-export default function ResultNotificationRecipientsCard({ roles, onChange }: Props) {
+export default function ResultNotificationRecipientsCard({
+    roles,
+    onChange,
+    parents,
+    onParentsChange,
+}: Props) {
     const { t } = useTranslation('settingsResultNotificationRecipientsCard');
     const { data: allRoles } = useQuery({
         queryKey: ['all-roles'],
@@ -88,6 +96,23 @@ export default function ResultNotificationRecipientsCard({ roles, onChange }: Pr
                         </div>
                     );
                 })}
+                {/* Not a role: the father, mother and guardian on each learner's profile. */}
+                <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
+                    <div className="flex flex-col gap-1">
+                        <Label
+                            htmlFor="result-notif-parents"
+                            className="cursor-pointer text-sm font-medium"
+                        >
+                            {t('parents.label')}
+                        </Label>
+                        <p className="text-caption text-neutral-500">{t('parents.description')}</p>
+                    </div>
+                    <Switch
+                        id="result-notif-parents"
+                        checked={parents}
+                        onCheckedChange={(on) => onParentsChange(on === true)}
+                    />
+                </div>
             </CardContent>
         </Card>
     );

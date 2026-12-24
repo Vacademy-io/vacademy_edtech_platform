@@ -76,7 +76,8 @@
             "whenStudentAppearsSurvey": "When students appears for the Survey",
             "whenStudentAppearsAssessment": "When students appears for the Assessment",
             "whenStudentFinishesSurvey": "When students finishes the Survey",
-            "whenStudentFinishesAssessment": "When students finishes the Assessment"
+            "whenStudentFinishesAssessment": "When students finishes the Assessment",
+            "reportHint": "Sent to the father, mother and guardian on each learner's profile when the result is released, through the parent templates in Settings → Assessment → Notifications."
         }
     }
 }

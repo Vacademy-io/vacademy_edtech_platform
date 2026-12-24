@@ -5,6 +5,7 @@ import org.mockito.ArgumentCaptor;
 import vacademy.io.assessment_service.features.assessment.entity.Assessment;
 import vacademy.io.assessment_service.features.assessment.entity.AssessmentUserRegistration;
 import vacademy.io.assessment_service.features.assessment.entity.StudentAttempt;
+import vacademy.io.assessment_service.features.assessment.repository.AssessmentNotificationMetadataRepository;
 import vacademy.io.assessment_service.features.auth_service.service.AuthService;
 import vacademy.io.assessment_service.features.client.AdminCoreServiceClient;
 import vacademy.io.assessment_service.features.notification.dto.unified.UnifiedSendRequest;
@@ -261,11 +262,65 @@ class ResultNotificationServiceTest {
 
     @Test
     void resolveLooksUpTheParentTemplatesToo() {
+        when(adminCore.isParentResultNotificationEnabled("inst")).thenReturn(true);
         when(adminCore.resolveResultTemplate("inst", "as1", "WHATSAPP", "PARENT")).thenReturn(Map.of("name", "result_parent"));
         var t = service.resolve("inst", "as1");
         assertThat(t.parents()).isNotNull();
         assertThat(t.parents().hasAny()).isTrue();
         assertThat(ResultNotificationService.updated("Unit Test").parents()).isNull();
+    }
+
+    @Test
+    void theInstitutesParentsSwitchOffLeavesTheParentsOut() {
+        when(adminCore.isParentResultNotificationEnabled("inst")).thenReturn(false);
+        when(adminCore.resolveResultTemplate("inst", "as1", "WHATSAPP", "PARENT")).thenReturn(Map.of("name", "result_parent"));
+        var t = service.resolve("inst", "as1");
+        assertThat(t.parents()).isNull();
+        verify(adminCore, never()).resolveResultTemplate(anyString(), anyString(), anyString(), eq("PARENT"));
+    }
+
+    @Test
+    void anAssessmentWithNotifyParentsUntickedLeavesTheParentsOut() {
+        AssessmentNotificationMetadataRepository choices = mock(AssessmentNotificationMetadataRepository.class);
+        when(choices.findParentReportOnRelease("as1")).thenReturn(java.util.Arrays.asList(Boolean.FALSE));
+        service.setNotificationMetadata(choices);
+        when(adminCore.isParentResultNotificationEnabled("inst")).thenReturn(true);
+        when(adminCore.resolveResultTemplate("inst", "as1", "WHATSAPP", "PARENT")).thenReturn(Map.of("name", "result_parent"));
+
+        assertThat(service.resolve("inst", "as1").parents()).isNull();
+        verify(adminCore, never()).resolveResultTemplate(anyString(), anyString(), anyString(), eq("PARENT"));
+    }
+
+    @Test
+    void anAssessmentThatNeverChoseFollowsTheInstitute() {
+        AssessmentNotificationMetadataRepository choices = mock(AssessmentNotificationMetadataRepository.class);
+        when(choices.findParentReportOnRelease("as1")).thenReturn(java.util.Arrays.asList((Boolean) null));
+        service.setNotificationMetadata(choices);
+        when(adminCore.isParentResultNotificationEnabled("inst")).thenReturn(true);
+        when(adminCore.resolveResultTemplate("inst", "as1", "WHATSAPP", "PARENT")).thenReturn(Map.of("name", "result_parent"));
+
+        assertThat(service.resolve("inst", "as1").parents().hasAny()).isTrue();
+    }
+
+    @Test
+    void aTickedAssessmentStillNeedsTheInstitutesSwitch() {
+        AssessmentNotificationMetadataRepository choices = mock(AssessmentNotificationMetadataRepository.class);
+        when(choices.findParentReportOnRelease("as1")).thenReturn(List.of(Boolean.TRUE));
+        service.setNotificationMetadata(choices);
+        when(adminCore.isParentResultNotificationEnabled("inst")).thenReturn(false);
+
+        assertThat(service.resolve("inst", "as1").parents()).isNull();
+    }
+
+    @Test
+    void aFailedChoiceReadFollowsTheInstitute() {
+        AssessmentNotificationMetadataRepository choices = mock(AssessmentNotificationMetadataRepository.class);
+        when(choices.findParentReportOnRelease("as1")).thenThrow(new RuntimeException("db down"));
+        service.setNotificationMetadata(choices);
+        when(adminCore.isParentResultNotificationEnabled("inst")).thenReturn(true);
+        when(adminCore.resolveResultTemplate("inst", "as1", "EMAIL", "PARENT")).thenReturn(Map.of("content", "Hi"));
+
+        assertThat(service.resolve("inst", "as1").parents().hasAny()).isTrue();
     }
 
     @Test

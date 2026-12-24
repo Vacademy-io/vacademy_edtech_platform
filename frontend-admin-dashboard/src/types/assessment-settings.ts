@@ -24,6 +24,11 @@ export interface ReportBrandingSettings {
 export interface ResultNotificationSettings {
     version: number;
     roles: Record<string, boolean>;
+    /**
+     * The learners' parents (father, mother, guardian) get the result through the parent
+     * templates. Absent = on; stored only when turned off. Independent of the learner role.
+     */
+    parents?: boolean;
 }
 
 /**

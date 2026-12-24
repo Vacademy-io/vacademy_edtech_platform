@@ -957,7 +957,11 @@ export const convertDataToStep3 = (
 
     convertedData.notify_student = studentNotifications;
 
-    convertedData.notify_parent = parentNotifications;
+    convertedData.notify_parent = {
+        ...parentNotifications,
+        // The Notify Parents box: the parents get the result when it is released.
+        report_on_release: newData?.notify_parent?.when_assessment_report_generated !== false,
+    };
     return convertedData;
 };
 

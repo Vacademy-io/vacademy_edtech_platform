@@ -178,6 +178,117 @@ class ManualReleaseStandardReportTest {
         verify(resultMailer, never()).sendEmails(anyList(), anyString(), anyString(), any());
     }
 
+    private static ResultNotificationService.Templates parentWhatsAppOnly() {
+        return new ResultNotificationService.Templates(null, null,
+                new ResultNotificationService.Parents(null, Map.of("name", "result_parent")));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void learners_off_but_parents_told_still_reach_the_parents_and_nobody_else() throws Exception {
+        when(adminCore.isLearnerResultNotificationEnabled(anyString())).thenReturn(false);
+        when(resultMailer.resolve(anyString(), anyString())).thenReturn(parentWhatsAppOnly());
+        Assessment exam = manualExam();
+        StudentAttempt withCopy = attempt("c1", exam, "ENDED", "copy-c1");
+        StudentAttempt mcqOnly = attempt("m1", exam, "ENDED", null);
+
+        ReflectionTestUtils.invokeMethod(manager, "createParticipantsReportAndSendEmail",
+                List.of(withCopy, mcqOnly), exam, "inst-1");
+
+        // The checked copy: the parents' copy only.
+        ArgumentCaptor<Map<StudentAttempt, byte[]>> copies = ArgumentCaptor.forClass(Map.class);
+        verify(checkedCopyMailer).sendAssessmentReportsToParentsOnly(copies.capture(), eq("asmt-1"), eq("inst-1"));
+        assertEquals(List.of(withCopy), List.copyOf(copies.getValue().keySet()));
+        verify(checkedCopyMailer, never()).sendAssessmentReportsToLearners(anyMap(), anyString(), anyString());
+
+        // No copy: the standard report is made, for the parents only.
+        ArgumentCaptor<List<ResultNotificationService.Item>> items = ArgumentCaptor.forClass(List.class);
+        verify(resultMailer).sendToParents(items.capture(), eq("asmt-1"), eq("inst-1"), any());
+        assertEquals("m1", items.getValue().get(0).attempt().getId());
+        verify(resultMailer, never()).sendEmails(anyList(), anyString(), anyString(), any());
+        verify(resultMailer, never()).sendWhatsApps(anyList(), anyString(), anyString(), any());
+    }
+
+    @Test
+    void learners_on_with_only_a_parent_whatsapp_uploads_nothing_as_before() throws Exception {
+        var uploads = mock(vacademy.io.assessment_service.features.assessment.service.ReportPdfUploadService.class);
+        ReflectionTestUtils.setField(manager, "reportPdfUploadService", uploads);
+        when(resultMailer.resolve(anyString(), anyString())).thenReturn(parentWhatsAppOnly());
+        Assessment exam = manualExam();
+
+        ReflectionTestUtils.invokeMethod(manager, "createParticipantsReportAndSendEmail",
+                List.of(attempt("m1", exam, "ENDED", null)), exam, "inst-1");
+
+        verify(uploads, never()).upload(any(), anyString(), anyString(), anyString());
+        verify(resultMailer).sendEmails(anyList(), eq("asmt-1"), eq("inst-1"), any());
+    }
+
+    @Test
+    void learners_off_with_a_parent_whatsapp_uploads_the_report_for_its_document() throws Exception {
+        var uploads = mock(vacademy.io.assessment_service.features.assessment.service.ReportPdfUploadService.class);
+        when(uploads.upload(any(), anyString(), anyString(), anyString())).thenReturn("file-m1");
+        ReflectionTestUtils.setField(manager, "reportPdfUploadService", uploads);
+        when(adminCore.isLearnerResultNotificationEnabled(anyString())).thenReturn(false);
+        when(resultMailer.resolve(anyString(), anyString())).thenReturn(parentWhatsAppOnly());
+        Assessment exam = manualExam();
+
+        ReflectionTestUtils.invokeMethod(manager, "createParticipantsReportAndSendEmail",
+                List.of(attempt("m1", exam, "ENDED", null)), exam, "inst-1");
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<ResultNotificationService.Item>> items = ArgumentCaptor.forClass(List.class);
+        verify(resultMailer).sendToParents(items.capture(), eq("asmt-1"), eq("inst-1"), any());
+        assertEquals("file-m1", items.getValue().get(0).documentFileId());
+    }
+
+    @Test
+    void learners_off_and_parents_not_told_renders_nothing() throws Exception {
+        when(adminCore.isLearnerResultNotificationEnabled(anyString())).thenReturn(false);
+        // resolve() leaves the parents out when the institute switch is off or the box is unticked.
+        when(resultMailer.resolve(anyString(), anyString())).thenReturn(
+                new ResultNotificationService.Templates(null, null, null));
+        Assessment exam = manualExam();
+        StudentAttempt mcqOnly = attempt("m1", exam, "ENDED", null);
+
+        ReflectionTestUtils.invokeMethod(manager, "createParticipantsReportAndSendEmail",
+                List.of(mcqOnly), exam, "inst-1");
+
+        verify(aiReports, never()).renderWithVariables(any(), anyString(), anyString(), anyString(), any(), any());
+        verify(resultMailer, never()).sendToParents(anyList(), anyString(), anyString(), any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void an_auto_evaluated_batch_with_learners_off_goes_to_the_parents_only() {
+        when(adminCore.isLearnerResultNotificationEnabled(anyString())).thenReturn(false);
+        Assessment exam = manualExam();
+        StudentAttempt a1 = attempt("a1", exam, "ENDED", null);
+        Map<StudentAttempt, byte[]> reports = new java.util.HashMap<>(Map.of(a1, new byte[] {1}));
+
+        ReflectionTestUtils.invokeMethod(manager, "sendResultNotifications", reports,
+                new java.util.HashMap<String, Map<String, String>>(), "asmt-1", "inst-1", parentWhatsAppOnly());
+
+        ArgumentCaptor<List<ResultNotificationService.Item>> items = ArgumentCaptor.forClass(List.class);
+        verify(resultMailer).sendToParents(items.capture(), eq("asmt-1"), eq("inst-1"), any());
+        assertEquals("a1", items.getValue().get(0).attempt().getId());
+        verify(resultMailer, never()).sendEmails(anyList(), anyString(), anyString(), any());
+        verify(resultMailer, never()).sendWhatsApps(anyList(), anyString(), anyString(), any());
+    }
+
+    @Test
+    void an_auto_evaluated_batch_with_learners_on_still_tells_everyone() {
+        Assessment exam = manualExam();
+        StudentAttempt a1 = attempt("a1", exam, "ENDED", null);
+        Map<StudentAttempt, byte[]> reports = new java.util.HashMap<>(Map.of(a1, new byte[] {1}));
+
+        ReflectionTestUtils.invokeMethod(manager, "sendResultNotifications", reports,
+                new java.util.HashMap<String, Map<String, String>>(), "asmt-1", "inst-1", parentWhatsAppOnly());
+
+        verify(resultMailer).sendEmails(anyList(), eq("asmt-1"), eq("inst-1"), any());
+        verify(resultMailer).sendWhatsApps(anyList(), eq("asmt-1"), eq("inst-1"), any());
+        verify(resultMailer).sendToParents(anyList(), eq("asmt-1"), eq("inst-1"), any());
+    }
+
     @Test
     void one_learner_failing_to_render_does_not_stop_the_others() throws Exception {
         Assessment exam = manualExam();

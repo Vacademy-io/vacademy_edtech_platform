@@ -397,6 +397,8 @@ const getParentNotificationSettings = (notifyParentData: any, showLeaderboard: b
         when_student_appears: notifyParentData.when_student_appears || false,
         when_student_finishes_test: notifyParentData.when_student_finishes_test || false,
         when_assessment_report_generated: notifyParentData.when_assessment_report_generated || false,
+        // The Notify Parents box: the parents get the result when it is released.
+        report_on_release: notifyParentData.when_assessment_report_generated !== false,
     };
 };
 

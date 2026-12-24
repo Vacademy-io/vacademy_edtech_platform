@@ -4,5 +4,9 @@
     "roles": {
         "admin": "Administrateur",
         "learner": "Apprenant"
+    },
+    "parents": {
+        "label": "Parents",
+        "description": "Le père, la mère et le tuteur indiqués sur le profil de l'apprenant reçoivent le résultat avec les modèles pour les parents ci-dessous. Fonctionne même si Apprenant est désactivé."
     }
 }

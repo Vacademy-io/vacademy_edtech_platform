@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import vacademy.io.assessment_service.features.assessment.entity.StudentAttempt;
+import vacademy.io.assessment_service.features.assessment.repository.AssessmentNotificationMetadataRepository;
 import vacademy.io.assessment_service.features.auth_service.service.AuthService;
 import vacademy.io.assessment_service.features.client.AdminCoreServiceClient;
 import vacademy.io.assessment_service.features.notification.dto.unified.UnifiedSendRequest;
@@ -42,6 +43,13 @@ public class ResultNotificationService {
     /** Profile phone for learners whose registration has none; null = registration phone only. */
     private final AuthService authService;
     private final ObjectMapper objectMapper = new ObjectMapper();
+    /** Each assessment's Notify Parents choice; null (unit tests) = follow the institute. */
+    private AssessmentNotificationMetadataRepository notificationMetadata;
+
+    @Autowired(required = false)
+    void setNotificationMetadata(AssessmentNotificationMetadataRepository notificationMetadata) {
+        this.notificationMetadata = notificationMetadata;
+    }
 
     public ResultNotificationService(AdminCoreServiceClient adminCore, NotificationService notificationService,
                                      FileService fileService) {
@@ -112,11 +120,37 @@ public class ResultNotificationService {
         return new Templates(email, null);
     }
 
+    /**
+     * The templates of one release. {@code parents} is null, so no parent is messaged, when the
+     * institute turned its Parents switch off or this assessment's Notify Parents box is unticked;
+     * the parent templates are then not even looked up.
+     */
     public Templates resolve(String instituteId, String assessmentId) {
         return new Templates(adminCore.resolveResultTemplate(instituteId, assessmentId, "EMAIL"),
                 adminCore.resolveResultTemplate(instituteId, assessmentId, "WHATSAPP"),
-                new Parents(adminCore.resolveResultTemplate(instituteId, assessmentId, "EMAIL", "PARENT"),
-                        adminCore.resolveResultTemplate(instituteId, assessmentId, "WHATSAPP", "PARENT")));
+                parentsTold(instituteId, assessmentId)
+                        ? new Parents(adminCore.resolveResultTemplate(instituteId, assessmentId, "EMAIL", "PARENT"),
+                        adminCore.resolveResultTemplate(instituteId, assessmentId, "WHATSAPP", "PARENT"))
+                        : null);
+    }
+
+    /**
+     * Parents hear about this release unless the assessment says no (Notify Parents box unticked)
+     * or the institute's Parents switch is off. An assessment that never made the choice follows
+     * the institute. A failed read of the assessment's choice also follows the institute.
+     */
+    boolean parentsTold(String instituteId, String assessmentId) {
+        if (notificationMetadata != null && StringUtils.hasText(assessmentId)) {
+            try {
+                if (notificationMetadata.findParentReportOnRelease(assessmentId).contains(Boolean.FALSE)) {
+                    return false;
+                }
+            } catch (Exception e) {
+                log.warn("[result-notify] Notify Parents choice of assessment {} not read: {}", assessmentId,
+                        e.getMessage());
+            }
+        }
+        return adminCore.isParentResultNotificationEnabled(instituteId);
     }
 
     // ── Email ──

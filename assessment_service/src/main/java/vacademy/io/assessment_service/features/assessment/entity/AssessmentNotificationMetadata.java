@@ -66,6 +66,13 @@ public class AssessmentNotificationMetadata {
     private boolean parentWhenAssessmentReportGenerated;
 
     /**
+     * Parents get the result of this assessment when it is released. Null = never chosen: follow
+     * the institute (its Parents switch and parent templates). Only false stops it here.
+     */
+    @Column(name = "parent_report_on_release")
+    private Boolean parentReportOnRelease;
+
+    /**
      * Start time the "starts in N minutes" email already went out for (null = not sent).
      * Written only by the claim UPDATE in the repository — read-only here so re-saving the
      * notification settings in Step 3 can never clear or rewind it.

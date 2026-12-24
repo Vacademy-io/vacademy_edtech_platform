@@ -16,6 +16,14 @@ public interface AssessmentNotificationMetadataRepository extends JpaRepository<
     Optional<AssessmentNotificationMetadata> findTopByAssessmentId(String assessmentId);
 
     /**
+     * The Notify Parents choice of an assessment for its result release, one value per row
+     * (usually one; null = never chosen). Read on its own so the assessment is not loaded.
+     */
+    @Query(value = "SELECT parent_report_on_release FROM assessment_notification_metadata"
+            + " WHERE assessment_id = :assessmentId", nativeQuery = true)
+    List<Boolean> findParentReportOnRelease(@Param("assessmentId") String assessmentId);
+
+    /**
      * Published assessments starting inside [from, to] whose learner reminder or live email is
      * switched on. The window is computed in Java and passed in, so it is compared in the same
      * zone bound_start_time was written in (the column has no time zone).

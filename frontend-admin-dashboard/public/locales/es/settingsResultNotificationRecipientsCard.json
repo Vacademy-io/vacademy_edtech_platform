@@ -4,5 +4,9 @@
     "roles": {
         "admin": "Administrador",
         "learner": "Estudiante"
+    },
+    "parents": {
+        "label": "Padres",
+        "description": "El padre, la madre y el tutor del perfil del estudiante reciben el resultado con las plantillas para padres de abajo. Funciona aunque Estudiante esté desactivado."
     }
 }

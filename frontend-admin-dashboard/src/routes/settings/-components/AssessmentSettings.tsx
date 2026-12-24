@@ -367,10 +367,24 @@ const AssessmentSettings = () => {
                             setSettings((prev) => ({
                                 ...prev,
                                 resultNotifications: {
+                                    ...prev.resultNotifications,
                                     version: prev.resultNotifications?.version ?? 1,
                                     roles,
                                 },
                             }));
+                            setHasChanges(true);
+                        }}
+                        parents={settings.resultNotifications?.parents !== false}
+                        onParentsChange={(on) => {
+                            setSettings((prev) => {
+                                // Stored only when off; absent reads as on.
+                                const next = {
+                                    ...(prev.resultNotifications ?? { version: 1, roles: {} }),
+                                };
+                                if (on) delete next.parents;
+                                else next.parents = false;
+                                return { ...prev, resultNotifications: next };
+                            });
                             setHasChanges(true);
                         }}
                     />

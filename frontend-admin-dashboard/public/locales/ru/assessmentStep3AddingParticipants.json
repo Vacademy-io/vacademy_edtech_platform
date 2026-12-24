@@ -76,7 +76,8 @@
             "whenStudentAppearsSurvey": "Когда ученик приступает к опросу",
             "whenStudentAppearsAssessment": "Когда ученик приступает к тесту",
             "whenStudentFinishesSurvey": "Когда ученик завершает опрос",
-            "whenStudentFinishesAssessment": "Когда ученик завершает тест"
+            "whenStudentFinishesAssessment": "Когда ученик завершает тест",
+            "reportHint": "Отправляется отцу, матери и опекуну из профиля каждого учащегося при публикации результата, по шаблонам для родителей в Настройки → Тесты → Уведомления."
         }
     }
 }
