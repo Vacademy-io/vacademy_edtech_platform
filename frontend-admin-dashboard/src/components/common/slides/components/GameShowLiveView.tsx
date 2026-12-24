@@ -21,6 +21,8 @@ import { GameStageFrame } from '../game-show/GameStageFrame';
 import { GameThemeSwitcher } from '../game-show/GameThemeSwitcher';
 import { createGameShowApi, gameErrorMessage } from '../game-show/gameShowApi';
 import {
+    leaderboardAutoSeconds,
+    LEGACY_LEADERBOARD_AUTO_SECONDS,
     orderSessionSlides,
     parseGamePhase,
     questionSlideIds,
@@ -51,6 +53,7 @@ export interface GameShowLiveViewProps {
         theme_id?: string | null;
         default_seconds_for_question?: number | null;
         scoreboard_each_question?: boolean | null;
+        leaderboard_auto_seconds?: number | null;
         show_results_at_last_slide?: boolean | null;
         current_slide_index?: number | null;
         answer_open_at?: number | null;
@@ -328,6 +331,10 @@ export const GameShowLiveView = forwardRef<GameShowLiveViewHandle, GameShowLiveV
                 scoreboardEachQuestion={
                     liveSessionData.scoreboard_each_question !== false &&
                     liveSessionData.show_results_at_last_slide !== false
+                }
+                autoLeaderboardSeconds={
+                    leaderboardAutoSeconds(liveSessionData.leaderboard_auto_seconds) ??
+                    LEGACY_LEADERBOARD_AUTO_SECONDS
                 }
                 podiumLabel={podiumLabel}
                 isLastQuestion={isLastQuestion}
