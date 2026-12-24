@@ -134,8 +134,8 @@ export const AssignmentCheckSubmittedDialog = ({
                                 p.no_files > 0
                                     ? plural(
                                           p.no_files,
-                                          `${p.no_files} more submission has no uploaded file and is left out`,
-                                          `${p.no_files} more submissions have no uploaded file and are left out`
+                                          `${p.no_files} more submission has no uploaded file or typed answer and is left out`,
+                                          `${p.no_files} more submissions have no uploaded file or typed answer and are left out`
                                       )
                                     : undefined
                             }

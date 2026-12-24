@@ -67,6 +67,18 @@ export interface AssignmentSlide {
     feedback: string | null;
     checked_file_id: string | null;
     late_submission?: boolean | null;
+    /** Answers typed into the assignment's own questions; absent when only files were sent. */
+    answers?: AssignmentTypedAnswer[] | null;
+}
+
+export interface AssignmentTypedAnswer {
+    question_id: string;
+    question_order?: number | null;
+    question_type?: string | null;
+    question_text?: string | null;
+    answer_text?: string | null;
+    selected_option_ids?: string[] | null;
+    selected_option_texts?: string[] | null;
 }
 
 export interface QuizSlide {
