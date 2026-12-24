@@ -1,3 +1,5 @@
+import { CORP_TAB, CORP_TABS_LIST } from "@/components/design-system/corporate/recipes";
+import { cn } from "@/lib/utils";
 import { LayoutContainer } from "@/components/common/layout-container/layout-container";
 import { Helmet } from "react-helmet";
 import { useEffect, useState, useLayoutEffect, useCallback, useMemo, type ReactNode } from "react";
@@ -560,13 +562,14 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
     return (
       <div
         key={session.schedule_id}
-        className="group p-4 border rounded-xl bg-white dark:bg-neutral-900 hover:bg-primary-50/30 dark:hover:bg-primary-900/20 border-neutral-200 dark:border-neutral-800 hover:border-primary-200/60 dark:hover:border-primary-700/60 hover:shadow-sm transition-all duration-200 w-full"
+        className="group p-4 border rounded-xl bg-white dark:bg-neutral-900 hover:bg-primary-50/30 dark:hover:bg-primary-900/20 border-neutral-200 dark:border-neutral-800 hover:border-primary-200/60 dark:hover:border-primary-700/60 hover:shadow-sm transition-all duration-200 w-full corp:px-5 corp:hover:border-border corp:hover:bg-card corp:shadow-xs"
       >
         {/* Desktop Layout: Button on the right */}
-        <div className="hidden sm:flex justify-between items-start gap-4">
-          <div className="flex-1">
-            <div className="flex flex-wrap items-center gap-2 mb-2">
-              <h3 className="font-semibold text-lg text-neutral-800 dark:text-neutral-100 group-hover:text-primary-700 dark:group-hover:text-primary-300 transition-colors">
+        <div className="hidden sm:flex justify-between items-start gap-4 corp:items-center">
+          {/* Corporate: the name on one line, the facts on the next, side by side. */}
+          <div className="flex-1 corp:flex corp:min-w-0 corp:flex-wrap corp:items-center corp:gap-x-5 corp:gap-y-1.5">
+            <div className="flex flex-wrap items-center gap-2 mb-2 corp:mb-0 corp:w-full">
+              <h3 className="font-semibold text-lg text-neutral-800 dark:text-neutral-100 group-hover:text-primary-700 dark:group-hover:text-primary-300 transition-colors corp:text-base corp:text-foreground corp:group-hover:text-foreground">
                 {session.title}
               </h3>
               {isLive && (
@@ -590,7 +593,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
             </div>
             {/* Subject - Display if not 'none', for both Live and Upcoming */}
             {session.subject && session.subject.toLowerCase() !== 'none' && (
-              <div className="flex items-center gap-1 text-sm text-neutral-600 mb-2">
+              <div className="flex items-center gap-1 text-sm text-neutral-600 mb-2 corp:gap-1.5 corp:text-muted-foreground corp:sm:mb-0">
                 <MapPin
                   size={16}
                   className="text-neutral-500 dark:text-neutral-400"
@@ -604,16 +607,16 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
             <InstructorLine
               instructors={session.instructors}
               substitute={session.substitute_teacher}
-              className="mb-2"
+              className="mb-2 corp:gap-1.5 corp:text-muted-foreground corp:sm:mb-0"
             />
             <ClassPlaceLine
               session={session}
-              className="mb-2 text-sm text-neutral-600 dark:text-neutral-300"
+              className="mb-2 text-sm text-neutral-600 dark:text-neutral-300 corp:text-muted-foreground corp:sm:mb-0"
             />
 
             {/* Date - Display only for Upcoming sessions */}
             {!isLive && (
-              <div className="flex items-center gap-1 text-sm text-neutral-600 mb-2">
+              <div className="flex items-center gap-1 text-sm text-neutral-600 mb-2 corp:gap-1.5 corp:text-muted-foreground corp:sm:mb-0">
                 <Calendar
                   size={16}
                   className="text-neutral-500 dark:text-neutral-400"
@@ -629,14 +632,14 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
               </div>
             )}
 
-            <div className="flex flex-col sm:flex-row gap-4 text-sm">
+            <div className="flex flex-col sm:flex-row gap-4 text-sm corp:gap-2 corp:sm:gap-5">
               <div className="flex items-center gap-2">
                 <Clock
                   size={16}
                   className="text-neutral-500 dark:text-neutral-400"
                 />
-                <span className="text-neutral-600 dark:text-neutral-300">
-                  <span className="font-medium">{t("liveClass.field.starts")}</span>{" "}
+                <span className="text-neutral-600 dark:text-neutral-300 corp:text-muted-foreground">
+                  <span className="font-medium corp:font-normal">{t("liveClass.field.starts")}</span>{" "}
                   {formatDateTime(
                     session.meeting_date,
                     session.start_time,
@@ -654,8 +657,8 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
                   size={16}
                   className="text-neutral-500 dark:text-neutral-400"
                 />
-                <span className="text-neutral-600 dark:text-neutral-300">
-                  <span className="font-medium">{t("liveClass.field.duration")}</span>{" "}
+                <span className="text-neutral-600 dark:text-neutral-300 corp:text-muted-foreground">
+                  <span className="font-medium corp:font-normal">{t("liveClass.field.duration")}</span>{" "}
                   {calculateDuration(session.start_time, session.last_entry_time)}
                 </span>
               </div>
@@ -668,7 +671,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
                 size="sm"
                 disabled={zoomSettingUp}
                 title={zoomSettingUp ? t("liveClass.zoomSettingUpTooltip") : undefined}
-                className="shrink-0 bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700 text-white shadow-sm hover:shadow-md transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
+                className="shrink-0 bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700 text-white shadow-sm hover:shadow-md transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed corp:bg-primary corp:bg-none corp:font-medium corp:shadow-none corp:hover:bg-primary/90 corp:hover:shadow-none"
                 onClick={() => handleJoinSession(session)}
               >
                 <ArrowSquareOut size={16} className="me-1.5" />
@@ -692,7 +695,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
         <div className="flex flex-col gap-stack sm:hidden">
           <div className="flex-1">
             <div className="flex flex-wrap items-center gap-2 mb-2">
-              <h3 className="font-semibold text-lg text-neutral-800 dark:text-neutral-100 group-hover:text-primary-700 dark:group-hover:text-primary-300 transition-colors">
+              <h3 className="font-semibold text-lg text-neutral-800 dark:text-neutral-100 group-hover:text-primary-700 dark:group-hover:text-primary-300 transition-colors corp:text-base corp:text-foreground corp:group-hover:text-foreground">
                 {session.title}
               </h3>
               {isLive && (
@@ -716,7 +719,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
             </div>
             {/* Subject - Display if not 'none', for both Live and Upcoming */}
             {session.subject && session.subject.toLowerCase() !== 'none' && (
-              <div className="flex items-center gap-1 text-sm text-neutral-600 mb-2">
+              <div className="flex items-center gap-1 text-sm text-neutral-600 mb-2 corp:gap-1.5 corp:text-muted-foreground corp:sm:mb-0">
                 <MapPin
                   size={16}
                   className="text-neutral-500 dark:text-neutral-400"
@@ -730,16 +733,16 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
             <InstructorLine
               instructors={session.instructors}
               substitute={session.substitute_teacher}
-              className="mb-2"
+              className="mb-2 corp:gap-1.5 corp:text-muted-foreground corp:sm:mb-0"
             />
             <ClassPlaceLine
               session={session}
-              className="mb-2 text-sm text-neutral-600 dark:text-neutral-300"
+              className="mb-2 text-sm text-neutral-600 dark:text-neutral-300 corp:text-muted-foreground corp:sm:mb-0"
             />
 
             {/* Date - Display only for Upcoming sessions */}
             {!isLive && (
-              <div className="flex items-center gap-1 text-sm text-neutral-600 mb-2">
+              <div className="flex items-center gap-1 text-sm text-neutral-600 mb-2 corp:gap-1.5 corp:text-muted-foreground corp:sm:mb-0">
                 <Calendar
                   size={16}
                   className="text-neutral-500 dark:text-neutral-400"
@@ -756,14 +759,14 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
             )}
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-4 text-sm">
+          <div className="flex flex-col sm:flex-row gap-4 text-sm corp:gap-2 corp:sm:gap-5">
             <div className="flex items-center gap-2">
               <Clock
                 size={16}
                 className="text-neutral-500 dark:text-neutral-400"
               />
-              <span className="text-neutral-600 dark:text-neutral-300">
-                <span className="font-medium">{t("liveClass.field.starts")}</span>{" "}
+              <span className="text-neutral-600 dark:text-neutral-300 corp:text-muted-foreground">
+                <span className="font-medium corp:font-normal">{t("liveClass.field.starts")}</span>{" "}
                 {formatDateTime(
                   session.meeting_date,
                   session.start_time,
@@ -781,8 +784,8 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
                 size={16}
                 className="text-neutral-500 dark:text-neutral-400"
               />
-              <span className="text-neutral-600 dark:text-neutral-300">
-                <span className="font-medium">{t("liveClass.field.duration")}</span>{" "}
+              <span className="text-neutral-600 dark:text-neutral-300 corp:text-muted-foreground">
+                <span className="font-medium corp:font-normal">{t("liveClass.field.duration")}</span>{" "}
                 {calculateDuration(session.start_time, session.last_entry_time)}
               </span>
             </div>
@@ -794,7 +797,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
                 size="sm"
                 disabled={zoomSettingUp}
                 title={zoomSettingUp ? t("liveClass.zoomSettingUpTooltip") : undefined}
-                className="w-full bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700 text-white shadow-sm hover:shadow-md transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
+                className="w-full bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700 text-white shadow-sm hover:shadow-md transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed corp:bg-primary corp:bg-none corp:font-medium corp:shadow-none corp:hover:bg-primary/90 corp:hover:shadow-none"
                 onClick={() => handleJoinSession(session)}
               >
                 <ArrowSquareOut size={16} className="me-1.5" />
@@ -1240,10 +1243,10 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
     }
 
     return (
-      <div className="bg-white dark:bg-neutral-900 rounded-lg border border-neutral-200 dark:border-neutral-800 p-4">
+      <div className="bg-white dark:bg-neutral-900 rounded-lg border border-neutral-200 dark:border-neutral-800 p-4 corp:rounded-xl corp:p-5 corp:shadow-xs">
         {/* Calendar Header */}
         <div className="flex items-center justify-between mb-6">
-          <h3 className="text-xl font-semibold text-neutral-800 dark:text-neutral-100">
+          <h3 className="text-xl font-semibold text-neutral-800 dark:text-neutral-100 corp:text-base corp:text-foreground">
             {monthNames[month]} {year}
           </h3>
           <div className="flex items-center gap-2">
@@ -1409,17 +1412,17 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
           onValueChange={setSelectedView}
           className="w-full"
         >
-          <TabsList className="h-auto border-b border-neutral-200/80 dark:border-neutral-800 bg-transparent p-0">
+          <TabsList className={cn("h-auto border-b border-neutral-200/80 dark:border-neutral-800 bg-transparent p-0", CORP_TABS_LIST, "corp:w-full")}>
             <TabsTrigger
               value="list"
-              className="data-[state=active]:text-primary data-[state=active]:border-primary hover:text-primary -mb-px px-4 py-2 text-sm font-medium transition-all duration-200 hover:bg-gradient-to-r hover:from-primary-50/60 hover:to-info-50/40 dark:hover:from-primary-900/20 dark:hover:to-transparent focus-visible:ring-2 focus-visible:ring-primary-300 focus-visible:ring-offset-1 data-[state=active]:rounded-t-lg data-[state=active]:border-b-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-white data-[state=active]:to-primary-50/30 dark:data-[state=active]:from-neutral-900 dark:data-[state=active]:to-primary-900/20 data-[state=inactive]:text-neutral-500 dark:data-[state=inactive]:text-neutral-400 data-[state=inactive]:hover:rounded-t-lg"
+              className={cn("data-[state=active]:text-primary data-[state=active]:border-primary hover:text-primary -mb-px px-4 py-2 text-sm font-medium transition-all duration-200 hover:bg-gradient-to-r hover:from-primary-50/60 hover:to-info-50/40 dark:hover:from-primary-900/20 dark:hover:to-transparent focus-visible:ring-2 focus-visible:ring-primary-300 focus-visible:ring-offset-1 data-[state=active]:rounded-t-lg data-[state=active]:border-b-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-white data-[state=active]:to-primary-50/30 dark:data-[state=active]:from-neutral-900 dark:data-[state=active]:to-primary-900/20 data-[state=inactive]:text-neutral-500 dark:data-[state=inactive]:text-neutral-400 data-[state=inactive]:hover:rounded-t-lg", CORP_TAB, "corp:hover:bg-none corp:data-[state=active]:bg-none corp:data-[state=active]:rounded-none")}
             >
               <List size={18} className="me-2" />
               {t("liveClass.tabs.list")}
             </TabsTrigger>
             <TabsTrigger
               value="calendar"
-              className="data-[state=active]:text-primary data-[state=active]:border-primary hover:text-primary -mb-px px-4 py-2 text-sm font-medium transition-all duration-200 hover:bg-gradient-to-r hover:from-primary-50/60 hover:to-info-50/40 dark:hover:from-primary-900/20 dark:hover:to-transparent focus-visible:ring-2 focus-visible:ring-primary-300 focus-visible:ring-offset-1 data-[state=active]:rounded-t-lg data-[state=active]:border-b-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-white data-[state=active]:to-primary-50/30 dark:data-[state=active]:from-neutral-900 dark:data-[state=active]:to-primary-900/20 data-[state=inactive]:text-neutral-500 dark:data-[state=inactive]:text-neutral-400 data-[state=inactive]:hover:rounded-t-lg"
+              className={cn("data-[state=active]:text-primary data-[state=active]:border-primary hover:text-primary -mb-px px-4 py-2 text-sm font-medium transition-all duration-200 hover:bg-gradient-to-r hover:from-primary-50/60 hover:to-info-50/40 dark:hover:from-primary-900/20 dark:hover:to-transparent focus-visible:ring-2 focus-visible:ring-primary-300 focus-visible:ring-offset-1 data-[state=active]:rounded-t-lg data-[state=active]:border-b-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-white data-[state=active]:to-primary-50/30 dark:data-[state=active]:from-neutral-900 dark:data-[state=active]:to-primary-900/20 data-[state=inactive]:text-neutral-500 dark:data-[state=inactive]:text-neutral-400 data-[state=inactive]:hover:rounded-t-lg", CORP_TAB, "corp:hover:bg-none corp:data-[state=active]:bg-none corp:data-[state=active]:rounded-none")}
             >
               <Calendar size={18} className="me-2" />
               {t("liveClass.tabs.calendar")}
@@ -1430,7 +1433,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
               {/* Live Sessions Section */}
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-xl font-semibold text-neutral-800 dark:text-neutral-100">
+                  <h2 className="text-xl font-semibold text-neutral-800 dark:text-neutral-100 corp:text-lg corp:text-foreground">
                     {t("liveClass.section.liveSessionsHeading", { liveSessions: liveSessionsTerm, timezone: getUserTimezone() })}
                   </h2>
                   {liveSessions.length > 0 && (
@@ -1453,7 +1456,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
                     />
                   </div>
                 ) : (
-                  <div className="text-neutral-600 dark:text-neutral-300 p-4 sm:p-6 bg-gradient-to-br from-neutral-50 to-neutral-100 dark:from-neutral-900 dark:to-neutral-900/60 rounded-lg w-full border border-neutral-200 dark:border-neutral-800">
+                  <div className="text-neutral-600 dark:text-neutral-300 p-4 sm:p-6 bg-gradient-to-br from-neutral-50 to-neutral-100 dark:from-neutral-900 dark:to-neutral-900/60 rounded-lg w-full border border-neutral-200 dark:border-neutral-800 corp:rounded-xl corp:border-dashed corp:border-border corp:bg-transparent corp:bg-none corp:text-foreground corp:sm:py-8">
                     <div className="text-center">
                       <Users
                         size={48}
@@ -1477,7 +1480,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
                 <div>
                   {/* Row 1: Title + SessionFilter (reusable component) */}
                   <div className="flex items-center justify-between mb-1">
-                    <h2 className="text-xl font-semibold text-neutral-800 dark:text-neutral-100">
+                    <h2 className="text-xl font-semibold text-neutral-800 dark:text-neutral-100 corp:text-lg corp:text-foreground">
                       {t("liveClass.dayModal.upcomingSessions", { sessions: sessionsTerm })}
                     </h2>
 
@@ -1560,7 +1563,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
                             </div>
                           </>
                         ) : (
-                          <div className="text-neutral-600 dark:text-neutral-300 p-4 sm:p-6 bg-gradient-to-br from-neutral-50 to-neutral-100 dark:from-neutral-900 dark:to-neutral-900/60 rounded-lg w-full border border-neutral-200 dark:border-neutral-800">
+                          <div className="text-neutral-600 dark:text-neutral-300 p-4 sm:p-6 bg-gradient-to-br from-neutral-50 to-neutral-100 dark:from-neutral-900 dark:to-neutral-900/60 rounded-lg w-full border border-neutral-200 dark:border-neutral-800 corp:rounded-xl corp:border-dashed corp:border-border corp:bg-transparent corp:bg-none corp:text-foreground corp:sm:py-8">
                             <div className="text-center">
                               <Clock
                                 size={48}
@@ -1591,7 +1594,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
                 // id: the home's Recordings card links here (#past-sessions).
                 <div id="past-sessions" className="scroll-mt-20">
                   <div className="flex items-center justify-between mb-1">
-                    <h2 className="text-xl font-semibold text-neutral-800 dark:text-neutral-100">
+                    <h2 className="text-xl font-semibold text-neutral-800 dark:text-neutral-100 corp:text-lg corp:text-foreground">
                       {t("liveClass.dayModal.pastSessions", { sessions: sessionsTerm })}
                     </h2>
                   </div>
@@ -1639,7 +1642,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
                       )}
                     </>
                   ) : (
-                    <div className="text-neutral-600 dark:text-neutral-300 p-4 sm:p-6 bg-gradient-to-br from-neutral-50 to-neutral-100 dark:from-neutral-900 dark:to-neutral-900/60 rounded-lg w-full border border-neutral-200 dark:border-neutral-800">
+                    <div className="text-neutral-600 dark:text-neutral-300 p-4 sm:p-6 bg-gradient-to-br from-neutral-50 to-neutral-100 dark:from-neutral-900 dark:to-neutral-900/60 rounded-lg w-full border border-neutral-200 dark:border-neutral-800 corp:rounded-xl corp:border-dashed corp:border-border corp:bg-transparent corp:bg-none corp:text-foreground corp:sm:py-8">
                       <div className="text-center">
                         <Clock
                           size={48}

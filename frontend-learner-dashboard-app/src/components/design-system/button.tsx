@@ -58,6 +58,13 @@ const playSecondaryClasses = (className?: string): string => {
     : `${PLAY_SECONDARY} [.ui-play_&]:rounded-play-btn`;
 };
 
+// Corporate skin — labels at 14px medium weight (the shared type scale makes
+// "body" 16px here, which reads oversized on a business screen); the quiet
+// button is white with the same edge and contact shadow as a card.
+const CORP_LABEL = "corp:text-sm corp:font-medium";
+const CORP_SECONDARY =
+  "corp:border-border corp:!text-foreground corp:shadow-xs corp:hover:border-border corp:hover:bg-muted corp:active:border-border corp:active:bg-muted";
+
 // Button Component
 export const MyButton = ({
   className,
@@ -84,6 +91,10 @@ export const MyButton = ({
     // Labelled quiet buttons only; icon and floating shapes stay as they are.
     if (buttonType === "secondary" && layoutVariant === "default") {
       classes.push(playSecondaryClasses(className));
+      classes.push(CORP_SECONDARY);
+    }
+    if (layoutVariant === "default" && scale !== "small") {
+      classes.push(CORP_LABEL);
     }
 
     return classes.join(" ");

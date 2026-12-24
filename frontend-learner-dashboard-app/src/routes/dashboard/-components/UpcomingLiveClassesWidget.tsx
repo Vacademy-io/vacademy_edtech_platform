@@ -148,7 +148,7 @@ export function UpcomingLiveClassesWidget({
     <Card
       data-tone="coral"
       className={cn(
-        "relative overflow-hidden transition-shadow hover:shadow-md",
+        "relative overflow-hidden transition-shadow hover:shadow-md corp:hover:shadow-xs",
         // Vibrant: white card with a tenant-primary top rail (no fixed hues)
         "[.ui-vibrant_&]:border-primary-100",
         "[.ui-vibrant_&]:border-t-4 [.ui-vibrant_&]:border-t-primary-300",
@@ -168,7 +168,7 @@ export function UpcomingLiveClassesWidget({
       <div className="[.ui-play_&]:flex-1 [.ui-play_&]:min-w-0">
       <CardHeader
         className={cn(
-          "pb-3 flex flex-row items-center justify-between space-y-0",
+          "pb-3 flex flex-row items-center justify-between space-y-0 corp:min-h-14 corp:gap-2 corp:border-b corp:border-border corp:px-5 corp:py-2.5",
           // Play: the same inset as the hand-built cards beside it.
           "[.ui-play_&]:gap-2 [.ui-play_&]:p-4 [.ui-play_&]:pb-3 sm:[.ui-play_&]:p-5 sm:[.ui-play_&]:pb-3"
         )}
@@ -193,7 +193,7 @@ export function UpcomingLiveClassesWidget({
           ) : (
             <div
               className={cn(
-                "p-2 bg-secondary-100 dark:bg-secondary-100 rounded-lg text-secondary-500 dark:text-secondary-500",
+                "p-2 bg-secondary-100 dark:bg-secondary-100 rounded-lg text-secondary-500 dark:text-secondary-500 corp:hidden",
                 // Vibrant: primary icon chip (dark-prefixed too so the default
                 // dark: secondary classes can't out-rank it in dark mode)
                 "[.ui-vibrant_&]:bg-primary-100 [.ui-vibrant_&]:text-primary-500",
@@ -208,7 +208,7 @@ export function UpcomingLiveClassesWidget({
           <div>
             <CardTitle
               className={cn(
-                "text-base font-semibold",
+                "text-base font-semibold corp:text-base",
                 "[.ui-play_&]:text-body [.ui-play_&]:font-black [.ui-play_&]:uppercase [.ui-play_&]:leading-tight [.ui-play_&]:tracking-wide [.ui-play_&]:text-play-ink",
                 "cp-heading"
               )}
@@ -235,7 +235,7 @@ export function UpcomingLiveClassesWidget({
           variant="ghost"
           size="sm"
           className={cn(
-            "text-xs",
+            "text-xs corp:h-auto corp:shrink-0 corp:px-2 corp:py-1 corp:text-primary corp:hover:bg-primary/5 corp:hover:text-primary",
             // Play: the round chevron every card header uses; the words stay
             // for screen readers so the title has room on the narrow rail.
             "[.ui-play_&]:size-8 [.ui-play_&]:shrink-0 [.ui-play_&]:rounded-full [.ui-play_&]:p-0 [.ui-play_&]:text-play-ink/40",
@@ -253,13 +253,13 @@ export function UpcomingLiveClassesWidget({
         </Button>
       </CardHeader>
 
-      <CardContent className="space-y-2 [.ui-play_&]:px-4 [.ui-play_&]:pb-4 sm:[.ui-play_&]:px-5 sm:[.ui-play_&]:pb-5">
+      <CardContent className="space-y-2 corp:space-y-0 corp:divide-y corp:divide-border corp:px-5 corp:py-1 [.ui-play_&]:px-4 [.ui-play_&]:pb-4 sm:[.ui-play_&]:px-5 sm:[.ui-play_&]:pb-5">
         {/* Live sessions */}
         {live.map((session, index) => (
           <div
             key={`live-${session.session_id}-${index}`}
             className={cn(
-              "flex flex-col items-start gap-2 p-3 border rounded-lg bg-green-50/60 dark:bg-green-900/10 border-green-200 dark:border-green-900/50",
+              "flex flex-col items-start gap-2 p-3 border rounded-lg bg-green-50/60 dark:bg-green-900/10 border-green-200 dark:border-green-900/50 corp:rounded-none corp:border-x-0 corp:border-t-0 corp:border-border corp:bg-transparent corp:px-0 corp:last:border-b-0",
               "[.ui-play_&]:bg-play-brand-soft [.ui-play_&]:border-transparent [.ui-play_&]:rounded-play-card-sm",
               VIVID_INSET,
               "[.ui-cleaner-play_&]:border-cp-border"
@@ -268,7 +268,7 @@ export function UpcomingLiveClassesWidget({
             <div className="flex w-full items-center gap-3 min-w-0">
               <div
                 className={cn(
-                  "p-2 bg-green-100 dark:bg-green-900/30 rounded-lg text-green-700 dark:text-green-400 shrink-0",
+                  "p-2 bg-green-100 dark:bg-green-900/30 rounded-lg text-green-700 dark:text-green-400 shrink-0 corp:bg-danger-50 corp:text-danger-600",
                   "[.ui-play_&]:bg-white [.ui-play_&]:text-play-brand-ink [.ui-play_&]:rounded-full",
                   "vivid:bg-play-tone-soft vivid:text-play-tone-ink"
                 )}
@@ -303,7 +303,7 @@ export function UpcomingLiveClassesWidget({
               <Badge
                 variant="default"
                 className={cn(
-                  "bg-green-600 hover:bg-green-700 text-xs",
+                  "bg-green-600 hover:bg-green-700 text-xs corp:border-transparent corp:bg-danger-50 corp:text-danger-600 corp:shadow-none corp:hover:bg-danger-50",
                   "[.ui-play_&]:bg-play-danger [.ui-play_&]:hover:bg-play-danger",
                   "[.ui-play_&]:text-white [.ui-play_&]:border-0",
                   "[.ui-play_&]:shadow-play-2d-danger"
@@ -347,7 +347,7 @@ export function UpcomingLiveClassesWidget({
             <div
               key={`upcoming-${session.session_id}-${index}`}
               className={cn(
-                "flex flex-col items-start gap-2 p-3 border rounded-lg",
+                "flex flex-col items-start gap-2 p-3 border rounded-lg corp:rounded-none corp:border-x-0 corp:border-t-0 corp:border-border corp:px-0 corp:last:border-b-0",
                 "[.ui-play_&]:bg-play-brand-soft [.ui-play_&]:border-transparent [.ui-play_&]:rounded-play-card-sm",
               VIVID_INSET,
                 "[.ui-cleaner-play_&]:border-cp-border"
@@ -356,7 +356,7 @@ export function UpcomingLiveClassesWidget({
               <div className="flex w-full items-center gap-3 min-w-0">
                 <div
                   className={cn(
-                    "p-2 bg-secondary-100 dark:bg-secondary-100 rounded-lg text-secondary-500 dark:text-secondary-500 shrink-0",
+                    "p-2 bg-secondary-100 dark:bg-secondary-100 rounded-lg text-secondary-500 dark:text-secondary-500 shrink-0 corp:bg-muted corp:text-muted-foreground",
                     "[.ui-play_&]:bg-white [.ui-play_&]:text-play-brand-ink [.ui-play_&]:rounded-full",
                   "vivid:bg-play-tone-soft vivid:text-play-tone-ink"
                   )}
@@ -391,7 +391,7 @@ export function UpcomingLiveClassesWidget({
                     {relTime && (
                       <span
                         className={cn(
-                          "whitespace-nowrap text-secondary-500 dark:text-secondary-500 font-medium",
+                          "whitespace-nowrap text-secondary-500 dark:text-secondary-500 font-medium corp:text-muted-foreground",
                           "[.ui-play_&]:text-play-brand-ink [.ui-play_&]:font-bold vivid:text-play-tone-ink"
                         )}
                       >
@@ -407,7 +407,8 @@ export function UpcomingLiveClassesWidget({
                 className={cn(
                   "bg-secondary-100 text-secondary-500 border-secondary-200 dark:bg-secondary-100 dark:text-secondary-500 dark:border-secondary-200 text-xs shrink-0",
                   // Play: the card title already says "upcoming", and the time left is on the row.
-                  "[.ui-play_&]:hidden"
+                  "[.ui-play_&]:hidden",
+                  "corp:hidden"
                 )}
               >
                 {t("liveClasses.upcomingBadge")}

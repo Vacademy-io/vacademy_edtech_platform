@@ -3,13 +3,13 @@ import { CORPORATE, edge } from './palette';
 import type { SkinModelProps } from './types';
 
 /**
- * Corporate: calm and layered. A cool grey page under a white panel, white
- * cards raised by a soft shadow and a quiet edge, modest 8-10px corners, a
- * solid brand button with a light top, and a plain greeting with no avatar.
+ * Corporate: calm and layered. White cards sit straight on a cool grey page,
+ * each with a quiet edge and a light contact shadow, 12px corners, a solid
+ * brand button with a light top, and a plain greeting with no avatar.
  */
 export function CorporateModel({ screen, brand, copy }: SkinModelProps) {
     const raised = {
-        className: 'rounded-xl border bg-white shadow-md',
+        className: 'rounded-xl border bg-white shadow-sm',
         style: edge(CORPORATE.line),
     };
     const look: ClassicLook = {

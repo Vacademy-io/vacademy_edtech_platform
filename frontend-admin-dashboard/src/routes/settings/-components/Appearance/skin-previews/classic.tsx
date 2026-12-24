@@ -30,8 +30,10 @@ export interface Surface {
 }
 
 export interface ClassicLook {
-    /** Corporate: a cool grey page under a white panel. */
+    /** Corporate: a cool grey page. */
     canvas?: string;
+    /** With a canvas: put the content on a white panel instead of straight on the page. */
+    panel?: boolean;
     /** The first "continue" card on home. */
     hero: Surface;
     /** Every other card. */
@@ -54,9 +56,16 @@ interface ClassicProps {
     look: ClassicLook;
 }
 
-/** Corporate's grey page with a white panel, or just the content. */
+/** Corporate's grey page (cards straight on it, or on a white panel), or just the content. */
 function Page({ look, children }: { look: ClassicLook; children: ReactNode }) {
     if (!look.canvas) return <>{children}</>;
+    if (!look.panel) {
+        return (
+            <span className="flex flex-1 flex-col px-4" style={bg(look.canvas)}>
+                {children}
+            </span>
+        );
+    }
     return (
         <span className="flex flex-1 flex-col px-4 pt-4" style={bg(look.canvas)}>
             <span className="flex flex-1 flex-col rounded-t-lg bg-white">{children}</span>

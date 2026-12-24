@@ -1,3 +1,4 @@
+import { CORP_TAB, CORP_TABS_LIST } from "@/components/design-system/corporate/recipes";
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -277,7 +278,7 @@ function EngagementPage() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-section">
       <header className="flex flex-col gap-1">
         <h1 className={ecn("text-h2 font-semibold", skinClasses("ink"))}>{t("page.title")}</h1>
-        <p className={ecn("text-body", skinClasses("mutedInk"))}>{t("page.subtitle")}</p>
+        <p className={ecn("text-body corp:text-sm", skinClasses("mutedInk"))}>{t("page.subtitle")}</p>
       </header>
 
       <StatTiles tiles={tiles} label={t("page.stats.label")} />
@@ -287,10 +288,12 @@ function EngagementPage() {
           aria-label={t("page.tabs.label")}
           className={ecn(
             "grid h-auto min-h-11 w-full grid-cols-3 gap-1 p-1 sm:inline-grid sm:w-auto sm:self-start",
-            "[.ui-play_&]:rounded-play-btn [.ui-play_&]:bg-play-surface [.ui-cleaner-play_&]:bg-cp-bg-deep"
+            "[.ui-play_&]:rounded-play-btn [.ui-play_&]:bg-play-surface [.ui-cleaner-play_&]:bg-cp-bg-deep",
+            CORP_TABS_LIST,
+            "corp:min-h-0 corp:w-full corp:self-stretch"
           )}
         >
-          <TabsTrigger value="today" className="min-h-11 px-2 sm:px-4">
+          <TabsTrigger value="today" className={ecn("min-h-11 px-2 sm:px-4", CORP_TAB, "corp:min-h-0 corp:sm:px-0.5")}>
             <TabLabel
               icon={CalendarCheck}
               label={t("page.tabs.today")}
@@ -298,7 +301,7 @@ function EngagementPage() {
               countLabel={t("page.tabs.openCount", { count: openToday + catchUpCount })}
             />
           </TabsTrigger>
-          <TabsTrigger value="answers" className="min-h-11 px-2 sm:px-4">
+          <TabsTrigger value="answers" className={ecn("min-h-11 px-2 sm:px-4", CORP_TAB, "corp:min-h-0 corp:sm:px-0.5")}>
             <TabLabel
               icon={ChatCircleText}
               label={t("page.tabs.answers")}
@@ -306,7 +309,7 @@ function EngagementPage() {
               countLabel={t("page.tabs.newCount", { count: newAnswers })}
             />
           </TabsTrigger>
-          <TabsTrigger value="past" className="min-h-11 px-2 sm:px-4">
+          <TabsTrigger value="past" className={ecn("min-h-11 px-2 sm:px-4", CORP_TAB, "corp:min-h-0 corp:sm:px-0.5")}>
             <TabLabel icon={ClockCounterClockwise} label={t("page.tabs.past")} />
           </TabsTrigger>
         </TabsList>

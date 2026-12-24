@@ -394,9 +394,9 @@ export const AssessmentCard = ({
           </div>
         ) : (
           /* ---------- LIVE / UPCOMING / PRACTICE / MOCK ---------- */
-          <div className="flex flex-col gap-stack p-4 sm:p-5">
+          <div className="flex flex-col gap-stack p-4 sm:p-5 corp:sm:flex-row corp:sm:flex-wrap corp:sm:items-center corp:sm:gap-x-6 corp:sm:gap-y-2.5">
             {(isLoudLive || showStartCountdown || showPlayModeChip) && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 corp:sm:w-full">
               {isLoudLive && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-danger-200 bg-danger-50 px-2.5 py-0.5 text-caption font-semibold text-danger-600 [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-danger [.ui-play_&]:font-black [.ui-play_&]:uppercase [.ui-play_&]:tracking-wide [.ui-play_&]:text-white">
                   <span className="relative flex size-2" aria-hidden="true">
@@ -445,10 +445,10 @@ export const AssessmentCard = ({
             </div>
             )}
 
-            <div className="min-w-0">
+            <div className="min-w-0 corp:sm:flex-1">
               <h3
                 className={cn(
-                  "line-clamp-2 font-semibold leading-snug text-foreground [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink",
+                  "line-clamp-2 font-semibold leading-snug text-foreground corp:text-base [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink",
                   isLoudLive ? "text-title" : "text-subtitle",
                 )}
               >
@@ -462,12 +462,12 @@ export const AssessmentCard = ({
             </div>
 
             {isLive && (
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:self-end">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:self-end corp:sm:self-center">
               {showLatestReport && (
                 <MyButton
                   buttonType="secondary"
                   scale="medium"
-                  className="min-h-11 w-full sm:w-auto"
+                  className="min-h-11 w-full sm:w-auto corp:sm:min-h-9"
                   disable={openingReport}
                   onClick={handleShowReport}
                 >
@@ -479,7 +479,7 @@ export const AssessmentCard = ({
                 scale="medium"
                 disable={isButtonDisabled()}
                 className={cn(
-                  "min-h-11 w-full font-semibold sm:w-auto sm:self-end",
+                  "min-h-11 w-full font-semibold sm:w-auto sm:self-end corp:font-medium corp:sm:min-h-9 corp:sm:self-center",
                   // Play mode: the live Join CTA SHOUTS — press grammar on danger.
                   isLoudLive &&
                     !attemptsExhausted &&

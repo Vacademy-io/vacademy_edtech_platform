@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { getInstituteId } from "@/constants/helper";
 import { usePlayTheme } from "@/hooks/use-play-theme";
 import { useCleanerPlayTheme } from "@/hooks/use-cleaner-play-theme";
+import { useCorporateTheme } from "@/hooks/use-corporate-theme";
 import { getPublicUrlWithoutLogin } from "@/services/upload_file";
 import {
   fetchEnrolledCourses,
@@ -76,7 +77,7 @@ const COVER_BANDS = "pw-compact:w-full sm:pw-compact:w-28 pw-md:w-36";
 const RAIL_BANDS =
   "pw-compact:w-auto pw-compact:border-l-0 pw-compact:border-t pw-compact:pl-0 pw-compact:pt-3 sm:pw-compact:w-full sm:pw-compact:flex-row sm:pw-compact:items-center sm:pw-compact:gap-3 pw-md:w-44 pw-md:shrink-0 pw-md:border-l pw-md:border-t-0 pw-md:pl-4 pw-md:pt-0";
 
-type Skin = "play" | "cleanerPlay" | "default";
+type Skin = "play" | "cleanerPlay" | "corporate" | "default";
 
 /**
  * Per-course colour. `thumbBg`/`thumbInk` are stated separately from `fill`
@@ -197,6 +198,39 @@ const SKINS: Record<Skin, SkinTokens> = {
       thumbInk: "text-white",
     },
   },
+  corporate: {
+    // Rows of ONE card (see the frame in the component): the row itself has no
+    // chrome. A small cover, the name, then the bar, the percent and a quiet
+    // button: on one line where the column is wide (xl and up), under the
+    // name everywhere else so the name is never squeezed. The institute's
+    // colour is on the bar only.
+    shell:
+      "flex-row flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5 transition-colors hover:translate-y-0 hover:bg-muted/50 sm:px-5 xl:flex-nowrap",
+    tintShell: false,
+    name: "line-clamp-2 break-words text-sm font-semibold leading-snug text-foreground",
+    chip: "inline-flex items-center gap-1 text-caption text-muted-foreground",
+    divider:
+      "w-full flex-row items-center gap-3 border-t-0 pt-0 sm:w-full sm:border-l-0 sm:pl-0 xl:w-64 2xl:w-72",
+    track: "h-1.5 overflow-hidden rounded-full bg-muted",
+    percent: "w-9 text-end text-caption font-semibold tabular-nums",
+    cta: "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border border-border bg-card px-3 text-caption font-medium shadow-xs hover:bg-muted",
+    cover: "w-20 rounded-md sm:w-28",
+    coverText: "text-title",
+    emptyText: "text-sm text-muted-foreground",
+    viewAll:
+      "inline-flex items-center gap-1 rounded-md px-2 py-1 text-caption font-medium text-primary hover:bg-primary/5",
+    skeletonFill: "bg-muted",
+    palette: [
+      { surface: "", ink: "text-foreground", fill: "bg-primary", thumbBg: "bg-primary/10", thumbInk: "text-primary" },
+    ],
+    completed: {
+      surface: "",
+      ink: "text-success-600",
+      fill: "bg-success-500",
+      thumbBg: "bg-success-50",
+      thumbInk: "text-success-600",
+    },
+  },
   default: {
     // The shadcn <Card> class list, inlined: keeping the chrome on the shell
     // (rather than wrapping in <Card>) means the hover lift moves the card.
@@ -296,7 +330,14 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string }> = ({
   const resumeScope = useResumeScope();
   const isPlay = usePlayTheme();
   const isCleanerPlay = useCleanerPlayTheme();
-  const skin: Skin = isPlay ? "play" : isCleanerPlay ? "cleanerPlay" : "default";
+  const isCorporate = useCorporateTheme();
+  const skin: Skin = isPlay
+    ? "play"
+    : isCleanerPlay
+      ? "cleanerPlay"
+      : isCorporate
+        ? "corporate"
+        : "default";
   const s = SKINS[skin];
 
   const [courses, setCourses] = useState<EnrolledCourse[]>([]);
@@ -494,7 +535,7 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string }> = ({
             s.divider,
           )}
         >
-          <span className="flex items-center gap-2 sm:pw-compact:flex-1">
+          <span className={cn("flex items-center gap-2 sm:pw-compact:flex-1", skin === "corporate" && "min-w-0 flex-1")}>
             <span className={cn("flex-1", s.track)}>
               <span
                 className={cn("block h-full rounded-full", tint.fill)}
@@ -519,11 +560,12 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string }> = ({
               s.cta,
               tint.ink,
               "relative z-10 transition-opacity hover:opacity-80",
+              skin === "corporate" && "transition-colors hover:opacity-100",
             )}
           >
-            <CtaIcon size={13} weight="fill" />
+            {skin !== "corporate" && <CtaIcon size={13} weight="fill" />}
             {ctaLabel}
-            <ArrowRight size={13} weight="bold" />
+            <ArrowRight size={13} weight="bold" className="rtl:-scale-x-100" />
           </button>
         </span>
       </>
@@ -568,14 +610,35 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string }> = ({
   // Nothing loaded and nothing to say — stay off the page entirely.
   if (failed && courses.length === 0) return null;
 
+  // Corporate: the courses are rows of one titled card, not a card each.
+  const corporateFrame = (rows: React.ReactNode) => (
+    <section
+      className={cn(
+        "overflow-hidden rounded-xl border border-border bg-card shadow-xs",
+        className,
+      )}
+    >
+      <header className="flex min-h-14 items-center justify-between gap-3 border-b border-border px-4 py-2.5 sm:px-5">
+        <h3 className="text-base font-semibold text-foreground">{coursesLabel}</h3>
+        <button type="button" onClick={viewAll} className={s.viewAll}>
+          {t("enrolledCourses.viewAll", {
+            courses: coursesLabel.toLocaleLowerCase(),
+          })}
+          <CaretRight size={12} weight="bold" className="rtl:-scale-x-100" />
+        </button>
+      </header>
+      <div className="divide-y divide-border">{rows}</div>
+    </section>
+  );
+
   if (isLoading) {
     // Content-shaped placeholder rather than one pulsing slab. It also keeps
     // `animate-pulse` OFF the card shell on purpose: play-theme.css forces
     // `.ui-play .animate-pulse` to the 14px BUTTON radius with !important, so a
     // pulsing shell would round differently from the card that replaces it.
     const block = cn("animate-pulse rounded-full", s.skeletonFill);
-    return (
-      <div className={cn(COLUMN_RHYTHM, className)}>
+    const skeletonRows = (
+      <>
         {Array.from({ length: 2 }, (_, i) => (
           <div
             key={i}
@@ -603,8 +666,10 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string }> = ({
             </div>
           </div>
         ))}
-      </div>
+      </>
     );
+    if (skin === "corporate") return corporateFrame(skeletonRows);
+    return <div className={cn(COLUMN_RHYTHM, className)}>{skeletonRows}</div>;
   }
 
   if (courses.length === 0) {
@@ -644,8 +709,11 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string }> = ({
       </div>
     );
 
+    if (skin === "corporate") return corporateFrame(<div className="px-5 py-6">{empty}</div>);
     return <section className={cn(s.shell, className)}>{empty}</section>;
   }
+
+  if (skin === "corporate") return corporateFrame(visible.map(renderCourseWidget));
 
   return (
     <div className={cn(COLUMN_RHYTHM, className)}>

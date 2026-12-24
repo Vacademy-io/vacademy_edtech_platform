@@ -117,6 +117,7 @@ import { usePlayVividTheme } from "@/hooks/use-play-vivid-theme";
 import { usePlayContentBand } from "@/components/design-system/play/use-play-content-band";
 import { useCleanerPlayTheme } from "@/hooks/use-cleaner-play-theme";
 import { useFunTheme } from "@/hooks/use-fun-theme";
+import { useCorporateTheme } from "@/hooks/use-corporate-theme";
 import { FunHomeTop } from "./-components/fun/FunHomeTop";
 import { FunTodayCards, type FunTodayInput } from "./-components/fun/FunTodayCards";
 import { CustomWidgetCard } from "./-components/CustomWidgetCard";
@@ -357,7 +358,7 @@ function sessionJoinOpen(session: SessionDetails, nowMs = Date.now()): boolean {
 // skin's own outline lip button (FunButton, styles/fun/base.css) with none of the
 // classic button's classes, so the classic look is unchanged.
 const CLASSIC_EXPLORE_BUTTON =
-  "rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-all shadow-sm flex items-center gap-2 py-2 px-6 h-9 text-xs font-bold";
+  "rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-all shadow-sm flex items-center gap-2 py-2 px-6 h-9 text-xs font-bold corp:rounded-md corp:border corp:border-border corp:bg-card corp:bg-none corp:px-4 corp:text-foreground corp:shadow-xs corp:hover:bg-muted";
 
 function ExploreButton({ fun, onClick, children }: { fun: boolean; onClick: () => void; children: ReactNode }) {
   if (fun) {
@@ -405,6 +406,9 @@ function DashboardComponent() {
   const isCleanerPlayTheme = useCleanerPlayTheme();
   // The Fun skin draws its own home (FunHomeTop and the Fun branches of the widgets).
   const isFunTheme = useFunTheme();
+  // Corporate arranges the classic home as a work dashboard: the figures lead
+  // the page, the hero opens the main column and points join the side column.
+  const isCorporateTheme = useCorporateTheme();
   // Where the Fun greeting row is drawn (full width above the columns).
   const [funHeaderSlot, setFunHeaderSlot] = useState<HTMLDivElement | null>(null);
   const { setData: setGamificationData } = usePlayGamificationStore();
@@ -1491,7 +1495,7 @@ function DashboardComponent() {
           // Play skins pair the cards two-up on phones; with a single card
           // there is nothing to pair, so keep it one-up.
           statCards.length > 1 &&
-            "max-sm:[.ui-cleaner-play_&]:grid-cols-2 max-sm:[.ui-play_&]:grid-cols-2 max-sm:[.ui-cleaner-play_&]:[&>*:last-child:nth-child(odd)]:col-span-2 max-sm:[.ui-play_&]:[&>*:last-child:nth-child(odd)]:col-span-2"
+            "max-sm:[.ui-cleaner-play_&]:grid-cols-2 max-sm:[.ui-play_&]:grid-cols-2 max-sm:[.ui-cleaner-play_&]:[&>*:last-child:nth-child(odd)]:col-span-2 max-sm:[.ui-play_&]:[&>*:last-child:nth-child(odd)]:col-span-2 max-sm:corp:grid-cols-2 max-sm:corp:[&>*:last-child:nth-child(odd)]:col-span-2 sm:max-lg:corp:grid-cols-2 sm:max-lg:corp:[&>*:last-child:nth-child(odd)]:col-span-2"
         )}
       >
         {statCards.map((w, i) => (
@@ -1609,7 +1613,8 @@ function DashboardComponent() {
       order: statCards.length
         ? Math.min(...statCards.map((w) => getWidgetOrder(w.id)))
         : Number.MAX_SAFE_INTEGER,
-      visible: statCards.length > 0,
+      // Corporate: the figures lead the page instead (see the classic layout).
+      visible: statCards.length > 0 && !isCorporateTheme,
       render: builtinFragments.STATS_ROW,
     },
     {
@@ -1712,6 +1717,14 @@ function DashboardComponent() {
       // Class first: the syllabus card sits beside the hero instead.
       visible: syllabusOn && !classFirst,
       render: <SyllabusProgressWidget />,
+    },
+    {
+      // Corporate: points and streak sit in the side column, above the app
+      // links, and not as a row under the whole page.
+      id: "gamification" as const,
+      order: getWidgetOrder("getApp") - 0.25,
+      visible: isCorporateTheme && showGamification,
+      render: builtinFragments.GAMIFICATION,
     },
     {
       id: "getApp" as const,
@@ -1828,7 +1841,7 @@ function DashboardComponent() {
           : "flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
       }
     >
-      <div className="flex items-center space-x-3 rtl:space-x-reverse">
+      <div className="flex items-center space-x-3 corp:space-x-0 rtl:space-x-reverse">
         {/* Corporate drops the letter-avatar: the account avatar already
             sits in the top bar, and a second big initial disc beside the
             greeting is a consumer-app cue. */}
@@ -1872,7 +1885,7 @@ function DashboardComponent() {
     // One task runner for the whole page, mounted ABOVE the Today module so a
     // resize that moves the module between slots never drops an open runner.
     <EngagementTaskHostProvider showGamification={showGamification}>
-    <div className={`min-h-screen bg-background relative overflow-hidden w-full dashboard-container smooth-scroll${isFunTheme ? " fun-home" : ""}`}>
+    <div className={`min-h-screen bg-background relative overflow-hidden w-full dashboard-container smooth-scroll corp:overflow-visible corp:bg-transparent${isFunTheme ? " fun-home" : ""}`}>
       <Helmet>
         <title>
           {typeof document !== "undefined" && document.title
@@ -1910,7 +1923,7 @@ function DashboardComponent() {
       {builderHome ? (
         <div
           ref={playBandRef}
-          className={`relative z-10 ${pagePaddingClass(true)} mx-auto w-full max-w-7xl animate-in fade-in duration-500${isFunTheme ? " fun-home__inner" : ""}`}
+          className={`relative z-10 ${pagePaddingClass(true)} mx-auto w-full max-w-7xl corp:p-0 animate-in fade-in duration-500${isFunTheme ? " fun-home__inner" : ""}`}
         >
           <LearnerHomeRenderer
             home={builderHome}
@@ -1937,8 +1950,8 @@ function DashboardComponent() {
         ref={playBandRef}
         className={
           phoneLayoutFixed
-            ? `relative z-10 space-y-3 sm:space-y-4 ${pagePaddingClass(true)} mx-auto w-full max-w-7xl animate-in fade-in duration-500${isFunTheme ? " fun-home__inner" : ""}`
-            : `relative z-10 space-y-4 p-3 sm:p-4 lg:p-6 mx-auto w-full max-w-7xl animate-in fade-in duration-500${isFunTheme ? " fun-home__inner" : ""}`
+            ? `relative z-10 space-y-3 sm:space-y-4 ${pagePaddingClass(true)} mx-auto w-full max-w-7xl corp:flex corp:flex-col corp:gap-5 corp:space-y-0 corp:p-0 corp:sm:space-y-0 animate-in fade-in duration-500${isFunTheme ? " fun-home__inner" : ""}`
+            : `relative z-10 space-y-4 p-3 sm:p-4 lg:p-6 mx-auto w-full max-w-7xl corp:flex corp:flex-col corp:gap-5 corp:space-y-0 corp:p-0 animate-in fade-in duration-500${isFunTheme ? " fun-home__inner" : ""}`
         }
       >
         {/* Header — default/vibrant only; the play / cleaner-play / fun hero carries its own greeting */}
@@ -1958,11 +1971,17 @@ function DashboardComponent() {
                 {/* Class first: the class / syllabus band runs full width under it. */}
                 {classFirstNode}
               </>
+            ) : isCorporateTheme && !classFirstNode ? (
+              // Corporate: the figures lead; the hero opens the main column below.
+              statCards.length > 0 && builtinFragments.STATS_ROW
             ) : (
-              classFirstNode ?? builtinFragments.HERO
+              <>
+                {isCorporateTheme && statCards.length > 0 && builtinFragments.STATS_ROW}
+                {classFirstNode ?? builtinFragments.HERO}
+              </>
             )}
 
-            {!isFunTheme && builtinFragments.NOTEBOOK_REVIEW}
+            {!isFunTheme && !(isCorporateTheme && !classFirstNode) && builtinFragments.NOTEBOOK_REVIEW}
 
             {/* Main 2/3 + 1/3 layout. The rail's third is only reserved when
                 the institute actually left rail widgets on — otherwise the
@@ -1983,16 +2002,24 @@ function DashboardComponent() {
                 what is left squeezed every card in the rail. */}
             <div
               className={cn(
-                "grid grid-cols-1 gap-4 lg:gap-6 items-start",
+                "grid grid-cols-1 gap-4 lg:gap-6 items-start corp:gap-5 corp:lg:gap-5",
                 showRail && "lg:grid-cols-3 pw-compact:grid-cols-1 pw-md-only:grid-cols-1 pw-lg:grid-cols-3"
               )}
             >
               <div
                 className={cn(
                   "space-y-4 lg:space-y-6",
+                  // Corporate: a gap, so a block that draws nothing leaves no space.
+                  "corp:flex corp:flex-col corp:gap-5 corp:space-y-0 corp:lg:space-y-0",
                   showRail && "lg:col-span-2 pw-compact:col-span-1 pw-md-only:col-span-1 pw-lg:col-span-2"
                 )}
               >
+                {isCorporateTheme && !classFirstNode && (
+                  <>
+                    <div className="empty:hidden">{builtinFragments.HERO}</div>
+                    <div className="space-y-2 empty:hidden">{builtinFragments.NOTEBOOK_REVIEW}</div>
+                  </>
+                )}
                 {isFunTheme && (
                   <>
                     {builtinFragments.HERO}
@@ -2043,7 +2070,7 @@ function DashboardComponent() {
                           // rule gives every other column), so that under the main
                           // column, with room for two cards, they can pair up.
                           "flex flex-col gap-5 pw-md-only:grid pw-md-only:grid-cols-2 pw-md-only:items-start"
-                        : "space-y-4 lg:space-y-6"
+                        : "space-y-4 lg:space-y-6 corp:flex corp:flex-col corp:gap-5 corp:space-y-0 corp:lg:space-y-0"
                   )}
                 >
                   {railWidgets.map((w) => (
@@ -2059,7 +2086,7 @@ function DashboardComponent() {
                 Play theme keeps its vibrant play-token widgets; every other theme
                 gets the standard design-token panel. Both sides sit behind the
                 one "gamification" flag so hiding it is skin-independent. */}
-            {showGamification && !funLeavesOut("gamification") && builtinFragments.GAMIFICATION}
+            {showGamification && !funLeavesOut("gamification") && !isCorporateTheme && builtinFragments.GAMIFICATION}
 
             {/* General query intake — only when the institute enabled the dashboard card */}
             {builtinFragments.RAISE_QUERY}

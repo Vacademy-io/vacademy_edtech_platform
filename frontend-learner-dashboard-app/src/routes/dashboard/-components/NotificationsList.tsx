@@ -1,3 +1,4 @@
+import { CORP_TAB, CORP_TABS_LIST } from "@/components/design-system/corporate/recipes";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -218,9 +219,9 @@ export function NotificationList() {
           </p>
 
           <div className="flex flex-wrap items-center justify-between gap-stack">
-            <TabsList className="h-auto w-fit gap-1 border border-border bg-muted p-1 shadow-sm">
+            <TabsList className={`h-auto w-fit gap-1 border border-border bg-muted p-1 shadow-sm corp:min-w-0 corp:flex-1 corp:border-x-0 corp:border-t-0 corp:shadow-none ${CORP_TABS_LIST}`}>
               <TabsTrigger
-                className="rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm sm:px-4 sm:py-2"
+                className={`rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm sm:px-4 sm:py-2 ${CORP_TAB} corp:sm:px-0.5 corp:sm:pb-2.5 corp:sm:pt-1`}
                 value="General"
               >
                 <span className="flex items-center gap-2">
@@ -229,7 +230,7 @@ export function NotificationList() {
                 </span>
               </TabsTrigger>
               <TabsTrigger
-                className="rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm sm:px-4 sm:py-2"
+                className={`rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm sm:px-4 sm:py-2 ${CORP_TAB} corp:sm:px-0.5 corp:sm:pb-2.5 corp:sm:pt-1`}
                 value="Announcement"
               >
                 <span className="flex items-center gap-2">

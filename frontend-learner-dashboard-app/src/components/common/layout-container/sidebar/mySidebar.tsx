@@ -845,7 +845,7 @@ export const MySidebar = ({
                       >
                         <span
                           className={cn(
-                            "text-subtitle font-semibold",
+                            "text-subtitle font-semibold corp:text-base",
                             // Stacked: wrap up to 2 lines (centered), ellipsis
                             // beyond. Beside the logo: single-line ellipsis.
                             stackNameBelowLogoLayout
@@ -916,7 +916,7 @@ export const MySidebar = ({
             {hasAppLinks &&
             ((state === "expanded" || isMobile) ? (
               <div className="flex flex-col gap-2 px-2">
-                <span className="text-caption font-semibold uppercase text-nav-text opacity-70 tracking-wider ps-1 [.ui-play_&]:text-3xs [.ui-play_&]:font-black [.ui-play_&]:tracking-widest">
+                <span className="text-caption font-semibold uppercase text-nav-text opacity-70 tracking-wider ps-1 corp:font-medium corp:normal-case corp:tracking-normal [.ui-play_&]:text-3xs [.ui-play_&]:font-black [.ui-play_&]:tracking-widest">
                   {t("sidebar.appsAndPortals")}
                 </span>
                 <div className="flex flex-wrap gap-1">
@@ -1073,7 +1073,7 @@ export const MySidebar = ({
                     {/* A long name takes a second line before it is cut; the full name is the tooltip. */}
                     <span
                       title={learnerDisplayName}
-                      className="line-clamp-2 min-w-0 flex-1 break-words text-body font-medium !leading-tight [.ui-play_&]:font-bold"
+                      className="line-clamp-2 min-w-0 flex-1 break-words text-body font-medium !leading-tight corp:text-sm [.ui-play_&]:font-bold"
                     >
                       {learnerDisplayName}
                     </span>

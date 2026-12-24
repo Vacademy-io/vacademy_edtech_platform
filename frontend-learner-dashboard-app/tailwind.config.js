@@ -705,5 +705,13 @@ module.exports = {
     plugin(({ addVariant }) => {
       addVariant("vivid", "html.ui-play-vivid &");
     }),
+    // Corporate. The skin shares every screen with the default look, so its
+    // own arrangement is written as `corp:` classes beside the default ones.
+    // A `corp:` class only ever adds: the base classes never change, so every
+    // other skin stays as it was. The html prefix makes it outrank the base
+    // utility and the older `[.ui-corporate_&]:` form wherever they land.
+    plugin(({ addVariant }) => {
+      addVariant("corp", "html.ui-corporate &");
+    }),
   ],
 };

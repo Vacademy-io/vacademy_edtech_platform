@@ -82,7 +82,7 @@ export const CourseHeader = ({
   }
 
   return (
-    <div className="relative w-full bg-background">
+    <div className="relative w-full bg-background corp:bg-transparent">
       {/* Optional celebratory overlay */}
       {showConfetti && (
         <div className="pointer-events-none absolute inset-0 z-30">
@@ -90,7 +90,7 @@ export const CourseHeader = ({
         </div>
       )}
 
-      <div className="px-2 py-3 sm:px-0 lg:py-4">
+      <div className="px-2 py-3 sm:px-0 lg:py-4 corp:px-0 corp:pt-0">
         {!courseData.title ? (
           minimal ? (
             // Minimal mode renders the title alone, so its skeleton is one bar.
@@ -130,6 +130,8 @@ export const CourseHeader = ({
                       variant="secondary"
                       className={cn(
                         "uppercase tracking-wide text-caption font-semibold px-2.5 py-1",
+                        // Corporate — a quiet outlined label in sentence case
+                        "corp:inline-block corp:border corp:border-border corp:bg-card corp:px-2 corp:py-0.5 corp:text-xs corp:font-medium corp:normal-case corp:tracking-normal corp:text-muted-foreground corp:shadow-none corp:first-letter:uppercase corp:hover:bg-card",
                         // Vibrant — primary-50 wash chips (tenant family)
                         "[.ui-vibrant_&]:bg-primary-50 [.ui-vibrant_&]:text-primary-500 dark:[.ui-vibrant_&]:bg-primary-500/10 dark:[.ui-vibrant_&]:text-primary-300",
                         "[.ui-vibrant_&]:border [.ui-vibrant_&]:border-primary-200 dark:[.ui-vibrant_&]:border-primary-500/30",
@@ -144,7 +146,7 @@ export const CourseHeader = ({
               )}
 
               {/* Title */}
-              <h1 className="text-h3 sm:text-h2 lg:text-h1 font-bold leading-tight tracking-tight text-foreground">
+              <h1 className="text-h3 sm:text-h2 lg:text-h1 font-bold leading-tight tracking-tight text-foreground corp:sm:text-h3 corp:lg:text-h2">
                 {courseData.title}
               </h1>
 
@@ -154,7 +156,7 @@ export const CourseHeader = ({
                   <div
                     ref={descRef}
                     className={cn(
-                      "text-body sm:text-subtitle text-muted-foreground leading-relaxed",
+                      "text-body sm:text-subtitle text-muted-foreground leading-relaxed corp:max-w-3xl corp:text-sm corp:sm:text-base",
                       !isDescExpanded && "line-clamp-4",
                     )}
                     dangerouslySetInnerHTML={{
@@ -164,7 +166,7 @@ export const CourseHeader = ({
                   {(isDescClamped || isDescExpanded) && (
                     <button
                       onClick={() => setIsDescExpanded((prev) => !prev)}
-                      className="mt-1 text-body font-medium text-primary hover:underline focus:outline-none"
+                      className="mt-1 text-body font-medium text-primary hover:underline focus:outline-none corp:text-sm"
                     >
                       {isDescExpanded ? t("header.viewLess") : t("header.viewMore")}
                     </button>

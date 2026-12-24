@@ -181,6 +181,38 @@ html.ui-corporate ::selection {
   }
 }
 
+/* ── Cards ────────────────────────────────────────────────────────────
+   Every shadcn <Card> (it carries data-card) takes the Corporate shell: a
+   12px corner, the quiet edge and the contact shadow. Outside @layer for the
+   same reason as the weight ceiling below. Specificity (0,2,0): it beats a
+   card's own rounded-*, shadow-* and border-colour utilities, and a `corp:`
+   class on the card still beats it. */
+.ui-corporate [data-card] {
+  border-radius: 12px;
+  border-color: hsl(var(--border));
+  box-shadow: var(--shadow-xs);
+}
+
+/* index.css thickens the edge of every white, bordered, rounded box to 1.5px
+   at half strength, with !important. Hand-built white boxes therefore came
+   out with a different edge from the shared Card. In Corporate both take the
+   same 1px edge; the !important here only answers the one in index.css. A
+   box that asks for no edge in Corporate (corp:border-0) gets none. */
+html.ui-corporate .bg-white.border.rounded,
+html.ui-corporate .bg-white.border.rounded-md,
+html.ui-corporate .bg-white.border.rounded-lg,
+html.ui-corporate .bg-white.border.rounded-xl,
+html.ui-corporate .bg-white.border.rounded-2xl {
+  border-width: 1px !important;
+  border-color: hsl(var(--border)) !important;
+}
+html.ui-corporate .bg-white.border[class~="corp:border-0"] {
+  border-width: 0 !important;
+}
+html.ui-corporate .bg-white.border[class~="corp:border-b"] {
+  border-width: 0 0 1px !important;
+}
+
 /* ── Weight ceiling ──────────────────────────────────────────────────
    Linear / Stripe / Vercel almost never set UI text above semibold,
    while this app uses bold, extra-bold and black liberally —

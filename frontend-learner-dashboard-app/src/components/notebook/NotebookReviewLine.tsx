@@ -49,13 +49,14 @@ export function NotebookReviewLine() {
       data-tone="sky"
       className={cn(
         "flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
+        "corp:gap-3 corp:rounded-xl corp:border-border corp:bg-card corp:px-5 corp:py-3 corp:shadow-xs corp:hover:bg-muted/50",
         PLAY_ROW
       )}
     >
       <span className={PLAY_ICON_TILE}>
         <Brain size={18} weight="duotone" className="shrink-0 text-primary-500 [.ui-play_&]:text-play-brand-ink vivid:text-play-tone-fg" />
       </span>
-      <span className="min-w-0 flex-1 truncate text-caption font-medium text-neutral-800 [.ui-play_&]:text-body [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink">
+      <span className="min-w-0 flex-1 truncate text-caption font-medium text-neutral-800 corp:text-sm corp:text-foreground [.ui-play_&]:text-body [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink">
         {t("review.ready", { count: due.data })}
       </span>
       <CaretRight size={14} className="shrink-0 text-neutral-500 rtl:rotate-180 [.ui-play_&]:text-play-ink/40 vivid:text-play-tone-ink" />

@@ -278,7 +278,7 @@ const ModuleAccordionItem = ({
                   />
                 )}
                 {isCurrent && (
-                  <span className="text-caption font-bold text-primary-500 uppercase tracking-wide flex-shrink-0">
+                  <span className="text-caption font-bold text-primary-500 uppercase tracking-wide corp:font-medium corp:normal-case corp:tracking-normal flex-shrink-0">
                     Now
                   </span>
                 )}
@@ -1728,7 +1728,7 @@ function Slides() {
                       sideOffset={6}
                     >
                       <div className="px-3 py-2 border-b border-gray-100 bg-gray-50/80">
-                        <p className="text-caption font-bold text-gray-500 uppercase tracking-wider">
+                        <p className="text-caption font-bold text-gray-500 uppercase tracking-wider corp:font-medium corp:normal-case corp:tracking-normal">
                           {getTerminology(ContentTerms.Subjects, SystemTerms.Subjects)}s
                         </p>
                       </div>
@@ -1758,7 +1758,7 @@ function Slides() {
                               {isSwitching ? (
                                 <div className="w-3 h-3 border-2 border-primary-500 border-t-transparent rounded-full animate-spin flex-shrink-0" />
                               ) : isCurrent ? (
-                                <span className="text-caption font-bold text-primary-500 uppercase tracking-wide flex-shrink-0">
+                                <span className="text-caption font-bold text-primary-500 uppercase tracking-wide corp:font-medium corp:normal-case corp:tracking-normal flex-shrink-0">
                                   Now
                                 </span>
                               ) : null}
@@ -1796,7 +1796,7 @@ function Slides() {
                       sideOffset={6}
                     >
                       <div className="px-3 py-2 border-b border-gray-100 bg-gray-50/80">
-                        <p className="text-caption font-bold text-gray-500 uppercase tracking-wider">
+                        <p className="text-caption font-bold text-gray-500 uppercase tracking-wider corp:font-medium corp:normal-case corp:tracking-normal">
                           {subjectName && !isDefaultName(subjectName)
                             ? `${toTitleCase(subjectName)} · ${getTerminology(ContentTerms.Modules, SystemTerms.Modules)}s`
                             : `${getTerminology(ContentTerms.Course, SystemTerms.Course)} Content`}
@@ -1937,7 +1937,7 @@ function Slides() {
                 className="text-neutral-500 shrink-0 transition-transform group-hover/prev:-translate-x-0.5"
                 weight="bold"
               />
-              <span className="text-caption font-bold text-neutral-500 uppercase tracking-wider shrink-0">
+              <span className="text-caption font-bold text-neutral-500 uppercase tracking-wider corp:font-medium corp:normal-case corp:tracking-normal shrink-0">
                 {isFunSkin ? tFunCourse("lesson.prevShort") : "Prev"}
               </span>
               <span className="text-caption font-semibold text-neutral-700 truncate leading-tight min-w-0">
@@ -1962,7 +1962,7 @@ function Slides() {
                   title={`Up next: ${toTitleCase(getSlideTitle(nextSlide))}`}
                   className={`w-full flex items-center gap-1.5 rounded-md border border-primary-200 bg-primary-50 px-2 py-1.5 hover:bg-primary-100 hover:border-primary-300 transition-colors group/next text-start [.ui-play_&]:rounded-lg [.ui-play_&]:border-2${isFunSkin ? " fun-side-next" : ""}`}
                 >
-                  <span className="text-caption font-bold text-primary-500 uppercase tracking-wider shrink-0">
+                  <span className="text-caption font-bold text-primary-500 uppercase tracking-wider corp:font-medium corp:normal-case corp:tracking-normal shrink-0">
                     {isFunSkin ? tFunCourse("lesson.upNextShort") : "Up next"}
                   </span>
                   <span className="text-caption font-bold text-primary-700 truncate leading-tight min-w-0 flex-1">
@@ -1990,7 +1990,7 @@ function Slides() {
               {/* "Next Chapter", not "Up next" — this pill jumps out of the
                   current chapter, and labeling that jump "Up next" mid-chapter
                   misread as the next thing to play. */}
-              <span className="text-caption font-bold text-primary-500 uppercase tracking-wider shrink-0">
+              <span className="text-caption font-bold text-primary-500 uppercase tracking-wider corp:font-medium corp:normal-case corp:tracking-normal shrink-0">
                 {isFunSkin
                   ? tFunCourse("lesson.nextChapterShort", { chapter: getTerminology(ContentTerms.Chapters, SystemTerms.Chapters) })
                   : <>Next {getTerminology(ContentTerms.Chapters, SystemTerms.Chapters)}</>}
@@ -2014,7 +2014,7 @@ function Slides() {
               The Fun skin shows it once, labelled, in the viewer's top bar. */}
           {sidebarNavigation === "breadcrumb" && !isFunSkin && (
             <div className="space-y-1">
-              <p className="text-caption font-semibold text-gray-500 uppercase tracking-wider [.ui-play_&]:font-black [.ui-play_&]:uppercase [.ui-play_&]:tracking-wide">
+              <p className="text-caption font-semibold text-gray-500 uppercase tracking-wider corp:font-medium corp:normal-case corp:tracking-normal [.ui-play_&]:font-black [.ui-play_&]:uppercase [.ui-play_&]:tracking-wide">
                 {getTerminology(ContentTerms.Chapters, SystemTerms.Chapters)}{" "}
                 progress{" · "}
                 <span className="text-gray-800 normal-case tracking-normal tabular-nums [.ui-play_&]:font-black">

@@ -62,9 +62,9 @@ export function EmptyState({
         />
       </div>
       <div className="flex flex-col gap-1">
-        <h3 className="text-title font-semibold text-foreground">{title}</h3>
+        <h3 className="text-title font-semibold text-foreground corp:text-base">{title}</h3>
         {description && (
-          <p className="max-w-sm text-body text-muted-foreground">{description}</p>
+          <p className="max-w-sm text-body text-muted-foreground corp:text-sm">{description}</p>
         )}
       </div>
       {action && (

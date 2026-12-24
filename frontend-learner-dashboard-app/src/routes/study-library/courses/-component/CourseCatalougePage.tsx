@@ -22,6 +22,7 @@ import { getUserId } from "@/constants/getUserId.ts";
 import authenticatedAxiosInstance from "@/lib/auth/axiosInstance.ts";
 import HeroSection from "../-component1/HeroSection.tsx";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CORP_TAB, CORP_TABS_LIST } from "@/components/design-system/corporate/recipes";
 import {
   IconBooks,
   IconBroadcast,
@@ -1010,8 +1011,8 @@ const CourseCatalougePage: React.FC<{
           {/* Tab Navigation */}
           {/* Play: the tab strip is its own soft track (play-theme.css), so the
               white box around it is dropped: one container, not two. */}
-          <div className={isFun ? "fun-learn-tabs" : "bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-md mb-3 [.ui-play_&]:mb-4 [.ui-play_&]:rounded-none [.ui-play_&]:border-0 [.ui-play_&]:bg-transparent"}>
-            <div className="relative p-2 sm:p-3 [.ui-play_&]:p-0 sm:[.ui-play_&]:p-0">
+          <div className={isFun ? "fun-learn-tabs" : "bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-md mb-3 corp:mb-4 corp:rounded-none corp:border-0 corp:bg-transparent [.ui-play_&]:mb-4 [.ui-play_&]:rounded-none [.ui-play_&]:border-0 [.ui-play_&]:bg-transparent"}>
+            <div className="relative p-2 sm:p-3 corp:p-0 corp:sm:p-0 [.ui-play_&]:p-0 sm:[.ui-play_&]:p-0">
               <TabsList
                 ref={tabsListRef}
                 className={isFun ? "fun-learn-tablist" : cn(
@@ -1021,7 +1022,9 @@ const CourseCatalougePage: React.FC<{
                   // the bar so none overflows onto the content.
                   visibleTabs.length > 3
                     ? "flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap sm:overflow-visible sm:h-auto sm:rounded-2xl"
-                    : "grid grid-cols-3"
+                    : "grid grid-cols-3",
+                  CORP_TABS_LIST,
+                  "corp:w-full"
                 )}
               >
                 {visibleTabs.map((tab) => {
@@ -1055,7 +1058,8 @@ const CourseCatalougePage: React.FC<{
                       "[.ui-play_&]:text-play-ink/70 [.ui-play_&]:data-[state=active]:!bg-white [.ui-play_&]:data-[state=active]:!text-play-brand-ink [.ui-play_&]:data-[state=active]:!shadow-sm",
                       // Play proper: the open tab is filled with the brand colour
                       "group",
-                      VIVID_TAB
+                      VIVID_TAB,
+                      CORP_TAB
                     )}
                   >
                     <span className="inline-flex items-center gap-1.5">
@@ -1080,7 +1084,7 @@ const CourseCatalougePage: React.FC<{
                               : t("catalog.tab.completed"))}
                       </span>
                       {count > 0 && !isFun && (
-                        <span className="ms-0.5 hidden sm:inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-neutral-200/80 text-caption font-semibold text-neutral-700 data-[state=active]:bg-primary-200 dark:bg-neutral-700 dark:text-neutral-200 [.ui-play_&]:bg-play-brand-tint [.ui-play_&]:text-3xs [.ui-play_&]:font-black [.ui-play_&]:text-play-brand-ink vivid:group-data-[state=active]:bg-white vivid:group-data-[state=active]:text-play-brand-ink">
+                        <span className="ms-0.5 hidden sm:inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-neutral-200/80 text-caption font-semibold text-neutral-700 data-[state=active]:bg-primary-200 corp:h-5 corp:min-w-5 corp:rounded-md corp:bg-muted corp:px-1.5 corp:text-xs corp:font-medium corp:tabular-nums corp:text-muted-foreground dark:bg-neutral-700 dark:text-neutral-200 [.ui-play_&]:bg-play-brand-tint [.ui-play_&]:text-3xs [.ui-play_&]:font-black [.ui-play_&]:text-play-brand-ink vivid:group-data-[state=active]:bg-white vivid:group-data-[state=active]:text-play-brand-ink">
                           {count}
                         </span>
                       )}

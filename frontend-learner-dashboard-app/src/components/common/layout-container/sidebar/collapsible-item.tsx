@@ -46,6 +46,8 @@ export const CollapsibleItem = ({ icon, title, subItems, onClick, tone }: Sideba
                         size="default"
                         className={cn(
                             "relative h-10 gap-3 rounded-lg px-3 text-body font-medium text-nav-text [&>svg]:size-5",
+                    // Corporate: the tighter 14px row of a work tool.
+                    "corp:h-9 corp:gap-2.5 corp:text-sm",
                             "hover:bg-nav-surface-hover/60 focus-visible:ring-2 focus-visible:ring-ring",
                             "data-[active=true]:bg-nav-active data-[active=true]:text-nav-active-text",
                             "group-data-[collapsible=icon]:!size-10 group-data-[collapsible=icon]:!p-2",
@@ -77,7 +79,7 @@ export const CollapsibleItem = ({ icon, title, subItems, onClick, tone }: Sideba
                                     asChild
                                     isActive={isSubItemActive(item)}
                                     className={cn(
-                                        "h-8 rounded-md text-body text-nav-text",
+                                        "h-8 rounded-md text-body text-nav-text corp:text-sm",
                                         "hover:bg-nav-surface-hover/60 focus-visible:ring-2 focus-visible:ring-ring",
                                         "data-[active=true]:bg-nav-active data-[active=true]:text-nav-active-text data-[active=true]:font-medium",
                                         "[.ui-vibrant_&]:data-[active=true]:bg-primary-100",

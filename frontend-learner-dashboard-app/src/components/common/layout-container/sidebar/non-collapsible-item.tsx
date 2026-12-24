@@ -20,6 +20,8 @@ export const NonCollapsibleItem = ({ icon, title, to, onClick, badgeCount, navRo
                 size="default"
                 className={cn(
                     "relative h-10 gap-3 rounded-lg px-3 text-body font-medium text-nav-text [&>svg]:size-5",
+                    // Corporate: the tighter 14px row of a work tool.
+                    "corp:h-9 corp:gap-2.5 corp:text-sm",
                     "hover:bg-nav-surface-hover/60 focus-visible:ring-2 focus-visible:ring-ring",
                     "data-[active=true]:bg-nav-active data-[active=true]:text-nav-active-text",
                     "group-data-[collapsible=icon]:!size-10 group-data-[collapsible=icon]:!p-2",

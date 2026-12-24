@@ -198,20 +198,20 @@ export const ContinueLearningCard = ({
         }
 
         return (
-            <Card className="continue-learning-card-empty h-full border-dashed bg-muted/40 shadow-none hover:shadow-none transition-none">
-                <CardContent className="p-card-lg text-center flex flex-col items-center justify-center h-full space-y-4 relative overflow-hidden">
-                    <div className="p-3 bg-primary/10 rounded-full text-primary ring-1 ring-primary/20">
+            <Card className="continue-learning-card-empty h-full border-dashed bg-muted/40 shadow-none hover:shadow-none transition-none corp:border-solid corp:bg-card">
+                <CardContent className="p-card-lg text-center flex flex-col items-center justify-center h-full space-y-4 relative overflow-hidden corp:flex-row corp:flex-wrap corp:justify-start corp:gap-4 corp:space-y-0 corp:p-5 corp:text-start">
+                    <div className="p-3 bg-primary/10 rounded-full text-primary ring-1 ring-primary/20 corp:rounded-lg corp:bg-muted corp:p-2.5 corp:text-muted-foreground corp:ring-0">
                         {isFirstRun ? (
                             <BookOpen weight="duotone" size={24} />
                         ) : (
                             <Target weight="duotone" size={24} />
                         )}
                     </div>
-                    <div className="space-y-1">
-                        <h3 className="text-lg font-semibold tracking-tight">
+                    <div className="space-y-1 corp:min-w-0 corp:flex-1 corp:basis-56">
+                        <h3 className="text-lg font-semibold tracking-tight corp:text-base">
                             {isFirstRun ? t("continueLearning.startLearningTitle") : t("continueLearning.allCaughtUpTitle")}
                         </h3>
-                        <p className="text-sm text-muted-foreground max-w-xs mx-auto">
+                        <p className="text-sm text-muted-foreground max-w-xs mx-auto corp:mx-0 corp:max-w-none">
                             {isFirstRun
                                 ? t("continueLearning.browsePrompt", {
                                       courses: coursesPluralTerm,
@@ -413,22 +413,23 @@ export const ContinueLearningCard = ({
 
     return (
         <Card className={cn(
-            "continue-learning-card h-full flex flex-col shadow-sm hover:shadow-md transition-all duration-300 group relative overflow-hidden",
+            "continue-learning-card h-full flex flex-col shadow-sm hover:shadow-md transition-all duration-300 group relative overflow-hidden corp:hover:shadow-xs",
             // Vibrant: tenant-primary wash + top rail (no fixed hues)
             "[.ui-vibrant_&]:bg-primary-50 [.ui-vibrant_&]:border-primary-100",
             "[.ui-vibrant_&]:border-t-4 [.ui-vibrant_&]:border-t-primary-300"
         )}>
             <div>
-            <CardHeader className="pb-3 px-4 sm:px-6 flex flex-row items-center justify-between space-y-0">
+            <CardHeader className="pb-3 px-4 sm:px-6 flex flex-row items-center justify-between space-y-0 corp:min-h-16 corp:px-5 corp:py-4 corp:pe-40 corp:sm:px-5 corp:sm:pe-44">
                 <div className="flex items-center space-x-3">
                     <div className={cn(
                         "p-2 bg-primary/10 rounded-md text-primary",
-                        "[.ui-vibrant_&]:bg-primary-100 [.ui-vibrant_&]:text-primary-500"
+                        "[.ui-vibrant_&]:bg-primary-100 [.ui-vibrant_&]:text-primary-500",
+                        "corp:hidden"
                     )}>
                         <Play weight="duotone" size={20} />
                     </div>
                     <div>
-                        <CardTitle className="text-lg font-bold">
+                        <CardTitle className="text-lg font-bold corp:text-base">
                             {t("continueLearning.title")}
                         </CardTitle>
                         <p className="text-xs text-muted-foreground mt-0.5">
@@ -447,30 +448,32 @@ export const ContinueLearningCard = ({
                 </div>
                 <Badge variant="secondary" className={cn(
                     "bg-primary/10 text-primary border-primary/20 gap-1",
-                    "[.ui-vibrant_&]:bg-white/50 [.ui-vibrant_&]:border-primary/30"
+                    "[.ui-vibrant_&]:bg-white/50 [.ui-vibrant_&]:border-primary/30",
+                    // Corporate: the button takes this corner (see below).
+                    "corp:hidden"
                 )}>
                     <Sparkle size={10} weight="fill" /> {t("membership.statusActive")}
                 </Badge>
             </CardHeader>
 
-            <CardContent className="pt-0 px-4 sm:px-6 flex-1 flex flex-col gap-4">
-                <div className="space-y-2 flex-1">
+            <CardContent className="pt-0 px-4 sm:px-6 flex-1 flex flex-col gap-4 corp:px-2 corp:pb-2 corp:sm:px-2">
+                <div className="space-y-2 flex-1 corp:space-y-0 corp:border-t corp:border-border corp:pt-2">
                     {data.slides.slice(0, 3).map((slide, index) => (
                         <button
                             type="button"
                             key={slide.slide_id}
                             onClick={() => onResumeClick(slide)}
                             className={cn(
-                                "group/item flex w-full items-center gap-3 p-2.5 rounded-lg text-start hover:bg-muted/80 transition-colors cursor-pointer border border-transparent hover:border-border",
+                                "group/item flex w-full items-center gap-3 p-2.5 rounded-lg text-start hover:bg-muted/80 transition-colors cursor-pointer border border-transparent hover:border-border corp:px-3 corp:py-2.5 corp:hover:border-transparent corp:hover:bg-muted/70",
                                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                                 "[.ui-vibrant_&]:hover:bg-white/60 [.ui-vibrant_&]:hover:border-primary/20"
                             )}
                         >
                             <div className="flex-shrink-0">
                                 <span className={cn(
-                                    "flex items-center justify-center w-6 h-6 rounded-md text-xs font-medium",
+                                    "flex items-center justify-center w-6 h-6 rounded-md text-xs font-medium corp:tabular-nums",
                                     index === 0
-                                        ? "bg-primary text-primary-foreground shadow-sm [.ui-vibrant_&]:bg-gradient-to-br [.ui-vibrant_&]:from-primary [.ui-vibrant_&]:to-primary/80"
+                                        ? "bg-primary text-primary-foreground shadow-sm [.ui-vibrant_&]:bg-gradient-to-br [.ui-vibrant_&]:from-primary [.ui-vibrant_&]:to-primary/80 corp:bg-primary/10 corp:text-primary corp:shadow-none"
                                         : "bg-muted text-muted-foreground"
                                 )}>
                                     {index + 1}
@@ -494,6 +497,9 @@ export const ContinueLearningCard = ({
                     onClick={() => data.slides[0] && onResumeClick(data.slides[0])}
                     className={cn(
                         "w-full gap-2 font-semibold",
+                        // Corporate: a compact button in the card's top corner,
+                        // so the list is the body of the card.
+                        "corp:absolute corp:end-5 corp:top-4 corp:h-8 corp:w-auto corp:px-3 corp:text-caption",
                         !heroOffersResume &&
                             "[.ui-vibrant_&]:bg-gradient-to-r [.ui-vibrant_&]:from-primary [.ui-vibrant_&]:to-primary/90 [.ui-vibrant_&]:shadow-lg [.ui-vibrant_&]:shadow-primary/20"
                     )}

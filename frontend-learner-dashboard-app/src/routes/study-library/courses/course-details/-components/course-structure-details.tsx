@@ -1,3 +1,4 @@
+import { CORP_TAB, CORP_TABS_LIST } from "@/components/design-system/corporate/recipes";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { PullToRefreshWrapper } from "@/components/design-system/pull-to-refresh";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -4738,7 +4739,7 @@ export const CourseStructureDetails = ({
           className={
             isFun
               ? cn("fun-structure", courseColourClass(String(searchParams.courseId ?? "")))
-              : "flex size-full flex-col gap-stack rounded-lg bg-card pt-0 pb-3 text-neutral-700"
+              : "flex size-full flex-col gap-stack rounded-lg bg-card pt-0 pb-3 text-neutral-700 corp:bg-transparent"
           }
         >
           <Tabs
@@ -4751,7 +4752,7 @@ export const CourseStructureDetails = ({
                 className={
                   isFun
                     ? "fun-tabs"
-                    : "h-auto border-b border-neutral-200/80 bg-transparent p-0 flex flex-row flex-wrap items-center justify-start gap-2 w-full"
+                    : cn("h-auto border-b border-neutral-200/80 bg-transparent p-0 flex flex-row flex-wrap items-center justify-start gap-2 w-full", CORP_TABS_LIST)
                 }
               >
                 {renderTabs.map((tab: { label: string; value: string }) => (
@@ -4770,6 +4771,8 @@ export const CourseStructureDetails = ({
                       "[.ui-play_&]:data-[state=active]:!bg-white [.ui-play_&]:data-[state=active]:!text-play-brand-ink [.ui-play_&]:data-[state=active]:border-b-0 [.ui-play_&]:data-[state=active]:shadow-sm",
                       // Play proper: the open tab is filled with the brand colour
                       VIVID_TAB,
+                      CORP_TAB,
+                      "corp:hover:bg-transparent corp:data-[state=active]:rounded-none corp:data-[state=inactive]:hover:rounded-none",
                     )}
                   >
                     {tab.label}
@@ -4785,7 +4788,7 @@ export const CourseStructureDetails = ({
                   ? "fun-tab-panel"
                   : `${
                       renderTabs.length > 1 ? "mt-3" : ""
-                    } rounded-lg bg-white border border-neutral-200/60 p-3 md:p-4 [.ui-play_&]:rounded-play-card [.ui-play_&]:shadow-play-card`
+                    } rounded-lg bg-white border border-neutral-200/60 p-3 md:p-4 corp:rounded-xl corp:shadow-xs corp:md:p-5 [.ui-play_&]:rounded-play-card [.ui-play_&]:shadow-play-card`
               }
             >
               {tabContent[activeStructureTab as TabType]}

@@ -99,7 +99,7 @@ function useRecordingPlayer() {
 
 function CardEyebrow({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <p className="flex items-center gap-2 text-caption font-semibold uppercase tracking-wide text-primary-500">
+    <p className="flex items-center gap-2 text-caption font-semibold uppercase tracking-wide text-primary-500 corp:font-medium corp:normal-case corp:tracking-normal corp:text-muted-foreground">
       {icon}
       <span className="min-w-0 truncate">{children}</span>
     </p>
@@ -272,7 +272,7 @@ function StatLinkCard({
           {icon}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="truncate text-caption font-semibold uppercase tracking-wide text-muted-foreground">{title}</span>
+          <span className="truncate text-caption font-semibold uppercase tracking-wide text-muted-foreground corp:font-medium corp:normal-case corp:tracking-normal">{title}</span>
           {loading ? (
             <Skeleton className="h-5 w-28" />
           ) : (

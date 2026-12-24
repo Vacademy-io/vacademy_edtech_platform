@@ -4,6 +4,7 @@ import { assessmentTypes } from "@/types/assessment";
 import { PlayCircle, CalendarDots, ClockCounterClockwise } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { VIVID_TAB, VIVID_TAB_COUNT } from "@/components/design-system/play/tones";
+import { CORP_TAB, CORP_TABS_LIST, CORP_TAB_COUNT } from "@/components/design-system/corporate/recipes";
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef } from "react";
 
@@ -49,7 +50,7 @@ const ScheduleTestTabList = ({
 
   return (
     <div ref={stripRef} className="no-scrollbar flex items-center pb-4 overflow-x-auto">
-      <TabsList className="h-auto p-1 bg-muted w-max min-w-full shrink-0 sm:w-auto sm:min-w-0">
+      <TabsList className={cn("h-auto p-1 bg-muted w-max min-w-full shrink-0 sm:w-auto sm:min-w-0", CORP_TABS_LIST, "corp:sm:w-full")}>
         {Object.values(assessmentTypes).map((type) => {
           const Icon = tabIcons[type as assessmentTypes];
           const count = totalAssessments[type];
@@ -62,7 +63,9 @@ const ScheduleTestTabList = ({
                 "flex-1 sm:flex-none justify-center",
                 // Play proper: the open tab is filled with the brand colour
                 "group",
-                VIVID_TAB
+                VIVID_TAB,
+                CORP_TAB,
+                "corp:sm:px-0.5"
               )}
             >
               <Icon className="w-4 h-4" />
@@ -74,7 +77,9 @@ const ScheduleTestTabList = ({
                   variant="secondary"
                   className={cn(
                     "rounded-full sm:ms-1 px-2 py-0.5 text-caption h-5 min-w-5 flex items-center justify-center bg-primary/10 text-primary hover:bg-primary/20",
-                    VIVID_TAB_COUNT
+                    VIVID_TAB_COUNT,
+                    CORP_TAB_COUNT,
+                    "corp:hover:bg-muted"
                   )}
                 >
                   {count}

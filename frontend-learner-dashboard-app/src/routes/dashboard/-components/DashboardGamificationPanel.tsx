@@ -92,33 +92,33 @@ function XpCard({ data }: { data: PlayGamificationData | null }) {
 
   return (
     <Card className="h-full">
-      <CardContent className="flex h-full flex-col gap-stack p-card">
+      <CardContent className="flex h-full flex-col gap-stack p-card corp:p-5">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-50">
-            <Star weight="fill" size={20} className="text-primary-500" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-50 corp:size-9 corp:rounded-lg corp:bg-muted">
+            <Star weight="fill" size={20} className="text-primary-500 corp:size-4" />
           </div>
           <div>
             <div className="flex items-baseline gap-1">
-              <span className="text-h2 font-bold text-foreground">{totalXp.toLocaleString()}</span>
+              <span className="text-h2 font-bold text-foreground corp:tabular-nums">{totalXp.toLocaleString()}</span>
               <span className="text-caption font-semibold text-muted-foreground">
                 {t("gamification.points")}
               </span>
             </div>
-            <p className="text-caption font-medium uppercase tracking-wide text-muted-foreground">
+            <p className="text-caption font-medium uppercase tracking-wide text-muted-foreground corp:normal-case corp:tracking-normal">
               {t("xp.levelLong", { level })}
             </p>
           </div>
         </div>
 
         {breakdown.length > 0 && (
-          <div className="space-y-1 rounded-lg bg-neutral-50 p-2">
-            <p className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <div className="space-y-1 rounded-lg bg-neutral-50 p-2 corp:space-y-1.5 corp:rounded-none corp:border-t corp:border-border corp:bg-transparent corp:px-0 corp:pb-0 corp:pt-3">
+            <p className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground corp:text-caption corp:font-medium corp:normal-case corp:tracking-normal">
               {t("xp.howYouEarnPoints")}
             </p>
             {breakdown.map((b) => (
               <div key={b.key} className="flex items-center justify-between text-caption">
                 <span className="text-muted-foreground">{b.label}</span>
-                <span className="font-semibold text-foreground">{b.points}</span>
+                <span className="font-semibold text-foreground corp:tabular-nums">{b.points}</span>
               </div>
             ))}
           </div>
@@ -126,7 +126,7 @@ function XpCard({ data }: { data: PlayGamificationData | null }) {
 
         {hasXp ? (
           <div className="mt-auto space-y-1">
-            <div className="h-2 overflow-hidden rounded-full bg-primary-100">
+            <div className="h-2 overflow-hidden rounded-full bg-primary-100 corp:h-1.5 corp:bg-muted">
               <div
                 className="h-full rounded-full bg-primary-500 transition-all duration-700"
                 style={{ width: `${progress}%` }} // design-lint-ignore: dynamic XP progress within the current level
@@ -213,9 +213,9 @@ function StreakCard() {
 
   return (
     <Card className="h-full">
-      <CardContent className="flex h-full flex-col gap-stack p-card">
+      <CardContent className="flex h-full flex-col gap-stack p-card corp:p-5">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-warning-50">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-warning-50 corp:size-9 corp:rounded-lg">
             <Fire
               weight={flameWeight}
               size={20}
@@ -225,7 +225,7 @@ function StreakCard() {
           {hasStreak ? (
             <div>
               <span className="text-h2 font-bold tabular-nums text-foreground">{streak.current}</span>
-              <p className="text-caption font-medium uppercase tracking-wide text-muted-foreground">
+              <p className="text-caption font-medium uppercase tracking-wide text-muted-foreground corp:normal-case corp:tracking-normal">
                 {t("streak.dayStreakLabel")}
               </p>
             </div>
@@ -368,11 +368,11 @@ function BadgesCard({
 
   return (
     <Card className="h-full">
-      <CardContent className="flex h-full flex-col gap-stack p-card">
+      <CardContent className="flex h-full flex-col gap-stack p-card corp:p-5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-50">
-              <Trophy weight="fill" size={20} className="text-primary-500" />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-50 corp:size-9 corp:rounded-lg corp:bg-muted">
+              <Trophy weight="fill" size={20} className="text-primary-500 corp:size-4" />
             </div>
             <div>
               <p className="text-subtitle font-bold text-foreground">{t("badges.title")}</p>
@@ -417,7 +417,7 @@ export const DashboardGamificationPanel: React.FC = () => {
   // No empty-state flash: skeletons until the store resolves (cache or fetch).
   if (isLoading) {
     return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 corp:sm:grid-cols-1 corp:lg:gap-6">
         {[1, 2, 3].map((i) => (
           <div
             key={i}
@@ -433,7 +433,7 @@ export const DashboardGamificationPanel: React.FC = () => {
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 corp:sm:grid-cols-1 corp:lg:gap-6">
         <XpCard data={data} />
         <StreakCard />
         {showBadges && (

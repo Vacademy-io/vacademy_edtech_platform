@@ -163,8 +163,8 @@ export const MyBooksWidget: React.FC<MyBooksWidgetProps> = ({ className }) => {
 
     return (
         <Card className={cn("border border-border shadow-sm bg-card", "cp-card", className)}>
-            <CardHeader className="p-card pb-2">
-                <CardTitle className="text-sm font-bold flex items-center gap-2 text-primary uppercase">
+            <CardHeader className="p-card pb-2 corp:px-5 corp:pb-3 corp:pt-4">
+                <CardTitle className="text-sm font-bold flex items-center gap-2 text-primary uppercase corp:block corp:text-base corp:lowercase corp:text-foreground corp:first-letter:uppercase corp:[&>svg]:hidden">
                     {isPlay || isCleanerPlay ? (
                         <img
                             src={iconBooks}
@@ -178,35 +178,35 @@ export const MyBooksWidget: React.FC<MyBooksWidgetProps> = ({ className }) => {
                     {t("books.title")}
                 </CardTitle>
             </CardHeader>
-            <CardContent className="p-card pt-0">
+            <CardContent className="p-card pt-0 corp:px-5 corp:pb-5">
                 <Tabs value={activeTab} className="w-full" onValueChange={(v) => {
                     setActiveTab(v);
                     setPage(0);
                     const levelKey = v === "purchased" ? "buy" : "rent";
                     fetchBooks(levelIdMap[levelKey], 0);
                 }}>
-                    <TabsList className="grid w-full grid-cols-2 mb-3 bg-secondary/30 h-8 p-1">
-                        <TabsTrigger value="purchased" className="text-xs py-1 h-6">
+                    <TabsList className="grid w-full grid-cols-2 mb-3 bg-secondary/30 h-8 p-1 corp:inline-grid corp:w-auto corp:bg-muted corp:p-0.5">
+                        <TabsTrigger value="purchased" className="text-xs py-1 h-6 corp:h-7 corp:px-4">
                             {t("books.tabPurchased")}
                         </TabsTrigger>
-                        <TabsTrigger value="rented" className="text-xs py-1 h-6">
+                        <TabsTrigger value="rented" className="text-xs py-1 h-6 corp:h-7 corp:px-4">
                             {t("books.tabRented")}
                         </TabsTrigger>
                     </TabsList>
 
                     <div className={cn("space-y-2 transition-all duration-300", loading && "opacity-50 pointer-events-none")}>
                         {books.length > 0 ? (
-                            <div className="grid grid-cols-1 gap-2">
+                            <div className="grid grid-cols-1 gap-2 corp:gap-0 corp:divide-y corp:divide-border corp:overflow-hidden corp:rounded-lg corp:border corp:border-border">
                                 {books.map((book, idx) => (
                                     <div
                                         key={book.id || idx}
-                                        className="flex items-center gap-3 p-2.5 rounded-lg border border-border bg-card hover:bg-secondary/20 transition-colors shadow-sm"
+                                        className="flex items-center gap-3 p-2.5 rounded-lg border border-border bg-card hover:bg-secondary/20 transition-colors shadow-sm corp:rounded-none corp:border-0 corp:px-3 corp:shadow-none corp:hover:bg-muted/60"
                                     >
-                                        <div className="w-7 h-7 rounded-md bg-primary/5 flex items-center justify-center flex-shrink-0">
-                                            <BookOpen className="w-3.5 h-3.5 text-primary" />
+                                        <div className="w-7 h-7 rounded-md bg-primary/5 flex items-center justify-center flex-shrink-0 corp:bg-muted">
+                                            <BookOpen className="w-3.5 h-3.5 text-primary corp:text-muted-foreground" />
                                         </div>
                                         <div className="min-w-0 flex-1">
-                                            <p className="text-xs font-bold text-foreground truncate leading-tight">
+                                            <p className="text-xs font-bold text-foreground truncate leading-tight corp:text-sm corp:font-medium">
                                                 {book.package_name}
                                             </p>
                                             {book.instructors?.[0] && (
@@ -231,7 +231,7 @@ export const MyBooksWidget: React.FC<MyBooksWidgetProps> = ({ className }) => {
 
                     {totalBooks > 0 && (
                         <div className="flex items-center justify-between mt-3 pt-2 border-t border-border">
-                            <span className="text-caption text-muted-foreground font-black uppercase tracking-tighter">
+                            <span className="text-caption text-muted-foreground font-black uppercase tracking-tighter corp:font-normal corp:lowercase corp:tracking-normal">
                                 {t("books.bookCount", { count: totalBooks })}
                                 {totalPages > 1 &&
                                     t("books.pageIndicator", { page: page + 1, total: totalPages })}

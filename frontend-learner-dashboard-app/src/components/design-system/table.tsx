@@ -103,19 +103,19 @@ export function MyTable<T>({
         <div
             className={`h-auto w-full ${
                 scrollable ? 'overflow-auto' : 'overflow-visible'
-            } rounded-lg border ${className}`}
+            } rounded-lg border corp:rounded-xl corp:bg-card corp:shadow-xs ${className}`}
         >
             <div className="max-w-full overflow-visible rounded-lg">
                 <Table className="rounded-lg">
-                    <TableHeader className="relative bg-primary-200">
+                    <TableHeader className="relative bg-primary-200 corp:bg-muted">
                         {table &&
                             table?.getHeaderGroups()?.length > 0 &&
                             table?.getHeaderGroups()?.map((headerGroup) => (
-                                <TableRow key={headerGroup.id} className="hover:bg-primary-200">
+                                <TableRow key={headerGroup.id} className="hover:bg-primary-200 corp:hover:bg-muted">
                                     {headerGroup.headers.map((header) => (
                                         <TableHead
                                             key={header.id}
-                                            className={`${headerTextCss} overflow-visible bg-primary-100 text-subtitle font-semibold text-neutral-600 ${
+                                            className={`${headerTextCss} overflow-visible bg-primary-100 text-subtitle font-semibold text-neutral-600 corp:bg-muted corp:text-xs corp:font-medium corp:text-muted-foreground ${
                                                 columnWidths?.[header.column.id] || ''
                                             }`}
                                             style={{
@@ -144,7 +144,7 @@ export function MyTable<T>({
                                 {row.getVisibleCells().map((cell) => (
                                     <TableCell
                                         key={cell.id}
-                                        className={`${cellCommonCss} z-10 bg-white text-body font-regular text-neutral-600 ${
+                                        className={`${cellCommonCss} z-10 bg-white text-body font-regular text-neutral-600 corp:text-sm corp:text-foreground ${
                                             columnWidths?.[cell.column.id] || ''
                                         }`}
                                         onClick={() => {
