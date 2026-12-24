@@ -198,8 +198,9 @@ async function refreshTokens(
 // Non-sensitive UI preferences that should survive logout.
 const LOGOUT_PRESERVE_KEYS = ["theme-code", "theme-custom-color", "vite-ui-theme"];
 // "Remember this device" from two-step sign-in (lib/auth/sign-in-step.ts) must outlive the
-// session it was made in, or the next sign-in asks for a code again.
-const LOGOUT_PRESERVE_PREFIXES = ["vac_device_trust_"];
+// session it was made in, or the next sign-in asks for a code again. The support pass (same
+// file) opens several accounts, so it must outlive signing out of the first.
+const LOGOUT_PRESERVE_PREFIXES = ["vac_device_trust_", "vac_support_sign_in_"];
 
 // Expire every cookie on the current host AND every parent domain (so legacy
 // `.vacademy.io`-scoped cookies are removed too).
