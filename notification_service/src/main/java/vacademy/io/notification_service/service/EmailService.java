@@ -1103,7 +1103,7 @@ public class EmailService {
         try {
             // Check if email is blocked (domain blocklist or bounced email blocklist)
             if (isEmailBlocked(to)) {
-                logger.info("Skipping HTML email for blocked email address: {}", to);
+                logger.info("Skipping HTML email for blocked email address: {}", LogMask.email(to));
                 return SendOutcome.SKIPPED_BLOCKED;
             }
 
@@ -1226,7 +1226,7 @@ public class EmailService {
                             .withMessage("Failed to send HTML email")
                             .withTag("notification.type", "EMAIL")
                             .withTag("email.type", emailType != null ? emailType : "HTML")
-                            .withTag("recipient.email", to)
+                            .withTag("recipient.email", LogMask.email(to))
                             .withTag("institute.id", instituteId != null ? instituteId : "unknown")
                             .withTag("service", service != null ? service : "unknown")
                             .withTag("operation", "sendHtmlEmail")

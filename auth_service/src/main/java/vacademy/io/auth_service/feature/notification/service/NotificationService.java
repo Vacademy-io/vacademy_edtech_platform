@@ -12,6 +12,7 @@ import org.springframework.util.StringUtils;
 import vacademy.io.auth_service.feature.auth.service.LoginMailPrivacy;
 import vacademy.io.auth_service.feature.notification.constants.NotificationConstant;
 import vacademy.io.auth_service.feature.notification.dto.NotificationDTO;
+import vacademy.io.auth_service.feature.notification.dto.PlatformEmail;
 import vacademy.io.auth_service.feature.auth.dto.NotificationTemplateConfigDTO;
 import vacademy.io.auth_service.feature.auth.dto.WhatsAppOTPRequest;
 import vacademy.io.auth_service.feature.auth.dto.WhatsAppOTPVerifyRequest;
@@ -103,6 +104,17 @@ public class NotificationService {
     }
 
     // Old methods (sendGenericHtmlMail, sendEmailToUsers) removed — replaced by bridge methods below
+
+    /** Sends a mail that belongs to no institute, from the platform's sender. Answers its outcome, such as SENT. */
+    public String sendPlatformEmail(PlatformEmail mail) {
+        ResponseEntity<String> response = internalClientUtils.makeHmacRequest(clientName, HttpMethod.POST.name(),
+                notificationServerBaseUrl, NotificationConstant.SEND_PLATFORM_EMAIL, mail);
+        try {
+            return new ObjectMapper().readTree(response.getBody()).path("outcome").asText("UNKNOWN");
+        } catch (JsonProcessingException | IllegalArgumentException e) {
+            return "UNKNOWN";
+        }
+    }
 
     public String sendWhatsAppOtp(WhatsAppOTPRequest whatsAppOTPRequest) {
         ResponseEntity<String> response = internalClientUtils.makeHmacRequest(

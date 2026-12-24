@@ -370,8 +370,7 @@ class SignInStepServiceTest {
         String first = ask(SignInRoute.ADMIN_PASSWORD);
         service.verify(first, "RECOVERY", codes.get(0).toLowerCase(), false, null);
         verify(authManager).finishPasswordLogin(any(), any(), eq(SecondStepLevel.RECOVERY));
-        verify(notifications).sendGenericHtmlMailViaUnified(argThat(m -> m.getBody().contains("9 recovery codes")),
-                any());
+        verify(notifications).sendPlatformEmail(argThat(m -> m.body().contains("9 recovery codes")));
         String second = ask(SignInRoute.ADMIN_PASSWORD);
         assertThrows(SignInStepRefusedException.class,
                 () -> service.verify(second, "RECOVERY", codes.get(0), false, null));

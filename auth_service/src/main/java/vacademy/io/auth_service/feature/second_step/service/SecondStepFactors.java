@@ -11,6 +11,7 @@ import vacademy.io.auth_service.feature.auth.dto.AuthRequestDto;
 import vacademy.io.auth_service.feature.auth.dto.WhatsAppOTPVerifyRequest;
 import vacademy.io.auth_service.feature.auth.manager.AuthManager;
 import vacademy.io.auth_service.feature.institute_oauth.service.OAuthClientSecretCipher;
+import vacademy.io.auth_service.feature.notification.dto.PlatformEmail;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
 import vacademy.io.auth_service.feature.second_step.store.SecondStepStore;
 import vacademy.io.common.auth.entity.User;
@@ -247,11 +248,21 @@ public class SecondStepFactors {
         if (!SignInStepGate.hasEmail(user)) {
             return;
         }
+        String body = "<p>" + HtmlUtils.htmlEscape(text) + "</p>";
         try {
+            if (!StringUtils.hasText(instituteId)) {
+                // The unified send needs an institute; a notice without one goes out from the platform.
+                String outcome = notificationService.sendPlatformEmail(
+                        new PlatformEmail(user.getEmail().trim(), subject, body, "auth-service"));
+                if (!"SENT".equals(outcome)) {
+                    log.warn("TWO_STEP_NOTICE_NOT_SENT user={} outcome={}", user.getId(), outcome);
+                }
+                return;
+            }
             GenericEmailRequest mail = new GenericEmailRequest();
             mail.setTo(user.getEmail().trim());
             mail.setSubject(subject);
-            mail.setBody("<p>" + HtmlUtils.htmlEscape(text) + "</p>");
+            mail.setBody(body);
             notificationService.sendGenericHtmlMailViaUnified(mail, instituteId);
         } catch (RuntimeException e) {
             log.warn("TWO_STEP_NOTICE_NOT_SENT user={} error={}", user.getId(), e.getClass().getSimpleName());

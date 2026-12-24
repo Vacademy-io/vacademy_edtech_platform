@@ -318,8 +318,9 @@ class SecondStepSettingsTest {
         assertThat(store.listDevices("staff-1", Instant.now())).isEmpty();
         assertThat(store.audit).anyMatch(a -> a[3].equals("RESET") && a[1].equals("platform-1")
                 && a[0].equals("staff-1") && a[4].startsWith("Lost phone"));
-        verify(notifications).sendGenericHtmlMailViaUnified(argThat(m -> "teacher@example.org".equals(m.getTo())),
-                any());
+        // No institute is involved, so the notice goes out through the platform mail route.
+        verify(notifications).sendPlatformEmail(argThat(m -> "teacher@example.org".equals(m.to())));
+        verify(notifications, never()).sendGenericHtmlMailViaUnified(any(), any());
     }
 
     @Test
