@@ -18,7 +18,12 @@ import {
 } from '@/components/ui/form';
 import { setAuthorizationCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
-import { isSecondStepChallenge, type SecondStepChallenge } from '@/lib/auth/sign-in-step';
+import {
+    bodyMentionsUnsupportedClient,
+    isSecondStepChallenge,
+    type SecondStepChallenge,
+} from '@/lib/auth/sign-in-step';
+import { SignInUpdateNeededError } from '@/hooks/login/login-button';
 import { SecondStepCard } from '@/routes/login/-components/LoginPages/sections/SecondStepForm';
 import { vimotionLogin } from '../api/signup';
 import type { JwtResponseDto } from '../api/types';
@@ -62,9 +67,14 @@ export function LoginForm() {
             else finishSignIn(data);
         },
         onError: (err: unknown) => {
-            const status = (err as { response?: { status?: number } })?.response?.status;
+            const response = (err as { response?: { status?: number; data?: unknown } })?.response;
+            // This answer is about the version in use, not about the password.
+            if (bodyMentionsUnsupportedClient(response?.data)) {
+                toast.error(new SignInUpdateNeededError().message);
+                return;
+            }
             const msg =
-                status === 401
+                response?.status === 401
                     ? 'Email or password is incorrect'
                     : err instanceof Error
                       ? err.message

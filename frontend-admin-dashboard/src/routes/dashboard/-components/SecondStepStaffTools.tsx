@@ -196,7 +196,9 @@ export function SecondStepPauseCard({ instituteId }: { instituteId?: string | nu
         !!untilDate && !Number.isNaN(untilDate.getTime()) && untilDate > now && untilDate <= latest;
     const busy = pause.isPending || end.isPending;
     // Without a readable answer the card says nothing about the current state.
-    const live = !current.isError && current.data?.paused ? current.data : null;
+    const read = !current.isError && current.data?.paused ? current.data : null;
+    // A pause whose end has passed since it was read is over.
+    const live = read && !(read.until && new Date(read.until) <= now) ? read : null;
 
     return (
         <section className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4">

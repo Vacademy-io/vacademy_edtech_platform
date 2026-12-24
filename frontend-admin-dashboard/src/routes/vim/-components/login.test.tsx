@@ -3,7 +3,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ post: vi.fn(), navigate: vi.fn(), setCookie: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+    post: vi.fn(),
+    navigate: vi.fn(),
+    setCookie: vi.fn(),
+    toastError: vi.fn(),
+}));
 
 vi.mock('axios', async (original) => {
     const actual = await original<typeof import('axios')>();
@@ -30,6 +35,7 @@ vi.mock('@/features/vimotion/native/useVimotionNativeShell', () => ({
     useVimotionNativeShell: () => undefined,
 }));
 vi.mock('@/features/vimotion/auth/OutputShowcase', () => ({ OutputShowcase: () => null }));
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: mocks.toastError } }));
 
 import { SECOND_STEP_TEXT } from '@/routes/login/-components/LoginPages/sections/SecondStepForm';
 import { Route } from '../login';
@@ -121,5 +127,28 @@ describe('vim sign-in', () => {
         fireEvent.click(await screen.findByRole('button', { name: SECOND_STEP_TEXT.back }));
         expect(screen.getByPlaceholderText('••••••••')).toHaveValue('');
         expect(screen.getByPlaceholderText('you@example.com')).toHaveValue('maker@example.com');
+    });
+
+    it('asks for an update when the server needs a newer version, and does not blame the password', async () => {
+        mocks.post.mockRejectedValue({
+            response: {
+                status: 401,
+                data: { code: 'SIGN_IN_STEP_UNSUPPORTED_CLIENT', message: 'Update needed.' },
+            },
+        });
+        signIn();
+        await waitFor(() => expect(mocks.toastError).toHaveBeenCalledTimes(1));
+        expect(mocks.toastError).toHaveBeenCalledWith(
+            'This version cannot finish sign-in. Please refresh the page, or update the app.'
+        );
+        expect(mocks.setCookie).not.toHaveBeenCalled();
+    });
+
+    it('still says the password is wrong for an ordinary refusal', async () => {
+        mocks.post.mockRejectedValue({ response: { status: 401, data: { message: 'no' } } });
+        signIn();
+        await waitFor(() =>
+            expect(mocks.toastError).toHaveBeenCalledWith('Email or password is incorrect')
+        );
     });
 });

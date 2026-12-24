@@ -166,6 +166,10 @@ describe('platform staff tools', () => {
     it.each([
         ['there is no pause', () => ({ paused: false, until: null, reason: null })],
         [
+            'the pause has ended since it was read',
+            () => ({ paused: true, until: '2020-01-31T18:30:00Z', reason: 'Mail outage' }),
+        ],
+        [
             'the pause cannot be read',
             () => {
                 throw new Error('down');
