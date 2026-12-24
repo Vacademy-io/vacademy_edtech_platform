@@ -41,6 +41,23 @@ if [ -n "$catalog_inputs" ]; then
   fi
 fi
 
+# Game Show theme engine byte-sync gate. The presenter (admin) and the learner
+# phone app (engage-client) each carry a copy of the game-theme folder; the
+# staged copies must be identical. Runs only when a game-theme file is staged
+# (git index compare, near-free); fix with: node scripts/check-game-theme-sync.mjs --fix
+game_theme_staged=$(git diff --cached --name-only --diff-filter=ACMDR \
+  | grep -E '^(frontend-admin-dashboard/src/components/common/slides/game-theme/|engage-client/src/game-theme/)' || true)
+if [ -n "$game_theme_staged" ]; then
+  node scripts/check-game-theme-sync.mjs --staged
+  game_theme_status=$?
+  if [ "$game_theme_status" -ne 0 ]; then
+    echo ""
+    echo "Commit blocked: the two game-theme folders differ in what is staged."
+    echo "Run: node scripts/check-game-theme-sync.mjs --fix  then stage both folders."
+    exit $game_theme_status
+  fi
+fi
+
 files=$(git diff --cached --name-only --diff-filter=ACM \
   | grep -E '^frontend-(admin-dashboard|learner-dashboard-app)/src/.*\.(tsx|ts|css)$' || true)
 
