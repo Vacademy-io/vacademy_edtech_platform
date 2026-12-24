@@ -8,12 +8,18 @@
  * word cloud is PanelWordCloud: the admin WordCloudModal's layout library calls
  * OffscreenCanvas unguarded, which throws on the Chrome 66 panel WebView.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChartBar, Cloud, Timer, Trophy, Users } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { LeaderboardModal } from '@/components/common/slides/components/LeaderboardModal';
 import { ResponseDistributionModal } from '@/components/common/slides/components/ResponseDistributionModal';
+import {
+    ClassicRankingBoard,
+    ClassicRankingControls,
+    useClassicAutoRanking,
+    type ClassicRankingEntry,
+} from '@/components/common/slides/components/ClassicRanking';
 import type { QuizSlideData } from '@/components/common/slides/utils/types';
 import {
     latestResponsePerParticipant,
@@ -47,6 +53,8 @@ export interface PanelResponseOverlayProps {
     defaultSecondsForQuestion: number;
     /** added_question from the session (real option UUIDs for matching answers). */
     addedQuestion?: unknown;
+    /** Classic: the overall ranking opens this long after time's up; null = off. */
+    classicRankingSeconds?: number | null;
 }
 
 function useCountdown(startTs: number | null, totalSeconds: number): number {
@@ -76,6 +84,7 @@ export function PanelResponseOverlay({
     slideStartTimestamp,
     defaultSecondsForQuestion,
     addedQuestion,
+    classicRankingSeconds = null,
 }: PanelResponseOverlayProps) {
     const { t } = useTranslation('volt');
     const [responses, setResponses] = useState<SlideResponse[]>([]);
@@ -119,9 +128,32 @@ export function PanelResponseOverlay({
     const hasTimer = defaultSecondsForQuestion > 0;
     const expired = hasTimer && remaining <= 0;
 
+    // "Leaderboard after every question" (Classic): overall ranking after time's up.
+    const ranking = useClassicAutoRanking({
+        seconds: classicRankingSeconds,
+        timeUp: expired,
+        slideId: slideData.id,
+    });
+    const fetchRanking = useCallback(async (): Promise<ClassicRankingEntry[]> => {
+        const response = await panelApi.get<ClassicRankingEntry[]>(
+            `${RESPONSES_URL_BASE}${encodeURIComponent(sessionId)}/leaderboard`
+        );
+        return Array.isArray(response.data) ? response.data : [];
+    }, [sessionId]);
+
     return (
         <>
-            <div className="pointer-events-auto absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center space-x-6 rounded-lg border border-border bg-card px-6 py-3 shadow-lg">
+            {/* Before the bar, so the bar (and its Hide ranking) stays on top. */}
+            <ClassicRankingBoard
+                open={ranking.open}
+                sessionId={sessionId}
+                slideId={slideData.id}
+                fetchRanking={fetchRanking}
+                onClose={ranking.close}
+                className="pb-32"
+            />
+            {/* w-max: one line even with the ranking buttons (left-1/2 alone caps it at half the stage) */}
+            <div className="pointer-events-auto absolute bottom-6 left-1/2 z-10 flex w-max -translate-x-1/2 items-center space-x-6 rounded-lg border border-border bg-card px-6 py-3 shadow-lg">
                 {hasTimer && (
                     <div
                         className={cn(
@@ -180,6 +212,7 @@ export function PanelResponseOverlay({
                         </span>
                     </MyButton>
                 )}
+                <ClassicRankingControls ranking={ranking} size="large" />
             </div>
 
             <LeaderboardModal

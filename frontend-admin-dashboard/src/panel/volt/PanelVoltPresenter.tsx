@@ -73,6 +73,8 @@ export interface PresenterLiveProps {
     onReconnect: () => void;
     slideStartTimestamp: number | null;
     defaultSecondsForQuestion: number;
+    /** Classic: seconds after time's up before the overall ranking opens; null = off. */
+    classicRankingSeconds?: number | null;
     /** added_question from the session's slide list (real option ids) for a slide id. */
     addedQuestionFor: (slideId: string) => unknown;
     /** Finish the session (called after the teacher confirms). */
@@ -336,6 +338,10 @@ export function PanelVoltPresenter({
                                 slideStartTimestamp={live.slideStartTimestamp}
                                 defaultSecondsForQuestion={live.defaultSecondsForQuestion}
                                 addedQuestion={live.addedQuestionFor(appSlide.id)}
+                                // Quiz slides only: feedback answers are not scored.
+                                classicRankingSeconds={
+                                    slide?.kind === 'quiz' ? live.classicRankingSeconds : null
+                                }
                             />
                         </div>
                     )}

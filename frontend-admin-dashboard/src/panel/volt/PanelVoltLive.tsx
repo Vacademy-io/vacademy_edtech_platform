@@ -253,6 +253,7 @@ export function PanelVoltLive({
                     live.session?.default_seconds_for_question ??
                     live.record?.defaultSecondsForQuestion ??
                     0,
+                classicRankingSeconds: live.classicRankingSeconds,
                 addedQuestionFor,
                 onEnd: end,
                 game: live.game
