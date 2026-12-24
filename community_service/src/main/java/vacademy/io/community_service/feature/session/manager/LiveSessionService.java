@@ -27,6 +27,11 @@ import vacademy.io.community_service.feature.session.dto.participant.MarkRespons
 import vacademy.io.community_service.feature.session.dto.participant.ParticipantResponseDto;
 import vacademy.io.community_service.feature.session.dto.participant.SubmittedResponseDataDto;
 import vacademy.io.community_service.feature.session.entity.LiveSessionRecord;
+import vacademy.io.community_service.feature.session.game.AvatarImageStore;
+import vacademy.io.community_service.feature.session.game.FinishedGameBoards;
+import vacademy.io.community_service.feature.session.game.GameShowScoring;
+import vacademy.io.community_service.feature.session.game.GameShowSettings;
+import vacademy.io.community_service.feature.session.game.GameShowState;
 import vacademy.io.community_service.feature.session.util.JsonUtils;
 
 import java.io.IOException;
@@ -58,6 +63,8 @@ public class LiveSessionService {
     private static final long TEACHER_RESPONSE_UPDATE_DEBOUNCE_MS = 10000; // 10 seconds
     private static final long PARTICIPANT_WORD_CLOUD_DEBOUNCE_MS = 3000; // 3 seconds
     private static final long PARTICIPANT_LIST_DEBOUNCE_MS = 2000; // at most one list push per session per 2 s
+    /** Game Show answered counter: at most one push per session per this window. */
+    private static final long GAME_ANSWER_COUNT_DEBOUNCE_MS = 400;
     private static final long LEADERBOARD_LIVE_CACHE_MS = 3000;
     private static final long LEADERBOARD_DB_CACHE_MS = 60_000;
     static final int MAX_USERNAME_LENGTH = 60;
@@ -89,8 +96,12 @@ public class LiveSessionService {
     private final Map<String, Set<String>> pendingWordCloudBroadcasts = new ConcurrentHashMap<>();
     // sessionIds whose participant list changed since the last push to the presenter
     private final Set<String> pendingParticipantPushes = ConcurrentHashMap.newKeySet();
+    // Game Show sessions whose answered counter changed since the last push to the presenter
+    private final Set<String> pendingGameAnswerCounts = ConcurrentHashMap.newKeySet();
     // sessionId -> last computed leaderboard (dropped on every new response)
     private final Map<String, CachedLeaderboard> leaderboardCache = new ConcurrentHashMap<>();
+    // Game Show sessions swept from memory -> their final leaderboard (the DB only scores Classic)
+    private final FinishedGameBoards finishedGameBoards = new FinishedGameBoards();
     // sessionIds whose result emails were already started; a retry does not send them again
     private final Map<String, Boolean> notificationsStarted = new ConcurrentHashMap<>();
 
@@ -137,6 +148,8 @@ public class LiveSessionService {
                 PARTICIPANT_WORD_CLOUD_DEBOUNCE_MS, PARTICIPANT_WORD_CLOUD_DEBOUNCE_MS, TimeUnit.MILLISECONDS);
         teacherResponseUpdateNotifier.scheduleAtFixedRate(this::processPendingParticipantPushes,
                 PARTICIPANT_LIST_DEBOUNCE_MS, PARTICIPANT_LIST_DEBOUNCE_MS, TimeUnit.MILLISECONDS);
+        teacherResponseUpdateNotifier.scheduleAtFixedRate(this::processPendingGameAnswerCounts,
+                GAME_ANSWER_COUNT_DEBOUNCE_MS, GAME_ANSWER_COUNT_DEBOUNCE_MS, TimeUnit.MILLISECONDS);
     }
 
     /**
@@ -323,6 +336,14 @@ public class LiveSessionService {
         session.setPointsPerCorrectAnswer(createSessionDto.getPointsPerCorrectAnswer());
         session.setNegativeMarkingEnabled(createSessionDto.getNegativeMarkingEnabled());
         session.setNegativeMarksPerWrongAnswer(createSessionDto.getNegativeMarksPerWrongAnswer());
+        session.setGameMode(GameShowSettings.gameMode(createSessionDto.getGameMode()));
+        session.setThemeId(GameShowSettings.themeId(createSessionDto.getThemeId()));
+        session.setSpeedScoring(GameShowSettings.flag(createSessionDto.getSpeedScoring(), true));
+        session.setStreakMode(GameShowSettings.streakMode(createSessionDto.getStreakMode()));
+        session.setGetReadySeconds(GameShowSettings.getReadySeconds(createSessionDto.getGetReadySeconds()));
+        session.setScoreboardEachQuestion(GameShowSettings.flag(createSessionDto.getScoreboardEachQuestion(), true));
+        session.setPhoneSounds(GameShowSettings.flag(createSessionDto.getPhoneSounds(), false));
+        session.setAllowCustomAvatars(GameShowSettings.flag(createSessionDto.getAllowCustomAvatars(), true));
         session.setInviteCode(generateInviteCode());
         session.setCreateSessionDto(createSessionDto);
         session.setSessionStatus("INIT");
@@ -408,6 +429,13 @@ public class LiveSessionService {
             payload.put("defaultSecondsForQuestion",
                     session.getDefaultSecondsForQuestion() != null ? session.getDefaultSecondsForQuestion() : 0);
             payload.put("seq", session.getSlideSeq().get());
+            if (session.isGameShow()) {
+                PresentationSlideDto question = GameShowState.currentQuestionSlide(session);
+                payload.put("answer_open_at", question != null ? session.getAnswerOpenAt() : null);
+                payload.put("question_number", question != null ? questionNumber(session, question.getId()) : null);
+                payload.put("total_questions", totalQuestions(session));
+                payload.put("game_phase", session.getGameState().phase(session, System.currentTimeMillis()));
+            }
         }
         payload.put("serverTime", System.currentTimeMillis());
         return payload;
@@ -567,6 +595,9 @@ public class LiveSessionService {
         } catch (IOException | IllegalStateException e) {
             log.debug("Error sending initial state to a student in session {}: {}", sessionId, e.getMessage());
         }
+        if (session.isGameShow()) {
+            resendGameState(session, emitter, name);
+        }
     }
 
     private void updateParticipantStatus(LiveSessionDto session, String username, String status) {
@@ -673,6 +704,8 @@ public class LiveSessionService {
     public ObjectNode learnerView(LiveSessionDto session) {
         ObjectNode node = MAPPER.valueToTree(session);
         AnswerKeySanitizer.stripPresentation(node.get("slides"));
+        // Presenter-only Game Show fields; learners get the phase and open time on CURRENT_SLIDE.
+        node.remove(List.of("scoreboard_each_question", "answer_open_at", "game_phase"));
         node.put("server_time", System.currentTimeMillis());
         return node;
     }
@@ -734,6 +767,13 @@ public class LiveSessionService {
                             existing.getUsername(), sessionId);
                 }
                 log.debug("Participant rejoining session {}. Old status: {}", sessionId, existing.getStatus());
+                // A preset sent with a rejoin replaces a preset, never an uploaded photo: a new
+                // device sends its form's random default. Only /avatar or a presenter reset
+                // replaces a photo; the response below returns the kept one.
+                if (GameShowSettings.isBuiltInAvatar(participantDto.getAvatar())
+                        && !GameShowSettings.isImageAvatar(existing.getAvatar())) {
+                    existing.setAvatar(participantDto.getAvatar());
+                }
                 existing.setStatus("INIT"); // Will become ACTIVE on SSE stream
                 stored = existing;
             } else {
@@ -741,6 +781,9 @@ public class LiveSessionService {
                     throw new VacademyException("Session is live and does not allow new participants.");
                 }
                 participantDto.setUsername(username);
+                if (!GameShowSettings.isBuiltInAvatar(participantDto.getAvatar())) {
+                    participantDto.setAvatar(null);
+                }
                 participantDto.setParticipantToken(UUID.randomUUID().toString());
                 participantDto.setStatus("INIT");
                 participantDto.setJoinedAt(new Date()); // Set initial join time
@@ -756,6 +799,9 @@ public class LiveSessionService {
 
         ObjectNode view = learnerView(session);
         view.put("participant_token", stored.getParticipantToken());
+        if (stored.getAvatar() != null) {
+            view.put("avatar", stored.getAvatar()); // a rejoin on a new device shows the saved avatar / photo
+        }
         return view;
     }
 
@@ -763,6 +809,9 @@ public class LiveSessionService {
     private void notifyTeacherAboutParticipants(LiveSessionDto session) {
         if (session.getTeacherEmitter() != null) {
             pendingParticipantPushes.add(session.getSessionId());
+            if (session.isGameShow()) {
+                pendingGameAnswerCounts.add(session.getSessionId()); // "players" may have changed
+            }
         }
     }
 
@@ -858,11 +907,24 @@ public class LiveSessionService {
             stateData.put("slideStartTimestamp", session.getSlideStartTimestamp());
             stateData.put("serverTime", System.currentTimeMillis());
             stateData.put("seq", session.getSlideSeq().get());
+            if (session.isGameShow()) {
+                stateData.put("answer_open_at", session.getAnswerOpenAt());
+                stateData.put("game_phase", session.getGameState().phase(session, System.currentTimeMillis()));
+            }
             try {
                 emitter.send(SseEmitter.event().name("session_state_presenter").id(UUID.randomUUID().toString())
                         .data(stateData));
             } catch (IOException | IllegalStateException e) {
                 log.debug("Error sending initial state to presenter for session {}: {}", sessionId, e.getMessage());
+            }
+            if (session.isGameShow()) {
+                try {
+                    emitter.send(SseEmitter.event().name(GameShowSettings.ANSWER_COUNT_EVENT)
+                            .id(UUID.randomUUID().toString()).data(gameAnswerCount(session)));
+                } catch (IOException | IllegalStateException e) {
+                    log.debug("Error sending the answered count to presenter for session {}: {}", sessionId,
+                            e.getMessage());
+                }
             }
         }
     }
@@ -897,10 +959,16 @@ public class LiveSessionService {
             session.setCurrentSlideIndex(0); // Start from the first slide
             session.setSlideStartTimestamp(System.currentTimeMillis());
             session.setStartTime(new Date(System.currentTimeMillis()));
+            if (session.isGameShow()) {
+                enterGameSlide(session, session.getSlideStartTimestamp());
+            }
             session.getSlideSeq().incrementAndGet();
             payload = currentSlidePayload(session);
         }
         sendSlideToStudents(session, payload); // Notify students about the first slide
+        if (session.isGameShow()) {
+            pendingGameAnswerCounts.add(session.getSessionId()); // fresh 0 of N for the first question
+        }
         notifyTeacherAboutParticipants(session); // Update teacher
 
         persistenceService.asyncUpdateSessionStatus(session.getSessionId(), "LIVE", session.getStartTime(), null);
@@ -927,16 +995,27 @@ public class LiveSessionService {
                 throw new VacademyException(
                         "Invalid slide index: " + targetIndex + ". Must be between 0 and " + (totalSlides - 1));
             }
+            if (session.isGameShow() && Integer.valueOf(targetIndex).equals(session.getCurrentSlideIndex())) {
+                // A repeated move (double click, clicker repeat, resume) must not reopen a question
+                // whose answer is already on screen. Revisiting = move away and back.
+                return session;
+            }
             long movedAt = System.currentTimeMillis();
             session.setPreviousSlideIndex(session.getCurrentSlideIndex());
             session.setPreviousSlideStartTimestamp(session.getSlideStartTimestamp());
             session.setPreviousSlideClosedAt(movedAt);
             session.setCurrentSlideIndex(targetIndex);
             session.setSlideStartTimestamp(movedAt);
+            if (session.isGameShow()) {
+                enterGameSlide(session, movedAt);
+            }
             session.getSlideSeq().incrementAndGet();
             payload = currentSlidePayload(session);
         }
         sendSlideToStudents(session, payload);
+        if (session.isGameShow()) {
+            pendingGameAnswerCounts.add(session.getSessionId()); // fresh 0 of N for the new slide
+        }
         return session;
     }
 
@@ -1007,6 +1086,9 @@ public class LiveSessionService {
                     // Leaving memory means it is over: the DB row must not stay LIVE forever.
                     persistenceService.asyncMarkFinishedIfOpen(session.getSessionId(), new Date(currentTime));
                 }
+                if (session.isGameShow()) {
+                    keepFinalGameBoard(session, currentTime); // Classic sessions are never kept
+                }
                 inviteCodeToSessionId.remove(session.getInviteCode());
                 sessionParticipantHeartbeats.remove(session.getSessionId());
                 leaderboardCache.remove(session.getSessionId());
@@ -1016,6 +1098,7 @@ public class LiveSessionService {
             // DB-backed leaderboards of sessions no longer in memory
             leaderboardCache.entrySet().removeIf(e -> e.getValue().fromDb()
                     && currentTime - e.getValue().computedAt() > LEADERBOARD_DB_CACHE_MS);
+            finishedGameBoards.expire(currentTime);
         } catch (Exception e) {
             log.error("Error cleaning up expired sessions", e);
         }
@@ -1128,64 +1211,36 @@ public class LiveSessionService {
                     + MarkResponseRequestDto.MAX_TEXT_ANSWER_LENGTH + " characters.");
         }
 
-        PresentationSlideDto slide;
-        long slideStart;
-        synchronized (session) {
-            slide = currentSlideWithId(session, slideId);
-            slideStart = session.getSlideStartTimestamp() != null ? session.getSlideStartTimestamp() : 0L;
-            if (slide == null) {
-                // Sent just before the presenter moved on: still counts, timed from its own slide.
-                slide = justClosedSlideWithId(session, slideId);
-                if (slide != null) {
-                    slideStart = session.getPreviousSlideStartTimestamp() != null
-                            ? session.getPreviousSlideStartTimestamp() : 0L;
-                }
-            }
-        }
-        if (slide == null || slide.getAddedQuestion() == null) {
-            throw new VacademyException(QUESTION_CLOSED);
-        }
-        QuestionDTO question = slide.getAddedQuestion();
-
-        long now = System.currentTimeMillis();
-        long elapsedMs = slideStart > 0 ? Math.max(0L, now - slideStart) : 0L;
-        // Timer enforcement: reject responses after time limit expires
-        if (session.getDefaultSecondsForQuestion() != null && session.getDefaultSecondsForQuestion() > 0
-                && slideStart > 0) {
-            long allowedMs = session.getDefaultSecondsForQuestion() * 1000L + 2000L; // 2s grace for network latency
-            if (elapsedMs > allowedMs) {
-                throw new VacademyException("Time limit exceeded for this question.");
-            }
-        }
-
-        String responseType = normalizeQuestionType(question.getQuestionType());
-        boolean mcq = "MCQS".equals(responseType) || "MCQM".equals(responseType);
-        List<String> selectedOptionIds = mcq && responseRequest.getSelectedOptionIds() != null
-                ? List.copyOf(responseRequest.getSelectedOptionIds())
-                : null;
-        String storedText = mcq ? null : textAnswer;
-
-        ParticipantResponseDto participantResponse = new ParticipantResponseDto(username, elapsedMs, now,
-                new SubmittedResponseDataDto(responseType, selectedOptionIds, storedText));
-
         int attemptsAllowed = session.getStudentAttempts() != null ? session.getStudentAttempts() : 1;
-        session.getSlideResponses().compute(slideId, (sId, list) -> {
-            List<ParticipantResponseDto> responses = list != null ? list : new ArrayList<>();
-            synchronized (responses) {
-                // Enforce attempt limit per participant per slide
-                long existingAttempts = 0;
-                for (ParticipantResponseDto r : responses) {
-                    if (username.equals(r.getUsername())) {
-                        existingAttempts++;
-                    }
-                }
-                if (existingAttempts >= attemptsAllowed) {
-                    throw new VacademyException("Attempt limit reached for this question.");
-                }
-                responses.add(participantResponse);
+        QuestionDTO question;
+        ParticipantResponseDto participantResponse;
+        if (session.isGameShow()) {
+            // The answer window check and the append happen under one lock, so once close or
+            // reveal returns no further answer can land on that slide.
+            synchronized (session) {
+                AnswerSlide target = answerSlide(session, slideId);
+                question = target.slide().getAddedQuestion();
+                long now = System.currentTimeMillis();
+                checkGameAnswerWindow(session, target, now);
+                participantResponse = buildResponse(session, question, username, target.slideStart(), now,
+                        responseRequest);
+                appendResponse(session, slideId, username, attemptsAllowed, participantResponse);
             }
-            return responses;
-        });
+            pendingGameAnswerCounts.add(sessionId);
+        } else {
+            AnswerSlide target;
+            synchronized (session) {
+                target = answerSlide(session, slideId);
+            }
+            question = target.slide().getAddedQuestion();
+            participantResponse = buildResponse(session, question, username, target.slideStart(),
+                    System.currentTimeMillis(), responseRequest);
+            appendResponse(session, slideId, username, attemptsAllowed, participantResponse);
+        }
+        String responseType = participantResponse.getResponseData().getType();
+        List<String> selectedOptionIds = participantResponse.getResponseData().getSelectedOptionIds();
+        String storedText = participantResponse.getResponseData().getTextAnswer();
+        long elapsedMs = participantResponse.getTimeToResponseMillis();
         session.getResponseVersion().incrementAndGet();
         leaderboardCache.remove(sessionId);
 
@@ -1205,6 +1260,103 @@ public class LiveSessionService {
                 storedText,
                 isCorrect,
                 elapsedMs);
+    }
+
+    /** The slide an answer is for, and the time its answer window started. */
+    private record AnswerSlide(PresentationSlideDto slide, long slideStart, boolean current) {
+    }
+
+    /**
+     * The current slide with this id, or the one just moved away from (answers in flight at the
+     * move still count, timed from their own slide). Call while holding the session monitor.
+     */
+    private static AnswerSlide answerSlide(LiveSessionDto session, String slideId) {
+        PresentationSlideDto slide = currentSlideWithId(session, slideId);
+        long slideStart = session.getSlideStartTimestamp() != null ? session.getSlideStartTimestamp() : 0L;
+        boolean current = slide != null;
+        if (slide == null) {
+            // Sent just before the presenter moved on: still counts, timed from its own slide.
+            slide = justClosedSlideWithId(session, slideId);
+            if (slide != null) {
+                slideStart = session.getPreviousSlideStartTimestamp() != null
+                        ? session.getPreviousSlideStartTimestamp() : 0L;
+            }
+        }
+        if (slide == null || slide.getAddedQuestion() == null) {
+            throw new VacademyException(QUESTION_CLOSED);
+        }
+        return new AnswerSlide(slide, slideStart, current);
+    }
+
+    /**
+     * Game Show: closed (or revealed, or podium) = time's up; before the get-ready countdown ends
+     * = not yet. The move grace never reopens a slide that was closed before the move, nor one
+     * whose answers had not opened when the presenter moved on.
+     */
+    private static void checkGameAnswerWindow(LiveSessionDto session, AnswerSlide target, long now) {
+        String id = target.slide().getId();
+        // After the podium the game is over: the move grace must not add points to a slide just
+        // left either, or the leaderboard / CSV would differ from the podium shown.
+        if (session.getGameState().isClosed(id) || session.getGameState().podium() != null) {
+            throw new VacademyException(GameShowSettings.TIMES_UP);
+        }
+        if (target.current()) {
+            Long openAt = session.getAnswerOpenAt();
+            if (openAt != null && now < openAt) {
+                throw new VacademyException(GameShowSettings.GET_READY);
+            }
+        } else {
+            Long movedAt = session.getPreviousSlideClosedAt();
+            if (movedAt != null && target.slideStart() > movedAt) {
+                throw new VacademyException(QUESTION_CLOSED);
+            }
+        }
+    }
+
+    /** Times the answer from its slide's start and takes the response type from the question. */
+    private static ParticipantResponseDto buildResponse(LiveSessionDto session, QuestionDTO question,
+            String username, long slideStart, long now, MarkResponseRequestDto responseRequest) {
+        long elapsedMs = slideStart > 0 ? Math.max(0L, now - slideStart) : 0L;
+        // Timer enforcement: reject responses after time limit expires
+        if (session.getDefaultSecondsForQuestion() != null && session.getDefaultSecondsForQuestion() > 0
+                && slideStart > 0) {
+            long allowedMs = session.getDefaultSecondsForQuestion() * 1000L + 2000L; // 2s grace for network latency
+            if (elapsedMs > allowedMs) {
+                throw new VacademyException("Time limit exceeded for this question.");
+            }
+        }
+
+        String responseType = normalizeQuestionType(question.getQuestionType());
+        boolean mcq = "MCQS".equals(responseType) || "MCQM".equals(responseType);
+        List<String> selectedOptionIds = mcq && responseRequest.getSelectedOptionIds() != null
+                ? List.copyOf(responseRequest.getSelectedOptionIds())
+                : null;
+        String storedText = mcq ? null : responseRequest.getTextAnswer();
+
+        return new ParticipantResponseDto(username, elapsedMs, now,
+                new SubmittedResponseDataDto(responseType, selectedOptionIds, storedText));
+    }
+
+    /** Appends under the slide list's own monitor, enforcing the attempt limit. */
+    private static void appendResponse(LiveSessionDto session, String slideId, String username, int attemptsAllowed,
+            ParticipantResponseDto participantResponse) {
+        session.getSlideResponses().compute(slideId, (sId, list) -> {
+            List<ParticipantResponseDto> responses = list != null ? list : new ArrayList<>();
+            synchronized (responses) {
+                // Enforce attempt limit per participant per slide
+                long existingAttempts = 0;
+                for (ParticipantResponseDto r : responses) {
+                    if (username.equals(r.getUsername())) {
+                        existingAttempts++;
+                    }
+                }
+                if (existingAttempts >= attemptsAllowed) {
+                    throw new VacademyException("Attempt limit reached for this question.");
+                }
+                responses.add(participantResponse);
+            }
+            return responses;
+        });
     }
 
     public List<AdminSlideResponseViewDto> getSlideResponses(String sessionId, String slideId) {
@@ -1425,12 +1577,56 @@ public class LiveSessionService {
         }
         presentationSlideDto.setPresentationId(presentationId);
         presentationCrudManager.addSlideAfterIndex(presentationId, afterSlideOrder, presentationSlideDto);
-        session.setSlides(presentationCrudManager.getPresentation(presentationId).getBody());
+        AddPresentationDto updated = presentationCrudManager.getPresentation(presentationId).getBody();
+        if (session.isGameShow()) {
+            // A slide added before the current one would shift a never-opened slide under the
+            // current index. Keep the index on the slide on screen (its question stays as it is);
+            // phones pick the new index up with the slide list they re-fetch on update_slides.
+            synchronized (session) {
+                List<PresentationSlideDto> before = session.getSlides() != null ? session.getSlides().getAddedSlides()
+                        : null;
+                String currentId = slideIdAt(before, session.getCurrentSlideIndex());
+                String previousId = slideIdAt(before, session.getPreviousSlideIndex());
+                session.setSlides(updated);
+                List<PresentationSlideDto> after = updated != null ? updated.getAddedSlides() : null;
+                if ("LIVE".equals(session.getSessionStatus())) {
+                    Integer current = indexOfSlide(after, currentId);
+                    if (current != null) {
+                        session.setCurrentSlideIndex(current);
+                    }
+                    Integer previous = indexOfSlide(after, previousId);
+                    if (previous != null) {
+                        session.setPreviousSlideIndex(previous); // keeps the 3 s move grace on the right slide
+                    }
+                }
+            }
+        } else {
+            session.setSlides(updated);
+        }
         session.getResponseVersion().incrementAndGet();
         leaderboardCache.remove(sessionId);
         persistenceService.asyncUpdateTotalMcqSlides(sessionId, countGradedMcqSlides(session));
         sendUpdateSlideAnnouncementToStudents(session);
         return session;
+    }
+
+    private static String slideIdAt(List<PresentationSlideDto> slides, Integer index) {
+        if (slides == null || index == null || index < 0 || index >= slides.size() || slides.get(index) == null) {
+            return null;
+        }
+        return slides.get(index).getId();
+    }
+
+    private static Integer indexOfSlide(List<PresentationSlideDto> slides, String slideId) {
+        if (slides == null || slideId == null) {
+            return null;
+        }
+        for (int i = 0; i < slides.size(); i++) {
+            if (slides.get(i) != null && slideId.equals(slides.get(i).getId())) {
+                return i;
+            }
+        }
+        return null;
     }
 
     private void sendUpdateSlideAnnouncementToStudents(LiveSessionDto session) {
@@ -1798,6 +1994,822 @@ public class LiveSessionService {
         }
     }
 
+    // ---- Game Show ----
+
+    /** 1-based position among the deck's question slides, or null for a slide without a question. */
+    private static Integer questionNumber(LiveSessionDto session, String slideId) {
+        if (slideId == null || session.getSlides() == null || session.getSlides().getAddedSlides() == null) {
+            return null;
+        }
+        int n = 0;
+        for (PresentationSlideDto s : session.getSlides().getAddedSlides()) {
+            if (s != null && s.getAddedQuestion() != null) {
+                n++;
+                if (slideId.equals(s.getId())) {
+                    return n;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static int totalQuestions(LiveSessionDto session) {
+        if (session.getSlides() == null || session.getSlides().getAddedSlides() == null) {
+            return 0;
+        }
+        int n = 0;
+        for (PresentationSlideDto s : session.getSlides().getAddedSlides()) {
+            if (s != null && s.getAddedQuestion() != null) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /**
+     * Start or move in Game Show: a question slide (re)opens after the get-ready countdown, and
+     * its timer counts from then. Call while holding the session monitor.
+     */
+    private void enterGameSlide(LiveSessionDto session, long at) {
+        GameShowState game = session.getGameState();
+        game.setPodium(null);
+        game.forgetRevealPayloads();
+        PresentationSlideDto question = GameShowState.currentQuestionSlide(session);
+        if (question != null) {
+            long openAt = at + GameShowSettings.getReadySeconds(session.getGetReadySeconds()) * 1000L;
+            session.setAnswerOpenAt(openAt);
+            session.setSlideStartTimestamp(openAt);
+            game.open(question.getId());
+        } else {
+            session.setAnswerOpenAt(null);
+        }
+        gameResultsChanged(session); // the set of asked questions changed
+    }
+
+    /** Which questions count may have changed: a cached leaderboard is stale. */
+    private void gameResultsChanged(LiveSessionDto session) {
+        session.getResponseVersion().incrementAndGet();
+        leaderboardCache.remove(session.getSessionId());
+    }
+
+    private LiveSessionDto requireGameSession(String sessionId) {
+        LiveSessionDto session = sessionId == null ? null : sessions.get(sessionId);
+        if (session == null) {
+            throw new VacademyException(SESSION_NOT_FOUND);
+        }
+        if (!session.isGameShow()) {
+            throw new VacademyException(GameShowSettings.GAME_OFF);
+        }
+        return session;
+    }
+
+    private static PresentationSlideDto requireLiveQuestion(LiveSessionDto session) {
+        if (!"LIVE".equals(session.getSessionStatus())) {
+            throw new VacademyException(GameShowSettings.NOT_LIVE);
+        }
+        PresentationSlideDto question = GameShowState.currentQuestionSlide(session);
+        if (question == null) {
+            throw new VacademyException(GameShowSettings.NOT_A_QUESTION);
+        }
+        return question;
+    }
+
+    /**
+     * The presenter's request named a slide that is no longer current (it raced a move): refuse,
+     * so the close / reveal never lands on the slide the presenter just moved to.
+     */
+    private static void requireExpectedSlide(PresentationSlideDto question, String expectedSlideId) {
+        if (expectedSlideId != null && !expectedSlideId.equals(question.getId())) {
+            throw new VacademyException(GameShowSettings.NOT_ON_SCREEN);
+        }
+    }
+
+    /** Closes answers on the current question now. Repeat calls change nothing. */
+    public Map<String, Object> closeGameQuestion(String sessionId) {
+        return closeGameQuestion(sessionId, null);
+    }
+
+    /** As {@link #closeGameQuestion(String)}; a non-null expectedSlideId must be the current slide. */
+    public Map<String, Object> closeGameQuestion(String sessionId, String expectedSlideId) {
+        LiveSessionDto session = requireGameSession(sessionId);
+        String slideId;
+        boolean closedNow;
+        String phase;
+        synchronized (session) {
+            PresentationSlideDto current = requireLiveQuestion(session);
+            requireExpectedSlide(current, expectedSlideId);
+            slideId = current.getId();
+            closedNow = session.getGameState().close(slideId);
+            phase = session.getGameState().phase(session, System.currentTimeMillis());
+        }
+        if (closedNow) {
+            gameResultsChanged(session); // a closed question counts even when nobody answered
+            broadcastGameEvent(session, questionClosedEvent(slideId));
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("slide_id", slideId);
+        result.put("game_phase", phase);
+        return result;
+    }
+
+    /**
+     * Closes the current question if still open, scores it and sends each learner their result.
+     * Computed once per opening of the slide; repeat calls return the same payload.
+     */
+    public Map<String, Object> revealGameQuestion(String sessionId) {
+        return revealGameQuestion(sessionId, null);
+    }
+
+    /** As {@link #revealGameQuestion(String)}; a non-null expectedSlideId must be the current slide. */
+    public Map<String, Object> revealGameQuestion(String sessionId, String expectedSlideId) {
+        LiveSessionDto session = requireGameSession(sessionId);
+        GameShowState game = session.getGameState();
+        GameShowState.Results results;
+        synchronized (session) {
+            PresentationSlideDto question = requireLiveQuestion(session);
+            requireExpectedSlide(question, expectedSlideId);
+            GameShowState.Results cached = game.reveal(question.getId());
+            if (cached != null) {
+                return cached.presenterPayload();
+            }
+            game.close(question.getId());
+            Set<String> revealedBefore = new HashSet<>(game.revealedSlideIds());
+            List<String> counted = countedAskedSlideIds(session);
+            GameShowScoring.Board board = gameBoard(session, counted);
+            results = revealResults(session, question, board, counted, revealedBefore);
+            game.putReveal(question.getId(), results);
+        }
+        gameResultsChanged(session);
+        sendPersonalGameEvents(session, results.learnerPayloads());
+        return results.presenterPayload();
+    }
+
+    /** Final standings; each learner gets their GAME_FINAL. Repeat calls return the same payload. */
+    public Map<String, Object> showGamePodium(String sessionId) {
+        LiveSessionDto session = requireGameSession(sessionId);
+        GameShowState game = session.getGameState();
+        GameShowState.Results results;
+        boolean live;
+        synchronized (session) {
+            if (!"LIVE".equals(session.getSessionStatus()) && !"FINISHED".equals(session.getSessionStatus())) {
+                throw new VacademyException(GameShowSettings.NOT_STARTED);
+            }
+            GameShowState.Results cached = game.podium();
+            if (cached != null) {
+                return cached.presenterPayload();
+            }
+            live = "LIVE".equals(session.getSessionStatus());
+            PresentationSlideDto question = live ? GameShowState.currentQuestionSlide(session) : null;
+            if (question != null) {
+                game.close(question.getId());
+            }
+            List<String> counted = countedAskedSlideIds(session);
+            results = podiumResults(session, gameBoard(session, counted), counted);
+            game.setPodium(results);
+        }
+        gameResultsChanged(session);
+        if (live) {
+            sendPersonalGameEvents(session, results.learnerPayloads());
+        }
+        return results.presenterPayload();
+    }
+
+    /** Switches the theme live (lobby included); learners get THEME_CHANGED. */
+    public Map<String, Object> changeGameTheme(String sessionId, String themeId) {
+        LiveSessionDto session = requireGameSession(sessionId);
+        String theme = GameShowSettings.themeId(themeId);
+        session.setThemeId(theme);
+        Map<String, Object> event = new LinkedHashMap<>();
+        event.put("type", "THEME_CHANGED");
+        event.put("theme_id", theme);
+        broadcastGameEvent(session, event);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("theme_id", theme);
+        return result;
+    }
+
+    // ---- avatars (any mode) ----
+
+    /** A joined learner picks a built-in avatar; any photo of theirs is deleted. */
+    public Map<String, Object> updateAvatar(String sessionId, String username, String participantToken,
+            String avatar) {
+        LiveSessionDto session = sessionId == null ? null : sessions.get(sessionId);
+        if (session == null) {
+            throw new VacademyException(SESSION_NOT_FOUND);
+        }
+        // New endpoints: older cached apps never call them, so the legacy no-token pass does not apply.
+        if (!StringUtils.hasText(participantToken)) {
+            throw new VacademyException(NOT_JOINED);
+        }
+        ParticipantDto participant = requireParticipant(session, username, participantToken);
+        if (!GameShowSettings.isBuiltInAvatar(avatar)) {
+            throw new VacademyException(GameShowSettings.INVALID_AVATAR);
+        }
+        synchronized (session) {
+            session.getAvatarImages().remove(participant.getAvatar());
+            participant.setAvatar(avatar);
+        }
+        avatarChanged(session);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("avatar", avatar);
+        return result;
+    }
+
+    /**
+     * A joined learner uploads a photo (data URL). Kept in memory with the session only; each
+     * upload gets a new img_ id, and the previous photo is deleted.
+     */
+    public Map<String, Object> uploadAvatarImage(String sessionId, String username, String participantToken,
+            String image) {
+        LiveSessionDto session = sessionId == null ? null : sessions.get(sessionId);
+        if (session == null) {
+            throw new VacademyException(SESSION_NOT_FOUND);
+        }
+        // New endpoints: older cached apps never call them, so the legacy no-token pass does not apply.
+        if (!StringUtils.hasText(participantToken)) {
+            throw new VacademyException(NOT_JOINED);
+        }
+        ParticipantDto participant = requireParticipant(session, username, participantToken);
+        if (!GameShowSettings.flag(session.getAllowCustomAvatars(), true)) {
+            throw new VacademyException(GameShowSettings.PHOTOS_OFF);
+        }
+        AvatarImageStore.Image decoded = AvatarImageStore.parseDataUrl(image);
+        String avatar;
+        synchronized (session) {
+            String previous = participant.getAvatar();
+            avatar = session.getAvatarImages().add(participant.getUsername(),
+                    GameShowSettings.isImageAvatar(previous) ? previous : null, decoded);
+            participant.setAvatar(avatar);
+        }
+        avatarChanged(session);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("avatar", avatar);
+        return result;
+    }
+
+    /** A stored photo avatar, or null when the session or the id is unknown. */
+    public AvatarImageStore.Image getAvatarImage(String sessionId, String avatarId) {
+        LiveSessionDto session = sessionId == null ? null : sessions.get(sessionId);
+        if (session == null || !GameShowSettings.isImageAvatar(avatarId)) {
+            return null;
+        }
+        return session.getAvatarImages().get(avatarId);
+    }
+
+    /**
+     * Presenter moderation: deletes the learner's photo, gives them a random built-in avatar and
+     * tells their phone (game_event AVATAR_RESET).
+     */
+    public Map<String, Object> resetAvatar(String sessionId, String username) {
+        LiveSessionDto session = sessionId == null ? null : sessions.get(sessionId);
+        if (session == null) {
+            throw new VacademyException(SESSION_NOT_FOUND);
+        }
+        ParticipantDto participant = findParticipant(session, username);
+        if (participant == null) {
+            throw new VacademyException(GameShowSettings.LEARNER_NOT_FOUND);
+        }
+        String avatar;
+        synchronized (session) {
+            String previous = participant.getAvatar();
+            session.getAvatarImages().remove(previous);
+            avatar = GameShowSettings.randomBuiltInAvatar(previous);
+            participant.setAvatar(avatar);
+        }
+        avatarChanged(session);
+        String name = participant.getUsername();
+        SseEmitter emitter = session.getStudentEmitters() != null ? session.getStudentEmitters().get(name) : null;
+        if (emitter != null) {
+            Map<String, Object> event = new LinkedHashMap<>();
+            event.put("type", "AVATAR_RESET");
+            event.put("avatar", avatar);
+            sendPersonalGameEvents(session, Map.of(name, event));
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("username", name);
+        result.put("avatar", avatar);
+        return result;
+    }
+
+    private void avatarChanged(LiveSessionDto session) {
+        leaderboardCache.remove(session.getSessionId());
+        notifyTeacherAboutParticipants(session);
+    }
+
+    /**
+     * Asked questions that count, in the order they were opened: closed by the presenter or
+     * answered by someone. A question skipped past before anyone answered does not break streaks.
+     * Call while holding the session monitor.
+     */
+    private static List<String> countedAskedSlideIds(LiveSessionDto session) {
+        GameShowState game = session.getGameState();
+        List<String> counted = new ArrayList<>();
+        for (String id : game.askedSlideIds()) {
+            if (game.isClosed(id) || !responsesSnapshot(session, id).isEmpty()) {
+                counted.add(id);
+            }
+        }
+        return counted;
+    }
+
+    private static Map<String, ParticipantResponseDto> latestByUser(LiveSessionDto session, String slideId) {
+        Map<String, ParticipantResponseDto> latest = new LinkedHashMap<>();
+        for (ParticipantResponseDto r : responsesSnapshot(session, slideId)) {
+            latest.put(r.getUsername(), r); // append order: the last one wins
+        }
+        return latest;
+    }
+
+    /** Scored in Game Show: graded MCQ (not a poll) or NUMERIC with a key. */
+    private static boolean isGameScored(AnswerKey key) {
+        return key.isGradedMcq() || ("NUMERIC".equals(key.type()) && !key.numericAnswers().isEmpty());
+    }
+
+    /** Credit 0..1, or null when the response cannot be graded (counts as no answer). */
+    private static Double gameCredit(AnswerKey key, ParticipantResponseDto response) {
+        if (response == null || response.getResponseData() == null) {
+            return null;
+        }
+        if ("MCQM".equals(key.type())) {
+            List<String> selected = response.getResponseData().getSelectedOptionIds();
+            return selected == null ? null : GameShowScoring.multiSelectCredit(key.correctOptionIds(), selected);
+        }
+        Boolean correct = grade(key, response);
+        return correct == null ? null : (correct ? 1.0 : 0.0);
+    }
+
+    private GameShowScoring.Board gameBoard(LiveSessionDto session, List<String> slideIds) {
+        Map<String, PresentationSlideDto> byId = new HashMap<>();
+        if (session.getSlides() != null && session.getSlides().getAddedSlides() != null) {
+            for (PresentationSlideDto s : session.getSlides().getAddedSlides()) {
+                if (s != null && s.getId() != null) {
+                    byId.putIfAbsent(s.getId(), s);
+                }
+            }
+        }
+        List<GameShowScoring.Question> questions = new ArrayList<>();
+        for (String id : slideIds) {
+            PresentationSlideDto slide = byId.get(id);
+            if (slide == null || slide.getAddedQuestion() == null) {
+                continue;
+            }
+            AnswerKey key = answerKey(slide.getAddedQuestion());
+            boolean scored = isGameScored(key);
+            Map<String, GameShowScoring.Answer> answers = new HashMap<>();
+            if (scored) {
+                for (ParticipantResponseDto r : latestByUser(session, id).values()) {
+                    Double credit = gameCredit(key, r);
+                    if (credit != null) {
+                        answers.put(r.getUsername(), new GameShowScoring.Answer(credit,
+                                r.getTimeToResponseMillis() != null ? r.getTimeToResponseMillis() : 0L));
+                    }
+                }
+            }
+            questions.add(new GameShowScoring.Question(id, scored, answers));
+        }
+        List<String> players = new ArrayList<>();
+        for (ParticipantDto p : session.getParticipants()) {
+            players.add(p.getUsername());
+        }
+        return GameShowScoring.compute(questions, players, session.getDefaultSecondsForQuestion(),
+                GameShowSettings.flag(session.getSpeedScoring(), true), session.getStreakMode());
+    }
+
+    private static Map<String, String> avatars(LiveSessionDto session) {
+        Map<String, String> avatars = new HashMap<>();
+        for (ParticipantDto p : session.getParticipants()) {
+            if (p.getUsername() != null && p.getAvatar() != null) {
+                avatars.put(p.getUsername(), p.getAvatar());
+            }
+        }
+        return avatars;
+    }
+
+    /** Correct option ids in option order; empty for polls and non-MCQ questions. */
+    private static List<String> correctOptionIdsInOrder(QuestionDTO question, AnswerKey key) {
+        List<String> ids = new ArrayList<>();
+        if (key.isGradedMcq() && question.getOptions() != null) {
+            for (OptionDTO o : question.getOptions()) {
+                if (o != null && key.correctOptionIds().contains(o.getId())) {
+                    ids.add(o.getId());
+                }
+            }
+        }
+        return ids;
+    }
+
+    /** The accepted answer as text for NUMERIC and ONE_WORD questions, else null. */
+    private static String correctAnswerText(AnswerKey key) {
+        if ("NUMERIC".equals(key.type())) {
+            if (StringUtils.hasText(key.answer())) {
+                return key.answer().trim();
+            }
+            if (!key.numericAnswers().isEmpty()) {
+                return key.numericAnswers().stream().map(n -> n.stripTrailingZeros().toPlainString())
+                        .collect(Collectors.joining(" / "));
+            }
+            return null;
+        }
+        if ("ONE_WORD".equals(key.type()) && StringUtils.hasText(key.answer())) {
+            return key.answer().trim();
+        }
+        return null;
+    }
+
+    /** One row per option (in option order) with how many learners picked it; empty for non-MCQ. */
+    private static List<Map<String, Object>> distribution(QuestionDTO question, AnswerKey key,
+            Collection<ParticipantResponseDto> latest) {
+        List<Map<String, Object>> rows = new ArrayList<>();
+        if (!key.isMcq() || question.getOptions() == null) {
+            return rows;
+        }
+        Map<String, Integer> counts = new HashMap<>();
+        for (ParticipantResponseDto r : latest) {
+            List<String> selected = r.getResponseData() != null ? r.getResponseData().getSelectedOptionIds() : null;
+            if (selected != null) {
+                for (String id : new LinkedHashSet<>(selected)) {
+                    counts.merge(id, 1, Integer::sum);
+                }
+            }
+        }
+        for (OptionDTO o : question.getOptions()) {
+            if (o == null) {
+                continue;
+            }
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("option_id", o.getId());
+            row.put("count", counts.getOrDefault(o.getId(), 0));
+            rows.add(row);
+        }
+        return rows;
+    }
+
+    private static Map<String, Object> person(String name, String avatar) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("name", name);
+        m.put("avatar", avatar);
+        return m;
+    }
+
+    private static Map<String, Object> neighbour(GameShowScoring.Player other, long gap) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("name", maskEmail(other.getUsername()));
+        m.put("gap", gap);
+        return m;
+    }
+
+    private static Map<String, Object> questionClosedEvent(String slideId) {
+        Map<String, Object> event = new LinkedHashMap<>();
+        event.put("type", "QUESTION_CLOSED");
+        event.put("slide_id", slideId);
+        return event;
+    }
+
+    private GameShowState.Results revealResults(LiveSessionDto session, PresentationSlideDto slide,
+            GameShowScoring.Board board, List<String> counted, Set<String> revealedBefore) {
+        boolean shareRanks = !Boolean.FALSE.equals(session.getShowResultsAtLastSlide());
+        String slideId = slide.getId();
+        QuestionDTO question = slide.getAddedQuestion();
+        AnswerKey key = answerKey(question);
+        boolean scored = board.isScored(slideId);
+        Integer number = questionNumber(session, slideId);
+        int total = totalQuestions(session);
+        List<String> correctIds = correctOptionIdsInOrder(question, key);
+        String correctText = correctAnswerText(key);
+        Map<String, String> avatars = avatars(session);
+        Map<String, ParticipantResponseDto> latest = latestByUser(session, slideId);
+        List<GameShowScoring.Player> ranked = board.ranked();
+
+        // Rank before = over the questions revealed before this one; none scored yet = no change.
+        List<String> before = new ArrayList<>();
+        for (String id : counted) {
+            if (!id.equals(slideId) && revealedBefore.contains(id)) {
+                before.add(id);
+            }
+        }
+        boolean hasBefore = before.stream().anyMatch(board::isScored);
+        Map<String, Integer> ranksBefore = hasBefore ? board.ranksOver(before) : Map.of();
+
+        Map<String, Integer> rankChange = new HashMap<>();
+        int correctCount = 0;
+        int streak3Plus = 0;
+        GameShowScoring.Player fastest = null;
+        long fastestMs = Long.MAX_VALUE;
+        GameShowScoring.Player climber = null;
+        int climb = 0;
+        for (GameShowScoring.Player p : ranked) {
+            Integer was = ranksBefore.get(p.getUsername());
+            int change = was != null ? was - p.getRank() : 0;
+            rankChange.put(p.getUsername(), change);
+            if (change > climb) { // ranked best-first, so a tie keeps the better final rank
+                climb = change;
+                climber = p;
+            }
+            GameShowScoring.Outcome o = board.outcome(slideId, p.getUsername());
+            if (o == null) {
+                continue;
+            }
+            if (o.streak() >= 3) {
+                streak3Plus++;
+            }
+            if (o.fullyCorrect()) {
+                correctCount++;
+                long t = o.timeMs() != null ? o.timeMs() : 0L;
+                if (t < fastestMs) {
+                    fastestMs = t;
+                    fastest = p;
+                }
+            }
+        }
+
+        Map<String, Object> presenter = new LinkedHashMap<>();
+        presenter.put("slide_id", slideId);
+        presenter.put("question_number", number);
+        presenter.put("total_questions", total);
+        presenter.put("scored", scored);
+        presenter.put("correct_option_ids", correctIds);
+        presenter.put("correct_answer_text", correctText); // numeric / one-word answer to show on the big screen
+        presenter.put("distribution", distribution(question, key, latest.values()));
+        presenter.put("answered_count", latest.size());
+        presenter.put("correct_count", correctCount);
+        presenter.put("total_players", ranked.size());
+        Map<String, Object> fastestRow = null;
+        if (fastest != null) {
+            fastestRow = person(fastest.getUsername(), avatars.get(fastest.getUsername()));
+            fastestRow.put("time_ms", fastestMs);
+        }
+        presenter.put("fastest_correct", fastestRow);
+        List<Map<String, Object>> top = new ArrayList<>();
+        for (GameShowScoring.Player p : ranked.subList(0, Math.min(5, ranked.size()))) {
+            GameShowScoring.Outcome o = board.outcome(slideId, p.getUsername());
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("rank", p.getRank());
+            row.put("name", p.getUsername());
+            row.put("avatar", avatars.get(p.getUsername()));
+            row.put("score", p.getTotal());
+            row.put("points", o != null ? o.points() : 0);
+            row.put("rank_change", rankChange.get(p.getUsername()));
+            row.put("streak", o != null ? o.streak() : p.getStreak());
+            top.add(row);
+        }
+        presenter.put("top", top);
+        presenter.put("streak_3_plus_count", streak3Plus);
+        Map<String, Object> climbRow = null;
+        if (climber != null) {
+            climbRow = person(climber.getUsername(), avatars.get(climber.getUsername()));
+            climbRow.put("places", climb);
+        }
+        presenter.put("biggest_climb", climbRow);
+
+        Map<String, Map<String, Object>> learners = new HashMap<>();
+        for (int i = 0; i < ranked.size(); i++) {
+            GameShowScoring.Player p = ranked.get(i);
+            GameShowScoring.Outcome o = board.outcome(slideId, p.getUsername());
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("type", "QUESTION_RESULT");
+            m.put("slide_id", slideId);
+            m.put("question_number", number);
+            m.put("scored", scored);
+            m.put("correct_option_ids", correctIds);
+            m.put("correct_answer_text", correctText);
+            m.put("result", o != null ? o.result()
+                    : (scored ? GameShowScoring.NO_ANSWER : GameShowScoring.UNSCORED));
+            m.put("points", o != null ? o.points() : 0);
+            m.put("base_points", o != null ? o.basePoints() : 0);
+            m.put("streak_bonus", o != null ? o.streakBonus() : 0);
+            m.put("streak", o != null ? o.streak() : p.getStreak());
+            m.put("total_score", p.getTotal());
+            // "Leaderboard at the end: Do not show" -> phones get their own result only: no rank, no names.
+            m.put("ranks_shared", shareRanks);
+            m.put("rank", shareRanks ? p.getRank() : null);
+            m.put("rank_change", shareRanks ? rankChange.get(p.getUsername()) : null);
+            m.put("total_players", shareRanks ? ranked.size() : null);
+            m.put("ahead", shareRanks && i > 0
+                    ? neighbour(ranked.get(i - 1), ranked.get(i - 1).getTotal() - p.getTotal())
+                    : null);
+            m.put("behind", shareRanks && i + 1 < ranked.size()
+                    ? neighbour(ranked.get(i + 1), p.getTotal() - ranked.get(i + 1).getTotal())
+                    : null);
+            learners.put(p.getUsername(), m);
+        }
+        return new GameShowState.Results(presenter, learners);
+    }
+
+    private static String medal(GameShowScoring.Player p) {
+        if (p.getTotal() <= 0) {
+            return null; // nobody earns a medal for zero points
+        }
+        return switch (p.getRank()) {
+            case 1 -> "GOLD";
+            case 2 -> "SILVER";
+            case 3 -> "BRONZE";
+            default -> null;
+        };
+    }
+
+    private GameShowState.Results podiumResults(LiveSessionDto session, GameShowScoring.Board board,
+            List<String> counted) {
+        boolean shareRanks = !Boolean.FALSE.equals(session.getShowResultsAtLastSlide());
+        Map<String, String> avatars = avatars(session);
+        List<GameShowScoring.Player> ranked = board.ranked();
+        List<Map<String, Object>> entries = new ArrayList<>();
+        Map<String, Map<String, Object>> learners = new HashMap<>();
+        long accuracySum = 0;
+        PresentationSlideDto finalSlide = currentSlide(session);
+        String finalSlideId = finalSlide != null ? finalSlide.getId() : null; // the slide the podium was shown on
+        for (GameShowScoring.Player p : ranked) {
+            accuracySum += p.getAccuracy();
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("rank", p.getRank());
+            row.put("name", p.getUsername());
+            row.put("avatar", avatars.get(p.getUsername()));
+            row.put("score", p.getTotal());
+            row.put("correct_count", p.getCorrect());
+            row.put("scored_questions", p.getScored());
+            row.put("accuracy", p.getAccuracy());
+            row.put("best_streak", p.getBestStreak());
+            entries.add(row);
+
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("type", "GAME_FINAL");
+            m.put("slide_id", finalSlideId);
+            m.put("ranks_shared", shareRanks);
+            m.put("rank", shareRanks ? p.getRank() : null);
+            m.put("total_players", shareRanks ? ranked.size() : null);
+            m.put("score", p.getTotal());
+            m.put("correct_count", p.getCorrect());
+            m.put("scored_questions", p.getScored());
+            m.put("accuracy", p.getAccuracy());
+            m.put("best_streak", p.getBestStreak());
+            m.put("medal", shareRanks ? medal(p) : null);
+            learners.put(p.getUsername(), m);
+        }
+        Map<String, Object> presenter = new LinkedHashMap<>();
+        presenter.put("ranks_shared", shareRanks); // false: the big screen shows a wrap-up without names
+        presenter.put("entries", entries);
+        presenter.put("players", ranked.size());
+        presenter.put("questions", counted.size());
+        presenter.put("average_accuracy", ranked.isEmpty() ? 0 : (int) Math.round((double) accuracySum / ranked.size()));
+        return new GameShowState.Results(presenter, learners);
+    }
+
+    /** The same game_event to every connected learner, off the request thread. */
+    private void broadcastGameEvent(LiveSessionDto session, Map<String, Object> event) {
+        if (session.getStudentEmitters() == null || session.getStudentEmitters().isEmpty()) {
+            return;
+        }
+        final Map<String, SseEmitter> snapshot = new HashMap<>(session.getStudentEmitters());
+        broadcastExecutor.submit(() -> {
+            for (SseEmitter emitter : snapshot.values()) {
+                try {
+                    emitter.send(SseEmitter.event().name(GameShowSettings.LEARNER_EVENT)
+                            .id(UUID.randomUUID().toString()).data(event));
+                } catch (IllegalStateException | IOException e) {
+                    // Emitter already closed — its completion handler removes it.
+                }
+            }
+        });
+    }
+
+    /** Each connected learner's own game_event, off the request thread. */
+    private void sendPersonalGameEvents(LiveSessionDto session, Map<String, Map<String, Object>> byUsername) {
+        if (session.getStudentEmitters() == null || session.getStudentEmitters().isEmpty()) {
+            return;
+        }
+        final Map<String, SseEmitter> snapshot = new HashMap<>(session.getStudentEmitters());
+        broadcastExecutor.submit(() -> {
+            for (Map.Entry<String, SseEmitter> entry : snapshot.entrySet()) {
+                Map<String, Object> event = byUsername.get(entry.getKey());
+                if (event == null) {
+                    continue;
+                }
+                try {
+                    entry.getValue().send(SseEmitter.event().name(GameShowSettings.LEARNER_EVENT)
+                            .id(UUID.randomUUID().toString()).data(event));
+                } catch (IllegalStateException | IOException e) {
+                    // Emitter already closed — its completion handler removes it.
+                }
+            }
+        });
+    }
+
+    /** On (re)connect: the learner's cached result, QUESTION_CLOSED, or final card for the current phase. */
+    private void resendGameState(LiveSessionDto session, SseEmitter emitter, String username) {
+        GameShowState game = session.getGameState();
+        String phase = game.phase(session, System.currentTimeMillis());
+        Map<String, Object> event = null;
+        if (GameShowSettings.PHASE_PODIUM.equals(phase)) {
+            GameShowState.Results podium = game.podium();
+            event = podium != null ? podium.learnerPayloads().get(username) : null;
+        } else if (GameShowSettings.PHASE_REVEALED.equals(phase) || GameShowSettings.PHASE_CLOSED.equals(phase)) {
+            PresentationSlideDto question = GameShowState.currentQuestionSlide(session);
+            if (question != null) {
+                GameShowState.Results revealed = game.reveal(question.getId());
+                if (revealed != null) {
+                    event = revealed.learnerPayloads().get(username);
+                } else if (game.isClosed(question.getId())) {
+                    event = questionClosedEvent(question.getId());
+                }
+            }
+        }
+        if (event == null) {
+            return;
+        }
+        try {
+            emitter.send(SseEmitter.event().name(GameShowSettings.LEARNER_EVENT).id(UUID.randomUUID().toString())
+                    .data(event));
+        } catch (IOException | IllegalStateException e) {
+            log.debug("Error re-sending game state to a student in session {}: {}", session.getSessionId(),
+                    e.getMessage());
+        }
+    }
+
+    /** Answered count on the current question; players = participants not INACTIVE. */
+    private Map<String, Object> gameAnswerCount(LiveSessionDto session) {
+        PresentationSlideDto question = "LIVE".equals(session.getSessionStatus())
+                ? GameShowState.currentQuestionSlide(session)
+                : null;
+        String slideId = question != null ? question.getId() : null;
+        Set<String> playerNames = new HashSet<>();
+        for (ParticipantDto p : session.getParticipants()) {
+            if (!"INACTIVE".equals(p.getStatus())) {
+                playerNames.add(p.getUsername());
+            }
+        }
+        int players = playerNames.size();
+        // Only answers from those players: someone who answered and then left must not make
+        // "answered" reach "players" early (or read 5 of 4).
+        int answered = 0;
+        if (slideId != null) {
+            for (String username : latestByUser(session, slideId).keySet()) {
+                if (playerNames.contains(username)) {
+                    answered++;
+                }
+            }
+        }
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("slide_id", slideId);
+        payload.put("answered", answered);
+        payload.put("players", players);
+        return payload;
+    }
+
+    private void processPendingGameAnswerCounts() {
+        try {
+            for (String sessionId : new ArrayList<>(pendingGameAnswerCounts)) {
+                pendingGameAnswerCounts.remove(sessionId);
+                LiveSessionDto session = sessions.get(sessionId);
+                SseEmitter teacher = session != null ? session.getTeacherEmitter() : null;
+                if (teacher == null || !session.isGameShow()) {
+                    continue;
+                }
+                try {
+                    teacher.send(SseEmitter.event().name(GameShowSettings.ANSWER_COUNT_EVENT)
+                            .id(UUID.randomUUID().toString()).data(gameAnswerCount(session)));
+                } catch (Exception e) {
+                    log.debug("Could not send game_answer_count to presenter, session {}: {}", sessionId,
+                            e.getMessage());
+                }
+            }
+        } catch (Exception e) {
+            // Never let an exception kill the scheduled task.
+            log.error("Error pushing Game Show answered counts to presenters", e);
+        }
+    }
+
+    /** Game Show leaderboard: game totals, ranked like the game; time = summed time of fully correct answers. */
+    private List<LeaderboardEntryDto> computeGameLeaderboard(LiveSessionDto session) {
+        List<String> counted;
+        synchronized (session) {
+            counted = countedAskedSlideIds(session);
+        }
+        GameShowScoring.Board board = gameBoard(session, counted);
+        Map<String, String> avatars = avatars(session);
+        List<LeaderboardEntryDto> entries = new ArrayList<>();
+        for (GameShowScoring.Player p : board.ranked()) {
+            entries.add(new LeaderboardEntryDto(p.getRank(), p.getUsername(), (double) p.getTotal(),
+                    p.getCorrectTimeMs(), p.getCorrect(), p.getWrong() + p.getPartial(), p.getUnanswered(),
+                    p.getScored(), avatars.get(p.getUsername()), p.getBestStreak(), p.getScored()));
+        }
+        return entries;
+    }
+
+    /**
+     * Called by the sweep just before a Game Show session leaves memory: keeps the leaderboard the
+     * three read paths returned while it was in memory. A failure here never blocks the sweep.
+     */
+    private void keepFinalGameBoard(LiveSessionDto session, long now) {
+        try {
+            List<LeaderboardEntryDto> entries = computeLeaderboardInMemory(session);
+            if (!entries.isEmpty()) {
+                finishedGameBoards.put(session.getSessionId(), entries, session.getShowResultsAtLastSlide(), now);
+            }
+        } catch (Exception e) {
+            log.warn("Could not keep the final Game Show leaderboard of session {}: {}", session.getSessionId(),
+                    e.getMessage());
+        }
+    }
+
     // ---- leaderboard ----
 
     /**
@@ -1807,6 +2819,13 @@ public class LiveSessionService {
     public List<LeaderboardEntryDto> computeLeaderboard(String sessionId) {
         LiveSessionDto session = sessions.get(sessionId);
         long now = System.currentTimeMillis();
+        if (session == null) {
+            // A Game Show swept from memory: its final game leaderboard, not the DB's Classic scoring.
+            FinishedGameBoards.Board kept = finishedGameBoards.get(sessionId, now);
+            if (kept != null) {
+                return kept.entries();
+            }
+        }
         CachedLeaderboard cached = leaderboardCache.get(sessionId);
         if (cached != null && isFresh(cached, session, now)) {
             return cached.entries();
@@ -1854,11 +2873,16 @@ public class LiveSessionService {
             }
             showResults = session.getShowResultsAtLastSlide();
         } else {
-            Optional<LiveSessionRecord> record = persistenceService.findSession(sessionId);
-            if (record.isEmpty()) {
-                throw new VacademyException(SESSION_NOT_FOUND);
+            FinishedGameBoards.Board kept = finishedGameBoards.get(sessionId, System.currentTimeMillis());
+            if (kept != null) {
+                showResults = kept.showResultsAtLastSlide();
+            } else {
+                Optional<LiveSessionRecord> record = persistenceService.findSession(sessionId);
+                if (record.isEmpty()) {
+                    throw new VacademyException(SESSION_NOT_FOUND);
+                }
+                showResults = record.get().getShowResultsAtLastSlide();
             }
-            showResults = record.get().getShowResultsAtLastSlide();
         }
         if (Boolean.FALSE.equals(showResults)) {
             throw new VacademyException("Results are not shared for this session.");
@@ -1869,7 +2893,7 @@ public class LiveSessionService {
     private static LeaderboardEntryDto forLearners(LeaderboardEntryDto e) {
         return new LeaderboardEntryDto(e.getRank(), maskEmail(e.getUsername()), e.getTotalScore(),
                 e.getTotalTimeMillis(), e.getCorrectCount(), e.getWrongCount(), e.getUnansweredCount(),
-                e.getTotalMcqQuestions());
+                e.getTotalMcqQuestions(), e.getAvatar(), e.getBestStreak(), e.getScoredQuestions());
     }
 
     /** "name@example.com" -> "name"; anything else unchanged. */
@@ -1892,6 +2916,9 @@ public class LiveSessionService {
      * response, and ranks by score (desc), then total response time (asc).
      */
     private List<LeaderboardEntryDto> computeLeaderboardInMemory(LiveSessionDto session) {
+        if (session.isGameShow()) {
+            return computeGameLeaderboard(session);
+        }
         int pointsPerCorrect = session.getPointsPerCorrectAnswer() != null ? session.getPointsPerCorrectAnswer() : 10;
         boolean negativeEnabled = Boolean.TRUE.equals(session.getNegativeMarkingEnabled());
         double negativeMarks = session.getNegativeMarksPerWrongAnswer() != null

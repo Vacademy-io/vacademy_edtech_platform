@@ -1,6 +1,7 @@
 package vacademy.io.community_service.feature.session.dto.admin;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.PropertyNamingStrategy;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import lombok.Data;
@@ -8,6 +9,9 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import vacademy.io.community_service.feature.presentation.dto.question.AddPresentationDto;
 import vacademy.io.community_service.feature.presentation.dto.question.PresentationSlideDto;
 import vacademy.io.community_service.feature.session.dto.participant.ParticipantResponseDto;
+import vacademy.io.community_service.feature.session.game.AvatarImageStore;
+import vacademy.io.community_service.feature.session.game.GameShowSettings;
+import vacademy.io.community_service.feature.session.game.GameShowState;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -69,4 +73,40 @@ public class LiveSessionDto {
     private Date creationTime;
     private Date startTime;
     private Date endTime;
+
+    // ---- Game Show (opt-in; CLASSIC behaves as before). In memory only, never persisted. ----
+    private String gameMode = GameShowSettings.CLASSIC;
+    private String themeId = GameShowSettings.DEFAULT_THEME;
+    private Boolean speedScoring = true;
+    private String streakMode = GameShowSettings.STREAK_SMALL;
+    private Integer getReadySeconds = GameShowSettings.DEFAULT_GET_READY_SECONDS;
+    /** Presenter flow flag, kept so a refreshed presenter gets it back. */
+    private Boolean scoreboardEachQuestion = true;
+    private Boolean phoneSounds = false;
+    /** Learners may upload a photo as their avatar (any mode). */
+    private Boolean allowCustomAvatars = true;
+    /** Epoch ms when answers open on the current question slide (Game Show only), else null. */
+    private volatile Long answerOpenAt;
+    @JsonIgnore
+    private final GameShowState gameState = new GameShowState();
+    /** Uploaded photo avatars, in memory only; they go when the session leaves memory. */
+    @JsonIgnore
+    private final AvatarImageStore avatarImages = new AvatarImageStore();
+
+    /** Phase of the current slide in Game Show (INTRO, OPEN, CLOSED, REVEALED, PODIUM), else null. */
+    @JsonProperty(value = "game_phase", access = JsonProperty.Access.READ_ONLY)
+    public String getGamePhase() {
+        return gameState.phase(this, System.currentTimeMillis());
+    }
+
+    /** Now, so clients can line their clocks up with answer_open_at. */
+    @JsonProperty(value = "server_time", access = JsonProperty.Access.READ_ONLY)
+    public long getServerTime() {
+        return System.currentTimeMillis();
+    }
+
+    @JsonIgnore
+    public boolean isGameShow() {
+        return GameShowSettings.GAME_SHOW.equals(gameMode);
+    }
 }

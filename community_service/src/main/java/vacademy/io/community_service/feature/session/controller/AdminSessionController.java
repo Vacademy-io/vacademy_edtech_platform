@@ -148,6 +148,60 @@ public class AdminSessionController {
         return ResponseEntity.ok(liveSessionDto);
     }
 
+    // ---- Game Show (presenter key only; a CLASSIC session answers "Game Show mode is off") ----
+
+    /**
+     * Closes answers on the current question now. Optional body {slide_id}: refused when the
+     * session has moved to another slide (a close racing a move must not close the new slide).
+     */
+    @PostMapping("/{sessionId}/game/close")
+    public ResponseEntity<Map<String, Object>> closeGameQuestion(@PathVariable String sessionId,
+            @RequestBody(required = false) Map<String, String> body,
+            @RequestHeader(value = PRESENTER_KEY_HEADER, required = false) String presenterKey) {
+        requirePresenterKey(sessionId, presenterKey, null);
+        return ResponseEntity.ok(liveSessionService.closeGameQuestion(sessionId,
+                body != null ? body.get("slide_id") : null));
+    }
+
+    /**
+     * Closes if open, scores the question, sends each learner their result; returns the reveal.
+     * Optional body {slide_id}, checked like close.
+     */
+    @PostMapping("/{sessionId}/game/reveal")
+    public ResponseEntity<Map<String, Object>> revealGameQuestion(@PathVariable String sessionId,
+            @RequestBody(required = false) Map<String, String> body,
+            @RequestHeader(value = PRESENTER_KEY_HEADER, required = false) String presenterKey) {
+        requirePresenterKey(sessionId, presenterKey, null);
+        return ResponseEntity.ok(liveSessionService.revealGameQuestion(sessionId,
+                body != null ? body.get("slide_id") : null));
+    }
+
+    /** Final standings; each learner gets their final card. */
+    @PostMapping("/{sessionId}/game/podium")
+    public ResponseEntity<Map<String, Object>> showGamePodium(@PathVariable String sessionId,
+            @RequestHeader(value = PRESENTER_KEY_HEADER, required = false) String presenterKey) {
+        requirePresenterKey(sessionId, presenterKey, null);
+        return ResponseEntity.ok(liveSessionService.showGamePodium(sessionId));
+    }
+
+    /** Body {theme_id}; unknown ids become the default theme. */
+    @PostMapping("/{sessionId}/game/theme")
+    public ResponseEntity<Map<String, Object>> changeGameTheme(@PathVariable String sessionId,
+            @RequestBody(required = false) Map<String, String> body,
+            @RequestHeader(value = PRESENTER_KEY_HEADER, required = false) String presenterKey) {
+        requirePresenterKey(sessionId, presenterKey, null);
+        return ResponseEntity.ok(liveSessionService.changeGameTheme(sessionId, body != null ? body.get("theme_id") : null));
+    }
+
+    /** Moderation, any mode: body {username}; replaces the learner's avatar with a random built-in one. */
+    @PostMapping("/{sessionId}/avatar-reset")
+    public ResponseEntity<Map<String, Object>> resetAvatar(@PathVariable String sessionId,
+            @RequestBody(required = false) Map<String, String> body,
+            @RequestHeader(value = PRESENTER_KEY_HEADER, required = false) String presenterKey) {
+        requirePresenterKey(sessionId, presenterKey, null);
+        return ResponseEntity.ok(liveSessionService.resetAvatar(sessionId, body != null ? body.get("username") : null));
+    }
+
     // New endpoint to get slide responses
     @GetMapping("/{sessionId}/slide/{slideId}/responses")
     public ResponseEntity<List<AdminSlideResponseViewDto>> getSlideResponses(
@@ -187,8 +241,11 @@ public class AdminSessionController {
             @RequestParam(value = PRESENTER_KEY_PARAM, required = false) String queryKey) {
         requirePresenterKeyOrStaff(sessionId, presenterKey, queryKey);
         List<LeaderboardEntryDto> leaderboard = liveSessionService.computeLeaderboard(sessionId);
+        // Game Show rows carry best streak and scored questions; CLASSIC rows are as before.
+        boolean game = !leaderboard.isEmpty() && leaderboard.get(0).getBestStreak() != null;
         StringBuilder csv = new StringBuilder();
-        csv.append("Rank,Username,Score,Total Time (ms),Correct,Wrong,Unanswered,Total MCQ Questions\n");
+        csv.append("Rank,Username,Score,Total Time (ms),Correct,Wrong,Unanswered,Total MCQ Questions")
+                .append(game ? ",Best Streak,Scored Questions" : "").append("\n");
         for (LeaderboardEntryDto entry : leaderboard) {
             csv.append(entry.getRank()).append(",")
                     .append("\"").append(entry.getUsername().replace("\"", "\"\"")).append("\",")
@@ -197,7 +254,11 @@ public class AdminSessionController {
                     .append(entry.getCorrectCount()).append(",")
                     .append(entry.getWrongCount()).append(",")
                     .append(entry.getUnansweredCount()).append(",")
-                    .append(entry.getTotalMcqQuestions()).append("\n");
+                    .append(entry.getTotalMcqQuestions());
+            if (game) {
+                csv.append(",").append(entry.getBestStreak()).append(",").append(entry.getScoredQuestions());
+            }
+            csv.append("\n");
         }
         return ResponseEntity.ok()
                 .header("Content-Type", "text/csv")
