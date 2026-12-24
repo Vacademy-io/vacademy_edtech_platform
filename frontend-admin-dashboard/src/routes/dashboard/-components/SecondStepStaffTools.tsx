@@ -280,3 +280,5 @@ export function SecondStepPauseCard({ instituteId }: { instituteId?: string | nu
         </section>
     );
 }
+
+export { ReasonField };

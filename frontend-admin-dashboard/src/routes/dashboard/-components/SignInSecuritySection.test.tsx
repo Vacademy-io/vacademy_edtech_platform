@@ -37,7 +37,7 @@ const serve = (answer: Record<string, unknown>, staff = true) => {
     axiosMock.get.mockImplementation(async (url: string) => {
         if (url.endsWith('/second-step/status')) return { data: answer };
         if (url.endsWith('/second-step/devices')) return { data: [] };
-        if (url.endsWith('/panel/releases')) {
+        if (url.endsWith('/support-sign-ins?limit=1')) {
             if (staff) return { data: [] };
             throw Object.assign(new Error('forbidden'), { response: { status: 403 } });
         }
@@ -103,7 +103,7 @@ describe('platform staff tools', () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
         expect(container).toBeEmptyDOMElement();
         expect(axiosMock.get).not.toHaveBeenCalledWith(
-            'https://api.test/auth-service/super-admin/v1/panel/releases'
+            'https://api.test/auth-service/super-admin/v1/support-sign-ins?limit=1'
         );
     });
 
@@ -128,7 +128,7 @@ describe('platform staff tools', () => {
         const { container } = wrap(<SecondStepPauseCard instituteId="inst-1" />);
         await waitFor(() =>
             expect(axiosMock.get).toHaveBeenCalledWith(
-                'https://api.test/auth-service/super-admin/v1/panel/releases'
+                'https://api.test/auth-service/super-admin/v1/support-sign-ins?limit=1'
             )
         );
         expect(container).toBeEmptyDOMElement();

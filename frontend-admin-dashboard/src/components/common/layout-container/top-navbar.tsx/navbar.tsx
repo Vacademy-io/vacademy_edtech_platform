@@ -57,6 +57,7 @@ import EditDashboardProfileComponent from '@/routes/dashboard/-components/EditDa
 import AdminProfile from '@/routes/dashboard/-components/AdminProfile';
 import SignInSecuritySection from '@/routes/dashboard/-components/SignInSecuritySection';
 import { SecondStepPauseCard } from '@/routes/dashboard/-components/SecondStepStaffTools';
+import { SupportSignInsCard } from '@/routes/dashboard/-components/SupportSignInsCard';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { handleGetAdminDetails } from '@/services/student-list-section/getAdminDetails';
 import useAdminLogoStore from '../sidebar/admin-logo-zustand';
@@ -1230,6 +1231,9 @@ export function Navbar({ showMobileBackButton }: { showMobileBackButton?: boolea
                                                 </div>
                                             </section>
                                             <SecondStepPauseCard instituteId={instituteDetails?.id} />
+                                            <SupportSignInsCard
+                                                instituteId={instituteDetails?.id}
+                                            />
                                         </div>
                                     </SheetContent>
                                 </Sheet>

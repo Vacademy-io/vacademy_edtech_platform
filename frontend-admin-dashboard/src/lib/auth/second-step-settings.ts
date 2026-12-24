@@ -224,7 +224,7 @@ export const forgetAllDevices = async (): Promise<number> => {
  */
 export const probePlatformStaff = async (): Promise<boolean> => {
     try {
-        await authenticatedAxiosInstance.get(`${STAFF_BASE}/panel/releases`);
+        await authenticatedAxiosInstance.get(`${STAFF_BASE}/support-sign-ins?limit=1`);
         return true;
     } catch {
         return false;
@@ -232,12 +232,7 @@ export const probePlatformStaff = async (): Promise<boolean> => {
 };
 
 /** The server asks for a reason of 5 to 500 characters for a reset or a pause. */
-export const REASON_MIN = 5;
-export const REASON_MAX = 500;
-export const reasonIsValid = (reason: string): boolean => {
-    const trimmed = reason.trim();
-    return trimmed.length >= REASON_MIN && reason.length <= REASON_MAX;
-};
+export { REASON_MIN, REASON_MAX, reasonIsValid } from '@/lib/auth/sign-in-step';
 
 /** Clears the person's authenticator, recovery codes and remembered devices. Not for oneself. */
 export const resetUserSecondStep = async (
@@ -304,3 +299,94 @@ export const endInstituteSecondStepPause = async (
 /** The latest allowed end of a pause, from now. */
 export const latestPauseEnd = (now: Date = new Date()): Date =>
     new Date(now.getTime() + MAX_PAUSE_HOURS * 60 * 60 * 1000);
+
+// ------------------------------------------------------------------ support sign-ins ---
+
+/** One support sign-in, as recorded. */
+export interface SupportSignIn {
+    id: string | null;
+    created_at: string | null;
+    dev_email: string | null;
+    target_user_id: string | null;
+    institute_id: string | null;
+    route: string | null;
+    reason: string | null;
+    ip: string | null;
+    user_agent: string | null;
+    /** STARTED, SIGNED_IN or NOT_FINISHED. */
+    outcome: string | null;
+    pass_id: string | null;
+}
+
+/** A pass that is still open. */
+export interface SupportPass {
+    id: string;
+    dev_email: string | null;
+    created_at: string | null;
+    expires_at: string | null;
+    max_accounts: number | null;
+    accounts_used: number | null;
+}
+
+/** The rows of a list answer. Anything else is a failure, so it never reads as an empty list. */
+const rowsOf = (data: unknown): Record<string, unknown>[] => {
+    if (!Array.isArray(data)) throw new Error('The list could not be read');
+    return data.filter((row) => row && typeof row === 'object');
+};
+
+const count = (value: unknown): number | null => (typeof value === 'number' ? value : null);
+
+/** Newest first. Without an institute, every institute. */
+export const getSupportSignIns = async (options: {
+    instituteId?: string | null;
+    limit: number;
+}): Promise<SupportSignIn[]> => {
+    const { data } = await authenticatedAxiosInstance.get(`${STAFF_BASE}/support-sign-ins`, {
+        params: {
+            limit: options.limit,
+            ...(options.instituteId ? { institute_id: options.instituteId } : {}),
+        },
+    });
+    return rowsOf(data).map((row) => ({
+        id: text(row.id),
+        created_at: instant(row.created_at),
+        dev_email: text(row.dev_email),
+        target_user_id: text(row.target_user_id),
+        institute_id: text(row.institute_id),
+        route: text(row.route),
+        reason: text(row.reason),
+        ip: text(row.ip),
+        user_agent: text(row.user_agent),
+        outcome: text(row.outcome),
+        pass_id: text(row.pass_id),
+    }));
+};
+
+export const getSupportPasses = async (): Promise<SupportPass[]> => {
+    const { data } = await authenticatedAxiosInstance.get(`${STAFF_BASE}/support-passes`);
+    return rowsOf(data).map((row) => {
+        const id = text(row.id);
+        // A pass that cannot be ended must not look as if it could.
+        if (!id) throw new Error('The list could not be read');
+        return {
+            id,
+            dev_email: text(row.dev_email),
+            created_at: instant(row.created_at),
+            expires_at: instant(row.expires_at),
+            max_accounts: count(row.max_accounts),
+            accounts_used: count(row.accounts_used),
+        };
+    });
+};
+
+/** Ends a pass and, if asked, the logins it opened. */
+export const endSupportPass = async (
+    passId: string,
+    reason: string,
+    endLogins: boolean
+): Promise<void> => {
+    await authenticatedAxiosInstance.post(
+        `${STAFF_BASE}/support-passes/${encodeURIComponent(passId)}/revoke`,
+        { reason, end_logins: endLogins }
+    );
+};
