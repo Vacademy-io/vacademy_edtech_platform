@@ -338,12 +338,15 @@ const LOGOUT_PRESERVE_KEYS = [
 // `crm-saved-views:` = a person's saved Recent Leads filter views, keyed by institute + user.
 // `vac_device_trust_` = "remember this device" from two-step sign-in (lib/auth/sign-in-step.ts):
 // it must outlive the session it was made in, or the next sign-in asks for a code again.
+// `vac_support_sign_in_` = the support team's pass (same file): one pass opens several accounts, so
+// it must outlive signing out of the first.
 // `second_step_notice_later:` = "Remind me later" on the sign-in notice (lib/auth/second-step-notice.ts),
 // keyed by user: a time at most a day ahead, so signing in again does not cut the day short.
 const LOGOUT_PRESERVE_PREFIXES = [
     'crm-lead-columns:',
     'crm-saved-views:',
     'vac_device_trust_',
+    'vac_support_sign_in_',
     'second_step_notice_later:',
 ];
 

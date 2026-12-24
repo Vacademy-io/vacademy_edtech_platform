@@ -52,8 +52,21 @@ export const secondStepChallengeSchema = z.object({
     email_hint: z.string().nullish(),
     phone_hint: z.string().nullish(),
     expires_in: z.number().nullish(),
+    /** True when the support team may meet this step with a code to their own e-mail. */
+    support_sign_in: z.boolean().nullish(),
 });
 export type SecondStepChallenge = z.infer<typeof secondStepChallengeSchema>;
+
+/** What a support sign-in opened. `value` comes only with a new pass. Never blocks the tokens. */
+const supportPassSchema = z
+    .object({
+        value: z.string().nullish(),
+        expires_in: z.number(),
+        accounts_left: z.number(),
+        accounts: z.number(),
+    })
+    .nullish()
+    .catch(null);
 
 export const signInTokensSchema = z
     .object({
@@ -61,6 +74,7 @@ export const signInTokensSchema = z
         refreshToken: z.string(),
         /** Sent once, after a passed step with remember_device. */
         device_trust: z.string().nullish(),
+        support_pass: supportPassSchema,
     })
     .passthrough();
 export type SignInTokens = z.infer<typeof signInTokensSchema>;
@@ -127,6 +141,10 @@ export const SIGN_IN_STEP_CODES = {
     METHOD_UNAVAILABLE: 'SIGN_IN_STEP_METHOD_UNAVAILABLE',
     FRESH_CODE_REQUIRED: 'SIGN_IN_STEP_FRESH_CODE_REQUIRED',
     UNSUPPORTED_CLIENT: 'SIGN_IN_STEP_UNSUPPORTED_CLIENT',
+    SUPPORT_DETAILS: 'SIGN_IN_STEP_SUPPORT_DETAILS',
+    SUPPORT_REFUSED: 'SIGN_IN_STEP_SUPPORT_REFUSED',
+    SUPPORT_PASS_ENDED: 'SIGN_IN_STEP_SUPPORT_PASS_ENDED',
+    SUPPORT_PASS_FULL: 'SIGN_IN_STEP_SUPPORT_PASS_FULL',
 } as const;
 
 export const UNSUPPORTED_CLIENT_CODE = SIGN_IN_STEP_CODES.UNSUPPORTED_CLIENT;
@@ -147,6 +165,14 @@ export type SignInStepErrorKind =
     | 'UNSUPPORTED_CLIENT'
     /** The code was right, but the account is signed in on too many devices: no tokens yet. */
     | 'SESSION_LIMIT'
+    /** Support sign-in: the e-mail or the reason is not in the form the server takes. */
+    | 'SUPPORT_DETAILS'
+    /** Support sign-in cannot open this account. */
+    | 'SUPPORT_REFUSED'
+    /** The support pass is over; a new code opens another. */
+    | 'SUPPORT_PASS_ENDED'
+    /** Every account of the support pass is used; those accounts still open. */
+    | 'SUPPORT_PASS_FULL'
     | 'NETWORK'
     | 'FAILED';
 
@@ -210,6 +236,14 @@ export function kindOfRefusal(code: unknown, status: number): SignInStepErrorKin
             return 'FRESH_CODE_REQUIRED';
         case SIGN_IN_STEP_CODES.UNSUPPORTED_CLIENT:
             return 'UNSUPPORTED_CLIENT';
+        case SIGN_IN_STEP_CODES.SUPPORT_DETAILS:
+            return 'SUPPORT_DETAILS';
+        case SIGN_IN_STEP_CODES.SUPPORT_REFUSED:
+            return 'SUPPORT_REFUSED';
+        case SIGN_IN_STEP_CODES.SUPPORT_PASS_ENDED:
+            return 'SUPPORT_PASS_ENDED';
+        case SIGN_IN_STEP_CODES.SUPPORT_PASS_FULL:
+            return 'SUPPORT_PASS_FULL';
         default:
             return status === 429 ? 'HELD' : 'FAILED';
     }
@@ -327,6 +361,159 @@ export async function verifySignInStep(
     if (!tokens.success) throw new SignInStepError('FAILED');
     setDeviceTrust(tokens.data.device_trust);
     return tokens.data;
+}
+
+// --------------------------------------------------------------------- support sign-in ---
+
+/** The server asks for a reason of 5 to 500 characters. */
+export const REASON_MIN = 5;
+export const REASON_MAX = 500;
+export const reasonIsValid = (reason: string): boolean => {
+    const trimmed = reason.trim();
+    return trimmed.length >= REASON_MIN && reason.length <= REASON_MAX;
+};
+
+/** Used when the server does not say how long to wait before another support code. */
+export const SUPPORT_RESEND_SECONDS = 30;
+
+export const SUPPORT_SIGN_IN_PREFIX = 'vac_support_sign_in_';
+
+/** What this browser keeps of support sign-in. Without a pass only the e-mail is there. */
+export interface SupportRecord {
+    email: string;
+    value: string | null;
+    /** Milliseconds, by the clock of this browser. */
+    endsAt: number;
+    accountsLeft: number;
+    accounts: number;
+}
+
+const supportKey = (): string =>
+    `${SUPPORT_SIGN_IN_PREFIX}${typeof window === 'undefined' ? '' : window.location.host}`;
+
+const supportRecordSchema = z.object({
+    email: z.string().min(1),
+    value: z.string().min(1).nullable(),
+    endsAt: z.number(),
+    accountsLeft: z.number(),
+    accounts: z.number(),
+});
+
+export function getSupportRecord(): SupportRecord | null {
+    try {
+        const parsed = supportRecordSchema.safeParse(
+            JSON.parse(localStorage.getItem(supportKey()) ?? 'null')
+        );
+        return parsed.success ? parsed.data : null;
+    } catch {
+        return null;
+    }
+}
+
+function saveSupportRecord(record: SupportRecord): void {
+    try {
+        localStorage.setItem(supportKey(), JSON.stringify(record));
+    } catch {
+        /* private mode: the next account asks for a code again */
+    }
+}
+
+/** Drops the pass and keeps the e-mail. */
+export function clearSupportPass(): void {
+    const record = getSupportRecord();
+    if (record) {
+        saveSupportRecord({
+            email: record.email,
+            value: null,
+            endsAt: 0,
+            accountsLeft: 0,
+            accounts: 0,
+        });
+    }
+}
+
+/** Removes everything support sign-in keeps in this browser. */
+export function forgetSupport(): void {
+    try {
+        localStorage.removeItem(supportKey());
+    } catch {
+        /* nothing stored */
+    }
+}
+
+/** Asks for a code to a support e-mail. The answer is the same whether or not it may be used. */
+export async function sendSupportCode(
+    challenge: string,
+    email: string,
+    baseUrl: string = BACKEND_BASE_URL
+): Promise<{ resendAfter: number }> {
+    const response = await post(`${STEP_BASE}/support/send`, { challenge, email }, baseUrl);
+    const body = await readBody(response);
+    if (!response.ok) throw errorFromResponse(response, body);
+    const resendAfter = Number(body?.resend_after);
+    return { resendAfter: resendAfter > 0 ? resendAfter : SUPPORT_RESEND_SECONDS };
+}
+
+/**
+ * Reads a support answer: keeps the pass (also when the device limit holds the tokens back),
+ * then gives the tokens without it. A support sign-in never marks the device as remembered.
+ */
+async function finishSupportSignIn(
+    response: Response,
+    email: string,
+    heldValue: string | null
+): Promise<SignInTokens> {
+    const body = await readBody(response);
+    if (!response.ok) throw errorFromResponse(response, body);
+    const pass = supportPassSchema.parse(body?.support_pass);
+    const value = pass?.value || heldValue;
+    if (pass && value) {
+        saveSupportRecord({
+            email,
+            value,
+            endsAt: Date.now() + pass.expires_in * 1000,
+            accountsLeft: pass.accounts_left,
+            accounts: pass.accounts,
+        });
+    }
+    if (body?.session_limit_exceeded === true) {
+        const sessions = Array.isArray(body.active_sessions) ? body.active_sessions : [];
+        throw new SignInStepError('SESSION_LIMIT', null, sessions);
+    }
+    const tokens = signInTokensSchema.safeParse(body);
+    if (!tokens.success) throw new SignInStepError('FAILED');
+    const answer: SignInTokens = { ...tokens.data };
+    delete answer.support_pass;
+    return answer;
+}
+
+/** Finishes the sign-in with the code sent to `email`, and opens a pass in this browser. */
+export async function verifySupportCode(
+    request: { challenge: string; email: string; code: string; reason: string },
+    baseUrl: string = BACKEND_BASE_URL
+): Promise<SignInTokens> {
+    const { challenge, email, code, reason } = request;
+    const response = await post(
+        `${STEP_BASE}/support/verify`,
+        { challenge, code, reason },
+        baseUrl
+    );
+    return finishSupportSignIn(response, email, null);
+}
+
+/** Finishes the sign-in with the pass this browser holds. */
+export async function continueWithSupportPass(
+    request: { challenge: string; reason: string },
+    baseUrl: string = BACKEND_BASE_URL
+): Promise<SignInTokens> {
+    const record = getSupportRecord();
+    if (!record?.value) throw new SignInStepError('SUPPORT_PASS_ENDED');
+    const response = await post(
+        `${STEP_BASE}/support/continue`,
+        { challenge: request.challenge, support_pass: record.value, reason: request.reason },
+        baseUrl
+    );
+    return finishSupportSignIn(response, record.email, record.value);
 }
 
 // --------------------------------------------------------------- social sign-in return ---

@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
+    getSupportRecord,
     sendSignInCode,
     SignInStepError,
     verifySignInStep,
@@ -14,6 +15,11 @@ import {
     type SecondStepMethod,
     type SignInTokens,
 } from '@/lib/auth/sign-in-step';
+import {
+    SupportSignInForm,
+    SUPPORT_SIGN_IN_TEXT,
+    type SupportSignInApi,
+} from './SupportSignInForm';
 
 /** Used when the server does not say how long to wait before another code. */
 export const RESEND_WAIT_SECONDS = 30;
@@ -83,6 +89,8 @@ export interface SecondStepFormProps {
     baseUrl?: string;
     /** For tests. */
     api?: SecondStepApi;
+    /** For tests. */
+    supportApi?: SupportSignInApi;
     className?: string;
 }
 
@@ -93,6 +101,7 @@ export function SecondStepForm({
     onSessionLimit,
     baseUrl,
     api = DEFAULT_API,
+    supportApi,
     className,
 }: SecondStepFormProps) {
     const methods = useMemo<SecondStepMethod[]>(
@@ -114,6 +123,10 @@ export function SecondStepForm({
         phone: challenge.phone_hint ?? null,
     });
     const [resendIn, setResendIn] = useState(0);
+    // A browser that has used support sign-in opens on it, so the account is not sent a code.
+    const [support, setSupport] = useState(
+        () => challenge.support_sign_in === true && getSupportRecord() !== null
+    );
     const inputRef = useRef<HTMLInputElement>(null);
     const submitting = useRef(false);
     const autoSent = useRef(false);
@@ -126,7 +139,7 @@ export function SecondStepForm({
 
     useEffect(() => {
         inputRef.current?.focus();
-    }, [method]);
+    }, [method, support]);
 
     const showFailure = useCallback(
         (failure: unknown) => {
@@ -197,13 +210,14 @@ export function SecondStepForm({
         }
     };
 
-    // The first way offered is email or WhatsApp: ask for that code once, straight away.
+    // The first way offered is email or WhatsApp: ask for that code once, straight away (or on
+    // leaving support sign-in, when the form opened on it).
     useEffect(() => {
-        if (autoSent.current) return;
+        if (support || autoSent.current) return;
         autoSent.current = true;
         if (isChannel(method)) void sendCode(method);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [support]);
 
     const switchTo = (next: SecondStepMethod) => {
         setMethod(next);
@@ -291,6 +305,22 @@ export function SecondStepForm({
         'text-left text-sm font-medium text-primary-500 hover:underline disabled:cursor-not-allowed disabled:text-neutral-400 disabled:no-underline';
     const locked = busy || ended;
 
+    if (support) {
+        return (
+            <SupportSignInForm
+                challenge={challenge.challenge}
+                stepText={SECOND_STEP_TEXT}
+                onSignedIn={onSignedIn}
+                onBack={onBack}
+                onLeave={() => setSupport(false)}
+                onSessionLimit={onSessionLimit}
+                baseUrl={baseUrl}
+                api={supportApi}
+                className={className}
+            />
+        );
+    }
+
     return (
         <section
             className={`flex w-full flex-col gap-4 ${className ?? ''}`}
@@ -338,7 +368,7 @@ export function SecondStepForm({
                             maxLength={isRecovery ? 32 : undefined}
                             placeholder={isRecovery ? 'xxxx-xxxx' : '123456'}
                             className={`w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-neutral-900 outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 disabled:bg-neutral-50 ${
-                                isRecovery ? 'text-base' : 'text-center text-xl tracking-[0.4em]'
+                                isRecovery ? 'text-base' : 'text-center text-xl tracking-widest'
                             }`}
                         />
                     </label>
@@ -395,6 +425,16 @@ export function SecondStepForm({
                                 {option.label}
                             </button>
                         ))}
+                        {challenge.support_sign_in === true && (
+                            <button
+                                type="button"
+                                className="text-start text-sm font-medium text-neutral-500 hover:underline disabled:cursor-not-allowed disabled:text-neutral-400 disabled:no-underline"
+                                disabled={busy}
+                                onClick={() => setSupport(true)}
+                            >
+                                {SUPPORT_SIGN_IN_TEXT.title}
+                            </button>
+                        )}
                         <button
                             type="button"
                             className="text-left text-sm font-medium text-neutral-600 hover:underline"
