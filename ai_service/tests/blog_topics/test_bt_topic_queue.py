@@ -239,3 +239,28 @@ def test_connection_states(monkeypatch):
     connection._CACHE.clear()
     pages["https://yourdomain.com/blog/ai-calling-in-india/"] = "<html>Welcome home</html>"
     assert asyncio.run(connection.status(_row()))["state"] == "not_showing"
+
+
+def test_a_failed_change_says_why_instead_of_a_bare_server_error(monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from app.routers import blog_topics as R
+
+    class S:
+        institute_id, user_id, can_manage = "i1", "u1", True
+
+    async def agent(s, engine_id=None):
+        return {"id": "a1", "institute_id": "i1"}
+
+    def boom(*a, **kw):
+        raise RuntimeError("database said no\n[SQL: UPDATE secret]")
+    monkeypatch.setattr(R, "_ready_agent", agent)
+    monkeypatch.setattr(engine, "replace_queued", boom)
+    app = FastAPI()
+    app.include_router(R.router)
+    app.dependency_overrides[R.admin] = lambda: S()
+    r = TestClient(app, raise_server_exceptions=False).post("/blog-topics/v1/engine/queue/change?engine_id=e1",
+                                                            json={"topic_id": "t1", "reason": "note"})
+    assert r.status_code == 500
+    msg = r.json()["detail"]["message"]
+    assert "RuntimeError: database said no" in msg and "SQL" not in msg

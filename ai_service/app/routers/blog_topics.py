@@ -17,6 +17,7 @@ due engine overnight; nothing else runs in the background.
 from __future__ import annotations
 
 import asyncio
+import logging
 from datetime import date, timedelta
 from typing import Any, Dict, FrozenSet, List, Literal, Optional
 
@@ -34,6 +35,9 @@ router = APIRouter(prefix="/blog-topics/v1", tags=["blog-topics"])
 
 MANAGE_ROLES: FrozenSet[str] = frozenset({"ADMIN", "ADMIN_NON_ROOT", "SUPER_ADMIN", "OWNER"})
 TOPIC_STATUSES = ("SUGGESTED", "ACCEPTED", "REJECTED", "IN_DRAFT", "WRITTEN", "EXPIRED")
+
+
+logger = logging.getLogger(__name__)
 
 
 def _err(code: int, error: str, message: str) -> HTTPException:
@@ -460,6 +464,11 @@ async def change_queued(body: QueueChangeIn, engine_id: Optional[str] = Query(No
                                          "You can change the next ones.")
     except KeyError:
         raise _err(404, "not_queued", "That topic is no longer in the queue. The page now shows the current ones.")
+    except Exception as exc:  # noqa: BLE001 - say why on the page instead of a bare "Internal Server Error"
+        logger.exception("blog engine %s: changing topic %s failed", agent["id"], body.topic_id)
+        why = str(exc).split("[SQL:")[0].strip().splitlines()[0][:200] if str(exc) else ""
+        raise _err(500, "change_failed", f"The topic could not be changed ({type(exc).__name__}"
+                                         f"{': ' + why if why else ''}). Please share this message with support.")
     planning = False
     if new is None:  # nothing else to put in its place yet: research a new topic now
         job = await asyncio.to_thread(_db, store.get_job, agent["id"], "engine_run")
