@@ -43,6 +43,14 @@ spec:
             # Pin heap explicitly; cgroup-v2 auto-detection is broken on this kernel.
             - name: JAVA_TOOL_OPTIONS
               value: "-Xms256m -Xmx1024m -XX:+UseG1GC -XX:MaxGCPauseMillis=200"
+            # Work e-mails for support sign-in, comma-separated. The Secret is made by hand and
+            # optional: without it the service starts and support sign-in is off.
+            - name: SECURITY_TWO_STEP_SUPPORT_EMAILS
+              valueFrom:
+                secretKeyRef:
+                  name: auth-support-sign-in
+                  key: emails
+                  optional: true
           resources:
             requests:
               cpu: "200m"
