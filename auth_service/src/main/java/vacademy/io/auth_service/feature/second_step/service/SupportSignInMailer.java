@@ -35,7 +35,7 @@ public class SupportSignInMailer {
         }
         try {
             String outcome = notificationService.sendPlatformEmail(
-                    new PlatformEmail(address, SUBJECT, body(accountHint, code), "auth-service"));
+                    new PlatformEmail(address, SUBJECT, body(accountHint, code), "auth-service", false));
             if (!"SENT".equals(outcome)) {
                 log.warn("TWO_STEP_SUPPORT_CODE_NOT_SENT user={} dev={} outcome={}", targetUserId, devTag, outcome);
             }

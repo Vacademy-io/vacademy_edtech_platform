@@ -22,6 +22,7 @@ import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import vacademy.io.notification_service.constants.NotificationConstants;
+import vacademy.io.notification_service.dto.PlatformEmailRequest;
 import vacademy.io.notification_service.features.announcements.dto.EmailConfigDTO;
 import vacademy.io.notification_service.features.announcements.service.EmailConfigurationService;
 import vacademy.io.notification_service.features.announcements.service.InstituteAnnouncementSettingsService;
@@ -200,13 +201,13 @@ public class EmailService {
         }
         // Check domain blocklist first (faster, static check)
         if (EmailDomainBlocklistUtil.isEmailDomainBlocked(email)) {
-            logger.info("Email blocked - domain is in blocklist: {}", email);
+            logger.info("Email blocked - domain is in blocklist: {}", LogMask.email(email));
             return true;
         }
         
         // Check bounced email blocklist (database check with caching)
         if (bouncedEmailService.isEmailBlocked(email)) {
-            logger.info("Email blocked - previously bounced: {}", email);
+            logger.info("Email blocked - previously bounced: {}", LogMask.email(email));
             return true;
         }
 
@@ -1014,6 +1015,20 @@ public class EmailService {
             List<String> cc, String ccMode, Map<String, String> logMeta, KeptText kept) {
         return doSendHtml(to, subject, service, body, instituteId, customFromEmail, customFromName, emailType,
                 null, null, cc, ccMode, false, null, EmailBillingClass.FREE, logMeta, kept, true);
+    }
+
+    /**
+     * A mail that belongs to no institute, from the platform's own sender. With {@code keep_text}
+     * false the log row keeps a note in place of the text.
+     */
+    public SendOutcome sendPlatformEmail(PlatformEmailRequest request) {
+        String to = request.to().trim();
+        if (Boolean.FALSE.equals(request.keepText())) {
+            return sendConfidentialHtmlEmail(to, request.subject(), request.source(), request.body(), null, null,
+                    null, null, null, null, null);
+        }
+        return sendHtmlEmail(to, request.subject(), request.source(), request.body(), null, null, null, null, null,
+                null, null, null);
     }
 
     /**

@@ -39,6 +39,8 @@ public class InMemorySupportSignInStore implements SupportSignInStore {
     public final List<String> calls = new ArrayList<>();
     /** Test switch: writing this outcome fails as a database error would. */
     public String failOutcome;
+    /** Test switch: runs while a try is taken, as a request arriving at the same moment would. */
+    public Runnable duringTry;
 
     @Override
     public boolean addCode(NewCode code, Limits limits) {
@@ -103,6 +105,9 @@ public class InMemorySupportSignInStore implements SupportSignInStore {
             return false;
         }
         row.tries++;
+        if (duringTry != null) {
+            duringTry.run();
+        }
         return true;
     }
 

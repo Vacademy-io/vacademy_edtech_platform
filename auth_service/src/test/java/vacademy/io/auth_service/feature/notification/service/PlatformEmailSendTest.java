@@ -1,5 +1,6 @@
 package vacademy.io.auth_service.feature.notification.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
@@ -49,5 +50,16 @@ class PlatformEmailSendTest {
     @Test
     void printsItsSourceOnly() {
         assertEquals("PlatformEmail(source=auth-service)", mail.toString());
+    }
+
+    @Test
+    void saysOnlyWhenTheTextIsNotToBeKept() throws Exception {
+        ObjectMapper json = new ObjectMapper();
+        assertEquals("{\"to\":\"dev@example.com\",\"subject\":\"Hello\",\"body\":\"<p>1234</p>\","
+                + "\"source\":\"auth-service\"}", json.writeValueAsString(mail));
+        assertEquals("{\"to\":\"dev@example.com\",\"subject\":\"Hello\",\"body\":\"<p>1234</p>\","
+                        + "\"source\":\"auth-service\",\"keep_text\":false}",
+                json.writeValueAsString(new PlatformEmail("dev@example.com", "Hello", "<p>1234</p>", "auth-service",
+                        false)));
     }
 }

@@ -103,7 +103,7 @@ public class SupportSignInService {
             throw details("Please check your work e-mail address.");
         }
         String devKey = SupportSignInSettings.key(email);
-        assertNotHeld(opening, devKey);
+        assertNotHeld(opening, devKey, 0);
 
         Instant now = clock.instant();
         Instant expires = now.plus(CODE_LIFE).isBefore(opening.challenge().expiresAt()) ? now.plus(CODE_LIFE)
@@ -134,10 +134,12 @@ public class SupportSignInService {
         String reason = reason(request.reason());
         SupportSignInStore.Code code = store.latestCode(opening.challenge().id())
                 .orElseThrow(() -> unavailable("Ask for a code first."));
-        assertNotHeld(opening, code.devKey());
+        assertNotHeld(opening, code.devKey(), 0);
 
         // The try is taken first, so requests sent at the same moment get no more tries than one after another.
         boolean mayTry = store.takeTry(code.id(), clock.instant(), TRIES_PER_CODE);
+        // Counted again with this try in it: tries sent together cannot pass the hourly limits together.
+        assertNotHeld(opening, code.devKey(), mayTry ? 1 : 0);
         String typed = request.code() == null || request.code().length() > 64 ? ""
                 : request.code().replaceAll("[\\s-]", "");
         boolean right = SecondStepCrypto.constantTimeEquals(code.codeHash(), codeHash(opening.token(), typed));
@@ -262,10 +264,11 @@ public class SupportSignInService {
         return reason;
     }
 
-    private void assertNotHeld(Opening opening, String devKey) {
+    /** @param ownTries tries of this request that the counts already hold (a try counts as wrong until it is right) */
+    private void assertNotHeld(Opening opening, String devKey, int ownTries) {
         Instant hourAgo = clock.instant().minus(Duration.ofHours(1));
-        long byTarget = store.wrongByTarget(opening.user().getId(), hourAgo);
-        long byDev = store.wrongByDev(devKey, hourAgo);
+        long byTarget = store.wrongByTarget(opening.user().getId(), hourAgo) - ownTries;
+        long byDev = store.wrongByDev(devKey, hourAgo) - ownTries;
         if (byTarget >= WRONG_PER_TARGET_PER_HOUR || byDev >= WRONG_PER_DEV_PER_HOUR) {
             event("HELD", opening, devKey, "");
             throw new SignInStepRefusedException(HttpStatus.TOO_MANY_REQUESTS, SignInStepRefusedException.HELD,

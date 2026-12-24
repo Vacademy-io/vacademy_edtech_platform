@@ -34,8 +34,7 @@ public class PlatformEmailInternalController {
                 || !StringUtils.hasText(request.body())) {
             throw new VacademyException(HttpStatus.BAD_REQUEST, "to, subject and body are required");
         }
-        EmailService.SendOutcome outcome = emailService.sendHtmlEmail(request.to().trim(), request.subject(),
-                request.source(), request.body(), null, null, null, null, null, null, null, null);
-        return Map.of("outcome", outcome.name());
+        // The request goes down whole: it prints its source only, so no call log shows the address or the text.
+        return Map.of("outcome", emailService.sendPlatformEmail(request).name());
     }
 }

@@ -49,6 +49,10 @@ public interface SupportSignInStore {
 
     record NewPass(String id, String passHash, String devEmail, String devKey, int maxAccounts, Instant createdAt,
                    Instant expiresAt) {
+        @Override
+        public String toString() {
+            return "NewPass(id=" + id + ")";
+        }
     }
 
     record Pass(String id, String devKey, int maxAccounts, Instant expiresAt, Instant revokedAt) {
@@ -65,6 +69,10 @@ public interface SupportSignInStore {
 
     record NewUse(String id, String targetUserId, String instituteId, String route, String clientName, String reason,
                   String ip, String userAgent) {
+        @Override
+        public String toString() {
+            return "NewUse(id=" + id + ")";
+        }
     }
 
     enum Claim { OK, ENDED, FULL }
@@ -86,10 +94,18 @@ public interface SupportSignInStore {
     record UseRow(String id, Instant createdAt, String devEmail, String devKey, String userId, String username,
                   String fullName, String instituteId, String route, String clientName, String reason, String ip,
                   String userAgent, String outcome, String passId) {
+        @Override
+        public String toString() {
+            return "UseRow(id=" + id + ")";
+        }
     }
 
     record PassRow(String id, String devEmail, String devKey, Instant createdAt, Instant expiresAt, int maxAccounts,
                    int accountsUsed) {
+        @Override
+        public String toString() {
+            return "PassRow(id=" + id + ")";
+        }
     }
 
     /** One login (refresh token) opened with support sign-in; {@code loginKey} is null for one without a key. */

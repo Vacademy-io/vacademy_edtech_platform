@@ -253,6 +253,38 @@ class SupportSignInServiceTest extends SupportSignInTestBase {
     }
 
     @Test
+    void triesSentAtTheSameMomentDoNotPassTheHourlyLimitTogether() {
+        String open = ask("staff-1");
+        send(open, DEV);
+        String code = lastCode();
+        fiveWrong("staff-1", "a@example.com");
+        String other = ask("staff-1");
+        send(other, "b@example.com");
+        String otherCode = lastCode();
+        for (int i = 0; i < 4; i++) {
+            assertThrows(SignInStepRefusedException.class, () -> verifyCode(other, wrong(otherCode)));
+        }
+        // Nine wrong tries are on record. The tenth arrives while the right code's try is being taken.
+        var otherRow = store.codes.get(store.codes.size() - 1);
+        store.duringTry = () -> otherRow.tries++;
+        refused("HELD", HttpStatus.TOO_MANY_REQUESTS, () -> verifyCode(open, code));
+        assertThat(challenge(open).usedAt()).isNull();
+        assertThat(store.passes).isEmpty();
+
+        // Alone, the tenth try is still taken: nine wrong tries do not hold a right code.
+        store.duringTry = null;
+        later(Duration.ofMinutes(61));
+        fiveWrong("staff-3", "c@example.com");
+        String last = ask("staff-3");
+        send(last, DEV);
+        String lastCode = lastCode();
+        for (int i = 0; i < 4; i++) {
+            assertThrows(SignInStepRefusedException.class, () -> verifyCode(last, wrong(lastCode)));
+        }
+        assertEquals("access", verifyCode(last, lastCode).getAccessToken());
+    }
+
+    @Test
     void twentyWrongCodesAnHourHoldTheAddressListedOrNot() {
         for (String email : List.of(DEV, "other@example.com")) {
             for (int i = 0; i < 4; i++) {
@@ -546,7 +578,9 @@ class SupportSignInServiceTest extends SupportSignInTestBase {
         verify(notifications).sendPlatformEmail(argThat((PlatformEmail m) -> DEV.equals(m.to())
                 && "Your support sign-in code".equals(m.subject()) && m.body().contains("1234 5678")
                 && m.body().contains("(te***@e***.org)") && m.body().indexOf("1234 5678") > 50
-                && !m.body().toLowerCase().contains("vacademy")));
+                && !m.body().toLowerCase().contains("vacademy")
+                // The message log is asked to keep a note, not the text with the code.
+                && Boolean.FALSE.equals(m.keepText())));
         assertThat(SupportSignInMailer.body(null, "12345678")).contains("to a staff account with support sign-in");
     }
 
