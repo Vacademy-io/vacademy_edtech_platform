@@ -214,17 +214,17 @@ export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boo
                 flag; only the Edit action is behind the edit flag. */}
             {(learnerSettings?.allowViewPassword || canEditCredentials) && (
                 <div className="group rounded-lg border border-neutral-200/50 bg-gradient-to-br from-white to-primary-50/30 p-3 transition-all duration-200 hover:scale-[1.01] hover:border-primary-200/50 hover:shadow-md">
-                    <div className="mb-2 flex items-center justify-between">
+                    <div className="mb-2 space-y-2">
                         <div className="flex items-center gap-2">
                             <div className="rounded-md bg-gradient-to-br from-primary-50 to-primary-100 p-1 transition-transform duration-200 group-hover:scale-105">
                                 <Key className="size-3.5 text-primary-600" />
                             </div>
-                            <h3 className="text-xs font-semibold text-neutral-700 transition-colors duration-200 group-hover:text-primary-700">
+                            <h3 className="whitespace-nowrap text-xs font-semibold text-neutral-700 transition-colors duration-200 group-hover:text-primary-700">
                                 {t('credentials.title')}
                             </h3>
                         </div>
 
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                             {canEditCredentials && userId && (
                                 <MyButton
                                     type="button"
