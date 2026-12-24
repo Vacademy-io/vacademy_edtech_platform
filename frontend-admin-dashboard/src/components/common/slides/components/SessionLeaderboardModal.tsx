@@ -9,7 +9,9 @@ import { Button } from '@/components/ui/button';
 import { Loader2, X, Trophy, Download, Medal, MessageSquare, ChevronLeft, ChevronRight } from 'lucide-react';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { toast } from 'sonner';
-import { BASE_URL } from '@/constants/urls';
+import { BASE_URL, GET_PRESENTATION } from '@/constants/urls';
+import { slideFromQuestion } from '../utils/questionPayload';
+import { SlideTypeEnum } from '../utils/types';
 
 interface LeaderboardEntry {
     rank: number;
@@ -38,6 +40,8 @@ interface SessionLeaderboardModalProps {
     onClose: () => void;
     sessionId: string;
     slides?: any[]; // slides from the store (have .type and .id)
+    /** Without slides (Session History): the deck to read the typed-answer slides from. */
+    presentationId?: string;
 }
 
 const BACKEND_URL = BASE_URL;
@@ -58,6 +62,14 @@ const getRankBadge = (rank: number) => {
     return <span className="text-sm font-bold text-slate-500">#{rank}</span>;
 };
 
+/** Typed-answer (Feedback) slides of a deck from get-presentation, in slide order. */
+const typedAnswerSlidesOf = (addedSlides: any[] | null | undefined): any[] =>
+    (Array.isArray(addedSlides) ? [...addedSlides] : [])
+        .sort((a, b) => (a?.slide_order ?? 0) - (b?.slide_order ?? 0))
+        .filter((s) => s?.source === 'question' && s.added_question)
+        .map((s) => ({ id: s.id, ...slideFromQuestion(s.added_question) }))
+        .filter((s) => s.type === SlideTypeEnum.Feedback);
+
 const escapeCsvCell = (value: string | number): string => {
     const str = String(value ?? '');
     if (str.includes(',') || str.includes('"') || str.includes('\n')) {
@@ -71,6 +83,7 @@ export const SessionLeaderboardModal: React.FC<SessionLeaderboardModalProps> = (
     onClose,
     sessionId,
     slides = [],
+    presentationId,
 }) => {
     const PAGE_SIZE = 20;
 
@@ -83,11 +96,15 @@ export const SessionLeaderboardModal: React.FC<SessionLeaderboardModalProps> = (
     // { [slideId]: SlideResponse[] }
     const [feedbackResponses, setFeedbackResponses] = useState<Record<string, SlideResponse[]>>({});
     const [loadingFeedback, setLoadingFeedback] = useState(false);
+    // Session History passes no slides: the deck's typed-answer slides, read on open.
+    const [deckSlides, setDeckSlides] = useState<any[] | null>(null);
+    const [loadingDeck, setLoadingDeck] = useState(false);
 
     const feedbackSlides = useMemo(
-        () => slides.filter((s) => s.type === 'feedback'),
-        [slides]
+        () => (slides.length > 0 ? slides : deckSlides || []).filter((s) => s.type === 'feedback'),
+        [slides, deckSlides]
     );
+    const feedbackSlideKey = feedbackSlides.map((s) => s.id).join(',');
 
     const totalPages = Math.max(1, Math.ceil(leaderboard.length / PAGE_SIZE));
     const paginatedLeaderboard = leaderboard.slice(
@@ -99,11 +116,34 @@ export const SessionLeaderboardModal: React.FC<SessionLeaderboardModalProps> = (
         if (isOpen && sessionId) {
             setCurrentPage(1);
             fetchLeaderboard();
-            if (feedbackSlides.length > 0) {
-                fetchFeedbackResponses();
-            }
         }
     }, [isOpen, sessionId]);
+
+    useEffect(() => {
+        if (!isOpen || slides.length > 0 || !presentationId) return undefined;
+        let cancelled = false;
+        setLoadingDeck(true);
+        authenticatedAxiosInstance
+            .get(GET_PRESENTATION, { params: { presentationId } })
+            .then((res) => {
+                if (!cancelled) setDeckSlides(typedAnswerSlidesOf(res.data?.added_slides));
+            })
+            .catch(() => {
+                if (!cancelled) setDeckSlides([]);
+            })
+            .finally(() => {
+                if (!cancelled) setLoadingDeck(false);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [isOpen, presentationId, slides.length]);
+
+    useEffect(() => {
+        if (isOpen && sessionId && feedbackSlides.length > 0) {
+            fetchFeedbackResponses();
+        }
+    }, [isOpen, sessionId, feedbackSlideKey]);
 
     const fetchLeaderboard = async () => {
         setLoading(true);
@@ -200,7 +240,7 @@ export const SessionLeaderboardModal: React.FC<SessionLeaderboardModalProps> = (
                             variant="outline"
                             size="sm"
                             onClick={downloadCsv}
-                            disabled={loading || leaderboard.length === 0}
+                            disabled={loading || loadingDeck || loadingFeedback || leaderboard.length === 0}
                             className="flex items-center gap-1.5 text-sm"
                         >
                             <Download className="size-4" />
@@ -240,7 +280,7 @@ export const SessionLeaderboardModal: React.FC<SessionLeaderboardModalProps> = (
                             }`}
                         >
                             <MessageSquare className="mr-1.5 inline size-4" />
-                            Feedback
+                            Typed answers
                             {feedbackSlides.length > 1 && (
                                 <span className="ml-1.5 rounded-full bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
                                     {feedbackSlides.length}
@@ -354,11 +394,11 @@ export const SessionLeaderboardModal: React.FC<SessionLeaderboardModalProps> = (
                             {loadingFeedback ? (
                                 <div className="flex flex-col items-center justify-center py-12">
                                     <Loader2 className="size-8 animate-spin text-orange-500" />
-                                    <p className="mt-3 text-sm text-slate-500">Loading feedback responses...</p>
+                                    <p className="mt-3 text-sm text-slate-500">Loading typed answers...</p>
                                 </div>
                             ) : feedbackSlides.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center py-12">
-                                    <p className="text-sm text-slate-500">No feedback questions in this session.</p>
+                                    <p className="text-sm text-slate-500">No typed-answer questions in this session.</p>
                                 </div>
                             ) : (
                                 <div className="space-y-6">
@@ -371,12 +411,14 @@ export const SessionLeaderboardModal: React.FC<SessionLeaderboardModalProps> = (
                                             <div key={slide.id} className="rounded-lg border border-slate-200 bg-slate-50 p-4">
                                                 <div className="mb-3 flex items-center justify-between">
                                                     <h3 className="text-sm font-semibold text-slate-700">
-                                                        Feedback Q{qIdx + 1}
-                                                        {slide.elements?.questionData?.question && (
+                                                        Question {qIdx + 1}
+                                                        {(slide.elements?.questionName || slide.elements?.questionData?.question) && (
                                                             <span className="ml-2 font-normal text-slate-500">
                                                                 — <span
                                                                     dangerouslySetInnerHTML={{
-                                                                        __html: sanitizeContentHtml(slide.elements.questionData.question),
+                                                                        __html: sanitizeContentHtml(
+                                                                            slide.elements.questionName || slide.elements.questionData.question
+                                                                        ),
                                                                     }}
                                                                 />
                                                             </span>
@@ -398,7 +440,7 @@ export const SessionLeaderboardModal: React.FC<SessionLeaderboardModalProps> = (
                                                                 <span className="mt-0.5 shrink-0 text-xs font-semibold text-slate-400">
                                                                     {r.username}
                                                                 </span>
-                                                                <p className="text-sm text-slate-700">
+                                                                <p className="whitespace-pre-wrap break-words text-sm text-slate-700">
                                                                     {r.response_data.text_answer}
                                                                 </p>
                                                             </div>
@@ -420,7 +462,7 @@ export const SessionLeaderboardModal: React.FC<SessionLeaderboardModalProps> = (
                         {leaderboard.length > 0 &&
                             `${leaderboard.length} participants · ${leaderboard[0]?.total_mcq_questions || 0} MCQ questions`}
                         {feedbackSlides.length > 0 &&
-                            ` · ${feedbackSlides.length} feedback question${feedbackSlides.length > 1 ? 's' : ''}`}
+                            ` · ${feedbackSlides.length} typed-answer question${feedbackSlides.length > 1 ? 's' : ''}`}
                     </p>
                     <Button onClick={onClose} variant="outline" size="sm">
                         Close
