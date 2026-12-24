@@ -357,6 +357,30 @@ def test_quiz_keeps_every_question_type_and_answers_by_option_id():
     assert report["warning"]  # the long answer has no explanation
 
 
+def test_numeric_tolerance_goes_beside_the_answer_on_quiz_and_question_slides():
+    quiz, _ = cc.build_slide_request({"type": "quiz", "title": "Q", "questions": [
+        {"type": "NUMERIC", "question": "Asset turnover?", "answer": 0.67, "tolerance": 0.01, "explanation": "w"},
+        {"type": "NUMERIC", "question": "2+2", "answer": 4, "explanation": "w"},
+        {"type": "NUMERIC", "question": "Bonus?", "answer": "0", "tolerance": 0, "explanation": "w"},
+    ]}, slide_order=1)
+    keys = [json.loads(q["auto_evaluation_json"]) for q in quiz["body"]["quiz_slide"]["questions"]]
+    assert keys == [{"correctAnswers": ["0.67"], "tolerance": 0.01},
+                    {"correctAnswers": ["4"]},       # no tolerance: key byte-identical to before
+                    {"correctAnswers": ["0"]}]       # 0 = exact match, nothing stored
+    single, _ = cc.build_slide_request({"type": "question", "title": "Q", "question": {
+        "type": "NUMERIC", "question": "Margin?", "answer": "-12.5", "tolerance": "0.05"}}, slide_order=1)
+    assert json.loads(single["body"]["question_slide"]["auto_evaluation_json"]) == {
+        "correctAnswers": ["-12.5"], "tolerance": 0.05}
+    assert "tolerance" in cc.QUESTION_CONTRACT
+
+
+@pytest.mark.parametrize("tolerance", ["about 1", -0.5, "nan", "inf"])
+def test_bad_numeric_tolerance_is_named(tolerance):
+    req, report = cc.build_slide_request({"type": "quiz", "title": "Q", "questions": [
+        {"type": "NUMERIC", "question": "q", "answer": 1, "tolerance": tolerance}]}, slide_order=1)
+    assert req is None and "tolerance" in report["problem"]
+
+
 @pytest.mark.parametrize("question, needle", [
     ({"type": "MCQS", "question": "q", "options": ["a", "b"], "correct": [0, 1]}, "exactly one"),
     ({"type": "MCQS", "question": "q", "options": ["a"], "correct": [0]}, "2-6 options"),
