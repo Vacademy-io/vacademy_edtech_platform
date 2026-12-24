@@ -30,7 +30,7 @@ export interface SessionOptions {
     negative_marks_per_wrong_answer: number;
 }
 
-/** Create payload: the classic options, plus the Game Show fields when Game Show is on. */
+/** Create payload: the classic options plus gameShowCreateFields() (Classic: only its leaderboard choice). */
 export type SessionCreateOptions = SessionOptions & Partial<GameShowSessionSettings>;
 
 interface SessionOptionsModalProps {
@@ -82,13 +82,10 @@ export const SessionOptionsModal: React.FC<SessionOptionsModalProps> = ({
     const handleFormSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         saveGameShowSettings(presentationId, game);
-        if (isGameShow) {
-            // Start Live click = the gesture that unlocks the big-screen sound.
-            unlockStageSound(game.theme_id);
-            onSubmit({ ...options, ...gameShowCreateFields(game) });
-            return;
-        }
-        onSubmit(options);
+        // Start Live click = the gesture that unlocks the big-screen sound.
+        if (isGameShow) unlockStageSound(game.theme_id);
+        // Classic adds only its "leaderboard after every question" choice.
+        onSubmit({ ...options, ...gameShowCreateFields(game) });
     };
 
     if (!isOpen) return null;
@@ -117,6 +114,7 @@ export const SessionOptionsModal: React.FC<SessionOptionsModalProps> = ({
                         onChange={setGame}
                         disabled={isCreatingSession}
                         ranksHidden={!options.show_results_at_last_slide}
+                        timerOff={!(Number(options.default_seconds_for_question) > 0)}
                     />
 
                     {/* Boolean Toggles */}

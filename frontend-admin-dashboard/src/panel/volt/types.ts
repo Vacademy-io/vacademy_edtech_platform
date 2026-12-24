@@ -73,6 +73,8 @@ export interface VoltLiveSession {
     theme_id?: string | null;
     /** Presenter DTO only: the learner view (get-updated-details) strips it. */
     scoreboard_each_question?: boolean | null;
+    /** Presenter DTO only: seconds before the between-questions leaderboard opens by itself. */
+    leaderboard_auto_seconds?: number | null;
     /** Presenter DTO only (create / start / move). Epoch ms, server clock. */
     answer_open_at?: number | null;
     /** Presenter DTO only: INTRO | OPEN | CLOSED | REVEALED | PODIUM, null off a question. */

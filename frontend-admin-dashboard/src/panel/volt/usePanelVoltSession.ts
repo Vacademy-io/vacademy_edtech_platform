@@ -19,7 +19,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { ServerClock } from '@/components/common/slides/game-show/gameShowModel';
+import {
+    classicRankingSeconds,
+    leaderboardAutoSeconds,
+    LEGACY_LEADERBOARD_AUTO_SECONDS,
+    ServerClock,
+} from '@/components/common/slides/game-show/gameShowModel';
 import type { GameAnswerCount } from '@/components/common/slides/game-show/types';
 import {
     cacheSession,
@@ -65,6 +70,8 @@ export interface PanelVoltGame {
     /** Server clock (epoch ms). */
     serverNow: () => number;
     scoreboardEachQuestion: boolean;
+    /** Seconds the answer reveal stays before the leaderboard comes up by itself. */
+    autoLeaderboardSeconds: number;
     /** false = "Leaderboard at the end: Do not show": the game ends with a wrap-up, no podium. */
     ranksShared: boolean;
 }
@@ -90,6 +97,8 @@ export interface PanelVoltSession {
     reconnect: () => void;
     /** Null for a Classic session. */
     game: PanelVoltGame | null;
+    /** Classic: seconds after time's up before the overall ranking opens; null = not on. */
+    classicRankingSeconds: number | null;
 }
 
 export function usePanelVoltSession(sessionId: string | undefined): PanelVoltSession {
@@ -346,6 +355,20 @@ export function usePanelVoltSession(sessionId: string | undefined): PanelVoltSes
     const scoreboardEachQuestion =
         session?.scoreboard_each_question ?? record?.scoreboardEachQuestion ?? true;
     const ranksShared = (session?.show_results_at_last_slide ?? record?.showLeaderboard) !== false;
+    const autoSeconds = leaderboardAutoSeconds(
+        session?.leaderboard_auto_seconds ?? record?.leaderboardAutoSeconds
+    );
+    const autoLeaderboardSeconds = autoSeconds ?? LEGACY_LEADERBOARD_AUTO_SECONDS;
+    const classicRanking = isGameShow
+        ? null
+        : classicRankingSeconds({
+              scoreboard_each_question:
+                  session?.scoreboard_each_question ?? record?.scoreboardEachQuestion,
+              leaderboard_auto_seconds: autoSeconds,
+              show_results_at_last_slide: session?.show_results_at_last_slide ?? record?.showLeaderboard,
+              default_seconds_for_question:
+                  session?.default_seconds_for_question ?? record?.defaultSecondsForQuestion,
+          });
     const game = useMemo<PanelVoltGame | null>(
         () =>
             isGameShow
@@ -356,6 +379,7 @@ export function usePanelVoltSession(sessionId: string | undefined): PanelVoltSes
                       answerCount: gameAnswerCount,
                       serverNow,
                       scoreboardEachQuestion,
+                      autoLeaderboardSeconds,
                       ranksShared,
                   }
                 : null,
@@ -368,6 +392,7 @@ export function usePanelVoltSession(sessionId: string | undefined): PanelVoltSes
             gameAnswerCount,
             serverNow,
             scoreboardEachQuestion,
+            autoLeaderboardSeconds,
             ranksShared,
         ]
     );
@@ -387,5 +412,6 @@ export function usePanelVoltSession(sessionId: string | undefined): PanelVoltSes
         retry,
         reconnect,
         game,
+        classicRankingSeconds: classicRanking,
     };
 }
