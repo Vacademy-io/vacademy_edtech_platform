@@ -23,6 +23,7 @@ import { ActualPresentationDisplay } from './ActualPresentationDisplay'; // Impo
 import { SessionOptionsModal, type SessionOptions } from './components/SessionOptionModel'; // Assumed path
 import { SessionLeaderboardModal } from './components/SessionLeaderboardModal';
 import { WaitingRoom } from './components/SessionWaitingRoom'; // Assumed path
+import { GameShowWaitingRoom } from './components/GameShowWaitingRoom';
 import { ADD_PRESENTATION, AI_SERVICE_BASE_URL, BASE_URL, EDIT_PRESENTATION, FINISH_SESSION_API_URL } from '@/constants/urls';
 import { SlideRenderer, flushPendingSlideEdits, markSlideContentReplaced } from './SlideRenderer'; // Import the extracted SlideRenderer
 import { buildQuestionPayload, slideFromAiQuestion } from './utils/questionPayload';
@@ -693,6 +694,9 @@ const SlidesEditorComponent = ({
                 showResultsAtLastSlide: session.show_results_at_last_slide ?? options.show_results_at_last_slide,
                 defaultSecondsForQuestion:
                     session.default_seconds_for_question ?? Number(options.default_seconds_for_question),
+                ...(session.game_mode === 'GAME_SHOW'
+                    ? { scoreboardEachQuestion: session.scoreboard_each_question !== false }
+                    : {}),
             });
             setShowSessionOptionsModal(false);
             setIsWaitingForParticipants(true);
@@ -1128,6 +1132,10 @@ const SlidesEditorComponent = ({
         setSessionDetails({
             show_results_at_last_slide: record.showResultsAtLastSlide,
             default_seconds_for_question: record.defaultSecondsForQuestion,
+            // Game Show: the learner view read here omits this presenter-only flag.
+            ...(record.scoreboardEachQuestion !== undefined
+                ? { scoreboard_each_question: record.scoreboardEachQuestion }
+                : {}),
             ...(server || {}),
             session_id: record.sessionId,
             invite_code: record.inviteCode,
@@ -1748,6 +1756,12 @@ const SlidesEditorComponent = ({
                 toast.error("Slide added, but the slide list could not be updated automatically.");
                 return;
             }
+            // The live view reads question slides from the session's own slide list (Game Show
+            // runs a question stage for them), so keep it in step with the server.
+            const serverSlides = response.data?.slides;
+            if (serverSlides) {
+                setSessionDetails((prev: any) => (prev ? { ...prev, slides: serverSlides } : prev));
+            }
 
             // 4. Merge: keep every local slide as it is (correct marks, drawings) and only
             // add the new one, in the server's order, with its real ids.
@@ -2068,6 +2082,21 @@ const SlidesEditorComponent = ({
                 }}
                 onSubmit={handleCreateSession}
                 isCreatingSession={isCreatingSession}
+                presentationId={presentationId}
+            />
+        );
+    }
+
+    if (isWaitingForParticipants && sessionDetails && sessionDetails.game_mode === 'GAME_SHOW') {
+        return (
+            <GameShowWaitingRoom
+                sessionDetails={{ ...sessionDetails, title: metaData.title }}
+                onStartVolt={handleStartActualPresentation}
+                onCancelSession={() => handleExitSessionFlow()}
+                isStarting={isStartingSessionInProgress}
+                onThemeChanged={(themeId) =>
+                    setSessionDetails((prev) => (prev ? { ...prev, theme_id: themeId } : prev))
+                }
             />
         );
     }

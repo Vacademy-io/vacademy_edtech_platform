@@ -25,6 +25,8 @@ import {
     presenterStreamUrl,
 } from './utils/presenterAuth';
 import { isActiveParticipant } from './utils/liveSession';
+import { GameShowLiveView, type GameShowLiveViewHandle, type GameSyncFact } from './components/GameShowLiveView';
+import type { GameAnswerCount } from './game-show/types';
 
 // Define Participant interface (copied from ParticipantsSidePanel)
 interface Participant {
@@ -107,6 +109,15 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
     // State for SSE managed participants and connection status
     const [participantsList, setParticipantsList] = useState<Participant[]>([]);
     const [sseStatus, setSseStatus] = useState<'connecting' | 'connected' | 'disconnected'>('disconnected');
+    // Game Show only (opt-in, game_mode GAME_SHOW): server facts for the stage.
+    const isGameShow = (liveSessionData as any)?.game_mode === 'GAME_SHOW';
+    // Podium "End session" opens the action bar's end confirm (bumped counter).
+    const [endConfirmRequest, setEndConfirmRequest] = useState(0);
+    const [gameSync, setGameSync] = useState<GameSyncFact | null>(null);
+    const [gameAnswerCount, setGameAnswerCount] = useState<GameAnswerCount | null>(null);
+    const gameViewRef = useRef<GameShowLiveViewHandle>(null);
+    /** Game Show: slide of the latest move; an older move's late reply is not timing. */
+    const latestMoveTargetRef = useRef<string | null>(null);
     const onSessionFinishedRef = useRef(onSessionFinished);
     onSessionFinishedRef.current = onSessionFinished;
 
@@ -192,7 +203,19 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
                     if (state?.sessionStatus === 'FINISHED') {
                         onSessionFinishedRef.current?.();
                     }
+                    // Only Game Show sessions send these keys.
+                    if (state && (state.game_phase !== undefined || state.answer_open_at !== undefined)) {
+                        setGameSync({
+                            currentSlideIndex: state.currentSlideIndex,
+                            answerOpenAt: state.answer_open_at,
+                            slideStartTimestamp: state.slideStartTimestamp,
+                            gamePhase: state.game_phase,
+                            serverTime: state.serverTime,
+                            receivedAt: Date.now(),
+                        });
+                    }
                 },
+                onGameAnswerCount: (count) => setGameAnswerCount(count),
                 onRefused: () => {
                     toast.error('This browser can no longer control that live session.');
                 },
@@ -266,6 +289,7 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
         if (!target) return;
         setCurrentSlideId(target.id);
         if (!liveSessionData?.session_id) return;
+        latestMoveTargetRef.current = target.id;
         const moveTo = serverIndexOf(target.id, targetIndex);
         try {
             const res = await authenticatedAxiosInstance.post(MOVE_SLIDE_API_URL, {
@@ -274,6 +298,17 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
             });
             if (res.data?.slide_start_timestamp) {
                 setLocalSlideStart(res.data.slide_start_timestamp);
+            }
+            // Replies can arrive out of order: only the latest move's reply may replace the fact.
+            if (res.data?.game_mode === 'GAME_SHOW' && latestMoveTargetRef.current === target.id) {
+                setGameSync({
+                    currentSlideIndex: res.data.current_slide_index,
+                    answerOpenAt: res.data.answer_open_at,
+                    slideStartTimestamp: res.data.slide_start_timestamp,
+                    gamePhase: res.data.game_phase,
+                    serverTime: res.data.server_time,
+                    receivedAt: Date.now(),
+                });
             }
         } catch (error) {
             console.error('Error moving slide (API):', error);
@@ -287,6 +322,13 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
     // Keyboard and presentation clickers: arrows, PageUp/PageDown, Space.
     const navigateRef = useRef({ next: goToNextSlide, prev: goToPreviousSlide });
     navigateRef.current = { next: goToNextSlide, prev: goToPreviousSlide };
+    if (isGameShow) {
+        // Space / → advance the current game step (End question → reveal → scoreboard → next).
+        navigateRef.current.next = () =>
+            gameViewRef.current ? gameViewRef.current.advance() : goToNextSlide();
+        navigateRef.current.prev = () =>
+            gameViewRef.current ? gameViewRef.current.retreat() : goToPreviousSlide();
+    }
     const keyboardBlocked = isWhiteboardOpen;
     useEffect(() => {
         if (keyboardBlocked) return undefined;
@@ -422,6 +464,7 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
                 onToggleWhiteboard={() => setIsWhiteboardOpen(!isWhiteboardOpen)}
                 isWhiteboardOpen={isWhiteboardOpen}
                 onEndSession={onVoltExit}
+                endConfirmRequest={endConfirmRequest}
                 isLiveSession={!!liveSessionData?.session_id}
                 isEndingSession={isEndingSession}
                 isAudioRecording={isAudioRecording}
@@ -440,7 +483,27 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
                 recommendationsCount={totalRecommendations}
             />
 
+            {isGameShow && liveSessionData && (
+                <GameShowLiveView
+                    ref={gameViewRef}
+                    liveSessionData={liveSessionData as any}
+                    slideIds={slides.map((s) => s.id)}
+                    currentSlideId={currentSlideId}
+                    gameSync={gameSync}
+                    answerCount={gameAnswerCount}
+                    activePlayers={activeParticipantsCount}
+                    onPrev={goToPreviousSlide}
+                    onNext={goToNextSlide}
+                    // Same confirm as the action bar (End / End and email results / Keep presenting).
+                    onEndSession={() => setEndConfirmRequest((n) => n + 1)}
+                    isEndingSession={isEndingSession}
+                    isFullscreen={isFullscreen}
+                    onToggleFullscreen={toggleFullscreen}
+                />
+            )}
+
             {/* Main content area for the slide */}
+            {!isGameShow && (
             <div className="flex-grow overflow-hidden relative transition-all duration-300 ease-in-out" style={{ paddingTop: '4rem' }}>
                 <div className="h-full w-full relative">
                     {/* Slide container with modern styling */}
@@ -473,8 +536,10 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
                     </div>
                 )}
             </div>
+            )}
 
             {/* Modern Bottom Navigation Controls */}
+            {!isGameShow && (
             <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-[1002] transition-all duration-300 ease-in-out">
                 <div className="flex items-center gap-3 bg-black/20 backdrop-blur-xl border border-white/10 rounded-2xl px-4 py-3 shadow-2xl">
                     {/* Previous button */}
@@ -523,6 +588,7 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
                 </Button>
                 </div>
             </div>
+            )}
 
             {/* Enhanced Floating Action Button for Quick Questions */}
             {liveSessionData?.session_id && onAddQuickQuestion && (

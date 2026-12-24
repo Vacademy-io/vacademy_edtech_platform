@@ -19,7 +19,7 @@ import {
     rememberPresenterKey,
     voltErrorMessage,
 } from './voltApi';
-import type { VoltLiveSession, VoltSessionOptions } from './types';
+import type { VoltCreateOptions, VoltLiveSession } from './types';
 
 export interface ActiveVoltSession {
     sessionId: string;
@@ -36,6 +36,13 @@ export interface ActiveVoltSession {
     userId?: string;
     /** Sent on every presenter call. Absent on a record from before keys existed. */
     presenterKey?: string;
+    /** Set only for a Game Show session (absent = Classic, as before). */
+    gameMode?: 'GAME_SHOW';
+    /**
+     * Game Show: top-5 scoreboard after each reveal. Kept here because the resume read
+     * (get-updated-details, the learner view) does not carry it.
+     */
+    scoreboardEachQuestion?: boolean;
 }
 
 const listeners = new Set<() => void>();
@@ -75,6 +82,11 @@ export function readActiveSession(): ActiveVoltSession | null {
                 ? value.defaultSecondsForQuestion
                 : 0,
         presenterKey: typeof value.presenterKey === 'string' ? value.presenterKey : undefined,
+        gameMode: value.gameMode === 'GAME_SHOW' ? 'GAME_SHOW' : undefined,
+        scoreboardEachQuestion:
+            typeof value.scoreboardEachQuestion === 'boolean'
+                ? value.scoreboardEachQuestion
+                : undefined,
     };
 }
 
@@ -155,7 +167,7 @@ export function noteRefusedSession(sessionId: string): PresenterKeyRefusal | nul
 export async function createLiveSession(
     presentationId: string,
     title: string,
-    options: Partial<VoltSessionOptions>
+    options: VoltCreateOptions
 ): Promise<ActiveVoltSession> {
     const { session, presenterKey } = await createSession(presentationId, options);
     cacheSession(session);
@@ -176,6 +188,11 @@ export async function createLiveSession(
         userId: getCurrentUser()?.id || undefined,
         presenterKey,
     };
+    if (session.game_mode === 'GAME_SHOW') {
+        record.gameMode = 'GAME_SHOW';
+        record.scoreboardEachQuestion =
+            session.scoreboard_each_question ?? options.scoreboard_each_question ?? true;
+    }
     writeActiveSession(record);
     return record;
 }

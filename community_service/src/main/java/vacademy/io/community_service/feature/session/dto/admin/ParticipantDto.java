@@ -1,5 +1,6 @@
 package vacademy.io.community_service.feature.session.dto.admin;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.PropertyNamingStrategy;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
@@ -27,6 +28,9 @@ public class ParticipantDto {
      */
     @JsonProperty(value = "participant_token", access = JsonProperty.Access.WRITE_ONLY)
     private String participantToken;
+    /** Game Show avatar id chosen at join (e.g. "tiger"); left out of the JSON when not set. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String avatar;
 
     public ParticipantDto(String username, String status) {
         this.username = username;

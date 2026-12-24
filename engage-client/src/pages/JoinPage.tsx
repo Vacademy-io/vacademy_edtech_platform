@@ -1,8 +1,10 @@
 // src/pages/JoinPage.tsx
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { JoinSessionForm } from '@/components/JoinSessionForm';
+import { JoinSessionForm, type JoinAvatarChoice } from '@/components/JoinSessionForm';
 import { computeClockOffset, getSessionDetails, getStoredParticipantToken, storeParticipantToken } from '@/services/engageApi';
+import { getSessionAvatar, isBuiltInAvatarId, isGameShowSession, isPhotoAvatarId, storeSessionAvatar } from '@/lib/gameShow';
+import { GameSoundEngine } from '@/game-theme';
 import { toast } from "sonner";
 import { Tv2 } from 'lucide-react';
 
@@ -14,20 +16,41 @@ export const JoinPage: React.FC = () => {
 
   const initialInviteCode = location.state?.inviteCode as string | undefined;
 
-  const handleJoinSession = async (inviteCode: string, rawUsername: string) => {
+  const handleJoinSession = async (inviteCode: string, rawUsername: string, avatarChoice?: JoinAvatarChoice) => {
     const username = rawUsername.trim();
     setIsJoining(true);
     try {
       // A token stored from an earlier join lets the server treat this as a rejoin by the same person
       const storedToken = getStoredParticipantToken(inviteCode, username);
+      // Game Show avatar (harmless in CLASSIC). The avatar (or photo) from an earlier join of this session
+      // is kept unless the learner picked a new one on the form (the server keeps the old one when none is sent).
+      const previousAvatar = getSessionAvatar(inviteCode, username);
+      const avatar = avatarChoice && isBuiltInAvatarId(avatarChoice.avatar) && (avatarChoice.chosen || !previousAvatar)
+        ? avatarChoice.avatar
+        : undefined;
       const sessionData = await getSessionDetails(inviteCode, {
         username,
         status: 'INIT',
         ...(storedToken ? { participant_token: storedToken } : {}),
+        ...(avatar ? { avatar } : {}),
       });
       const clockOffsetMs = computeClockOffset(sessionData.server_time);
       const participantToken = sessionData.participant_token || storedToken || null;
       if (participantToken) storeParticipantToken(inviteCode, username, participantToken);
+      // The server returns the avatar it kept (e.g. a photo uploaded on another device); prefer it.
+      const serverAvatar = (sessionData as { avatar?: unknown }).avatar;
+      if (typeof serverAvatar === 'string' && (isBuiltInAvatarId(serverAvatar) || isPhotoAvatarId(serverAvatar))) {
+        storeSessionAvatar(inviteCode, username, serverAvatar);
+      } else if (avatar) {
+        storeSessionAvatar(inviteCode, username, avatar);
+      }
+      if (isGameShowSession(sessionData) && sessionData.phone_sounds === true) {
+        // Phone sounds are on for this game: unlock audio while the Join tap still counts as a gesture
+        // (browsers that need a fresh tap get it from the game screen's first tap / sound button)
+        const engine = GameSoundEngine.get();
+        engine.configure({ device: 'phone' });
+        void engine.unlock();
+      }
       toast.success("Successfully joined!", {
         description: `Welcome, ${username}! Waiting for session to start.`,
       });

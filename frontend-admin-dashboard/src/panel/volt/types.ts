@@ -5,6 +5,7 @@
  */
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types';
 import type { AppState, BinaryFiles } from '@excalidraw/excalidraw/types';
+import type { GameShowSessionSettings } from '@/components/common/slides/game-show/types';
 
 // ------------------------------------------------------------------ wire ---
 
@@ -67,6 +68,17 @@ export interface VoltLiveSession {
     slide_start_timestamp?: number | null;
     current_slide_index?: number | null;
     slides?: { added_slides?: VoltWireSlide[] | null } | null;
+    /** Game Show (contract §1.1). CLASSIC sessions carry game_mode 'CLASSIC'. */
+    game_mode?: string | null;
+    theme_id?: string | null;
+    /** Presenter DTO only: the learner view (get-updated-details) strips it. */
+    scoreboard_each_question?: boolean | null;
+    /** Presenter DTO only (create / start / move). Epoch ms, server clock. */
+    answer_open_at?: number | null;
+    /** Presenter DTO only: INTRO | OPEN | CLOSED | REVEALED | PODIUM, null off a question. */
+    game_phase?: string | null;
+    /** Server clock (epoch ms) when the DTO was written. */
+    server_time?: number | null;
 }
 
 export interface VoltSessionOptions {
@@ -81,6 +93,9 @@ export interface VoltSessionOptions {
     negative_marks_per_wrong_answer: number;
 }
 
+/** Create payload: the classic options plus, for Game Show only, gameShowCreateFields(). */
+export type VoltCreateOptions = Partial<VoltSessionOptions> & Partial<GameShowSessionSettings>;
+
 /** A learner in the presenter SSE 'participants' event (ParticipantDto). */
 export interface VoltParticipant {
     username: string;
@@ -90,6 +105,8 @@ export interface VoltParticipant {
     status?: string | null;
     joined_at?: string | null;
     last_active_at?: string | null;
+    /** Game avatar id (built-in emoji id or img_… photo); sent in every mode. */
+    avatar?: string | null;
 }
 
 /** Presenter SSE 'session_state_presenter' payload. */
@@ -97,6 +114,12 @@ export interface VoltPresenterState {
     sessionStatus?: string;
     currentSlideIndex?: number;
     totalSlides?: number;
+    slideStartTimestamp?: number | null;
+    /** Server clock (epoch ms) when the state was sent. */
+    serverTime?: number;
+    /** Game Show sessions only. */
+    answer_open_at?: number | null;
+    game_phase?: string | null;
 }
 
 // ----------------------------------------------------------------- panel ---

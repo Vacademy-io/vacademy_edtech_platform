@@ -1,0 +1,937 @@
+/*
+ * Game Show presenter stage (big screen). Layout + projector sizing only; colours, fonts,
+ * radii and motion come from the theme engine (../game-theme/game-theme.css, gt-* classes
+ * and --gt-* variables). Sizes are fluid on vmin so a 1920×1080 projector gets:
+ * question ≥ 48 px, answers ≥ 36 px, timer numerals ≥ 96 px (Clarity +25 %).
+ * Logical properties only (RTL safe). Selectors that must beat a gt-* rule are prefixed
+ * with .gt-root and one more class.
+ */
+
+/* ============================================================ frame */
+
+/* Same margins with or without the app's CSS reset (web, panel, previews). */
+.gs-frame :where(p, h1, h2, h3, ol, ul, figure) {
+    margin: 0;
+}
+
+.gs-frame :where(ol, ul) {
+    padding: 0;
+}
+
+/* Keep the top 5 and the final table centred even where the reset above loses its
+   zero specificity (the panel CSS pass rewrites :where() into plain selectors). */
+.gs-frame .gs-board,
+.gs-frame .gs-table {
+    margin-inline: auto;
+}
+
+.gs-frame {
+    display: flex;
+    flex-direction: column;
+    inline-size: 100%;
+    block-size: 100%;
+    min-block-size: 0;
+    overflow: hidden;
+}
+
+/* Overscan safe area: ~5 % on each side at 1080p. */
+.gs-safe {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-block-size: 0;
+    padding-block: 3.5vmin 4.5vmin;
+    padding-inline: 5vw;
+    gap: 2.4vmin;
+}
+
+.gs-corner {
+    position: absolute;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.gs-corner-bottom-start {
+    inset-block-end: 1.2vmin;
+    inset-inline-start: 1.2vw;
+}
+
+.gs-corner-bottom-end {
+    inset-block-end: 1.2vmin;
+    inset-inline-end: 1.2vw;
+}
+
+/* Narrow windows: keep the corners small so they never meet the centred controls. */
+@media (max-width: 1500px) {
+    .gt-root .gs-corner .gt-sound-slider,
+    .gt-root .gs-corner .gt-sound-check {
+        display: none;
+    }
+}
+
+.gt-root .gs-corner .gt-sound-controls {
+    font-size: 0.85rem;
+}
+
+.gs-caption {
+    position: absolute;
+    z-index: 6;
+    inset-block-start: 0.8vmin;
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+    font-size: clamp(1rem, 2.4vmin, 1.75rem);
+    pointer-events: none;
+}
+
+[dir='rtl'] .gs-caption {
+    transform: translateX(50%);
+}
+
+/* ============================================================ type */
+
+.gs-kicker {
+    font-size: clamp(1rem, 2.4vmin, 1.9rem);
+}
+
+.gs-title {
+    margin: 0;
+    font-size: clamp(2rem, 6.4vmin, 5.5rem);
+}
+
+.gs-subtitle {
+    margin: 0;
+    font-size: clamp(1.1rem, 2.8vmin, 2.25rem);
+}
+
+.gs-question {
+    margin: 0;
+    font-size: clamp(2rem, 4.6vmin, 4.75rem);
+    line-height: 1.18;
+    text-align: center;
+}
+
+.gs-question-sm {
+    font-size: clamp(1.4rem, 3.3vmin, 3.25rem);
+}
+
+.gt-root[data-game-theme='clarity'] .gs-question {
+    font-size: clamp(2.4rem, 5.75vmin, 6rem);
+}
+
+.gt-root[data-game-theme='clarity'] .gs-question.gs-question-sm {
+    font-size: clamp(1.6rem, 3.8vmin, 4rem);
+}
+
+.gs-big-number {
+    font-size: clamp(2rem, 6vmin, 5rem);
+    line-height: 1;
+}
+
+.gs-label {
+    font-size: clamp(0.95rem, 2vmin, 1.6rem);
+}
+
+/* Rich text from the question editor: keep its structure, not its sizes or colours. */
+.gs-rich p,
+.gs-rich h1,
+.gs-rich h2,
+.gs-rich h3,
+.gs-rich ul,
+.gs-rich ol {
+    margin: 0;
+}
+
+.gs-rich * {
+    font-size: inherit !important;
+    font-family: inherit !important;
+    line-height: inherit !important;
+    color: inherit !important;
+    background-color: transparent !important;
+}
+
+.gs-rich img {
+    max-block-size: 22vmin;
+    max-inline-size: 100%;
+    vertical-align: middle;
+}
+
+.gs-clamp-3 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+}
+
+.gs-clamp-2 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+
+/* ============================================================ header row */
+
+.gs-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2vmin;
+    min-block-size: 0;
+}
+
+.gt-root .gs-header .gt-chip {
+    font-size: clamp(1rem, 2.4vmin, 1.9rem);
+}
+
+/* ============================================================ answer tiles */
+
+.gs-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.8vmin 2vmin;
+    font-size: clamp(1.5rem, 3.45vmin, 3.5rem);
+}
+
+.gs-tiles-compact {
+    font-size: clamp(1.2rem, 2.7vmin, 2.6rem);
+    gap: 1.2vmin 1.6vmin;
+}
+
+.gt-root[data-game-theme='clarity'] .gs-tiles {
+    font-size: clamp(1.85rem, 4.3vmin, 4.4rem);
+}
+
+/* Reveal tiles (the bars carry the counts); Clarity also scales tiles ×1.2 (--gt-scale). */
+.gt-root[data-game-theme='clarity'] .gs-tiles-compact {
+    font-size: clamp(1.2rem, 2.8vmin, 2.8rem);
+}
+
+.gt-root .gs-tiles .gt-tile {
+    min-block-size: 2.6em;
+    padding-block: 0.45em;
+    padding-inline-end: 0.7em;
+    pointer-events: none;
+    cursor: default;
+}
+
+/* Clarity keeps its own start padding (room for the pattern stripe). */
+.gt-root:not([data-game-theme='clarity']) .gs-tiles .gt-tile {
+    padding-inline-start: 0.7em;
+}
+
+.gt-root .gs-tiles-compact .gt-tile {
+    min-block-size: 2.2em;
+    padding-block: 0.35em;
+}
+
+/* 5-6 options on the question screen: same type size (≥ 36 px), tighter rows. */
+.gs-tiles-dense {
+    gap: 1.3vmin 1.8vmin;
+}
+
+.gt-root .gs-tiles-dense .gt-tile {
+    min-block-size: 2.15em;
+    padding-block: 0.3em;
+}
+
+.gt-root .gs-tiles .gt-tile .gt-tile-status {
+    font-size: 0.7em;
+}
+
+/* ============================================================ timer + counters */
+
+.gs-question-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3vmin;
+    min-block-size: 0;
+}
+
+/* Never squash the question, the clock or the tiles to fit: they are the point. */
+.gs-question-body > *,
+.gs-reveal > *,
+.gs-intro > * {
+    flex-shrink: 0;
+}
+
+.gt-root[data-game-theme='clarity'] .gs-question-body {
+    gap: 2vmin;
+}
+
+.gs-meter {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3vmin;
+}
+
+.gt-root .gs-meter .gt-timer-ring {
+    --gt-ring-size: 1.55em;
+    --gt-ring-width: 0.12em;
+    font-size: clamp(4rem, 9.2vmin, 9.5rem);
+    flex: none;
+}
+
+.gt-root[data-game-theme='clarity'] .gs-meter .gt-timer-ring {
+    --gt-ring-size: 1.75em;
+    font-size: clamp(5rem, 11.5vmin, 12rem);
+}
+
+.gt-root .gs-meter .gt-timer-bar {
+    --gt-bar-size: 1.4vmin;
+    flex: 1 1 auto;
+}
+
+.gs-answered {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.4vmin;
+    min-inline-size: 18vmin;
+    text-align: end;
+}
+
+.gs-answered-count {
+    font-size: clamp(2.5rem, 7vmin, 6rem);
+    line-height: 1;
+}
+
+.gs-meter-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4vmin;
+    min-inline-size: 18vmin;
+}
+
+/* ============================================================ intro (3-2-1) */
+
+.gs-intro {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3vmin;
+    text-align: center;
+}
+
+.gs-intro-count {
+    min-block-size: 1em;
+}
+
+/* ============================================================ banners */
+
+.gs-banner-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+}
+
+.gt-root .gs-banner {
+    padding: 0.35em 0.9em;
+    font-size: clamp(3rem, 11vmin, 9rem);
+    text-align: center;
+    box-shadow: 0 2vmin 6vmin -2vmin var(--gt-glow);
+}
+
+/* ============================================================ controls */
+
+.gs-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 1.6vmin;
+    min-block-size: 0;
+}
+
+.gt-root .gs-controls .gt-btn,
+.gt-root .gs-controls .gt-btn-primary {
+    font-size: clamp(1rem, 2.3vmin, 1.75rem);
+}
+
+.gt-root .gs-controls .gs-btn-big {
+    font-size: clamp(1.15rem, 3vmin, 2.4rem);
+    padding-inline: 1.4em;
+}
+
+.gs-hint {
+    font-size: clamp(0.85rem, 1.7vmin, 1.25rem);
+}
+
+/* ============================================================ reveal */
+
+.gs-reveal {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 2.2vmin;
+    min-block-size: 0;
+}
+
+.gs-bars {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    align-items: end;
+    gap: 2.4vmin;
+    block-size: 28vmin;
+    padding-inline: 4vw;
+}
+
+.gs-bar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.8vmin;
+    block-size: 100%;
+    min-inline-size: 0;
+    transition:
+        opacity 300ms ease,
+        filter 300ms ease;
+}
+
+.gs-bar.is-dimmed .gs-bar-track,
+.gs-bar.is-dimmed .gs-bar-key {
+    opacity: 0.55;
+    filter: saturate(0.5);
+}
+
+.gs-bar.is-dimmed .gs-bar-count {
+    opacity: 0.8;
+}
+
+.gs-bar-count {
+    font-size: clamp(1.4rem, 3.6vmin, 3rem);
+    font-weight: 800;
+    line-height: 1;
+}
+
+.gs-bar-track {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: flex-end;
+    inline-size: 100%;
+    max-inline-size: 16vmin;
+    min-block-size: 0;
+}
+
+.gs-bar-fill {
+    inline-size: 100%;
+    min-block-size: 0.8vmin;
+    /* Edge in the tile's ink colour: pale tile colours stay visible on light themes. */
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 30%, transparent);
+    border-radius: var(--gt-radius-sm) var(--gt-radius-sm) 0.4vmin 0.4vmin;
+    transform-origin: bottom center;
+    background-color: var(--gt-tile-0);
+}
+
+.gs-bar.is-correct .gs-bar-fill {
+    box-shadow:
+        0 0 0 0.35vmin var(--gt-bg),
+        0 0 0 0.8vmin var(--gt-correct-ring),
+        0 0 5vmin 0.5vmin var(--gt-glow);
+}
+
+.gs-bar-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.2em 0.6em;
+    border-radius: 999px;
+    font-size: clamp(1.1rem, 2.6vmin, 2.2rem);
+    font-weight: 800;
+    background-color: var(--gt-tile-0);
+    color: var(--gt-tile-0-text);
+}
+
+.gs-bar-key svg {
+    inline-size: 1em;
+    block-size: 1em;
+}
+
+.gs-fill-0 {
+    background-color: var(--gt-tile-0);
+    color: var(--gt-tile-0-text);
+}
+.gs-fill-1 {
+    background-color: var(--gt-tile-1);
+    color: var(--gt-tile-1-text);
+}
+.gs-fill-2 {
+    background-color: var(--gt-tile-2);
+    color: var(--gt-tile-2-text);
+}
+.gs-fill-3 {
+    background-color: var(--gt-tile-3);
+    color: var(--gt-tile-3-text);
+}
+.gs-fill-4 {
+    background-color: var(--gt-tile-4);
+    color: var(--gt-tile-4-text);
+}
+.gs-fill-5 {
+    background-color: var(--gt-tile-5);
+    color: var(--gt-tile-5-text);
+}
+
+.gt-root[data-game-theme='clarity'] .gs-bar-fill {
+    outline: 0.35vmin solid var(--gt-text);
+}
+
+/* Clarity tiles are black with a coloured pattern stripe: bars use the stripe colour. */
+.gt-root[data-game-theme='clarity'] .gs-bar-fill.gs-fill-0 {
+    background-color: var(--gt-tile-0-edge);
+}
+.gt-root[data-game-theme='clarity'] .gs-bar-fill.gs-fill-1 {
+    background-color: var(--gt-tile-1-edge);
+}
+.gt-root[data-game-theme='clarity'] .gs-bar-fill.gs-fill-2 {
+    background-color: var(--gt-tile-2-edge);
+}
+.gt-root[data-game-theme='clarity'] .gs-bar-fill.gs-fill-3 {
+    background-color: var(--gt-tile-3-edge);
+}
+.gt-root[data-game-theme='clarity'] .gs-bar-fill.gs-fill-4 {
+    background-color: var(--gt-tile-4-edge);
+}
+.gt-root[data-game-theme='clarity'] .gs-bar-fill.gs-fill-5 {
+    background-color: var(--gt-tile-5-edge);
+}
+
+/* LED (boundary_night) and outline-first (monsoon_calm) tiles keep their strong colour on the edge:
+   bars use it so the counts read from the back row. */
+.gt-root[data-game-theme='boundary_night'] .gs-bar-fill.gs-fill-0,
+.gt-root[data-game-theme='monsoon_calm'] .gs-bar-fill.gs-fill-0 {
+    background-color: var(--gt-tile-0-edge);
+}
+.gt-root[data-game-theme='boundary_night'] .gs-bar-fill.gs-fill-1,
+.gt-root[data-game-theme='monsoon_calm'] .gs-bar-fill.gs-fill-1 {
+    background-color: var(--gt-tile-1-edge);
+}
+.gt-root[data-game-theme='boundary_night'] .gs-bar-fill.gs-fill-2,
+.gt-root[data-game-theme='monsoon_calm'] .gs-bar-fill.gs-fill-2 {
+    background-color: var(--gt-tile-2-edge);
+}
+.gt-root[data-game-theme='boundary_night'] .gs-bar-fill.gs-fill-3,
+.gt-root[data-game-theme='monsoon_calm'] .gs-bar-fill.gs-fill-3 {
+    background-color: var(--gt-tile-3-edge);
+}
+.gt-root[data-game-theme='boundary_night'] .gs-bar-fill.gs-fill-4,
+.gt-root[data-game-theme='monsoon_calm'] .gs-bar-fill.gs-fill-4 {
+    background-color: var(--gt-tile-4-edge);
+}
+.gt-root[data-game-theme='boundary_night'] .gs-bar-fill.gs-fill-5,
+.gt-root[data-game-theme='monsoon_calm'] .gs-bar-fill.gs-fill-5 {
+    background-color: var(--gt-tile-5-edge);
+}
+
+.gt-root[data-game-theme='clarity'] .gs-bars {
+    block-size: 22vmin;
+}
+
+.gs-stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    justify-content: center;
+    gap: 1.6vmin;
+}
+
+.gt-root .gs-stat {
+    display: flex;
+    align-items: center;
+    gap: 1.2vmin;
+    padding: 1.1vmin 2.2vmin;
+    font-size: clamp(1.1rem, 2.6vmin, 2.2rem);
+}
+
+.gs-answer-text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1vmin;
+    padding: 2vmin 3vmin;
+    text-align: center;
+}
+
+.gs-cloud {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-content: center;
+    align-items: center;
+    justify-content: center;
+    gap: 1.2vmin 1.8vmin;
+    min-block-size: 0;
+    overflow: hidden;
+}
+
+.gt-root .gs-cloud .gs-word {
+    font-family: var(--gt-font-heading);
+    white-space: nowrap;
+}
+
+.gt-root .gs-cloud .gs-word-1 {
+    font-size: clamp(1.1rem, 2.6vmin, 2.2rem);
+}
+.gt-root .gs-cloud .gs-word-2 {
+    font-size: clamp(1.35rem, 3.3vmin, 2.8rem);
+}
+.gt-root .gs-cloud .gs-word-3 {
+    font-size: clamp(1.7rem, 4.2vmin, 3.6rem);
+}
+.gt-root .gs-cloud .gs-word-4 {
+    font-size: clamp(2.1rem, 5.4vmin, 4.6rem);
+}
+.gt-root .gs-cloud .gs-word-5 {
+    font-size: clamp(2.6rem, 7vmin, 6rem);
+}
+
+/* ============================================================ scoreboard */
+
+.gs-board {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 1.3vmin;
+    inline-size: min(100%, 120vmin);
+    margin-inline: auto;
+    font-size: clamp(1.25rem, 3.3vmin, 2.9rem);
+    min-block-size: 0;
+}
+
+.gt-root .gs-board .gt-row {
+    padding: 0.42em 0.75em;
+    gap: 0.6em;
+}
+
+.gt-root .gs-board .gt-row .gt-avatar {
+    --gt-avatar-size: 1.6em;
+}
+
+.gt-root .gs-board .gt-row-rank {
+    min-inline-size: 1.7em;
+    block-size: 1.7em;
+}
+
+.gs-callouts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.4vmin;
+}
+
+.gt-root .gs-callouts .gt-chip {
+    font-size: clamp(1rem, 2.5vmin, 2.1rem);
+    padding: 0.35em 0.9em;
+}
+
+/* ============================================================ podium */
+
+.gs-podium-stage {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2vmin;
+    min-block-size: 0;
+}
+
+.gt-root .gs-podium-stage .gt-podium {
+    font-size: clamp(1.1rem, 2.9vmin, 2.5rem);
+    gap: 2.4vmin;
+    inline-size: 100%;
+}
+
+.gt-root .gs-podium-stage .gt-podium-slot {
+    flex: 1 1 0;
+    max-inline-size: 30vw;
+}
+
+.gt-root .gs-podium-stage .gt-podium-step {
+    inline-size: 100%;
+}
+
+.gt-root .gs-podium-stage .gt-podium-name {
+    max-inline-size: 100%;
+    font-size: 1.15em;
+}
+
+.gt-root .gs-podium-stage .gt-avatar {
+    /* Plain value first: old browsers accept any custom-property value, so a clamp() here
+       would break every var() that uses it there. */
+    --gt-avatar-size: 11vmin;
+}
+
+@supports (width: clamp(1px, 2px, 3px)) {
+    .gt-root .gs-podium-stage .gt-avatar {
+        --gt-avatar-size: clamp(56px, 11vmin, 140px);
+    }
+}
+
+.gs-podium-hidden {
+    visibility: hidden;
+}
+
+.gs-podium-line {
+    min-block-size: 1.3em;
+    font-size: clamp(1.6rem, 5vmin, 4.25rem);
+    text-align: center;
+    /* "{name}!" on a hit: a long email-style name has no spaces to wrap at. */
+    overflow-wrap: anywhere;
+}
+
+.gs-table {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 1vmin;
+    inline-size: min(100%, 130vmin);
+    margin-inline: auto;
+    font-size: clamp(1.05rem, 2.6vmin, 2.2rem);
+    min-block-size: 0;
+}
+
+.gt-root .gs-table .gt-row {
+    padding: 0.35em 0.75em;
+}
+
+.gt-root .gs-table .gt-row .gt-avatar {
+    --gt-avatar-size: 1.5em;
+}
+
+.gs-table-cell {
+    flex: none;
+    min-inline-size: 5.5em;
+    text-align: end;
+}
+
+/* ============================================================ lobby */
+
+.gs-lobby {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 36fr) minmax(0, 64fr);
+    gap: 3vmin;
+    min-block-size: 0;
+}
+
+.gt-root .gs-join {
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2vmin;
+    padding: 3vmin;
+    text-align: center;
+    min-block-size: 0;
+}
+
+.gs-join-url {
+    font-size: clamp(1.1rem, 2.9vmin, 2.4rem);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.gs-join-code {
+    font-size: clamp(3rem, 11vmin, 9.5rem);
+    letter-spacing: 0.08em;
+    line-height: 1;
+}
+
+/* Scanners need a white quiet zone in every theme. */
+.gs-qr {
+    display: grid;
+    place-items: center;
+    inline-size: clamp(140px, 28vmin, 320px);
+    aspect-ratio: 1 / 1;
+    padding: 1.2vmin;
+    border-radius: var(--gt-radius-sm);
+    background-color: white;
+}
+
+.gs-qr svg {
+    inline-size: 100%;
+    block-size: 100%;
+}
+
+.gs-players-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 2vmin;
+    min-block-size: 0;
+}
+
+.gs-players {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 1.4vmin;
+    min-block-size: 0;
+    overflow-y: auto;
+    padding: 0.6vmin;
+}
+
+.gt-root .gs-player {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    max-inline-size: 100%;
+    padding: 0.3em 0.9em 0.3em 0.3em;
+    border: 2px solid var(--gt-border);
+    border-radius: 999px;
+    background-color: var(--gt-surface);
+    color: var(--gt-text);
+    font: inherit;
+    font-size: clamp(1rem, 2.5vmin, 2.1rem);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.gt-root .gs-player:focus-visible {
+    outline: 3px solid var(--gt-focus);
+    outline-offset: 3px;
+}
+
+.gt-root .gs-player.is-selected {
+    border-color: var(--gt-accent);
+    box-shadow: 0 0 0 3px var(--gt-accent);
+}
+
+.gt-root .gs-player .gt-avatar {
+    --gt-avatar-size: 1.9em;
+}
+
+.gs-player-name {
+    max-inline-size: 14em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.gt-root .gs-moderation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.4vmin;
+    padding: 1.2vmin 2vmin;
+    font-size: clamp(1rem, 2.2vmin, 1.7rem);
+}
+
+.gs-theme-switcher {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.gt-root .gs-theme-chip {
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+    font-size: clamp(0.8rem, 1.7vmin, 1.15rem);
+}
+
+.gt-root .gs-theme-chip:focus-visible {
+    outline: 3px solid var(--gt-focus);
+    outline-offset: 2px;
+}
+
+.gt-root .gs-theme-chip:disabled {
+    cursor: wait;
+    opacity: 0.6;
+}
+
+.gs-theme-compact {
+    position: relative;
+}
+
+.gt-root .gs-theme-menu {
+    position: absolute;
+    z-index: 10;
+    inset-block-end: calc(100% + 0.5rem);
+    inset-inline-end: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.4rem;
+    min-inline-size: 14rem;
+    padding: 0.6rem;
+}
+
+/* ============================================================ non-question slide card */
+
+.gs-slide-card {
+    position: relative;
+    flex: 1 1 auto;
+    min-block-size: 0;
+    overflow: hidden;
+    border-radius: var(--gt-radius);
+    background-color: white;
+    box-shadow: var(--gt-shadow);
+}
+
+.gt-root[data-game-theme='clarity'] .gs-slide-card {
+    outline: 3px solid var(--gt-text);
+}
+
+/* ============================================================ options preview swatch (modal) */
+
+.gs-swatch {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px;
+    border-radius: 10px;
+    font-size: 11px;
+    overflow: hidden;
+}
+
+.gt-root .gs-swatch .gt-tile {
+    min-block-size: 0;
+    padding-block: 4px;
+    padding-inline-end: 6px;
+    gap: 4px;
+    font-size: 10px;
+    pointer-events: none;
+    box-shadow: none;
+}
+
+.gt-root:not([data-game-theme='clarity']) .gs-swatch .gt-tile {
+    padding-inline-start: 6px;
+}
+
+.gt-root .gs-swatch .gt-tile::after {
+    display: none;
+}
+
+.gt-root .gs-swatch .gt-tile-glyph {
+    inline-size: 1.6em;
+    block-size: 1.6em;
+}
+
+.gs-swatch-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+}
+
+@media (max-aspect-ratio: 4 / 3) {
+    .gs-lobby {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

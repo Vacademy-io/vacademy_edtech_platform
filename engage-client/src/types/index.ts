@@ -95,6 +95,14 @@ export interface SessionDetailsResponse {
     end_time: string | null;
     server_time?: number; // epoch millis on the server when this payload was built
     participant_token?: string; // join response only: this participant's rejoin token
+    // Game Show settings (learner view; absent on older servers = CLASSIC)
+    game_mode?: GameMode | string;
+    theme_id?: string;
+    phone_sounds?: boolean;
+    speed_scoring?: boolean;
+    streak_mode?: GameStreakMode | string;
+    get_ready_seconds?: number;
+    allow_custom_avatars?: boolean;
 }
 
 export const ENDED_SESSION_STATUSES: ReadonlyArray<string> = ['FINISHED', 'ENDED', 'CANCELLED'];
@@ -106,6 +114,7 @@ export interface JoinSessionPayload {
     username: string;
     status?: 'INIT' | string; // Default to 'INIT'
     participant_token?: string; // sent on rejoin so the server recognises the same person
+    avatar?: string; // built-in avatar id ("tiger" or "tiger.sky"); never an img_ photo id
 }
 
 // ----- SSE Event Types -----
@@ -120,6 +129,11 @@ export interface SseEventData {
     serverTime?: number; // epoch millis on the server when the event was sent
     seq?: number; // per-session counter, +1 on every start/move; ignore events with a lower seq
     slide_data?: Slide; // If backend sends full slide data on change
+    // Game Show only, on CURRENT_SLIDE (null on non-question slides)
+    answer_open_at?: number | null; // epoch millis (server clock) when answers open
+    question_number?: number | null; // 1-based among question slides in deck order
+    total_questions?: number | null;
+    game_phase?: GamePhase | null;
     // ... other potential fields from SSE
 }
 
@@ -169,4 +183,114 @@ export interface UserSession {
     sessionReplaced: boolean; // this tab was replaced by another tab or device for the same name
     notJoined: boolean; // the server does not know this name + token (cleared storage, or someone else holds the name)
     wordCloud?: WordCloudSnapshot | null;
+    game?: GameLearnerState; // Game Show events for this learner (AVATAR_RESET also arrives in CLASSIC)
+}
+
+// ----- Game Show (contract: game_mode GAME_SHOW; CLASSIC never uses these) -----
+
+export type GameMode = 'CLASSIC' | 'GAME_SHOW';
+export type GamePhase = 'INTRO' | 'OPEN' | 'CLOSED' | 'REVEALED' | 'PODIUM';
+export type GameStreakMode = 'OFF' | 'SMALL' | 'SPICY';
+export type GameResultKind = 'CORRECT' | 'PARTIAL' | 'WRONG' | 'NO_ANSWER' | 'UNSCORED';
+export type GameMedal = 'GOLD' | 'SILVER' | 'BRONZE';
+
+export interface GameNeighbour {
+    name: string;
+    gap: number; // plain points difference (0 when tied)
+}
+
+export interface GameQuestionClosedEvent {
+    type: 'QUESTION_CLOSED';
+    slide_id: string;
+}
+
+export interface GameQuestionResultEvent {
+    type: 'QUESTION_RESULT';
+    slide_id: string;
+    question_number: number | null;
+    scored: boolean;
+    correct_option_ids: string[];
+    correct_answer_text: string | null;
+    result: GameResultKind;
+    points: number;
+    base_points: number;
+    streak_bonus: number;
+    streak: number;
+    total_score: number;
+    /** false when the host chose "Leaderboard at the end: Do not show": rank, names and totals are null. */
+    ranks_shared?: boolean;
+    rank: number | null;
+    rank_change: number | null; // positive = climbed
+    total_players: number | null;
+    ahead: GameNeighbour | null;
+    behind: GameNeighbour | null;
+}
+
+export interface GameFinalEvent {
+    type: 'GAME_FINAL';
+    slide_id?: string | null; // the slide the podium was shown on
+    ranks_shared?: boolean; // false: rank / total_players / medal are null
+    rank: number | null;
+    total_players: number | null;
+    score: number;
+    correct_count: number;
+    scored_questions: number;
+    accuracy: number; // 0..100
+    best_streak: number;
+    medal: GameMedal | null;
+}
+
+export interface GameThemeChangedEvent {
+    type: 'THEME_CHANGED';
+    theme_id: string;
+}
+
+export interface GameAvatarResetEvent {
+    type: 'AVATAR_RESET';
+    avatar: string;
+}
+
+/** SSE event name `game_event`. */
+export type GameEvent =
+    | GameQuestionClosedEvent
+    | GameQuestionResultEvent
+    | GameFinalEvent
+    | GameThemeChangedEvent
+    | GameAvatarResetEvent;
+
+/** Game fields of the last CURRENT_SLIDE (valid only while slideIndex is the current index). */
+export interface GameSlideInfo {
+    slideIndex: number;
+    answerOpenAt: number | null;
+    questionNumber: number | null;
+    totalQuestions: number | null;
+    phase: GamePhase | null;
+}
+
+/**
+ * A "visit" is one opening of a slide: `${slideId}@${slide_start_timestamp}`. Moving back to a
+ * question reopens it with a new countdown (new start), so its old close/result no longer apply,
+ * while a reconnect keeps the same start and therefore the same visit.
+ */
+export interface GameLearnerState {
+    slide: GameSlideInfo | null;
+    closed: { slideId: string; visitKey: string } | null;
+    result: (GameQuestionResultEvent & { visitKey: string }) | null;
+    final: (GameFinalEvent & { visitKey: string }) | null;
+    avatarReset: { avatar: string; at: number } | null;
+}
+
+/** Learner leaderboard row (GET .../learner/{sessionId}/leaderboard); game fields only in GAME_SHOW. */
+export interface LearnerLeaderboardEntry {
+    rank: number;
+    username: string;
+    total_score: number;
+    total_time_millis: number;
+    correct_count: number;
+    wrong_count: number;
+    unanswered_count: number;
+    total_mcq_questions: number;
+    avatar?: string | null;
+    best_streak?: number | null;
+    scored_questions?: number | null;
 }
