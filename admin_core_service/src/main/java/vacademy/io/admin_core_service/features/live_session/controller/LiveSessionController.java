@@ -60,6 +60,20 @@ public class LiveSessionController {
         return ResponseEntity.ok(moved.getId());
     }
 
+    /** Brings back a cancelled date of a recurring class at a new date and time. */
+    @PostMapping("reschedule-cancelled")
+    @Auditable(
+            entityType = "LIVE_SESSION",
+            action = "UPDATE",
+            captureBefore = "@getLiveSessionService.deleteAuditSnapshot(#request?.scheduleId != null ? {#request.scheduleId} : null, 'schedule')",
+            entityIdExpr = "#before?.sessionId",
+            descriptionExpr = "'rescheduled cancelled ' + (#before?.label ?: 'live class') + ' to ' + #request?.meetingDate + ' at ' + #request?.startTime")
+    ResponseEntity<String> rescheduleCancelled(@RequestBody RescheduleClassRequestDTO request,
+                                               @RequestAttribute("user") CustomUserDetails user) {
+        SessionSchedule restored = rescheduleClassService.rescheduleCancelled(request, user);
+        return ResponseEntity.ok(restored.getId());
+    }
+
     @PostMapping("create/step2")
     ResponseEntity<Boolean> addLiveSessionStep2(@RequestBody LiveSessionStep2RequestDTO SessionRequest,
                                     @RequestAttribute("user") CustomUserDetails user) {

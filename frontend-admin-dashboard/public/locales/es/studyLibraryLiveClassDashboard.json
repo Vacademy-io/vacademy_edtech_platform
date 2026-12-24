@@ -326,5 +326,23 @@
         "8": "No se pudo cargar",
         "9": "Cámara detenida",
         "10": "Sin permiso"
+    },
+    "cancelled": {
+        "title": "{{term}} canceladas",
+        "subtitle": "Fechas canceladas en este periodo. Reprogramar devuelve la clase en una nueva fecha, con los mismos lotes, profesor y enlace.",
+        "count": "{{count}} canceladas",
+        "missedCount": "{{count}} perdidas",
+        "empty": "No se canceló ninguna clase en este periodo.",
+        "badge": {
+            "missed": "Perdida",
+            "upcoming": "Próxima"
+        },
+        "cancelledOn": "Cancelada el {{when}}",
+        "reschedule": "Reprogramar",
+        "open": "Abrir clase",
+        "untitled": "Clase sin título",
+        "showMore": "Mostrar {{n}} más",
+        "showLess": "Mostrar menos",
+        "truncated": "Se muestran las {{n}} más recientes. Acota las fechas para ver el resto."
     }
 }

@@ -50,6 +50,13 @@
         "problem": {
             "length": "Indica la duración en minutos",
             "same": "Esa es la fecha y hora actuales"
+        },
+        "cancelled": {
+            "title": "Reprogramar clase cancelada",
+            "hint": "La clase vuelve en la nueva fecha con los mismos lotes, profesor y enlace. El resto de la serie no cambia.",
+            "save": "Reprogramar",
+            "saved": "Clase reprogramada",
+            "failed": "No se pudo reprogramar la clase"
         }
     },
     "teacher": {

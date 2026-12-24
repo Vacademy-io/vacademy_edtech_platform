@@ -42,16 +42,33 @@ export function defaultsFor(slot: CurrentSlot): MoveForm {
 
 export type MoveProblem = 'missing' | 'length' | 'same';
 
-/** Null when the form can be sent. The server still checks that the new time has not passed. */
-export function checkMove(form: MoveForm, current: CurrentSlot): MoveProblem | null {
+/**
+ * Null when the form can be sent. The server still checks that the new time has not passed.
+ * `allowSame` is for a cancelled date: bringing it back at its own time is a real change.
+ */
+export function checkMove(
+    form: MoveForm,
+    current: CurrentSlot,
+    options: { allowSame?: boolean } = {}
+): MoveProblem | null {
     if (!form.date || !form.time) return 'missing';
     const minutes = Number(form.minutes);
     if (!Number.isFinite(minutes) || minutes <= 0) return 'length';
+    if (options.allowSame) return null;
     const was = defaultsFor(current);
     if (form.date === was.date && form.time === was.time && form.minutes === was.minutes) {
         return 'same';
     }
     return null;
+}
+
+/**
+ * Starting values for bringing back a cancelled date: its own time and length, and its own date
+ * only while that is still ahead. A date that has gone by starts empty so a new one gets picked.
+ */
+export function cancelledDefaultsFor(slot: CurrentSlot, past: boolean): MoveForm {
+    const form = defaultsFor(slot);
+    return past ? { ...form, date: '' } : form;
 }
 
 export function buildMoveBody(scheduleId: string, form: MoveForm) {

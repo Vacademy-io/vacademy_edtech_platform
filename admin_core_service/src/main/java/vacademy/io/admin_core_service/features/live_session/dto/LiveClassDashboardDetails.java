@@ -159,4 +159,43 @@ public final class LiveClassDashboardDetails {
         private List<FeedbackAnswer> answers;
         private String submittedAt;
     }
+
+    // ─── Cancelled classes ──────────────────────────────────────────────────
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public static class CancelledClassesResponse {
+        private int limit;
+        private boolean truncated;
+        private List<CancelledClass> classes;
+    }
+
+    /** One date of a recurring class that was cancelled on its own; the rest of the series still runs. */
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public static class CancelledClass {
+        private String scheduleId;
+        private String sessionId;
+        private String title;
+        private String subject;
+        /** The date and times the class was meant to run, in the class's own timezone. */
+        private LocalDate meetingDate;
+        private String startTime;
+        private String lastEntryTime;
+        private String timezone;
+        private String recurrenceType;
+        private List<LiveClassDashboardResponse.InstructorRef> instructors;
+        /** package_session ids the class was for. */
+        private List<String> batchIds;
+        /** When it was cancelled, as an ISO instant. */
+        private String cancelledAt;
+        /** The class's start time has already gone by. */
+        private boolean past;
+    }
 }

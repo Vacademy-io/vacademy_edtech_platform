@@ -50,6 +50,13 @@
         "problem": {
             "length": "Indiquez la durée en minutes",
             "same": "C'est la date et l'heure actuelles"
+        },
+        "cancelled": {
+            "title": "Reprogrammer le cours annulé",
+            "hint": "Le cours revient à la nouvelle date avec les mêmes groupes, enseignant et lien. Le reste de la série ne change pas.",
+            "save": "Reprogrammer",
+            "saved": "Cours reprogrammé",
+            "failed": "Impossible de reprogrammer le cours"
         }
     },
     "teacher": {

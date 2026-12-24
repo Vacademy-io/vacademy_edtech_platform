@@ -42,6 +42,7 @@ import {
 } from './dashboard-charts';
 import { BatchAttendanceCard, InsightsStrip, TeacherLeaderboard } from './dashboard-highlights';
 import { AtRiskCard, FeedbackWall } from './dashboard-followup';
+import { CancelledClassesCard } from './cancelled-classes-card';
 import { ClassDetailSheet } from './class-detail-sheet';
 import { LiveNowPanel } from './live-now-panel';
 import { ClassesTable, instructorLabel, instructorNames } from './dashboard-tables';
@@ -352,6 +353,13 @@ export default function LiveClassDashboard() {
                 compareLabel={compareLabel}
                 daily={data.daily}
                 classesTerm={classesTerm}
+            />
+
+            <CancelledClassesCard
+                params={params}
+                batchLabel={batchLabel}
+                classesTerm={classesTerm}
+                onOpenClass={openFullPage}
             />
 
             <InsightsStrip

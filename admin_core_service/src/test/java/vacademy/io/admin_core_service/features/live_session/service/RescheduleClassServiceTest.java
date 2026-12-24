@@ -160,4 +160,108 @@ class RescheduleClassServiceTest {
                 new CustomUserDetails())).isInstanceOf(VacademyException.class).hasMessageContaining("passed");
         verify(scheduleRepository, never()).save(any());
     }
+
+    // ─── Bringing back a cancelled date ─────────────────────────────────────
+
+    private LiveSession cancelledSetup() {
+        LiveSession session = new LiveSession();
+        session.setId("sess");
+        session.setStatus("LIVE");
+        when(sessionRepository.findById("sess")).thenReturn(Optional.of(session));
+        LocalDate yesterday = LocalDate.now().minusDays(1);
+        schedule.setMeetingDate(java.sql.Date.valueOf(yesterday));
+        schedule.setRecurrenceKey(yesterday.getDayOfWeek().name().toLowerCase());
+        schedule.setStartTime(Time.valueOf("09:00:00"));
+        schedule.setLastEntryTime(Time.valueOf("09:15:00"));
+        schedule.setStatus("DELETED");
+        when(scheduleRepository.findBySessionId("sess")).thenReturn(List.of(schedule));
+        return session;
+    }
+
+    @Test
+    @DisplayName("a cancelled date comes back live at the new date and time, as the same class")
+    void bringsBackCancelledDate() {
+        cancelledSetup();
+
+        String id = service.rescheduleCancelled(request(in5Days, "18:00", false), new CustomUserDetails()).getId();
+
+        assertThat(id).isEqualTo("sch");
+        assertThat(schedule.getStatus()).isEqualTo("LIVE");
+        assertThat(schedule.getProviderMeetingId()).isEqualTo("room-1");
+        assertThat(schedule.getMeetingDate().toString()).isEqualTo(in5Days.toString());
+        assertThat(schedule.getStartTime()).isEqualTo(Time.valueOf("18:00:00"));
+        assertThat(schedule.getLastEntryTime()).isEqualTo(Time.valueOf("18:15:00"));
+        assertThat(schedule.getRecurrenceKey()).isEqualTo(in5Days.getDayOfWeek().name().toLowerCase());
+        assertThat(schedule.getRescheduledAt()).isNotNull();
+        verify(scheduleRepository).save(schedule);
+    }
+
+    @Test
+    @DisplayName("reminders switched off by the cancel move with the class and come back on only if still ahead")
+    void restoresReminders() {
+        cancelledSetup();
+        LocalDate yesterday = LocalDate.now().minusDays(1);
+        ScheduleNotification pre = ScheduleNotification.builder().id("n1").scheduleId("sch").type("BEFORE_LIVE")
+                .status("DISABLED").triggerTime(LocalDateTime.of(yesterday, LocalTime.of(3, 0))).build();
+        ScheduleNotification created = ScheduleNotification.builder().id("n2").scheduleId("sch").type("ON_CREATE")
+                .status("DISABLED").triggerTime(LocalDateTime.of(yesterday, LocalTime.of(3, 0))).build();
+        // a shift that still lands in the past: 10 days back
+        ScheduleNotification stale = ScheduleNotification.builder().id("n3").scheduleId("sch").type("BEFORE_LIVE")
+                .status("DISABLED").triggerTime(LocalDateTime.of(yesterday.minusDays(10), LocalTime.of(3, 0))).build();
+        when(scheduleNotificationRepository.findByScheduleId("sch")).thenReturn(List.of(pre, created, stale));
+
+        service.rescheduleCancelled(request(in5Days, "09:00", false), new CustomUserDetails());
+
+        assertThat(pre.getStatus()).isEqualTo("PENDING");
+        assertThat(pre.getTriggerTime()).isEqualTo(LocalDateTime.of(in5Days, LocalTime.of(3, 0)));
+        assertThat(created.getStatus()).isEqualTo("DISABLED");
+        assertThat(stale.getStatus()).isEqualTo("DISABLED");
+        verify(scheduleNotificationRepository).save(pre);
+        verify(scheduleNotificationRepository, never()).save(created);
+        verify(scheduleNotificationRepository, never()).save(stale);
+    }
+
+    @Test
+    @DisplayName("learners are emailed about a brought-back date only when asked")
+    void cancelledNotifiesOnlyWhenAsked() {
+        cancelledSetup();
+        service.rescheduleCancelled(request(in5Days, "10:00", false), new CustomUserDetails());
+        verify(notificationProcessor, never()).sendOnEditNotification(anyString(), any(), any(), any());
+
+        cancelledSetup();
+        String yesterday = LocalDate.now().minusDays(1).toString();
+        service.rescheduleCancelled(request(in5Days, "10:00", true), new CustomUserDetails());
+        verify(notificationProcessor).sendOnEditNotification(eq("sess"), any(), eq(yesterday), eq("09:00"));
+    }
+
+    @Test
+    @DisplayName("refuses a date that is not cancelled, a wholly deleted class, a passed time and a taken slot")
+    void cancelledRefusesWhatItShould() {
+        LiveSession session = cancelledSetup();
+
+        schedule.setStatus("LIVE");
+        assertThatThrownBy(() -> service.rescheduleCancelled(request(in5Days, "10:00", false),
+                new CustomUserDetails())).isInstanceOf(VacademyException.class).hasMessageContaining("not cancelled");
+
+        schedule.setStatus("DELETED");
+        session.setStatus("DELETED");
+        assertThatThrownBy(() -> service.rescheduleCancelled(request(in5Days, "10:00", false),
+                new CustomUserDetails())).isInstanceOf(VacademyException.class).hasMessageContaining("whole class");
+
+        session.setStatus("LIVE");
+        assertThatThrownBy(() -> service.rescheduleCancelled(request(LocalDate.now().minusDays(1), "10:00", false),
+                new CustomUserDetails())).isInstanceOf(VacademyException.class).hasMessageContaining("passed");
+
+        SessionSchedule other = new SessionSchedule();
+        other.setId("sch2");
+        other.setSessionId("sess");
+        other.setStatus("LIVE");
+        other.setMeetingDate(java.sql.Date.valueOf(in5Days));
+        other.setStartTime(Time.valueOf("10:00:00"));
+        when(scheduleRepository.findBySessionId("sess")).thenReturn(List.of(schedule, other));
+        assertThatThrownBy(() -> service.rescheduleCancelled(request(in5Days, "10:00", false),
+                new CustomUserDetails())).isInstanceOf(VacademyException.class).hasMessageContaining("already runs");
+
+        verify(scheduleRepository, never()).save(any());
+    }
 }

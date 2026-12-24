@@ -7,9 +7,10 @@ import { MyButton } from '@/components/design-system/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { rescheduleClassDate } from '../-services/reschedule-date';
+import { rescheduleCancelledClass, rescheduleClassDate } from '../-services/reschedule-date';
 import {
     buildMoveBody,
+    cancelledDefaultsFor,
     checkMove,
     defaultsFor,
     type CurrentSlot,
@@ -22,29 +23,41 @@ interface RescheduleDateDialogProps {
     scheduleId: string;
     current: CurrentSlot;
     onSuccess?: () => void;
+    /**
+     * A date that was cancelled: saving brings it back at the new date and time.
+     * `past` = its own start time has gone by, so a new date must be picked.
+     */
+    cancelled?: { past: boolean };
 }
 
-/** Moves one date of a recurring class to another date or time. The rest of the series stays. */
+/**
+ * Moves one date of a recurring class to another date or time. The rest of the series stays.
+ * With `cancelled`, the same form brings a cancelled date back.
+ */
 export default function RescheduleDateDialog({
     open,
     onOpenChange,
     scheduleId,
     current,
     onSuccess,
+    cancelled,
 }: RescheduleDateDialogProps) {
     const { t } = useTranslation('studyLibraryLiveSessionCard');
     const queryClient = useQueryClient();
-    const [form, setForm] = useState<MoveForm>(() => defaultsFor(current));
+    const startFrom = () =>
+        cancelled ? cancelledDefaultsFor(current, cancelled.past) : defaultsFor(current);
+    const [form, setForm] = useState<MoveForm>(startFrom);
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
         if (open) {
-            setForm(defaultsFor(current));
+            setForm(startFrom());
             setSaving(false);
         }
-    }, [open, current.meeting_date, current.start_time, current.last_entry_time]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open, current.meeting_date, current.start_time, current.last_entry_time, cancelled?.past]);
 
-    const problem = checkMove(form, current);
+    const problem = checkMove(form, current, { allowSame: !!cancelled });
     const problemText =
         problem === 'length'
             ? t('reschedule.problem.length')
@@ -56,18 +69,26 @@ export default function RescheduleDateDialog({
         if (problem) return;
         setSaving(true);
         try {
-            await rescheduleClassDate(buildMoveBody(scheduleId, form));
+            const send = cancelled ? rescheduleCancelledClass : rescheduleClassDate;
+            await send(buildMoveBody(scheduleId, form));
             await Promise.all(
-                ['liveSessions', 'upcomingSessions', 'pastSessions', 'draftSessions', 'sessionSearch'].map(
-                    (key) => queryClient.invalidateQueries({ queryKey: [key] })
-                )
+                [
+                    'liveSessions',
+                    'upcomingSessions',
+                    'pastSessions',
+                    'draftSessions',
+                    'sessionSearch',
+                    'live-class-dashboard',
+                ].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))
             );
-            toast.success(t('reschedule.saved'));
+            toast.success(cancelled ? t('reschedule.cancelled.saved') : t('reschedule.saved'));
             onOpenChange(false);
             onSuccess?.();
         } catch (error) {
             const message = (error as { response?: { data?: { ex?: string } } })?.response?.data?.ex;
-            toast.error(message || t('reschedule.failed'));
+            toast.error(
+                message || (cancelled ? t('reschedule.cancelled.failed') : t('reschedule.failed'))
+            );
         } finally {
             setSaving(false);
         }
@@ -77,11 +98,13 @@ export default function RescheduleDateDialog({
         <MyDialog
             open={open}
             onOpenChange={onOpenChange}
-            heading={t('reschedule.title')}
+            heading={cancelled ? t('reschedule.cancelled.title') : t('reschedule.title')}
             className="w-fit max-w-md"
         >
             <div className="flex flex-col gap-4 p-4">
-                <p className="text-sm text-neutral-600">{t('reschedule.onlyThisDate')}</p>
+                <p className="text-sm text-neutral-600">
+                    {cancelled ? t('reschedule.cancelled.hint') : t('reschedule.onlyThisDate')}
+                </p>
                 <div className="flex flex-col gap-1">
                     <Label htmlFor="reschedule-date">{t('reschedule.date')}</Label>
                     <Input
@@ -147,7 +170,11 @@ export default function RescheduleDateDialog({
                         onClick={save}
                         disable={saving || !!problem}
                     >
-                        {saving ? t('reschedule.saving') : t('reschedule.save')}
+                        {saving
+                            ? t('reschedule.saving')
+                            : cancelled
+                              ? t('reschedule.cancelled.save')
+                              : t('reschedule.save')}
                     </MyButton>
                 </div>
             </div>
