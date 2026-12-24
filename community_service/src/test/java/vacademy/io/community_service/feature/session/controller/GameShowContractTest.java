@@ -171,6 +171,7 @@ class GameShowContractTest {
                 + "\"get_ready_seconds\":25}").created;
         assertThat(odd.get("game_mode").asText()).isEqualTo("CLASSIC");
         assertThat(odd.get("theme_id").asText()).isEqualTo("prime_time");
+        assertThat(session("{\"theme_id\":\"Arcade_Pop\"}").created.get("theme_id").asText()).isEqualTo("arcade_pop");
         assertThat(odd.get("streak_mode").asText()).isEqualTo("SMALL");
         assertThat(odd.get("get_ready_seconds").asInt()).isEqualTo(10);
         assertThat(session("{\"get_ready_seconds\":-3}").created.get("get_ready_seconds").asInt()).isZero();
@@ -365,6 +366,8 @@ class GameShowContractTest {
         JsonNode event = await(stream, "game_event", e -> "THEME_CHANGED".equals(e.path("type").asText()));
         assertThat(event.get("theme_id").asText()).isEqualTo("utsav_lights");
         assertThat(live(s).getThemeId()).isEqualTo("utsav_lights");
+        assertThat(tree(presenterPost(s, "/game/theme", "{\"theme_id\":\"arcade_pop\"}").andReturn().getResponse()
+                .getContentAsString()).get("theme_id").asText()).isEqualTo("arcade_pop");
         assertThat(tree(presenterPost(s, "/game/theme", "{\"theme_id\":\"nope\"}").andReturn().getResponse()
                 .getContentAsString()).get("theme_id").asText()).isEqualTo("prime_time");
     }
