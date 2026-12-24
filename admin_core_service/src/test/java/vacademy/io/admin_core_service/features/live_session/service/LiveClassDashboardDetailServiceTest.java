@@ -141,4 +141,32 @@ class LiveClassDashboardDetailServiceTest {
         assertEquals(List.of("other"), LiveClassDashboardDetailService.completedScheduleIds(schedules,
                 Set.of("t2"), Map.of("s1", List.of("t1"), "s2", List.of("t2")), now));
     }
+
+    @Test
+    @DisplayName("cancelled list: a class counts as past once its start time has gone, in its own timezone")
+    void cancelledHasStarted() {
+        Instant now = Instant.parse("2026-12-24T07:00:00Z"); // 12:30 IST
+        LocalDate today = LocalDate.of(2026, 12, 24);
+        assertTrue(LiveClassDashboardDetailService.hasStarted(today, LocalTime.of(11, 0), "Asia/Kolkata", now));
+        assertEquals(false,
+                LiveClassDashboardDetailService.hasStarted(today, LocalTime.of(19, 0), "Asia/Kolkata", now));
+        assertTrue(LiveClassDashboardDetailService.hasStarted(null, null, "Asia/Kolkata", now));
+    }
+
+    @Test
+    @DisplayName("cancelled list: batch ids come back clean and unique")
+    void cancelledSplitIds() {
+        assertEquals(List.of("b1", "b2"), LiveClassDashboardDetailService.splitIds("b1, b2,,b1"));
+        assertEquals(List.of(), LiveClassDashboardDetailService.splitIds(null));
+    }
+
+    @Test
+    @DisplayName("cancelled list SQL: only lone cancelled dates of live classes, quotes balanced, no :: casts")
+    void cancelledSql() {
+        String sql = LiveClassDashboardDetailService.CANCELLED_SQL;
+        assertTrue(sql.contains("ls.status = 'LIVE'"));
+        assertTrue(sql.contains("ss.status = 'DELETED'"));
+        assertEquals(0, sql.chars().filter(c -> c == '\'').count() % 2);
+        assertEquals(-1, sql.indexOf("::"));
+    }
 }

@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import vacademy.io.admin_core_service.features.live_session.dto.LiveClassDashboardDetails.AtRiskLearner;
 import vacademy.io.admin_core_service.features.live_session.dto.LiveClassDashboardDetails.AtRiskResponse;
+import vacademy.io.admin_core_service.features.live_session.dto.LiveClassDashboardDetails.CancelledClass;
+import vacademy.io.admin_core_service.features.live_session.dto.LiveClassDashboardDetails.CancelledClassesResponse;
 import vacademy.io.admin_core_service.features.live_session.dto.LiveClassDashboardDetails.ClassLearner;
 import vacademy.io.admin_core_service.features.live_session.dto.LiveClassDashboardDetails.ClassLearnersResponse;
 import vacademy.io.admin_core_service.features.live_session.dto.LiveClassDashboardDetails.FeedbackAnswer;
@@ -544,6 +546,152 @@ public class LiveClassDashboardDetailService {
                 .limit(FEEDBACK_WALL_LIMIT)
                 .comments(comments)
                 .build();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // Cancelled classes
+    // ─────────────────────────────────────────────────────────────────────
+
+    static final int CANCELLED_LIMIT = 200;
+
+    /**
+     * Dates of recurring classes that were cancelled on their own (the date is
+     * DELETED, the class itself is still LIVE), with the meeting date in the
+     * range. A wholly deleted class is left out: it has nothing to come back to.
+     * Only rows deleted through the product carry deleted_at (V794); rows
+     * without it are old clean-ups, and a deleted duplicate of a date that still
+     * runs at the same time was never a cancellation. The batch filter matches
+     * the class's batches, or a learner added to the class directly who is
+     * enrolled in one of them.
+     */
+    static final String CANCELLED_SQL = """
+            SELECT ss.id AS schedule_id, ss.session_id, ss.meeting_date, ss.start_time, ss.last_entry_time,
+                   ss.recurrence_type, ss.deleted_at,
+                   ls.title, ls.subject, ls.timezone, ls.created_by_user_id,
+                   (SELECT STRING_AGG(DISTINCT p.source_id, ',')
+                    FROM live_session_participants p
+                    WHERE p.session_id = ss.session_id
+                      AND UPPER(p.source_type) = 'BATCH') AS batch_ids
+            FROM session_schedules ss
+            JOIN live_session ls ON ls.id = ss.session_id
+            WHERE ls.institute_id = :instituteId
+              AND ls.status = 'LIVE'
+              AND ss.status = 'DELETED'
+              AND ss.deleted_at IS NOT NULL
+              AND ss.meeting_date BETWEEN :startDate AND :endDate
+              AND NOT EXISTS (SELECT 1 FROM session_schedules twin
+                              WHERE twin.session_id = ss.session_id
+                                AND twin.id <> ss.id
+                                AND COALESCE(twin.status, '') <> 'DELETED'
+                                AND twin.meeting_date = ss.meeting_date
+                                AND twin.start_time = ss.start_time)
+              AND (:hasBatchFilter = FALSE
+                   OR EXISTS (SELECT 1 FROM live_session_participants p
+                              WHERE p.session_id = ss.session_id
+                                AND UPPER(p.source_type) = 'BATCH'
+                                AND p.source_id = ANY(STRING_TO_ARRAY(:batchIdsCsv, ',')))
+                   OR EXISTS (SELECT 1 FROM live_session_participants p
+                              JOIN student_session_institute_group_mapping m
+                                ON m.user_id = p.source_id
+                               AND m.status = 'ACTIVE'
+                               AND m.institute_id = :instituteId
+                              WHERE p.session_id = ss.session_id
+                                AND UPPER(p.source_type) = 'USER'
+                                AND m.package_session_id = ANY(STRING_TO_ARRAY(:batchIdsCsv, ','))))
+            ORDER BY ss.meeting_date DESC, ss.start_time DESC
+            LIMIT :rowLimit
+            """;
+
+    private record RawCancelled(String scheduleId, String sessionId, LocalDate meetingDate, LocalTime startTime,
+                                LocalTime lastEntryTime, String recurrenceType, java.time.LocalDateTime deletedAtUtc,
+                                String title, String subject, String timezone, String createdBy, String batchIdsCsv) {
+    }
+
+    public CancelledClassesResponse getCancelledClasses(LiveClassDashboardRequest request) {
+        LiveClassDashboardService.validate(request);
+        List<String> batchIds = LiveClassDashboardService.cleanIds(request.getBatchIds());
+        // One extra row tells whether the list was cut.
+        MapSqlParameterSource params = LiveClassDashboardService.params(request.getInstituteId(),
+                request.getStartDate(), request.getEndDate(), batchIds)
+                .addValue("rowLimit", CANCELLED_LIMIT + 1);
+
+        List<RawCancelled> raw = jdbc.query(CANCELLED_SQL, params, (rs, i) -> {
+            Date d = rs.getDate("meeting_date");
+            Time start = rs.getTime("start_time");
+            Time end = rs.getTime("last_entry_time");
+            return new RawCancelled(rs.getString("schedule_id"), rs.getString("session_id"),
+                    d != null ? d.toLocalDate() : null,
+                    start != null ? start.toLocalTime() : null,
+                    end != null ? end.toLocalTime() : null,
+                    rs.getString("recurrence_type"),
+                    rs.getObject("deleted_at", java.time.LocalDateTime.class),
+                    rs.getString("title"), rs.getString("subject"), rs.getString("timezone"),
+                    rs.getString("created_by_user_id"), rs.getString("batch_ids"));
+        });
+        boolean truncated = raw.size() > CANCELLED_LIMIT;
+        if (truncated) {
+            raw = raw.subList(0, CANCELLED_LIMIT);
+        }
+
+        Map<String, LiveSession> sessions = new LinkedHashMap<>();
+        raw.forEach(r -> sessions.computeIfAbsent(r.sessionId(), id -> LiveSession.builder()
+                .id(id).createdByUserId(r.createdBy()).build()));
+        Map<String, List<String>> instructorsBySession = instructorService
+                .getEffectiveInstructorUserIdsBySession(new ArrayList<>(sessions.values()));
+        Set<String> instructorFilter = new HashSet<>(LiveClassDashboardService.cleanIds(request.getInstructorIds()));
+        List<RawCancelled> kept = raw.stream()
+                .filter(r -> LiveClassDashboardService.matchesInstructor(
+                        instructorsBySession.getOrDefault(r.sessionId(), List.of()), instructorFilter))
+                .toList();
+
+        Map<String, InstructorRef> directory = resolveInstructors(kept.stream()
+                .map(r -> instructorsBySession.getOrDefault(r.sessionId(), List.of()))
+                .toList());
+        Instant now = Instant.now();
+        List<CancelledClass> classes = kept.stream().map(r -> CancelledClass.builder()
+                .scheduleId(r.scheduleId())
+                .sessionId(r.sessionId())
+                .title(r.title())
+                .subject(r.subject())
+                .meetingDate(r.meetingDate())
+                .startTime(r.startTime() != null ? r.startTime().toString() : null)
+                .lastEntryTime(r.lastEntryTime() != null ? r.lastEntryTime().toString() : null)
+                .timezone(r.timezone())
+                .recurrenceType(r.recurrenceType())
+                .instructors(instructorsBySession.getOrDefault(r.sessionId(), List.of()).stream()
+                        .map(id -> LiveClassDashboardService.refFor(id, directory))
+                        .toList())
+                .batchIds(splitIds(r.batchIdsCsv()))
+                .cancelledAt(r.deletedAtUtc() != null
+                        ? r.deletedAtUtc().toInstant(java.time.ZoneOffset.UTC).toString()
+                        : null)
+                .past(hasStarted(r.meetingDate(), r.startTime(), r.timezone(), now))
+                .build()).toList();
+
+        return CancelledClassesResponse.builder()
+                .limit(CANCELLED_LIMIT)
+                .truncated(truncated)
+                .classes(classes)
+                .build();
+    }
+
+    static boolean hasStarted(LocalDate date, LocalTime start, String timezone, Instant now) {
+        if (date == null) {
+            return true;
+        }
+        LocalTime at = start != null ? start : LocalTime.MIDNIGHT;
+        return !date.atTime(at).atZone(LiveClassDashboardService.zoneOf(timezone)).toInstant().isAfter(now);
+    }
+
+    static List<String> splitIds(String csv) {
+        if (!StringUtils.hasText(csv)) {
+            return List.of();
+        }
+        return java.util.Arrays.stream(csv.split(","))
+                .map(String::trim)
+                .filter(StringUtils::hasText)
+                .distinct()
+                .toList();
     }
 
     private Map<String, InstructorRef> resolveInstructors(Collection<List<String>> idLists) {

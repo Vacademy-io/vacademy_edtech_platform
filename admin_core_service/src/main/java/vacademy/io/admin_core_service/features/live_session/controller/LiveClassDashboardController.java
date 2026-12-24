@@ -67,4 +67,14 @@ public class LiveClassDashboardController {
                 request == null ? null : request.getInstituteId());
         return ResponseEntity.ok(detailService.getFeedbackWall(request));
     }
+
+    /** Dates of recurring classes cancelled on their own in the range, so they can be rescheduled. */
+    @PostMapping("/dashboard/cancelled")
+    public ResponseEntity<LiveClassDashboardDetails.CancelledClassesResponse> getCancelledClasses(
+            @RequestBody LiveClassDashboardRequest request,
+            @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("liveClassDashboard.cancelled", user,
+                request == null ? null : request.getInstituteId());
+        return ResponseEntity.ok(detailService.getCancelledClasses(request));
+    }
 }
