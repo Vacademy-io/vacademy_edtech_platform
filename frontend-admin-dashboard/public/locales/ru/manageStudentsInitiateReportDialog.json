@@ -36,7 +36,8 @@
         "certificates": "Сертификаты",
         "assignments": "Задания",
         "doubts": "Вопросы",
-        "login": "Активность входов"
+        "login": "Активность входов",
+        "learningInsights": "Темы и навыки мышления"
     },
     "validation": {
         "missingDates": "Выберите даты начала и окончания",

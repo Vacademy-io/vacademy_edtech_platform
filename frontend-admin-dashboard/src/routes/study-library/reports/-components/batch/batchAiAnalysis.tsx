@@ -42,6 +42,7 @@ const ALL_MODULES = [
     'attendance',
     'live_classes',
     'academics',
+    'learning_insights',
     'activity',
     'progress',
     'certificates',

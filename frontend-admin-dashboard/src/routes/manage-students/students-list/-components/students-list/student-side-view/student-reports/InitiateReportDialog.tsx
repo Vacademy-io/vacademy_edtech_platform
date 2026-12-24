@@ -27,6 +27,7 @@ const MODULE_KEYS = [
     'attendance',
     'live_classes',
     'academics',
+    'learning_insights',
     'activity',
     'progress',
     'certificates',
@@ -41,6 +42,9 @@ const buildReportModules = (t: TFunction): { key: string; label: string }[] => [
     { key: 'attendance', label: t('moduleLabels.attendance') },
     { key: 'live_classes', label: t('moduleLabels.liveClasses') },
     { key: 'academics', label: t('moduleLabels.academics') },
+    // Weak topics, misconceptions and what to review, rolled up from the AI analysis of the
+    // learner's quizzes and assessments. Without it the report cannot name a weak topic.
+    { key: 'learning_insights', label: t('moduleLabels.learningInsights') },
     { key: 'activity', label: t('moduleLabels.activity') },
     { key: 'progress', label: t('moduleLabels.progress') },
     { key: 'certificates', label: t('moduleLabels.certificates') },

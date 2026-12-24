@@ -36,7 +36,8 @@
         "certificates": "प्रमाणपत्र",
         "assignments": "असाइनमेंट",
         "doubts": "शंकाएं",
-        "login": "लॉगिन गतिविधि"
+        "login": "लॉगिन गतिविधि",
+        "learningInsights": "विषय और सोचने के कौशल"
     },
     "validation": {
         "missingDates": "कृपया प्रारंभ और समाप्ति दोनों तिथियां चुनें",
