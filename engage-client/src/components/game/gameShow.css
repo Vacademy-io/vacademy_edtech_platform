@@ -361,6 +361,18 @@
     min-height: 3.75rem;
 }
 
+/* Up to 4 options: the tiles fill the rest of the screen like a game pad (big, easy to hit) */
+.gs-tiles.is-fill {
+    flex: 1 1 auto;
+    grid-auto-rows: minmax(0, 1fr);
+    max-block-size: 34rem;
+    font-size: 1.2rem;
+}
+
+.gt-root .gs-tiles.is-fill.is-grid .gt-tile-glyph {
+    font-size: 1.5em;
+}
+
 .gt-root .gs-tiles.is-grid .gt-tile {
     min-height: 7.25rem;
     flex-direction: column;

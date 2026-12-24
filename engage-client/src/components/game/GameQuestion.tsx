@@ -339,7 +339,11 @@ export const GameQuestion: React.FC<GameQuestionProps> = ({ sessionState, slide,
                 ) : (
                     <>
                         {kind === 'MCQM' ? <p className="gs-small gt-muted">Tick every right answer, then press Submit.</p> : null}
-                        <div className={`gs-tiles${grid ? ' is-grid' : ''}`} role="group" aria-label="Answer options">
+                        <div
+                            className={`gs-tiles${grid ? ' is-grid' : ''}${options.length <= 4 ? ' is-fill' : ''}`}
+                            role="group"
+                            aria-label="Answer options"
+                        >
                             {options.map((o, i) => {
                                 const picked = selected.includes(o.id);
                                 const stateClass =
