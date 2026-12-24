@@ -471,15 +471,18 @@ export const GameQuestion: React.FC<GameQuestionProps> = ({ sessionState, slide,
 
         content = (
             <>
-                {chips}
-                {limitSec > 0 ? (
-                    <div className="gs-timer">
-                        <span ref={attachBar} className={`gt-timer-bar${urgent ? ' is-urgent' : ''}`} aria-hidden="true" />
-                        <span className={`gs-timer-num${urgent ? ' is-urgent' : ''}`} role="timer" aria-label={`${snap.left} seconds left`}>
-                            {snap.left} s
-                        </span>
-                    </div>
-                ) : null}
+                {/* One line for the question number and the timer, so the question keeps its space */}
+                <div className="gs-qhead">
+                    <span className="gt-chip">{questionLabel}</span>
+                    {limitSec > 0 ? (
+                        <>
+                            <span ref={attachBar} className={`gt-timer-bar${urgent ? ' is-urgent' : ''}`} aria-hidden="true" />
+                            <span className={`gs-timer-num${urgent ? ' is-urgent' : ''}`} role="timer" aria-label={`${snap.left} seconds left`}>
+                                {snap.left} s
+                            </span>
+                        </>
+                    ) : null}
+                </div>
                 <h2 className="gs-question gs-rich" dangerouslySetInnerHTML={{ __html: question.text?.content || 'Question' }} />
                 {inputs}
                 {note ? (
