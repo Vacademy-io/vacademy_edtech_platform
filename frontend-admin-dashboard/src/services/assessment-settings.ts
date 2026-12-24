@@ -46,6 +46,8 @@ export const mergeWithDefaults = (
         resultNotifications: {
             version: settings?.resultNotifications?.version ?? 1,
             roles: settings?.resultNotifications?.roles ?? {},
+            // Kept only when turned off; absent reads as on.
+            ...(settings?.resultNotifications?.parents === false && { parents: false }),
         },
         learnerRequestNotifications: {
             version: settings?.learnerRequestNotifications?.version ?? 1,

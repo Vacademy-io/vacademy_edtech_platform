@@ -4,5 +4,9 @@
     "roles": {
         "admin": "Admin",
         "learner": "Learner"
+    },
+    "parents": {
+        "label": "Parents",
+        "description": "Father, mother and guardian on the learner's profile get the result through the parent templates below. Works even when Learner is off."
     }
 }

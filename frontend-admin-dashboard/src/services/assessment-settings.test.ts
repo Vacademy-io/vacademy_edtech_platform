@@ -159,3 +159,25 @@ describe('learner request notifications', () => {
         });
     });
 });
+
+describe('Result notification parents switch', () => {
+    it('reads as on for an institute that never saw it, and keeps nothing extra', () => {
+        const merged = mergeWithDefaults({
+            resultNotifications: { version: 1, roles: { STUDENT: false } },
+        });
+        expect(merged.resultNotifications).toEqual({ version: 1, roles: { STUDENT: false } });
+        expect(merged.resultNotifications.parents !== false).toBe(true);
+    });
+
+    it('keeps the switch only when it is turned off', () => {
+        expect(
+            mergeWithDefaults({ resultNotifications: { version: 1, roles: {}, parents: false } })
+                .resultNotifications.parents
+        ).toBe(false);
+        expect(
+            'parents' in
+                mergeWithDefaults({ resultNotifications: { version: 1, roles: {}, parents: true } })
+                    .resultNotifications
+        ).toBe(false);
+    });
+});
