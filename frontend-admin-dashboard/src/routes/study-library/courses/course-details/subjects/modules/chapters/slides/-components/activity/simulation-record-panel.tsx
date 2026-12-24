@@ -33,11 +33,10 @@ const TONE: Record<Tone, string> = {
 
 function Chip({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
     return (
+        // Not through cn(): tailwind-merge takes the size `text-caption` for a colour and drops
+        // it when the tone's text colour follows.
         <span
-            className={cn(
-                'inline-flex shrink-0 items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-caption',
-                TONE[tone]
-            )}
+            className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-caption ${TONE[tone]}`}
         >
             {children}
         </span>
@@ -446,10 +445,7 @@ function EventRow({ event }: { event: SimEvent }) {
                 <div className="flex flex-wrap items-center gap-2">
                     <Chip>{t(`sim.block.${BLOCKS.has(event.block) ? event.block : 'other'}`)}</Chip>
                     <span
-                        className={cn(
-                            'min-w-0 break-words text-body',
-                            system ? 'text-neutral-600' : 'text-neutral-900'
-                        )}
+                        className={`min-w-0 break-words text-body ${system ? 'text-neutral-600' : 'text-neutral-900'}`}
                     >
                         {text}
                     </span>
