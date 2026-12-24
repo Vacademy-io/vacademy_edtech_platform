@@ -13,6 +13,7 @@ import vacademy.io.notification_service.features.chatbot_flow.repository.Notific
 import vacademy.io.notification_service.features.notification_log.MessageOriginPayload;
 import vacademy.io.notification_service.features.webhook.dto.UnifiedWebhookEvent;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
@@ -26,6 +27,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * {@code credential-messages.whatsapp-text} (env CREDENTIAL_WHATSAPP_TEXT): what the message history
@@ -61,6 +63,23 @@ public class CredentialWhatsAppText {
             Pattern.CASE_INSENSITIVE);
 
     private static final Pattern PASSWORD_WORD = Pattern.compile("\\bpass\\s?word\\b", Pattern.CASE_INSENSITIVE);
+
+    /** The words for a password that a value can be, when a template takes its labels as values. */
+    private static final List<String> LABEL_WORDS =
+            Stream.concat(PasswordLabel.WORDS.stream(), Stream.of("pass word")).toList();
+
+    /** Stands for a label in the text of a template, in the place of the slot the label was sent in. */
+    private static final String THE_WORD = " password ";
+
+    /** A longer value is a text, not a label. */
+    private static final int LONGEST_LABEL = 40;
+
+    /** "Your new password": the words a label can have before the one for the password. */
+    private static final int MOST_WORDS_BEFORE_A_LABEL = 2;
+
+    private static final Pattern SPACES = Pattern.compile("[\\s\\u00a0\\u202f]+");
+
+    private static final Pattern NUMBER = Pattern.compile("[0-9]{1,3}");
 
     /** Whom a message is for, among the values of its template. */
     private static final Set<String> USER_ID = Set.of("userId", "user_id");
@@ -98,18 +117,22 @@ public class CredentialWhatsAppText {
 
     /**
      * The passwords among the values of a template send, by phone: values under a name that means a
-     * password, and those the template itself puts in a password slot. Empty with {@code keep}.
+     * password, those the template itself puts in a password slot, and those that follow a value which
+     * is itself the word for a password. Empty with {@code keep}.
      */
     public Map<String, Set<String>> passwordsIn(String instituteId, String templateName,
             List<Map<String, Map<String, String>>> bodyParams) {
         if (!drop) return Collections.emptyMap();
-        Set<String> slots = passwordSlots(templatesNamed(instituteId, templateName));
+        List<NotificationTemplate> versions = templatesNamed(instituteId, templateName);
+        Set<String> slots = passwordSlots(versions);
         Map<String, Set<String>> found = new HashMap<>();
         for (Map<String, Map<String, String>> recipient : bodyParams) {
             recipient.forEach((phone, params) -> {
                 if (params == null) return;
+                Set<String> afterALabel = slotsAfterALabel(versions, params);
                 params.forEach((name, value) -> {
-                    if ((slots.contains(name) || PasswordTags.isPassword(name)) && isAPassword(value)) {
+                    if ((slots.contains(name) || afterALabel.contains(name) || PasswordTags.isPassword(name))
+                            && isAPassword(value)) {
                         found.computeIfAbsent(phone, p -> new HashSet<>()).add(value);
                     }
                 });
@@ -235,6 +258,72 @@ public class CredentialWhatsAppText {
             }
         }
         return found;
+    }
+
+    /**
+     * The slots whose value follows one that is itself the word for a password. A template can take its
+     * labels as values, "{{1}}: {{2}}" sent with "Password" and the password: the text on file is then
+     * read with the word in the place of that slot, one such slot at a time. Without the text on file
+     * the next numbered value is the one. A value that follows a label counts even when it reads like a
+     * label itself: a password can be "Password@123".
+     */
+    private static Set<String> slotsAfterALabel(List<NotificationTemplate> versions, Map<String, String> params) {
+        Set<String> labels = new HashSet<>();
+        params.forEach((name, value) -> {
+            if (name != null && isALabel(value)) labels.add(name.trim());
+        });
+        if (labels.isEmpty()) return Set.of();
+        Set<String> found = new HashSet<>();
+        boolean onFile = false;
+        for (NotificationTemplate template : versions) {
+            String text = template.getBodyText();
+            if (text == null || !text.contains("{{")) continue;
+            onFile = true;
+            for (String label : labels) {
+                String withTheWord = SLOT.matcher(text).replaceAll(slot ->
+                        label.equals(slot.group(1)) ? THE_WORD : Matcher.quoteReplacement(slot.group()));
+                LABELLED_SLOTS.matcher(withTheWord).results().flatMap(run -> SLOT.matcher(run.group(1)).results())
+                        .map(slot -> slot.group(1)).forEach(found::add);
+            }
+        }
+        if (!onFile) {
+            for (String label : labels) {
+                if (NUMBER.matcher(label).matches()) found.add(String.valueOf(Integer.parseInt(label) + 1));
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Whether a value is only the word for a password: "Password", "*Password:*", "Your new password -".
+     * What is not a letter does not count at its ends. The label of a meeting's password is not one,
+     * and neither is a longer text about a password.
+     */
+    static boolean isALabel(String value) {
+        if (value == null || value.length() > LONGEST_LABEL) return false;
+        int from = 0;
+        int to = value.length();
+        while (from < to && !isPartOfAWord(value.charAt(from))) from++;
+        while (to > from && !isPartOfAWord(value.charAt(to - 1))) to--;
+        String words = SPACES.matcher(value.substring(from, to).toLowerCase(Locale.ROOT)).replaceAll(" ");
+        for (String word : LABEL_WORDS) {
+            if (!words.endsWith(word)) continue;
+            String before = words.substring(0, words.length() - word.length());
+            if (before.isEmpty()) return true;
+            if (!before.endsWith(" ")) continue;
+            String[] said = before.trim().split(" ");
+            if (said.length <= MOST_WORDS_BEFORE_A_LABEL
+                    && Arrays.stream(said).allMatch(PasswordLabel.BEFORE_THE_WORD::contains)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isPartOfAWord(char c) {
+        int type = Character.getType(c);
+        return Character.isLetter(c) || type == Character.NON_SPACING_MARK
+                || type == Character.COMBINING_SPACING_MARK;
     }
 
     /** What the numbered slots stand for, in order. A template stored without names has its samples. */

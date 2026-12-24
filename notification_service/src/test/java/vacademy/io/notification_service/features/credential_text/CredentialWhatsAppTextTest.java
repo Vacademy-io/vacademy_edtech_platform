@@ -317,6 +317,122 @@ class CredentialWhatsAppTextTest {
         assertEquals(Map.of("1", "asha-1", "2", MARK), bodyParams(theRow()));
     }
 
+    // ==================== A template that takes its labels as values ====================
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Password", "password:", "*Password*", "PASSWORD -", "Your password",
+            "Temporary Password :", "Pass word", "Passwd", "पासवर्ड", "Contraseña"})
+    @DisplayName("drop: the value after one that is the word for a password is not kept, and the provider gets the same message")
+    void aLabelSentAsAValue(String label) throws Exception {
+        onFile("labels_as_values", "Hi {{1}}, your login for {{2}}:\n{{3}}: {{4}}\n{{5}}: {{6}}", null);
+        Map<String, String> values = Map.of("1", "Person One", "2", "Course One", "3", "Username", "4", "name-1",
+                "5", label, "6", PASSWORD);
+        UnifiedSendRequest request = message("labels_as_values", values);
+        sender("META", "keep").send(request);
+        Object kept = handedToMeta();
+        assertEquals(values, bodyParams(theRow()));
+
+        sender("META", "drop").send(request);
+
+        assertEquals(kept, handedToMeta());
+        Map<String, String> expected = new HashMap<>(values);
+        expected.put("6", MARK);
+        assertFalse(MailRig.values(rows.get(0)).toString().contains(PASSWORD));
+        assertEquals(expected, bodyParams(theRow()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Password@123", "password", "PASSWORD1", "pwd"})
+    @DisplayName("drop: a password that reads like the word for one is not kept after its label, with the text on file or without")
+    void aPasswordThatReadsLikeALabel(String password) throws Exception {
+        Map<String, String> values = Map.of("1", "Username", "2", "name-1", "3", "Password:", "4", password);
+        Map<String, String> expected = Map.of("1", "Username", "2", "name-1", "3", "Password:", "4", MARK);
+
+        sender("WATI", "drop").send(message("unknown_template", values));
+        assertEquals(expected, bodyParams(theRow()));
+
+        onFile("labels_as_values", "{{1}}: {{2}}\n{{3}}: {{4}}", null);
+        sender("META", "drop").send(message("labels_as_values", values));
+        assertEquals(expected, bodyParams(theRow()));
+    }
+
+    @Test
+    @DisplayName("drop: a password that is the very word of its label: neither is kept")
+    void aPasswordThatIsTheWordOfItsLabel() throws Exception {
+        sender("WATI", "drop").send(message("unknown_template", Map.of("1", "Password:", "2", "Password")));
+        assertEquals(Map.of("1", MARK + ":", "2", MARK), bodyParams(theRow()));
+    }
+
+    @Test
+    @DisplayName("drop: a label sent as a value: the text on file tells which value it stands before")
+    void theTextTellsWhatALabelStandsBefore() throws Exception {
+        // The value the text puts after the label is not the next one in the count.
+        onFile("label_then_a_later_value", "{{1}}: {{3}}\nYour name: {{2}}", null);
+        sender("META", "drop").send(message("label_then_a_later_value",
+                Map.of("1", "Password", "2", "Person One", "3", PASSWORD)));
+        assertEquals(Map.of("1", "Password", "2", "Person One", "3", MARK), bodyParams(theRow()));
+
+        // One label before two values keeps neither, as with a label written in the text.
+        onFile("labels_then_values", "{{1}} / {{2}}: {{3}} / {{4}}", null);
+        sender("META", "drop").send(message("labels_then_values",
+                Map.of("1", "Username", "2", "Password", "3", "name-1", "4", PASSWORD)));
+        assertEquals(Map.of("1", "Username", "2", "Password", "3", MARK, "4", MARK), bodyParams(theRow()));
+
+        // With other words between the label and the next value the text tells no password.
+        onFile("label_then_words", "{{1}} help: ask {{2}} at the office.", null);
+        Map<String, String> other = Map.of("1", "Password", "2", "Person Two");
+        sender("META", "drop").send(message("label_then_words", other));
+        assertEquals(other, bodyParams(theRow()));
+    }
+
+    @Test
+    @DisplayName("drop: a label sent as a value, without the template on file: the next numbered value is not kept")
+    void aLabelSentAsAValueOfAnUnknownTemplate() throws Exception {
+        sender("WATI", "drop").send(message("unknown_template",
+                Map.of("1", "Person One", "2", "Username", "3", "name-1", "4", "Password", "5", PASSWORD)));
+        assertEquals(Map.of("1", "Person One", "2", "Username", "3", "name-1", "4", "Password", "5", MARK),
+                bodyParams(theRow()));
+    }
+
+    @Test
+    @DisplayName("drop: a label sent as a value before a link, as the last value, or under a name, changes nothing")
+    void aLabelSentAsAValueBeforeNoPassword() throws Exception {
+        for (Map<String, String> values : List.of(
+                Map.of("1", "Password", "2", "https://learner.example.com/reset"),
+                Map.of("1", "Person One", "2", "Password"),
+                Map.of("label", "Password", "value", "name-1"))) {
+            sender("WATI", "drop").send(message("unknown_template", values));
+            assertEquals(values, bodyParams(theRow()));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Meeting password", "Zoom Password:", "Reset password", "Forgot password?",
+            "Password policy", "My password is not working", "Passwords", "Wifi password", "passwordless",
+            "The password of your account, as sent to you by the office"})
+    @DisplayName("drop: a value that says something else about a password is not a label")
+    void notALabel(String value) throws Exception {
+        Map<String, String> values = Map.of("1", value, "2", "name-1");
+        sender("WATI", "drop").send(message("unknown_template", values));
+        assertEquals(values, bodyParams(theRow()));
+    }
+
+    @Test
+    @DisplayName("drop: a message built by an automation with a label sent as a value holds the mark after it")
+    void aMessageBuiltByAnAutomationWithALabelAsAValue() throws Exception {
+        onFile("labels_as_values", "{{1}}: {{2}}\n{{3}}: {{4}}", null);
+        Map.Entry<Object, NotificationLog> keep =
+                sentByAnAutomation("keep", "labels_as_values", "Username", "name-1", "Password", PASSWORD);
+        Map.Entry<Object, NotificationLog> drop =
+                sentByAnAutomation("drop", "labels_as_values", "Username", "name-1", "Password", PASSWORD);
+
+        assertEquals(keep.getKey(), drop.getKey());
+        assertTrue(keep.getValue().getMessagePayload().contains(PASSWORD));
+        assertFalse(MailRig.values(drop.getValue()).toString().contains(PASSWORD));
+        assertEquals(JSON.readTree(keep.getValue().getMessagePayload().replace(PASSWORD, MARK)),
+                JSON.readTree(drop.getValue().getMessagePayload()));
+    }
+
     @Test
     @DisplayName("drop: a message that tells nobody a password is stored as with keep")
     void otherMessagesAreStored() throws Exception {

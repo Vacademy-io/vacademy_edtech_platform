@@ -53,7 +53,7 @@ final class PasswordLabel {
      * What a label has before its word: "Temporary Password", "Your new password". Not the word for a
      * meeting, and not what a link is named for ("Reset password", "Forgot password").
      */
-    private static final Set<String> BEFORE_THE_WORD = Set.of(
+    static final Set<String> BEFORE_THE_WORD = Set.of(
             "temporary", "temp", "your", "new", "login", "account", "default", "initial", "current", "portal",
             "user", "student", "learner", "parent", "admin", "system", "generated", "auto-generated",
             "временный", "ваш", "новый", "уақытша", "жаңа", "अस्थायी", "आपका", "नया",
