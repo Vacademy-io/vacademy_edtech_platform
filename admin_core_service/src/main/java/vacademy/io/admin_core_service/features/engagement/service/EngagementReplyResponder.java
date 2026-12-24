@@ -125,6 +125,34 @@ public class EngagementReplyResponder {
     private static final Pattern NO_CALL = Pattern.compile(
             "(?i)(?:^|[^\\p{L}])(?:don'?t|dont|do not|never|no|not|stop|mat|nahi|na)\\W+(?:\\w+\\W+){0,2}(?:call|phone|ring)");
 
+    /**
+     * Shows interest (D3, 2026-12-24): asks for the brochure, details, the price, a demo or a call, or says
+     * they are interested. en + Hinglish. Read with {@link #showsInterest}, which rules out a stop, a
+     * refusal and a dispute. A false match hands a lead to a counsellor early, the safe direction.
+     */
+    static final Pattern INTEREST_SHOWN = Pattern.compile(
+            "(?i)(?:^|[^\\p{L}])(interested|intrested|brochure|broucher|brochur|catalogue|prospectus|details?"
+            + "|more info(?:rmation)?|information|price|prices|pricing|fees?|cost|charges|plans?|quotation|quote"
+            + "|demo|trial|presentation|deck|send (?:me|us)|share (?:the |your )?\\w+|contact me|reach me"
+            + "|my (?:number|no|cell|mobile|phone)|whatsapp me|kitna|kitne|kya rate|rate kya|bhejo|bhej do"
+            + "|bataiye|batao|jankari|detail)(?:$|[^\\p{L}])");
+
+    /** A money dispute or a complaint, not a pricing question: these stay with whoever handles them. */
+    static final Pattern MONEY_DISPUTE = Pattern.compile(
+            "(?i)(?:^|[^\\p{L}])(refunds?|cancel(?:s|led|ling|lation)?|complain(?:s|ts?|ed|ing)?|charged|"
+            + "angry|furious|frustrated|worst|scam|fraud|cheat(?:ed|s)?|legal|lawyer|court|consumer|sue|wapas)"
+            + "(?:$|[^\\p{L}])");
+
+    /** Interest that goes to a counsellor: an interest word or a call request, no stop, no dispute. */
+    static boolean showsInterest(String text) {
+        if (text == null || text.isBlank()) return false;
+        if (OPT_OUT.matcher(text).find() || STOP_MENTION.matcher(text).find()
+                || NOT_INTERESTED_CLEAR.matcher(text).find() || MONEY_DISPUTE.matcher(text).find()) {
+            return false;
+        }
+        return isCallRequest(text) || INTEREST_SHOWN.matcher(text).find();
+    }
+
     /** True when the message asks to be called (and does not refuse calls or ask to stop). */
     static boolean isCallRequest(String text) {
         return text != null && CALLBACK.matcher(text).find() && !NO_CALL.matcher(text).find()
@@ -189,6 +217,11 @@ public class EngagementReplyResponder {
     @Autowired(required = false)
     @org.springframework.context.annotation.Lazy
     private EngagementMeetingIntentService meetingIntents;
+
+    /** An interested person goes to a counsellor (channels.interestedListId); optional like the rest. */
+    @Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private EngagementInterestHandover interestHandover;
 
     private static final com.fasterxml.jackson.databind.ObjectMapper JSON =
             new com.fasterxml.jackson.databind.ObjectMapper();
@@ -381,7 +414,12 @@ public class EngagementReplyResponder {
         action.setExpiresAt(now.plus(Duration.ofHours(taskExpireHours)));
         EngagementLlmUsage.applyTo(decision.usage(), action);
         action = actionRepository.save(action);
-        if (!decision.isAnswer() && isCallRequest(replyText)) {
+        // An interested person goes to a counsellor (handOverIfInterested below), who makes the call:
+        // no AI callback for them then.
+        boolean goesToCounsellor = interestHandover != null
+                && EngagementInterestHandover.interestedListId(engine) != null
+                && (showsInterest(replyText) || decision.isMissingMaterial());
+        if (!decision.isAnswer() && isCallRequest(replyText) && !goesToCounsellor) {
             proposeCallbackCall(engine, cand.getMemberId(), replyText, now);
         }
 
@@ -425,9 +463,18 @@ public class EngagementReplyResponder {
             }
             // claimForDispatch == 0: someone else grabbed the just-created task — leave unsettled;
             // the nudge below keeps the reply alive if they don't finish.
+            // D3: the answer went out (the one immediate answer); an interested person now goes to a
+            // counsellor and the engine stops.
+            if (goesToCounsellor && settled) {
+                interestHandover.handOver(engine, cand.getMemberId(), "WHATSAPP", "They replied on WhatsApp",
+                        replyText, true);
+            }
         } else {
             settled = true; // the escalated OPEN task IS the resolution — a human answers via /send
-            if (teamAlertService != null) {
+            // D3: an interested person goes to a counsellor, whose alert carries these words.
+            boolean handed = goesToCounsellor && interestHandover.handOver(engine, cand.getMemberId(), "WHATSAPP",
+                    "They replied on WhatsApp", replyText, true) != null;
+            if (!handed && teamAlertService != null) {
                 // The task is the durable record; people are told now, not when they next open the inbox.
                 var alertMember = memberRepository.findById(cand.getMemberId()).orElse(null);
                 if (alertMember != null) {
@@ -469,13 +516,29 @@ public class EngagementReplyResponder {
         boolean stopMention = !optOut && (STOP_MENTION.matcher(replyText).find()
                 || NOT_INTERESTED_CLEAR.matcher(replyText).find());
         boolean callback = !optOut && !stopMention && isCallRequest(replyText);
-        if (!optOut && !stopMention && !callback) return false;
+        boolean interest = !optOut && !stopMention && !callback && showsInterest(replyText);
+        if (!optOut && !stopMention && !callback && !interest) return false;
         if (replyMemberQueries == null) return false;
 
         List<EngagementReplyMemberQueries.LiveMember> live =
                 replyMemberQueries.findLiveMembersByPhone(instituteId, phone10);
         if (live.isEmpty()) return false;
+        // D3: a call request or interest goes to a counsellor when the engine names an interested-leads list.
+        EngagementEngine handingEngine = (callback || interest) && interestHandover != null
+                ? engineRepository.findById(live.get(0).getEngineId()).orElse(null) : null;
+        boolean handsOver = handingEngine != null && EngagementInterestHandover.interestedListId(handingEngine) != null;
+        // Interest alone is only this path's business when it hands over; otherwise the engine's normal
+        // check reads it, as before.
+        if (interest && !handsOver) return false;
         if (memberRepository.claimHandledReply(instituteId, wamid, now) == 0) return false;
+        if (handsOver && interestHandover.handOver(handingEngine, live.get(0).getMemberId(), "WHATSAPP",
+                callback ? "They asked on WhatsApp to be called" : "They replied on WhatsApp", replyText, true) != null) {
+            for (EngagementReplyMemberQueries.LiveMember m : live) {
+                long cadence = m.getCadenceHours() != null ? Math.max(m.getCadenceHours(), 1) : 72;
+                memberRepository.markReplyHandled(m.getMemberId(), now, now.plus(Duration.ofHours(cadence)));
+            }
+            return true;
+        }
 
         EngagementReplyMemberQueries.LiveMember target = live.get(0);
         EngagementAction note = new EngagementAction();
@@ -517,7 +580,10 @@ public class EngagementReplyResponder {
             }
         }
 
-        note.setRationale(cap(callback
+        note.setRationale(cap(interest
+                ? "Escalated (interested): they replied with interest and could not be handed over on its own "
+                        + "(it may already be with a counsellor). Contact them. Their message: " + replyText
+                : callback
                 ? "Escalated (callback): they asked to be called back. Schedule the call; the engine "
                         + "drafts nothing new for them until its next check. Their message: " + replyText
                 : "Escalated (stop-mention): they may be asking to stop or saying they are not "
@@ -528,7 +594,8 @@ public class EngagementReplyResponder {
                     target.getMemberId(), replyText, now);
         }
         alertReplyWaiting(target, savedNote != null ? savedNote : note,
-                callback ? "they asked to be called back" : "they may be asking to stop or are not interested", replyText);
+                interest ? "they replied with interest" : callback ? "they asked to be called back"
+                        : "they may be asking to stop or are not interested", replyText);
         for (EngagementReplyMemberQueries.LiveMember m : live) {
             long cadence = m.getCadenceHours() != null ? Math.max(m.getCadenceHours(), 1) : 72;
             memberRepository.markReplyHandled(m.getMemberId(), now, now.plus(Duration.ofHours(cadence)));
@@ -665,6 +732,26 @@ public class EngagementReplyResponder {
         String label = STOP_MENTION.matcher(body).find() || NOT_INTERESTED_CLEAR.matcher(body).find() ? "stop-mention"
                 : isCallRequest(body) ? "callback"
                 : ESCALATE_TRIPWIRE.matcher(body).find() ? "money/complaint" : null;
+
+        // D3 (2026-12-24): a person who wrote back ("please share your brochure", "contact me on my cell")
+        // goes to a counsellor now, when the engine names a list for interested leads: the lead moves there,
+        // that list's pool assigns it and the counsellor is alerted with these words. Until then such a
+        // reply waited in the inbox as a task with no draft and expired after taskExpireHours. A stop
+        // mention or a dispute (refund, complaint, legal) still goes to the inbox for whoever handles
+        // those; a pricing question ("share your fees") is interest and goes to the counsellor.
+        if (interestHandover != null && !"stop-mention".equals(label) && !MONEY_DISPUTE.matcher(body).find()) {
+            EngagementEngine handingEngine = askingEngine != null ? askingEngine
+                    : engineRepository.findById(target.getEngineId()).orElse(null);
+            if (handingEngine != null && interestHandover.handOver(handingEngine, target.getMemberId(), "EMAIL",
+                    "callback".equals(label) ? "They replied by email asking for a call" : "They replied by email",
+                    body, true) != null) {
+                for (EngagementReplyMemberQueries.LiveMember m : live) {
+                    long cadence = m.getCadenceHours() != null ? Math.max(m.getCadenceHours(), 1) : 72;
+                    memberRepository.markReplyHandled(m.getMemberId(), now, now.plus(Duration.ofHours(cadence)));
+                }
+                return true;
+            }
+        }
         // A second message while the first still waits for a person: inbox only, no second alert.
         boolean alreadyWaiting = actionRepository.countOpenRepliesSince(target.getMemberId(),
                 now.minus(Duration.ofHours(REPLY_ALERT_QUIET_HOURS))) > 0;

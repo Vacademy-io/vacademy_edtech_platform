@@ -5574,6 +5574,12 @@ public class AudienceService {
         // stays attributed to the list the lead just left. Chunked read/write over the moved ids
         // rather than a lookup per lead.
         syncLeadScoreAudience(movable, targetAudienceId);
+        // A moved lead with no counsellor gets one from the target list's pool, as a new lead there
+        // would. Until 2026-12-24 a move never asked the pool, so a lead moved into a list run by a
+        // counsellor pool (an Interested Leads list) stayed unassigned. An owned lead keeps its owner.
+        for (AudienceResponse response : movable) {
+            assignFromPoolIfUnowned(response, instituteId);
+        }
 
         logger.info("Migrated {} lead(s) into audience {} (skipped {}, anchor={}) by user {}",
                 migrated, targetAudienceId, skipped.size(), anchorMode, actor.getUserId());
@@ -5598,6 +5604,103 @@ public class AudienceService {
                 .migrated(migrated)
                 .skipped(skipped)
                 .build();
+    }
+
+    /** What {@link #handOverInterestedLead} did. */
+    public record InterestHandover(boolean moved, String counsellorUserId, String counsellorName,
+                                   String listName, String skipped) {
+        public static InterestHandover skip(String why) {
+            return new InterestHandover(false, null, null, null, why);
+        }
+    }
+
+    /**
+     * An engagement engine's handover of a lead who showed interest (a positive reply): the lead row
+     * moves to {@code targetAudienceId} (the engine's Interested Leads list, as "Move to list" does)
+     * and that list's counsellor pool assigns it, replacing an earlier owner (D3: the interested list's
+     * counsellors own interested leads). The move takes the lead out of engines that do not target the
+     * new list (EngagementWakeService.leadMoved).
+     *
+     * <p>Once per lead: a lead already in the target list is left as it is (a second reply must not
+     * re-roll the counsellor). A target list without a pool still gets the lead and keeps its owner.
+     * An opted-out, deleted or converted lead is not moved.
+     */
+    @Transactional
+    public InterestHandover handOverInterestedLead(String instituteId, String responseId, String targetAudienceId,
+                                                   String reason) {
+        if (!StringUtils.hasText(instituteId) || !StringUtils.hasText(responseId)
+                || !StringUtils.hasText(targetAudienceId)) {
+            return InterestHandover.skip("nothing to hand over");
+        }
+        Audience target = audienceRepository.findById(targetAudienceId)
+                .filter(a -> instituteId.equals(a.getInstituteId()))
+                .orElse(null);
+        if (target == null) return InterestHandover.skip("the interested-leads list was not found");
+        AudienceResponse response = audienceResponseRepository.findById(responseId).orElse(null);
+        if (response == null) return InterestHandover.skip("lead not found");
+        if (targetAudienceId.equals(response.getAudienceId())) {
+            return InterestHandover.skip("already in " + target.getCampaignName());
+        }
+        Audience from = response.getAudienceId() == null ? null
+                : audienceRepository.findById(response.getAudienceId()).orElse(null);
+        if (from == null || !instituteId.equals(from.getInstituteId())) {
+            return InterestHandover.skip("lead not in this institute");
+        }
+        String leadUserId = response.getUserId() != null ? response.getUserId() : response.getStudentUserId();
+        if ("OPTED_OUT".equalsIgnoreCase(response.getOverallStatus())) return InterestHandover.skip("opted out");
+        if (AudienceStatusEnum.INACTIVE.name().equalsIgnoreCase(response.getAudienceStatus())) {
+            return InterestHandover.skip("lead deleted");
+        }
+        if (leadUserId != null && isConverted(leadUserId, instituteId)) return InterestHandover.skip("already converted");
+        if (StringUtils.hasText(leadUserId)
+                && audienceResponseRepository.existsByAudienceIdAndUserId(targetAudienceId, leadUserId)) {
+            return InterestHandover.skip("already has a lead in " + target.getCampaignName());
+        }
+
+        String fromAudienceId = response.getAudienceId();
+        if (!StringUtils.hasText(response.getOriginalAudienceId())) response.setOriginalAudienceId(fromAudienceId);
+        response.setAudienceId(targetAudienceId);
+        audienceResponseRepository.save(response);
+        syncLeadScoreAudience(List.of(response), targetAudienceId);
+        logLeadListChangeEvent(response, null, fromAudienceId, target,
+                MigrateLeadsRequestDTO.WorkflowAnchorMode.PRESERVE, instituteId);
+        if (engagementWakeService != null) engagementWakeService.leadMoved(instituteId, response.getId(), null);
+
+        String counsellorId = null;
+        String counsellorName = null;
+        if (StringUtils.hasText(leadUserId)) {
+            try {
+                counsellorId = counselorAssignmentService.assignCounselorOnIntake(targetAudienceId).orElse(null);
+                if (counsellorId != null) {
+                    assignPoolCounsellor(leadUserId, instituteId, counsellorId, response.getParentName(),
+                            target.getCampaignName());
+                    counsellorName = userLeadProfileRepository.findByUserIdAndInstituteId(leadUserId, instituteId)
+                            .map(vacademy.io.admin_core_service.features.audience.entity.UserLeadProfile::getAssignedCounselorName).orElse(null);
+                }
+            } catch (Exception e) {
+                logger.error("Interest handover of lead {}: counsellor not assigned: {}", responseId, e.getMessage());
+            }
+        }
+        logger.info("Interest handover: lead {} moved to {} ({}), counsellor {}", responseId, target.getCampaignName(),
+                reason, counsellorId != null ? counsellorId : "unchanged");
+        return new InterestHandover(true, counsellorId, counsellorName, target.getCampaignName(), null);
+    }
+
+    /** The target list's pool picks an owner for a moved lead that has none (a manual move). */
+    private void assignFromPoolIfUnowned(AudienceResponse response, String instituteId) {
+        String leadUserId = response.getUserId() != null ? response.getUserId() : response.getStudentUserId();
+        if (!StringUtils.hasText(leadUserId)) return;
+        try {
+            boolean owned = userLeadProfileRepository.findByUserIdAndInstituteId(leadUserId, instituteId)
+                    .map(p -> StringUtils.hasText(p.getAssignedCounselorId())).orElse(false);
+            if (owned) return;
+            String listName = audienceRepository.findById(response.getAudienceId())
+                    .map(Audience::getCampaignName).orElse(null);
+            counselorAssignmentService.assignCounselorOnIntake(response.getAudienceId())
+                    .ifPresent(id -> assignPoolCounsellor(leadUserId, instituteId, id, response.getParentName(), listName));
+        } catch (Exception e) {
+            logger.warn("Moved lead {}: counsellor not assigned from the target pool: {}", response.getId(), e.getMessage());
+        }
     }
 
     /**
@@ -5786,11 +5889,14 @@ public class AudienceService {
             metadata.put("to_campaign_name",
                     targetAudience.getCampaignName() != null ? targetAudience.getCampaignName() : "");
             metadata.put("workflow_anchor", anchorMode.name());
-            metadata.put("actor", actor.getUsername() != null ? actor.getUsername() : "");
+            // No actor: the engagement engine handed an interested lead over (handOverInterestedLead).
+            String actorName = actor == null ? "Engagement engine"
+                    : actor.getUsername() != null ? actor.getUsername() : "";
+            metadata.put("actor", actorName);
             String typeId = userLeadProfileService.resolveProfileId(leadUserId, instituteId);
             timelineEventService.logJourneyEvent(
                     "USER_LEAD_PROFILE", typeId, LeadJourneyActionType.LEAD_LIST_CHANGED,
-                    "ADMIN", actor.getUserId(), actor.getUsername(),
+                    actor != null ? "ADMIN" : "SYSTEM", actor != null ? actor.getUserId() : null, actorName,
                     "Lead list changed",
                     "Moved from " + (fromName != null ? fromName : "another list")
                             + " to " + targetAudience.getCampaignName(),

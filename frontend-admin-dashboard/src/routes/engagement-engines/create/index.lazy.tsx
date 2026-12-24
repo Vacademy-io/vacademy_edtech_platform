@@ -377,6 +377,12 @@ function CreateEnginePage() {
         size: LIST_PAGE_SIZE,
     });
     const campaigns = campaignsPage?.content ?? [];
+    // Lists an interested lead can be handed to (not the search-filtered page the audience picker shows).
+    const { data: handoverListsPage } = useCampaignsList({
+        institute_id: instituteId,
+        page: 0,
+        size: LIST_PAGE_SIZE,
+    });
     const { instituteDetails } = useInstituteDetailsStore();
 
     useEffect(
@@ -410,6 +416,8 @@ function CreateEnginePage() {
     const [stopOnMeeting, setStopOnMeeting] = useState(true);
     // Booking page the engine books on when a lead asks for a meeting; '' = the engine doesn't book.
     const [bookingPageId, setBookingPageId] = useState('');
+    // Lead list an interested lead moves to, so its counsellors take over; '' = interested replies stay in the inbox.
+    const [interestedListId, setInterestedListId] = useState('');
     const [crmActions, setCrmActions] = useState<CrmActionEntry[]>([]);
     const { data: bookingPages } = useQuery({
         queryKey: ['engagementBookingPages', getInstituteId()],
@@ -441,12 +449,14 @@ function CreateEnginePage() {
         const {
             exitOnMeetingBooked,
             bookingPageId: savedPage,
+            interestedListId: savedInterestedList,
             actions: savedActions,
             ...savedChannels
         } = safeParse<ChannelsConfig & ChannelsExtras>(e.channels, {});
         setChannels(savedChannels);
         setStopOnMeeting(exitOnMeetingBooked === true);
         setBookingPageId(savedPage ?? '');
+        setInterestedListId(savedInterestedList ?? '');
         setCrmActions(savedActions ?? []);
         const sel = safeParse<AudienceSelector[]>(e.audience, []);
         setBatchIds(sel.filter((x) => x.type === 'PACKAGE_SESSION').map((x) => x.id));
@@ -741,6 +751,7 @@ function CreateEnginePage() {
             ...channels,
             exitOnMeetingBooked: stopOnMeeting,
             ...(bookingPageId ? { bookingPageId } : {}),
+            ...(interestedListId ? { interestedListId } : {}),
             actions: crmActions,
         };
         return {
@@ -1523,6 +1534,34 @@ function CreateEnginePage() {
                                 ? t('cadence.bookingPageHint')
                                 : t('cadence.bookingPageEmpty')}
                         </span>
+                    </p>
+                </div>
+                <div className="flex flex-col gap-1 border-t border-neutral-200 pt-3 md:w-2/3">
+                    <label className="mb-1 block text-subtitle font-regular">
+                        {t('cadence.interestedList')}
+                    </label>
+                    <SearchableSelect
+                        options={[
+                            { label: t('cadence.interestedListNone'), value: 'none' },
+                            ...(handoverListsPage?.content ?? [])
+                                // A list the engine itself works would keep the lead in the engine.
+                                .filter((c) => c.id && !audienceIds.includes(c.id as string))
+                                .map((c) => ({ label: c.campaign_name, value: c.id as string })),
+                            ...(interestedListId &&
+                            !(handoverListsPage?.content ?? []).some((c) => c.id === interestedListId)
+                                ? [
+                                      {
+                                          label: listNames[interestedListId] ?? interestedListId,
+                                          value: interestedListId,
+                                      },
+                                  ]
+                                : []),
+                        ]}
+                        value={interestedListId || 'none'}
+                        onChange={(v) => setInterestedListId(v === 'none' ? '' : v)}
+                    />
+                    <p className="text-neutral-500">
+                        <span className="text-caption">{t('cadence.interestedListHint')}</span>
                     </p>
                 </div>
             </StepSection>

@@ -55,6 +55,11 @@ public class EngagementCallOutcomeService {
     @Lazy
     private AiCallFollowThrough followThrough;
 
+    /** Interest on a call hands the lead to a counsellor (channels.interestedListId); optional. */
+    @Autowired(required = false)
+    @Lazy
+    private EngagementInterestHandover interestHandover;
+
     public static Verdict verdict(String disposition) {
         String d = disposition == null ? "" : disposition.replaceAll("[^A-Za-z0-9]", "").toLowerCase(Locale.ROOT);
         if (d.isEmpty()) return Verdict.NONE;
@@ -90,19 +95,28 @@ public class EngagementCallOutcomeService {
         String task = booked ? "demo agreed on the call. Confirm it with them." : "interested on the call. Call them.";
         String who = r.getCustomerName() != null && !r.getCustomerName().isBlank()
                 ? r.getCustomerName() : (r.getPhoneNumber() != null ? r.getPhoneNumber() : "A lead");
-        String followupId = followThrough != null ? followThrough.createHotLeadFollowup(r, responseId, userId,
-                instituteId, now, who + ": " + task + answersOf(r, " ")) : null;
 
         LiveMember target = live.get(0);
         var engine = engineRepository.findById(target.getEngineId()).orElse(null);
         var member = memberRepository.findById(target.getMemberId()).orElse(null);
+        // D3: interest on the call hands the lead to a counsellor first (the engine's interested-leads list
+        // and its pool), so the follow-up below and the alert go to that counsellor. One alert per call:
+        // the handover's own is off and this one says where the lead went.
+        var handedOver = engine != null && interestHandover != null
+                ? interestHandover.handOver(engine, target.getMemberId(), "AI_CALL",
+                        booked ? "Agreed to a demo on the AI call" : "Showed interest on the AI call",
+                        r.getAiSummary(), false)
+                : null;
+        String followupId = followThrough != null ? followThrough.createHotLeadFollowup(r, responseId, userId,
+                instituteId, now, who + ": " + task + answersOf(r, " ")) : null;
         if (engine == null || member == null) return;
         teamAlert.notifyCallOutcome(engine, member, r.getId(),
                 (booked ? "Demo agreed: " : "Interested: ") + who,
                 (booked ? "agreed to a demo" : "showed interest") + " on the AI call of \"" + engine.getName() + "\"."
                         + (r.getAiSummary() != null ? "\n\nSummary: " + r.getAiSummary().trim() : "")
                         + answersOf(r, "\n")
-                        + "\n\n" + (followupId != null ? "A follow-up is in the CRM, due now. " : "")
+                        + "\n\n" + (handedOver != null ? EngagementInterestHandover.describe(handedOver) + " " : "")
+                        + (followupId != null ? "A follow-up is in the CRM, due now. " : "")
                         + (booked ? "The agent told them the team will confirm the demo, so please confirm it today."
                                   : "Please call them while they are interested."));
         log.info("Call outcome {} for member {}: team told, follow-up {}", r.getDisposition(), target.getMemberId(), followupId);
