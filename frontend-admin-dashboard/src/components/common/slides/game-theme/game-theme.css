@@ -89,6 +89,78 @@
     --gt-glow: rgba(255, 200, 61, 0.55);
 }
 
+.gt-root[data-game-theme='arcade_pop'] {
+    --gt-bg: #10163a;
+    --gt-bg-2: #18215a;
+    --gt-bg-3: #26338a;
+    --gt-surface: #1b245c;
+    --gt-surface-2: #253072;
+    --gt-border: #3b4ca3;
+    --gt-text: #ffffff;
+    --gt-muted: #c4cbf4;
+    --gt-accent: #ffc23a;
+    --gt-accent-ink: #ffc23a;
+    --gt-accent-text: #1b1236;
+    --gt-success: #2ee59d;
+    --gt-success-text: #03261a;
+    --gt-danger: #ff6b6b;
+    --gt-danger-text: #2a0606;
+    --gt-focus: #ffffff;
+    --gt-correct-ring: #2ee59d;
+    --gt-tile-0: #ef4f43;
+    --gt-tile-0-text: #ffffff;
+    --gt-tile-0-edge: #a92c23;
+    --gt-tile-1: #0fa395;
+    --gt-tile-1-text: #ffffff;
+    --gt-tile-1-edge: #096d63;
+    --gt-tile-2: #ffb81f;
+    --gt-tile-2-text: #1b1236;
+    --gt-tile-2-edge: #c27f00;
+    --gt-tile-3: #8754f2;
+    --gt-tile-3-text: #ffffff;
+    --gt-tile-3-edge: #5a30bd;
+    --gt-tile-4: #2a86ea;
+    --gt-tile-4-text: #ffffff;
+    --gt-tile-4-edge: #1858a8;
+    --gt-tile-5: #86cc3c;
+    --gt-tile-5-text: #13240a;
+    --gt-tile-5-edge: #5a9220;
+    --gt-timer-fill: #ffc23a;
+    --gt-timer-track: #253072;
+    --gt-timer-urgent: #ff6b6b;
+    --gt-gold: #ffc23a;
+    --gt-silver: #d6dcf0;
+    --gt-bronze: #f0965a;
+    --gt-medal-text: #1b1236;
+    --gt-podium-top: #2f3d99;
+    --gt-podium-bottom: #1b245c;
+    --gt-confetti-0: #ef4f43;
+    --gt-confetti-1: #0fa395;
+    --gt-confetti-2: #ffb81f;
+    --gt-confetti-3: #8754f2;
+    --gt-confetti-4: #2a86ea;
+    --gt-ap-dot: #ffffff;
+    --gt-font-heading: 'Fredoka', 'Mukta', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', sans-serif;
+    --gt-font-body: 'Nunito', 'Mukta', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', sans-serif;
+    --gt-font-number: 'Fredoka', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --gt-heading-weight: 700;
+    --gt-body-weight: 600;
+    --gt-tile-weight: 600;
+    --gt-heading-case: none;
+    --gt-heading-tracking: 0;
+    --gt-radius: 22px;
+    --gt-radius-sm: 14px;
+    --gt-radius-tile: 16px;
+    --gt-radius-btn: 999px;
+    --gt-scale: 1;
+    --gt-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.7);
+    /* The pressed edge needs each tile's --gt-tile-line, so it is set on .gt-tile below. */
+    --gt-tile-shadow: 0 14px 22px -12px rgba(0, 0, 0, 0.65);
+    --gt-heading-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
+    --gt-count-shadow: 0 7px 0 rgba(0, 0, 0, 0.3), 0 0 36px rgba(255, 194, 58, 0.45);
+    --gt-glow: rgba(255, 194, 58, 0.5);
+}
+
 .gt-root[data-game-theme='boundary_night'] {
     --gt-bg: #0b1630;
     --gt-bg-2: #0f1f40;
@@ -608,6 +680,19 @@
         0 8px 22px -8px var(--gt-glow);
 }
 
+.gt-root[data-game-theme='arcade_pop'] .gt-btn-primary {
+    box-shadow:
+        0 5px 0 var(--gt-tile-2-edge),
+        0 12px 22px -10px var(--gt-glow);
+}
+
+.gt-root[data-game-theme='arcade_pop'] .gt-btn-primary:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow:
+        0 2px 0 var(--gt-tile-2-edge),
+        0 6px 14px -8px var(--gt-glow);
+}
+
 .gt-root .gt-btn:hover:not(:disabled),
 .gt-root .gt-btn-primary:hover:not(:disabled) {
     filter: brightness(1.08);
@@ -833,6 +918,31 @@
 
 .gt-root[data-game-theme='prime_time'] .gt-tile-glyph {
     box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25);
+}
+
+/* --- arcade_pop: flat solid buttons with a chunky pressed edge */
+.gt-root[data-game-theme='arcade_pop'] .gt-tile {
+    --gt-tile-shadow: 0 6px 0 var(--gt-tile-line), 0 14px 22px -12px rgba(0, 0, 0, 0.65);
+    font-family: var(--gt-font-heading);
+    margin-bottom: 6px;
+}
+
+.gt-root[data-game-theme='arcade_pop'] .gt-tile:active:not(.is-disabled):not(:disabled) {
+    --gt-tile-shadow: 0 2px 0 var(--gt-tile-line), 0 6px 12px -8px rgba(0, 0, 0, 0.6);
+    transform: translateY(4px);
+}
+
+.gt-root[data-game-theme='arcade_pop'] .gt-tile.is-selected {
+    transform: translateY(3px);
+}
+
+.gt-root[data-game-theme='arcade_pop'] .gt-tile-glyph {
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+.gt-root[data-game-theme='arcade_pop'] .gt-tile-2 .gt-tile-glyph,
+.gt-root[data-game-theme='arcade_pop'] .gt-tile-5 .gt-tile-glyph {
+    background-color: rgba(27, 18, 54, 0.14);
 }
 
 /* --- boundary_night: LED scoreboard panels */
@@ -1574,6 +1684,128 @@
     position: absolute;
 }
 
+/* --- arcade_pop: dot grid + our answer glyphs drifting slowly */
+.gt-bg-arcade_pop {
+    background-image:
+        radial-gradient(110% 80% at 50% 110%, var(--gt-bg-3) 0%, rgba(0, 0, 0, 0) 60%),
+        linear-gradient(160deg, var(--gt-bg) 0%, var(--gt-bg-2) 100%);
+}
+
+.gt-ap-dots {
+    inset: 0;
+    opacity: 0.07;
+    background-image: radial-gradient(circle, var(--gt-ap-dot) 1.6px, rgba(0, 0, 0, 0) 2.2px);
+    background-size: 30px 30px;
+}
+
+.gt-ap-shapes {
+    inset: 0;
+}
+
+.gt-ap-shape {
+    position: absolute;
+    opacity: 0.2;
+    line-height: 0;
+    will-change: transform;
+    animation: gt-ap-float calc(var(--gt-ap-dur, 9s) * var(--gt-speed)) ease-in-out infinite alternate;
+    animation-delay: var(--gt-ap-delay, 0s);
+}
+
+.gt-ap-shape .gt-glyph {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.gt-ap-shape.is-0 { color: var(--gt-tile-0); }
+.gt-ap-shape.is-1 { color: var(--gt-tile-1); }
+.gt-ap-shape.is-2 { color: var(--gt-tile-2); }
+.gt-ap-shape.is-3 { color: var(--gt-tile-3); }
+.gt-ap-shape.is-4 { color: var(--gt-tile-4); }
+.gt-ap-shape.is-5 { color: var(--gt-tile-5); }
+
+.gt-bg.is-phone .gt-ap-shape {
+    opacity: 0.14;
+}
+
+/* left / top / size / float seconds / delay / tilt of each shape (stage: 8, phone: the first 3) */
+.gt-ap-shape:nth-child(1) {
+    left: 4%;
+    top: 8%;
+    width: 110px;
+    height: 110px;
+    --gt-ap-dur: 9s;
+    --gt-ap-delay: 0s;
+    --gt-ap-rot: -12deg;
+}
+.gt-ap-shape:nth-child(2) {
+    left: 86%;
+    top: 6%;
+    width: 90px;
+    height: 90px;
+    --gt-ap-dur: 11s;
+    --gt-ap-delay: -3s;
+    --gt-ap-rot: 10deg;
+}
+.gt-ap-shape:nth-child(3) {
+    left: 78%;
+    top: 62%;
+    width: 130px;
+    height: 130px;
+    --gt-ap-dur: 10s;
+    --gt-ap-delay: -6s;
+    --gt-ap-rot: -8deg;
+}
+.gt-ap-shape:nth-child(4) {
+    left: 6%;
+    top: 66%;
+    width: 96px;
+    height: 96px;
+    --gt-ap-dur: 12s;
+    --gt-ap-delay: -2s;
+    --gt-ap-rot: 14deg;
+}
+.gt-ap-shape:nth-child(5) {
+    left: 44%;
+    top: 2%;
+    width: 64px;
+    height: 64px;
+    --gt-ap-dur: 8s;
+    --gt-ap-delay: -5s;
+    --gt-ap-rot: 0deg;
+}
+.gt-ap-shape:nth-child(6) {
+    left: 92%;
+    top: 38%;
+    width: 70px;
+    height: 70px;
+    --gt-ap-dur: 13s;
+    --gt-ap-delay: -1s;
+    --gt-ap-rot: -18deg;
+}
+.gt-ap-shape:nth-child(7) {
+    left: 22%;
+    top: 84%;
+    width: 74px;
+    height: 74px;
+    --gt-ap-dur: 10s;
+    --gt-ap-delay: -7s;
+    --gt-ap-rot: 6deg;
+}
+.gt-ap-shape:nth-child(8) {
+    left: 60%;
+    top: 88%;
+    width: 60px;
+    height: 60px;
+    --gt-ap-dur: 9s;
+    --gt-ap-delay: -4s;
+    --gt-ap-rot: -10deg;
+}
+.gt-bg.is-phone .gt-ap-shape {
+    width: 64px;
+    height: 64px;
+}
+
 /* --- prime_time */
 .gt-bg-prime_time {
     background-image:
@@ -1992,6 +2224,9 @@
     display: none;
 }
 
+.gt-bg.is-static .gt-ap-shape {
+    transform: rotate(var(--gt-ap-rot, 0deg));
+}
 /* ============================================================ keyframes */
 
 @keyframes gt-pop-in {
@@ -2052,6 +2287,15 @@
 @keyframes gt-spin {
     to {
         transform: rotate(360deg);
+    }
+}
+
+@keyframes gt-ap-float {
+    0% {
+        transform: translate3d(0, 0, 0) rotate(var(--gt-ap-rot, 0deg));
+    }
+    100% {
+        transform: translate3d(0, -22px, 0) rotate(calc(var(--gt-ap-rot, 0deg) + 14deg));
     }
 }
 

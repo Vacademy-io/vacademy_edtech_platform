@@ -6,9 +6,10 @@
  */
 import type { GameThemeId } from './themes';
 
-type FontFamily = 'Poppins' | 'Barlow Condensed' | 'Baloo 2' | 'Nunito' | 'Atkinson Hyperlegible' | 'Mukta';
+type FontFamily = 'Fredoka' | 'Poppins' | 'Barlow Condensed' | 'Baloo 2' | 'Nunito' | 'Atkinson Hyperlegible' | 'Mukta';
 
 const FAMILY_AXES: Record<FontFamily, string> = {
+    Fredoka: 'wght@500;600;700',
     Poppins: 'wght@500;600;700;800',
     'Barlow Condensed': 'wght@500;600;700;800',
     'Baloo 2': 'wght@500;600;700;800',
@@ -19,6 +20,7 @@ const FAMILY_AXES: Record<FontFamily, string> = {
 };
 
 const THEME_FAMILIES: Record<GameThemeId, FontFamily[]> = {
+    arcade_pop: ['Fredoka', 'Nunito', 'Mukta'],
     prime_time: ['Poppins', 'Mukta'],
     boundary_night: ['Barlow Condensed', 'Mukta'],
     utsav_lights: ['Baloo 2', 'Mukta'],

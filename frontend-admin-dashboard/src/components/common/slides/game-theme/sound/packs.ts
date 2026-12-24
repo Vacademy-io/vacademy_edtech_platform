@@ -141,6 +141,188 @@ function swell(env: MusicEnv, t: number, factor: number, hold: number): void {
     p.linearRampToValueAtTime(base, t + 0.25 + hold);
 }
 
+// =========================================================================== arcade_pop
+
+/** One arcade bleep: square (or triangle) wave with a fast attack. */
+function apBlip(s: Synth, t: number, freq: number, dur = 0.08, gain = 0.07, type: OscillatorType = 'square'): void {
+    s.tone({ t, freq, dur, gain, type, attack: 0.002 });
+}
+
+/** Notes one after another, `gap` seconds apart. */
+function apRun(s: Synth, t: number, names: string[], gap: number, dur: number, gain: number, type: OscillatorType = 'square'): void {
+    names.forEach((n, i) => apBlip(s, t + i * gap, hz(n), dur, gain, type));
+}
+
+const AP_PENTA = ['C5', 'D5', 'E5', 'G5', 'A5'];
+const AP_LOBBY_ROOTS = ['C2', 'A1', 'F1', 'G1'];
+const AP_LOBBY_ARPS = [
+    ['C5', 'E5', 'G5', 'E5'],
+    ['A4', 'C5', 'E5', 'C5'],
+    ['F4', 'A4', 'C5', 'A4'],
+    ['G4', 'B4', 'D5', 'B4'],
+];
+const AP_PODIUM_ROOTS = ['F2', 'G2', 'E2', 'A2'];
+const AP_PODIUM_ARPS = [
+    ['F5', 'A5', 'C6', 'A5'],
+    ['G5', 'B5', 'D6', 'B5'],
+    ['E5', 'G5', 'C6', 'G5'],
+    ['A5', 'C6', 'E6', 'C6'],
+];
+
+const arcadePop: ThemePack = {
+    quietMusic: false,
+    moments: {
+        join: (s, t) => {
+            const f = pickNote(AP_PENTA);
+            apBlip(s, t, f, 0.06, 0.06);
+            apBlip(s, t + 0.06, f * 1.5, 0.09, 0.05);
+        },
+        countdown_tick: (s, t, o) => {
+            const f = semis(hz('C5'), Math.min(2, o.step) * 2);
+            apBlip(s, t, f, 0.16, 0.08);
+            apBlip(s, t, f / 2, 0.16, 0.06, 'triangle');
+            s.drum({ t, f0: 170, f1: 90, dur: 0.1, gain: 0.12, click: 0.08 });
+        },
+        go: (s, t) => {
+            apRun(s, t, ['C5', 'E5', 'G5', 'C6'], 0.045, 0.1, 0.07);
+            apBlip(s, t + 0.18, hz('C6'), 0.4, 0.06);
+            apBlip(s, t + 0.18, hz('C4'), 0.4, 0.1, 'triangle');
+            s.drum({ t: t + 0.18, f0: 140, f1: 55, dur: 0.22, gain: 0.3 });
+        },
+        tick: (s, t) => apBlip(s, t, 1250, 0.03, 0.06, 'triangle'),
+        last5_tick: (s, t) => {
+            apBlip(s, t, 1480, 0.04, 0.06);
+            s.drum({ t, f0: 210, f1: 150, dur: 0.05, gain: 0.07, click: 0 });
+        },
+        lock_in: (s, t) => {
+            apBlip(s, t, hz('G5'), 0.05, 0.06);
+            apBlip(s, t + 0.05, hz('D6'), 0.14, 0.06);
+        },
+        all_answered: (s, t) => {
+            apRun(s, t, ['G5', 'B5', 'D6', 'G6'], 0.05, 0.12, 0.06);
+            s.sparkle({ t: t + 0.2, gain: 0.03, count: 3 });
+        },
+        time_up: (s, t) => {
+            s.tone({ t, freq: 1200, glideTo: 180, glideTime: 0.55, dur: 0.6, gain: 0.08, type: 'square' });
+            s.tone({ t: t + 0.05, freq: 110, dur: 0.7, gain: 0.12, type: 'triangle' });
+        },
+        reveal: (s, t) => {
+            s.snare({ t, gain: 0.16 });
+            s.tone({ t, freq: 400, glideTo: 1600, glideTime: 0.22, dur: 0.24, gain: 0.05, type: 'square' });
+            apBlip(s, t + 0.24, hz('E6'), 0.18, 0.05);
+        },
+        correct: (s, t) => {
+            apRun(s, t, ['C5', 'E5', 'G5'], 0.07, 0.1, 0.07);
+            apBlip(s, t + 0.21, hz('C6'), 0.45, 0.07);
+            apBlip(s, t + 0.21, hz('C4'), 0.45, 0.09, 'triangle');
+            s.sparkle({ t: t + 0.3, gain: 0.035, count: 4 });
+        },
+        wrong: (s, t) => {
+            const lp = s.filter('lowpass', 900, 4);
+            s.tone({ t, freq: hz('E4'), dur: 0.14, gain: 0.08, type: 'square', dest: lp });
+            s.tone({ t: t + 0.16, freq: hz('C4'), glideTo: hz('A3'), glideTime: 0.3, dur: 0.32, gain: 0.08, type: 'square', dest: lp });
+        },
+        no_answer: (s, t) => {
+            s.tone({ t, freq: hz('G4'), glideTo: hz('D4'), glideTime: 0.3, dur: 0.34, gain: 0.08, type: 'triangle' });
+        },
+        streak: (s, t, o) => {
+            const n = Math.min(6, Math.max(2, Math.round(o.intensity)));
+            apRun(s, t, ['C5', 'D5', 'E5', 'G5', 'A5', 'C6'].slice(0, n), 0.05, 0.08, 0.055);
+            if (n >= 3) {
+                apBlip(s, t + n * 0.05, hz('G5'), 0.3, 0.05);
+                apBlip(s, t + n * 0.05, hz('C5'), 0.3, 0.05);
+            }
+        },
+        rank_up: (s, t) => {
+            s.tone({ t, freq: 500, glideTo: 2000, glideTime: 0.25, dur: 0.26, gain: 0.05, type: 'square' });
+            apBlip(s, t + 0.26, hz('A5'), 0.16, 0.05);
+        },
+        scoreboard: (s, t) => {
+            s.sweep({ t, dur: 0.4, from: 700, to: 2600, gain: 0.07, peakAt: 0.5 });
+            [0.42, 0.52, 0.62].forEach((dt, i) => apBlip(s, t + dt, hz(['E5', 'G5', 'C6'][i] ?? 'C6'), 0.06, 0.05));
+        },
+        podium_roll: (s, t) => {
+            s.roll({ t, dur: 3, rate0: 8, rate1: 30, gain: 0.26, hit: (at2, g) => apBlip(s, at2, 220, 0.03, g * 0.3, 'square') });
+        },
+        podium_hit_3: (s, t) => {
+            apRun(s, t, ['A4', 'C5', 'E5'], 0.04, 0.3, 0.05);
+            s.drum({ t, f0: 130, f1: 55, dur: 0.24, gain: 0.28 });
+        },
+        podium_hit_2: (s, t) => {
+            apRun(s, t, ['B4', 'D5', 'G5'], 0.04, 0.2, 0.05);
+            apRun(s, t + 0.24, ['C5', 'E5', 'A5'], 0.04, 0.4, 0.055);
+            s.drum({ t: t + 0.24, f0: 130, f1: 55, dur: 0.24, gain: 0.3 });
+        },
+        podium_hit_1: (s, t) => {
+            apRun(s, t, ['C5', 'E5', 'G5', 'C6', 'E6', 'G6'], 0.06, 0.12, 0.06);
+            apBlip(s, t + 0.4, hz('C6'), 0.9, 0.06);
+            apBlip(s, t + 0.4, hz('G5'), 0.9, 0.05);
+            apBlip(s, t + 0.4, hz('C3'), 0.9, 0.12, 'triangle');
+            s.drum({ t: t + 0.4, f0: 130, f1: 50, dur: 0.3, gain: 0.34 });
+            s.cymbal({ t: t + 0.4, gain: 0.05, dur: 1.2 });
+            s.sparkle({ t: t + 0.5, gain: 0.04, count: 6 });
+        },
+        theme_switch: (s, t) => {
+            s.tone({ t, freq: 600, glideTo: 2400, glideTime: 0.2, dur: 0.22, gain: 0.05, type: 'square' });
+            apBlip(s, t + 0.22, hz('G6'), 0.12, 0.04);
+        },
+    },
+    music: {
+        lobby: {
+            bpm: 126,
+            stepsPerBeat: 2,
+            beatsPerBar: 4,
+            bars: 4,
+            gain: 0.85,
+            step: (s, i) => {
+                const { t, step, bar, stepDur } = i;
+                const root = hz(at(AP_LOBBY_ROOTS, bar, 'C2'));
+                if (step % 2 === 0) s.bass({ t, freq: step === 4 ? root * 2 : root, dur: stepDur * 1.6, gain: 0.26 });
+                if (step % 2 === 1) s.hat({ t, gain: 0.04, decay: 0.03 });
+                apBlip(s, t, hz(at(at(AP_LOBBY_ARPS, bar, []), step, 'C5')), stepDur * 0.7, 0.028);
+                if (step === 4) s.drum({ t, f0: 150, f1: 80, dur: 0.12, gain: 0.12, click: 0.05 });
+            },
+        },
+        question: {
+            bpm: 132,
+            stepsPerBeat: 2,
+            beatsPerBar: 4,
+            bars: 4,
+            tempoBoost: 1.1,
+            gain: 0.8,
+            step: (s, i) => {
+                const { t, step, bar, stepDur, intensity } = i;
+                const root = hz(at(['A1', 'A1', 'F1', 'G1'], bar, 'A1'));
+                s.bass({ t, freq: step % 4 === 3 ? root * 2 : root, dur: stepDur * 0.9, gain: 0.22 });
+                s.hat({ t, gain: step % 2 ? 0.04 : 0.022, decay: 0.03 });
+                if (step === 2 || step === 6) apBlip(s, t, root * 8, stepDur * 0.5, 0.022);
+                if (intensity >= 0.8) {
+                    if (step % 2 === 0) s.drum({ t, f0: 170, f1: 100, dur: 0.18, gain: 0.14, click: 0.12 });
+                } else if (intensity >= 0.5 && (step === 0 || step === 4)) {
+                    s.drum({ t, f0: 150, f1: 90, dur: 0.2, gain: 0.13, click: 0.12 });
+                }
+            },
+            onRise: (s, t) => s.sweep({ t, dur: 5, from: 300, to: 5000, gain: 0.08, peakAt: 0.95 }),
+        },
+        podium: {
+            bpm: 120,
+            stepsPerBeat: 2,
+            beatsPerBar: 4,
+            bars: 4,
+            gain: 0.85,
+            step: (s, i) => {
+                const { t, step, bar, stepDur } = i;
+                const root = hz(at(AP_PODIUM_ROOTS, bar, 'F2'));
+                s.bass({ t, freq: step % 2 ? root * 2 : root, dur: stepDur * 0.9, gain: 0.22 });
+                if (step === 0 || step === 4) s.drum({ t, f0: 120, f1: 50, dur: 0.2, gain: 0.28 });
+                if (step === 2 || step === 6) s.snare({ t, gain: 0.12 });
+                if (step % 2) s.hat({ t, gain: 0.035 });
+                apBlip(s, t, hz(at(at(AP_PODIUM_ARPS, bar, []), step, 'C6')), stepDur * 0.6, 0.03);
+            },
+        },
+    },
+};
+
 // =========================================================================== prime_time
 
 const PT_PENTA = ['F5', 'G5', 'A5', 'C6', 'D6'];
@@ -1038,6 +1220,7 @@ const clarity: ThemePack = {
 };
 
 export const SOUND_PACKS: Record<GameThemeId, ThemePack> = {
+    arcade_pop: arcadePop,
     prime_time: primeTime,
     boundary_night: boundaryNight,
     utsav_lights: utsavLights,

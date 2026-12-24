@@ -11,11 +11,33 @@
  * SYNCED FILE (see themes.ts header).
  */
 import type { JSX } from 'react';
+import { GameGlyph, optionGlyph } from './glyphs';
 import { usePrefersReducedMotion } from './GameThemeRoot';
 import { resolveGameTheme } from './themes';
 import type { GameThemeId } from './themes';
 
 type Variant = 'stage' | 'phone';
+
+// ---- arcade_pop ---------------------------------------------------------------------------
+
+/** Glyph (and colour) index of each drifting shape; positions, sizes and timing are in game-theme.css. */
+const AP_SHAPES = [0, 1, 2, 3, 4, 5, 1, 2];
+
+function ArcadePop(props: { variant: Variant }): JSX.Element {
+    const shapes = props.variant === 'phone' ? AP_SHAPES.slice(0, 3) : AP_SHAPES;
+    return (
+        <>
+            <div className="gt-ap-dots" />
+            <div className="gt-ap-shapes">
+                {shapes.map((g, i) => (
+                    <span key={i} className={`gt-ap-shape is-${g}`}>
+                        <GameGlyph glyph={optionGlyph(g)} />
+                    </span>
+                ))}
+            </div>
+        </>
+    );
+}
 
 // ---- prime_time ---------------------------------------------------------------------------
 
@@ -204,6 +226,8 @@ function MonsoonCalm(props: { variant: Variant }): JSX.Element {
 
 function Scene(props: { id: GameThemeId; variant: Variant }): JSX.Element | null {
     switch (props.id) {
+        case 'arcade_pop':
+            return <ArcadePop variant={props.variant} />;
         case 'prime_time':
             return <PrimeTime variant={props.variant} />;
         case 'boundary_night':
