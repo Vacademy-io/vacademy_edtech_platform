@@ -9,7 +9,6 @@ import { LiveWordCloud } from '@/components/LiveWordCloud';
 import { submitGameResponse } from '@/services/gameShowApi';
 import {
     EMPTY_GAME_STATE,
-    QUESTION_KIND_LABEL,
     htmlToText,
     loadLockedAnswer,
     questionKindOf,
@@ -301,7 +300,6 @@ export const GameQuestion: React.FC<GameQuestionProps> = ({ sessionState, slide,
     const chips = (
         <div className="gs-row">
             <span className="gt-chip">{questionLabel}</span>
-            <span className="gt-chip">{QUESTION_KIND_LABEL[kind]}</span>
         </div>
     );
 
@@ -322,7 +320,6 @@ export const GameQuestion: React.FC<GameQuestionProps> = ({ sessionState, slide,
             <>
                 <div className="gs-row is-center">
                     <span className="gt-chip">{questionLabel}</span>
-                    <span className="gt-chip">{QUESTION_KIND_LABEL[kind]}</span>
                 </div>
                 <p className="gt-heading gs-subtitle">{copy.getReady}</p>
                 <span className="gt-count-big gs-count" key={snap.count} aria-hidden="true">
@@ -342,7 +339,11 @@ export const GameQuestion: React.FC<GameQuestionProps> = ({ sessionState, slide,
                 ) : (
                     <>
                         {kind === 'MCQM' ? <p className="gs-small gt-muted">Tick every right answer, then press Submit.</p> : null}
-                        <div className={`gs-tiles${grid ? ' is-grid' : ''}`} role="group" aria-label="Answer options">
+                        <div
+                            className={`gs-tiles${grid ? ' is-grid' : ''}${options.length <= 4 ? ' is-fill' : ''}`}
+                            role="group"
+                            aria-label="Answer options"
+                        >
                             {options.map((o, i) => {
                                 const picked = selected.includes(o.id);
                                 const stateClass =
@@ -474,15 +475,18 @@ export const GameQuestion: React.FC<GameQuestionProps> = ({ sessionState, slide,
 
         content = (
             <>
-                {chips}
-                {limitSec > 0 ? (
-                    <div className="gs-timer">
-                        <span ref={attachBar} className={`gt-timer-bar${urgent ? ' is-urgent' : ''}`} aria-hidden="true" />
-                        <span className={`gs-timer-num${urgent ? ' is-urgent' : ''}`} role="timer" aria-label={`${snap.left} seconds left`}>
-                            {snap.left} s
-                        </span>
-                    </div>
-                ) : null}
+                {/* One line for the question number and the timer, so the question keeps its space */}
+                <div className="gs-qhead">
+                    <span className="gt-chip">{questionLabel}</span>
+                    {limitSec > 0 ? (
+                        <>
+                            <span ref={attachBar} className={`gt-timer-bar${urgent ? ' is-urgent' : ''}`} aria-hidden="true" />
+                            <span className={`gs-timer-num${urgent ? ' is-urgent' : ''}`} role="timer" aria-label={`${snap.left} seconds left`}>
+                                {snap.left} s
+                            </span>
+                        </>
+                    ) : null}
+                </div>
                 <h2 className="gs-question gs-rich" dangerouslySetInnerHTML={{ __html: question.text?.content || 'Question' }} />
                 {inputs}
                 {note ? (

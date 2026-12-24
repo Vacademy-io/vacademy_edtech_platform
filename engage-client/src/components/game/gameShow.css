@@ -296,20 +296,29 @@
     min-height: 1.1em;
 }
 
-.gs-timer {
+/* Question number, timer bar and seconds share one line, so the question keeps its space */
+.gs-qhead {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.6rem;
 }
 
-.gt-root .gs-timer .gt-timer-bar {
+.gs-qhead .gt-chip {
+    flex: none;
+}
+
+.gt-root .gs-qhead .gt-timer-bar {
     flex: 1 1 auto;
+    --gt-bar-size: 0.5rem;
+}
+
+.gt-root[data-game-theme='clarity'] .gs-qhead .gt-timer-bar {
     --gt-bar-size: 0.85rem;
 }
 
 .gs-timer-num {
     flex: none;
-    min-width: 3.4em;
+    min-width: 2.6em;
     text-align: end;
     font-family: var(--gt-font-number);
     font-variant-numeric: tabular-nums;
@@ -350,6 +359,18 @@
 .gt-root .gs-tiles .gt-tile {
     width: 100%;
     min-height: 3.75rem;
+}
+
+/* Up to 4 options: the tiles fill the rest of the screen like a game pad (big, easy to hit) */
+.gs-tiles.is-fill {
+    flex: 1 1 auto;
+    grid-auto-rows: minmax(0, 1fr);
+    max-block-size: 34rem;
+    font-size: 1.2rem;
+}
+
+.gt-root .gs-tiles.is-fill.is-grid .gt-tile-glyph {
+    font-size: 1.5em;
 }
 
 .gt-root .gs-tiles.is-grid .gt-tile {
