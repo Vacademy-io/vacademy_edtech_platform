@@ -12,6 +12,10 @@ type QuizQuestion = UploadQuestionPaperFormType['questions'][0];
  * saved question about to be edited. Its answers are kept: they come from the saved key.
  * Resetting them here showed every saved numeric answer as 0 in the edit dialog, and
  * confirming the dialog then saved 0 over the real answer.
+ *
+ * A key saved as text ("0.67", as the course builder writes it) is turned into numbers,
+ * the form the editor itself saves: the Numerical Type check (INTEGER, DECIMAL…) only
+ * accepts numbers and would otherwise flag a correct saved answer.
  */
 export const withNumericEditDefaults = <T extends Partial<QuizQuestion>>(question: T): T => {
     if (question.questionType !== 'NUMERIC' && question.questionType !== 'CNUMERIC') {
@@ -21,8 +25,17 @@ export const withNumericEditDefaults = <T extends Partial<QuizQuestion>>(questio
     if (question.numericType === undefined || question.numericType === null) {
         question.numericType = '';
     }
-    if (!Array.isArray(question.validAnswers)) question.validAnswers = [];
+    question.validAnswers = Array.isArray(question.validAnswers)
+        ? question.validAnswers.map(savedAnswerAsNumber)
+        : [];
     return question;
+};
+
+/** A saved answer as a number when it is one ("0.67" → 0.67); anything else unchanged. */
+const savedAnswerAsNumber = <A,>(answer: A): A | number => {
+    if (typeof answer !== 'string' || answer.trim() === '') return answer;
+    const parsed = Number(answer.trim());
+    return Number.isFinite(parsed) ? parsed : answer;
 };
 
 /** The empty form state of a manually added quiz question of the given type. */
