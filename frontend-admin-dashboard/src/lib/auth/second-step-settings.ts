@@ -29,6 +29,14 @@ export interface SecondStepStatus {
     methods: SecondStepMethod[];
     email_hint: string | null;
     phone_hint: string | null;
+    /** When the step starts for everyone it applies to (ISO instant); kept after that moment. */
+    enforce_from: string | null;
+    /** The address now on the account has been proved with a code. */
+    email_confirmed: boolean;
+    /** The same for the phone number (a WhatsApp code). */
+    phone_confirmed: boolean;
+    /** Whether this server says if an address is confirmed; without it no notice shows. */
+    reports_confirmation: boolean;
 }
 
 /** GET /second-step/devices rows. */
@@ -59,6 +67,9 @@ const MODES: readonly SecondStepMode[] = ['OFF', 'LOG', 'ENFORCE'];
 const text = (value: unknown): string | null =>
     typeof value === 'string' && value ? value : null;
 
+const instant = (value: unknown): string | null =>
+    typeof value === 'string' && !Number.isNaN(Date.parse(value)) ? value : null;
+
 /** Reads the status answer; anything unexpected reads as OFF, so nothing shows. */
 export function readSecondStepStatus(data: unknown): SecondStepStatus {
     const body = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
@@ -77,6 +88,11 @@ export function readSecondStepStatus(data: unknown): SecondStepStatus {
         methods,
         email_hint: text(body.email_hint),
         phone_hint: text(body.phone_hint),
+        enforce_from: instant(body.enforce_from),
+        email_confirmed: body.email_confirmed === true,
+        phone_confirmed: body.phone_confirmed === true,
+        reports_confirmation:
+            typeof body.email_confirmed === 'boolean' || typeof body.phone_confirmed === 'boolean',
     };
 }
 
@@ -132,6 +148,19 @@ export const sendOwnCode = (channel: SecondStepChannel, instituteId?: string | n
             ...(instituteId ? { institute_id: instituteId } : {}),
         });
         return { sent: data?.sent === true, channel: (text(data?.channel) ?? channel) as string };
+    });
+
+/** Proves that codes reach the address on the account, with a code sent by sendOwnCode. */
+export const confirmSecondStepAddress = (method: SecondStepChannel, code: string) =>
+    call(async () => {
+        const { data } = await authenticatedAxiosInstance.post(`${SELF_BASE}/confirm`, {
+            method,
+            code,
+        });
+        return {
+            confirmed: data?.confirmed === true,
+            method: (text(data?.method) ?? method) as string,
+        };
     });
 
 export const startTotpSetup = (proof: SecondStepProof) =>

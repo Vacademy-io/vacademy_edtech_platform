@@ -11,6 +11,7 @@ vi.mock('@/constants/urls', () => ({ BASE_URL: 'https://api.test' }));
 vi.mock('@/config/baseUrl', () => ({ BACKEND_BASE_URL: 'https://api.test' }));
 
 import {
+    confirmSecondStepAddress,
     confirmTotp,
     endInstituteSecondStepPause,
     forgetAllDevices,
@@ -64,7 +65,39 @@ describe('status', () => {
             methods: ['TOTP', 'EMAIL', 'RECOVERY'],
             email_hint: 'ad***@e***.com',
             phone_hint: null,
+            enforce_from: null,
+            email_confirmed: false,
+            phone_confirmed: false,
+            reports_confirmation: false,
         });
+    });
+
+    it('reads the start and the confirmed addresses', () => {
+        const read = readSecondStepStatus({
+            ...serverStatus,
+            enforce_from: '2026-12-31T18:30:00Z',
+            email_confirmed: true,
+            phone_confirmed: false,
+        });
+        expect(read.enforce_from).toBe('2026-12-31T18:30:00Z');
+        expect(read.email_confirmed).toBe(true);
+        expect(read.phone_confirmed).toBe(false);
+        expect(read.reports_confirmation).toBe(true);
+    });
+
+    it.each(['soon', '', 20261231, null, {}])('reads %j as no start', (enforce_from) => {
+        expect(readSecondStepStatus({ ...serverStatus, enforce_from }).enforce_from).toBeNull();
+    });
+
+    it('takes only a literal true as confirmed', () => {
+        const read = readSecondStepStatus({
+            ...serverStatus,
+            email_confirmed: 'true',
+            phone_confirmed: 1,
+        });
+        expect(read.email_confirmed).toBe(false);
+        expect(read.phone_confirmed).toBe(false);
+        expect(read.reports_confirmation).toBe(false);
     });
 
     it('reads anything unexpected as off', () => {
@@ -233,5 +266,26 @@ describe('platform staff', () => {
         expect(reasonIsValid('   ab  ')).toBe(false);
         expect(reasonIsValid('lost phone')).toBe(true);
         expect(reasonIsValid('x'.repeat(501))).toBe(false);
+    });
+});
+
+describe('confirming an address', () => {
+    it('sends the method and the code', async () => {
+        axiosMock.post.mockResolvedValue({ data: { confirmed: true, method: 'EMAIL' } });
+        await expect(confirmSecondStepAddress('EMAIL', '123456')).resolves.toEqual({
+            confirmed: true,
+            method: 'EMAIL',
+        });
+        expect(axiosMock.post).toHaveBeenCalledWith(`${SELF}/confirm`, {
+            method: 'EMAIL',
+            code: '123456',
+        });
+    });
+
+    it('turns a refusal into its kind', async () => {
+        axiosMock.post.mockRejectedValue(refusal(401, 'SIGN_IN_STEP_WRONG_CODE'));
+        await expect(confirmSecondStepAddress('EMAIL', '000000')).rejects.toMatchObject({
+            kind: 'WRONG_CODE',
+        });
     });
 });
