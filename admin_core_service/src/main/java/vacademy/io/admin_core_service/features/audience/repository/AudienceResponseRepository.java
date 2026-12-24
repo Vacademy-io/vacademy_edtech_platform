@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+import vacademy.io.admin_core_service.features.audience.service.LeadDedupScopeSql;
 import vacademy.io.admin_core_service.features.audience.dto.LeadLastActionProjection;
 import vacademy.io.admin_core_service.features.audience.dto.LeadReportProjections;
 import vacademy.io.admin_core_service.features.audience.dto.LeadSlaCandidate;
@@ -2790,6 +2791,47 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                         @Param("excludeResponseId") String excludeResponseId);
 
         /**
+         * "Same centre" scope variant of the exists-queries above: another lead with this phone
+         * in the scope {@link LeadDedupScopeSql#IN_SCOPE} describes (the list being submitted
+         * to, or a lead of one of the centres in {@code centreCsv}).
+         */
+        @Query(value = """
+                            SELECT COUNT(*) > 0 FROM audience_response ar
+                            JOIN audience a ON a.id = ar.audience_id
+                            WHERE a.institute_id = :instituteId
+                            """ + LeadDedupScopeSql.IN_SCOPE + """
+                            AND ar.parent_mobile IS NOT NULL
+                            AND RIGHT(regexp_replace(ar.parent_mobile, '[^0-9]', '', 'g'), 10) = :last10
+                            AND (ar.is_duplicate IS NULL OR ar.is_duplicate = false)
+                            AND (ar.overall_status IS NULL OR ar.overall_status != 'OPTED_OUT')
+                            AND (COALESCE(:excludeResponseId, '') = '' OR ar.id <> :excludeResponseId)
+                        """, nativeQuery = true)
+        boolean existsInDedupScopeByPhoneLast10(
+                        @Param("instituteId") String instituteId,
+                        @Param("audienceIdsCsv") String audienceIdsCsv,
+                        @Param("centreCsv") String centreCsv,
+                        @Param("last10") String last10,
+                        @Param("excludeResponseId") String excludeResponseId);
+
+        /** Email twin of {@link #existsInDedupScopeByPhoneLast10}. */
+        @Query(value = """
+                            SELECT COUNT(*) > 0 FROM audience_response ar
+                            JOIN audience a ON a.id = ar.audience_id
+                            WHERE a.institute_id = :instituteId
+                            """ + LeadDedupScopeSql.IN_SCOPE + """
+                            AND LOWER(TRIM(ar.parent_email)) = LOWER(TRIM(:email))
+                            AND (ar.is_duplicate IS NULL OR ar.is_duplicate = false)
+                            AND (ar.overall_status IS NULL OR ar.overall_status != 'OPTED_OUT')
+                            AND (COALESCE(:excludeResponseId, '') = '' OR ar.id <> :excludeResponseId)
+                        """, nativeQuery = true)
+        boolean existsInDedupScopeByEmail(
+                        @Param("instituteId") String instituteId,
+                        @Param("audienceIdsCsv") String audienceIdsCsv,
+                        @Param("centreCsv") String centreCsv,
+                        @Param("email") String email,
+                        @Param("excludeResponseId") String excludeResponseId);
+
+        /**
          * Owner of the most recent OTHER lead with this phone (same match rules as the
          * dedup exists-queries above), for the repeat-lead SAME_AS_PREVIOUS policy.
          * Deleted leads are skipped. Blank {@code audienceIdsCsv} = whole institute.
@@ -2800,7 +2842,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                             JOIN audience a ON a.id = ar.audience_id
                             JOIN user_lead_profile ulp ON ulp.user_id = ar.user_id AND ulp.institute_id = a.institute_id
                             WHERE a.institute_id = :instituteId
-                            AND (COALESCE(:audienceIdsCsv, '') = '' OR ar.audience_id = ANY(STRING_TO_ARRAY(:audienceIdsCsv, ',')))
+                            """ + LeadDedupScopeSql.IN_SCOPE + """
                             AND ar.parent_mobile IS NOT NULL
                             AND RIGHT(regexp_replace(ar.parent_mobile, '[^0-9]', '', 'g'), 10) = :last10
                             AND (ar.is_duplicate IS NULL OR ar.is_duplicate = false)
@@ -2814,8 +2856,14 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
         List<String> findPreviousCounsellorIdByPhoneLast10(
                         @Param("instituteId") String instituteId,
                         @Param("audienceIdsCsv") String audienceIdsCsv,
+                        @Param("centreCsv") String centreCsv,
                         @Param("last10") String last10,
                         @Param("excludeResponseId") String excludeResponseId);
+
+        /** {@code centreCsv} blank: every scope except "same centre". */
+        default List<String> findPreviousCounsellorIdByPhoneLast10(String instituteId, String audienceIdsCsv, String last10, String excludeResponseId) {
+                return findPreviousCounsellorIdByPhoneLast10(instituteId, audienceIdsCsv, null, last10, excludeResponseId);
+        }
 
         /** Email twin of {@link #findPreviousCounsellorIdByPhoneLast10}. */
         @Query(value = """
@@ -2823,7 +2871,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                             JOIN audience a ON a.id = ar.audience_id
                             JOIN user_lead_profile ulp ON ulp.user_id = ar.user_id AND ulp.institute_id = a.institute_id
                             WHERE a.institute_id = :instituteId
-                            AND (COALESCE(:audienceIdsCsv, '') = '' OR ar.audience_id = ANY(STRING_TO_ARRAY(:audienceIdsCsv, ',')))
+                            """ + LeadDedupScopeSql.IN_SCOPE + """
                             AND LOWER(TRIM(ar.parent_email)) = LOWER(TRIM(:email))
                             AND (ar.is_duplicate IS NULL OR ar.is_duplicate = false)
                             AND (ar.overall_status IS NULL OR ar.overall_status != 'OPTED_OUT')
@@ -2836,8 +2884,14 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
         List<String> findPreviousCounsellorIdByEmail(
                         @Param("instituteId") String instituteId,
                         @Param("audienceIdsCsv") String audienceIdsCsv,
+                        @Param("centreCsv") String centreCsv,
                         @Param("email") String email,
                         @Param("excludeResponseId") String excludeResponseId);
+
+        /** {@code centreCsv} blank: every scope except "same centre". */
+        default List<String> findPreviousCounsellorIdByEmail(String instituteId, String audienceIdsCsv, String email, String excludeResponseId) {
+                return findPreviousCounsellorIdByEmail(instituteId, audienceIdsCsv, null, email, excludeResponseId);
+        }
 
         /**
          * Person (user id) already holding this phone, for phone dedup to reuse instead of
@@ -2849,7 +2903,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                             JOIN audience a ON a.id = ar.audience_id
                             LEFT JOIN user_lead_profile ulp ON ulp.user_id = ar.user_id AND ulp.institute_id = a.institute_id
                             WHERE a.institute_id = :instituteId
-                            AND (COALESCE(:audienceIdsCsv, '') = '' OR ar.audience_id = ANY(STRING_TO_ARRAY(:audienceIdsCsv, ',')))
+                            """ + LeadDedupScopeSql.IN_SCOPE + """
                             AND ar.parent_mobile IS NOT NULL
                             AND RIGHT(regexp_replace(ar.parent_mobile, '[^0-9]', '', 'g'), 10) = :last10
                             AND (ar.is_duplicate IS NULL OR ar.is_duplicate = false)
@@ -2862,7 +2916,13 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
         List<String> findLeadUserIdByPhoneLast10(
                         @Param("instituteId") String instituteId,
                         @Param("audienceIdsCsv") String audienceIdsCsv,
+                        @Param("centreCsv") String centreCsv,
                         @Param("last10") String last10);
+
+        /** {@code centreCsv} blank: every scope except "same centre". */
+        default List<String> findLeadUserIdByPhoneLast10(String instituteId, String audienceIdsCsv, String last10) {
+                return findLeadUserIdByPhoneLast10(instituteId, audienceIdsCsv, null, last10);
+        }
 
         /**
          * Owner of the most recent active, owned lead with this phone that is not LOST
@@ -2878,7 +2938,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                             JOIN user_lead_profile ulp ON ulp.user_id = ar.user_id AND ulp.institute_id = a.institute_id
                             LEFT JOIN lead_status ls ON ls.id = ar.lead_status_id
                             WHERE a.institute_id = :instituteId
-                            AND (COALESCE(:audienceIdsCsv, '') = '' OR ar.audience_id = ANY(STRING_TO_ARRAY(:audienceIdsCsv, ',')))
+                            """ + LeadDedupScopeSql.IN_SCOPE + """
                             AND ar.parent_mobile IS NOT NULL
                             AND RIGHT(regexp_replace(ar.parent_mobile, '[^0-9]', '', 'g'), 10) = :last10
                             AND (ar.is_duplicate IS NULL OR ar.is_duplicate = false)
@@ -2891,7 +2951,13 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
         List<LeadOwnerRow> findCurrentOwnerByPhoneLast10(
                         @Param("instituteId") String instituteId,
                         @Param("audienceIdsCsv") String audienceIdsCsv,
+                        @Param("centreCsv") String centreCsv,
                         @Param("last10") String last10);
+
+        /** {@code centreCsv} blank: every scope except "same centre". */
+        default List<LeadOwnerRow> findCurrentOwnerByPhoneLast10(String instituteId, String audienceIdsCsv, String last10) {
+                return findCurrentOwnerByPhoneLast10(instituteId, audienceIdsCsv, null, last10);
+        }
 
         /** Projection for {@link #findCurrentOwnerByPhoneLast10}; aliases are quoted camelCase. */
         interface LeadOwnerRow {
@@ -2916,7 +2982,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                             JOIN audience a ON a.id = ar.audience_id
                             LEFT JOIN user_lead_profile ulp ON ulp.user_id = ar.user_id AND ulp.institute_id = a.institute_id
                             WHERE a.institute_id = :instituteId
-                            AND (COALESCE(:audienceIdsCsv, '') = '' OR ar.audience_id = ANY(STRING_TO_ARRAY(:audienceIdsCsv, ',')))
+                            """ + LeadDedupScopeSql.IN_SCOPE + """
                             AND ar.parent_mobile IS NOT NULL
                             AND RIGHT(regexp_replace(ar.parent_mobile, '[^0-9]', '', 'g'), 10) = :last10
                             AND (ar.is_duplicate IS NULL OR ar.is_duplicate = false)
@@ -2929,8 +2995,14 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
         List<PrimaryLeadRow> findPrimaryLeadByPhoneLast10(
                         @Param("instituteId") String instituteId,
                         @Param("audienceIdsCsv") String audienceIdsCsv,
+                        @Param("centreCsv") String centreCsv,
                         @Param("last10") String last10,
                         @Param("excludeResponseId") String excludeResponseId);
+
+        /** {@code centreCsv} blank: every scope except "same centre". */
+        default List<PrimaryLeadRow> findPrimaryLeadByPhoneLast10(String instituteId, String audienceIdsCsv, String last10, String excludeResponseId) {
+                return findPrimaryLeadByPhoneLast10(instituteId, audienceIdsCsv, null, last10, excludeResponseId);
+        }
 
         /** Email twin of {@link #findPrimaryLeadByPhoneLast10}. */
         @Query(value = """
@@ -2943,7 +3015,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                             JOIN audience a ON a.id = ar.audience_id
                             LEFT JOIN user_lead_profile ulp ON ulp.user_id = ar.user_id AND ulp.institute_id = a.institute_id
                             WHERE a.institute_id = :instituteId
-                            AND (COALESCE(:audienceIdsCsv, '') = '' OR ar.audience_id = ANY(STRING_TO_ARRAY(:audienceIdsCsv, ',')))
+                            """ + LeadDedupScopeSql.IN_SCOPE + """
                             AND LOWER(TRIM(ar.parent_email)) = LOWER(TRIM(:email))
                             AND (ar.is_duplicate IS NULL OR ar.is_duplicate = false)
                             AND (ar.overall_status IS NULL OR ar.overall_status != 'OPTED_OUT')
@@ -2955,8 +3027,14 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
         List<PrimaryLeadRow> findPrimaryLeadByEmail(
                         @Param("instituteId") String instituteId,
                         @Param("audienceIdsCsv") String audienceIdsCsv,
+                        @Param("centreCsv") String centreCsv,
                         @Param("email") String email,
                         @Param("excludeResponseId") String excludeResponseId);
+
+        /** {@code centreCsv} blank: every scope except "same centre". */
+        default List<PrimaryLeadRow> findPrimaryLeadByEmail(String instituteId, String audienceIdsCsv, String email, String excludeResponseId) {
+                return findPrimaryLeadByEmail(instituteId, audienceIdsCsv, null, email, excludeResponseId);
+        }
 
         /**
          * The open lead (not converted, not LOST) with this phone, for the manual-add block:
@@ -2976,7 +3054,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                             LEFT JOIN user_lead_profile ulp ON ulp.user_id = ar.user_id AND ulp.institute_id = a.institute_id
                             LEFT JOIN lead_status ls ON ls.id = ar.lead_status_id
                             WHERE a.institute_id = :instituteId
-                            AND (COALESCE(:audienceIdsCsv, '') = '' OR ar.audience_id = ANY(STRING_TO_ARRAY(:audienceIdsCsv, ',')))
+                            """ + LeadDedupScopeSql.IN_SCOPE + """
                             AND ar.parent_mobile IS NOT NULL
                             AND RIGHT(regexp_replace(ar.parent_mobile, '[^0-9]', '', 'g'), 10) = :last10
                             AND (ar.is_duplicate IS NULL OR ar.is_duplicate = false)
@@ -2988,7 +3066,13 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
         List<OpenLeadRow> findOpenLeadByPhoneLast10(
                         @Param("instituteId") String instituteId,
                         @Param("audienceIdsCsv") String audienceIdsCsv,
+                        @Param("centreCsv") String centreCsv,
                         @Param("last10") String last10);
+
+        /** {@code centreCsv} blank: every scope except "same centre". */
+        default List<OpenLeadRow> findOpenLeadByPhoneLast10(String instituteId, String audienceIdsCsv, String last10) {
+                return findOpenLeadByPhoneLast10(instituteId, audienceIdsCsv, null, last10);
+        }
 
         /** Email twin of {@link #findOpenLeadByPhoneLast10}. */
         @Query(value = """
@@ -3004,7 +3088,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                             LEFT JOIN user_lead_profile ulp ON ulp.user_id = ar.user_id AND ulp.institute_id = a.institute_id
                             LEFT JOIN lead_status ls ON ls.id = ar.lead_status_id
                             WHERE a.institute_id = :instituteId
-                            AND (COALESCE(:audienceIdsCsv, '') = '' OR ar.audience_id = ANY(STRING_TO_ARRAY(:audienceIdsCsv, ',')))
+                            """ + LeadDedupScopeSql.IN_SCOPE + """
                             AND LOWER(TRIM(ar.parent_email)) = LOWER(TRIM(:email))
                             AND (ar.is_duplicate IS NULL OR ar.is_duplicate = false)
                             AND ar.audience_status = 'ACTIVE'
@@ -3015,7 +3099,13 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
         List<OpenLeadRow> findOpenLeadByEmail(
                         @Param("instituteId") String instituteId,
                         @Param("audienceIdsCsv") String audienceIdsCsv,
+                        @Param("centreCsv") String centreCsv,
                         @Param("email") String email);
+
+        /** {@code centreCsv} blank: every scope except "same centre". */
+        default List<OpenLeadRow> findOpenLeadByEmail(String instituteId, String audienceIdsCsv, String email) {
+                return findOpenLeadByEmail(instituteId, audienceIdsCsv, null, email);
+        }
 
         /** Projection for {@link #findOpenLeadByPhoneLast10}; aliases are quoted camelCase. */
         interface OpenLeadRow {

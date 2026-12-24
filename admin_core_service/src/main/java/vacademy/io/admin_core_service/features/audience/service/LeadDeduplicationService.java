@@ -6,7 +6,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import vacademy.io.admin_core_service.features.audience.dto.LeadEnquiryContactsDTO;
 import vacademy.io.admin_core_service.features.audience.entity.AudienceResponse;
+import vacademy.io.admin_core_service.features.audience.repository.AudienceRepository;
 import vacademy.io.admin_core_service.features.audience.repository.AudienceResponseRepository;
+import vacademy.io.admin_core_service.features.centre.service.CentreFilter;
 import vacademy.io.admin_core_service.features.timeline.enums.LeadJourneyActionType;
 import vacademy.io.admin_core_service.features.timeline.service.TimelineEventService;
 
@@ -42,6 +44,10 @@ public class LeadDeduplicationService {
 
     @Autowired
     private PlaceholderEmailService placeholderEmailService;
+
+    /** Read only for the CENTRE scope, to find the centre of the list being submitted to. */
+    @Autowired
+    private AudienceRepository audienceRepository;
 
     /**
      * Generate a dedupe key from email and phone.
@@ -150,10 +156,14 @@ public class LeadDeduplicationService {
             return Optional.empty();
         }
 
+        Scope centreScope = scope == LeadDedupSettingService.DedupScope.CENTRE
+                ? resolveScope(settings, instituteId, audienceId) : null;
+
         String scopeLabel = switch (scope) {
             case INSTITUTE -> "in this institute";
             case SELECTED -> "in one of the selected lead lists";
             case CAMPAIGN -> "in this lead list";
+            case CENTRE -> centreScope.label();
         };
 
         boolean exists;
@@ -167,16 +177,22 @@ public class LeadDeduplicationService {
                         settings.audienceIds(), last10, excludeResponseId);
                 case CAMPAIGN -> audienceResponseRepository
                         .existsByAudienceIdAndPhoneLast10(audienceId, last10, excludeResponseId);
+                case CENTRE -> centreScope.everyList()
+                        ? audienceResponseRepository
+                                .existsByInstituteIdAndPhoneLast10(instituteId, last10, excludeResponseId)
+                        : !centreScope.nothingToCheck() && audienceResponseRepository
+                                .existsInDedupScopeByPhoneLast10(instituteId, centreScope.audienceIdsCsv(),
+                                        centreScope.centreCsv(), last10, excludeResponseId);
             };
             matchedFieldLabel = "phone number";
             // Intake only (nothing excluded): an in-place edit of one of this person's leads
             // must not collide with their other leads through the shared email.
             if (!exists && excludeResponseId == null && alsoMatchesEmail(settings) && isRealEmail(email, phone)) {
-                exists = emailExists(settings, instituteId, audienceId, email, null);
+                exists = emailExists(settings, centreScope, instituteId, audienceId, email, null);
                 matchedFieldLabel = "email";
             }
         } else {
-            exists = emailExists(settings, instituteId, audienceId, email, excludeResponseId);
+            exists = emailExists(settings, centreScope, instituteId, audienceId, email, excludeResponseId);
             matchedFieldLabel = "email";
         }
 
@@ -207,21 +223,19 @@ public class LeadDeduplicationService {
         LeadDedupSettingService.DedupSettings settings = leadDedupSettingService.get(instituteId);
         if (!settings.enabled() || excludeResponseId == null) return Optional.empty();
 
-        String audienceIdsCsv = scopeAudienceIdsCsv(settings, audienceId);
+        Scope scope = resolveScope(settings, instituteId, audienceId);
 
         List<String> owners;
         if (settings.field() == LeadDedupSettingService.DedupField.PHONE) {
             String last10 = lastNDigits(phone, 10);
-            owners = last10 == null ? List.of() : audienceResponseRepository.findPreviousCounsellorIdByPhoneLast10(
-                    instituteId, audienceIdsCsv, last10, excludeResponseId);
+            owners = last10 == null ? List.of()
+                    : previousCounsellorByPhone(scope, instituteId, last10, excludeResponseId);
             if (owners.isEmpty() && alsoMatchesEmail(settings) && isRealEmail(email, phone)) {
-                owners = audienceResponseRepository.findPreviousCounsellorIdByEmail(
-                        instituteId, audienceIdsCsv, email, excludeResponseId);
+                owners = previousCounsellorByEmail(scope, instituteId, email, excludeResponseId);
             }
         } else {
             if (email == null || email.isBlank()) return Optional.empty();
-            owners = audienceResponseRepository.findPreviousCounsellorIdByEmail(
-                    instituteId, audienceIdsCsv, email, excludeResponseId);
+            owners = previousCounsellorByEmail(scope, instituteId, email, excludeResponseId);
         }
         return owners.isEmpty() ? Optional.empty() : Optional.ofNullable(owners.get(0));
     }
@@ -239,8 +253,12 @@ public class LeadDeduplicationService {
         if (settings == null || !settings.repeatLead().samePersonByPhone()) return Optional.empty();
         String last10 = lastNDigits(phone, 10);
         if (last10 == null) return Optional.empty();
-        List<String> users = audienceResponseRepository.findLeadUserIdByPhoneLast10(
-                instituteId, scopeAudienceIdsCsv(settings, audienceId), last10);
+        Scope scope = resolveScope(settings, instituteId, audienceId);
+        List<String> users = scope.centreCsv() == null
+                ? audienceResponseRepository.findLeadUserIdByPhoneLast10(
+                        instituteId, scope.audienceIdsCsv(), last10)
+                : audienceResponseRepository.findLeadUserIdByPhoneLast10(
+                        instituteId, scope.audienceIdsCsv(), scope.centreCsv(), last10);
         return users.isEmpty() ? Optional.empty() : Optional.ofNullable(users.get(0));
     }
 
@@ -256,8 +274,12 @@ public class LeadDeduplicationService {
         if (settings == null || !settings.repeatLead().blockOwnedManualAdd()) return Optional.empty();
         String last10 = lastNDigits(phone, 10);
         if (last10 == null) return Optional.empty();
-        List<AudienceResponseRepository.LeadOwnerRow> owners = audienceResponseRepository
-                .findCurrentOwnerByPhoneLast10(instituteId, scopeAudienceIdsCsv(settings, audienceId), last10);
+        Scope scope = resolveScope(settings, instituteId, audienceId);
+        List<AudienceResponseRepository.LeadOwnerRow> owners = scope.centreCsv() == null
+                ? audienceResponseRepository
+                        .findCurrentOwnerByPhoneLast10(instituteId, scope.audienceIdsCsv(), last10)
+                : audienceResponseRepository.findCurrentOwnerByPhoneLast10(
+                        instituteId, scope.audienceIdsCsv(), scope.centreCsv(), last10);
         return owners.isEmpty() ? Optional.empty() : Optional.ofNullable(owners.get(0));
     }
 
@@ -271,21 +293,18 @@ public class LeadDeduplicationService {
         LeadDedupSettingService.DedupSettings settings = leadDedupSettingService.get(instituteId);
         if (!settings.enabled() || excludeResponseId == null) return Optional.empty();
 
-        String audienceIdsCsv = scopeAudienceIdsCsv(settings, audienceId);
+        Scope scope = resolveScope(settings, instituteId, audienceId);
 
         List<AudienceResponseRepository.PrimaryLeadRow> rows;
         if (settings.field() == LeadDedupSettingService.DedupField.PHONE) {
             String last10 = lastNDigits(phone, 10);
-            rows = last10 == null ? List.of() : audienceResponseRepository.findPrimaryLeadByPhoneLast10(
-                    instituteId, audienceIdsCsv, last10, excludeResponseId);
+            rows = last10 == null ? List.of() : primaryLeadByPhone(scope, instituteId, last10, excludeResponseId);
             if (rows.isEmpty() && alsoMatchesEmail(settings) && isRealEmail(email, phone)) {
-                rows = audienceResponseRepository.findPrimaryLeadByEmail(
-                        instituteId, audienceIdsCsv, email, excludeResponseId);
+                rows = primaryLeadByEmail(scope, instituteId, email, excludeResponseId);
             }
         } else {
             if (email == null || email.isBlank()) return Optional.empty();
-            rows = audienceResponseRepository.findPrimaryLeadByEmail(
-                    instituteId, audienceIdsCsv, email, excludeResponseId);
+            rows = primaryLeadByEmail(scope, instituteId, email, excludeResponseId);
         }
         return rows.isEmpty() ? Optional.empty() : Optional.ofNullable(rows.get(0));
     }
@@ -476,18 +495,17 @@ public class LeadDeduplicationService {
                 && (settings.audienceIds() == null || settings.audienceIds().isEmpty())) {
             return Optional.empty();
         }
-        String audienceIdsCsv = scopeAudienceIdsCsv(settings, audienceId);
+        Scope scope = resolveScope(settings, instituteId, audienceId);
         List<AudienceResponseRepository.OpenLeadRow> rows;
         if (settings.field() == LeadDedupSettingService.DedupField.PHONE) {
             String last10 = lastNDigits(phone, 10);
-            rows = last10 == null ? List.of()
-                    : audienceResponseRepository.findOpenLeadByPhoneLast10(instituteId, audienceIdsCsv, last10);
+            rows = last10 == null ? List.of() : openLeadByPhone(scope, instituteId, last10);
             if (rows.isEmpty() && alsoMatchesEmail(settings) && isRealEmail(email, phone)) {
-                rows = audienceResponseRepository.findOpenLeadByEmail(instituteId, audienceIdsCsv, email.trim());
+                rows = openLeadByEmail(scope, instituteId, email.trim());
             }
         } else {
             if (email == null || email.isBlank()) return Optional.empty();
-            rows = audienceResponseRepository.findOpenLeadByEmail(instituteId, audienceIdsCsv, email.trim());
+            rows = openLeadByEmail(scope, instituteId, email.trim());
         }
         return rows.isEmpty() ? Optional.empty() : Optional.ofNullable(rows.get(0));
     }
@@ -532,8 +550,8 @@ public class LeadDeduplicationService {
     }
 
     /** Whether another lead in the dedup scope has this email; false for a blank email. */
-    private boolean emailExists(LeadDedupSettingService.DedupSettings settings, String instituteId,
-            String audienceId, String email, String excludeResponseId) {
+    private boolean emailExists(LeadDedupSettingService.DedupSettings settings, Scope centreScope,
+            String instituteId, String audienceId, String email, String excludeResponseId) {
         String normalizedEmail = (email != null) ? email.trim() : "";
         if (normalizedEmail.isEmpty()) return false;
         return switch (settings.scope()) {
@@ -543,17 +561,133 @@ public class LeadDeduplicationService {
                     settings.audienceIds(), normalizedEmail, excludeResponseId);
             case CAMPAIGN -> audienceResponseRepository
                     .existsByAudienceIdAndParentEmailIgnoreCase(audienceId, normalizedEmail, excludeResponseId);
+            case CENTRE -> centreScope.everyList()
+                    ? audienceResponseRepository.existsByInstituteIdAndParentEmailIgnoreCase(
+                            instituteId, normalizedEmail, excludeResponseId)
+                    : !centreScope.nothingToCheck() && audienceResponseRepository
+                            .existsInDedupScopeByEmail(instituteId, centreScope.audienceIdsCsv(),
+                                    centreScope.centreCsv(), normalizedEmail, excludeResponseId);
         };
     }
 
-    /** Lists the dedup scope covers, as the CSV the native queries take; null = whole institute. */
-    private static String scopeAudienceIdsCsv(LeadDedupSettingService.DedupSettings settings, String audienceId) {
+    /**
+     * The leads a check looks at, as the two CSVs the native queries take
+     * ({@link LeadDedupScopeSql#IN_SCOPE}): {@code centreCsv} null = the lists in
+     * {@code audienceIdsCsv}, or the whole institute when that is null too; {@code centreCsv}
+     * set = those lists plus every lead of those centres. {@code label} ends the rejection
+     * message of the CENTRE scope, and {@code everyList} says the CENTRE scope came out as
+     * the whole institute.
+     */
+    record Scope(String audienceIdsCsv, String centreCsv, String label, boolean everyList) {
+        Scope(String audienceIdsCsv, String centreCsv, String label) {
+            this(audienceIdsCsv, centreCsv, label, false);
+        }
+
+        /** CENTRE scope with no list to start from: nothing to check against, like CAMPAIGN. */
+        boolean nothingToCheck() {
+            return !everyList && centreCsv == null && (audienceIdsCsv == null || audienceIdsCsv.isBlank());
+        }
+    }
+
+    private Scope resolveScope(LeadDedupSettingService.DedupSettings settings, String instituteId,
+            String audienceId) {
         return switch (settings.scope()) {
-            case INSTITUTE -> null;
-            case SELECTED -> settings.audienceIds() == null || settings.audienceIds().isEmpty()
-                    ? null : String.join(",", settings.audienceIds());
-            case CAMPAIGN -> audienceId;
+            case INSTITUTE -> new Scope(null, null, null);
+            case SELECTED -> new Scope(settings.audienceIds() == null || settings.audienceIds().isEmpty()
+                    ? null : String.join(",", settings.audienceIds()), null, null);
+            case CAMPAIGN -> new Scope(audienceId, null, null);
+            case CENTRE -> centreScope(settings.centre(), instituteId, audienceId);
         };
+    }
+
+    /**
+     * CENTRE scope: the list being submitted to always counts, in full. Beyond it, a list set
+     * to a centre is checked against that centre's leads (and the leads of no centre when
+     * {@code matchNoCentreLeads} is on); a list with no centre against the leads of no centre,
+     * or the whole institute when {@code noCentreMatchesAll} is on. A list whose centre cannot
+     * be read falls back to the list alone, the narrowest check.
+     */
+    private Scope centreScope(LeadDedupSettingService.CentreSettings centre, String instituteId,
+            String audienceId) {
+        if (audienceId == null || audienceId.isBlank()) {
+            return new Scope(null, null, "in this lead list");
+        }
+        String listCentre;
+        try {
+            listCentre = audienceRepository.findByIdAndInstituteId(audienceId, instituteId)
+                    .map(a -> a.getSubOrgId() == null ? "" : a.getSubOrgId().trim())
+                    .orElse("");
+        } catch (Exception e) {
+            logger.warn("Centre of lead list {} unreadable, duplicate check kept to the list: {}",
+                    audienceId, e.getMessage());
+            return new Scope(audienceId, null, "in this lead list");
+        }
+        // An id that could not sit in the CSV as itself is treated as no centre.
+        if (listCentre.contains(",") || CentreFilter.NO_CENTRE.equalsIgnoreCase(listCentre)) {
+            listCentre = "";
+        }
+        boolean withNoCentre = centre != null && centre.matchNoCentreLeads();
+        boolean noCentreMatchesAll = centre != null && centre.noCentreMatchesAll();
+        if (!listCentre.isEmpty()) {
+            return new Scope(audienceId,
+                    withNoCentre ? listCentre + "," + CentreFilter.NO_CENTRE : listCentre, "in this centre");
+        }
+        if (noCentreMatchesAll) {
+            return new Scope(null, null, "in this institute", true);
+        }
+        return new Scope(audienceId, CentreFilter.NO_CENTRE, "among the leads of no centre");
+    }
+
+    private List<String> previousCounsellorByPhone(Scope scope, String instituteId, String last10,
+            String excludeResponseId) {
+        return scope.centreCsv() == null
+                ? audienceResponseRepository.findPreviousCounsellorIdByPhoneLast10(
+                        instituteId, scope.audienceIdsCsv(), last10, excludeResponseId)
+                : audienceResponseRepository.findPreviousCounsellorIdByPhoneLast10(
+                        instituteId, scope.audienceIdsCsv(), scope.centreCsv(), last10, excludeResponseId);
+    }
+
+    private List<String> previousCounsellorByEmail(Scope scope, String instituteId, String email,
+            String excludeResponseId) {
+        return scope.centreCsv() == null
+                ? audienceResponseRepository.findPreviousCounsellorIdByEmail(
+                        instituteId, scope.audienceIdsCsv(), email, excludeResponseId)
+                : audienceResponseRepository.findPreviousCounsellorIdByEmail(
+                        instituteId, scope.audienceIdsCsv(), scope.centreCsv(), email, excludeResponseId);
+    }
+
+    private List<AudienceResponseRepository.PrimaryLeadRow> primaryLeadByPhone(Scope scope, String instituteId,
+            String last10, String excludeResponseId) {
+        return scope.centreCsv() == null
+                ? audienceResponseRepository.findPrimaryLeadByPhoneLast10(
+                        instituteId, scope.audienceIdsCsv(), last10, excludeResponseId)
+                : audienceResponseRepository.findPrimaryLeadByPhoneLast10(
+                        instituteId, scope.audienceIdsCsv(), scope.centreCsv(), last10, excludeResponseId);
+    }
+
+    private List<AudienceResponseRepository.PrimaryLeadRow> primaryLeadByEmail(Scope scope, String instituteId,
+            String email, String excludeResponseId) {
+        return scope.centreCsv() == null
+                ? audienceResponseRepository.findPrimaryLeadByEmail(
+                        instituteId, scope.audienceIdsCsv(), email, excludeResponseId)
+                : audienceResponseRepository.findPrimaryLeadByEmail(
+                        instituteId, scope.audienceIdsCsv(), scope.centreCsv(), email, excludeResponseId);
+    }
+
+    private List<AudienceResponseRepository.OpenLeadRow> openLeadByPhone(Scope scope, String instituteId,
+            String last10) {
+        return scope.centreCsv() == null
+                ? audienceResponseRepository.findOpenLeadByPhoneLast10(instituteId, scope.audienceIdsCsv(), last10)
+                : audienceResponseRepository.findOpenLeadByPhoneLast10(
+                        instituteId, scope.audienceIdsCsv(), scope.centreCsv(), last10);
+    }
+
+    private List<AudienceResponseRepository.OpenLeadRow> openLeadByEmail(Scope scope, String instituteId,
+            String email) {
+        return scope.centreCsv() == null
+                ? audienceResponseRepository.findOpenLeadByEmail(instituteId, scope.audienceIdsCsv(), email)
+                : audienceResponseRepository.findOpenLeadByEmail(
+                        instituteId, scope.audienceIdsCsv(), scope.centreCsv(), email);
     }
 
     /**

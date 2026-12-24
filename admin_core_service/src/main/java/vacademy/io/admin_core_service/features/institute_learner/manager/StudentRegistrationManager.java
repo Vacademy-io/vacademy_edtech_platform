@@ -205,7 +205,9 @@ public class StudentRegistrationManager {
             vacademy.io.admin_core_service.features.audience.service.LeadDedupSettingService.DedupSettings settings) {
         return settings != null
                 && settings.enabled()
-                && settings.scope() == vacademy.io.admin_core_service.features.audience.service.LeadDedupSettingService.DedupScope.INSTITUTE
+                // CENTRE: both lists are made with no centre, so they collide the same way.
+                && (settings.scope() == vacademy.io.admin_core_service.features.audience.service.LeadDedupSettingService.DedupScope.INSTITUTE
+                        || settings.scope() == vacademy.io.admin_core_service.features.audience.service.LeadDedupSettingService.DedupScope.CENTRE)
                 && settings.action() == vacademy.io.admin_core_service.features.audience.service.LeadDedupSettingService.DedupAction.REJECT;
     }
 

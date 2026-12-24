@@ -70,7 +70,7 @@ class CentreReportsDatabaseProofIT {
 
     private static final String COMMERCE_PROOF = "vacademy.io.admin_core_service.features.commerce.CommerceM1DatabaseProofIT";
 
-    /** As in ClassBoardDatabaseProofIT: keeps the nested configurations of other proofs out of this context. */
+    /** As in ClassBoardDatabaseProofIT: keeps the nested configurations and controllers of other tests out of this context. */
     static class NoOtherProofConfigs implements
             org.springframework.context.ApplicationContextInitializer<org.springframework.context.ConfigurableApplicationContext> {
         @Override
@@ -79,8 +79,9 @@ class CentreReportsDatabaseProofIT {
                     (org.springframework.beans.factory.support.BeanDefinitionRegistry) context.getBeanFactory();
             org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider finder =
                     new org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider(false);
+            // Component, not only Configuration: a test's nested controller is scanned in as well.
             finder.addIncludeFilter(new org.springframework.core.type.filter.AnnotationTypeFilter(
-                    org.springframework.context.annotation.Configuration.class));
+                    org.springframework.stereotype.Component.class));
             for (org.springframework.beans.factory.config.BeanDefinition found : finder.findCandidateComponents("vacademy.io")) {
                 String name = found.getBeanClassName();
                 int dollar = name == null ? -1 : name.indexOf('$');

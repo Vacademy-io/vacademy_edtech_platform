@@ -22,8 +22,13 @@ import java.util.List;
  * institute.setting → setting → LEAD_SETTING → data → dedup → {
  *   "enabled": false,
  *   "field": "EMAIL" | "PHONE",
- *   "scope": "CAMPAIGN" | "SELECTED" | "INSTITUTE",
+ *   "scope": "CAMPAIGN" | "SELECTED" | "INSTITUTE" | "CENTRE",
  *   "audienceIds": ["..."],           // only meaningful when scope = SELECTED
+ *   "centre": {                       // only meaningful when scope = CENTRE; both off by default
+ *     "matchNoCentreLeads": false,    // a centre's enquiry also repeats a lead of no centre
+ *     "noCentreMatchesAll": false     // an enquiry into a list with no centre is checked
+ *                                     // against every centre, not only the leads of no centre
+ *   },
  *   "action": "REJECT" | "ALLOW_REASSIGN",
  *   "repeatLead": {                   // only meaningful when action = ALLOW_REASSIGN
  *     "counsellorMode": "NONE" | "SAME_AS_PREVIOUS" | "SPECIFIC" | "ROUND_ROBIN",
@@ -75,8 +80,24 @@ public class LeadDedupSettingService {
      * CAMPAIGN — only the lead list being submitted to.
      * SELECTED — a specific admin-chosen set of lead lists ({@code audienceIds}).
      * INSTITUTE — every lead list in the institute.
+     * CENTRE — the leads of the same centre (sub-org) as the lead list being submitted to, plus
+     * that list itself. A lead's centre is the one the reports use: the centre its list is set
+     * to, else the only centre of its counsellor, else none. Two centres can therefore each hold
+     * a lead for the same person. {@link CentreSettings} says what leads of no centre do.
      */
-    public enum DedupScope { CAMPAIGN, SELECTED, INSTITUTE }
+    public enum DedupScope { CAMPAIGN, SELECTED, INSTITUTE, CENTRE }
+
+    /**
+     * How leads of no centre (head-office lists, leads not yet with a one-centre counsellor)
+     * take part when the scope is CENTRE. Both off by default: a centre is checked against its
+     * own leads only, and an enquiry into a list with no centre against the leads of no centre.
+     * {@code matchNoCentreLeads}: an enquiry into a centre's list also repeats a lead of no
+     * centre. {@code noCentreMatchesAll}: an enquiry into a list with no centre is checked
+     * against every lead of the institute.
+     */
+    public record CentreSettings(boolean matchNoCentreLeads, boolean noCentreMatchesAll) {
+        public static final CentreSettings OFF = new CentreSettings(false, false);
+    }
 
     /** REJECT — block the submission (today's only behaviour). ALLOW_REASSIGN — let it
      * through and apply {@link RepeatLeadSettings}. */
@@ -213,7 +234,17 @@ public class LeadDedupSettingService {
     }
 
     public record DedupSettings(boolean enabled, DedupField field, DedupScope scope, List<String> audienceIds,
-            DedupAction action, RepeatLeadSettings repeatLead) {
+            DedupAction action, RepeatLeadSettings repeatLead, CentreSettings centre) {
+
+        public DedupSettings {
+            if (centre == null) centre = CentreSettings.OFF;
+        }
+
+        /** Both centre switches off. */
+        public DedupSettings(boolean enabled, DedupField field, DedupScope scope, List<String> audienceIds,
+                DedupAction action, RepeatLeadSettings repeatLead) {
+            this(enabled, field, scope, audienceIds, action, repeatLead, CentreSettings.OFF);
+        }
     }
 
     public static final RepeatLeadSettings DEFAULT_REPEAT_LEAD = new RepeatLeadSettings(
@@ -255,7 +286,12 @@ public class LeadDedupSettingService {
             DedupAction action = parseAction(dedup.path("action"), instituteId);
             RepeatLeadSettings repeatLead = parseRepeatLead(dedup.path("repeatLead"), instituteId);
 
-            return new DedupSettings(enabled, field, scope, audienceIds, action, repeatLead);
+            JsonNode centre = dedup.path("centre");
+            CentreSettings centreSettings = !centre.isObject() ? CentreSettings.OFF : new CentreSettings(
+                    centre.path("matchNoCentreLeads").asBoolean(false),
+                    centre.path("noCentreMatchesAll").asBoolean(false));
+
+            return new DedupSettings(enabled, field, scope, audienceIds, action, repeatLead, centreSettings);
         } catch (Exception e) {
             log.warn("Failed to read lead dedup settings for institute {} — using defaults: {}",
                     instituteId, e.getMessage());
