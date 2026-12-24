@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { BarChart, Trophy, Loader2, PieChart, Cloud, Activity, Users } from 'lucide-react';
 import { toast } from 'sonner';
@@ -9,6 +9,12 @@ import type { QuizSlideData } from '../utils/types';
 import { WordCloudModal } from './WordCloudModal';
 import { BASE_URL } from '@/constants/urls';
 import { latestResponsePerParticipant } from '../utils/liveSession';
+import {
+    ClassicRankingBoard,
+    ClassicRankingControls,
+    useClassicAutoRanking,
+    type ClassicRankingEntry,
+} from './ClassicRanking';
 
 const RESPONSES_API_URL_BASE = `${BASE_URL}/community-service/engage/admin/`;
 
@@ -30,6 +36,15 @@ interface ResponseOverlayProps {
     slideStartTimestamp: number | null;
     defaultSecondsForQuestion: number;
     addedQuestion?: any; // added_question from session API — has real DB option UUIDs
+    /** classicRankingSeconds(session): the overall ranking opens this long after time's up; null = off. */
+    classicRankingSeconds?: number | null;
+}
+
+/** Seconds left on the question timer (0 when there is none). */
+function remainingSeconds(startTs: number | null, totalSeconds: number): number {
+    if (totalSeconds <= 0) return 0;
+    const elapsedSecs = Math.floor((Date.now() - (startTs || Date.now())) / 1000);
+    return Math.max(0, totalSeconds - elapsedSecs);
 }
 
 // Countdown Timer Component for Admin
@@ -89,16 +104,33 @@ const CountdownTimer: React.FC<{ secondsRemaining: number; totalSeconds: number;
     );
   };
 
-export const ResponseOverlay: React.FC<ResponseOverlayProps> = ({ sessionId, slideData, slideStartTimestamp, defaultSecondsForQuestion, addedQuestion }) => {
+export const ResponseOverlay: React.FC<ResponseOverlayProps> = ({ sessionId, slideData, slideStartTimestamp, defaultSecondsForQuestion, addedQuestion, classicRankingSeconds = null }) => {
     const [responses, setResponses] = useState<ResponseData[]>([]);
     const [isLeaderboardOpen, setIsLeaderboardOpen] = useState(false);
     const [isDistributionOpen, setIsDistributionOpen] = useState(false);
     const [isWordCloudOpen, setIsWordCloudOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
 
-    // Timer state
-    const [secondsRemaining, setSecondsRemaining] = useState(defaultSecondsForQuestion);
-    const [isTimerExpired, setIsTimerExpired] = useState(false);
+    // Timer state (worked out at once, so a refresh after time's up starts as "time's up")
+    const [secondsRemaining, setSecondsRemaining] = useState(() =>
+        remainingSeconds(slideStartTimestamp, defaultSecondsForQuestion)
+    );
+    const [isTimerExpired, setIsTimerExpired] = useState(
+        () => defaultSecondsForQuestion > 0 && remainingSeconds(slideStartTimestamp, defaultSecondsForQuestion) <= 0
+    );
+
+    // "Leaderboard after every question" (Classic): overall ranking after time's up.
+    const ranking = useClassicAutoRanking({
+        seconds: classicRankingSeconds,
+        timeUp: isTimerExpired,
+        slideId: slideData.id,
+    });
+    const fetchRanking = useCallback(async (): Promise<ClassicRankingEntry[]> => {
+        const response = await authenticatedAxiosInstance.get(
+            `${RESPONSES_API_URL_BASE}${encodeURIComponent(sessionId)}/leaderboard`
+        );
+        return Array.isArray(response.data) ? response.data : [];
+    }, [sessionId]);
 
     useEffect(() => {
         if (defaultSecondsForQuestion > 0) {
@@ -169,7 +201,16 @@ export const ResponseOverlay: React.FC<ResponseOverlayProps> = ({ sessionId, sli
 
     return (
         <>
-            <div className="absolute bottom-20 left-1/2 z-[1005] flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-white/10 bg-black/30 p-3 text-white shadow-2xl backdrop-blur-xl transition-all duration-300 ease-in-out pointer-events-auto">
+            {/* Before the bar, so the bar (and its Hide ranking) stays on top. Room for the action bar and nav. */}
+            <ClassicRankingBoard
+                open={ranking.open}
+                sessionId={sessionId}
+                slideId={slideData.id}
+                fetchRanking={fetchRanking}
+                onClose={ranking.close}
+                className="pb-44 pt-20"
+            />
+            <div className="absolute bottom-20 left-1/2 z-[1005] flex w-max -translate-x-1/2 items-center gap-3 rounded-2xl border border-white/10 bg-black/30 p-3 text-white shadow-2xl backdrop-blur-xl transition-all duration-300 ease-in-out pointer-events-auto">
                 {/* Enhanced background effects */}
                 <div className="pointer-events-none absolute inset-0 rounded-2xl bg-gradient-to-r from-slate-900/20 via-transparent to-slate-900/20" />
 
@@ -237,6 +278,7 @@ export const ResponseOverlay: React.FC<ResponseOverlayProps> = ({ sessionId, sli
                             <span className="hidden sm:inline">Word Cloud</span>
                         </Button>
                     )}
+                    <ClassicRankingControls ranking={ranking} onDark />
                 </div>
             </div>
             <LeaderboardModal

@@ -244,6 +244,7 @@ export const PanelGameShowStage = forwardRef<PanelGameShowStageHandle, PanelGame
                     answerCount={slideAnswerCount}
                     // Ranks hidden (leaderboard at the end off): no top 5 with names either.
                     scoreboardEachQuestion={scoreboardEachQuestion && game.ranksShared}
+                    autoLeaderboardSeconds={game.autoLeaderboardSeconds}
                     podiumLabel={game.ranksShared ? t('game.showPodium') : t('game.finishGame')}
                     isLastQuestion={isLastQuestion}
                     hasNextSlide={hasNextSlide}

@@ -684,7 +684,17 @@ const SlidesEditorComponent = ({
             };
             // v2 create returns a presenter key; presenterAuth sends it on every presenter call.
             const { session } = await createPresenterSession<any>(payload);
-            setSessionDetails(session);
+            // Presenter-only settings: what this create asked for when the server does not echo them.
+            const scoreboardEachQuestion =
+                typeof session.scoreboard_each_question === 'boolean'
+                    ? session.scoreboard_each_question
+                    : payload.scoreboard_each_question;
+            const leaderboardAutoSeconds = session.leaderboard_auto_seconds ?? payload.leaderboard_auto_seconds;
+            setSessionDetails({
+                ...session,
+                scoreboard_each_question: scoreboardEachQuestion,
+                leaderboard_auto_seconds: leaderboardAutoSeconds,
+            });
             writeActiveSession({
                 sessionId: session.session_id,
                 inviteCode: session.invite_code,
@@ -694,9 +704,8 @@ const SlidesEditorComponent = ({
                 showResultsAtLastSlide: session.show_results_at_last_slide ?? options.show_results_at_last_slide,
                 defaultSecondsForQuestion:
                     session.default_seconds_for_question ?? Number(options.default_seconds_for_question),
-                ...(session.game_mode === 'GAME_SHOW'
-                    ? { scoreboardEachQuestion: session.scoreboard_each_question !== false }
-                    : {}),
+                ...(typeof scoreboardEachQuestion === 'boolean' ? { scoreboardEachQuestion } : {}),
+                ...(typeof leaderboardAutoSeconds === 'number' ? { leaderboardAutoSeconds } : {}),
             });
             setShowSessionOptionsModal(false);
             setIsWaitingForParticipants(true);
@@ -1132,9 +1141,12 @@ const SlidesEditorComponent = ({
         setSessionDetails({
             show_results_at_last_slide: record.showResultsAtLastSlide,
             default_seconds_for_question: record.defaultSecondsForQuestion,
-            // Game Show: the learner view read here omits this presenter-only flag.
+            // The learner view read here omits these presenter-only settings.
             ...(record.scoreboardEachQuestion !== undefined
                 ? { scoreboard_each_question: record.scoreboardEachQuestion }
+                : {}),
+            ...(typeof record.leaderboardAutoSeconds === 'number'
+                ? { leaderboard_auto_seconds: record.leaderboardAutoSeconds }
                 : {}),
             ...(server || {}),
             session_id: record.sessionId,

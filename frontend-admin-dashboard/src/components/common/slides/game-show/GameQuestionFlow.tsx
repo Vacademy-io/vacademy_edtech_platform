@@ -2,7 +2,8 @@
  * The whole big-screen flow for ONE question slide (mount it with key={slideId}):
  *   get ready 3-2-1 → answers open → time up / all in / End question → POST /game/close,
  *   "Time's up" ~1 s → POST /game/reveal → reveal → (scoreboard when scoreboard_each_question
- *   and the question is scored) → onNext() / onShowPodium() on the last question.
+ *   and the question is scored, by itself after leaderboard_auto_seconds) → onNext() /
+ *   onShowPodium() on the last question.
  * Survives a refresh: when the server says the slide is CLOSED or REVEALED it goes straight
  * to the (idempotent, cached) reveal. advance() drives it from the keyboard (Space / →).
  */
@@ -11,7 +12,7 @@ import type { ReactNode } from 'react';
 import { buildWordCloud, wordCloudAnswers } from '../utils/liveSession';
 import { gameErrorMessage } from './gameShowApi';
 import type { GameShowApi } from './gameShowApi';
-import { isChoiceQuestion } from './gameShowModel';
+import { isChoiceQuestion, LEGACY_LEADERBOARD_AUTO_SECONDS } from './gameShowModel';
 import { GameQuestionStage } from './GameQuestionStage';
 import type { GameCloseReason } from './GameQuestionStage';
 import { GameReveal } from './GameReveal';
@@ -29,6 +30,8 @@ export interface GameQuestionFlowProps {
     serverNow: () => number;
     answerCount?: GameAnswerCount | null;
     scoreboardEachQuestion: boolean;
+    /** Seconds the reveal stays before the leaderboard comes up by itself (the host's choice). */
+    autoLeaderboardSeconds?: number;
     /** Label of the last step's button (default "Show podium"; "Finish game" when results are not shared). */
     podiumLabel?: string;
     /** No question slide after this one: the last step offers "Show podium". */
@@ -52,8 +55,6 @@ export interface GameQuestionFlowHandle {
 
 type Step = 'question' | 'reveal' | 'scoreboard';
 const BANNER_MS = 1100;
-/** With "leaderboard after every question" on, the reveal stays this long, then the leaderboard comes up by itself. */
-const AUTO_LEADERBOARD_MS = 6000;
 /** A press meant for "Leaderboard in 1" that lands just after the auto switch must not skip the leaderboard. */
 const AUTO_SWITCH_GUARD_MS = 1000;
 const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
@@ -67,6 +68,7 @@ export const GameQuestionFlow = forwardRef<GameQuestionFlowHandle, GameQuestionF
         serverNow,
         answerCount,
         scoreboardEachQuestion,
+        autoLeaderboardSeconds = LEGACY_LEADERBOARD_AUTO_SECONDS,
         podiumLabel = 'Show podium',
         isLastQuestion,
         hasNextSlide,
@@ -175,18 +177,20 @@ export const GameQuestionFlow = forwardRef<GameQuestionFlowHandle, GameQuestionF
 
     const showScoreboard = scoreboardEachQuestion && !!reveal?.scored && (reveal?.top?.length ?? 0) > 0;
 
-    // Auto leaderboard: counts down on the reveal, then shows the top 5 without a click.
-    // "Stay on answer" stops it (e.g. to explain the answer); a resumed reveal does not auto-advance.
+    // Auto leaderboard: counts down on the reveal (the host's seconds), then shows the top 5
+    // without a click. "Stay on answer" stops it (e.g. to explain the answer); a resumed
+    // reveal does not auto-advance.
     const [held, setHeld] = useState(false);
     const [autoLeft, setAutoLeft] = useState<number | null>(null);
     const autoShownAt = useRef(0);
+    const autoMs = Math.max(1, autoLeaderboardSeconds) * 1000;
     useEffect(() => {
         if (step !== 'reveal' || !showScoreboard || instant || held) {
             setAutoLeft(null);
             return undefined;
         }
-        const end = Date.now() + AUTO_LEADERBOARD_MS;
-        setAutoLeft(Math.ceil(AUTO_LEADERBOARD_MS / 1000));
+        const end = Date.now() + autoMs;
+        setAutoLeft(Math.ceil(autoMs / 1000));
         const id = window.setInterval(() => {
             const left = end - Date.now();
             if (left <= 0) {
@@ -199,7 +203,7 @@ export const GameQuestionFlow = forwardRef<GameQuestionFlowHandle, GameQuestionF
             }
         }, 250);
         return () => window.clearInterval(id);
-    }, [step, showScoreboard, instant, held, reveal?.slide_id]);
+    }, [step, showScoreboard, instant, held, reveal?.slide_id, autoMs]);
     const finish = useCallback(() => {
         if (Date.now() - autoShownAt.current < AUTO_SWITCH_GUARD_MS) return;
         if (isLastQuestion && onShowPodium) onShowPodium();

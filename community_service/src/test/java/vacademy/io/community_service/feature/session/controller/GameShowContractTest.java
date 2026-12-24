@@ -157,7 +157,9 @@ class GameShowContractTest {
         assertThat(plain.get("speed_scoring").asBoolean()).isTrue();
         assertThat(plain.get("streak_mode").asText()).isEqualTo("SMALL");
         assertThat(plain.get("get_ready_seconds").asInt()).isEqualTo(3);
-        assertThat(plain.get("scoreboard_each_question").asBoolean()).isTrue();
+        // Classic: no leaderboard between questions unless the host asks for it.
+        assertThat(plain.get("scoreboard_each_question").asBoolean()).isFalse();
+        assertThat(plain.get("leaderboard_auto_seconds").asInt()).isEqualTo(5);
         assertThat(plain.get("phone_sounds").asBoolean()).isFalse();
         assertThat(plain.get("allow_custom_avatars").asBoolean()).isTrue();
         assertThat(plain.get("server_time").asLong()).isPositive();
@@ -172,6 +174,17 @@ class GameShowContractTest {
         assertThat(odd.get("streak_mode").asText()).isEqualTo("SMALL");
         assertThat(odd.get("get_ready_seconds").asInt()).isEqualTo(10);
         assertThat(session("{\"get_ready_seconds\":-3}").created.get("get_ready_seconds").asInt()).isZero();
+
+        // Game Show keeps the leaderboard on by default; Classic takes it when asked.
+        assertThat(session(GAME + "}").created.get("scoreboard_each_question").asBoolean()).isTrue();
+        JsonNode classicBoard = session("{\"scoreboard_each_question\":true,\"leaderboard_auto_seconds\":10}").created;
+        assertThat(classicBoard.get("game_mode").asText()).isEqualTo("CLASSIC");
+        assertThat(classicBoard.get("scoreboard_each_question").asBoolean()).isTrue();
+        assertThat(classicBoard.get("leaderboard_auto_seconds").asInt()).isEqualTo(10);
+        assertThat(session("{\"leaderboard_auto_seconds\":99}").created.get("leaderboard_auto_seconds").asInt())
+                .isEqualTo(30);
+        assertThat(session("{\"leaderboard_auto_seconds\":0}").created.get("leaderboard_auto_seconds").asInt())
+                .isEqualTo(1);
 
         // The v1 /create takes them too.
         JsonNode v1 = tree(mvc.perform(post(ADMIN + "/create").contentType(MediaType.APPLICATION_JSON).content(
@@ -206,6 +219,7 @@ class GameShowContractTest {
             assertThat(view.get("get_ready_seconds").asInt()).isZero();
             assertThat(view.get("allow_custom_avatars").asBoolean()).isTrue();
             assertThat(view.has("scoreboard_each_question")).isFalse();
+            assertThat(view.has("leaderboard_auto_seconds")).isFalse();
             assertThat(view.has("answer_open_at")).isFalse();
             assertThat(view.has("game_phase")).isFalse();
         }

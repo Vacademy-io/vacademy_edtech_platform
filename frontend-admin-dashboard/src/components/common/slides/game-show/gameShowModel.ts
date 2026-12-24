@@ -21,11 +21,22 @@ export const DEFAULT_GAME_SHOW_SETTINGS: GameShowSessionSettings = {
     streak_mode: 'SMALL',
     get_ready_seconds: 3,
     scoreboard_each_question: true,
+    leaderboard_auto_seconds: 5,
+    classic_scoreboard_each_question: false,
     phone_sounds: false,
     allow_custom_avatars: true,
 };
 
 export const GET_READY_CHOICES = [0, 3, 5] as const;
+export const LEADERBOARD_AUTO_CHOICES = [3, 5, 10, 15] as const;
+/** Game Show sessions created before the setting existed waited this long. */
+export const LEGACY_LEADERBOARD_AUTO_SECONDS = 6;
+
+/** Seconds a session's leaderboard waits, or null when the session does not say. */
+export function leaderboardAutoSeconds(value: unknown): number | null {
+    const n = Number(value);
+    return value != null && Number.isFinite(n) && n >= 1 && n <= 30 ? Math.round(n) : null;
+}
 export const STREAK_CHOICES: GameStreakMode[] = ['OFF', 'SMALL', 'SPICY'];
 
 const STORAGE_KEY = 'volt_game_show_options_v1';
@@ -60,6 +71,8 @@ export function normaliseGameShowSettings(raw?: Partial<GameShowSessionSettings>
         get_ready_seconds:
             Number.isFinite(seconds) && seconds >= 0 && seconds <= 10 ? Math.round(seconds) : d.get_ready_seconds,
         scoreboard_each_question: bool(r.scoreboard_each_question, d.scoreboard_each_question),
+        leaderboard_auto_seconds: leaderboardAutoSeconds(r.leaderboard_auto_seconds) ?? d.leaderboard_auto_seconds,
+        classic_scoreboard_each_question: bool(r.classic_scoreboard_each_question, d.classic_scoreboard_each_question),
         phone_sounds: bool(r.phone_sounds, d.phone_sounds),
         allow_custom_avatars: bool(r.allow_custom_avatars, d.allow_custom_avatars),
     };
@@ -88,12 +101,37 @@ export function saveGameShowSettings(deckId: string | null | undefined, settings
 }
 
 /**
- * Fields to merge into the create payload. CLASSIC sends nothing extra, so a classic
- * session is created exactly as before.
+ * Fields to merge into the create payload. CLASSIC sends only its leaderboard choice (off by
+ * default, so a classic session runs as before unless the host turns it on).
  */
 export function gameShowCreateFields(settings: GameShowSessionSettings): Partial<GameShowSessionSettings> {
-    if (settings.game_mode !== 'GAME_SHOW') return {};
-    return { ...settings, game_mode: 'GAME_SHOW' };
+    if (settings.game_mode !== 'GAME_SHOW') {
+        return {
+            scoreboard_each_question: settings.classic_scoreboard_each_question,
+            leaderboard_auto_seconds: settings.leaderboard_auto_seconds,
+        };
+    }
+    const fields: Partial<GameShowSessionSettings> = { ...settings, game_mode: 'GAME_SHOW' };
+    delete fields.classic_scoreboard_each_question;
+    return fields;
+}
+
+/**
+ * Seconds before Classic's overall ranking opens by itself after time's up, or null when this
+ * session does not show it. Needs the host's choice (a number for leaderboard_auto_seconds,
+ * so a session from before this setting stays as it was), ranks shared at the end, and a timer.
+ */
+export function classicRankingSeconds(session: {
+    game_mode?: unknown;
+    scoreboard_each_question?: unknown;
+    leaderboard_auto_seconds?: unknown;
+    show_results_at_last_slide?: unknown;
+    default_seconds_for_question?: unknown;
+} | null | undefined): number | null {
+    if (!session || session.game_mode === 'GAME_SHOW') return null;
+    if (session.scoreboard_each_question !== true || session.show_results_at_last_slide === false) return null;
+    if (!(Number(session.default_seconds_for_question) > 0)) return null;
+    return leaderboardAutoSeconds(session.leaderboard_auto_seconds);
 }
 
 /** True for a session (LiveSessionDto / learner view) in Game Show mode. */

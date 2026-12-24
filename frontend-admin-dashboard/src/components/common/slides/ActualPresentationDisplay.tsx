@@ -27,6 +27,7 @@ import {
 import { isActiveParticipant } from './utils/liveSession';
 import { GameShowLiveView, type GameShowLiveViewHandle, type GameSyncFact } from './components/GameShowLiveView';
 import type { GameAnswerCount } from './game-show/types';
+import { classicRankingSeconds } from './game-show/gameShowModel';
 
 // Define Participant interface (copied from ParticipantsSidePanel)
 interface Participant {
@@ -532,6 +533,12 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
                             slideStartTimestamp={localSlideStart}
                             defaultSecondsForQuestion={(liveSessionData as any).default_seconds_for_question || 0}
                             addedQuestion={currentAddedQuestion}
+                            // Quiz slides only: feedback answers are not scored.
+                            classicRankingSeconds={
+                                currentSlideData.type === SlideTypeEnum.Quiz
+                                    ? classicRankingSeconds(liveSessionData as any)
+                                    : null
+                            }
                         />
                     </div>
                 )}

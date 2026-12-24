@@ -1,8 +1,9 @@
 /**
- * "Start live" options for Game Show: Mode (Classic / Game Show) and, for Game Show, the
- * theme picker (swatch rendered with the theme's own classes + ▶ sound preview), speed
- * points, streak bonus, get-ready seconds, scoreboard after each question, phone sounds and
- * photo avatars. Controlled (value / onChange); design-system components only, so the web
+ * "Start live" options: Mode (Classic / Game Show), "leaderboard after every question" and
+ * how many seconds it waits (both modes; Classic keeps its own choice, off by default) and,
+ * for Game Show, the theme picker (swatch rendered with the theme's own classes + ▶ sound
+ * preview), speed points, streak bonus, get-ready seconds, phone sounds and photo avatars.
+ * Controlled (value / onChange); design-system components only, so the web
  * Session options modal and the classroom panel dialog can both use it.
  * Persist with loadGameShowSettings / saveGameShowSettings (gameShowModel.ts).
  */
@@ -25,7 +26,7 @@ import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { GameGlyph, GAME_THEME_LIST, GameThemeRoot, isGameThemeId, optionGlyph, optionLetter } from '../game-theme';
 import type { GameTheme } from '../game-theme';
-import { GET_READY_CHOICES, STREAK_CHOICES } from './gameShowModel';
+import { GET_READY_CHOICES, LEADERBOARD_AUTO_CHOICES, STREAK_CHOICES } from './gameShowModel';
 import { stageSoundEngine } from './gameSound';
 import type { GameShowSessionSettings, GameStreakMode } from './types';
 import './game-show.css';
@@ -37,6 +38,8 @@ export interface GameShowOptionsFieldsProps {
     className?: string;
     /** "Show Leaderboard at End" is off: ranks stay hidden, so no leaderboard between questions either. */
     ranksHidden?: boolean;
+    /** No question timer: Classic's ranking opens at time's up, so it cannot run. */
+    timerOff?: boolean;
 }
 
 const STREAK_LABEL: Record<GameStreakMode, string> = { OFF: 'Off', SMALL: 'Small', SPICY: 'Spicy' };
@@ -178,10 +181,28 @@ export function GameShowOptionsFields({
     disabled,
     className,
     ranksHidden,
+    timerOff,
 }: GameShowOptionsFieldsProps) {
     const set = <K extends keyof GameShowSessionSettings>(key: K, v: GameShowSessionSettings[K]) =>
         onChange({ ...value, [key]: v });
     const isGame = value.game_mode === 'GAME_SHOW';
+
+    // "Leaderboard after every question": Game Show and Classic keep separate choices.
+    const boardKey = isGame ? 'scoreboard_each_question' : 'classic_scoreboard_each_question';
+    const boardOn = value[boardKey];
+    const boardTimerOff = !isGame && !!timerOff;
+    const boardBlocked = !!ranksHidden || boardTimerOff;
+    const boardHint = ranksHidden
+        ? `Off because "Show Leaderboard at End" is off: ranks stay hidden for the whole ${isGame ? 'game' : 'session'}.`
+        : boardTimerOff
+          ? 'Needs the question timer: the ranking comes up when time is up.'
+          : isGame
+            ? boardOn
+                ? 'On: after each answer reveal the top 5 comes up on its own, with rank changes and streaks.'
+                : 'Off: no leaderboard between questions, only the podium at the end.'
+            : boardOn
+              ? 'On: when time is up on a question, the overall ranking comes up on the big screen.'
+              : 'Off: no ranking between questions, only the leaderboard at the end.';
 
     return (
         <div className={cn('flex flex-col gap-4', className)}>
@@ -202,25 +223,45 @@ export function GameShowOptionsFields({
                 </p>
             </div>
 
+            <SwitchRow
+                id="game_scoreboard_each_question"
+                icon={<Trophy className="size-4 text-primary-500" />}
+                title="Show leaderboard after every question?"
+                hint={boardHint}
+                checked={boardOn && !boardBlocked}
+                onChange={(c) => set(boardKey, c)}
+                disabled={disabled || boardBlocked}
+                highlight={!boardBlocked}
+            />
+
+            {boardOn && !boardBlocked ? (
+                <div className="flex flex-col gap-2">
+                    <span className="flex items-center gap-2 text-body font-semibold text-neutral-700">
+                        <Timer className="size-4 text-primary-500" />
+                        {isGame ? 'Leaderboard comes up after the answer in' : "Ranking comes up after time's up in"}
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                        {LEADERBOARD_AUTO_CHOICES.map((s) => (
+                            <Choice
+                                key={s}
+                                selected={value.leaderboard_auto_seconds === s}
+                                disabled={disabled}
+                                onSelect={() => set('leaderboard_auto_seconds', s)}
+                            >
+                                {`${s} s`}
+                            </Choice>
+                        ))}
+                    </div>
+                    <p className="text-caption text-neutral-500">
+                        {isGame
+                            ? 'Press "Stay on answer" during the countdown to explain the answer first.'
+                            : 'Press "Stay" during the countdown to keep the question on screen.'}
+                    </p>
+                </div>
+            ) : null}
+
             {isGame ? (
                 <>
-                    <SwitchRow
-                        id="game_scoreboard_each_question"
-                        icon={<Trophy className="size-4 text-primary-500" />}
-                        title="Show leaderboard after every question?"
-                        hint={
-                            ranksHidden
-                                ? 'Off because "Show Leaderboard at End" is off: ranks stay hidden for the whole game.'
-                                : value.scoreboard_each_question
-                                  ? 'On: after each answer reveal the top 5 comes up on its own, with rank changes and streaks.'
-                                  : 'Off: no leaderboard between questions, only the podium at the end.'
-                        }
-                        checked={value.scoreboard_each_question && !ranksHidden}
-                        onChange={(c) => set('scoreboard_each_question', c)}
-                        disabled={disabled || ranksHidden}
-                        highlight={!ranksHidden}
-                    />
-
                     <div className="flex flex-col gap-2">
                         <span className="text-subtitle font-semibold text-neutral-700">Theme</span>
                         <RadioGroup

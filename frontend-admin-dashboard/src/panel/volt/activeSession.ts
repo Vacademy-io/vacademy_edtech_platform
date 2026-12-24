@@ -39,10 +39,12 @@ export interface ActiveVoltSession {
     /** Set only for a Game Show session (absent = Classic, as before). */
     gameMode?: 'GAME_SHOW';
     /**
-     * Game Show: top-5 scoreboard after each reveal. Kept here because the resume read
-     * (get-updated-details, the learner view) does not carry it.
+     * Leaderboard after every question (Game Show: top 5 after each reveal; Classic: overall
+     * ranking at time's up) and its wait in seconds. Kept here because the resume read
+     * (get-updated-details, the learner view) carries neither.
      */
     scoreboardEachQuestion?: boolean;
+    leaderboardAutoSeconds?: number;
 }
 
 const listeners = new Set<() => void>();
@@ -86,6 +88,10 @@ export function readActiveSession(): ActiveVoltSession | null {
         scoreboardEachQuestion:
             typeof value.scoreboardEachQuestion === 'boolean'
                 ? value.scoreboardEachQuestion
+                : undefined,
+        leaderboardAutoSeconds:
+            typeof value.leaderboardAutoSeconds === 'number'
+                ? value.leaderboardAutoSeconds
                 : undefined,
     };
 }
@@ -192,7 +198,12 @@ export async function createLiveSession(
         record.gameMode = 'GAME_SHOW';
         record.scoreboardEachQuestion =
             session.scoreboard_each_question ?? options.scoreboard_each_question ?? true;
+    } else {
+        const board = session.scoreboard_each_question ?? options.scoreboard_each_question;
+        if (typeof board === 'boolean') record.scoreboardEachQuestion = board;
     }
+    const autoSeconds = session.leaderboard_auto_seconds ?? options.leaderboard_auto_seconds;
+    if (typeof autoSeconds === 'number') record.leaderboardAutoSeconds = autoSeconds;
     writeActiveSession(record);
     return record;
 }

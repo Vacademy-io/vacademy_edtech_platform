@@ -4,9 +4,9 @@
  * else uses the admin defaults (SessionOptionModel.tsx:38-48).
  *
  * Below them, the Mode (Classic / Game Show) and the Game Show options (shared
- * GameShowOptionsFields), remembered per deck. Classic sends exactly the payload it
- * always did; Game Show adds gameShowCreateFields() and unlocks the big-screen sound
- * inside the Create tap (the user gesture the browser needs).
+ * GameShowOptionsFields), remembered per deck. Both add gameShowCreateFields() (for Classic
+ * only its "leaderboard after every question" choice); Game Show also unlocks the
+ * big-screen sound inside the Create tap (the user gesture the browser needs).
  */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -92,9 +92,8 @@ export function LiveSessionDialog({
             default_seconds_for_question: seconds,
             show_results_at_last_slide: leaderboard,
         };
-        if (!isGameShow) return onConfirm(options);
         // Runs before the first await of the tap handler, so it counts as the gesture.
-        unlockStageSound(game.theme_id);
+        if (isGameShow) unlockStageSound(game.theme_id);
         return onConfirm({ ...options, ...gameShowCreateFields(game) });
     };
 
@@ -159,6 +158,7 @@ export function LiveSessionDialog({
                         value={game}
                         onChange={setGame}
                         ranksHidden={!leaderboard}
+                        timerOff={seconds <= 0}
                         className={cn('border-t border-border pt-6', GAME_FIELDS_TOUCH)}
                     />
                 </div>

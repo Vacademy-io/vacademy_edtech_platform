@@ -54,7 +54,7 @@ module.exports = {
         './src/panel/**/*.{ts,tsx}',
         './src/components/ui/**/*.{ts,tsx}',
         './src/components/design-system/{button,input,dialog,dropdown,select-field,status-chips,my-label}.tsx',
-        './src/components/common/slides/components/{ResponseOverlay,LeaderboardModal,ResponseDistributionModal,WordCloudModal,SessionLeaderboardModal}.tsx',
+        './src/components/common/slides/components/{ResponseOverlay,LeaderboardModal,ResponseDistributionModal,WordCloudModal,SessionLeaderboardModal,ClassicRanking}.tsx',
         './src/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-components/{deck-player,file-video-player}.tsx',
         './src/providers/theme/**/*.tsx',
         // Game Show stage + options shared with the web presenter

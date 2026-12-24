@@ -20,7 +20,18 @@ export interface GameShowSessionSettings {
     streak_mode: GameStreakMode;
     /** 0..10; the options UI offers 0 / 3 / 5. */
     get_ready_seconds: number;
+    /** Game Show: top 5 after every answer reveal. */
     scoreboard_each_question: boolean;
+    /**
+     * Seconds before the between-questions leaderboard opens by itself: after the answer
+     * reveal (Game Show) or after time's up (Classic). 1..30; the options UI offers 3 / 5 / 10 / 15.
+     */
+    leaderboard_auto_seconds: number;
+    /**
+     * Classic's own "leaderboard after every question" choice (off by default, so Classic
+     * stays as it was). Options UI only: the create payload sends it as scoreboard_each_question.
+     */
+    classic_scoreboard_each_question: boolean;
     phone_sounds: boolean;
     allow_custom_avatars: boolean;
 }

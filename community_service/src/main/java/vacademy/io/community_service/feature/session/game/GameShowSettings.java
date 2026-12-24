@@ -25,6 +25,13 @@ public final class GameShowSettings {
     public static final int DEFAULT_GET_READY_SECONDS = 3;
     public static final int MAX_GET_READY_SECONDS = 10;
 
+    /**
+     * Seconds before the between-questions leaderboard opens by itself: after time's up in
+     * Classic, after the answer reveal in Game Show.
+     */
+    public static final int DEFAULT_LEADERBOARD_AUTO_SECONDS = 5;
+    public static final int MAX_LEADERBOARD_AUTO_SECONDS = 30;
+
     public static final String PHASE_INTRO = "INTRO";
     public static final String PHASE_OPEN = "OPEN";
     public static final String PHASE_CLOSED = "CLOSED";
@@ -95,6 +102,13 @@ public final class GameShowSettings {
             return DEFAULT_GET_READY_SECONDS;
         }
         return Math.max(0, Math.min(MAX_GET_READY_SECONDS, value));
+    }
+
+    public static int leaderboardAutoSeconds(Integer value) {
+        if (value == null) {
+            return DEFAULT_LEADERBOARD_AUTO_SECONDS;
+        }
+        return Math.max(1, Math.min(MAX_LEADERBOARD_AUTO_SECONDS, value));
     }
 
     public static boolean flag(Boolean value, boolean defaultValue) {
