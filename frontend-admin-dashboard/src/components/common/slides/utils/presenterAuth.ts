@@ -226,6 +226,8 @@ export interface WebActiveSession {
     createdAt: number;
     showResultsAtLastSlide?: boolean;
     defaultSecondsForQuestion?: number;
+    /** Game Show: the learner view the resume reads does not carry this flag. */
+    scoreboardEachQuestion?: boolean;
 }
 
 type ActiveMap = Record<string, WebActiveSession>;

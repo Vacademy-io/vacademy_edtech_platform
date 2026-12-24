@@ -61,6 +61,8 @@ interface LiveSessionActionBarProps {
     /** sendResults: also email each participant their results (no AI summary needed). */
     onEndSession: (options?: { sendResults?: boolean }) => void;
     isEndingSession?: boolean;
+    /** Bump to open the end-session confirm from elsewhere (e.g. the Game Show podium). */
+    endConfirmRequest?: number;
     /** A real live session (not a preview): End asks for confirmation. */
     isLiveSession?: boolean;
     sseStatus?: 'connecting' | 'connected' | 'disconnected';
@@ -97,6 +99,7 @@ export const LiveSessionActionBar: React.FC<LiveSessionActionBarProps> = ({
     isWhiteboardOpen,
     onEndSession,
     isEndingSession,
+    endConfirmRequest,
     isLiveSession = false,
     sseStatus,
     onGenerateTranscript,
@@ -120,6 +123,9 @@ export const LiveSessionActionBar: React.FC<LiveSessionActionBarProps> = ({
         setIsEndConfirmOpen(false);
         onEndSession({ sendResults });
     };
+    useEffect(() => {
+        if (endConfirmRequest && isLiveSession) setIsEndConfirmOpen(true);
+    }, [endConfirmRequest, isLiveSession]);
     const qrRef = useRef<HTMLDivElement>(null); // Ref for QR code display
 
     // Corrected invitationLink construction

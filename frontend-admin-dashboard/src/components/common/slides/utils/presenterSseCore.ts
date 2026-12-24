@@ -7,7 +7,9 @@
  *   A 3 h SseEmitter with 'presenter_heartbeat' every 30 s.
  *   Events: 'participants' (full list), 'session_state_presenter'
  *   ({sessionStatus, currentSlideIndex, totalSlides} on connect, {sessionStatus:
- *   'FINISHED'} on finish). EventSource cannot set headers, so the presenter key goes in
+ *   'FINISHED'} on finish). Game Show sessions also send 'game_answer_count'
+ *   ({slide_id, answered, players}) and add answer_open_at / game_phase / serverTime to the
+ *   initial state. EventSource cannot set headers, so the presenter key goes in
  *   the query as presenter_token, a name the server's log redaction recognises. Never log
  *   the stream URL.
  *
@@ -25,12 +27,27 @@ export interface PresenterSseParticipant {
     status?: string | null;
     joined_at?: string | null;
     last_active_at?: string | null;
+    /** Game avatar id (built-in emoji id or img_… photo). */
+    avatar?: string | null;
 }
 
 export interface PresenterSseState {
     sessionStatus?: string;
     currentSlideIndex?: number;
     totalSlides?: number;
+    slideStartTimestamp?: number | null;
+    /** Server clock (epoch ms) when the state was sent. */
+    serverTime?: number;
+    /** Game Show only. */
+    answer_open_at?: number | null;
+    game_phase?: string | null;
+}
+
+/** Game Show: answered count on the current question (slide_id null off a question). */
+export interface PresenterGameAnswerCount {
+    slide_id: string | null;
+    answered: number;
+    players: number;
 }
 
 export interface PresenterSseHandlers<
@@ -40,6 +57,8 @@ export interface PresenterSseHandlers<
     onParticipants?: (participants: P[]) => void;
     onState?: (state: S) => void;
     onStatus?: (status: PresenterSseStatus) => void;
+    /** Game Show: 'game_answer_count' events. */
+    onGameAnswerCount?: (count: PresenterGameAnswerCount) => void;
     /** The server refused the presenter key. The connection has closed itself. */
     onRefused?: () => void;
 }
@@ -117,10 +136,17 @@ export function createPresenterSse<
         if (state.sessionStatus === 'FINISHED') close();
     };
 
+    const onGameAnswerCount = (event: MessageEvent) => {
+        touch();
+        const count = parseJson<PresenterGameAnswerCount>(event.data);
+        if (count && typeof count === 'object') handlers.onGameAnswerCount?.(count);
+    };
+
     const detach = () => {
         if (!source) return;
         source.removeEventListener('participants', onParticipants as EventListener);
         source.removeEventListener('session_state_presenter', onState as EventListener);
+        source.removeEventListener('game_answer_count', onGameAnswerCount as EventListener);
         source.removeEventListener('presenter_heartbeat', touch);
         source.onopen = null;
         source.onerror = null;
@@ -157,6 +183,7 @@ export function createPresenterSse<
         };
         next.addEventListener('participants', onParticipants as EventListener);
         next.addEventListener('session_state_presenter', onState as EventListener);
+        next.addEventListener('game_answer_count', onGameAnswerCount as EventListener);
         next.addEventListener('presenter_heartbeat', touch);
         next.onerror = () => {
             if (closed || source !== next) return;
