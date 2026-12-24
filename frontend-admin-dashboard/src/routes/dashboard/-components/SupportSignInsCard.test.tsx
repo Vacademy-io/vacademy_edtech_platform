@@ -8,6 +8,8 @@ const axiosMock = vi.hoisted(() => ({
     put: vi.fn(),
     delete: vi.fn(),
 }));
+const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('sonner', () => ({ toast: toastMock }));
 vi.mock('@/lib/auth/axiosInstance', () => ({ default: axiosMock }));
 vi.mock('@/constants/urls', () => ({ BASE_URL: 'https://api.test' }));
 vi.mock('@/config/baseUrl', () => ({ BACKEND_BASE_URL: 'https://api.test' }));
@@ -58,9 +60,13 @@ const row = {
     id: 'use-1',
     created_at: '2026-12-24T10:00:00Z',
     dev_email: 'dev@example.com',
-    target_user_id: 'user-9',
+    dev: '0123456789ab',
+    user_id: 'user-9',
+    username: 'teacher9',
+    full_name: 'Test Teacher',
     institute_id: 'inst-1',
     route: 'ADMIN_PASSWORD',
+    client_name: 'ADMIN_PORTAL',
     reason: 'Report shows a wrong total',
     ip: '192.0.2.10',
     user_agent: 'Mozilla/5.0 (Windows NT 10.0) Chrome/120.0 Safari/537.36',
@@ -72,12 +78,16 @@ const pass = {
     dev_email: 'dev@example.com',
     created_at: '2026-12-24T10:00:00Z',
     expires_at: '2026-12-24T15:00:00Z',
-    max_accounts: 5,
+    accounts: 5,
     accounts_used: 2,
+    listed: true,
 };
 
 type Answer = unknown[] | Error;
-/** `any` answers the one-row question, `rows` the list, by its institute. */
+/**
+ * `any` answers the one-row question, `rows` the list, by its institute. A list goes out under
+ * its name, as the server sends it; anything else goes out as it is.
+ */
 const serve = (answers: {
     mode?: string;
     staff?: boolean;
@@ -85,9 +95,13 @@ const serve = (answers: {
     rows?: (institute?: string) => Answer | Promise<Answer>;
     passes?: Answer;
 }) => {
-    const reply = (answer: Answer) => {
+    const reply = (answer: Answer, name: 'sign_ins' | 'passes') => {
         if (answer instanceof Error) throw answer;
-        return { data: answer };
+        if (!Array.isArray(answer)) return { data: answer };
+        return {
+            data:
+                name === 'sign_ins' ? { sign_ins: answer, next_before: null } : { passes: answer },
+        };
     };
     axiosMock.get.mockImplementation(
         async (url: string, config?: { params?: { limit: number; institute_id?: string } }) => {
@@ -95,13 +109,16 @@ const serve = (answers: {
                 return { data: { mode: answers.mode ?? 'ENFORCE', applies: true } };
             }
             if (url === `${STAFF}/support-sign-ins?limit=1`) {
-                return reply(answers.staff === false ? new Error('forbidden') : [row]);
+                return reply(answers.staff === false ? new Error('forbidden') : [row], 'sign_ins');
             }
             if (url === `${STAFF}/support-sign-ins`) {
-                if (config?.params?.limit === 1) return reply(answers.any ?? [row]);
-                return reply(await (answers.rows?.(config?.params?.institute_id) ?? [row]));
+                if (config?.params?.limit === 1) return reply(answers.any ?? [row], 'sign_ins');
+                return reply(
+                    await (answers.rows?.(config?.params?.institute_id) ?? [row]),
+                    'sign_ins'
+                );
             }
-            if (url === `${STAFF}/support-passes`) return reply(answers.passes ?? [pass]);
+            if (url === `${STAFF}/support-passes`) return reply(answers.passes ?? [pass], 'passes');
             throw new Error(`unexpected ${url}`);
         }
     );
@@ -161,7 +178,8 @@ describe('support sign-ins card', () => {
             'Why',
             'From',
         ]);
-        expect(screen.getByText('user-9')).toBeInTheDocument();
+        expect(screen.getByText('Test Teacher')).toBeInTheDocument();
+        expect(screen.getByText('teacher9')).toBeInTheDocument();
         expect(screen.getByText('192.0.2.10')).toBeInTheDocument();
         expect(screen.getByText('Chrome on Windows')).toBeInTheDocument();
         fireEvent.click(screen.getByRole('switch', { name: 'Show all institutes' }));
@@ -205,6 +223,29 @@ describe('support sign-ins card', () => {
         expect(await screen.findByText('Could not load the live passes.')).toBeInTheDocument();
     });
 
+    it('does not read a list without its name as a list', async () => {
+        axiosMock.get.mockImplementation(async (url: string) => {
+            if (url.endsWith('/second-step/status'))
+                return { data: { mode: 'ENFORCE', applies: true } };
+            return { data: url.endsWith('/support-passes') ? [pass] : [row] };
+        });
+        show();
+        expect(await screen.findByText('Could not load the support sign-ins.')).toBeInTheDocument();
+        expect(await screen.findByText('Could not load the live passes.')).toBeInTheDocument();
+    });
+
+    it('names the account by its id when it has no name, and marks a pass that left the list', async () => {
+        serve({
+            rows: () => [{ ...row, full_name: null, username: null }],
+            passes: [{ ...pass, listed: false }],
+        });
+        show();
+        expect(await screen.findByText('user-9')).toBeInTheDocument();
+        expect(
+            await screen.findByText('No longer on the support list: this pass opens nothing.')
+        ).toBeInTheDocument();
+    });
+
     it('says when only the latest are shown', async () => {
         serve({ rows: () => Array.from({ length: SIGN_INS_SHOWN }, () => row) });
         show();
@@ -215,7 +256,9 @@ describe('support sign-ins card', () => {
 
     it.each([false, true])('ends a pass with a reason (logins too: %s)', async (logins) => {
         serve({});
-        axiosMock.post.mockResolvedValue({ data: {} });
+        axiosMock.post.mockResolvedValue({
+            data: { pass_id: 'pass/1', revoked: true, logins_ended: logins ? 3 : 0 },
+        });
         show();
         fireEvent.click(await screen.findByRole('button', { name: 'End pass' }));
         const dialog = await screen.findByRole('dialog');
@@ -240,6 +283,9 @@ describe('support sign-ins card', () => {
             })
         );
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        expect(toastMock.success).toHaveBeenCalledWith(
+            logins ? 'Pass ended. Logins signed out: 3' : 'Pass ended'
+        );
         const passCalls = axiosMock.get.mock.calls.filter(([url]) =>
             url.endsWith('/support-passes')
         );

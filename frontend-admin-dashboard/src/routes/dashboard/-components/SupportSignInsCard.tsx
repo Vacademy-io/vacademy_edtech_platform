@@ -80,7 +80,12 @@ const columnsFor = (allInstitutes: boolean): ColumnDef<SupportSignIn>[] => [
         header: 'Account',
         cell: ({ row }) => (
             <div className="break-words">
-                <p>{row.original.target_user_id ?? '-'}</p>
+                <p>
+                    {row.original.full_name ?? row.original.username ?? row.original.user_id ?? '-'}
+                </p>
+                {row.original.full_name && row.original.username && (
+                    <p className="text-caption text-neutral-500">{row.original.username}</p>
+                )}
                 {allInstitutes && row.original.institute_id && (
                     <p className="text-caption text-neutral-500">
                         Institute {row.original.institute_id}
@@ -130,8 +135,10 @@ function EndPassDialog({ pass, onClose }: { pass: SupportPass; onClose: () => vo
     const [endLogins, setEndLogins] = useState(false);
     const end = useMutation({
         mutationFn: () => endSupportPass(pass.id, reason.trim(), endLogins),
-        onSuccess: () => {
-            toast.success('Pass ended');
+        onSuccess: (loginsEnded) => {
+            toast.success(
+                endLogins ? `Pass ended. Logins signed out: ${loginsEnded}` : 'Pass ended'
+            );
             void queryClient.invalidateQueries({ queryKey: PASSES_KEY });
             onClose();
         },
@@ -200,8 +207,13 @@ function LivePasses() {
                                 </p>
                                 <p className="text-caption text-neutral-500">
                                     Ends {when(pass.expires_at)} · {pass.accounts_used ?? '-'} of{' '}
-                                    {pass.max_accounts ?? '-'} accounts used
+                                    {pass.accounts ?? '-'} accounts used
                                 </p>
+                                {!pass.listed && (
+                                    <p className="text-caption text-neutral-500">
+                                        No longer on the support list: this pass opens nothing.
+                                    </p>
+                                )}
                             </div>
                             <MyButton
                                 buttonType="secondary"

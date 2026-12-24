@@ -307,7 +307,10 @@ export interface SupportSignIn {
     id: string | null;
     created_at: string | null;
     dev_email: string | null;
-    target_user_id: string | null;
+    /** The account that was opened. */
+    user_id: string | null;
+    username: string | null;
+    full_name: string | null;
     institute_id: string | null;
     route: string | null;
     reason: string | null;
@@ -324,14 +327,21 @@ export interface SupportPass {
     dev_email: string | null;
     created_at: string | null;
     expires_at: string | null;
-    max_accounts: number | null;
+    /** How many accounts the pass may open. */
+    accounts: number | null;
     accounts_used: number | null;
+    /** False once its e-mail has left the support list: the pass no longer opens anything. */
+    listed: boolean;
 }
 
-/** The rows of a list answer. Anything else is a failure, so it never reads as an empty list. */
-const rowsOf = (data: unknown): Record<string, unknown>[] => {
-    if (!Array.isArray(data)) throw new Error('The list could not be read');
-    return data.filter((row) => row && typeof row === 'object');
+/**
+ * The rows of a list answer, which come under a name. Anything else is a failure, so it never
+ * reads as an empty list.
+ */
+const rowsOf = (data: unknown, name: string): Record<string, unknown>[] => {
+    const rows = data && typeof data === 'object' ? (data as Record<string, unknown>)[name] : null;
+    if (!Array.isArray(rows)) throw new Error('The list could not be read');
+    return rows.filter((row) => row && typeof row === 'object');
 };
 
 const count = (value: unknown): number | null => (typeof value === 'number' ? value : null);
@@ -347,11 +357,13 @@ export const getSupportSignIns = async (options: {
             ...(options.instituteId ? { institute_id: options.instituteId } : {}),
         },
     });
-    return rowsOf(data).map((row) => ({
+    return rowsOf(data, 'sign_ins').map((row) => ({
         id: text(row.id),
         created_at: instant(row.created_at),
         dev_email: text(row.dev_email),
-        target_user_id: text(row.target_user_id),
+        user_id: text(row.user_id),
+        username: text(row.username),
+        full_name: text(row.full_name),
         institute_id: text(row.institute_id),
         route: text(row.route),
         reason: text(row.reason),
@@ -364,7 +376,7 @@ export const getSupportSignIns = async (options: {
 
 export const getSupportPasses = async (): Promise<SupportPass[]> => {
     const { data } = await authenticatedAxiosInstance.get(`${STAFF_BASE}/support-passes`);
-    return rowsOf(data).map((row) => {
+    return rowsOf(data, 'passes').map((row) => {
         const id = text(row.id);
         // A pass that cannot be ended must not look as if it could.
         if (!id) throw new Error('The list could not be read');
@@ -373,20 +385,22 @@ export const getSupportPasses = async (): Promise<SupportPass[]> => {
             dev_email: text(row.dev_email),
             created_at: instant(row.created_at),
             expires_at: instant(row.expires_at),
-            max_accounts: count(row.max_accounts),
+            accounts: count(row.accounts),
             accounts_used: count(row.accounts_used),
+            listed: row.listed !== false,
         };
     });
 };
 
-/** Ends a pass and, if asked, the logins it opened. */
+/** Ends a pass and, if asked, the logins it opened. Gives how many logins were ended. */
 export const endSupportPass = async (
     passId: string,
     reason: string,
     endLogins: boolean
-): Promise<void> => {
-    await authenticatedAxiosInstance.post(
+): Promise<number> => {
+    const { data } = await authenticatedAxiosInstance.post(
         `${STAFF_BASE}/support-passes/${encodeURIComponent(passId)}/revoke`,
         { reason, end_logins: endLogins }
     );
+    return Number(data?.logins_ended ?? 0) || 0;
 };
