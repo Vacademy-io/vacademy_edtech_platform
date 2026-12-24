@@ -13,3 +13,19 @@ export const rescheduleClassDate = async (
     });
     return response.data;
 };
+
+export const RESCHEDULE_CANCELLED_CLASS = `${BASE_URL}/admin-core-service/live-sessions/v1/reschedule-cancelled`;
+
+/** Brings back a cancelled date of a recurring class at a new date and time. */
+export const rescheduleCancelledClass = async (
+    body: ReturnType<typeof buildMoveBody>
+): Promise<string> => {
+    const response = await authenticatedAxiosInstance.post<string>(
+        RESCHEDULE_CANCELLED_CLASS,
+        body,
+        {
+            headers: { Accept: '*/*', 'Content-Type': 'application/json' },
+        }
+    );
+    return response.data;
+};

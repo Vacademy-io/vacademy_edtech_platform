@@ -326,5 +326,23 @@
         "8": "Couldn't load",
         "9": "Camera stopped",
         "10": "No permission"
+    },
+    "cancelled": {
+        "title": "Cancelled {{term}}",
+        "subtitle": "Dates cancelled in this range. Reschedule brings one back on a new date, with the same batches, teacher and link.",
+        "count": "{{count}} cancelled",
+        "missedCount": "{{count}} missed",
+        "empty": "No {{term}} were cancelled in this range.",
+        "badge": {
+            "missed": "Missed",
+            "upcoming": "Upcoming"
+        },
+        "cancelledOn": "Cancelled {{when}}",
+        "reschedule": "Reschedule",
+        "open": "Open class",
+        "untitled": "Untitled class",
+        "showMore": "Show {{n}} more",
+        "showLess": "Show less",
+        "truncated": "Showing the latest {{n}}. Narrow the dates to see the rest."
     }
 }

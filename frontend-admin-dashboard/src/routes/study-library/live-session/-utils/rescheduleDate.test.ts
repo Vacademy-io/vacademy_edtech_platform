@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { buildMoveBody, checkMove, clockOf, defaultsFor } from './rescheduleDate';
+import {
+    buildMoveBody,
+    cancelledDefaultsFor,
+    checkMove,
+    clockOf,
+    defaultsFor,
+} from './rescheduleDate';
 
 const slot = { meeting_date: '2026-12-16', start_time: '09:00:00', last_entry_time: '09:45:00' };
 
@@ -37,6 +43,27 @@ describe('checkMove', () => {
         expect(checkMove({ ...base, date: '2026-12-18' }, slot)).toBeNull();
         expect(checkMove({ ...base, time: '15:30' }, slot)).toBeNull();
         expect(checkMove({ ...base, minutes: '60' }, slot)).toBeNull();
+    });
+});
+
+describe('cancelled date', () => {
+    it('may come back at its own date and time', () => {
+        const base = defaultsFor(slot);
+        expect(checkMove(base, slot, { allowSame: true })).toBeNull();
+        expect(checkMove({ ...base, minutes: '0' }, slot, { allowSame: true })).toBe('length');
+    });
+
+    it('starts empty when its date has gone by, so a new date gets picked', () => {
+        expect(cancelledDefaultsFor(slot, true)).toEqual({
+            date: '',
+            time: '09:00',
+            minutes: '45',
+            notify: false,
+        });
+        expect(cancelledDefaultsFor(slot, false).date).toBe('2026-12-16');
+        expect(checkMove(cancelledDefaultsFor(slot, true), slot, { allowSame: true })).toBe(
+            'missing'
+        );
     });
 });
 

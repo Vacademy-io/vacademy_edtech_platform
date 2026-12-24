@@ -326,5 +326,23 @@
         "8": "Non chargé",
         "9": "Caméra arrêtée",
         "10": "Non autorisée"
+    },
+    "cancelled": {
+        "title": "{{term}} annulées",
+        "subtitle": "Dates annulées sur cette période. Reprogrammer fait revenir le cours à une nouvelle date, avec les mêmes groupes, enseignant et lien.",
+        "count": "{{count}} annulé(s)",
+        "missedCount": "{{count}} manqué(s)",
+        "empty": "Aucun cours annulé sur cette période.",
+        "badge": {
+            "missed": "Manqué",
+            "upcoming": "À venir"
+        },
+        "cancelledOn": "Annulé le {{when}}",
+        "reschedule": "Reprogrammer",
+        "open": "Ouvrir le cours",
+        "untitled": "Cours sans titre",
+        "showMore": "Afficher {{n}} de plus",
+        "showLess": "Afficher moins",
+        "truncated": "Affichage des {{n}} plus récents. Réduisez la période pour voir le reste."
     }
 }

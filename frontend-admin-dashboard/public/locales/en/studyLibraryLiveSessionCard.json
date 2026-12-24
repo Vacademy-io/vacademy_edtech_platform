@@ -50,6 +50,13 @@
         "problem": {
             "length": "Enter a length in minutes",
             "same": "That is the current date and time"
+        },
+        "cancelled": {
+            "title": "Reschedule cancelled class",
+            "hint": "The class comes back on the new date with the same batches, teacher and link. The rest of the series stays as it is.",
+            "save": "Reschedule",
+            "saved": "Class rescheduled",
+            "failed": "Could not reschedule the class"
         }
     },
     "teacher": {

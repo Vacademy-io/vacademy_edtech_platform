@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import {
+    BASE_URL,
     LIVE_CLASS_DASHBOARD,
     LIVE_CLASS_DASHBOARD_AT_RISK,
     LIVE_CLASS_DASHBOARD_CLASS_LEARNERS,
@@ -351,4 +352,48 @@ export const useFeedbackWall = (params: LiveClassDashboardParams) =>
         enabled: !!params.instituteId && !!params.startDate && !!params.endDate,
         placeholderData: keepPreviousData,
         staleTime: 60_000,
+    });
+
+// ─── Cancelled classes ──────────────────────────────────────────────────────
+
+export const LIVE_CLASS_DASHBOARD_CANCELLED = `${BASE_URL}/admin-core-service/live-session-report/dashboard/cancelled`;
+
+/** One date of a recurring class that was cancelled on its own; the series still runs. */
+export interface DashboardCancelledClass {
+    schedule_id: string;
+    session_id: string;
+    title: string | null;
+    subject: string | null;
+    meeting_date: string; // yyyy-MM-dd, in the class's own timezone
+    start_time: string | null; // HH:mm[:ss]
+    last_entry_time: string | null;
+    timezone: string | null;
+    recurrence_type: string | null;
+    instructors: DashboardInstructorRef[];
+    batch_ids: string[];
+    cancelled_at: string | null; // ISO instant
+    /** The class's start time has already gone by. */
+    past: boolean;
+}
+
+export interface DashboardCancelledResponse {
+    limit: number;
+    truncated: boolean;
+    classes: DashboardCancelledClass[];
+}
+
+/** Dates cancelled in the range, newest class date first. */
+export const useCancelledClasses = (params: LiveClassDashboardParams) =>
+    useQuery({
+        queryKey: ['live-class-dashboard', 'cancelled', params],
+        queryFn: async () =>
+            (
+                await authenticatedAxiosInstance.post<DashboardCancelledResponse>(
+                    LIVE_CLASS_DASHBOARD_CANCELLED,
+                    filterBody(params)
+                )
+            ).data,
+        enabled: !!params.instituteId && !!params.startDate && !!params.endDate,
+        placeholderData: keepPreviousData,
+        staleTime: 30_000,
     });
