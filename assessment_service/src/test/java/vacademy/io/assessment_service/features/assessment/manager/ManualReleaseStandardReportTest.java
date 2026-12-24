@@ -242,6 +242,34 @@ class ManualReleaseStandardReportTest {
     }
 
     @Test
+    void learners_off_with_parents_told_does_not_start_the_result_workflow_for_attempts_without_a_copy() throws Exception {
+        when(adminCore.isLearnerResultNotificationEnabled(anyString())).thenReturn(false);
+        when(resultMailer.resolve(anyString(), anyString())).thenReturn(parentWhatsAppOnly());
+        AssessmentWorkflowEventPublisher workflow =
+                (AssessmentWorkflowEventPublisher) ReflectionTestUtils.getField(manager, "assessmentWorkflowEventPublisher");
+        Assessment exam = manualExam();
+
+        ReflectionTestUtils.invokeMethod(manager, "createParticipantsReportAndSendEmail",
+                List.of(attempt("m1", exam, "ENDED", null)), exam, "inst-1");
+
+        // The parents are told, but the workflow stays as before: this path used to stop when learners were off.
+        verify(resultMailer).sendToParents(anyList(), eq("asmt-1"), eq("inst-1"), any());
+        verify(workflow, never()).publishResultReleased(anyList());
+    }
+
+    @Test
+    void learners_on_still_start_the_result_workflow_for_attempts_without_a_copy() throws Exception {
+        AssessmentWorkflowEventPublisher workflow =
+                (AssessmentWorkflowEventPublisher) ReflectionTestUtils.getField(manager, "assessmentWorkflowEventPublisher");
+        Assessment exam = manualExam();
+
+        ReflectionTestUtils.invokeMethod(manager, "createParticipantsReportAndSendEmail",
+                List.of(attempt("m1", exam, "ENDED", null)), exam, "inst-1");
+
+        verify(workflow).publishResultReleased(anyList());
+    }
+
+    @Test
     void learners_off_and_parents_not_told_renders_nothing() throws Exception {
         when(adminCore.isLearnerResultNotificationEnabled(anyString())).thenReturn(false);
         // resolve() leaves the parents out when the institute switch is off or the box is unticked.
