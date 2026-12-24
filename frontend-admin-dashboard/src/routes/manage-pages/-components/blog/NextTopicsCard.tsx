@@ -46,12 +46,15 @@ const Row = ({
     canManage,
     onChange,
     changing,
+    locked,
 }: {
     item: QueuedTopic;
     index: number;
     canManage: boolean;
     onChange: (reason: string | null) => void;
     changing: boolean;
+    /** a post is being written now: it may be taking one of these */
+    locked: boolean;
 }) => {
     const [open, setOpen] = useState(false);
     const [asking, setAsking] = useState(false);
@@ -74,7 +77,12 @@ const Row = ({
                     <MyButton
                         buttonType="secondary"
                         scale="small"
-                        disable={changing}
+                        disable={changing || locked}
+                        title={
+                            locked
+                                ? 'A post is being written now. Change a topic when it finishes.'
+                                : undefined
+                        }
                         onClick={() => setAsking(true)}
                     >
                         {changing ? (
@@ -98,6 +106,7 @@ const Row = ({
                     <MyButton
                         buttonType="primary"
                         scale="small"
+                        disable={locked}
                         onClick={() => {
                             onChange(reason.trim() || null);
                             setAsking(false);
@@ -180,6 +189,11 @@ export const NextTopicsCard = ({
         {!planning && note && queue.length < size && (
             <p className="mt-3 text-sm text-amber-700">{note}</p>
         )}
+        {busy && !planning && queue.length > 0 && (
+            <p className="mt-3 text-sm text-neutral-600">
+                A post is being written now. You can change topics again when it finishes.
+            </p>
+        )}
         {queue.length > 0 ? (
             <ol className="mt-3 space-y-2">
                 {queue.map((q, i) => (
@@ -189,6 +203,7 @@ export const NextTopicsCard = ({
                         index={i}
                         canManage={canManage}
                         changing={changingId === q.topic_id}
+                        locked={busy && !planning}
                         onChange={(reason) => onChange(q.topic_id, reason)}
                     />
                 ))}

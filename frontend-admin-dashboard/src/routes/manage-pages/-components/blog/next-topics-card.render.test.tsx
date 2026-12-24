@@ -70,4 +70,13 @@ describe('NextTopicsCard', () => {
         rerender(<NextTopicsCard {...base} queue={[]} planning onChange={vi.fn()} />);
         expect(screen.getByText('Picking topics…')).toBeTruthy();
     });
+
+    it('pauses changes while a post is being written (it may be taking one of them)', () => {
+        const change = vi.fn();
+        render(<NextTopicsCard {...base} queue={[q(1)]} busy onChange={change} />);
+        expect(screen.getByText(/A post is being written now/)).toBeTruthy();
+        const btn = screen.getByText('Change topic').closest('button') as HTMLButtonElement;
+        expect(btn.disabled).toBe(true);
+        expect(btn.getAttribute('title')).toMatch(/Change a topic when it finishes/);
+    });
 });

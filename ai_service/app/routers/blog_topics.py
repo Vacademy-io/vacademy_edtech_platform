@@ -454,10 +454,23 @@ async def change_queued(body: QueueChangeIn, engine_id: Optional[str] = Query(No
     """Change one of the next topics: it is set aside and the next best of the same type takes its place."""
     agent = await _ready_agent(s, engine_id)
     try:
-        await asyncio.to_thread(engine.replace_queued, agent, body.topic_id, by=s.user_id, reason=body.reason)
+        new = await asyncio.to_thread(engine.replace_queued, agent, body.topic_id, by=s.user_id, reason=body.reason)
+    except engine.TopicBeingWritten:
+        raise _err(409, "being_written", "This topic is already being written, so it can no longer be changed. "
+                                         "You can change the next ones.")
     except KeyError:
-        raise _err(404, "not_queued", "That topic is no longer in the queue.")
-    return await _engine_state(s, engine_id)
+        raise _err(404, "not_queued", "That topic is no longer in the queue. The page now shows the current ones.")
+    planning = False
+    if new is None:  # nothing else to put in its place yet: research a new topic now
+        job = await asyncio.to_thread(_db, store.get_job, agent["id"], "engine_run")
+        if not (job and job.get("status") == "running") and agent["id"] not in engine._PLANNING:
+            fresh = await asyncio.to_thread(_db, store.get_agent_by_id, agent["id"])
+            engine.start_plan(fresh or agent, s.user_id)
+            planning = True
+    state = await _engine_state(s, engine_id)
+    # how the change went, for the page: replaced by another topic, or a new one is being picked
+    state["changed"] = {"replaced_by": (new or {}).get("title"), "picking_new": planning}
+    return state
 
 
 @router.post("/engine/learn", status_code=202)

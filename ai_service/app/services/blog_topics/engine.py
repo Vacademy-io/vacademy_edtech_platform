@@ -794,10 +794,16 @@ def replace_queued(agent: Dict[str, Any], topic_id: str, *, by: Optional[str],
                    reason: Optional[str]) -> Optional[Dict[str, Any]]:
     """Change one queued topic: it is set aside (rejected, so it is not picked again) and the best open
     topic of the same type takes its place, from the research already done (no AI credits). Returns the
-    new item, or None when the place is left empty (the next planning fills it)."""
+    new item, or None when there is no other topic yet (the place is left empty; the caller starts picking
+    a new one). Raises TopicBeingWritten when a run already took it, KeyError when it is unknown."""
     queue = queue_of(agent)
     idx = next((i for i, q in enumerate(queue) if q["topic_id"] == topic_id), None)
+    logger.info("blog engine %s: change topic %s (queued: %s)", agent["id"], topic_id, idx is not None)
     if idx is None:
+        with btdb.session() as db:
+            topic = store.get_topic(db, topic_id, agent["institute_id"])
+        if topic and topic.get("status") in ("IN_DRAFT", "WRITTEN"):
+            raise TopicBeingWritten(topic_id)  # the page was showing it while a run took it
         raise KeyError(topic_id)
     old = queue[idx]
     with btdb.session() as db:
@@ -823,6 +829,10 @@ def replace_queued(agent: Dict[str, Any], topic_id: str, *, by: Optional[str],
     with btdb.session() as db:
         store.set_engine_state(db, agent["id"], {"queue": queue})
     return item
+
+
+class TopicBeingWritten(Exception):
+    """The topic left the queue because a run is writing it (or wrote it)."""
 
 
 def needs_plan(agent: Dict[str, Any], now: Optional[datetime] = None) -> bool:

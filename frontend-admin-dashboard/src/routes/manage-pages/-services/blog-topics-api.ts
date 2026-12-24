@@ -609,7 +609,7 @@ export const changeQueuedTopic = async (
     topicId: string,
     reason: string | null,
     engineId?: string | null
-): Promise<EngineState> => {
+): Promise<EngineState & { changed?: { replaced_by: string | null; picking_new: boolean } }> => {
     const res = await authenticatedAxiosInstance.post(
         `${BLOG_TOPICS_BASE}/engine/queue/change`,
         { topic_id: topicId, reason: reason || null },

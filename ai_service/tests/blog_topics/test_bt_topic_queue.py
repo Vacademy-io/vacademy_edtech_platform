@@ -164,6 +164,26 @@ def test_changing_a_topic_sets_it_aside_and_fills_its_place(fake):
         engine.replace_queued(fake["agent"](), "nope", by="u1", reason=None)
 
 
+def test_changing_a_topic_a_run_already_took_says_so(fake):
+    asyncio.run(engine.plan(fake["agent"](), engine.settings_of(fake["agent"]()), _step, by="u1"))
+    taken = fake["engine"]["queue"][0]["topic_id"]
+    asyncio.run(engine._take_queued(fake["agent"]()))  # the run takes it; the page still shows it
+    fake["topics"][taken]["status"] = "IN_DRAFT"
+    with pytest.raises(engine.TopicBeingWritten):
+        engine.replace_queued(fake["agent"](), taken, by="u1", reason=None)
+    assert taken not in fake["rejected"]
+
+
+def test_with_no_other_topic_the_place_empties_and_none_is_returned(fake):
+    asyncio.run(engine.plan(fake["agent"](), engine.settings_of(fake["agent"]()), _step, by="u1"))
+    for t in fake["topics"].values():  # every open topic is already queued, or used
+        if t["id"] not in [q["topic_id"] for q in fake["engine"]["queue"]]:
+            t["status"] = "WRITTEN"
+    first = fake["engine"]["queue"][0]["topic_id"]
+    assert engine.replace_queued(fake["agent"](), first, by="u1", reason=None) is None
+    assert first in fake["rejected"] and len(fake["engine"]["queue"]) == 4
+
+
 def test_a_changed_or_used_topic_is_skipped_at_write_time(fake):
     asyncio.run(engine.plan(fake["agent"](), engine.settings_of(fake["agent"]()), _step, by="u1"))
     q = fake["engine"]["queue"]
