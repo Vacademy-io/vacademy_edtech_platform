@@ -125,7 +125,10 @@ def pipeline(data: Dict[str, Any], *, ask, search, mx=None, maps=None, web=None,
     plan = agent.get("plan_json") or {}
     gate_cfg = gate_settings(agent)
     markets = agent.get("markets_json") or []
-    country = (markets[0] or {}).get("country") if markets else None
+    # A9: phones are read in the country of the market this organisation was found in (lead_org.country,
+    # set from that market at discovery), else the first market. An agent selling in India and the UAE read
+    # every UAE number as Indian.
+    country = _market_country(org, markets)
     place = (plan.get("places") or [None])[0]
     offer = engine_api.resolve_offer(brief)  # what is sold: the brief's offer, or its product keys
     buyer_roles = list(brief.get("buyer_roles") or plan.get("buyer_roles") or [])
@@ -287,6 +290,16 @@ def pipeline(data: Dict[str, Any], *, ask, search, mx=None, maps=None, web=None,
     }
 
 
+def _market_country(org: Dict[str, Any], markets: List[dict]) -> Optional[str]:
+    """The country to read this organisation's phones in: its own market's, when that is one of the agent's
+    markets, else the first market's (None without markets)."""
+    first = (markets[0] or {}).get("country") if markets else None
+    own = str((org or {}).get("country") or "").strip()
+    if own and any(str((m or {}).get("country") or "").strip().lower() == own.lower() for m in markets or []):
+        return own
+    return first
+
+
 def _what_was_tried(reasons: List[str], **tried) -> List[str]:
     """The gate's "no usable contact" reason replaced by what research tried before giving up ("No
     reachable contact after the website, Google Maps and 1 contact search"), when it tried more than
@@ -326,16 +339,19 @@ def _judged_from_maps(data: Dict[str, Any], *, name: str, discovery: Dict[str, A
     rated = (f"rated {listing['rating']} from {listing.get('reviews') or 0} reviews"
              if listing.get("rating") is not None else None)
     seen = "; ".join(x for x in (category or None, rated, listing.get("address")) if x)
+    listing_only = store.is_listing_only(domain)
+    no_site = "it has no website" if listing_only else "its website could not be read"
     extraction = engine_api.schema("AccountExtraction").model_validate({
         "organisation_name": name, "is_target_segment": True,
         "what_they_do": f"{category} (its Google Maps category)" if category else "Listed on Google Maps",
         "city": city, "sells_the_offer": False, "branches": [], "signals": [], "people": [], "current_software": [],
-        "job_posts": [], "unknowns": ["What it offers and who runs it: its website could not be read"],
+        "job_posts": [], "unknowns": [f"What it offers and who runs it: {no_site}"],
         "discovery_question": "",
-        "summary": f"Judged from its Google Maps listing ({seen}): its website could not be read.",
+        "summary": f"Judged from its Google Maps listing ({seen}): {no_site}.",
     })
     lead = engine_api.build_lead(
-        name=name, website=org.get("website") or f"https://{domain}/", domain=domain, extraction=extraction,
+        name=name, website=org.get("website") or ("" if store.is_listing_only(domain) else f"https://{domain}/"),
+        domain=domain, extraction=extraction,
         pages=[], contacts=[], products=offer, buyer_roles=buyer_roles,
         external_signals=discovery.get("signals") or [], signal_checks=None, hiring_roles=hiring_roles,
         country=country)
@@ -344,7 +360,11 @@ def _judged_from_maps(data: Dict[str, Any], *, name: str, discovery: Dict[str, A
     lead["maps_listing"] = {**{k: listing.get(k) for k in ("type", "rating", "reviews", "address", "cid")
                                if listing.get(k) is not None}, "source": "maps lane", "matches": kind}
     lead["organisation"] = {**lead["organisation"],
-                            "identity": "Google Maps listing only: the website could not be read"}
+                            "identity": "Google Maps listing only: it has no website" if listing_only
+                            else "Google Maps listing only: the website could not be read"}
+    if listing_only:
+        lead["organisation"]["domain"] = None
+        lead["organisation"]["website"] = None
     lead["evidence"] = [*lead["evidence"], {"field": "Google Maps listing",
                                             "value": f"{category or 'Listed'}: matches \"{kind}\"",
                                             "quote": listing.get("address") or None, "url": phone["url"]}]

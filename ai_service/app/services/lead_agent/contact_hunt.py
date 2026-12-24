@@ -174,13 +174,19 @@ def worth_a_lookup(lead: Dict[str, Any], scored: Dict[str, Any], gate_cfg: Dict[
     on the score it would have with the direct contact the lookup looks for (score(lead) re-scored with a
     direct contact: reach is 35% of the score, so a direct contact adds about 10 points over a "likely"
     one). Before, only leads already at the bar were, so the owner's number that would have lifted a 44
-    over a bar of 50 was never searched for. Further below the bar the lookup still never runs."""
+    over a bar of 50 was never searched for. Further below the bar the lookup still never runs, nor for a
+    near miss with no contact at all."""
     quality = lead.get("contact_quality") or {}
     assumed = {**lead, "contact_quality": {**quality, "level": "direct"}}
     cfg = _before_contacts(gate_cfg)
     own = int(scored.get("score") or 0)
     if own < engine_api.send_bar(cfg):
         if own < engine_api.send_bar(cfg) - NEAR_MISS_POINTS:
+            return False
+        if (quality.get("level") or "none") == "none":
+            # A near miss with no contact at all is the contact-less lead the Maps lookup and the contact hunt
+            # lift, at the effort the agent pays for (2026-12-24: with the bar at 40, a helpline-only site came
+            # within reach and a BASIC agent searched for it).
             return False
         scored = score(assumed)
     flags = [f for f in scored.get("flags") or [] if str(f).split(":", 1)[0] != "no_contact"]

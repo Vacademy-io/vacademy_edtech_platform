@@ -300,6 +300,41 @@ def _set_error(agent_id: str, error: Optional[str]) -> None:
         store.set_agent_error(db, agent_id, error)
 
 
+# A10: how often an institute's CRM opt-outs are copied to its do-not-contact list (per process).
+OPT_OUT_SYNC_EVERY_S = 1800
+_opt_out_synced: Dict[str, float] = {}
+
+
+def sync_opt_outs(institute_id: str, *, now: Optional[float] = None) -> int:
+    """store.sync_opt_outs for the institute, at most every OPT_OUT_SYNC_EVERY_S. Returns entries added."""
+    at = time.monotonic() if now is None else now
+    last = _opt_out_synced.get(institute_id)
+    if last is not None and at - last < OPT_OUT_SYNC_EVERY_S:
+        return 0
+    _opt_out_synced[institute_id] = at
+    with ladb.session() as db:
+        added = store.sync_opt_outs(db, institute_id)
+    if added:
+        logger.info("lead agent: %s opted-out contact(s) of institute %s added to the do-not-contact list",
+                    added, institute_id)
+    return added
+
+
+# P9: how often an agent's delivered leads are checked for a credit-back (per process).
+CREDIT_BACK_EVERY_S = 1800
+_credit_checked: Dict[str, float] = {}
+
+
+def credit_back(agent: dict, *, now: Optional[float] = None) -> int:
+    """billing.credit_back_bad_leads for the agent, at most every CREDIT_BACK_EVERY_S."""
+    at = time.monotonic() if now is None else now
+    last = _credit_checked.get(agent["id"])
+    if last is not None and at - last < CREDIT_BACK_EVERY_S:
+        return 0
+    _credit_checked[agent["id"]] = at
+    return billing.credit_back_bad_leads(agent)
+
+
 async def tick_agent(agent: dict) -> dict:
     """Plan, re-judge the REVIEW queue, discover and deliver for one agent. Returns a summary."""
     summary: dict = {"agent_id": agent["id"]}
@@ -328,6 +363,18 @@ async def tick_agent(agent: dict) -> dict:
         if (summary["frontier"] or {}).get("warning"):
             await report(summary["frontier"]["warning"])
     await asyncio.to_thread(discovery.schedule_discovered, agent)
+    try:
+        added = await asyncio.to_thread(sync_opt_outs, agent["institute_id"])
+        if added:
+            summary["opted_out"] = added
+    except Exception:  # noqa: BLE001 - never in the way of discovery and delivery
+        logger.exception("lead agent: opt-out sync for institute %s failed", agent["institute_id"])
+    try:
+        refunded = await asyncio.to_thread(credit_back, agent)
+        if refunded:
+            summary["credited_back"] = refunded
+    except Exception:  # noqa: BLE001
+        logger.exception("lead agent: credit-back for agent %s failed", agent["id"])
     stall = await asyncio.to_thread(local_stall_warning, agent)
     if stall:
         await report(stall)

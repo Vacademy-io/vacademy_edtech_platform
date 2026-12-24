@@ -155,8 +155,8 @@ def test_a_possible_duplicate_waits_for_a_person_only_at_or_above_the_send_bar()
     low = {"score": 30, "base_score": 50, "risk": 25, "has_intent": True,
            "flags": ["micro", "possible_duplicate:quantumcoaching.in"]}
     assert gate(low, lead, DEFAULT_GATE) == (
-        "REJECT", ["Score 30 is below the send bar (50)", "Single tutor or home tuition"])
-    assert gate({**low, "score": 50}, lead, DEFAULT_GATE)[0] == "REVIEW"
+        "REJECT", ["Score 30 is below the send bar (40)", "Single tutor or home tuition"])
+    assert gate({**low, "score": 40}, lead, DEFAULT_GATE)[0] == "REVIEW"
 
 
 # --------------------------------------------------------------------------- SQL, lock and save

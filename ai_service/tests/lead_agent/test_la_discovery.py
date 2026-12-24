@@ -143,6 +143,7 @@ def test_a_bigger_daily_quota_gets_more_rounds(la_db, fakes):
     out = asyncio.run(discovery.run_round(agent, agent["plan_json"], 5))
     assert "skipped" not in out and fakes.queries
     agent["cursor_json"]["rounds"] = 50
+    agent["cursor_json"]["productive"] = 0  # A8: rounds that found organisations would earn more
     assert asyncio.run(discovery.run_round(agent, agent["plan_json"], 5)) == {"skipped": "round limit for today"}
 
 
@@ -173,17 +174,18 @@ def test_a_whole_country_is_searched_on_maps_city_by_city(la_db, fakes):
     asyncio.run(discovery.run_round(agent, plan, 10))
     # one place at a time, every industry in it; more searches while the round still needs candidates
     assert fakes.maps_queries == [("coaching institute Delhi", 1), ("tutoring centre Delhi", 1),
-                                  ("coaching institute Mumbai", 1)]
+                                  ("coaching institute Mumbai", 1), ("tutoring centre Mumbai", 1),
+                                  ("coaching institute Bengaluru", 1)]  # A5: MAPS_PER_ROUND 5
     city = _rows(la_db, "SELECT o.city FROM lead_candidate c JOIN lead_org o ON o.id = c.org_id "
                         "WHERE c.source = 'maps'")
     assert city == [("Delhi",)]
     with la_db() as db:
         agent = store.get_agent(db, agent["id"])
-    assert agent["cursor_json"]["maps_idx"] == 3 and agent["cursor_json"]["maps_page"] == 1
+    assert agent["cursor_json"]["maps_idx"] == 5 and agent["cursor_json"]["maps_page"] == 1
     agent["markets_json"] = [{"country": "India"}]
     fakes.maps_queries.clear()
     asyncio.run(discovery.run_round(agent, plan, 10))
-    assert fakes.maps_queries[0] == ("tutoring centre Mumbai", 1)
+    assert fakes.maps_queries[0] == ("tutoring centre Bengaluru", 1)
 
 
 def test_maps_places_only_expand_a_whole_country_we_know():
@@ -290,6 +292,8 @@ def test_one_job_post_becomes_one_organisation_the_one_where_the_job_is(la_db, f
 
 
 def test_maps_skips_a_second_website_of_an_organisation_in_the_same_city(la_db, fakes, monkeypatch):
+    # Three Maps searches a round (before A5), so the one place is not searched to its last page in the first.
+    monkeypatch.setattr(discovery, "MAPS_PER_ROUND", 3)
     """"Centurion Defence Academy" at centurionacademy.in and centuriondefenceacademy.com, both Lucknow; a
     same-name institute in another city is another organisation."""
     agent = make_world(la_db, mode="REMOTE", plan=PLAN)

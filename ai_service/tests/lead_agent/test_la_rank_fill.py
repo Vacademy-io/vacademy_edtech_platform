@@ -169,7 +169,7 @@ def test_a_short_wallet_still_stops_discovery(la_db, tick, monkeypatch):
 # ---------------------------------------------------------------------------- re-judging the REVIEW queue
 
 def test_waiting_leads_are_judged_again_with_the_current_gate(la_db):
-    agent = make_world(la_db)  # send_score 50, no approval
+    agent = _set_gate(la_db, make_world(la_db), send_score=50)  # send_score 50 (the default before A1), no approval
     good = _waiting(la_db, agent, "good.in", 62)
     weak = _waiting(la_db, agent, "weak.in", 40)
     # validity holds (2026-10-30): a person sees them only at or above the bar; nobody reviews the rest
@@ -205,7 +205,7 @@ def test_waiting_leads_are_judged_again_with_the_current_gate(la_db):
         row = _row(la_db, left["id"])
         assert row["status"] == "REVIEW" and "rejudged_at" not in (row["score_json"] or {}), left["org_domain"]
     # kept for a person: stamped with the gate they were judged under, the rest of score_json as stored
-    fingerprint = engine_api.gate_fingerprint(store.DEFAULT_GATE_JSON)
+    fingerprint = engine_api.gate_fingerprint({**store.DEFAULT_GATE_JSON, "send_score": 50})
     for kept, flags in ((maps, ["maps_only"]), (dup, ["possible_duplicate:other.in"]), (listing, [])):
         assert _row(la_db, kept["id"])["score_json"] == {**_scored(kept["score"], flags), "rejudged_for": fingerprint}
     for untouched in (decided, decided_low, old):
@@ -234,7 +234,7 @@ def test_a_higher_send_bar_rejects_held_leads_it_no_longer_reaches(la_db):
 def test_a_lead_the_gate_keeps_is_read_once_per_gate_and_never_crowds_out_new_rows(la_db):
     """Review of PR 3569 (2026-10-31): a held competitor's user on a list that takes them (stored score below
     the bar, above it without that penalty) stayed in REVIEW and was read again every tick, ahead of the rest."""
-    agent = _set_gate(la_db, make_world(la_db), auto_competitor_users=True)
+    agent = _set_gate(la_db, make_world(la_db), auto_competitor_users=True, send_score=50)
     held = _waiting(la_db, agent, "held.in", 45, score_json={
         **_scored(45, ["competitor_platform:classplus", "possible_duplicate:other.in"]), "base_score": 65, "risk": 40})
     new = _waiting(la_db, agent, "new.in", 40)
@@ -251,7 +251,7 @@ def test_a_lead_the_gate_keeps_is_read_once_per_gate_and_never_crowds_out_new_ro
     assert _row(la_db, new["id"])["status"] == "REJECTED"
     assert batch() == {"approved": 0, "rejected": 0}
     # a new gate reads it once more: without the competitor rule its score (45) is below the bar
-    agent = _set_gate(la_db, agent, auto_competitor_users=False)
+    agent = _set_gate(la_db, agent, auto_competitor_users=False, send_score=50)
     assert batch(agent) == {"approved": 0, "rejected": 1}
     assert _row(la_db, held["id"])["reject_reason"].startswith("Score 45 is below the send bar (50)")
 

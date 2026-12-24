@@ -115,6 +115,47 @@ def charge(cand: Dict[str, Any], agent: Dict[str, Any]) -> Optional[Decimal]:
     return credits
 
 
+REFUND_WORDS = {
+    store.REFUND_WRONG_NUMBER: "the number we delivered was a wrong number",
+    store.REFUND_BOUNCED: "its email bounced and it had no phone",
+}
+
+
+def credit_back_bad_leads(agent: Dict[str, Any]) -> int:
+    """P9: credit back delivered leads that proved unreachable within store.REFUND_DAYS (a wrong number with
+    no other phone left, or a bounced email on a lead without a phone). The refund goes through the ledger's
+    refund_usage_charge on the lead's own charge key, which never gives back more than that charge took
+    (net of earlier refunds), so a repeat refunds nothing; then the lead records it. Returns how many leads
+    were credited back. Blocking."""
+    from ..credit_service import CreditService
+
+    with ladb.session() as db:
+        due = store.refundable_leads(db, agent["id"])
+    done = 0
+    day = pacing.agent_day(agent.get("window_json"))
+    for lead in due:
+        credits = Decimal(str(lead.get("credits_charged") or 0))
+        if credits <= 0:
+            continue
+        key = idempotency_key(lead["id"])
+        why = REFUND_WORDS.get(lead["reason"], lead["reason"])
+        try:
+            with ladb.session() as db:
+                result = CreditService(db).refund_usage_charge(
+                    lead["institute_id"], key, credits, f"Lead Agent: credited back, {why}")
+            given = Decimal(str(getattr(result, "credits_deducted", 0) or 0))
+        except Exception:  # noqa: BLE001 - the next run tries again: the refund is idempotent
+            logger.warning("lead agent: credit-back of %s failed", lead["id"], exc_info=True)
+            continue
+        with ladb.session() as db:
+            if store.mark_refunded(db, lead["id"], lead["reason"], given):
+                if given > 0:
+                    store.bump_day(db, agent["id"], day, credits=-given)
+                done += 1
+        logger.info("lead agent: lead %s credited back %s credits (%s)", lead["id"], given, lead["reason"])
+    return done
+
+
 def affordable(agent: Dict[str, Any], leads: int) -> Tuple[bool, str]:
     """Can the institute pay for `leads` more leads today (wallet, AI plan,
     monthly cap)? (ok, reason)."""

@@ -54,10 +54,10 @@ def test_free_and_isp_mailboxes_are_personal(domain):
 def test_an_email_on_the_organisations_domain_goes_out_when_the_score_passes():
     lead = _lead(_mail("hello@brightpath-example.co.uk", "general", owner="own"))
     decision, reasons = engine_api.gate(_scored(70), lead, ON)
-    assert decision == "AUTO" and reasons == ["Score 70 meets the send bar (50) with a likely contact"]
+    assert decision == "AUTO" and reasons == ["Score 70 meets the send bar (40) with a likely contact"]
     # the score still decides first
-    decision, reasons = engine_api.gate(_scored(40), lead, ON)
-    assert decision == "REJECT" and reasons[0] == "Score 40 is below the send bar (50)"
+    decision, reasons = engine_api.gate(_scored(30), lead, ON)
+    assert decision == "REJECT" and reasons[0] == "Score 30 is below the send bar (40)"
 
 
 def test_another_company_domain_counts_as_business():
@@ -93,7 +93,7 @@ def test_a_list_that_needs_approval_still_rejects_what_a_person_would():
 def test_flag_off_keeps_the_old_behaviour():
     lead = _lead(_mail("brightpath.tutor@gmail.com"))
     assert engine_api.gate(_scored(), lead, OFF) == (
-        "AUTO", ["Score 70 meets the send bar (50) with a likely contact"])
+        "AUTO", ["Score 70 meets the send bar (40) with a likely contact"])
     assert engine_api.gate(_scored(), _lead(PHONE), OFF)[0] == "AUTO"
     assert delivery.build_row(_cand(lead), OFF)["email"] == "brightpath.tutor@gmail.com"
     # an agent without the setting keeps its fingerprint (its REVIEW rows are not read again)

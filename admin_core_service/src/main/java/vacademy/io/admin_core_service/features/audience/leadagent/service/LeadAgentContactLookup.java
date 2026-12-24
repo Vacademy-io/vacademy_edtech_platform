@@ -21,7 +21,9 @@ import java.util.Set;
  * ({@code LeadDeduplicationService}) uses. Auth tables are not in this database, so the auth
  * user's own phone/email is deliberately not consulted. Any lead list of the institute counts,
  * including duplicates and opted-out leads; soft-deleted leads ({@code audience_status =
- * 'INACTIVE'}) do not. The expressions match the indexes
+ * 'INACTIVE'}) do not. A7: nor does a lead marked Lost or Not interested whose row has not changed for
+ * {@code lead-agent.reapproach-lost-after-months} months (6; 0 = never re-approach), so the organisation can
+ * be approached again. An opted-out lead always counts, however old. The expressions match the indexes
  * {@code idx_audience_response_parent_mobile_last10} (V537) and
  * {@code idx_audience_response_parent_email_lower_trim} (V548: some stored emails carry
  * surrounding whitespace, so the trim is needed to match them).
@@ -38,6 +40,12 @@ public class LeadAgentContactLookup {
               AND ar.parent_mobile IS NOT NULL
               AND RIGHT(regexp_replace(ar.parent_mobile, '[^0-9]', '', 'g'), 10) IN (:phones)
               AND (ar.audience_status IS NULL OR ar.audience_status <> 'INACTIVE')
+              AND NOT (
+                    CAST(:lostBefore AS timestamp) IS NOT NULL
+                AND COALESCE(ar.overall_status, '') <> 'OPTED_OUT'
+                AND COALESCE(ar.updated_at, ar.created_at) < CAST(:lostBefore AS timestamp)
+                AND EXISTS (SELECT 1 FROM lead_status ls
+                             WHERE ls.id = ar.lead_status_id AND ls.group_key IN ('LOST', 'NOT_INTERESTED')))
             """;
 
     private static final String EMAILS_SQL = """
@@ -48,15 +56,36 @@ public class LeadAgentContactLookup {
               AND ar.parent_email IS NOT NULL
               AND LOWER(TRIM(ar.parent_email)) IN (:emails)
               AND (ar.audience_status IS NULL OR ar.audience_status <> 'INACTIVE')
+              AND NOT (
+                    CAST(:lostBefore AS timestamp) IS NOT NULL
+                AND COALESCE(ar.overall_status, '') <> 'OPTED_OUT'
+                AND COALESCE(ar.updated_at, ar.created_at) < CAST(:lostBefore AS timestamp)
+                AND EXISTS (SELECT 1 FROM lead_status ls
+                             WHERE ls.id = ar.lead_status_id AND ls.group_key IN ('LOST', 'NOT_INTERESTED')))
             """;
 
     private final NamedParameterJdbcTemplate jdbc;
 
-    /** Which of these last-10-digit phones already belong to a live lead of the institute. */
+    /** A7: months after which a Lost or Not interested lead no longer blocks the organisation; 0 = never. */
+    private int reapproachLostAfterMonths = 6;
+
+    @org.springframework.beans.factory.annotation.Value("${lead-agent.reapproach-lost-after-months:6}")
+    void setReapproachLostAfterMonths(int months) {
+        this.reapproachLostAfterMonths = Math.max(0, months);
+    }
+
+    /** The cut-off for A7 (null when old lost leads still count), as a timestamp in the database's zone. */
+    java.sql.Timestamp lostBefore() {
+        if (reapproachLostAfterMonths <= 0) return null;
+        return java.sql.Timestamp.valueOf(java.time.LocalDateTime.now().minusMonths(reapproachLostAfterMonths));
+    }
+
+    /** Which of these last-10-digit phones already belong to a live lead of the institute (A7: see above). */
     public Set<String> existingPhones(String instituteId, Collection<String> last10Phones) {
         if (last10Phones == null || last10Phones.isEmpty()) return Set.of();
         List<String> found = jdbc.queryForList(PHONES_SQL, new MapSqlParameterSource()
                 .addValue("instituteId", instituteId)
+                .addValue("lostBefore", lostBefore(), java.sql.Types.TIMESTAMP)
                 .addValue("phones", List.copyOf(last10Phones)), String.class);
         return new LinkedHashSet<>(found);
     }
@@ -66,6 +95,7 @@ public class LeadAgentContactLookup {
         if (lowerEmails == null || lowerEmails.isEmpty()) return Set.of();
         List<String> found = jdbc.queryForList(EMAILS_SQL, new MapSqlParameterSource()
                 .addValue("instituteId", instituteId)
+                .addValue("lostBefore", lostBefore(), java.sql.Types.TIMESTAMP)
                 .addValue("emails", List.copyOf(lowerEmails)), String.class);
         Set<String> out = new LinkedHashSet<>();
         for (String e : found) {

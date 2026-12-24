@@ -160,7 +160,9 @@ export const WEEKDAYS: { value: number; label: string }[] = [
 ];
 
 export const DEFAULT_GATE: AgentGate = {
-    send_score: 50,
+    // A1: 40 lets a typical small institute (enquiry form, a reachable mobile) through; a buying
+    // signal ranks it higher. Same default as the backend (engine scoring.DEFAULT_GATE).
+    send_score: 40,
     require_approval: false,
     // Legacy: no longer decide anything, but the payload still carries them.
     auto_score: 70,

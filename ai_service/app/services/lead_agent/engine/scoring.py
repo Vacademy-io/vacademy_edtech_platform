@@ -92,9 +92,12 @@ HARD_REJECT_FLAGS = ("no_contact", "site_unreadable", "not_target_segment", "exc
 RISK_FLAGS = ("competitor_platform", "enterprise", "micro")
 
 # send_score: the lowest score a lead is sent with (rank and fill, 2026-10-30). An agent saved before it
-# has none and gets this default. auto_score / review_score (the two bars before it) may still be in an
+# has none and gets this default. 40 since 2026-12-24 (plan A1): at 50 the typical small coaching institute
+# (enquiry form, admissions open, a front-desk mobile, no buying signal: fit 56, reach 70 = 44; with online
+# courses 49) was rejected, and a buying signal was needed to pass. At 40 it passes and a buying signal
+# ranks it higher. An agent that saved its own bar keeps it. auto_score / review_score (the two bars before it) may still be in an
 # agent's gate_json; the gate ignores them.
-DEFAULT_GATE = {"send_score": 50, "require_approval": False, "min_contact": "likely", "require_intent": False,
+DEFAULT_GATE = {"send_score": 40, "require_approval": False, "min_contact": "likely", "require_intent": False,
                 "auto_competitor_users": False, "org_email_only": False}
 # gate()'s own rules, part of gate_fingerprint: bumped when gate() decides differently from the same stored
 # score and settings, so the REVIEW queue is judged again once (scheduler.rejudge_waiting skips a row
