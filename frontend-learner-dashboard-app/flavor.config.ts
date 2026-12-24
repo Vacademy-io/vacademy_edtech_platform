@@ -381,4 +381,11 @@ export const flavorConfig: FlavorConfigs = {
     domain: "vacademy.io",
     subdomain: "genalphaacademy",
   },
+
+  // Aceoptio iOS + Android app (aceoptio.vacademy.io)
+  "com.aceoptio.app": {
+    appName: "Aceoptio",
+    domain: "vacademy.io",
+    subdomain: "aceoptio",
+  },
 };
