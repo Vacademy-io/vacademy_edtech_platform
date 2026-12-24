@@ -38,6 +38,7 @@ import { RichContentRenderer } from '@/routes/assessment/assessment-list/offline
 import { useQuery } from '@tanstack/react-query';
 import { getSlideActivityStats } from '@/services/study-library/slide-operations/slide-activity-stats';
 import type { TFunction } from 'i18next';
+import { AssignmentAiCriteriaPanel } from '@/components/common/student-slide-tracking/assignment-ai-criteria-panel';
 
 const buildQuestionTypeLabels = (t: TFunction): Record<string, string> => ({
     MCQS: t('questionTypes.mcqs'),
@@ -392,6 +393,12 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                         />
                     </div>
                 </div>
+
+                {/* The teacher's criteria for the AI check of submitted copies */}
+                <AssignmentAiCriteriaPanel
+                    slideId={activeItem.id}
+                    totalMarks={form.watch('totalMarks') ?? null}
+                />
 
                 {/* Share Assignment Link */}
                 <ShareAssignmentLink slideId={activeItem.id} />

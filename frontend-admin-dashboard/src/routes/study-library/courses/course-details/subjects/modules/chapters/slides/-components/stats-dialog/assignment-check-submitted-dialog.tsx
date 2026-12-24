@@ -16,6 +16,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { useToolCostPreview } from '@/components/common/ai-credits/useToolCostPreview';
 import { cn } from '@/lib/utils';
+import { AssignmentAiCriteriaPanel } from '@/components/common/student-slide-tracking/assignment-ai-criteria-panel';
 import {
     fetchAssignmentAiBulk,
     triggerAssignmentAiBulk,
@@ -113,6 +114,8 @@ export const AssignmentCheckSubmittedDialog = ({
                     alert when it is done. The AI marks only fill each grade form - learners see
                     nothing until you save the grade.
                 </p>
+
+                <AssignmentAiCriteriaPanel slideId={slideId} />
 
                 {preview.isLoading ? (
                     <DashboardLoader height="6rem" />
