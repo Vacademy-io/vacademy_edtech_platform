@@ -50,10 +50,11 @@ public class SecondStepSelfService {
 
     public Map<String, Object> status(User user) {
         Map<String, Object> status = new LinkedHashMap<>();
-        boolean staff = gate.isStaff(user);
+        List<String> staffInstitutes = gate.staffInstitutes(user);
         Optional<SecondStepStore.UserStep> step = store.findUserStep(user.getId());
-        status.put("mode", gate.mode().name());
-        status.put("applies", staff);
+        status.put("mode", gate.effectiveMode(staffInstitutes).name());
+        gate.enforceFrom().ifPresent(date -> status.put("enforce_from", date.toString()));
+        status.put("applies", !staffInstitutes.isEmpty());
         status.put("totp_enabled", step.map(SecondStepStore.UserStep::totpEnabled).orElse(false));
         status.put("recovery_codes_left", store.unusedRecoveryCodes(user.getId()).size());
         status.put("remembered_devices", store.listDevices(user.getId(), clock.instant()).size());
@@ -64,6 +65,8 @@ public class SecondStepSelfService {
         if (SignInStepGate.hasPhone(user)) {
             status.put("phone_hint", SignInStepGate.phoneHint(user.getMobileNumber()));
         }
+        status.put("email_confirmed", factors.addressConfirmed(user, SecondStepFactors.EMAIL));
+        status.put("phone_confirmed", factors.addressConfirmed(user, SecondStepFactors.WHATSAPP));
         return status;
     }
 
@@ -74,9 +77,7 @@ public class SecondStepSelfService {
         if (!StringUtils.hasText(channel)) {
             channel = SignInStepGate.hasEmail(user) ? SecondStepFactors.EMAIL : SecondStepFactors.WHATSAPP;
         }
-        boolean available = (SecondStepFactors.EMAIL.equals(channel) && SignInStepGate.hasEmail(user))
-                || (SecondStepFactors.WHATSAPP.equals(channel) && SignInStepGate.hasPhone(user));
-        if (!available) {
+        if (!SecondStepFactors.hasAddress(user, channel)) {
             throw new SignInStepRefusedException(HttpStatus.BAD_REQUEST, SignInStepRefusedException.METHOD_UNAVAILABLE,
                     "That way of receiving a code is not available for this account.");
         }
@@ -92,6 +93,21 @@ public class SecondStepSelfService {
         Map<String, Object> answer = new LinkedHashMap<>();
         answer.put("sent", true);
         answer.put("channel", channel);
+        return answer;
+    }
+
+    /** Confirms, with a code from {@link #sendOwnCode}, that the user's e-mail or phone receives codes. */
+    public Map<String, Object> confirmAddress(User user, String requestedMethod, String code) {
+        String method = SecondStepFactors.normaliseMethod(requestedMethod);
+        if (!SecondStepFactors.hasAddress(user, method)) {
+            throw new SignInStepRefusedException(HttpStatus.BAD_REQUEST, SignInStepRefusedException.METHOD_UNAVAILABLE,
+                    "That way of receiving a code is not available for this account.");
+        }
+        requireFreshProof(user, method, code);
+        factors.recordAddressConfirmed(user, method);
+        Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("confirmed", true);
+        answer.put("method", method);
         return answer;
     }
 

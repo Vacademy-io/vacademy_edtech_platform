@@ -52,6 +52,12 @@ public class SecondStepController {
                 request == null ? null : request.instituteId());
     }
 
+    @PostMapping("/confirm")
+    public Map<String, Object> confirmAddress(@RequestAttribute("user") CustomUserDetails user,
+                                              @RequestBody SignInStepRequests.Proof proof) {
+        return selfService.confirmAddress(me(user), proof.method(), proof.code());
+    }
+
     @PostMapping("/totp/setup")
     public Map<String, Object> startTotp(@RequestAttribute("user") CustomUserDetails user,
                                          @RequestBody SignInStepRequests.Proof proof) {

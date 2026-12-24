@@ -5,9 +5,12 @@ import org.mockito.MockedStatic;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -21,8 +24,10 @@ import vacademy.io.common.auth.entity.UserRole;
 import vacademy.io.common.auth.repository.UserRoleRepository;
 
 import java.lang.reflect.Field;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -38,6 +43,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /** Who is asked for the second step, in each mode and on each route. */
+@ExtendWith(OutputCaptureExtension.class)
 class SignInStepGateTest {
 
     private final InMemorySecondStepStore store = new InMemorySecondStepStore();
@@ -56,7 +62,7 @@ class SignInStepGateTest {
     }
 
     private SignInStepGate gate(String mode) {
-        return new SignInStepGate(store, roles, mode);
+        return new SignInStepGate(store, roles, mode, "", "");
     }
 
     static UserRole role(String name, String institute, String status) {
@@ -127,6 +133,114 @@ class SignInStepGateTest {
         assertTrue(decision.proceeds());
         assertEquals(SecondStepLevel.NOT_ASKED, decision.level());
         assertThat(store.challengesByHash).isEmpty();
+    }
+
+    // ── A dated start ──
+
+    static final String DATE = "2030-01-31T18:30:00Z";
+    static final Instant START = Instant.parse(DATE);
+
+    private SignInStepGate gateAt(Instant now, String mode, String date, String early) {
+        SignInStepGate gate = new SignInStepGate(store, roles, mode, date, early);
+        gate.clock = Clock.fixed(now, ZoneOffset.UTC);
+        return gate;
+    }
+
+    private static SignInStepDecision signIn(SignInStepGate gate, User user) {
+        return gate.decide(user, SignInRoute.ADMIN_PASSWORD, ctx());
+    }
+
+    @Test
+    void beforeTheDateLogStillOnlyRecords(CapturedOutput output) {
+        SignInStepDecision decision = signIn(gateAt(START.minusMillis(1), "log", DATE, ""), staff());
+        assertEquals(SecondStepLevel.NOT_ASKED, decision.level());
+        assertThat(output).contains("TWO_STEP_WOULD_ASK");
+        assertThat(store.challengesByHash).isEmpty();
+    }
+
+    @Test
+    void fromTheDateLogActsAsEnforce() {
+        for (Instant now : List.of(START, START.plus(Duration.ofDays(40)))) {
+            assertThrows(SignInStepRefusedException.class, () -> signIn(gateAt(now, "log", DATE, ""), staff()));
+        }
+        assertEquals(SecondStepLevel.NOT_ASKED, signIn(gateAt(START, "log", DATE, ""), learner()).level());
+        User unreachable = user("u-6", null, "12", role("ADMIN", "inst-a", "ACTIVE"));
+        assertEquals(SecondStepLevel.NO_CHANNEL, signIn(gateAt(START, "log", DATE, ""), unreachable).level());
+
+        request.addHeader(SignInStepGate.CLIENT_HEADER, "1");
+        assertThat(signIn(gateAt(START, "log", DATE, ""), staff()).proceeds()).isFalse();
+
+        store.savePause("inst-a", START.plusSeconds(60), "exam day", "sa", START);
+        assertEquals(SecondStepLevel.PAUSED, signIn(gateAt(START, "log", DATE, ""), staff()).level());
+
+        request.addHeader(SignInStepGate.DEVICE_HEADER,
+                rememberDevice("staff-1", START.minusSeconds(60), Duration.ofDays(30)));
+        assertEquals(SecondStepLevel.DEVICE, signIn(gateAt(START, "log", DATE, ""), staff()).level());
+    }
+
+    @Test
+    void oneGateSwitchesByItselfAtTheDate() {
+        SignInStepGate gate = gateAt(START.minusSeconds(1), "log", DATE, "");
+        assertTrue(signIn(gate, staff()).proceeds());
+        gate.clock = Clock.fixed(START, ZoneOffset.UTC);
+        assertThrows(SignInStepRefusedException.class, () -> signIn(gate, staff()));
+    }
+
+    @Test
+    void offAndEnforceIgnoreTheDate(CapturedOutput output) {
+        SignInStepDecision off = signIn(gateAt(START.plusSeconds(1), "off", DATE, "inst-a"), staff());
+        assertTrue(off.proceeds());
+        assertNull(off.level());
+        assertNull(SignInStepGate.oneTime(gateAt(START, "off", DATE, ""), staff()));
+        assertThat(output).contains("has no effect while security.two-step.mode is off");
+        assertThrows(SignInStepRefusedException.class,
+                () -> signIn(gateAt(START.minusSeconds(1), "enforce", DATE, ""), staff()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "31 January", "2030-01-31", "2030-01-31T18:30:00", "0" })
+    void anUnreadableDateIsNoDate(String date, CapturedOutput output) {
+        SignInStepGate gate = gateAt(START.plus(Duration.ofDays(9999)), "log", date, "");
+        assertThat(gate.enforceFrom()).isEmpty();
+        assertEquals(SecondStepLevel.NOT_ASKED, signIn(gate, staff()).level());
+        assertThat(output.getAll().split("is not an ISO-8601 instant", -1)).hasSize(2);
+        assertThat(output).contains("enforce-from=none");
+    }
+
+    // ── The early list ──
+
+    @Test
+    void earlyListAsksOnlyStaffWhoseInstitutesAreAllOnIt() {
+        Instant now = START.minus(Duration.ofDays(5));
+        User twoPlaces = user("u-5", "x@example.org", null, role("ADMIN", "inst-a", "ACTIVE"),
+                role("TEACHER", "inst-b", "ACTIVE"));
+        assertThrows(SignInStepRefusedException.class, () -> signIn(gateAt(now, "log", DATE, " , inst-a ,"), staff()));
+        assertThrows(SignInStepRefusedException.class, () -> signIn(gateAt(now, "log", "", "inst-a"), staff()));
+        assertThrows(SignInStepRefusedException.class,
+                () -> signIn(gateAt(now, "log", DATE, "inst-b, inst-a"), twoPlaces));
+        assertEquals(SecondStepLevel.NOT_ASKED, signIn(gateAt(now, "log", DATE, "inst-a"), twoPlaces).level());
+        assertEquals(SecondStepLevel.NOT_ASKED, signIn(gateAt(now, "log", DATE, " , "), staff()).level());
+        assertEquals(SecondStepLevel.NOT_ASKED, signIn(gateAt(now, "log", DATE, "inst-a"), learner()).level());
+        assertNull(signIn(gateAt(now, "off", "", "inst-a"), staff()).level());
+    }
+
+    @Test
+    void earlyListDoesNotReachAPlatformAccountWithoutAStaffRole() {
+        User platform = user("platform-1", "p@example.org", null);
+        try (MockedStatic<SuperAdminAuthUtil> list = mockStatic(SuperAdminAuthUtil.class, CALLS_REAL_METHODS)) {
+            list.when(() -> SuperAdminAuthUtil.isSuperAdminUserId("platform-1")).thenReturn(true);
+            assertEquals(SecondStepLevel.NOT_ASKED,
+                    signIn(gateAt(START.minusSeconds(1), "log", DATE, "inst-a"), platform).level());
+            assertThrows(SignInStepRefusedException.class,
+                    () -> signIn(gateAt(START, "log", DATE, "inst-a"), platform));
+        }
+    }
+
+    @Test
+    void startUpLineGivesTheNumberOfInstitutesNotTheirIds(CapturedOutput output) {
+        gateAt(START, "log", DATE, "inst-a,inst-b");
+        assertThat(output).contains("security.two-step.mode=LOG enforce-from=2030-01-31T18:30:00Z early-institutes=2")
+                .doesNotContain("inst-a");
     }
 
     // ── Who ──

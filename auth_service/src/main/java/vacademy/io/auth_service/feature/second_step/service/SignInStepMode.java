@@ -2,7 +2,10 @@ package vacademy.io.auth_service.feature.second_step.service;
 
 import java.util.Locale;
 
-/** security.two-step.mode: off = as before, log = record who would be asked, enforce = ask. */
+/**
+ * security.two-step.mode: off = as before, log = record who would be asked, enforce = ask.
+ * What applies to one person now is {@link SignInStepGate#effectiveMode}.
+ */
 public enum SignInStepMode {
     OFF, LOG, ENFORCE;
 

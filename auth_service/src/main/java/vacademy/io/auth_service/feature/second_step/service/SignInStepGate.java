@@ -24,10 +24,14 @@ import vacademy.io.common.auth.service.UserRoleService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -59,17 +63,64 @@ public class SignInStepGate {
     private final UserRoleRepository userRoleRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final SignInStepMode mode;
+    /** From this instant LOG acts as ENFORCE; null = no date. */
+    private final Instant enforceFrom;
+    /** Staff who belong only to these institutes are asked while the mode is still LOG. */
+    private final Set<String> earlyInstitutes;
     Clock clock = Clock.systemUTC();
 
     public SignInStepGate(SecondStepStore store, UserRoleRepository userRoleRepository,
-                          @Value("${security.two-step.mode:off}") String mode) {
+                          @Value("${security.two-step.mode:off}") String mode,
+                          @Value("${security.two-step.enforce-from:}") String enforceFrom,
+                          @Value("${security.two-step.early-institutes:}") String earlyInstitutes) {
         this.store = store;
         this.userRoleRepository = userRoleRepository;
         this.mode = SignInStepMode.parse(mode);
+        this.enforceFrom = parseDate(enforceFrom);
+        this.earlyInstitutes = Arrays.stream((earlyInstitutes == null ? "" : earlyInstitutes).split(","))
+                .map(String::trim).filter(id -> !id.isEmpty()).collect(Collectors.toUnmodifiableSet());
+        log.info("security.two-step.mode={} enforce-from={} early-institutes={}", this.mode,
+                this.enforceFrom == null ? "none" : this.enforceFrom, this.earlyInstitutes.size());
+        if (this.mode == SignInStepMode.OFF && this.enforceFrom != null) {
+            log.warn("security.two-step.enforce-from is set but has no effect while security.two-step.mode is off");
+        }
     }
 
+    /** Blank or unreadable = no date, so a mistyped value never starts the step. */
+    private static Instant parseDate(String value) {
+        if (!StringUtils.hasText(value)) {
+            return null;
+        }
+        try {
+            return Instant.parse(value.trim());
+        } catch (DateTimeParseException e) {
+            log.error("security.two-step.enforce-from is not an ISO-8601 instant such as 2030-01-31T18:30:00Z; "
+                    + "no date is set");
+            return null;
+        }
+    }
+
+    /** The configured mode. What applies to one person now is {@link #effectiveMode}. */
     public SignInStepMode mode() {
         return mode;
+    }
+
+    /** The configured start date; empty when there is none or the mode is off. */
+    public Optional<Instant> enforceFrom() {
+        return mode == SignInStepMode.OFF ? Optional.empty() : Optional.ofNullable(enforceFrom);
+    }
+
+    /**
+     * The mode that applies now to a person with these live staff institutes. LOG becomes ENFORCE
+     * for everyone at the start date, and before it for staff whose institutes are all on the early list.
+     */
+    public SignInStepMode effectiveMode(Collection<String> staffInstitutes) {
+        if (mode != SignInStepMode.LOG) {
+            return mode;
+        }
+        boolean started = enforceFrom != null && !clock.instant().isBefore(enforceFrom);
+        boolean early = !staffInstitutes.isEmpty() && earlyInstitutes.containsAll(staffInstitutes);
+        return started || early ? SignInStepMode.ENFORCE : SignInStepMode.LOG;
     }
 
     /**
@@ -106,7 +157,7 @@ public class SignInStepGate {
         boolean clientCanAsk = clientCanAsk();
         String inst = ctx == null ? null : ctx.getInstituteId();
         String client = ctx == null ? null : ctx.getClientName();
-        if (mode == SignInStepMode.LOG || !route.asks()) {
+        if (effectiveMode(staffInstitutes) == SignInStepMode.LOG || !route.asks()) {
             event("WOULD_ASK", user.getId(), inst, route, client, clientCanAsk, null);
             return SignInStepDecision.proceed(SecondStepLevel.NOT_ASKED);
         }
@@ -153,10 +204,6 @@ public class SignInStepGate {
         }
         return roles.stream().filter(UserRoleService::isLiveStaffRole).map(UserRole::getInstituteId)
                 .filter(Objects::nonNull).distinct().collect(Collectors.toList());
-    }
-
-    public boolean isStaff(User user) {
-        return !staffInstitutes(user).isEmpty();
     }
 
     /** The ways this user can meet the step, in the order a client should offer them. */

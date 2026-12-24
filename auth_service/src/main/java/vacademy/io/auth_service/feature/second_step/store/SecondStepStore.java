@@ -119,4 +119,7 @@ public interface SecondStepStore {
     void audit(String userId, String actorUserId, String instituteId, String event, String reason, Instant now);
 
     int countEvents(String userId, String event, Instant since);
+
+    /** The reason on the user's newest row for this event; empty when there is no row or it has none. */
+    Optional<String> latestReason(String userId, String event);
 }

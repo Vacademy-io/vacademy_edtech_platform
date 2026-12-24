@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -257,5 +258,12 @@ public class JdbcSecondStepStore implements SecondStepStore {
         Integer count = jdbc.queryForObject("SELECT count(*) FROM second_step_audit WHERE user_id = ? AND event = ? "
                 + "AND created_at > ?", Integer.class, userId, event, ts(since));
         return count == null ? 0 : count;
+    }
+
+    @Override
+    public Optional<String> latestReason(String userId, String event) {
+        return jdbc.queryForList("SELECT reason FROM second_step_audit WHERE user_id = ? AND event = ? "
+                + "ORDER BY created_at DESC LIMIT 1", String.class, userId, event)
+                .stream().filter(Objects::nonNull).findFirst();
     }
 }

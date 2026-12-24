@@ -3,11 +3,16 @@ package vacademy.io.auth_service.feature.second_step.service;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import vacademy.io.auth_service.feature.auth.manager.AuthManager;
 import vacademy.io.auth_service.feature.institute_oauth.service.OAuthClientSecretCipher;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
 import vacademy.io.auth_service.feature.second_step.InMemorySecondStepStore;
+import vacademy.io.auth_service.feature.second_step.controller.SecondStepController;
 import vacademy.io.auth_service.feature.second_step.controller.SecondStepSuperAdminController;
+import vacademy.io.auth_service.feature.second_step.controller.SignInStepExceptionAdvice;
 import vacademy.io.auth_service.feature.second_step.dto.SignInStepRequests;
 import vacademy.io.auth_service.feature.second_step.store.SecondStepStore;
 import vacademy.io.common.auth.entity.User;
@@ -17,8 +22,10 @@ import vacademy.io.common.auth.repository.UserRoleRepository;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.notification.dto.EmailOTPRequest;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.HashSet;
 import java.util.List;
@@ -36,6 +43,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** The user's own settings (authenticator, recovery codes, devices) and the super-admin reset and pause. */
 class SecondStepSettingsTest {
@@ -56,7 +67,7 @@ class SecondStepSettingsTest {
 
     @BeforeEach
     void setUp() {
-        gate = new SignInStepGate(store, roles, "enforce");
+        gate = new SignInStepGate(store, roles, "enforce", "", "");
         factors = new SecondStepFactors(store, notifications, mock(AuthManager.class), cipher);
         self = new SecondStepSelfService(store, gate, factors, "Test");
         admin = new SecondStepAdminService(store, factors, users, roles);
@@ -67,6 +78,119 @@ class SecondStepSettingsTest {
         when(roles.findByUser(staff)).thenReturn(List.of(SignInStepGateTest.role("ADMIN", "inst-a", "ACTIVE")));
         when(users.findById("staff-1")).thenReturn(Optional.of(staff));
         when(notifications.verifyOTP(any())).thenAnswer(inv -> RIGHT.equals(((EmailOTPRequest) inv.getArgument(0)).getOtp()));
+    }
+
+    // ── Status ──
+
+    static final Instant START = Instant.parse("2030-01-31T18:30:00Z");
+
+    private Map<String, Object> statusAt(Instant now, String mode, String date, String early) {
+        SignInStepGate dated = new SignInStepGate(store, roles, mode, date, early);
+        dated.clock = Clock.fixed(now, ZoneOffset.UTC);
+        return new SecondStepSelfService(store, dated, factors, "Test").status(staff);
+    }
+
+    @Test
+    void statusShowsTheModeThatAppliesNowAndTheDate() {
+        String date = START.toString();
+        assertThat(statusAt(START.minusSeconds(1), "log", date, "")).containsEntry("mode", "LOG")
+                .containsEntry("enforce_from", "2030-01-31T18:30:00Z").containsEntry("applies", true);
+        assertThat(statusAt(START, "log", date, "")).containsEntry("mode", "ENFORCE")
+                .containsEntry("enforce_from", "2030-01-31T18:30:00Z");
+        assertThat(statusAt(START.minusSeconds(1), "log", "2030-02-01T00:00:00+05:30", "inst-a"))
+                .containsEntry("mode", "ENFORCE").containsEntry("enforce_from", "2030-01-31T18:30:00Z");
+        assertThat(statusAt(START, "log", "", "inst-b")).containsEntry("mode", "LOG")
+                .doesNotContainKey("enforce_from");
+        assertThat(statusAt(START, "log", "31 January", "")).containsEntry("mode", "LOG")
+                .doesNotContainKey("enforce_from");
+        assertThat(statusAt(START, "off", date, "inst-a")).containsEntry("mode", "OFF")
+                .doesNotContainKey("enforce_from");
+    }
+
+    // ── Confirming an address ──
+
+    private SignInStepRefusedException refusedConfirm(String method, String code) {
+        return assertThrows(SignInStepRefusedException.class, () -> self.confirmAddress(staff, method, code));
+    }
+
+    @Test
+    void confirmingTheEmailHoldsUntilTheAddressChanges() {
+        assertThat(self.status(staff)).containsEntry("email_confirmed", false).containsEntry("phone_confirmed", false);
+        assertThat(self.confirmAddress(staff, "email", RIGHT)).containsEntry("confirmed", true)
+                .containsEntry("method", "EMAIL");
+        assertThat(self.status(staff)).containsEntry("email_confirmed", true).containsEntry("phone_confirmed", false);
+        String[] row = store.audit.stream().filter(a -> a[3].equals("EMAIL_CONFIRMED")).findFirst().orElseThrow();
+        assertThat(row[4]).matches("[0-9a-f]{32}");
+
+        staff.setEmail(" Teacher@Example.org ");
+        assertThat(self.status(staff)).containsEntry("email_confirmed", true);
+        staff.setEmail("other@example.org");
+        assertThat(self.status(staff)).containsEntry("email_confirmed", false);
+        self.confirmAddress(staff, "EMAIL", RIGHT);
+        assertThat(self.status(staff)).containsEntry("email_confirmed", true);
+        // Only the newest confirmation counts.
+        staff.setEmail("teacher@example.org");
+        assertThat(self.status(staff)).containsEntry("email_confirmed", false);
+        staff.setEmail(null);
+        assertThat(self.status(staff)).containsEntry("email_confirmed", false);
+    }
+
+    @Test
+    void confirmingThePhoneHoldsUntilTheNumberChanges() {
+        staff.setMobileNumber("+91 98765 43210");
+        when(notifications.verifyWhatsAppOTP(any())).thenReturn(true);
+        assertThat(self.confirmAddress(staff, "WHATSAPP", RIGHT)).containsEntry("method", "WHATSAPP");
+        assertThat(self.status(staff)).containsEntry("phone_confirmed", true).containsEntry("email_confirmed", false);
+        staff.setMobileNumber("919876543210");
+        assertThat(self.status(staff)).containsEntry("phone_confirmed", true);
+        staff.setMobileNumber("919876543211");
+        assertThat(self.status(staff)).containsEntry("phone_confirmed", false);
+    }
+
+    @Test
+    void wrongConfirmCodeIsRefusedAndCounted() {
+        SignInStepRefusedException refused = refusedConfirm("EMAIL", "000000");
+        assertEquals(HttpStatus.UNAUTHORIZED, refused.getStatus());
+        assertEquals("SIGN_IN_STEP_FRESH_CODE_REQUIRED", refused.getCode());
+        assertThat(store.audited(SecondStepFactors.EVENT_FAILED)).isTrue();
+        assertThat(store.audited("EMAIL_CONFIRMED")).isFalse();
+        for (int i = 0; i < 9; i++) {
+            refusedConfirm("EMAIL", "000000");
+        }
+        assertEquals("SIGN_IN_STEP_HELD", refusedConfirm("EMAIL", RIGHT).getCode());
+        assertThat(self.status(staff)).containsEntry("email_confirmed", false);
+    }
+
+    @Test
+    void onlyAUsableEmailOrPhoneCanBeConfirmed() {
+        String recovery = self.newRecoveryCodes(staff).get(0);
+        staff.setMobileNumber("12");
+        for (String method : new String[] { "RECOVERY", "TOTP", "SMS", "", null, "WHATSAPP" }) {
+            SignInStepRefusedException refused = refusedConfirm(method, recovery);
+            assertEquals(HttpStatus.BAD_REQUEST, refused.getStatus());
+            assertEquals("SIGN_IN_STEP_METHOD_UNAVAILABLE", refused.getCode());
+        }
+        staff.setEmail(null);
+        assertEquals("SIGN_IN_STEP_METHOD_UNAVAILABLE", refusedConfirm("EMAIL", RIGHT).getCode());
+        assertEquals(10, store.unusedRecoveryCodes("staff-1").size());
+        assertThat(store.audited(SecondStepFactors.EVENT_FAILED)).isFalse();
+    }
+
+    @Test
+    void confirmRouteActsOnTheSignedInUser() throws Exception {
+        CustomUserDetails me = mock(CustomUserDetails.class);
+        when(me.getUserId()).thenReturn("staff-1");
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new SecondStepController(self, users))
+                .setControllerAdvice(new SignInStepExceptionAdvice()).build();
+        mvc.perform(post("/auth-service/v1/second-step/confirm").requestAttr("user", me)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"method\":\"EMAIL\",\"code\":\"000000\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("SIGN_IN_STEP_FRESH_CODE_REQUIRED"));
+        mvc.perform(post("/auth-service/v1/second-step/confirm").requestAttr("user", me)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"method\":\"EMAIL\",\"code\":\"" + RIGHT + "\"}"))
+                .andExpect(status().isOk()).andExpect(content().json("{\"confirmed\":true,\"method\":\"EMAIL\"}"));
+        assertThat(self.status(staff)).containsEntry("email_confirmed", true);
     }
 
     // ── Recovery codes ──

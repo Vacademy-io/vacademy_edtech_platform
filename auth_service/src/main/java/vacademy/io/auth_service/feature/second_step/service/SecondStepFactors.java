@@ -42,6 +42,11 @@ public class SecondStepFactors {
     public static final String EVENT_SENT = "SENT";
     public static final String EVENT_FAILED = "FAILED";
 
+    /** Audit events whose reason is a fingerprint of the address a code was received on. */
+    public static final String EVENT_EMAIL_CONFIRMED = "EMAIL_CONFIRMED";
+    public static final String EVENT_PHONE_CONFIRMED = "PHONE_CONFIRMED";
+    static final int FINGERPRINT_LENGTH = 32;
+
     static final int SENDS_PER_USER_PER_HOUR = 10;
     static final int WRONG_PER_USER_PER_HOUR = 10;
     static final Duration HOLD = Duration.ofMinutes(15);
@@ -188,6 +193,36 @@ public class SecondStepFactors {
             store.holdUntil(user.getId(), now.plus(HOLD));
             SignInStepGate.event("LOCKED", user.getId(), null, null, null, null, method);
         }
+    }
+
+    // ── Confirmed addresses ──
+
+    /** True when the user has a usable address for this method (EMAIL or WHATSAPP). */
+    static boolean hasAddress(User user, String method) {
+        return (EMAIL.equals(method) && SignInStepGate.hasEmail(user))
+                || (WHATSAPP.equals(method) && SignInStepGate.hasPhone(user));
+    }
+
+    /** True when the user has proved with a code that the address now on the account receives codes. */
+    public boolean addressConfirmed(User user, String method) {
+        return hasAddress(user, method) && store.latestReason(user.getId(), confirmedEvent(method))
+                .filter(addressFingerprint(user, method)::equals).isPresent();
+    }
+
+    /** Records that a code sent to this address came back right. The caller has checked the code. */
+    public void recordAddressConfirmed(User user, String method) {
+        store.audit(user.getId(), user.getId(), null, confirmedEvent(method), addressFingerprint(user, method),
+                clock.instant());
+    }
+
+    private static String confirmedEvent(String method) {
+        return EMAIL.equals(method) ? EVENT_EMAIL_CONFIRMED : EVENT_PHONE_CONFIRMED;
+    }
+
+    private static String addressFingerprint(User user, String method) {
+        String address = EMAIL.equals(method) ? user.getEmail().trim().toLowerCase(Locale.ROOT)
+                : digits(user.getMobileNumber());
+        return SecondStepCrypto.sha256Hex(address).substring(0, FINGERPRINT_LENGTH);
     }
 
     // ── Authenticator secrets ──

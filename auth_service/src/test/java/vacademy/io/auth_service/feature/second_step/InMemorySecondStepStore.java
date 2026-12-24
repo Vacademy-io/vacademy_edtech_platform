@@ -254,6 +254,19 @@ public class InMemorySecondStepStore implements SecondStepStore {
         return n;
     }
 
+    @Override
+    public Optional<String> latestReason(String userId, String event) {
+        int latest = -1;
+        for (int i = 0; i < audit.size(); i++) {
+            String[] a = audit.get(i);
+            if (java.util.Objects.equals(a[0], userId) && a[3].equals(event)
+                    && (latest < 0 || !auditTimes.get(i).isBefore(auditTimes.get(latest)))) {
+                latest = i;
+            }
+        }
+        return latest < 0 ? Optional.empty() : Optional.ofNullable(audit.get(latest)[4]);
+    }
+
     public boolean audited(String event) {
         return audit.stream().anyMatch(a -> a[3].equals(event));
     }

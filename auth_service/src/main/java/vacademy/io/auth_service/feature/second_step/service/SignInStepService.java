@@ -1,6 +1,8 @@
 package vacademy.io.auth_service.feature.second_step.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -28,6 +30,8 @@ import java.util.UUID;
  */
 @Service
 public class SignInStepService {
+
+    private static final Logger log = LoggerFactory.getLogger(SignInStepService.class);
 
     public static final Duration DEVICE_LIFE = Duration.ofDays(30);
     static final Duration SEND_GAP = Duration.ofSeconds(30);
@@ -138,12 +142,24 @@ public class SignInStepService {
             return response;
         }
         SignInStepGate.event("PASSED", user.getId(), ctx.getInstituteId(), route, ctx.getClientName(), null, method);
+        noteConfirmedAddress(user, method);
         if (rememberDevice) {
             response.setDeviceTrust(rememberDevice(user, response.getRefreshToken(), deviceLabel));
             SignInStepGate.event("DEVICE_REMEMBERED", user.getId(), ctx.getInstituteId(), route, ctx.getClientName(),
                     null, method);
         }
         return response;
+    }
+
+    /** A code that finished a sign-in also confirms its address, once. Best effort: never fails the sign-in. */
+    private void noteConfirmedAddress(User user, String method) {
+        try {
+            if (SecondStepFactors.hasAddress(user, method) && !factors.addressConfirmed(user, method)) {
+                factors.recordAddressConfirmed(user, method);
+            }
+        } catch (RuntimeException e) {
+            log.warn("TWO_STEP_CONFIRMATION_NOT_SAVED user={} error={}", user.getId(), e.getClass().getSimpleName());
+        }
     }
 
     private JwtResponseDto resume(SignInRoute route, User user, SignInContext ctx, String level) {

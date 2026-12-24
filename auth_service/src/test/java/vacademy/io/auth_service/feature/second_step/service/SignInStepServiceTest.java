@@ -72,7 +72,7 @@ class SignInStepServiceTest {
         request = new MockHttpServletRequest();
         request.addHeader(SignInStepGate.CLIENT_HEADER, "1");
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
-        gate = new SignInStepGate(store, roles, "enforce");
+        gate = new SignInStepGate(store, roles, "enforce", "", "");
         factors = new SecondStepFactors(store, notifications, authManager, cipher);
         service = new SignInStepService(store, gate, factors, users, refreshTokens, authManager, learnerAuthManager,
                 adminOAuth, learnerOAuth);
@@ -122,6 +122,46 @@ class SignInStepServiceTest {
         assertNull(answer.getDeviceTrust());
         verify(authManager).finishPasswordLogin(eq(staff),
                 argThat(ctx -> "inst-a".equals(ctx.getInstituteId())), eq(SecondStepLevel.CODE));
+    }
+
+    private long confirmations(String event) {
+        return store.audit.stream().filter(a -> a[3].equals(event)).count();
+    }
+
+    @Test
+    void passingWithAnEmailCodeConfirmsTheAddressOnce() {
+        service.verify(askAndSendAfterGap(SignInRoute.ADMIN_PASSWORD), "EMAIL", RIGHT, false, null);
+        assertEquals(1, confirmations("EMAIL_CONFIRMED"));
+        assertThat(factors.addressConfirmed(staff, "EMAIL")).isTrue();
+
+        service.verify(askAndSendAfterGap(SignInRoute.ADMIN_PASSWORD), "EMAIL", RIGHT, false, null);
+        assertEquals(1, confirmations("EMAIL_CONFIRMED"));
+
+        staff.setEmail("other@example.org");
+        service.verify(askAndSendAfterGap(SignInRoute.ADMIN_PASSWORD), "EMAIL", RIGHT, false, null);
+        assertEquals(2, confirmations("EMAIL_CONFIRMED"));
+        assertEquals(0, confirmations("PHONE_CONFIRMED"));
+    }
+
+    @Test
+    void passingWithAWhatsAppCodeConfirmsThePhone() {
+        staff.setMobileNumber("+91 98765 43210");
+        when(notifications.verifyWhatsAppOTP(any())).thenReturn(true);
+        String challenge = ask(SignInRoute.ADMIN_PASSWORD);
+        service.send(challenge, "WHATSAPP");
+        service.verify(challenge, "WHATSAPP", RIGHT, false, null);
+        assertThat(factors.addressConfirmed(staff, "WHATSAPP")).isTrue();
+        assertEquals(0, confirmations("EMAIL_CONFIRMED"));
+    }
+
+    @Test
+    void wrongOrOtherAnswersConfirmNoAddress() {
+        String challenge = askAndSend(SignInRoute.ADMIN_PASSWORD);
+        assertThrows(SignInStepRefusedException.class,
+                () -> service.verify(challenge, "EMAIL", "000000", false, null));
+        List<String> codes = new SecondStepSelfService(store, gate, factors, "Test").newRecoveryCodes(staff);
+        service.verify(challenge, "RECOVERY", codes.get(0), false, null);
+        assertEquals(0, confirmations("EMAIL_CONFIRMED") + confirmations("PHONE_CONFIRMED"));
     }
 
     @Test

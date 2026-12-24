@@ -153,5 +153,12 @@ class SecondStepStoreDatabaseTest {
         store.audit(userId, userId, null, "FAILED", "EMAIL", now);
         store.audit(userId, userId, null, "FAILED", "EMAIL", now.minus(Duration.ofHours(2)));
         assertThat(store.countEvents(userId, "FAILED", now.minus(Duration.ofHours(1)))).isEqualTo(1);
+
+        assertThat(store.latestReason(userId, "EMAIL_CONFIRMED")).isEmpty();
+        store.audit(userId, userId, null, "EMAIL_CONFIRMED", "newer", now);
+        store.audit(userId, userId, null, "EMAIL_CONFIRMED", "older", now.minusSeconds(60));
+        assertThat(store.latestReason(userId, "EMAIL_CONFIRMED")).contains("newer");
+        store.audit(userId, userId, null, "EMAIL_CONFIRMED", null, now.plusSeconds(60));
+        assertThat(store.latestReason(userId, "EMAIL_CONFIRMED")).isEmpty();
     }
 }
