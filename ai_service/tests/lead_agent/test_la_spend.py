@@ -72,7 +72,7 @@ def scripted(monkeypatch):
     monkeypatch.setattr(search_mod, "serper", Search)
     monkeypatch.setattr("app.services.lead_agent.mx.mx_lookup", lambda d: True)
 
-    async def existing(institute_id, phones, emails):
+    async def existing(institute_id, phones, emails, domains=None):
         crm.asked.append((institute_id, list(phones), list(emails)))
         if crm.error:
             raise crm.error
@@ -595,3 +595,31 @@ def test_the_signal_prompt_never_takes_the_news_site_reporting_it():
         {k: PLAN[k] for k in engine_api.schema("ResearchPlan").model_fields if k in PLAN})
     system, _user = pipeline.build_signal_prompt(plan, [], hiring_roles=["telecaller"])
     assert "the news site, magazine or directory reporting it" in system
+
+
+def test_a_near_miss_gets_its_lookup_judged_with_a_direct_contact():
+    """A2: a lead a few points under the bar is looked up when a direct contact would carry it over."""
+    lead = {"contact_quality": {"level": "likely"}}
+
+    def as_scored(score, *flags):
+        return {"score": score, "base_score": score, "flags": list(flags), "risk": 0}
+    cfg = {"send_score": 50, "min_contact": "likely"}
+    seen = []
+
+    def rescore(points):
+        def score(lead_):
+            seen.append(lead_["contact_quality"]["level"])
+            return as_scored(points)
+        return score
+    # 44 today, 54 with the owner's own number: looked up, judged on the direct contact
+    assert contact_hunt.worth_a_lookup(lead, as_scored(44), cfg, rescore(54))
+    assert seen == ["direct"]
+    # within reach of the bar, but even a direct contact would not carry it: not looked up
+    assert not contact_hunt.worth_a_lookup(lead, as_scored(44), cfg, rescore(48))
+    # further below than NEAR_MISS_POINTS: never, and nothing is re-scored
+    seen.clear()
+    assert not contact_hunt.worth_a_lookup(lead, as_scored(50 - contact_hunt.NEAR_MISS_POINTS - 1), cfg, rescore(90))
+    assert seen == []
+    # a hard reject stays one, near the bar or not
+    assert not contact_hunt.worth_a_lookup(lead, as_scored(45), cfg,
+                                           lambda _l: as_scored(60, "not_target_segment"))

@@ -39,7 +39,7 @@ class FakeAdminCore:
         monkeypatch.setattr(admin_core, "existing_contacts", self.existing)
         monkeypatch.setattr(admin_core, "bulk_intake", self.intake)
 
-    async def existing(self, institute_id, phones, emails):
+    async def existing(self, institute_id, phones, emails, domains=None):
         self.calls.append(("existing", institute_id, sorted(phones), sorted(emails)))
         return {"phones": [p for p in phones if p in self.existing_phones], "emails": []}
 

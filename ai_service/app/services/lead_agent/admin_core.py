@@ -11,7 +11,7 @@ so calls carry at most BULK_ROWS rows with a long timeout.
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import httpx
 
@@ -50,12 +50,23 @@ async def _post(path: str, body: Dict[str, Any], timeout: float) -> Dict[str, An
         raise AdminCoreError(f"{path}: not JSON") from None
 
 
-async def existing_contacts(institute_id: str, phones: List[str], emails: List[str]) -> Dict[str, List[str]]:
-    if not phones and not emails:
+async def existing_contacts(institute_id: str, phones: List[str], emails: List[str],
+                            domains: Optional[List[str]] = None) -> Dict[str, List[str]]:
+    """The asked-for phones and emails already in the institute's leads. With domains, and only for a
+    platform seller institute, also the phones, emails and domains of organisations that are already
+    customers (institutes on the platform) and their names: customer_phones, customer_emails,
+    customer_domains, customers (empty for every other institute, and from an admin_core without it)."""
+    if not phones and not emails and not domains:
         return {"phones": [], "emails": []}
-    data = await _post("/existing-contacts", {"institute_id": institute_id, "phones": phones, "emails": emails},
-                       CHECK_TIMEOUT_S)
-    return {"phones": list(data.get("phones") or []), "emails": [e.lower() for e in data.get("emails") or []]}
+    body: Dict[str, Any] = {"institute_id": institute_id, "phones": phones, "emails": emails}
+    if domains:
+        body["domains"] = domains
+    data = await _post("/existing-contacts", body, CHECK_TIMEOUT_S)
+    return {"phones": list(data.get("phones") or []), "emails": [e.lower() for e in data.get("emails") or []],
+            "customer_phones": list(data.get("customer_phones") or []),
+            "customer_emails": [e.lower() for e in data.get("customer_emails") or []],
+            "customer_domains": [d.lower() for d in data.get("customer_domains") or []],
+            "customers": [str(n) for n in data.get("customers") or [] if n]}
 
 
 async def bulk_intake(institute_id: str, audience_id: str, rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:

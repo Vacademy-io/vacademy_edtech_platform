@@ -128,6 +128,26 @@ def _pool_state(agent: dict) -> Dict[str, int]:
         return store.pool_counts(db, agent["id"])
 
 
+# A LOCAL agent's pages waiting this long with no extension online put a warning on its card (A6).
+LOCAL_WARN_AFTER_S = 300
+
+
+def local_stall_warning(agent: dict) -> Optional[str]:
+    """The card's warning when a LOCAL agent's pages wait for an extension that is not online, else None.
+    Until then such an agent showed nothing and its candidates waited for ever."""
+    if agent.get("mode") != "LOCAL":
+        return None
+    with ladb.session() as db:
+        if store.workers_online(db, agent["institute_id"]) > 0:
+            return None
+        waiting = store.local_tasks_waiting(db, agent["id"], LOCAL_WARN_AFTER_S)
+    if not waiting:
+        return None
+    return (f"No browser extension is online: {waiting} page{'s' if waiting != 1 else ''} waiting to be read. "
+            f"Open Chrome with the Lead Agent extension, or switch the agent to Auto. Pages that wait over "
+            f"{store.LOCAL_FALLBACK_AFTER_S // 60} minutes are read by our server.")
+
+
 def pool_need(agent: dict, counts: Dict[str, int]) -> Dict[str, int]:
     """How many candidates discovery should look for (rank and fill, 2026-10-30):
 
@@ -248,6 +268,9 @@ async def tick_agent(agent: dict) -> dict:
         if (summary["frontier"] or {}).get("warning"):
             await report(summary["frontier"]["warning"])
     await asyncio.to_thread(discovery.schedule_discovered, agent)
+    stall = await asyncio.to_thread(local_stall_warning, agent)
+    if stall:
+        await report(stall)
     await _keep_lease(agent["id"])
     if not needs_approval(agent):
         # Before pacing and delivery: what the gate passes now counts toward the pool and goes out today.
@@ -272,6 +295,14 @@ async def tick_agent(agent: dict) -> dict:
                     summary["discovery"] = await discovery.run_round(agent, plan, want)
                 except (llm.LLMUnavailable,) as exc:
                     await report(f"Discovery paused: {exc}")
+                else:
+                    # A4: a search provider out of credit or refusing its key looked like "no new
+                    # organisations" and nobody was told. A round that found nothing because its searches
+                    # failed goes on the agent card (and keeps last_error set until a round works).
+                    found = summary["discovery"] or {}
+                    if found.get("search_failed") and not found.get("created"):
+                        await report("Searches failed, so no new organisations were found: "
+                                     + (found.get("search_error") or "search provider error"))
             else:
                 summary["discovery"] = {"skipped": why}
                 await report(why)

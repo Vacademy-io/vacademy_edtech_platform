@@ -96,3 +96,71 @@ def test_prompt_carries_the_line_in_both_branches_and_only_when_sent():
         without = b.build_system_prompt({"agent": _agent(prompt), "instituteName": "Example Academy",
                                          "leadFields": {"Class": "9"}})
         assert "WHEN AND WHERE THEY ENQUIRED" not in without
+
+
+# ── Lead Agent prospects (cold, found by research; never enquired) ─────────────
+
+def _prospect_ctx(**kw):
+    c = {"instituteName": "Example Academy",
+         # Delivered 10 at a time, so admin_core marks the date genuine.
+         "leadEnquiry": {"sourceType": "LEAD_AGENT", "dateKnown": True, "submittedAt": _iso(2)},
+         "leadFields": {"Organisation": "Sunrise Coaching", "City": "Jaipur",
+                        "Why this lead": "Admissions open; enquiry form on site",
+                        "Lead score": "57", "How to reach": "front desk",
+                        "Other contacts": "+91 98xxxxxxx (owner)", "Source page": "https://x.example"}}
+    c.update(kw)
+    return c
+
+
+def test_prospect_is_never_told_it_enquired():
+    line = b._lead_enquiry_line(_prospect_ctx())
+    assert "NEVER contacted Example Academy" in line
+    assert "public sources" in line
+    assert "They enquired through" not in line
+    assert "an enquiry form for" not in line
+    # No date at all: it is the delivery day, not an enquiry day.
+    day = (datetime.now(timezone.utc) - timedelta(days=2)).astimezone(IST).date()
+    assert day.strftime("%B") not in line
+
+
+def test_prospect_fields_are_research_not_form_answers():
+    line = b._lead_fields_line(_prospect_ctx())
+    assert "RESEARCH" in line and "NOT their words" in line
+    assert "from the form they filled" not in line
+    assert "Organisation: Sunrise Coaching" in line and "Why this lead" in line
+    # Bookkeeping stays out of the prompt.
+    for internal in ("Lead score", "How to reach", "Other contacts", "Source page", "98xxxxxxx"):
+        assert internal not in line, internal
+
+
+def test_prospect_detected_from_fields_when_enquiry_block_missing():
+    ctx = _prospect_ctx()
+    del ctx["leadEnquiry"]
+    assert b._is_cold_prospect(ctx)
+    assert "RESEARCH" in b._lead_fields_line(ctx)
+    # One marker label alone is not enough: an institute may have its own "Lead score" field.
+    assert not b._is_cold_prospect({"leadFields": {"Lead score": "80", "Class": "9"}})
+
+
+def test_real_enquirer_unchanged():
+    ctx = {"instituteName": "Example Academy",
+           "leadEnquiry": {"sourceType": "WEBSITE", "dateKnown": True, "submittedAt": _iso(3)},
+           "leadFields": {"Class": "9", "Lead score": "80"}}
+    assert not b._is_cold_prospect(ctx)
+    assert "They enquired through the enquiry form on Example Academy's website" in b._lead_enquiry_line(ctx)
+    assert b._lead_fields_line(ctx).startswith("What you ALREADY KNOW about this person (from the form")
+    assert "Lead score: 80" in b._lead_fields_line(ctx)
+
+
+def test_prospect_prompt_never_makes_the_enquiry_the_reason():
+    for prompt in ("Bot: Hi! " * 80, "short"):
+        p = b.build_system_prompt({**_prospect_ctx(), "agent": _agent(prompt)})
+        assert "HOW YOU GOT THEIR NUMBER" in p
+        assert "WHEN AND WHERE THEY ENQUIRED" not in p
+        assert "from the form they filled" not in p
+        assert "that this person enquired, exactly as the enquiry details" not in p
+
+
+def test_lead_source_placeholder_is_neutral_for_a_prospect():
+    assert b._fill_placeholders("{{lead_source}}", _prospect_ctx()) == "aapki online listing"
+    assert b._fill_placeholders("{{lead_source}}", {"leadFields": {"Class": "9"}}) == "apni enquiry"

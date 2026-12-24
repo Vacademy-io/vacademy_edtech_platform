@@ -80,6 +80,32 @@ public class LeadAgentIntakeService {
     /** Optional: absent in unit tests that build the service by hand. */
     private vacademy.io.admin_core_service.features.engagement.service.EngagementEngineService engagementEngineService;
 
+    /** Optional: absent in unit tests that build the service by hand. */
+    private LeadAgentCustomerIndex customerIndex;
+
+    /**
+     * Institutes that sell this platform: their Lead Agent must not prospect institutes already on
+     * it. Defaults to Vacademy Admin, as other platform-owner settings do.
+     */
+    private Set<String> platformSellerIds = Set.of();
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setCustomerIndex(LeadAgentCustomerIndex customerIndex) {
+        this.customerIndex = customerIndex;
+    }
+
+    @org.springframework.beans.factory.annotation.Value(
+            "${lead-agent.platform-seller-institute-ids:ca3c4734-7913-48a8-b116-f8f7e0c60eba}")
+    public void setPlatformSellerIds(String ids) {
+        Set<String> out = new LinkedHashSet<>();
+        if (ids != null) {
+            for (String id : ids.split(",")) {
+                if (StringUtils.hasText(id)) out.add(id.trim());
+            }
+        }
+        this.platformSellerIds = out;
+    }
+
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setEngagementEngineService(
             vacademy.io.admin_core_service.features.engagement.service.EngagementEngineService engagementEngineService) {
@@ -127,10 +153,43 @@ public class LeadAgentIntakeService {
                     "At most " + MAX_LOOKUP + " phones and " + MAX_LOOKUP + " emails per call");
         }
         String instituteId = request.getInstituteId().trim();
-        return LeadAgentExistingContactsResponseDTO.builder()
-                .phones(new ArrayList<>(lookup.existingPhones(instituteId, phones)))
-                .emails(new ArrayList<>(lookup.existingEmails(instituteId, emails)))
+        LeadAgentExistingContactsResponseDTO.LeadAgentExistingContactsResponseDTOBuilder out =
+                LeadAgentExistingContactsResponseDTO.builder()
+                        .phones(new ArrayList<>(lookup.existingPhones(instituteId, phones)))
+                        .emails(new ArrayList<>(lookup.existingEmails(instituteId, emails)));
+        LeadAgentCustomerIndex.Matches customers = platformCustomers(instituteId, phones, emails, request.getDomains());
+        return out.customerPhones(new ArrayList<>(customers.phones()))
+                .customerEmails(new ArrayList<>(customers.emails()))
+                .customerDomains(new ArrayList<>(customers.domains()))
+                .customers(new ArrayList<>(customers.names()))
                 .build();
+    }
+
+    /**
+     * Which of these belong to an institute already on the platform: only for a platform seller,
+     * empty for every other institute. A failed lookup is logged and answers nothing, so the
+     * leads check above still works (delivery checks again).
+     */
+    LeadAgentCustomerIndex.Matches platformCustomers(String instituteId, Set<String> phones, Set<String> emails,
+                                                     List<String> rawDomains) {
+        LeadAgentCustomerIndex.Matches none = new LeadAgentCustomerIndex.Matches(Set.of(), Set.of(), Set.of(), Set.of());
+        if (customerIndex == null || !platformSellerIds.contains(instituteId)) return none;
+        Set<String> domains = new LinkedHashSet<>();
+        if (rawDomains != null) {
+            for (String d : rawDomains) {
+                String n = LeadAgentCustomerIndex.normDomain(d);
+                if (n != null) domains.add(n);
+            }
+        }
+        if (domains.size() > MAX_LOOKUP) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST, "At most " + MAX_LOOKUP + " domains per call");
+        }
+        try {
+            return customerIndex.match(instituteId, phones, emails, domains);
+        } catch (RuntimeException e) {
+            log.warn("Lead Agent customer check failed for institute {}: {}", instituteId, e.getMessage());
+            return none;
+        }
     }
 
     // ── bulk-intake ─────────────────────────────────────────────────────

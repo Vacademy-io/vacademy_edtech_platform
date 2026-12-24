@@ -232,3 +232,56 @@ def test_pages_are_scoped_server_shared_extension_private(la_db):
         with la_db() as db:
             store.upsert_page(db, org_id=cand["org_id"], url="https://scope.in/x", page_type="other", record=rec,
                               fetched_by="EXTENSION", institute_id=None)
+
+
+# ------------------------------------------------------------- A6: a LOCAL agent with no extension online
+
+def _worker_online(factory):
+    with factory() as db:
+        db.execute(text("INSERT INTO lead_agent_worker (institute_id, user_id, kind, label, token_hash, last_seen_at) "
+                        "VALUES (:i, 'u1', 'EXTENSION', 'Chrome', 'h', now())"), {"i": INSTITUTE})
+        db.commit()
+
+
+def test_a_local_agents_old_page_is_read_by_the_server_when_no_extension_is_online(la_db):
+    agent = make_world(la_db, mode="LOCAL")
+    fresh = _task(la_db, agent, make_candidate(la_db, agent, "f.in"), "https://f.in/", "LOCAL")
+    old = _task(la_db, agent, make_candidate(la_db, agent, "o.in"), "https://o.in/", "LOCAL",
+                age_s=store.LOCAL_FALLBACK_AFTER_S + 60)
+    with la_db() as db:
+        server = {t["id"] for t in store.claim_server_tasks(db, 10, "server-1")}
+        db.commit()
+    assert server == {old}
+    assert fresh not in server
+
+
+def test_an_online_extension_keeps_a_local_agents_pages(la_db):
+    agent = make_world(la_db, mode="LOCAL")
+    _task(la_db, agent, make_candidate(la_db, agent, "o.in"), "https://o.in/", "LOCAL",
+          age_s=store.LOCAL_FALLBACK_AFTER_S + 60)
+    _worker_online(la_db)
+    with la_db() as db:
+        assert store.claim_server_tasks(db, 10, "server-1") == []
+
+
+def test_a_shell_handed_to_the_extension_is_not_taken_back(la_db):
+    agent = make_world(la_db, mode="LOCAL")
+    tid = _task(la_db, agent, make_candidate(la_db, agent, "s.in"), "https://s.in/", "LOCAL",
+                age_s=store.LOCAL_FALLBACK_AFTER_S + 60)
+    with la_db() as db:
+        db.execute(text("UPDATE lead_fetch_task SET last_error = :e WHERE id = :i"),
+                   {"e": store.HANDED_SHELL_ERROR, "i": tid})
+        db.commit()
+    with la_db() as db:
+        assert store.claim_server_tasks(db, 10, "server-1") == []
+
+
+def test_the_card_warns_while_a_local_agents_pages_wait(la_db, monkeypatch):
+    from app.services.lead_agent import scheduler
+    agent = make_world(la_db, mode="LOCAL")
+    _task(la_db, agent, make_candidate(la_db, agent, "w.in"), "https://w.in/", "LOCAL", age_s=600)
+    warning = scheduler.local_stall_warning({**agent, "mode": "LOCAL"})
+    assert warning and "No browser extension is online: 1 page waiting" in warning
+    _worker_online(la_db)
+    assert scheduler.local_stall_warning({**agent, "mode": "LOCAL"}) is None
+    assert scheduler.local_stall_warning({**agent, "mode": "AUTO"}) is None

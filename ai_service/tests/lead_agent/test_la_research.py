@@ -54,7 +54,7 @@ def nothing_in_the_leads(monkeypatch):
     """admin_core existing-contacts before research (test_la_spend.py covers it): nothing known yet."""
     from app.services.lead_agent import admin_core
 
-    async def existing(institute_id, phones, emails):
+    async def existing(institute_id, phones, emails, domains=None):
         return {"phones": [], "emails": []}
     monkeypatch.setattr(admin_core, "existing_contacts", existing)
 
