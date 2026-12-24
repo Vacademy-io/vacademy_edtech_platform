@@ -78,6 +78,37 @@ class AssessmentReportNotificationReportValuesTest {
         verify(reports).variables(any(), any(), any(), any(), any(), any(), any());
     }
 
+    @SuppressWarnings("unchecked")
+    @Test
+    void parentsOnlySendsTheParentsCopyAndNoLearnerMessage() {
+        ResultNotificationService.Templates templates = new ResultNotificationService.Templates(DEFAULT_EMAIL,
+                Map.of("name", "result_report"), new ResultNotificationService.Parents(null, Map.of("name", "result_parent")));
+        when(results.resolve("inst", "as1")).thenReturn(templates);
+        StudentAttempt noEmail = attempt();
+        noEmail.getRegistration().setUserEmail(null); // the parents are still reachable
+
+        service.sendAssessmentReportsToParentsOnly(Map.of(noEmail, new byte[]{1}), "as1", "inst");
+
+        ArgumentCaptor<List<ResultNotificationService.Item>> sent = ArgumentCaptor.forClass(List.class);
+        verify(results).sendToParents(sent.capture(), eq("as1"), eq("inst"), same(templates));
+        assertThat(sent.getValue()).hasSize(1);
+        assertThat(sent.getValue().get(0).documentFileId()).isEqualTo("copy-1");
+        assertThat(sent.getValue().get(0).variables()).containsAllEntriesOf(VALUES);
+        verify(results, never()).sendEmails(any(), any(), any(), any());
+        verify(results, never()).sendWhatsApps(any(), any(), any(), any());
+    }
+
+    @Test
+    void parentsOnlyWithTheParentsNotToldSendsNothing() {
+        when(results.resolve("inst", "as1")).thenReturn(new ResultNotificationService.Templates(DEFAULT_EMAIL, null, null));
+
+        service.sendAssessmentReportsToParentsOnly(Map.of(attempt(), new byte[]{1}), "as1", "inst");
+
+        verifyNoInteractions(reports);
+        verify(results, never()).sendToParents(any(), any(), any(), any());
+        verify(results, never()).sendEmails(any(), any(), any(), any());
+    }
+
     @Test
     void onlyTheBuiltInEmailSkipsTheReportLoad() {
         when(results.resolve("inst", "as1")).thenReturn(new ResultNotificationService.Templates(DEFAULT_EMAIL, null,

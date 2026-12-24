@@ -1771,28 +1771,41 @@ public class AssessmentParticipantsManager {
     private void sendResultNotifications(Map<StudentAttempt, byte[]> reports, Map<String, Map<String, String>> variablesByAttempt,
                                          Map<String, String> documentFileIds, String assessmentId, String instituteId,
                                          vacademy.io.assessment_service.features.assessment.notification.ResultNotificationService.Templates templates) {
-        if (!adminCoreServiceClient.isLearnerResultNotificationEnabled(instituteId)) {
+        // The learner switch and the parents are separate: parents still get the result when the
+        // institute turned learner notifications off (resolve() leaves parents out when they are not told).
+        boolean learners = adminCoreServiceClient.isLearnerResultNotificationEnabled(instituteId);
+        if (!learners && !tellsParents(templates)) {
             log.info("[result-notification] learner notifications disabled for institute {} — skipping", instituteId);
             return;
         }
         List<vacademy.io.assessment_service.features.assessment.notification.ResultNotificationService.Item> items = new ArrayList<>();
         reports.forEach((attempt, pdf) -> items.add(new vacademy.io.assessment_service.features.assessment.notification.ResultNotificationService.Item(
                 attempt, pdf, variablesByAttempt.getOrDefault(attempt.getId(), Map.of()), documentFileIds.get(attempt.getId()))));
-        try {
-            resultNotificationService.sendEmails(items, assessmentId, instituteId, templates);
-        } catch (Exception e) {
-            log.error("[result-notification] email batch failed for assessment {}", assessmentId, e);
-        }
-        try {
-            resultNotificationService.sendWhatsApps(items, assessmentId, instituteId, templates);
-        } catch (Exception e) {
-            log.error("[result-notification] WhatsApp batch failed for assessment {}", assessmentId, e);
+        if (learners) {
+            try {
+                resultNotificationService.sendEmails(items, assessmentId, instituteId, templates);
+            } catch (Exception e) {
+                log.error("[result-notification] email batch failed for assessment {}", assessmentId, e);
+            }
+            try {
+                resultNotificationService.sendWhatsApps(items, assessmentId, instituteId, templates);
+            } catch (Exception e) {
+                log.error("[result-notification] WhatsApp batch failed for assessment {}", assessmentId, e);
+            }
+        } else {
+            log.info("[result-notification] learner notifications disabled for institute {} — parents only", instituteId);
         }
         try {
             resultNotificationService.sendToParents(items, assessmentId, instituteId, templates);
         } catch (Exception e) {
             log.error("[result-notification] parent batch failed for assessment {}", assessmentId, e);
         }
+    }
+
+    /** A parent template is chosen and the parents are told about this release. */
+    private static boolean tellsParents(
+            vacademy.io.assessment_service.features.assessment.notification.ResultNotificationService.Templates templates) {
+        return templates != null && templates.parents() != null && templates.parents().hasAny();
     }
 
     private void handleParticipantsReportCreationForManualAssessment(List<StudentAttempt> attemptList,
@@ -1874,23 +1887,29 @@ public class AssessmentParticipantsManager {
             return;
         }
         try {
-            if (!adminCoreServiceClient.isLearnerResultNotificationEnabled(instituteId)) {
-                log.info("[result-notification] learner notifications disabled for institute {} — no report for {} manual attempt(s)",
-                        instituteId, attempts.size());
-                return;
-            }
             final boolean update = isResultUpdate(releaseCtx);
-            final vacademy.io.assessment_service.features.learner_assessment.dto.ReportClassContext classCtx =
-                    learnerReportService.loadClassContext(assessment.getId(), instituteId);
             final vacademy.io.assessment_service.features.assessment.notification.ResultNotificationService.Templates templates =
                     update ? vacademy.io.assessment_service.features.assessment.notification.ResultNotificationService
                             .updated(assessment.getName())
                             : resultNotificationService.resolve(instituteId, assessment.getId());
+            // Learners off: the report is still made when the parents are told about this release.
+            final boolean learners = adminCoreServiceClient.isLearnerResultNotificationEnabled(instituteId);
+            if (!learners && !tellsParents(templates)) {
+                log.info("[result-notification] learner notifications disabled for institute {} — no report for {} manual attempt(s)",
+                        instituteId, attempts.size());
+                return;
+            }
+            final vacademy.io.assessment_service.features.learner_assessment.dto.ReportClassContext classCtx =
+                    learnerReportService.loadClassContext(assessment.getId(), instituteId);
             final int emailBatch = 5;
             // The WhatsApp needs the report as a stored file; this path does not store it on the
             // attempt (the learner app keeps showing what it showed before), so it is uploaded on its
-            // own, only when a WhatsApp template is bound.
-            final boolean whatsApp = templates != null && templates.hasWhatsApp() && reportPdfUploadService != null;
+            // own, only when the learner's WhatsApp template is bound (learners on, unchanged), or, with
+            // learners off, when the parents' WhatsApp template is bound (it carries the same document).
+            final boolean whatsApp = templates != null && reportPdfUploadService != null
+                    && (learners
+                    ? templates.hasWhatsApp()
+                    : tellsParents(templates) && templates.parents().whatsapp() != null);
             Map<StudentAttempt, byte[]> batch = new HashMap<>();
             Map<String, Map<String, String>> variablesByAttempt = new HashMap<>();
             Map<String, String> documentFileIds = new HashMap<>();
@@ -2024,7 +2043,10 @@ public class AssessmentParticipantsManager {
         // (ASSESSMENT_SETTING.resultNotifications). Default is ON, so this only
         // skips when an admin explicitly turns the learner/student toggle off.
         if (!adminCoreServiceClient.isLearnerResultNotificationEnabled(instituteId)) {
-            log.info("[result-notification] learner notifications disabled for institute {} — skipping report email", instituteId);
+            // The parents are a separate choice: they still get the checked copy when told.
+            log.info("[result-notification] learner notifications disabled for institute {} — parents only", instituteId);
+            assessmentReportNotificationService.sendAssessmentReportsToParentsOnly(participantPdfReport, assessmentId,
+                    instituteId);
             return;
         }
         assessmentReportNotificationService.sendAssessmentReportsToLearners(participantPdfReport, assessmentId, instituteId);
