@@ -20,12 +20,13 @@
         },
         "scope": {
             "label": "S'applique à",
-            "hint": "Vérifiez uniquement la liste de prospects sur laquelle la soumission est faite, un ensemble spécifique de listes de prospects, ou toutes les listes de prospects de l'établissement.",
+            "hint": "Vérifier uniquement la liste de leads concernée, un ensemble précis de listes de leads, toutes les listes de leads de l'établissement, ou les leads du même {{centre}}.",
             "placeholder": "Sélectionner une portée",
             "options": {
                 "campaign": "Cette liste de prospects uniquement",
                 "selected": "Listes de prospects spécifiques",
-                "institute": "Toutes les listes de prospects de cet établissement"
+                "institute": "Toutes les listes de prospects de cet établissement",
+                "centre": "Leads du même {{centre}}"
             }
         },
         "audienceLists": {
@@ -42,6 +43,19 @@
                 "reject": "Rejeter la soumission",
                 "allowReassign": "Laisser passer et réattribuer"
             }
+        }
+    },
+    "centre": {
+        "title": "Comment un {{centre}} est comparé",
+        "description": "Une nouvelle demande est comparée aux leads du {{centre}} auquel appartient sa liste de leads, ainsi qu'à cette liste elle-même. Un autre {{centre}} peut conserver son propre lead pour la même personne. Un lead appartient au {{centre}} défini sur sa liste de leads ; si la liste n'en a pas, au {{centre}} de son conseiller. La personne garde un seul conseiller et un seul statut dans tout l'établissement ; une nouvelle attribution dans un {{centre}} remplace donc la précédente.",
+        "listsWithCentre": "{{withCentre}} listes de leads sur {{total}} ont un {{centre}} défini. Définissez-le lors de la création ou de la modification d'une liste de leads.",
+        "matchNoCentreLeads": {
+            "label": "Comparer aussi aux leads sans {{centre}}",
+            "hint": "Une demande dans la liste de leads d'un {{centre}} compte aussi comme une répétition d'un lead qui n'appartient encore à aucun {{centre}}, par exemple un lead du siège non attribué."
+        },
+        "noCentreMatchesAll": {
+            "label": "Comparer les listes sans {{centre}} à tous les leads",
+            "hint": "Une demande dans une liste de leads sans {{centre}} est comparée à tous les leads de l'établissement. Désactivé : uniquement aux leads sans {{centre}}."
         }
     },
     "repeatLead": {

@@ -5,8 +5,10 @@
  *
  *   1. Enabled     → turn duplicate detection on/off (off preserves prior behaviour)
  *   2. Field       → match by email or phone number
- *   3. Scope       → this lead list, a hand-picked set of lead lists, or every
- *                    lead list in the institute
+ *   3. Scope       → this lead list, a hand-picked set of lead lists, every
+ *                    lead list in the institute, or the leads of the same centre
+ *                    (offered only to an institute that has centres), with two
+ *                    switches for leads that belong to no centre
  *   4. Action      → reject the submission, or allow it through and reassign
  *   5. Repeat lead handling (only when action = allow & reassign):
  *      - Counsellor: none / same as previous / a specific counsellor / round-robin
@@ -48,10 +50,12 @@ import { useCampaignsList } from '@/routes/audience-manager/list/-hooks/useCampa
 import { useUserAutosuggestDebounced, USER_ROLES } from '@/services/user-autosuggest';
 import { useLeadTiers } from '@/hooks/use-lead-tiers';
 import { useLeadTerminology } from '@/hooks/use-lead-terminology';
+import { useInstituteCentres } from '@/routes/financial-management/manage-finances/-hooks/useInstituteCentres';
 import {
     LEAD_DEDUP_SETTINGS_QUERY_KEY,
     fetchLeadDedupSettings,
     type LeadDedupAction,
+    type LeadDedupCentreSettings,
     type LeadDedupField,
     type LeadDedupScope,
     type LeadDedupSettings as LeadDedupSettingsValues,
@@ -60,6 +64,7 @@ import {
     type RepeatLeadSettings,
     type RepeatLeadStatusMode,
     type ReattemptSettings,
+    LEAD_DEDUP_CENTRE_DEFAULTS,
     REPEAT_LEAD_SETTINGS_DEFAULTS,
 } from '@/hooks/use-lead-dedup-settings';
 import { fetchLeadSettingRawData } from '@/hooks/use-lead-report-settings';
@@ -96,6 +101,7 @@ async function saveDedupSettings(next: LeadDedupSettingsValues): Promise<void> {
         field: next.field,
         scope: next.scope,
         audienceIds: next.scope === 'SELECTED' ? next.audienceIds : [],
+        centre: next.scope === 'CENTRE' ? next.centre : LEAD_DEDUP_CENTRE_DEFAULTS,
         action: next.action,
         repeatLead: next.action === 'ALLOW_REASSIGN' ? next.repeatLead : REPEAT_LEAD_SETTINGS_DEFAULTS,
     };
@@ -180,6 +186,8 @@ export default function LeadDedupSettings() {
     const instituteId = getCurrentInstituteId() ?? '';
     const { tiers } = useLeadTiers();
     const terminology = useLeadTerminology();
+    const { hasCentres, centreTerm } = useInstituteCentres();
+    const centreWord = centreTerm.toLowerCase();
 
     const { data: saved, isLoading } = useQuery({
         queryKey: LEAD_DEDUP_SETTINGS_QUERY_KEY,
@@ -194,7 +202,9 @@ export default function LeadDedupSettings() {
         page: 0,
         size: 200,
     });
-    const audienceOptions: OptionType[] = (campaignsPage?.content ?? []).map((c) => ({
+    const leadLists = campaignsPage?.content ?? [];
+    const listsWithCentre = leadLists.filter((c) => !!c.sub_org_id?.trim()).length;
+    const audienceOptions: OptionType[] = leadLists.map((c) => ({
         // AudienceDTO's actual id field is `id` (== Audience.id, the FK
         // audience_response.audience_id points at); campaign_id/audience_id are
         // defensive aliases in case a different serializer shape shows up.
@@ -206,6 +216,7 @@ export default function LeadDedupSettings() {
     const [field, setField] = useState<LeadDedupField>('EMAIL');
     const [scope, setScope] = useState<LeadDedupScope>('CAMPAIGN');
     const [audienceIds, setAudienceIds] = useState<string[]>([]);
+    const [centre, setCentre] = useState<LeadDedupCentreSettings>(LEAD_DEDUP_CENTRE_DEFAULTS);
     const [action, setAction] = useState<LeadDedupAction>('REJECT');
     const [repeatLead, setRepeatLead] = useState<RepeatLeadSettings>(REPEAT_LEAD_SETTINGS_DEFAULTS);
     const [hasChanges, setHasChanges] = useState(false);
@@ -216,6 +227,7 @@ export default function LeadDedupSettings() {
             setField(saved.field);
             setScope(saved.scope);
             setAudienceIds(saved.audienceIds);
+            setCentre(saved.centre);
             setAction(saved.action);
             setRepeatLead(saved.repeatLead);
             setHasChanges(false);
@@ -245,7 +257,7 @@ export default function LeadDedupSettings() {
             toast.error(t('toasts.pickCounsellor'));
             return;
         }
-        save({ enabled, field, scope, audienceIds, action, repeatLead });
+        save({ enabled, field, scope, audienceIds, centre, action, repeatLead });
     };
 
     // Picking every currently-available lead list is equivalent to "the whole
@@ -258,6 +270,11 @@ export default function LeadDedupSettings() {
         } else {
             setAudienceIds(ids);
         }
+        setHasChanges(true);
+    };
+
+    const updateCentre = (patch: Partial<LeadDedupCentreSettings>) => {
+        setCentre((prev) => ({ ...prev, ...patch }));
         setHasChanges(true);
     };
 
@@ -352,9 +369,89 @@ export default function LeadDedupSettings() {
                                             <SelectItem value="INSTITUTE">
                                                 {t('fields.scope.options.institute')}
                                             </SelectItem>
+                                            {/* Only an institute with centres, or one already set to it. */}
+                                            {(hasCentres || scope === 'CENTRE') && (
+                                                <SelectItem value="CENTRE">
+                                                    {t('fields.scope.options.centre', {
+                                                        centre: centreWord,
+                                                    })}
+                                                </SelectItem>
+                                            )}
                                         </SelectContent>
                                     </Select>
                                 </div>
+
+                                {scope === 'CENTRE' && (
+                                    <div className="flex flex-col gap-4 rounded-md border p-4">
+                                        <div className="flex flex-col gap-1">
+                                            <p className="text-sm font-medium">
+                                                {t('centre.title', { centre: centreWord })}
+                                            </p>
+                                            <p className="text-xs text-muted-foreground">
+                                                {t('centre.description', { centre: centreWord })}
+                                            </p>
+                                            {!campaignsLoading && leadLists.length > 0 && (
+                                                <p className="text-xs text-muted-foreground">
+                                                    {t('centre.listsWithCentre', {
+                                                        centre: centreWord,
+                                                        withCentre: listsWithCentre,
+                                                        total: leadLists.length,
+                                                    })}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div className="flex items-start gap-3">
+                                            <Switch
+                                                id="dedup-centre-no-centre-leads"
+                                                checked={centre.matchNoCentreLeads}
+                                                onCheckedChange={(v) =>
+                                                    updateCentre({ matchNoCentreLeads: v })
+                                                }
+                                            />
+                                            <div className="flex flex-col gap-0.5">
+                                                <Label
+                                                    htmlFor="dedup-centre-no-centre-leads"
+                                                    className="cursor-pointer"
+                                                >
+                                                    {t('centre.matchNoCentreLeads.label', {
+                                                        centre: centreWord,
+                                                    })}
+                                                </Label>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {t('centre.matchNoCentreLeads.hint', {
+                                                        centre: centreWord,
+                                                    })}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div className="flex items-start gap-3">
+                                            <Switch
+                                                id="dedup-centre-no-centre-all"
+                                                checked={centre.noCentreMatchesAll}
+                                                onCheckedChange={(v) =>
+                                                    updateCentre({ noCentreMatchesAll: v })
+                                                }
+                                            />
+                                            <div className="flex flex-col gap-0.5">
+                                                <Label
+                                                    htmlFor="dedup-centre-no-centre-all"
+                                                    className="cursor-pointer"
+                                                >
+                                                    {t('centre.noCentreMatchesAll.label', {
+                                                        centre: centreWord,
+                                                    })}
+                                                </Label>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {t('centre.noCentreMatchesAll.hint', {
+                                                        centre: centreWord,
+                                                    })}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
 
                                 {scope === 'SELECTED' && (
                                     <div className="flex flex-col gap-1.5">

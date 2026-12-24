@@ -20,12 +20,13 @@
         },
         "scope": {
             "label": "Se aplica a",
-            "hint": "Comprobar solo la lista de leads a la que se envía, un conjunto específico de listas de leads, o todas las listas de leads del instituto.",
+            "hint": "Comprobar solo la lista de leads a la que se envía, un conjunto específico de listas de leads, todas las listas de leads del instituto, o los leads del mismo {{centre}}.",
             "placeholder": "Seleccione un alcance",
             "options": {
                 "campaign": "Solo esta lista de leads",
                 "selected": "Listas de leads específicas",
-                "institute": "Todas las listas de leads de este instituto"
+                "institute": "Todas las listas de leads de este instituto",
+                "centre": "Leads del mismo {{centre}}"
             }
         },
         "audienceLists": {
@@ -42,6 +43,19 @@
                 "reject": "Rechazar el envío",
                 "allowReassign": "Dejarlo pasar y reasignar"
             }
+        }
+    },
+    "centre": {
+        "title": "Cómo se compara un {{centre}}",
+        "description": "Una nueva consulta se comprueba con los leads del {{centre}} al que pertenece su lista de leads, y con esa misma lista. Otro {{centre}} puede conservar su propio lead de la misma persona. Un lead pertenece al {{centre}} definido en su lista de leads; si la lista no tiene ninguno, al {{centre}} de su asesor. La persona sigue teniendo un solo asesor y un solo estado en todo el instituto, por lo que una nueva asignación en un {{centre}} sustituye a la anterior.",
+        "listsWithCentre": "{{withCentre}} de {{total}} listas de leads tienen un {{centre}} definido. Defínalo al crear o editar una lista de leads.",
+        "matchNoCentreLeads": {
+            "label": "Comparar también con leads sin {{centre}}",
+            "hint": "Una consulta en la lista de leads de un {{centre}} también cuenta como repetición de un lead que aún no pertenece a ningún {{centre}}, como un lead de la oficina central sin asignar."
+        },
+        "noCentreMatchesAll": {
+            "label": "Comprobar las listas sin {{centre}} con todos los leads",
+            "hint": "Una consulta en una lista de leads sin {{centre}} se comprueba con todos los leads del instituto. Desactivado: solo con los leads sin {{centre}}."
         }
     },
     "repeatLead": {

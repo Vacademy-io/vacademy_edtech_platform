@@ -20,12 +20,13 @@
         },
         "scope": {
             "label": "Applies to",
-            "hint": "Check only the lead list being submitted to, a specific set of lead lists, or every lead list in the institute.",
+            "hint": "Check only the lead list being submitted to, a specific set of lead lists, every lead list in the institute, or the leads of the same {{centre}}.",
             "placeholder": "Select scope",
             "options": {
                 "campaign": "This lead list only",
                 "selected": "Specific lead lists",
-                "institute": "All lead lists in this institute"
+                "institute": "All lead lists in this institute",
+                "centre": "Leads of the same {{centre}}"
             }
         },
         "audienceLists": {
@@ -42,6 +43,19 @@
                 "reject": "Reject the submission",
                 "allowReassign": "Allow it through and reassign"
             }
+        }
+    },
+    "centre": {
+        "title": "How a {{centre}} is matched",
+        "description": "A new enquiry is checked against the leads of the {{centre}} its lead list belongs to, and against that lead list itself. Another {{centre}} can keep its own lead for the same person. A lead belongs to the {{centre}} set on its lead list; when the list has none, to the {{centre}} of its counsellor. The person still has one counsellor and one status across the institute, so a new assignment at one {{centre}} replaces the earlier one.",
+        "listsWithCentre": "{{withCentre}} of {{total}} lead lists have a {{centre}} set. Set it when you create or edit a lead list.",
+        "matchNoCentreLeads": {
+            "label": "Also match leads that have no {{centre}}",
+            "hint": "An enquiry into a {{centre}}'s lead list also counts as a repeat of a lead that belongs to no {{centre}} yet, such as a head-office lead nobody has been given."
+        },
+        "noCentreMatchesAll": {
+            "label": "Check lead lists with no {{centre}} against everyone",
+            "hint": "An enquiry into a lead list that has no {{centre}} is checked against every lead of the institute. Off: only against leads that have no {{centre}}."
         }
     },
     "repeatLead": {

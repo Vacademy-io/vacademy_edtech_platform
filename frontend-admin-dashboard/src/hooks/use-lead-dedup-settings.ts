@@ -3,6 +3,7 @@
  * persisted at LEAD_SETTING.data.dedup:
  *
  *   { "enabled": false, "field": "EMAIL", "scope": "CAMPAIGN", "audienceIds": [],
+ *     "centre": { "matchNoCentreLeads": false, "noCentreMatchesAll": false },
  *     "action": "REJECT",
  *     "repeatLead": { "counsellorMode": "SAME_AS_PREVIOUS", "specificCounsellorId": null,
  *                     "specificCounsellorName": null, "statusMode": "KEEP_EXISTING",
@@ -25,8 +26,19 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchLeadSettingRawData } from '@/hooks/use-lead-report-settings';
 
 export type LeadDedupField = 'EMAIL' | 'PHONE';
-/** SELECTED = a specific admin-chosen set of lead lists (audienceIds). */
-export type LeadDedupScope = 'CAMPAIGN' | 'SELECTED' | 'INSTITUTE';
+/**
+ * SELECTED = a specific admin-chosen set of lead lists (audienceIds). CENTRE = the leads of
+ * the same centre (sub-org) as the lead list being submitted to, plus that list itself.
+ */
+export type LeadDedupScope = 'CAMPAIGN' | 'SELECTED' | 'INSTITUTE' | 'CENTRE';
+
+/** What leads of no centre do when scope === 'CENTRE'; both off unless set. */
+export interface LeadDedupCentreSettings {
+    /** An enquiry into a centre's list also repeats a lead that belongs to no centre. */
+    matchNoCentreLeads: boolean;
+    /** An enquiry into a list with no centre is checked against every lead of the institute. */
+    noCentreMatchesAll: boolean;
+}
 /** What happens when a duplicate is found. */
 export type LeadDedupAction = 'REJECT' | 'ALLOW_REASSIGN';
 /** Counsellor handling for a repeat lead, only read when action === 'ALLOW_REASSIGN'. */
@@ -104,6 +116,7 @@ export interface LeadDedupSettingsSubtree {
     field?: LeadDedupField;
     scope?: LeadDedupScope;
     audienceIds?: string[];
+    centre?: Partial<LeadDedupCentreSettings>;
     action?: LeadDedupAction;
     repeatLead?: RepeatLeadSettingsSubtree;
 }
@@ -114,6 +127,8 @@ export interface LeadDedupSettings {
     scope: LeadDedupScope;
     /** Only meaningful when scope === 'SELECTED'. */
     audienceIds: string[];
+    /** Only meaningful when scope === 'CENTRE'. */
+    centre: LeadDedupCentreSettings;
     action: LeadDedupAction;
     /** Only meaningful when action === 'ALLOW_REASSIGN'. */
     repeatLead: RepeatLeadSettings;
@@ -144,11 +159,17 @@ export const REPEAT_LEAD_SETTINGS_DEFAULTS: RepeatLeadSettings = {
     reattempt: REATTEMPT_SETTINGS_DEFAULTS,
 };
 
+export const LEAD_DEDUP_CENTRE_DEFAULTS: LeadDedupCentreSettings = {
+    matchNoCentreLeads: false,
+    noCentreMatchesAll: false,
+};
+
 export const LEAD_DEDUP_SETTINGS_DEFAULTS: LeadDedupSettings = {
     enabled: false,
     field: 'EMAIL',
     scope: 'CAMPAIGN',
     audienceIds: [],
+    centre: LEAD_DEDUP_CENTRE_DEFAULTS,
     action: 'REJECT',
     repeatLead: REPEAT_LEAD_SETTINGS_DEFAULTS,
 };
@@ -194,7 +215,7 @@ function withRepeatLeadDefaults(subtree: RepeatLeadSettingsSubtree | undefined):
 
 function withDefaults(subtree: LeadDedupSettingsSubtree | undefined): LeadDedupSettings {
     const scope: LeadDedupScope =
-        subtree?.scope === 'INSTITUTE' || subtree?.scope === 'SELECTED'
+        subtree?.scope === 'INSTITUTE' || subtree?.scope === 'SELECTED' || subtree?.scope === 'CENTRE'
             ? subtree.scope
             : LEAD_DEDUP_SETTINGS_DEFAULTS.scope;
     const audienceIds = subtree?.audienceIds;
@@ -203,6 +224,10 @@ function withDefaults(subtree: LeadDedupSettingsSubtree | undefined): LeadDedupS
         field: subtree?.field === 'PHONE' ? 'PHONE' : LEAD_DEDUP_SETTINGS_DEFAULTS.field,
         scope,
         audienceIds: Array.isArray(audienceIds) ? audienceIds : [],
+        centre: {
+            matchNoCentreLeads: subtree?.centre?.matchNoCentreLeads === true,
+            noCentreMatchesAll: subtree?.centre?.noCentreMatchesAll === true,
+        },
         action: subtree?.action === 'ALLOW_REASSIGN' ? 'ALLOW_REASSIGN' : 'REJECT',
         repeatLead: withRepeatLeadDefaults(subtree?.repeatLead),
     };
