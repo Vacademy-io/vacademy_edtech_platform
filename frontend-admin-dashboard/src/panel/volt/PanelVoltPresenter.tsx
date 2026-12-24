@@ -12,6 +12,11 @@
  * clickers, and a tap-to-enlarge join QR. Slides render as static canvases
  * (PanelSceneView), so a touch can never pan or zoom a slide off-centre.
  * The phone remote (seams/remoteTarget) goes through the same `go` as the keys.
+ *
+ * Game Show sessions (live.game set) swap the slide area for PanelGameShowStage (themed
+ * stage, question flow, podium); keys, clicker, phone remote and the footer arrows then
+ * drive the game's advance() / retreat(). No edge tap zones or swipe there: the stage has
+ * its own big buttons, and a stray swipe must not end a question.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -45,6 +50,8 @@ import { PanelConfirmDialog } from '../components/PanelConfirmDialog';
 import { navigate } from '../router';
 import { PanelFullscreenButton, PanelStage } from '../components/PanelStage';
 import { useRemoteTarget } from '../seams/remoteTarget';
+import { STAGE_TOUCH_TARGETS } from './gameShowPanel';
+import { PanelGameShowStage, type PanelGameShowStageHandle } from './PanelGameShowStage';
 import { PanelResponseOverlay } from './PanelResponseOverlay';
 import { PanelSceneView } from './PanelSceneView';
 import { QuizSlideView } from './QuizSlideView';
@@ -52,7 +59,8 @@ import { JoinDetails, JoinQr, participantName } from './PanelWaitingRoom';
 import { SseStatusChip } from './SseStatusChip';
 import { toAppSlide } from './useVoltDeck';
 import type { PresenterSseStatus } from './presenterSse';
-import type { PanelDeck, PanelSlide, VoltParticipant } from './types';
+import type { PanelVoltGame } from './usePanelVoltSession';
+import type { PanelDeck, PanelSlide, VoltParticipant, VoltWireSlide } from './types';
 
 const SWIPE_MIN_PX = 80;
 const CLICK_SUPPRESS_MS = 400;
@@ -69,6 +77,12 @@ export interface PresenterLiveProps {
     addedQuestionFor: (slideId: string) => unknown;
     /** Finish the session (called after the teacher confirms). */
     onEnd: () => Promise<void>;
+    /** Game Show session only (absent = Classic). */
+    game?: {
+        state: PanelVoltGame;
+        /** The session's slides (added_question with real option ids). */
+        sessionSlides: VoltWireSlide[] | null | undefined;
+    } | null;
 }
 
 export interface PanelVoltPresenterProps {
@@ -134,6 +148,9 @@ export function PanelVoltPresenter({
     const [confirmEnd, setConfirmEnd] = useState(false);
     const swipeRef = useRef<{ x: number; y: number; id: number } | null>(null);
     const suppressClickUntil = useRef(0);
+    const game = live?.game ?? null;
+    const isGame = !!game;
+    const stageRef = useRef<PanelGameShowStageHandle>(null);
 
     const canPrev = safeIndex > 0;
     const canNext = safeIndex < total - 1;
@@ -147,11 +164,25 @@ export function PanelVoltPresenter({
         [safeIndex, total, onNavigate]
     );
 
+    /** Classic: `go`. Game Show: the stage's next step / previous slide. */
+    const step = useCallback(
+        (delta: number) => {
+            const stage = isGame ? stageRef.current : null;
+            if (!stage) {
+                go(delta);
+                return;
+            }
+            if (delta > 0) stage.advance();
+            else stage.retreat();
+        },
+        [isGame, go]
+    );
+
     useRemoteTarget(
         total > 0
             ? {
-                  next: () => go(1),
-                  prev: () => go(-1),
+                  next: () => step(1),
+                  prev: () => step(-1),
                   state: { index: safeIndex, total, title: slide?.title || deck.title || '' },
                   seek: (target) => {
                       if (target >= 0 && target < total) onNavigate(target);
@@ -165,6 +196,12 @@ export function PanelVoltPresenter({
         const onKey = (event: KeyboardEvent) => {
             if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
             if (isTypingTarget(event.target) || anyDialogOpen()) return;
+            if (isGame) {
+                const isSpace = event.key === ' ' || event.key === 'Spacebar';
+                // Space on a focused stage button presses it (natively), never twice.
+                const target = event.target as HTMLElement | null;
+                if (isSpace && target?.closest?.('button, a, [role="button"]')) return;
+            }
             let delta = 0;
             switch (event.key) {
                 case 'ArrowRight':
@@ -183,11 +220,13 @@ export function PanelVoltPresenter({
                     return;
             }
             event.preventDefault();
-            go(delta);
+            // A held clicker key must not skip through reveal, scoreboard and the next question.
+            if (isGame && event.repeat) return;
+            step(delta);
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [go]);
+    }, [step, isGame]);
 
     // Horizontal swipe anywhere on the slide area. The area is `touch-pan-y`: a
     // vertical drag still scrolls a long quiz (the browser cancels the pointer),
@@ -228,62 +267,108 @@ export function PanelVoltPresenter({
 
     const isQuestion = !!slide && (slide.kind === 'quiz' || slide.kind === 'feedback');
     const appSlide = useMemo(() => (slide ? toAppSlide(slide) : null), [slide]);
+    const slideIds = useMemo(() => deck.slides.map((item) => item.id), [deck.slides]);
+
+    /**
+     * Game Show: after a tap on a stage button or volume slider, give focus back to the
+     * page, so the clicker keeps driving the game (a focused slider swallows the keys, a
+     * focused button would be pressed again by Space).
+     */
+    const releaseStageFocus = () => {
+        window.setTimeout(() => {
+            const active = document.activeElement as HTMLElement | null;
+            if (
+                active &&
+                active.matches('button, input[type="range"]') &&
+                active.closest('.gs-frame')
+            ) {
+                active.blur();
+            }
+        }, 0);
+    };
 
     return (
         <PanelStage className="bg-muted">
-            <div
-                className="relative min-h-0 flex-1 touch-pan-y p-4"
-                onPointerDown={onPointerDown}
-                onPointerUp={onPointerUp}
-                onPointerCancel={() => {
-                    swipeRef.current = null;
-                }}
-            >
-                <div className="absolute inset-0 p-4">
-                    {slide ? <SlideBody slide={slide} prefetch={prefetch} /> : null}
-                </div>
-
-                {live && isQuestion && appSlide && (
-                    <div className="pointer-events-none absolute inset-0 z-10">
-                        <PanelResponseOverlay
-                            key={appSlide.id}
+            {game && live ? (
+                <div
+                    className={cn('relative min-h-0 flex-1', STAGE_TOUCH_TARGETS)}
+                    onPointerUp={releaseStageFocus}
+                    onClick={releaseStageFocus}
+                >
+                    <div className="absolute inset-0">
+                        <PanelGameShowStage
+                            ref={stageRef}
                             sessionId={live.sessionId}
-                            slideData={appSlide as QuizSlideData}
-                            slideStartTimestamp={live.slideStartTimestamp}
+                            game={game.state}
+                            sessionSlides={game.sessionSlides}
+                            slideIds={slideIds}
+                            index={safeIndex}
                             defaultSecondsForQuestion={live.defaultSecondsForQuestion}
-                            addedQuestion={live.addedQuestionFor(appSlide.id)}
+                            activePlayers={activeCount}
+                            renderSlide={() =>
+                                slide ? <SlideBody slide={slide} prefetch={prefetch} /> : null
+                            }
+                            onPrev={() => go(-1)}
+                            onNext={() => go(1)}
+                            onEndSession={() => setConfirmEnd(true)}
                         />
                     </div>
-                )}
+                </div>
+            ) : (
+                <div
+                    className="relative min-h-0 flex-1 touch-pan-y p-4"
+                    onPointerDown={onPointerDown}
+                    onPointerUp={onPointerUp}
+                    onPointerCancel={() => {
+                        swipeRef.current = null;
+                    }}
+                >
+                    <div className="absolute inset-0 p-4">
+                        {slide ? <SlideBody slide={slide} prefetch={prefetch} /> : null}
+                    </div>
 
-                {/* Edge tap zones: a sixth of the width each, full height. */}
-                <MyButton
-                    buttonType="text"
-                    scale="large"
-                    layoutVariant="icon"
-                    className={cn(
-                        'absolute bottom-0 left-0 top-0 z-20 h-full w-1/6 rounded-none text-neutral-400 opacity-60 active:bg-neutral-900/10',
-                        !canPrev && 'invisible'
+                    {live && isQuestion && appSlide && (
+                        <div className="pointer-events-none absolute inset-0 z-10">
+                            <PanelResponseOverlay
+                                key={appSlide.id}
+                                sessionId={live.sessionId}
+                                slideData={appSlide as QuizSlideData}
+                                slideStartTimestamp={live.slideStartTimestamp}
+                                defaultSecondsForQuestion={live.defaultSecondsForQuestion}
+                                addedQuestion={live.addedQuestionFor(appSlide.id)}
+                            />
+                        </div>
                     )}
-                    aria-label={t('present.previous')}
-                    onClick={press(() => edgeTap(-1))}
-                >
-                    <CaretLeft size={64} aria-hidden />
-                </MyButton>
-                <MyButton
-                    buttonType="text"
-                    scale="large"
-                    layoutVariant="icon"
-                    className={cn(
-                        'absolute bottom-0 right-0 top-0 z-20 h-full w-1/6 rounded-none text-neutral-400 opacity-60 active:bg-neutral-900/10',
-                        !canNext && 'invisible'
-                    )}
-                    aria-label={t('present.next')}
-                    onClick={press(() => edgeTap(1))}
-                >
-                    <CaretRight size={64} aria-hidden />
-                </MyButton>
-            </div>
+
+                    {/* Edge tap zones: a sixth of the width each, full height. */}
+                    <MyButton
+                        buttonType="text"
+                        scale="large"
+                        layoutVariant="icon"
+                        className={cn(
+                            'absolute bottom-0 left-0 top-0 z-20 h-full w-1/6 rounded-none text-neutral-400 opacity-60 active:bg-neutral-900/10',
+                            !canPrev && 'invisible'
+                        )}
+                        aria-label={t('present.previous')}
+                        onClick={press(() => edgeTap(-1))}
+                    >
+                        <CaretLeft size={64} aria-hidden />
+                    </MyButton>
+                    <MyButton
+                        buttonType="text"
+                        scale="large"
+                        layoutVariant="icon"
+                        className={cn(
+                            'absolute bottom-0 right-0 top-0 z-20 h-full w-1/6 rounded-none text-neutral-400 opacity-60 active:bg-neutral-900/10',
+                            !canNext && 'invisible'
+                        )}
+                        aria-label={t('present.next')}
+                        onClick={press(() => edgeTap(1))}
+                    >
+                        <CaretRight size={64} aria-hidden />
+                    </MyButton>
+                </div>
+            )}
 
             <footer className="flex min-h-24 shrink-0 items-center justify-between border-t border-border bg-card px-6 py-2">
                 <div className="flex min-w-0 flex-1 items-center space-x-4">
@@ -360,7 +445,7 @@ export function PanelVoltPresenter({
                         className="size-16"
                         disabled={!canPrev}
                         aria-label={t('present.previous')}
-                        onClick={press(() => go(-1))}
+                        onClick={press(() => step(-1))}
                     >
                         <CaretLeft size={36} aria-hidden />
                     </MyButton>
@@ -375,9 +460,9 @@ export function PanelVoltPresenter({
                         layoutVariant="icon"
                         scale="large"
                         className="size-16"
-                        disabled={!canNext}
+                        disabled={!canNext && !isGame}
                         aria-label={t('present.next')}
-                        onClick={press(() => go(1))}
+                        onClick={press(() => step(1))}
                     >
                         <CaretRight size={36} aria-hidden />
                     </MyButton>

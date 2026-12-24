@@ -57,5 +57,8 @@ module.exports = {
         './src/components/common/slides/components/{ResponseOverlay,LeaderboardModal,ResponseDistributionModal,WordCloudModal,SessionLeaderboardModal}.tsx',
         './src/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-components/{deck-player,file-video-player}.tsx',
         './src/providers/theme/**/*.tsx',
+        // Game Show stage + options shared with the web presenter
+        './src/components/common/slides/game-show/**/*.{ts,tsx}',
+        './src/components/common/slides/game-theme/**/*.{ts,tsx}',
     ],
 };

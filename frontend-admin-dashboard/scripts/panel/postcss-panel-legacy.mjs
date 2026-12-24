@@ -14,6 +14,11 @@
  * 3. Splits rule selector lists that mix selectors Chrome 66 rejects
  *    (:focus-visible, :has(, ::file-selector-button, ::marker, ...) with ones it
  *    accepts, so one bad selector no longer drops the whole rule.
+ * 4. Value fallbacks (Game Show stage rules only: .gt-* / .gs-* / [data-game-theme]): a declaration using clamp() / min() / max() (Chrome 79) or
+ *    color-mix() (Chrome 111) gets a plain copy in front of it — clamp(a, b, c) -> b,
+ *    min/max(a, ...) -> a, color-mix(in srgb, X p%, Y) -> the larger share — so Chrome 66 keeps a
+ *    sensible value instead of dropping the declaration. Newer WebViews still use
+ *    the original (it comes later in the same rule).
  */
 
 const UNSUPPORTED_SELECTOR =
@@ -282,6 +287,55 @@ const LOGICAL_PAIRS = {
     'inset-block': ['top', 'bottom'],
 };
 
+const MODERN_VALUE = /\b(clamp|min|max|color-mix)\(/i;
+
+/** The value with every clamp/min/max/color-mix replaced by a Chrome 66 friendly argument. */
+export function legacyValue(value) {
+    let out = value;
+    for (let guard = 0; guard < 50; guard++) {
+        const m = MODERN_VALUE.exec(out);
+        if (!m) return out;
+        const fn = m[1].toLowerCase();
+        const open = m.index + m[0].length - 1;
+        const close = matchParen(out, open);
+        if (close < 0) return out;
+        const args = splitTopLevel(out.slice(open + 1, close), ',').map((a) => a.trim());
+        let pick;
+        if (fn === 'clamp') pick = args[1] ?? args[0];
+        else if (fn === 'color-mix') {
+            // color-mix(in srgb, X p%, Y [q%]): keep the colour with the larger share.
+            const pct = (arg) => {
+                const m2 = /\s(\d+(?:\.\d+)?)%$/.exec(arg ?? '');
+                return m2 ? Number(m2[1]) : null;
+            };
+            const strip = (arg) => (arg ?? '').replace(/\s+\d+(\.\d+)?%$/, '');
+            const p1 = pct(args[1]);
+            const p2 = pct(args[2]);
+            const share1 = p1 ?? (p2 != null ? 100 - p2 : 50);
+            pick = share1 >= 50 ? strip(args[1]) : strip(args[2]);
+        }
+        else pick = args[0];
+        if (!pick) return out;
+        out = out.slice(0, m.index) + pick + out.slice(close + 1);
+    }
+    return out;
+}
+
+/** Only the Game Show stage CSS (gt-* engine / gs-* stage classes) gets value fallbacks; the rest
+ *  of the panel CSS renders on Chrome 66 exactly as it did before this pass learned value fallbacks. */
+const GAME_SELECTOR = /\.g[ts]-|\[data-game-theme/;
+
+function addValueFallback(decl) {
+    if (decl.raws.panelLegacyFallback || !MODERN_VALUE.test(decl.value)) return;
+    const rule = decl.parent;
+    if (!rule || rule.type !== 'rule' || !GAME_SELECTOR.test(rule.selector || '')) return;
+    decl.raws.panelLegacyFallback = true;
+    const fallback = legacyValue(decl.value);
+    if (fallback && fallback !== decl.value && !MODERN_VALUE.test(fallback)) {
+        decl.cloneBefore({ value: fallback });
+    }
+}
+
 function convertDeclaration(decl) {
     const prop = decl.prop.toLowerCase();
     if (LOGICAL[prop]) {
@@ -343,6 +397,7 @@ function processRule(rule) {
 const panelLegacyCss = () => ({
     postcssPlugin: 'postcss-panel-legacy',
     Declaration(decl) {
+        addValueFallback(decl);
         convertDeclaration(decl);
     },
     Rule(rule) {

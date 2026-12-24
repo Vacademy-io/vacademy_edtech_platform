@@ -41,7 +41,12 @@ export function PanelVoltLive({
     const { t } = useTranslation('volt');
     const { query: deckQuery, progress } = useVoltDeck(presentationId);
     const live = usePanelVoltSession(sessionId);
-    const [leaderboardOpen, setLeaderboardOpen] = useState(true);
+    /**
+     * Unset = open on the ended screen. A Game Show already ended on its podium's full
+     * table, so there it waits for the Show leaderboard tap.
+     */
+    const [leaderboardChoice, setLeaderboardOpen] = useState<boolean | null>(null);
+    const leaderboardOpen = leaderboardChoice ?? !live.game;
     /** Cancelling from the waiting room: skip the "ended" screen on the way out. */
     const [leaving, setLeaving] = useState(false);
     const deck = deckQuery.data;
@@ -214,6 +219,7 @@ export function PanelVoltLive({
                 sseStatus={live.sseStatus}
                 onReconnect={live.reconnect}
                 onStart={() => live.start(deck.slides[0]?.order ?? 0)}
+                game={live.game ? { sessionId, state: live.game } : null}
                 onCancelSession={async () => {
                     setLeaving(true);
                     try {
@@ -249,6 +255,9 @@ export function PanelVoltLive({
                     0,
                 addedQuestionFor,
                 onEnd: end,
+                game: live.game
+                    ? { state: live.game, sessionSlides: live.session?.slides?.added_slides }
+                    : null,
             }}
         />
     );

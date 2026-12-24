@@ -10,10 +10,17 @@
  * Creation happens before this hook mounts (activeSession.createLiveSession),
  * so a remount — error-boundary retry, Home and back, app restart — resumes the
  * stored session instead of creating a second one.
+ *
+ * Game Show sessions (game_mode GAME_SHOW) also collect, for the stage: timing facts
+ * (answer_open_at / game_phase) from the resume read, the stream, start and move; the
+ * answered count; one server clock per session; the live theme. `game` is null for a
+ * Classic session, whose behaviour is unchanged.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
+import { ServerClock } from '@/components/common/slides/game-show/gameShowModel';
+import type { GameAnswerCount } from '@/components/common/slides/game-show/types';
 import {
     cacheSession,
     clearActiveSession,
@@ -26,7 +33,10 @@ import {
     type ActiveVoltSession,
 } from './activeSession';
 import {
+    gameFactFromSession,
+    gameFactFromState,
     openPresenterSse,
+    type PanelGameFact,
     type PresenterSseConnection,
     type PresenterSseStatus,
 } from './presenterSse';
@@ -44,6 +54,24 @@ import type { VoltLiveSession, VoltParticipant } from './types';
 
 export type VoltLivePhase = 'checking' | 'waiting' | 'live' | 'finished' | 'lost' | 'error';
 
+/** Game Show state for the lobby and the stage. */
+export interface PanelVoltGame {
+    themeId: string | null;
+    /** The theme was switched live (POST /game/theme succeeded). */
+    setThemeId: (themeId: string) => void;
+    /** Recent timing facts, oldest first (the stage picks the ones about its slide). */
+    facts: PanelGameFact[];
+    answerCount: GameAnswerCount | null;
+    /** Server clock (epoch ms). */
+    serverNow: () => number;
+    scoreboardEachQuestion: boolean;
+    /** false = "Leaderboard at the end: Do not show": the game ends with a wrap-up, no podium. */
+    ranksShared: boolean;
+}
+
+/** Enough to cover a resume read + stream state + a few quick moves. */
+const MAX_GAME_FACTS = 8;
+
 export interface PanelVoltSession {
     phase: VoltLivePhase;
     record: ActiveVoltSession | null;
@@ -60,6 +88,8 @@ export interface PanelVoltSession {
     end: () => Promise<void>;
     retry: () => void;
     reconnect: () => void;
+    /** Null for a Classic session. */
+    game: PanelVoltGame | null;
 }
 
 export function usePanelVoltSession(sessionId: string | undefined): PanelVoltSession {
@@ -74,6 +104,24 @@ export function usePanelVoltSession(sessionId: string | undefined): PanelVoltSes
     const [errorDetail, setErrorDetail] = useState<string | undefined>();
     const [attempt, setAttempt] = useState(0);
     const sseRef = useRef<PresenterSseConnection | null>(null);
+    // Game Show only (all stay empty for a Classic session).
+    const [gameFacts, setGameFacts] = useState<PanelGameFact[]>([]);
+    const [gameAnswerCount, setGameAnswerCount] = useState<GameAnswerCount | null>(null);
+    const [gameThemeId, setGameThemeId] = useState<string | null>(null);
+    const clockRef = useRef<{ sessionId: string | undefined; clock: ServerClock }>({
+        sessionId,
+        clock: new ServerClock(),
+    });
+    if (clockRef.current.sessionId !== sessionId) {
+        clockRef.current = { sessionId, clock: new ServerClock() };
+    }
+
+    /** Samples the clock and keeps the fact (Game Show facts only; null is ignored). */
+    const noteGameFact = useCallback((fact: PanelGameFact | null) => {
+        if (!fact) return;
+        clockRef.current.clock.sample(fact.serverTime, fact.receivedAt);
+        setGameFacts((list) => [...list, fact].slice(-MAX_GAME_FACTS));
+    }, []);
 
     /** The deck screen explains a refused key and offers the ways forward. */
     const leaveRefused = useCallback(() => {
@@ -91,6 +139,8 @@ export function usePanelVoltSession(sessionId: string | undefined): PanelVoltSes
         let cancelled = false;
         setPhase('checking');
         setErrorDetail(undefined);
+        setGameFacts([]);
+        setGameAnswerCount(null);
         const stored = readActiveSession();
         if (!sessionId || !stored || stored.sessionId !== sessionId) {
             setRecord(null);
@@ -105,6 +155,7 @@ export function usePanelVoltSession(sessionId: string | undefined): PanelVoltSes
         const cached = getCachedSession(sessionId);
         if (cached && stored.status === 'waiting') {
             setSession(cached);
+            setGameThemeId(cached.theme_id ?? null);
             setSlideIndex(0);
             setSlideStartTimestamp(null);
             setPhase('waiting');
@@ -114,6 +165,7 @@ export function usePanelVoltSession(sessionId: string | undefined): PanelVoltSes
         getUpdatedDetails(sessionId)
             .then((server) => {
                 if (cancelled) return;
+                const receivedAt = Date.now();
                 // An ended session comes back as 200 {session_status: FINISHED} with no
                 // slides: nothing left to resume, same as the server refusing it.
                 const status = String(server.session_status || '').toUpperCase();
@@ -125,6 +177,12 @@ export function usePanelVoltSession(sessionId: string | undefined): PanelVoltSes
                 }
                 cacheSession(server);
                 setSession(server);
+                if (server.game_mode === 'GAME_SHOW') {
+                    setGameThemeId(server.theme_id ?? null);
+                    // The receive time, never the round-trip midpoint: ServerClock keeps the
+                    // largest offset it sees, so a sample may only undershoot (by the delay).
+                    noteGameFact(gameFactFromSession(server, receivedAt));
+                }
                 const live = server.session_status === 'LIVE';
                 // The server's index is where learners are; prefer it to the stored one.
                 const index =
@@ -154,7 +212,7 @@ export function usePanelVoltSession(sessionId: string | undefined): PanelVoltSes
         return () => {
             cancelled = true;
         };
-    }, [sessionId, attempt]);
+    }, [sessionId, attempt, noteGameFact]);
 
     // -------------------------------------------------------------------- SSE
     const sseWanted = phase === 'waiting' || phase === 'live';
@@ -169,7 +227,10 @@ export function usePanelVoltSession(sessionId: string | undefined): PanelVoltSes
                     clearActiveSession(sessionId);
                     setPhase('finished');
                 }
+                // Only Game Show sessions send the game keys.
+                noteGameFact(gameFactFromState(state));
             },
+            onGameAnswerCount: (count) => setGameAnswerCount(count),
         });
         sseRef.current = connection;
         setSseStatus(connection.getStatus());
@@ -177,7 +238,7 @@ export function usePanelVoltSession(sessionId: string | undefined): PanelVoltSes
             connection.close();
             if (sseRef.current === connection) sseRef.current = null;
         };
-    }, [sessionId, sseWanted, leaveRefused]);
+    }, [sessionId, sseWanted, leaveRefused, noteGameFact]);
 
     // ------------------------------------------------------------------ start
     const start = useCallback(
@@ -185,6 +246,7 @@ export function usePanelVoltSession(sessionId: string | undefined): PanelVoltSes
             if (!sessionId) return;
             try {
                 const result = await startSession(sessionId, firstSlideOrder);
+                noteGameFact(gameFactFromSession(result));
                 setSlideIndex(0);
                 setSlideStartTimestamp(result?.slide_start_timestamp ?? Date.now());
                 updateActiveSession(sessionId, { status: 'live', slideIndex: 0 });
@@ -197,7 +259,7 @@ export function usePanelVoltSession(sessionId: string | undefined): PanelVoltSes
                 toast.error(t('live.startFailed'), { description: voltErrorMessage(error) });
             }
         },
-        [sessionId, t, leaveRefused]
+        [sessionId, t, leaveRefused, noteGameFact]
     );
 
     // ------------------------------------------------------------------- move
@@ -220,6 +282,10 @@ export function usePanelVoltSession(sessionId: string | undefined): PanelVoltSes
                     ) {
                         setSlideStartTimestamp(result.slide_start_timestamp);
                     }
+                    // A reply for a slide the teacher has already left is not timing.
+                    if (wantedRef.current?.index === target.index) {
+                        noteGameFact(gameFactFromSession(result));
+                    }
                 } catch (error) {
                     if (isPresenterKeyRefused(error)) {
                         leaveRefused();
@@ -234,7 +300,7 @@ export function usePanelVoltSession(sessionId: string | undefined): PanelVoltSes
         } finally {
             inFlightRef.current = false;
         }
-    }, [sessionId, t, leaveRefused]);
+    }, [sessionId, t, leaveRefused, noteGameFact]);
 
     const move = useCallback(
         (index: number, slideOrder: number) => {
@@ -265,6 +331,47 @@ export function usePanelVoltSession(sessionId: string | undefined): PanelVoltSes
     const retry = useCallback(() => setAttempt((value) => value + 1), []);
     const reconnect = useCallback(() => sseRef.current?.reconnect(), []);
 
+    // ------------------------------------------------------------- game show
+    const serverNow = useCallback(() => clockRef.current.clock.now(), []);
+    const setThemeId = useCallback(
+        (themeId: string) => {
+            setGameThemeId(themeId);
+            // A remount in the lobby reads the cached create DTO: keep its theme current.
+            const cached = sessionId ? getCachedSession(sessionId) : undefined;
+            if (cached) cacheSession({ ...cached, theme_id: themeId });
+        },
+        [sessionId]
+    );
+    const isGameShow = session?.game_mode === 'GAME_SHOW' || record?.gameMode === 'GAME_SHOW';
+    const scoreboardEachQuestion =
+        session?.scoreboard_each_question ?? record?.scoreboardEachQuestion ?? true;
+    const ranksShared = (session?.show_results_at_last_slide ?? record?.showLeaderboard) !== false;
+    const game = useMemo<PanelVoltGame | null>(
+        () =>
+            isGameShow
+                ? {
+                      themeId: gameThemeId ?? session?.theme_id ?? null,
+                      setThemeId,
+                      facts: gameFacts,
+                      answerCount: gameAnswerCount,
+                      serverNow,
+                      scoreboardEachQuestion,
+                      ranksShared,
+                  }
+                : null,
+        [
+            isGameShow,
+            gameThemeId,
+            session?.theme_id,
+            setThemeId,
+            gameFacts,
+            gameAnswerCount,
+            serverNow,
+            scoreboardEachQuestion,
+            ranksShared,
+        ]
+    );
+
     return {
         phase,
         record,
@@ -279,5 +386,6 @@ export function usePanelVoltSession(sessionId: string | undefined): PanelVoltSes
         end,
         retry,
         reconnect,
+        game,
     };
 }

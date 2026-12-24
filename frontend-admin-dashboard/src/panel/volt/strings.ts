@@ -131,6 +131,15 @@ export const strings = {
             endedBody: 'Students can no longer answer.',
             showLeaderboard: 'Show leaderboard',
         },
+        game: {
+            showPodium: 'Show podium',
+            finishGame: 'Finish game',
+            loading: 'Loading…',
+            podiumFailed: 'Could not show the podium.',
+            themeFailed: 'Could not change the theme.',
+            avatarReset: 'Avatar reset.',
+            avatarResetFailed: 'Could not reset that avatar.',
+        },
     },
     hi: {
         list: {
@@ -258,6 +267,15 @@ export const strings = {
             endedTitle: 'सेशन खत्म हुआ',
             endedBody: 'छात्र अब जवाब नहीं दे सकते।',
             showLeaderboard: 'लीडरबोर्ड दिखाएँ',
+        },
+        game: {
+            showPodium: 'पोडियम दिखाएँ',
+            finishGame: 'खेल समाप्त करें',
+            loading: 'लोड हो रहा है…',
+            podiumFailed: 'पोडियम नहीं दिखाया जा सका।',
+            themeFailed: 'थीम नहीं बदली जा सकी।',
+            avatarReset: 'अवतार बदल दिया गया।',
+            avatarResetFailed: 'वह अवतार नहीं बदला जा सका।',
         },
     },
 };

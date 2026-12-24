@@ -28,8 +28,18 @@ import {
     START_SESSION_API_URL,
 } from '@/constants/urls';
 import type { VoltV2CreateResponse } from '@/classroom-shared/apiTypes';
+import {
+    createGameShowApi,
+    type GameShowApi,
+} from '@/components/common/slides/game-show/gameShowApi';
 import panelApi from '../lib/api';
-import type { VoltDeckDetail, VoltDeckSummary, VoltLiveSession, VoltSessionOptions } from './types';
+import type {
+    VoltCreateOptions,
+    VoltDeckDetail,
+    VoltDeckSummary,
+    VoltLiveSession,
+    VoltSessionOptions,
+} from './types';
 
 const PRESENTER_KEY_HEADER = 'X-Presenter-Token';
 const PRESENTER_KEY_PARAM = 'presenter_token';
@@ -128,6 +138,19 @@ function presenterHeaders(sessionId: string): Record<string, string> {
 }
 
 /**
+ * Game Show presenter calls (close / reveal / podium / theme / avatar reset / responses)
+ * through panelApi, with this session's key read at call time. Game Show sessions only.
+ */
+export function createPanelGameShowApi(sessionId: string): GameShowApi {
+    return createGameShowApi({
+        baseUrl: BASE_URL,
+        sessionId,
+        http: panelApi,
+        headers: () => presenterHeaders(sessionId),
+    });
+}
+
+/**
  * The response overlay and the reused admin leaderboard modal make these reads through
  * this same axios instance (vite.panel.config.ts redirects the admin instance here), so
  * the header is added at this one place rather than in each of them.
@@ -196,7 +219,7 @@ export interface CreatedSession {
 
 export async function createSession(
     presentationId: string,
-    options: Partial<VoltSessionOptions> = {}
+    options: VoltCreateOptions = {}
 ): Promise<CreatedSession> {
     const merged = { ...DEFAULT_SESSION_OPTIONS, ...options };
     const response = await panelApi.post<VoltV2CreateResponse<VoltLiveSession>>(

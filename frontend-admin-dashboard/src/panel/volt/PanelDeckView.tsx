@@ -228,6 +228,7 @@ export function PanelDeckView({ presentationId }: { presentationId: string }) {
                 open={liveOpen && voltLiveEnabled}
                 onOpenChange={setLiveOpen}
                 onConfirm={startLive}
+                deckId={presentationId}
             />
         </PanelStage>
     );
