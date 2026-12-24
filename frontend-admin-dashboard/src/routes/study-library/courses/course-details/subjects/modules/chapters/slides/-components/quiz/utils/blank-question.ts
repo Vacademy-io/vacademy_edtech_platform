@@ -7,6 +7,24 @@ import {
 
 type QuizQuestion = UploadQuestionPaperFormType['questions'][0];
 
+/**
+ * Fills the numeric settings a quiz slide does not store (numerical type, decimals) on a
+ * saved question about to be edited. Its answers are kept: they come from the saved key.
+ * Resetting them here showed every saved numeric answer as 0 in the edit dialog, and
+ * confirming the dialog then saved 0 over the real answer.
+ */
+export const withNumericEditDefaults = <T extends Partial<QuizQuestion>>(question: T): T => {
+    if (question.questionType !== 'NUMERIC' && question.questionType !== 'CNUMERIC') {
+        return question;
+    }
+    if (question.decimals === undefined || question.decimals === null) question.decimals = 0;
+    if (question.numericType === undefined || question.numericType === null) {
+        question.numericType = '';
+    }
+    if (!Array.isArray(question.validAnswers)) question.validAnswers = [];
+    return question;
+};
+
 /** The empty form state of a manually added quiz question of the given type. */
 export const buildBlankQuizQuestion = (questionType: string): QuizQuestion => {
     // Initialize options based on question type

@@ -14,6 +14,7 @@ Slide specs (what the LLM sends, see ``SLIDE_CONTRACT``):
 """
 from __future__ import annotations
 
+import math
 import re
 import uuid
 from typing import Any, Dict, List, Optional, Tuple
@@ -88,6 +89,8 @@ QUESTION_CONTRACT = {
     "options": "MCQS/MCQM: 2-6 option strings (HTML ok). TRUE_FALSE: omit (True/False are added).",
     "correct": "MCQS/MCQM/TRUE_FALSE: list of 0-based option indexes (TRUE_FALSE: [0]=True, [1]=False)",
     "answer": "ONE_WORD/NUMERIC: the expected answer (NUMERIC: a number). LONG_ANSWER: a model answer (manually graded)",
+    "tolerance": "NUMERIC only, optional: accept answers within ± this amount, e.g. 0.01 for an answer rounded "
+                 "to 2 decimals. Omit for an exact match. Learners can always type decimals and negatives.",
     "explanation": "HTML shown after answering (recommended for every question)",
 }
 
@@ -278,12 +281,20 @@ def normalize_question(q: Any, index: int) -> Tuple[Optional[Dict[str, Any]], Op
         return None, f"question {index + 1}: {qtype} needs `answer`"
     if qtype == "NUMERIC" and _num(answer) is None:
         return None, f"question {index + 1}: NUMERIC `answer` must be a number"
+    # ± margin of a numeric answer; absent or 0 = exact match, as before.
+    tolerance: Optional[float] = None
+    if qtype == "NUMERIC" and q.get("tolerance") not in (None, ""):
+        tolerance = _num(q.get("tolerance"))
+        if tolerance is None or not math.isfinite(tolerance) or tolerance < 0:
+            return None, f"question {index + 1}: NUMERIC `tolerance` must be a number of 0 or more"
+        tolerance = tolerance or None
     return {
         "type": qtype,
         "question": text_html,
         "options": options,
         "correct": correct,
         "answer": answer,
+        "tolerance": tolerance,
         "explanation": str(q.get("explanation") or "").strip(),
     }, None
 
@@ -307,7 +318,11 @@ def _auto_evaluation_json(q: Dict[str, Any], option_ids: List[str]) -> str:
         return json.dumps({"data": {"answer": {"content": str(q.get("answer") or "")}}}) if q.get("answer") else ""
     if q["type"] == "ONE_WORD":
         return json.dumps({"data": {"answer": str(q["answer"]).strip()}})
-    return json.dumps({"correctAnswers": [str(q["answer"]).strip()]})
+    key: Dict[str, Any] = {"correctAnswers": [str(q["answer"]).strip()]}
+    # Same place the dashboard editor and the graders read it (quiz and question slides).
+    if q.get("tolerance"):
+        key["tolerance"] = q["tolerance"]
+    return json.dumps(key)
 
 
 def quiz_question_payload(q: Dict[str, Any], order: int) -> Dict[str, Any]:

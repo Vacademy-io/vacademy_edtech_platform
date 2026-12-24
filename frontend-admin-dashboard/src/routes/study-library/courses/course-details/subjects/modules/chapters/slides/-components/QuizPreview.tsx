@@ -35,7 +35,7 @@ import QuizAddViaQuestionPaperDialog from './quiz/components/QuizAddViaQuestionP
 import QuizQuestionsPreviewDialog from './quiz/components/QuizQuestionsPreviewDialog';
 import QuizSettingsPanel, { QuizSettings } from './quiz/components/QuizSettingsPanel';
 import { useTranslation } from 'react-i18next';
-import { buildBlankQuizQuestion } from './quiz/utils/blank-question';
+import { buildBlankQuizQuestion, withNumericEditDefaults } from './quiz/utils/blank-question';
 import { mergeCbeSecret } from '@/components/cbe/types';
 import {
     ensureCbeConfig,
@@ -326,12 +326,8 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
             });
         }
 
-        // Initialize Numeric question fields
-        if ((question.questionType === 'NUMERIC' || question.questionType === 'CNUMERIC') && !question.decimals) {
-            question.decimals = 0;
-            question.numericType = '';
-            question.validAnswers = [0];
-        }
+        // Initialize Numeric question fields (the saved answers are kept)
+        withNumericEditDefaults(question);
 
         // Initialize Subjective answer fields
         if ((question.questionType === 'LONG_ANSWER' || question.questionType === 'ONE_WORD') && !question.subjectiveAnswerText) {
