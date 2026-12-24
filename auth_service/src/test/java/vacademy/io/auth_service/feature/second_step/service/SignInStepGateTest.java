@@ -390,9 +390,14 @@ class SignInStepGateTest {
         request.addHeader(SignInStepGate.CLIENT_HEADER, "1");
         SignInStepGate gate = gate("enforce");
         gate.support = new SupportSignInSettings("dev@example.com", "5", "5");
-        SignInStepDecision decision = gate.decide(staff(), route, ctx());
-        boolean password = route.asks() && "PASSWORD".equals(route.factor());
+        boolean password = route.asks() && route.showsStep() && "PASSWORD".equals(route.factor());
         assertEquals(password, SupportSignInService.offeredOn(route));
+        if (!route.showsStep()) {
+            // Such a route never makes a challenge, so there is nothing to offer it on.
+            assertThrows(SignInStepRefusedException.class, () -> gate.decide(staff(), route, ctx()));
+            return;
+        }
+        SignInStepDecision decision = gate.decide(staff(), route, ctx());
         if (route.asks()) {
             assertEquals(password ? Boolean.TRUE : null, decision.challenge().getSupportSignIn());
         } else {

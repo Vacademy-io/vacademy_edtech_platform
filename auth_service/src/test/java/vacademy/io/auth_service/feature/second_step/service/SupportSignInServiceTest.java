@@ -452,6 +452,26 @@ class SupportSignInServiceTest extends SupportSignInTestBase {
                 .containsPattern("TWO_STEP_PASSED user=staff-1 .*method=SUPPORT");
     }
 
+    @Test
+    void aVimotionPasswordSignInFinishesThroughItsOwnSignIn() {
+        when(vimotionAuthManager.finishPasswordLogin(any(), any(), anyString())).thenAnswer(inv -> tokens());
+        String challenge = ask(staff("staff-1"), SignInRoute.VIMOTION_PASSWORD);
+        send(challenge, DEV);
+        JwtResponseDto answer = verifyCode(challenge, lastCode());
+
+        verify(vimotionAuthManager).finishPasswordLogin(argThat(u -> "staff-1".equals(u.getId())), any(),
+                eq(SecondStepLevel.SUPPORT));
+        verify(authManager, never()).finishPasswordLogin(any(), any(), anyString());
+        assertEquals("access", answer.getAccessToken());
+        assertEquals("VIMOTION_PASSWORD", store.uses.get(0).use.route());
+        assertEquals("SIGNED_IN", store.uses.get(0).outcome);
+    }
+
+    @Test
+    void aRouteWithoutAStepScreenNeverTakesIt() {
+        assertEquals(false, SupportSignInService.offeredOn(SignInRoute.PANEL_PASSWORD));
+    }
+
     // ── When it is not offered ──
 
     @ParameterizedTest

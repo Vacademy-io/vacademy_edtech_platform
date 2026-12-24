@@ -13,6 +13,7 @@ import vacademy.io.auth_service.feature.auth.manager.AdminOAuth2Manager;
 import vacademy.io.auth_service.feature.auth.manager.AuthManager;
 import vacademy.io.auth_service.feature.auth.manager.LearnerAuthManager;
 import vacademy.io.auth_service.feature.auth.manager.LearnerOAuth2Manager;
+import vacademy.io.auth_service.feature.auth.manager.VimotionAuthManager;
 import vacademy.io.auth_service.feature.institute_oauth.service.OAuthClientSecretCipher;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
 import vacademy.io.auth_service.feature.second_step.InMemorySecondStepStore;
@@ -55,6 +56,7 @@ abstract class SupportSignInTestBase {
     final NotificationService notifications = mock(NotificationService.class);
     final AuthManager authManager = mock(AuthManager.class);
     final LearnerAuthManager learnerAuthManager = mock(LearnerAuthManager.class);
+    final VimotionAuthManager vimotionAuthManager = mock(VimotionAuthManager.class);
     final SupportSignInMailer mailer = mock(SupportSignInMailer.class);
 
     SignInStepGate gate;
@@ -71,7 +73,7 @@ abstract class SupportSignInTestBase {
         gate = new SignInStepGate(challenges, roles, "enforce", "", "");
         factors = new SecondStepFactors(challenges, notifications, authManager, new OAuthClientSecretCipher(""));
         steps = new SignInStepService(challenges, gate, factors, users, mock(RefreshTokenService.class), authManager,
-                learnerAuthManager, mock(AdminOAuth2Manager.class), mock(LearnerOAuth2Manager.class));
+                learnerAuthManager, mock(AdminOAuth2Manager.class), mock(LearnerOAuth2Manager.class), vimotionAuthManager);
         when(notifications.verifyOTP(any())).thenReturn(false);
         when(authManager.finishPasswordLogin(any(), any(), anyString())).thenAnswer(inv -> tokens());
         when(learnerAuthManager.finishPasswordLogin(any(), any(), anyString())).thenAnswer(inv -> tokens());

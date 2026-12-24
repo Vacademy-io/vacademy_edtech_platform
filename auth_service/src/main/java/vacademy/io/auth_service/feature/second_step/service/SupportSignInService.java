@@ -87,9 +87,12 @@ public class SupportSignInService {
         this.mailer = mailer;
     }
 
-    /** Support sign-in is for sign-ins whose first proof was the account's password. */
+    /**
+     * Support sign-in is for sign-ins whose first proof was the account's password, on a client
+     * that can show the step.
+     */
     static boolean offeredOn(SignInRoute route) {
-        return route.asks() && "PASSWORD".equals(route.factor());
+        return route.asks() && route.showsStep() && "PASSWORD".equals(route.factor());
     }
 
     /** Makes a code for the typed address. Only a listed address receives it; the answer is the same. */
