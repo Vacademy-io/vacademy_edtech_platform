@@ -1,7 +1,8 @@
 /**
  * Reveal on the big screen: distribution bars grow (staggered), then the correct tile(s)
  * glow with ✓ and the others dim; stats strip (% correct, fastest correct). Unscored
- * questions: poll bars without a "correct", or a word cloud for text answers.
+ * questions: poll bars without a "correct", or a word cloud for text answers (the host can
+ * switch it to who wrote what: names with their answers; tap an answer to read all of it).
  * Kindness: never shows who answered wrong.
  */
 import { motion } from 'framer-motion';
@@ -11,6 +12,7 @@ import { GameAvatarView, GameGlyph, glyphName, optionGlyph, optionLetter } from 
 import { formatSeconds, isChoiceQuestion, stageName } from './gameShowModel';
 import { playGameMoment, setStageMusic } from './gameSound';
 import { RichText } from './RichText';
+import type { TypedAnswer } from '../utils/liveSession';
 import type { GameRevealPayload, GameStageQuestion } from './types';
 
 export interface GameWordCloudWord {
@@ -26,6 +28,10 @@ export interface GameRevealProps {
     /** Unscored text answers: words (most frequent first). */
     wordCloud?: GameWordCloudWord[] | null;
     wordCloudLoading?: boolean;
+    /** Unscored text answers: each participant's latest answer, earliest first. */
+    typedAnswers?: TypedAnswer[] | null;
+    /** Show the names list instead of the word cloud (the host's choice). */
+    showNames?: boolean;
     avatarImageUrl?: (avatarId: string) => string;
     /** Next / Scoreboard / Show podium buttons (from the flow). */
     controls?: ReactNode;
@@ -48,10 +54,13 @@ export function GameReveal({
     reveal,
     wordCloud,
     wordCloudLoading,
+    typedAnswers,
+    showNames,
     avatarImageUrl,
     controls,
     instant,
 }: GameRevealProps) {
+    const [openAnswer, setOpenAnswer] = useState<string | null>(null);
     const correctIds = useMemo(() => new Set(reveal.correct_option_ids || []), [reveal.correct_option_ids]);
     const scored = !!reveal.scored;
     const hasCorrect = scored && correctIds.size > 0;
@@ -161,6 +170,31 @@ export function GameReveal({
                         ))}
                     </div>
                 </>
+            ) : textAnswers && !scored && showNames ? (
+                <div className="gs-answer-list" role="list" aria-label="Answers with names">
+                    {wordCloudLoading ? (
+                        <span className="gt-muted gs-subtitle">Gathering answers…</span>
+                    ) : typedAnswers && typedAnswers.length > 0 ? (
+                        typedAnswers.map((answer) => {
+                            const open = openAnswer === answer.username;
+                            return (
+                                <div key={answer.username} role="listitem">
+                                    <button
+                                        type="button"
+                                        className={`gt-surface gs-answer-card${open ? ' is-open' : ''}`}
+                                        aria-expanded={open}
+                                        onClick={() => setOpenAnswer(open ? null : answer.username)}
+                                    >
+                                        <span className="gt-heading gs-answer-name">{stageName(answer.username)}</span>
+                                        <span className="gs-answer-body">{answer.text}</span>
+                                    </button>
+                                </div>
+                            );
+                        })
+                    ) : (
+                        <span className="gt-muted gs-subtitle">No answers to show.</span>
+                    )}
+                </div>
             ) : textAnswers && !scored ? (
                 <div className="gs-cloud" aria-label="Answers">
                     {wordCloudLoading ? (
