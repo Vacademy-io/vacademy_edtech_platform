@@ -1949,13 +1949,14 @@ public class AssessmentParticipantsManager {
                 }
                 if (batch.size() >= emailBatch) {
                     sendResultNotifications(batch, variablesByAttempt, documentFileIds, assessment.getId(), instituteId, templates);
-                    if (publishWorkflow) publishResultReleasedFor(batch);
+                    // Learners off: this path used to stop before here, so the workflow stays as it was.
+                    if (publishWorkflow && learners) publishResultReleasedFor(batch);
                     batch.clear();
                 }
             }
             if (!batch.isEmpty()) {
                 sendResultNotifications(batch, variablesByAttempt, documentFileIds, assessment.getId(), instituteId, templates);
-                if (publishWorkflow) publishResultReleasedFor(batch);
+                if (publishWorkflow && learners) publishResultReleasedFor(batch);
             }
         } catch (Exception e) {
             log.error("[release] manual assessment {}: result reports for attempts without a checked copy failed",
