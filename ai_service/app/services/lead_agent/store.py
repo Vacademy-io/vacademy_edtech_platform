@@ -471,6 +471,22 @@ def known_domains(db: Session, agent_id: str) -> Set[str]:
     return {r[0] for r in rows}
 
 
+# An organisation another agent of the institute has in its funnel (P5). REJECTED / SKIPPED / FAILED do not
+# count: another brief may want what one agent turned down.
+TAKEN_STATUSES = ("DISCOVERED", "FETCHING", "READY", "RESEARCHING", "REVIEW", "APPROVED", "DELIVERED")
+
+
+def taken_by_other_agents(db: Session, institute_id: str, agent_id: str) -> Set[str]:
+    """Domains the institute's other agents already have in their funnel or delivered (P5): before
+    2026-12-24 a second agent of one institute researched them again, paid for it, and could deliver the
+    organisation to a second list and engine."""
+    rows = db.execute(text(
+        "SELECT DISTINCT o.domain FROM lead_candidate c JOIN lead_org o ON o.id = c.org_id "
+        "WHERE c.institute_id = :i AND c.agent_id <> :a AND c.status = ANY(CAST(:s AS VARCHAR[]))"
+    ), {"i": institute_id, "a": agent_id, "s": list(TAKEN_STATUSES)}).fetchall()
+    return {r[0] for r in rows}
+
+
 def known_names(db: Session, agent_id: str) -> List[str]:
     """Names of the organisations already on the agent (any status), for name-level dedupe."""
     rows = db.execute(text(
@@ -610,6 +626,27 @@ def review_to_rejudge(db: Session, agent_id: str, *, limit: int, fingerprint: st
          ORDER BY c.score DESC NULLS LAST, c.created_at, c.id
          LIMIT :n
     """), {"a": agent_id, "fp": fingerprint, "n": max(1, int(limit))}).mappings())
+
+
+# P6 (2026-12-24): a lead the gate keeps for a person (a Maps-only listing, a possible duplicate) on an agent
+# that needs no approval: nobody works that queue, so after this many days it is decided without a person
+# (scheduler.resolve_unreviewed).
+REVIEW_GRACE_DAYS = 2
+
+
+def review_past_grace(db: Session, agent_id: str, *, days: int, limit: int) -> List[Dict[str, Any]]:
+    """Up to `limit` of the agent's undecided REVIEW candidates that have waited more than `days` days
+    (updated_at: when research or the last re-judge put them there; mark_rejudged leaves it alone), best
+    score first, with what the gate reads. Rows {id, score, score_json, lead_json}."""
+    return _rows(db.execute(text("""
+        SELECT c.id, c.score, c.score_json, c.lead_json
+          FROM lead_candidate c
+         WHERE c.agent_id = :a AND c.status = 'REVIEW' AND c.reviewed_at IS NULL
+           AND jsonb_typeof(c.score_json) = 'object' AND jsonb_typeof(c.lead_json) = 'object'
+           AND c.updated_at < now() - (CAST(:d AS integer) * interval '1 day')
+         ORDER BY c.score DESC NULLS LAST, c.created_at, c.id
+         LIMIT :n
+    """), {"a": agent_id, "d": int(days), "n": max(1, int(limit))}).mappings())
 
 
 def mark_rejudged(db: Session, ids: Sequence[str], fingerprint: str) -> int:

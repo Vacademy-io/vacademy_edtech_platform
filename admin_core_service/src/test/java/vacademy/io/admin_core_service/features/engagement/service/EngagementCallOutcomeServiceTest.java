@@ -172,4 +172,28 @@ class EngagementCallOutcomeServiceTest {
 
         verify(queries).findLiveMembersOfLeadForAgent("i1", "", "u1", "agent1");
     }
+
+    @Test
+    @DisplayName("P3: a wrong number on a Lead Agent lead with another phone moves to it and stays in the engine")
+    void aWrongNumberMovesToTheNextPhone() {
+        EngagementContactRotation rotation = mock(EngagementContactRotation.class);
+        when(rotation.rotateAfterWrongNumber("i1", "r1")).thenReturn(Optional.of("+919811122233"));
+        ReflectionTestUtils.setField(service, "contactRotation", rotation);
+        service.onCallEnded(call("Wrong_Number", "SKIP"), "r1", "u1", "i1");
+        verify(outcomes, org.mockito.Mockito.never()).exitAfterCall(any(), any(), any(), any());
+        verify(members).prioritise(eq(List.of("m1")), any());
+    }
+
+    @Test
+    @DisplayName("P3: with no other phone a wrong number still ends the lead's place in the engine")
+    void aWrongNumberWithNothingElseExits() {
+        EngagementContactRotation rotation = mock(EngagementContactRotation.class);
+        when(rotation.rotateAfterWrongNumber("i1", "r1")).thenReturn(Optional.empty());
+        ReflectionTestUtils.setField(service, "contactRotation", rotation);
+        service.onCallEnded(call("Wrong_Number", "SKIP"), "r1", "u1", "i1");
+        verify(outcomes).exitAfterCall(eq("i1"), any(), eq("Wrong_Number"), any());
+        // A plain "not interested" never looks for another number.
+        service.onCallEnded(call("Not_Interested", "SKIP"), "r1", "u1", "i1");
+        verify(rotation, org.mockito.Mockito.times(1)).rotateAfterWrongNumber(any(), any());
+    }
 }

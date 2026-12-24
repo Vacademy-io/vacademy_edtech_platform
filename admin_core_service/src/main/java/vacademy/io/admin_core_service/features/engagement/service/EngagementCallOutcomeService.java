@@ -55,6 +55,14 @@ public class EngagementCallOutcomeService {
     @Lazy
     private AiCallFollowThrough followThrough;
 
+    /** A wrong number moves a Lead Agent lead to its next phone (P3); optional. */
+    @Autowired(required = false)
+    private EngagementContactRotation contactRotation;
+
+    /** For the rotation's note on the engine history; optional. */
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.engagement.repository.EngagementActionRepository actionRepository;
+
     /** Interest on a call hands the lead to a counsellor (channels.interestedListId); optional. */
     @Autowired(required = false)
     @Lazy
@@ -78,6 +86,20 @@ public class EngagementCallOutcomeService {
 
         Instant now = Instant.now();
         if (verdict == Verdict.TURNED_DOWN) {
+            // P3: a wrong number is the number's outcome, not the organisation's. A Lead Agent lead with
+            // another phone on file moves to it and stays in its engines.
+            if (isWrongNumber(r.getDisposition()) && contactRotation != null && responseId != null) {
+                var next = contactRotation.rotateAfterWrongNumber(instituteId, responseId);
+                if (next.isPresent()) {
+                    noteRotation(instituteId, live.get(0), r.getDisposition());
+                    try {
+                        memberRepository.prioritise(live.stream().map(LiveMember::getMemberId).toList(), now);
+                    } catch (Exception e) {
+                        log.warn("Could not put rotated members first: {}", e.getMessage());
+                    }
+                    return;
+                }
+            }
             outcomeService.exitAfterCall(instituteId, live, r.getDisposition(), now);
             return;
         }
@@ -120,6 +142,29 @@ public class EngagementCallOutcomeService {
                         + (booked ? "The agent told them the team will confirm the demo, so please confirm it today."
                                   : "Please call them while they are interested."));
         log.info("Call outcome {} for member {}: team told, follow-up {}", r.getDisposition(), target.getMemberId(), followupId);
+    }
+
+    static boolean isWrongNumber(String disposition) {
+        String d = disposition == null ? "" : disposition.replaceAll("[^A-Za-z0-9]", "").toLowerCase(Locale.ROOT);
+        return d.contains("wrongnumber") || d.contains("wrongperson");
+    }
+
+    private void noteRotation(String instituteId, LiveMember member, String disposition) {
+        if (actionRepository == null) return;
+        try {
+            var note = new vacademy.io.admin_core_service.features.engagement.entity.EngagementAction();
+            note.setEngineId(member.getEngineId());
+            note.setMemberId(member.getMemberId());
+            note.setInstituteId(instituteId);
+            note.setKind("NO_OP");
+            note.setStatus("DONE");
+            note.setChannel("AI_CALL");
+            note.setRationale("The AI call ended as " + disposition + ": moved the lead to the next phone number "
+                    + "the Lead Agent found for this organisation. The engine carries on with it.");
+            actionRepository.save(note);
+        } catch (RuntimeException e) {
+            log.warn("Rotation note not saved for member {}: {}", member.getMemberId(), e.getMessage());
+        }
     }
 
     private static String gistForBooked(AiCallResult r) {

@@ -66,7 +66,7 @@ public class ScheduleAiCallActionHandler implements EngagementActionHandler {
     public String validate(Context ctx, Map<String, String> params) {
         if (ctx.leadRowId() == null) return "An AI call needs a lead; this person is not one.";
         if (ctx.phone() == null || ctx.phone().isBlank()) return "There is no phone number for this lead.";
-        if (coordinationDao.doNotCall(ctx.instituteId(), ctx.leadRowId())) {
+        if (coordinationDao.doNotCall(ctx.instituteId(), ctx.leadRowId(), ctx.phone())) {
             return "A call to this lead ended as wrong number or do-not-disturb: no more AI calls.";
         }
         if (coordinationDao.reachedPhoneMenu(ctx.instituteId(), ctx.leadRowId())) {

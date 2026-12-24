@@ -284,3 +284,30 @@ def test_a_rejected_result_is_saved_without_the_check(la_db, monkeypatch):
     assert research._save(me, agent, rejected) == "REJECTED"
     with la_db() as db:
         assert store.get_candidate(db, me["id"], INSTITUTE)["status"] == "REJECTED"
+
+
+# ------------------------------------------------------------ P5: one organisation, one agent per institute
+
+def test_an_organisation_another_agent_works_is_skipped_but_not_one_it_rejected(la_db):
+    from conftest import make_candidate, make_world
+    from app.services.lead_agent import store
+
+    from sqlalchemy import text as sql
+
+    first = make_world(la_db)
+    with la_db() as db:  # a second list of the same institute, worked by a second agent
+        db.execute(sql("INSERT INTO audience (id, institute_id, campaign_name) VALUES ('aud-2', :i, 'Schools')"),
+                   {"i": first["institute_id"]})
+        second = store.insert_agent(
+            db, institute_id=first["institute_id"], audience_id="aud-2", name="Second", brief=first["brief_json"],
+            markets=[], daily_quota=5, monthly_credit_cap=None, mode="AUTO", gate=None, window=None,
+            created_by="u1")
+        db.commit()
+    make_candidate(la_db, first, "taken.in", status="APPROVED")
+    make_candidate(la_db, first, "delivered.in", status="DELIVERED")
+    make_candidate(la_db, first, "turned-down.in", status="REJECTED")
+    with la_db() as db:
+        taken = store.taken_by_other_agents(db, first["institute_id"], second["id"])
+        own = store.taken_by_other_agents(db, first["institute_id"], first["id"])
+    assert taken == {"taken.in", "delivered.in"}
+    assert own == set()  # an agent's own candidates are its own dedupe's business

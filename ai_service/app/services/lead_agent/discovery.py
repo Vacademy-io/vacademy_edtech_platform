@@ -650,6 +650,8 @@ def _known_and_suppressed(agent) -> tuple:
     behind one of the agent's signals)."""
     with ladb.session() as db:
         known = store.known_domains(db, agent["id"])
+        # P5: what the institute's other agents already work is not searched for again.
+        known |= store.taken_by_other_agents(db, agent["institute_id"], agent["id"])
         rows = store.known_org_places(db, agent["id"])
         posts = store.known_signal_urls(db, agent["id"])
         supp = store.suppressed(db, agent["institute_id"]).get("DOMAIN", set())

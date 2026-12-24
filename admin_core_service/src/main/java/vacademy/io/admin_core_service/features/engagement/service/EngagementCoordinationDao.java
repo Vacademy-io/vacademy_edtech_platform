@@ -108,19 +108,45 @@ public class EngagementCoordinationDao {
      * AiCallOutcomeProcessor: it must not close a lead for good.
      */
     public boolean doNotCall(String instituteId, String leadRowId) {
+        return doNotCall(instituteId, leadRowId, null);
+    }
+
+    /**
+     * As {@link #doNotCall(String, String)}, but a wrong number blocks only the number that was wrong
+     * (P3, 2026-12-24): a Lead Agent lead whose desk line was wrong moves on to the owner's mobile
+     * (EngagementContactRotation), which must not be blocked by the old number's outcome.
+     * Do-not-disturb still blocks the lead whatever number it has. A null phone checks the whole lead.
+     */
+    public boolean doNotCall(String instituteId, String leadRowId, String phone) {
+        String phone10 = last10(phone);
         Object n = em.createNativeQuery("""
                 SELECT count(*) FROM telephony_call_log l
                 LEFT JOIN ai_call_result r ON r.call_log_id = l.id
                 WHERE l.institute_id = :instituteId AND l.response_id = :leadRowId
-                  AND (l.disposition_key IN ('WRONG_NUMBER', 'DND')
+                  AND (l.disposition_key = 'DND'
                        OR (r.diag_health IS DISTINCT FROM 'RED'
                            AND UPPER(REGEXP_REPLACE(COALESCE(r.disposition, ''), '[^A-Za-z]', '', 'g'))
-                               IN ('WRONGNUMBER', 'DND', 'DONOTCALL', 'DONOTDISTURB')))
+                               IN ('DND', 'DONOTCALL', 'DONOTDISTURB'))
+                       OR ((l.disposition_key = 'WRONG_NUMBER'
+                            OR (r.diag_health IS DISTINCT FROM 'RED'
+                                AND UPPER(REGEXP_REPLACE(COALESCE(r.disposition, ''), '[^A-Za-z]', '', 'g'))
+                                    = 'WRONGNUMBER'))
+                           AND (CAST(:phone10 AS text) = ''
+                                OR RIGHT(REGEXP_REPLACE(COALESCE(l.to_number, ''), '[^0-9]', '', 'g'), 10)
+                                   = CAST(:phone10 AS text))))
                 """)
                 .setParameter("instituteId", instituteId)
                 .setParameter("leadRowId", leadRowId)
+                .setParameter("phone10", phone10 == null ? "" : phone10)
                 .getSingleResult();
         return n instanceof Number num && num.longValue() > 0;
+    }
+
+    private static String last10(String phone) {
+        if (phone == null) return null;
+        String d = phone.replaceAll("[^0-9]", "");
+        if (d.isEmpty()) return null;
+        return d.length() <= 10 ? d : d.substring(d.length() - 10);
     }
 
     /**
