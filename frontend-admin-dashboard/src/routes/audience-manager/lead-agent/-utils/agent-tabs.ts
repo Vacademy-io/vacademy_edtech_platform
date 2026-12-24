@@ -5,6 +5,7 @@ export const AGENT_TABS = [
     'progress',
     'activity',
     'settings',
+    'donotcontact',
     'extension',
 ] as const;
 export type AgentTab = (typeof AGENT_TABS)[number];
@@ -16,5 +17,6 @@ export const AGENT_TAB_LABELS: Record<AgentTab, string> = {
     progress: 'In progress',
     activity: 'Activity',
     settings: 'Settings',
+    donotcontact: 'Do not contact',
     extension: 'Extension',
 };

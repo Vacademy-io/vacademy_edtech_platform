@@ -82,7 +82,7 @@ QUERIES_PER_ROUND = 4
 MAX_PAGE = 5
 MAX_ROUNDS_PER_DAY = 8          # the least; round_limit() gives a bigger daily quota more
 MAX_ROUNDS_CEILING = 60
-MAPS_PER_ROUND = 3
+MAPS_PER_ROUND = 5               # A5: Maps found most of the leads that were sent; 3 a round ran out first
 MAX_SIGNAL_QUERIES = 2          # per industry per round (Parallel)
 MAX_KEYWORD_QUERIES = 2
 MAX_CANDIDATES_PER_ROUND = 30
@@ -129,15 +129,24 @@ def found_by_lane(source: str, query: Optional[str], org_queries: Iterable[str])
     return "org" if source == "organisation_search" and query in set(org_queries) else "sig"
 
 
-def round_limit(daily_quota: Any) -> int:
+def round_limit(daily_quota: Any, productive_rounds: Any = 0) -> int:
     """Discovery rounds an agent may run in a day: MAX_ROUNDS_PER_DAY, or one for every two leads
-    of its daily quota when that is more (at most MAX_ROUNDS_CEILING). Eight rounds found about a
-    dozen leads a day, so an agent asked for 100 stopped searching by midday (2026-10-27)."""
+    of its daily quota when that is more, plus one for every round today that found a new organisation
+    (A8), at most MAX_ROUNDS_CEILING. Eight rounds found about a dozen leads a day, so an agent asked for
+    100 stopped searching by midday (2026-10-27); and an agent with the default quota of 10 used its 8
+    rounds within minutes while they were still finding organisations. Rounds that find nothing earn
+    nothing, so a market that has run dry still stops at the base; and rounds only run while the pool
+    needs leads (scheduler.pool_need), so a full day's quota stops them before the limit."""
     try:
         quota = int(daily_quota or 0)
     except (TypeError, ValueError):
         quota = 0
-    return max(MAX_ROUNDS_PER_DAY, min(MAX_ROUNDS_CEILING, math.ceil(quota / 2)))
+    try:
+        earned = max(0, int(productive_rounds or 0))
+    except (TypeError, ValueError):
+        earned = 0
+    base = max(MAX_ROUNDS_PER_DAY, min(MAX_ROUNDS_CEILING, math.ceil(quota / 2)))
+    return min(MAX_ROUNDS_CEILING, base + earned)
 
 
 def _fingerprint(items: Iterable[str]) -> str:
@@ -160,7 +169,7 @@ def _slice(items: List[str], start: int, n: int) -> List[str]:
 def _fresh_cursor(cursor: Optional[dict], day: str) -> Dict[str, Any]:
     c = dict(cursor or {})
     if c.get("day") != day:
-        c["day"], c["rounds"] = day, 0
+        c["day"], c["rounds"], c["productive"] = day, 0, 0
         c["lane_dry"], c["lane_done"] = {}, {}  # every lane searches again on a new day
     c["lane_dry"] = dict(c.get("lane_dry") or {})
     c["lane_done"] = dict(c.get("lane_done") or {})
@@ -223,7 +232,9 @@ class _Router:
     a lane running dry (A4)."""
 
     def __init__(self, loop, *, org_queries: Set[str], signal_queries: Set[str], gl: Optional[str],
-                 location: Optional[str], page: int, counter: SearchCounter, country: Optional[str]):
+                 location: Optional[str], page: int, counter: SearchCounter, country: Optional[str],
+                 fresh: bool = False):
+        self.fresh = fresh  # A5: the organisation lane is on its list again: past results are not reused
         self.loop, self.org, self.signal = loop, org_queries, signal_queries
         self.gl, self.location, self.page, self.counter, self.country = gl, location, page, counter, country
         self.failures: Dict[str, int] = {}
@@ -246,8 +257,9 @@ class _Router:
             except SearchUnavailable:
                 logger.warning("lead agent: Parallel unavailable; using Serper for a signal search")
         page = self.page if query in self.org else 1
+        extra = {"fresh": True} if self.fresh and query in self.org else {}
         return await search_mod.serper().search(query, gl=self.gl, location=self.location, page=page,
-                                                counter=self.counter)
+                                                counter=self.counter, **extra)
 
     def search(self, query: str):
         return search_mod.run_sync(self.loop, self._one(query))
@@ -321,7 +333,7 @@ async def run_round(agent: Dict[str, Any], plan: Dict[str, Any], need: int) -> D
     window = agent.get("window_json")
     day = pacing.agent_day(window)
     cursor = _fresh_cursor(agent.get("cursor_json"), day.isoformat())
-    if int(cursor.get("rounds") or 0) >= round_limit(agent.get("daily_quota")):
+    if int(cursor.get("rounds") or 0) >= round_limit(agent.get("daily_quota"), cursor.get("productive")):
         return {"skipped": "round limit for today"}
     need = max(1, min(int(need), MAX_CANDIDATES_PER_ROUND))
     markets = [m for m in (agent.get("markets_json") or []) if isinstance(m, dict)]
@@ -338,14 +350,14 @@ async def run_round(agent: Dict[str, Any], plan: Dict[str, Any], need: int) -> D
     if cursor.get("org_key") != org_key:
         # Another plan: its searches start at the first results page. The plan rebuilt on
         # 2026-10-27 searched its new queries from page 5, where the old list had got to.
-        cursor.update(org_key=org_key, org_idx=0, org_page=1)
+        cursor.update(org_key=org_key, org_idx=0, org_page=1, org_passes=0)
         _lane_reset(cursor, "org")
     combos = (maps_combos(industries, places_mod.maps_places(markets, places))
               if "maps" in brief_sources(brief) and industries and places else [])
     if combos:
         maps_key = _fingerprint(f"{term}|{place}" for term, place in combos)
         if cursor.get("maps_key") != maps_key:
-            cursor.update(maps_key=maps_key, maps_idx=0, maps_page=1)
+            cursor.update(maps_key=maps_key, maps_idx=0, maps_page=1, maps_passes=0)
             _lane_reset(cursor, "maps")
     chosen = {"org": "organisation_search" in sources and bool(org_all), "maps": bool(combos),
               "sig": any(s != "organisation_search" for s in sources)}
@@ -389,7 +401,8 @@ async def run_round(agent: Dict[str, Any], plan: Dict[str, Any], need: int) -> D
         ran["org"], ran["sig"] = bool(org_slice), sig_on
         loop = asyncio.get_running_loop()
         router = _Router(loop, org_queries=set(org_slice), signal_queries=signal_set, gl=gl, location=location,
-                         page=int(cursor["org_page"]), counter=counter, country=gl)
+                         page=int(cursor["org_page"]), counter=counter, country=gl,
+                         fresh=int(cursor.get("org_passes") or 0) > 0)
 
         def ask(system: str, user: str, output):
             return search_mod.run_sync(loop, llm.ask(system, user, output, purpose="discover", ctx=ctx,
@@ -487,11 +500,14 @@ async def run_round(agent: Dict[str, Any], plan: Dict[str, Any], need: int) -> D
             if int(cursor["org_page"]) >= MAX_PAGE:
                 # Every query searched to the last page: page 1 again tomorrow, not in the next round.
                 cursor["org_page"] = 1
+                cursor["org_passes"] = int(cursor.get("org_passes") or 0) + 1
                 done["org"] = "wrapped"
             else:
                 cursor["org_page"] = int(cursor["org_page"]) + 1
     _count_dry(cursor, ran, made, filled=filled, failed=failed)
     cursor["rounds"] = int(cursor.get("rounds") or 0) + 1
+    if created:
+        cursor["productive"] = int(cursor.get("productive") or 0) + 1
     cursor["sig_turn"] = turn + 1
     await asyncio.to_thread(_finish_round, agent, cursor, day, len(created))
     out = {"created": len(created), "queries": org_slice, "notes": notes[:5], "lanes": made}
@@ -548,7 +564,11 @@ async def _maps_lane(agent, cursor, combos, gl, counter, skip, exclude, industri
         term, place = combos[idx % len(combos)]
         page = int(cursor.get("maps_page") or 1)
         try:
-            places_found = await search_mod.serper().maps(f"{term} {place}", gl=gl, page=page, counter=counter)
+            # A5: a list searched through before is searched for real: the 7-day cache would hand back
+            # the same listings and the lane would count dry.
+            again = {"fresh": True} if int(cursor.get("maps_passes") or 0) > 0 else {}
+            places_found = await search_mod.serper().maps(f"{term} {place}", gl=gl, page=page, counter=counter,
+                                                          **again)
         except SearchFailed as exc:
             # The cursor moves only past a search that ran: the next round searches this one again. Until
             # 2026-10-31 it moved (and the lane was marked "wrapped") first, so a failed last-page search
@@ -565,6 +585,7 @@ async def _maps_lane(agent, cursor, combos, gl, counter, skip, exclude, industri
             cursor["maps_page"] = 1 if used_up else page + 1
         if used_up:
             cursor["lane_done"]["maps"] = "wrapped"
+            cursor["maps_passes"] = int(cursor.get("maps_passes") or 0) + 1
         ids, other_kind = await take_listings(agent, places_found, query=f"{term} {place}", place=place,
                                               skip=skip, exclude=exclude, industries=industries, market=market,
                                               room=room - len(out), known_orgs=known_orgs)
@@ -585,14 +606,24 @@ async def take_listings(agent, places_found, *, query: str, place: str, skip, ex
         if len(out) >= room:
             break
         website = p.get("website")
-        if not website:
-            continue
-        domain = engine_api.registered_domain(website)
-        if not domain or domain in skip or engine_api.is_excluded(domain):
-            continue
+        if website:
+            domain = engine_api.registered_domain(website)
+            if not domain or domain in skip or engine_api.is_excluded(domain):
+                continue
+        else:
+            # P6b: no website but a phone: kept, judged from the listing alone (research._judged_from_maps)
+            # and held for a person or the review grace, like any listing-only lead. Dropped until
+            # 2026-12-24, and that is much of the small coaching-institute market.
+            domain = store.listing_key(p.get("cid"), p.get("phone")) if p.get("phone") else None
+            if not domain or domain in skip:
+                continue
         name = (p.get("title") or domain)[:300]
         category = str(p.get("type") or "").strip()
         if engine_api.left_out(f"{name} {category}".strip(), exclude):
+            continue
+        if not website and engine_api.maps_kind(category, name, industries) is None:
+            # P6b: a listing with no website is judged from the listing alone, which must show one of the
+            # brief's kinds (research._judged_from_maps rejects it otherwise): not a candidate until it does.
             continue
         if engine_api.maps_kind(category, name, industries) is None \
                 and engine_api.maps_other_kind(category, name, industries):
@@ -609,13 +640,17 @@ async def take_listings(agent, places_found, *, query: str, place: str, skip, ex
             continue
         _remember(known_orgs, name, here)
         skip.add(domain)
-        discovery = {"query": query, "url": website, "title": name,
+        listing_url = f"https://maps.google.com/?cid={p['cid']}" if p.get("cid") else None
+        discovery = {"query": query, "url": website or listing_url, "title": name,
                      "maps": {"phone": p.get("phone"), "rating": p.get("rating"), "reviews": p.get("reviews"),
-                              "address": p.get("address"), "type": p.get("type")}}
+                              "address": p.get("address"), "type": p.get("type"), "cid": p.get("cid")}}
+        if not website:
+            discovery["listing_only"] = True
         if extra:
             discovery.update(extra)
         cid = await asyncio.to_thread(
-            _create, agent, domain=domain, name=name, website=engine_api.homepage(website) or website,
+            _create, agent, domain=domain, name=name,
+            website=(engine_api.homepage(website) or website) if website else None,
             source="maps", discovery=discovery,
             market={**(market or {}), "city": place if place != (market or {}).get("country") else None})
         if cid:

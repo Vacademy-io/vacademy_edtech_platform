@@ -341,7 +341,7 @@ def gate(scored: dict, lead: dict, gate_cfg: dict):
 
 
 def send_bar(gate_cfg: Optional[dict]) -> int:
-    """The agent's send_score as the gate reads it (50 for an agent saved before it had one)."""
+    """The agent's send_score as the gate reads it (DEFAULT_GATE, 40, for an agent saved before it had one)."""
     return _m("scoring").send_bar(gate_cfg)
 
 

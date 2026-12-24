@@ -228,12 +228,12 @@ class FakeSerper:
         self.listings = [{"title": "IIT-PULSE Indore", "website": "http://www.iitpulse.com/", "phone": "+91 98937 04288",
                           "address": "AB Rd, Indore", "type": "Coaching center"}]
 
-    async def search(self, query, *, gl=None, location=None, num=10, page=1, counter=None):
+    async def search(self, query, *, gl=None, location=None, num=10, page=1, counter=None, fresh=False):
         self.queries.append((query, page))
         return [SearchResult(query=query, rank=i, title=t, url=u, snippet=f"{t} in Indore.")
                 for i, (t, u) in enumerate(ORG_RESULTS, start=1)]
 
-    async def maps(self, query, *, gl=None, location=None, page=1, counter=None):
+    async def maps(self, query, *, gl=None, location=None, page=1, counter=None, fresh=False):
         self.maps_queries.append((query, page))
         return list(self.listings)
 
@@ -277,7 +277,9 @@ def _round(agent, plan=None, need=10):
     return asyncio.run(discovery.run_round(agent, plan or PLAN, need))
 
 
-def test_a_lane_that_wraps_past_the_last_page_is_done_for_the_day(la_db, lanes):
+def test_a_lane_that_wraps_past_the_last_page_is_done_for_the_day(la_db, lanes, monkeypatch):
+    # Three Maps searches a round (before A5): the one Maps place is not searched to its last page here.
+    monkeypatch.setattr(discovery, "MAPS_PER_ROUND", 3)
     agent = _agent(la_db, ["organisation_search", "maps"], cursor={"org_page": discovery.MAX_PAGE})
     out = _round(agent)
     assert {p for _q, p in lanes.serper.queries} == {discovery.MAX_PAGE}

@@ -91,12 +91,25 @@ CREATE TABLE IF NOT EXISTS audience_response (
     id            VARCHAR(255) PRIMARY KEY,
     parent_mobile VARCHAR(50)
 );
+ALTER TABLE audience_response ADD COLUMN IF NOT EXISTS parent_email VARCHAR(255);
+ALTER TABLE audience_response ADD COLUMN IF NOT EXISTS overall_status VARCHAR(50);
 CREATE TABLE IF NOT EXISTS ai_call_result (
     id               VARCHAR(36) PRIMARY KEY DEFAULT gen_random_uuid()::text,
     institute_id     VARCHAR(255),
     phone_number     VARCHAR(50),
     duration_seconds INT,
     created_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+ALTER TABLE ai_call_result ADD COLUMN IF NOT EXISTS disposition VARCHAR(64);
+CREATE TABLE IF NOT EXISTS engagement_member (
+    id                   VARCHAR(36) PRIMARY KEY,
+    audience_response_id VARCHAR(255)
+);
+CREATE TABLE IF NOT EXISTS engagement_action (
+    id            VARCHAR(36) PRIMARY KEY,
+    member_id     VARCHAR(36),
+    error_message TEXT,
+    updated_at    TIMESTAMPTZ DEFAULT now()
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uq_credit_transactions_external_reference_id
     ON credit_transactions (external_reference_id) WHERE external_reference_id IS NOT NULL;
@@ -113,8 +126,9 @@ CREATE TABLE IF NOT EXISTS institute_credits (
 """
 
 TRUNCATE = ("TRUNCATE lead_fetch_task, lead_org_page, lead_candidate, lead_agent_day, lead_agent, lead_org, "
-            "lead_agent_worker, lead_suppression, lead_search_cache, lead_search_cell, lead_search_frontier, "
-            "credit_transactions, institute_credits, audience, audience_response, ai_call_result, institutes")
+            "lead_agent_worker, lead_agent_intake, lead_suppression, lead_search_cache, lead_search_cell, lead_search_frontier, "
+            "credit_transactions, institute_credits, audience, audience_response, ai_call_result, engagement_member, "
+            "engagement_action, institutes")
 
 _open: List = []
 _server = {"obj": None}

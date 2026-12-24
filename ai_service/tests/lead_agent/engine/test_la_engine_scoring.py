@@ -62,7 +62,7 @@ def test_a_typical_coaching_site_with_only_a_landline_is_not_auto_delivered():
     # ... but with no buying signal and only a reception line it is never sent.
     assert decision == "REJECT" and scored["score"] < DEFAULT_GATE["send_score"]
     assert not scored["has_intent"] and scored["intent"] == 0
-    assert reasons == [f"Score {scored['score']} is below the send bar (50)"]
+    assert reasons == [f"Score {scored['score']} is below the send bar (40)"]  # the default bar (A1)
 
 
 def test_a_small_institute_hiring_telecallers_now_with_a_desk_mobile_and_its_founder_is_auto():
@@ -153,7 +153,7 @@ def test_competitor_enterprise_and_micro_carry_risk():
     assert flagged["flags"] == ["competitor_platform:classplus", "micro"]
     # The risk ranks the lead lower and the reject says why; it no longer holds a lead back (2026-10-30).
     decision, reasons = gate(flagged, lead, DEFAULT_GATE)
-    assert decision == "REJECT" and reasons[0] == f"Score {flagged['score']} is below the send bar (50)"
+    assert decision == "REJECT" and reasons[0] == f"Score {flagged['score']} is below the send bar (40)"
     assert any("Classplus" in r for r in reasons) and "Single tutor or home tuition" in reasons
     assert gate({**flagged, "score": 80}, lead, DEFAULT_GATE)[0] == "AUTO"
 
@@ -205,10 +205,11 @@ def test_an_agent_saved_before_send_score_gets_the_default_bar_and_its_old_bars_
     old_agent = {"auto_score": 70, "review_score": 45, "min_contact": "likely", "require_intent": False,
                  "auto_competitor_users": False}
     assert gate(_scored(55), LIKELY, old_agent)[0] == "AUTO"  # was REVIEW: below the auto bar
-    assert gate(_scored(47), LIKELY, old_agent) == ("REJECT", ["Score 47 is below the send bar (50)"])
+    assert gate(_scored(47), LIKELY, old_agent)[0] == "AUTO"  # the default bar is 40 since A1 (2026-12-24)
+    assert gate(_scored(37), LIKELY, old_agent) == ("REJECT", ["Score 37 is below the send bar (40)"])
     assert gate(_scored(55), LIKELY, {"send_score": None})[0] == "AUTO"
     assert gate(_scored(55), LIKELY, None)[0] == "AUTO"
-    assert send_bar({}) == send_bar(None) == send_bar({"send_score": "high"}) == 50
+    assert send_bar({}) == send_bar(None) == send_bar({"send_score": "high"}) == 40
     assert send_bar({"send_score": 130}) == 100 and send_bar({"send_score": "35"}) == 35
 
 
@@ -248,7 +249,7 @@ def test_a_held_lead_failing_the_lists_own_rules_is_rejected_unless_the_list_app
 
 def test_the_gate_fingerprint_names_what_decides_and_nothing_else():
     assert gate_fingerprint(None) == gate_fingerprint({}) == gate_fingerprint(DEFAULT_GATE) == (
-        f"v{GATE_RULES}:send=50:contact=likely:intent=0:competitors=0:approval=0")
+        f"v{GATE_RULES}:send=40:contact=likely:intent=0:competitors=0:approval=0")
     # read as the gate reads them: the old bars, effort and a None are not settings that decide
     assert gate_fingerprint({"auto_score": 70, "review_score": 45, "effort": "DEEP", "send_score": None}) \
         == gate_fingerprint({})
@@ -271,14 +272,15 @@ def test_validity_flags_below_the_bar_are_rejected_since_nobody_reviews(score):
 
 
 def test_the_risk_penalty_ranks_a_lead_lower_and_no_longer_holds_it_back():
+    bar50 = {**DEFAULT_GATE, "send_score": 50}  # an agent at 50, the default before A1
     competitor = _scored(45, ["competitor_platform:classplus"], base=65, risk=40)
-    decision, reasons = gate(competitor, LIKELY, DEFAULT_GATE)
+    decision, reasons = gate(competitor, LIKELY, bar50)
     assert decision == "REJECT" and reasons[0] == "Score 45 is below the send bar (50)"  # was REVIEW (base >= 45)
     assert "Classplus" in reasons[1]
-    assert gate({**competitor, "score": 55}, LIKELY, DEFAULT_GATE)[0] == "AUTO"  # was REVIEW at any score
+    assert gate({**competitor, "score": 55}, LIKELY, bar50)[0] == "AUTO"  # was REVIEW at any score
     big = _scored(60, ["enterprise"], base=75, risk=30)
-    assert gate(big, LIKELY, DEFAULT_GATE)[0] == "AUTO"
-    assert gate({**big, "score": 40}, LIKELY, DEFAULT_GATE) == (
+    assert gate(big, LIKELY, bar50)[0] == "AUTO"
+    assert gate({**big, "score": 40}, LIKELY, bar50) == (
         "REJECT", ["Score 40 is below the send bar (50)", "Very large organisation: not a self-serve buyer"])
 
 
@@ -294,10 +296,10 @@ def test_contact_and_intent_requirements_reject_unless_the_list_approves_every_l
 
 
 def test_require_approval_holds_every_sendable_lead_for_a_person():
-    assert gate(_scored(90), LIKELY, {"require_approval": True}) == (
+    assert gate(_scored(90), LIKELY, {"require_approval": True, "send_score": 50}) == (
         "REVIEW", ["Waiting for your approval: this list sends no lead without it",
                    "Score 90 meets the send bar (50) with a likely contact"])
-    assert gate(_scored(49), LIKELY, {"require_approval": True}) == (
+    assert gate(_scored(49), LIKELY, {"require_approval": True, "send_score": 50}) == (
         "REJECT", ["Score 49 is below the send bar (50)"])
 
 

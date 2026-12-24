@@ -78,6 +78,10 @@ def schedule_candidate(db, cand: Dict[str, Any], agent: Dict[str, Any]) -> str:
     if any(p["page_type"] == "home" for p in fresh):
         store.set_candidate(db, cand["id"], expect=["DISCOVERED"], status="READY", not_before="now()")
         return "READY"
+    if store.is_listing_only(cand.get("org_domain")):
+        # P6b: a Maps listing without a website has nothing to read: research judges it from the listing.
+        store.set_candidate(db, cand["id"], expect=["DISCOVERED"], status="READY", not_before="now()")
+        return "READY"
     website = cand.get("org_website") or (f"https://{cand['org_domain']}/" if cand.get("org_domain") else None)
     if not website:
         store.set_candidate(db, cand["id"], expect=["DISCOVERED"], status="REJECTED", decision="REJECT",

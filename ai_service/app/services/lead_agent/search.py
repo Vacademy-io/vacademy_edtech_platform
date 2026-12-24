@@ -185,9 +185,11 @@ class SerperClient:
         raise SearchUnavailable(f"serper: every key refused ({last})")
 
     async def search(self, query: str, *, gl: Optional[str] = None, location: Optional[str] = None,
-                     num: int = 10, page: int = 1, counter: Optional[SearchCounter] = None) -> List[SearchResult]:
+                     num: int = 10, page: int = 1, counter: Optional[SearchCounter] = None,
+                     fresh: bool = False) -> List[SearchResult]:
+        """fresh: skip the cache read (the result is still cached): a lane searching its list again (A5)."""
         key = cache_key("serper", "web", query, f"{gl or ''}|{location or ''}", page)
-        hit = await asyncio.to_thread(_cached, key)
+        hit = None if fresh else await asyncio.to_thread(_cached, key)
         if hit is not None:
             return _as_results(query, hit)
         body: Dict[str, Any] = {"q": query, "num": max(1, min(int(num), 10)), "hl": "en"}
@@ -211,10 +213,11 @@ class SerperClient:
         return _as_results(query, items)
 
     async def maps(self, query: str, *, gl: Optional[str] = None, location: Optional[str] = None,
-                   page: int = 1, counter: Optional[SearchCounter] = None) -> List[Dict[str, Any]]:
-        """Google Maps places: [{title, website, phone, rating, reviews, address, type, cid}]."""
+                   page: int = 1, counter: Optional[SearchCounter] = None,
+                   fresh: bool = False) -> List[Dict[str, Any]]:
+        """Google Maps places: [{title, website, phone, rating, reviews, address, type, cid}]. fresh as search()."""
         key = cache_key("serper", "maps", query, f"{gl or ''}|{location or ''}", page)
-        hit = await asyncio.to_thread(_cached, key)
+        hit = None if fresh else await asyncio.to_thread(_cached, key)
         if hit is not None:
             return list(hit)
         body: Dict[str, Any] = {"q": query, "hl": "en"}

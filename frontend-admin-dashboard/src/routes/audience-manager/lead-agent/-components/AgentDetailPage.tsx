@@ -13,6 +13,7 @@ import { apiErrorMessage, apiErrorStatus } from '../-services/lead-agent-api';
 import { ActivityTab } from './ActivityTab';
 import { AgentStatusSwitch, WorkersOnline } from './AgentStatusControls';
 import { CandidatesTab } from './CandidatesTab';
+import { DoNotContactTab } from './DoNotContactTab';
 import { ExtensionTab } from './ExtensionTab';
 import { InProgressTab } from './InProgressTab';
 import { SettingsTab } from './SettingsTab';
@@ -179,6 +180,9 @@ export function AgentDetailPage({ agentId, tab }: { agentId: string; tab: AgentT
                     </TabsContent>
                     <TabsContent value="settings">
                         <SettingsTab agent={agent} />
+                    </TabsContent>
+                    <TabsContent value="donotcontact">
+                        <DoNotContactTab />
                     </TabsContent>
                     <TabsContent value="extension">
                         <ExtensionTab />

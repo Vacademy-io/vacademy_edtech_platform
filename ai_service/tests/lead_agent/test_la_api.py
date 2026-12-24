@@ -53,7 +53,7 @@ def test_agent_crud_and_shape(client):
     assert a["status"] == "PAUSED" and a["audience_name"] == "Coaching leads"
     assert a["brief"]["industries"][0]["search_term"] == "coaching institute"
     assert a["gate"]["auto_score"] == 70 and a["window"]["tz"] == "Asia/Kolkata"
-    assert a["gate"]["send_score"] == 50 and a["gate"]["require_approval"] is False
+    assert a["gate"]["send_score"] == 40 and a["gate"]["require_approval"] is False  # A1 default
     assert "brief_json" not in a and "plan_json" not in a
     assert a["today"] == {"delivered": 0, "review": 0, "rejected": 0} and a["workers_online"] == 0
     assert client.post(f"{BASE}/agents", json=body()).status_code == 409          # one live agent per list
@@ -270,7 +270,7 @@ def test_an_agent_saved_before_rank_and_fill_shows_the_default_send_bar(client, 
             "auto_competitor_users": False}})
         db.commit()
     gate = client.get(f"{BASE}/agents/{agent['id']}").json()["gate"]
-    assert gate == {"send_score": 50, "require_approval": False, "auto_score": 70, "review_score": 45,
+    assert gate == {"send_score": 40, "require_approval": False, "auto_score": 70, "review_score": 45,
                     "min_contact": "likely", "require_intent": False, "auto_competitor_users": False,
                     "org_email_only": False, "effort": "STANDARD"}
 

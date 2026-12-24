@@ -12,6 +12,7 @@ House rules (see course_knowledge/queue.py):
 from __future__ import annotations
 
 import json
+import re
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set
@@ -39,7 +40,7 @@ ONLINE_SECONDS = 90
 
 AGENT_STATUSES = ("ACTIVE", "PAUSED", "ARCHIVED")
 # What a new agent gets when the request has none (bound as parameters: a ':' inside SQL text would read
-# as a bind): the engine gate's defaults (engine scoring.DEFAULT_GATE: send_score 50, no approval since rank
+# as a bind): the engine gate's defaults (engine scoring.DEFAULT_GATE: send_score 40, no approval since rank
 # and fill, 2026-10-30), plus the two bars before it at their V612 column defaults (ignored by the gate).
 DEFAULT_GATE_JSON = {**engine_api.default_gate(), "auto_score": 70, "review_score": 45}
 DEFAULT_WINDOW_JSON = {"tz": "Asia/Kolkata", "start": "09:30", "end": "19:00", "days": [1, 2, 3, 4, 5, 6]}
@@ -266,6 +267,71 @@ def day_stats(db: Session, agent_id: str, since: date) -> List[Dict[str, Any]]:
     """), {"a": agent_id, "d": since}).mappings())
 
 
+# P9: a delivered lead that turned out unreachable is credited back when that shows within REFUND_DAYS of
+# its delivery. The bounce text is the engagement engine's (admin_core EngagementEmailSuppression.BOUNCED_REASON,
+# written on the email actions it cancels for an address on the bounce list); keep the two in step.
+REFUND_DAYS = 14
+ENGINE_BOUNCED_REASON = "This email address bounced, so nothing was sent. Update the address or use another channel."
+REFUND_WRONG_NUMBER = "wrong_number"
+REFUND_BOUNCED = "bounced"
+
+
+def refundable_leads(db: Session, agent_id: str, limit: int = 200) -> List[Dict[str, Any]]:
+    """Charged, delivered leads of the agent not credited back yet that proved unreachable within
+    REFUND_DAYS of delivery, as [{id, institute_id, credits_charged, delivered_at, reason}]:
+      * wrong_number: an AI call to the number the lead row holds NOW ended as a wrong number or wrong
+        person. A wrong number moves the lead to the next phone the research found (admin_core P3), so the
+        number still on the row being wrong means no good phone is left;
+      * bounced: the lead has no phone and the engine found its email on the bounce list."""
+    rows = db.execute(text("""
+        SELECT c.id, c.institute_id, c.credits_charged, c.delivered_at,
+               CASE WHEN EXISTS (
+                        SELECT 1 FROM ai_call_result r
+                         WHERE r.institute_id = c.institute_id
+                           AND r.created_at >= c.delivered_at
+                           AND r.created_at < c.delivered_at + make_interval(days => :days)
+                           AND length(regexp_replace(COALESCE(ar.parent_mobile, ''), '[^0-9]', '', 'g')) >= 10
+                           AND RIGHT(regexp_replace(COALESCE(r.phone_number, ''), '[^0-9]', '', 'g'), 10)
+                             = RIGHT(regexp_replace(ar.parent_mobile, '[^0-9]', '', 'g'), 10)
+                           AND LOWER(regexp_replace(COALESCE(r.disposition, ''), '[^A-Za-z]', '', 'g'))
+                               ~ '(wrongnumber|wrongperson|invalidnumber)')
+                    THEN 'wrong_number'
+                    WHEN length(regexp_replace(COALESCE(ar.parent_mobile, ''), '[^0-9]', '', 'g')) < 10
+                     AND EXISTS (
+                        SELECT 1 FROM engagement_member m
+                          JOIN engagement_action a ON a.member_id = m.id
+                         WHERE m.audience_response_id = ar.id
+                           AND a.error_message = :bounced
+                           AND a.updated_at >= c.delivered_at
+                           AND a.updated_at < c.delivered_at + make_interval(days => :days))
+                    THEN 'bounced' END AS reason
+          FROM lead_candidate c
+          JOIN audience_response ar ON ar.id = c.delivered_response_id
+         WHERE c.agent_id = :a AND c.status = 'DELIVERED' AND c.credits_charged > 0
+           AND c.delivered_at > now() - make_interval(days => :days + 2)
+           AND NOT (COALESCE(c.lead_json, '{}'::jsonb) ? 'refund')
+         ORDER BY c.delivered_at
+         LIMIT :n
+    """), {"a": agent_id, "days": REFUND_DAYS, "bounced": ENGINE_BOUNCED_REASON, "n": int(limit)}).mappings()
+    return [dict(r) for r in rows if r["reason"]]
+
+
+def mark_refunded(db: Session, candidate_id: str, reason: str, credits: Decimal) -> bool:
+    """Record the credit-back on the lead (lead_json.refund) and take it off its charged credits, so the
+    agent's monthly spend and cap count the net. False when it was recorded already."""
+    row = db.execute(text("""
+        UPDATE lead_candidate
+           SET lead_json = COALESCE(lead_json, '{}'::jsonb)
+                           || jsonb_build_object('refund', jsonb_build_object(
+                                  'reason', CAST(:r AS text), 'credits', CAST(:c AS numeric), 'at', now())),
+               credits_charged = GREATEST(credits_charged - CAST(:c AS numeric), 0),
+               updated_at = now()
+         WHERE id = :id AND NOT (COALESCE(lead_json, '{}'::jsonb) ? 'refund')
+        RETURNING id
+    """), {"id": candidate_id, "r": reason, "c": Decimal(str(credits))}).first()
+    return row is not None
+
+
 def month_credits(db: Session, agent_id: str, since: datetime) -> Decimal:
     v = db.execute(text(
         "SELECT COALESCE(SUM(credits_charged), 0) FROM lead_candidate "
@@ -308,6 +374,26 @@ def release_deliveries(db: Session, agent_id: str, day: date, n: int) -> None:
 # ==========================================================================
 ORG_COLS = ("id, domain, name, website, country, state, city, platforms_json, size_json, social_json, "
             "robots_json, pages_fetched_at, created_at, updated_at")
+
+
+# P6b: a Google Maps listing with a phone but no website (much of the small coaching-institute market) is
+# kept as an organisation of its own. Organisations are keyed by their domain, so such a listing gets a key
+# under the reserved .invalid top-level domain (RFC 2606): it never resolves, is never fetched or searched,
+# and is never shown as a website.
+LISTING_TLD = ".invalid"
+
+
+def listing_key(cid: Any, phone: Any) -> Optional[str]:
+    """The organisation key of a website-less Maps listing: its Maps id, else its phone digits."""
+    ident = re.sub(r"[^0-9A-Za-z]", "", str(cid or ""))[:40]
+    if not ident:
+        digits = re.sub(r"[^0-9]", "", str(phone or ""))
+        ident = f"p{digits[-12:]}" if len(digits) >= 8 else ""
+    return f"maps-{ident.lower()}{LISTING_TLD}" if ident else None
+
+
+def is_listing_only(domain: Optional[str]) -> bool:
+    return bool(domain) and str(domain).lower().endswith(LISTING_TLD)
 
 
 def upsert_org(db: Session, *, domain: str, name: Optional[str], website: Optional[str],
@@ -1253,6 +1339,45 @@ def delete_suppression(db: Session, supp_id: str, institute_id: str) -> bool:
     row = db.execute(text("DELETE FROM lead_suppression WHERE id = :id AND institute_id = :i RETURNING id"),
                      {"id": supp_id, "i": institute_id}).first()
     return row is not None
+
+
+# A10: what an opted-out Lead Agent lead leaves on the do-not-contact list. The organisation's domain (else a
+# second contact of the same organisation is found and delivered again), and the lead's phone and email.
+OPT_OUT_NOTE = "Opted out in the CRM"
+
+
+def sync_opt_outs(db: Session, institute_id: str) -> int:
+    """A10: every lead this institute's agents delivered that is now opted out in the CRM
+    (audience_response.overall_status OPTED_OUT, which the engines and the CRM both set) goes on the
+    do-not-contact list, reason OPTED_OUT: its organisation's domain (a website-less listing has none) and
+    the lead row's phone (last 10 digits) and email. Rows already there are kept as they are (a person may
+    have added one by hand). Returns how many entries were added."""
+    params = {"i": institute_id, "note": OPT_OUT_NOTE, "tld": "%" + LISTING_TLD}
+    opted = """
+        FROM lead_agent_intake li
+        JOIN audience_response ar ON ar.id = li.response_id
+        JOIN lead_candidate c ON c.id = li.external_id AND c.institute_id = li.institute_id
+        JOIN lead_org o ON o.id = c.org_id
+       WHERE li.institute_id = :i AND ar.overall_status = 'OPTED_OUT'
+    """
+    added = 0
+    for sql in (
+        f"""INSERT INTO lead_suppression (institute_id, kind, value, reason, note, created_by)
+            SELECT DISTINCT :i, 'DOMAIN', LOWER(o.domain), 'OPTED_OUT', :note, 'SYSTEM' {opted}
+               AND o.domain IS NOT NULL AND LOWER(o.domain) NOT LIKE :tld
+            ON CONFLICT (institute_id, kind, value) DO NOTHING""",
+        f"""INSERT INTO lead_suppression (institute_id, kind, value, reason, note, created_by)
+            SELECT DISTINCT :i, 'PHONE', RIGHT(regexp_replace(ar.parent_mobile, '[^0-9]', '', 'g'), 10),
+                   'OPTED_OUT', :note, 'SYSTEM' {opted}
+               AND length(regexp_replace(COALESCE(ar.parent_mobile, ''), '[^0-9]', '', 'g')) >= 10
+            ON CONFLICT (institute_id, kind, value) DO NOTHING""",
+        f"""INSERT INTO lead_suppression (institute_id, kind, value, reason, note, created_by)
+            SELECT DISTINCT :i, 'EMAIL', LOWER(TRIM(ar.parent_email)), 'OPTED_OUT', :note, 'SYSTEM' {opted}
+               AND ar.parent_email LIKE '%@%'
+            ON CONFLICT (institute_id, kind, value) DO NOTHING""",
+    ):
+        added += db.execute(text(sql), params).rowcount or 0
+    return added
 
 
 def suppressed(db: Session, institute_id: str) -> Dict[str, Set[str]]:

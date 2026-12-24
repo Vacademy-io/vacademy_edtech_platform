@@ -623,6 +623,41 @@ export async function revokeWorker(workerId: string): Promise<void> {
 }
 
 /** A readable message from an axios error (FastAPI `detail`, a string body, or the error). */
+// ── Do not contact (lead_suppression) ────────────────────────────────
+
+export type SuppressionKind = 'DOMAIN' | 'PHONE' | 'EMAIL';
+export type SuppressionReason = 'CUSTOMER' | 'COMPETITOR' | 'OPTED_OUT' | 'MANUAL' | 'NOT_INTERESTED';
+
+/** One entry of the institute's do-not-contact list: every agent skips it. */
+export interface Suppression {
+    id: string;
+    kind: SuppressionKind;
+    value: string;
+    reason: SuppressionReason;
+    note: string | null;
+    created_by: string | null;
+    created_at: string | null;
+}
+
+export async function listSuppressions(): Promise<Suppression[]> {
+    const res = await authenticatedAxiosInstance.get(`${LEAD_AGENT_BASE}/suppressions`);
+    return Array.isArray(res.data) ? (res.data as Suppression[]) : [];
+}
+
+export async function addSuppression(body: {
+    kind: SuppressionKind;
+    value: string;
+    reason?: SuppressionReason;
+    note?: string;
+}): Promise<Suppression> {
+    const res = await authenticatedAxiosInstance.post(`${LEAD_AGENT_BASE}/suppressions`, body);
+    return res.data as Suppression;
+}
+
+export async function deleteSuppression(id: string): Promise<void> {
+    await authenticatedAxiosInstance.delete(`${LEAD_AGENT_BASE}/suppressions/${encodeURIComponent(id)}`);
+}
+
 export function apiErrorMessage(error: unknown, fallback: string): string {
     const e = error as { response?: { status?: number; data?: unknown }; message?: string };
     const data = e?.response?.data;

@@ -255,7 +255,7 @@ def _row_domain(row: Dict[str, Any], by_id: Dict[str, Dict[str, Any]]) -> Option
     """The candidate's organisation domain (lower case, no www), for the existing-customer check."""
     domain = str((by_id.get(row.get("external_id")) or {}).get("org_domain") or "").strip().lower()
     domain = domain[4:] if domain.startswith("www.") else domain
-    return domain or None
+    return domain if domain and not store.is_listing_only(domain) else None
 
 
 MAX_DELIVERY_ATTEMPTS = 5
