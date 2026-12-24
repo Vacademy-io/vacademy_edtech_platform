@@ -218,14 +218,27 @@ def _same_org_known(known: Dict[str, List[Set[str]]], name: str, here: Set[str])
 
 
 class _Router:
-    """Sync search callables for the engine thread."""
+    """Sync search callables for the engine thread. A failed search is recorded in `failures` (lane ->
+    count) and `last_failure`: the engine skips it quietly, and a round whose searches all failed is not
+    a lane running dry (A4)."""
 
     def __init__(self, loop, *, org_queries: Set[str], signal_queries: Set[str], gl: Optional[str],
                  location: Optional[str], page: int, counter: SearchCounter, country: Optional[str]):
         self.loop, self.org, self.signal = loop, org_queries, signal_queries
         self.gl, self.location, self.page, self.counter, self.country = gl, location, page, counter, country
+        self.failures: Dict[str, int] = {}
+        self.last_failure: Optional[str] = None
 
     async def _one(self, query: str):
+        try:
+            return await self._search(query)
+        except Exception as exc:
+            lane = "org" if query in self.org else "sig"
+            self.failures[lane] = self.failures.get(lane, 0) + 1
+            self.last_failure = _failure_text(exc)
+            raise
+
+    async def _search(self, query: str):
         parallel = search_mod.parallel()
         if query in self.signal and parallel.available:
             try:
@@ -276,6 +289,11 @@ class _PostReader:
                 logger.info("lead agent: job post %s not read: %r", url[:120], exc)
         self.pages[url] = html
         return html
+
+
+def _failure_text(exc: BaseException) -> str:
+    """A failed search, in a few words for the agent card ("SearchUnavailable: no Serper key")."""
+    return f"{type(exc).__name__}: {str(exc)[:160]}" if str(exc) else type(exc).__name__
 
 
 def _lane_reset(cursor: Dict[str, Any], lane: str) -> None:
@@ -350,6 +368,8 @@ async def run_round(agent: Dict[str, Any], plan: Dict[str, Any], need: int) -> D
     made = {lane: 0 for lane in LANES}   # new organisations per lane this round
     ran = {lane: False for lane in LANES}
     notes: List[str] = []
+    failed: Dict[str, int] = {}          # failed searches per lane this round (A4)
+    last_failure: Optional[str] = None
 
     offer = engine_api.resolve_offer(brief)
     this_round = round_sources(sources, turn, other_lanes_search="org" in alive or "maps" in alive)
@@ -392,7 +412,12 @@ async def run_round(agent: Dict[str, Any], plan: Dict[str, Any], need: int) -> D
                     offer=offer, read_post=read_post,
                 )
 
-        outcome = await asyncio.to_thread(run)
+        try:
+            outcome = await asyncio.to_thread(run)
+        finally:
+            for lane, n in router.failures.items():
+                failed[lane] = failed.get(lane, 0) + n
+            last_failure = router.last_failure or last_failure
         notes.extend(getattr(outcome, "notes", []) or [])
         ruled_out = [s.get("url") for c in outcome.candidates if not c.included
                      for s in (c.detail or {}).get("signals_ruled_out") or [] if s.get("url")]
@@ -429,8 +454,12 @@ async def run_round(agent: Dict[str, Any], plan: Dict[str, Any], need: int) -> D
 
     unfit = 0
     if "maps" in alive and len(created) < need:
+        maps_failed: Dict[str, Any] = {}
         ids, searched, unfit = await _maps_lane(agent, cursor, combos, gl, counter, skip, exclude, industries,
-                                                first, need - len(created), known_orgs)
+                                                first, need - len(created), known_orgs, failures=maps_failed)
+        if maps_failed:
+            failed["maps"] = failed.get("maps", 0) + 1
+            last_failure = maps_failed.get("error") or last_failure
         created += ids
         made["maps"], ran["maps"] = len(ids), searched > 0
 
@@ -443,8 +472,10 @@ async def run_round(agent: Dict[str, Any], plan: Dict[str, Any], need: int) -> D
             ids, _searched = await frontier.run(agent, room=need - len(created), gl=gl, counter=counter, skip=skip,
                                                 exclude=exclude, industries=industries, market=first,
                                                 known_orgs=known_orgs)
-        except Exception:  # noqa: BLE001 - the round keeps what the plan's lanes found
+        except Exception as exc:  # noqa: BLE001 - the round keeps what the plan's lanes found
             logger.exception("lead agent: frontier search of %s failed", agent["id"])
+            failed["frontier"] = failed.get("frontier", 0) + 1
+            last_failure = _failure_text(exc)
             ids = []
         created += ids
         made_frontier = len(ids)
@@ -459,7 +490,7 @@ async def run_round(agent: Dict[str, Any], plan: Dict[str, Any], need: int) -> D
                 done["org"] = "wrapped"
             else:
                 cursor["org_page"] = int(cursor["org_page"]) + 1
-    _count_dry(cursor, ran, made, filled=filled)
+    _count_dry(cursor, ran, made, filled=filled, failed=failed)
     cursor["rounds"] = int(cursor.get("rounds") or 0) + 1
     cursor["sig_turn"] = turn + 1
     await asyncio.to_thread(_finish_round, agent, cursor, day, len(created))
@@ -472,16 +503,25 @@ async def run_round(agent: Dict[str, Any], plan: Dict[str, Any], need: int) -> D
         out["maps_other_kind"] = unfit
     if frontier_on:
         out["frontier"] = made_frontier
+    if failed:
+        out["search_failed"] = dict(failed)
+        out["search_error"] = last_failure
     return out
 
 
-def _count_dry(cursor: Dict[str, Any], ran: Dict[str, bool], made: Dict[str, int], *, filled: bool) -> None:
+def _count_dry(cursor: Dict[str, Any], ran: Dict[str, bool], made: Dict[str, int], *, filled: bool,
+               failed: Optional[Dict[str, int]] = None) -> None:
     """A lane that ran and found a new organisation starts counting again; one that found none counts a
     dry round, and after DRY_ROUNDS in a row is done for the day. A round that found all it was asked for
-    counts for no lane: a lane may have found nothing only because another filled the round first."""
+    counts for no lane: a lane may have found nothing only because another filled the round first. A lane
+    whose searches failed and found nothing is not dry either: the provider failed, not the supply (A4).
+    Until then an out-of-credit Serper key closed every lane for the day as "used up"."""
     dry, done = cursor["lane_dry"], cursor["lane_done"]
+    failed = failed or {}
     for lane in LANES:
         if not ran[lane]:
+            continue
+        if failed.get(lane) and not made[lane]:
             continue
         if made[lane]:
             dry[lane] = 0
@@ -492,7 +532,8 @@ def _count_dry(cursor: Dict[str, Any], ran: Dict[str, bool], made: Dict[str, int
 
 
 async def _maps_lane(agent, cursor, combos, gl, counter, skip, exclude, industries, market, room,
-                     known_orgs: Optional[Dict[str, List[Set[str]]]] = None) -> tuple:
+                     known_orgs: Optional[Dict[str, List[Set[str]]]] = None,
+                     failures: Optional[Dict[str, Any]] = None) -> tuple:
     """Up to MAPS_PER_ROUND Maps searches, (term, place) pairs in turn and page by page. Returns (the new
     candidates' ids, searches made, listings skipped as another kind). Wrapping past MAX_PAGE ends the
     lane for the day (cursor lane_done) once that last search has run: page 1 is searched again tomorrow,
@@ -513,6 +554,8 @@ async def _maps_lane(agent, cursor, combos, gl, counter, skip, exclude, industri
             # 2026-10-31 it moved (and the lane was marked "wrapped") first, so a failed last-page search
             # closed the lane for the day with that page never searched.
             logger.warning("lead agent: maps search failed: %s", exc)
+            if failures is not None:
+                failures["error"] = _failure_text(exc)
             break
         searched += 1
         cursor["maps_idx"] = (idx + 1) % len(combos)
@@ -607,6 +650,8 @@ def _known_and_suppressed(agent) -> tuple:
     behind one of the agent's signals)."""
     with ladb.session() as db:
         known = store.known_domains(db, agent["id"])
+        # P5: what the institute's other agents already work is not searched for again.
+        known |= store.taken_by_other_agents(db, agent["institute_id"], agent["id"])
         rows = store.known_org_places(db, agent["id"])
         posts = store.known_signal_urls(db, agent["id"])
         supp = store.suppressed(db, agent["institute_id"]).get("DOMAIN", set())

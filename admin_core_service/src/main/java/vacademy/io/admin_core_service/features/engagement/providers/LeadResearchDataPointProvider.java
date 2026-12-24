@@ -36,7 +36,12 @@ public class LeadResearchDataPointProvider implements DataPointProvider {
     private final ObjectMapper mapper = new ObjectMapper();
 
     @Override public String key() { return "lead_research"; }
-    @Override public boolean alwaysOn() { return false; }
+    /**
+     * Always on: an engine fed by a Lead Agent needs the research for its first message to be
+     * specific, and the engine screens never ticked it for those lists. Only leads the Lead Agent
+     * delivered have any, so every other lead gets no block at all (see render).
+     */
+    @Override public boolean alwaysOn() { return true; }
 
     @Override
     public DataPointSpec declare() {
@@ -52,8 +57,17 @@ public class LeadResearchDataPointProvider implements DataPointProvider {
     public Map<String, JsonNode> fetch(FetchContext ctx, List<Subject> subjects) {
         List<String> leadIds = subjects.stream()
                 .map(Subject::getAudienceResponseId).filter(java.util.Objects::nonNull).toList();
-        Map<String, String> research = dao.leadAgentResearchByResponseIds(leadIds, ctx.getInstituteId());
         Map<String, JsonNode> out = new HashMap<>();
+        Map<String, String> research;
+        try {
+            research = dao.leadAgentResearchByResponseIds(leadIds, ctx.getInstituteId());
+        } catch (RuntimeException e) {
+            // Always on for every engine: a failed lookup must not defer every cohort on the
+            // platform (DataPointRegistry.hydrate defers on any provider failure). No research
+            // only makes the message less specific.
+            log.warn("Lead Agent research lookup failed for institute {}: {}", ctx.getInstituteId(), e.getMessage());
+            return out;
+        }
         for (Subject s : subjects) {
             String raw = s.getAudienceResponseId() != null ? research.get(s.getAudienceResponseId()) : null;
             if (raw == null) continue;
@@ -98,7 +112,8 @@ public class LeadResearchDataPointProvider implements DataPointProvider {
 
     @Override
     public String render(JsonNode p) {
-        if (p == null || p.isEmpty()) return "RESEARCH: none on record.";
+        // No research = not a Lead Agent lead: say nothing (the prompt reads absence as no data).
+        if (p == null || p.isEmpty()) return "";
         StringBuilder sb = new StringBuilder("RESEARCH (internal notes from our research on public pages — not the ")
                 .append("organisation's own words: never quote them back, never say you researched them, never ")
                 .append("imply they contacted us):");

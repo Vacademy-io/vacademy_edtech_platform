@@ -154,22 +154,37 @@ def worth_searching(lead: Dict[str, Any], scored: Dict[str, Any], gate_cfg: Dict
     return decision != "REJECT"
 
 
+# How far below the send bar a lead may be and still get the decision-maker lookup (A2).
+NEAR_MISS_POINTS = 12
+
+
 def worth_a_lookup(lead: Dict[str, Any], scored: Dict[str, Any], gate_cfg: Dict[str, Any],
                    score: Callable[[Dict[str, Any]], Dict[str, Any]]) -> bool:
     """The decision-maker lookup's guard (one search + one AI reply): the gate would not reject the lead
     with the contact the lookup looks for, a direct one. So a hard reject (another segment, a competitor,
     an excluded kind) is never looked up; before 2026-10-30 every lead at the review bar was. The lead's
-    own score, as it is, must reach the gate's bar, as before: the lookup finds the person to ask for at a
-    lead that already qualifies; lifting a weak or contact-less one is the Maps lookup's and the contact
-    hunt's job, at the effort the agent pays for (a BASIC agent searches nothing for it). The missing
+    own score must reach the gate's bar or come within NEAR_MISS_POINTS of it (below): the lookup finds
+    the person to ask for at a lead that qualifies or nearly does; lifting a weak or contact-less one is
+    the Maps lookup's and the contact hunt's job, at the effort the agent pays for (a BASIC agent searches nothing for it). The missing
     contact does not count against it: no "no usable contact" flag, the contact level taken as direct, so
     a list that takes only direct contacts still gets the one search that can find one (worth_searching,
-    which assumes a "likely" contact, would rule those out)."""
-    flags = [f for f in scored.get("flags") or [] if str(f).split(":", 1)[0] != "no_contact"]
+    which assumes a "likely" contact, would rule those out).
+
+    Near misses (A2, 2026-12-23): a lead up to NEAR_MISS_POINTS below the bar is looked up too, and judged
+    on the score it would have with the direct contact the lookup looks for (score(lead) re-scored with a
+    direct contact: reach is 35% of the score, so a direct contact adds about 10 points over a "likely"
+    one). Before, only leads already at the bar were, so the owner's number that would have lifted a 44
+    over a bar of 50 was never searched for. Further below the bar the lookup still never runs."""
     quality = lead.get("contact_quality") or {}
-    decision, _reasons = engine_api.gate({**scored, "flags": flags},
-                                         {**lead, "contact_quality": {**quality, "level": "direct"}},
-                                         _before_contacts(gate_cfg))
+    assumed = {**lead, "contact_quality": {**quality, "level": "direct"}}
+    cfg = _before_contacts(gate_cfg)
+    own = int(scored.get("score") or 0)
+    if own < engine_api.send_bar(cfg):
+        if own < engine_api.send_bar(cfg) - NEAR_MISS_POINTS:
+            return False
+        scored = score(assumed)
+    flags = [f for f in scored.get("flags") or [] if str(f).split(":", 1)[0] != "no_contact"]
+    decision, _reasons = engine_api.gate({**scored, "flags": flags}, assumed, cfg)
     return decision != "REJECT"
 
 

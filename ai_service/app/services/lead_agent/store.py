@@ -12,7 +12,7 @@ House rules (see course_knowledge/queue.py):
 from __future__ import annotations
 
 import json
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set
 
@@ -28,6 +28,9 @@ RESEARCH_LEASE_MINUTES = 15      # RESEARCHING with claimed_at older than this =
 RESEARCH_MAX_ATTEMPTS = 3        # claims before a candidate becomes FAILED
 TASK_MAX_ATTEMPTS = 3            # fetch attempts before a task becomes FAILED
 AUTO_REMOTE_AFTER_S = 300        # an AUTO task unclaimed for 5 min may be fetched by the server
+# A LOCAL agent's page that waited this long with no extension of its institute online is read by the server
+# (A6): its candidates used to wait for ever, counted as in flight, so discovery stopped too.
+LOCAL_FALLBACK_AFTER_S = 1800
 FETCH_DEADLINE_MINUTES = 10      # all page tasks of a candidate should be done by then
 PAGE_REUSE_DAYS = 14             # pages fetched within this many days are reused, not re-read
 SEARCH_CACHE_DAYS = 7
@@ -468,6 +471,22 @@ def known_domains(db: Session, agent_id: str) -> Set[str]:
     return {r[0] for r in rows}
 
 
+# An organisation another agent of the institute has in its funnel (P5). REJECTED / SKIPPED / FAILED do not
+# count: another brief may want what one agent turned down.
+TAKEN_STATUSES = ("DISCOVERED", "FETCHING", "READY", "RESEARCHING", "REVIEW", "APPROVED", "DELIVERED")
+
+
+def taken_by_other_agents(db: Session, institute_id: str, agent_id: str) -> Set[str]:
+    """Domains the institute's other agents already have in their funnel or delivered (P5): before
+    2026-12-24 a second agent of one institute researched them again, paid for it, and could deliver the
+    organisation to a second list and engine."""
+    rows = db.execute(text(
+        "SELECT DISTINCT o.domain FROM lead_candidate c JOIN lead_org o ON o.id = c.org_id "
+        "WHERE c.institute_id = :i AND c.agent_id <> :a AND c.status = ANY(CAST(:s AS VARCHAR[]))"
+    ), {"i": institute_id, "a": agent_id, "s": list(TAKEN_STATUSES)}).fetchall()
+    return {r[0] for r in rows}
+
+
 def known_names(db: Session, agent_id: str) -> List[str]:
     """Names of the organisations already on the agent (any status), for name-level dedupe."""
     rows = db.execute(text(
@@ -607,6 +626,27 @@ def review_to_rejudge(db: Session, agent_id: str, *, limit: int, fingerprint: st
          ORDER BY c.score DESC NULLS LAST, c.created_at, c.id
          LIMIT :n
     """), {"a": agent_id, "fp": fingerprint, "n": max(1, int(limit))}).mappings())
+
+
+# P6 (2026-12-24): a lead the gate keeps for a person (a Maps-only listing, a possible duplicate) on an agent
+# that needs no approval: nobody works that queue, so after this many days it is decided without a person
+# (scheduler.resolve_unreviewed).
+REVIEW_GRACE_DAYS = 2
+
+
+def review_past_grace(db: Session, agent_id: str, *, days: int, limit: int) -> List[Dict[str, Any]]:
+    """Up to `limit` of the agent's undecided REVIEW candidates that have waited more than `days` days
+    (updated_at: when research or the last re-judge put them there; mark_rejudged leaves it alone), best
+    score first, with what the gate reads. Rows {id, score, score_json, lead_json}."""
+    return _rows(db.execute(text("""
+        SELECT c.id, c.score, c.score_json, c.lead_json
+          FROM lead_candidate c
+         WHERE c.agent_id = :a AND c.status = 'REVIEW' AND c.reviewed_at IS NULL
+           AND jsonb_typeof(c.score_json) = 'object' AND jsonb_typeof(c.lead_json) = 'object'
+           AND c.updated_at < now() - (CAST(:d AS integer) * interval '1 day')
+         ORDER BY c.score DESC NULLS LAST, c.created_at, c.id
+         LIMIT :n
+    """), {"a": agent_id, "d": int(days), "n": max(1, int(limit))}).mappings())
 
 
 def mark_rejudged(db: Session, ids: Sequence[str], fingerprint: str) -> int:
@@ -788,19 +828,65 @@ def release_candidate(db: Session, candidate_id: str, error: str, delay_s: int) 
     return row[0] if row else None
 
 
+# P8 (2026-12-24): an approved lead waits for delivery while the wallet is empty or the quota is used, and
+# its signals ("hiring now", "admissions open") were judged on the day it was researched. Approved leads
+# researched more than STALE_APPROVED_DAYS ago are not sent as they are: they are researched again first
+# (requeue_stale_approved), and among the rest a fresher lead wins over a slightly better-scored old one.
+STALE_APPROVED_DAYS = 30
+FRESHNESS_DAYS_PER_POINT = 3     # the delivery order loses a point for every 3 days since research
+FRESHNESS_MAX_POINTS = 10
+# When research wrote the result (research._save stamps score_json.researched_at); created_at before that.
+_RESEARCHED_AT = ("COALESCE(CASE WHEN score_json->>'researched_at' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}' "
+                  "THEN CAST(score_json->>'researched_at' AS timestamptz) END, created_at)")
+_STALE_SQL = (f"(intake_attempted_at IS NULL AND {_RESEARCHED_AT} < now() - "
+              f"(CAST(:stale AS integer) * interval '1 day'))")
+_DELIVERY_RANK = (f"(COALESCE(score, 0) - LEAST(:fmax, FLOOR(EXTRACT(EPOCH FROM (now() - {_RESEARCHED_AT})) "
+                  f"/ 86400 / :fdays)))")
+
+
+def researched_at(row: Dict[str, Any]) -> Optional[datetime]:
+    """When the candidate was researched (score_json.researched_at, else created_at)."""
+    raw = (row.get("score_json") or {}).get("researched_at") if isinstance(row.get("score_json"), dict) else None
+    if raw:
+        try:
+            when = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+            return when if when.tzinfo else when.replace(tzinfo=timezone.utc)
+        except ValueError:
+            pass
+    created = row.get("created_at")
+    if isinstance(created, datetime) and created.tzinfo is None:
+        return created.replace(tzinfo=timezone.utc)
+    return created if isinstance(created, datetime) else None
+
+
+def delivery_rank(row: Dict[str, Any], now: Optional[datetime] = None) -> float:
+    """The delivery order (as _DELIVERY_RANK): the score less a point per FRESHNESS_DAYS_PER_POINT days since
+    research, at most FRESHNESS_MAX_POINTS."""
+    when = researched_at(row)
+    now = now or datetime.now(timezone.utc)
+    age_days = max(0.0, (now - when).total_seconds() / 86400) if when else 0.0
+    return (row.get("score") or 0) - min(FRESHNESS_MAX_POINTS, int(age_days // FRESHNESS_DAYS_PER_POINT))
+
+
 def claim_approved(db: Session, agent_id: str, n: int, hold_minutes: int = 10,
                    ids: Optional[List[str]] = None) -> List[Dict[str, Any]]:
-    """Up to n APPROVED candidates (of ids, when given), best score first, held for hold_minutes
-    (not_before pushed forward) so no other replica delivers them meanwhile."""
-    only = " AND id = ANY(CAST(:ids AS VARCHAR[]))" if ids is not None else ""
-    params: Dict[str, Any] = {"a": agent_id, "n": max(1, int(n)), "h": int(hold_minutes)}
+    """Up to n APPROVED candidates (of ids, when given), best delivery_rank first (the score, a little lower
+    the longer ago research ran), held for hold_minutes (not_before pushed forward) so no other replica
+    delivers them meanwhile. A lead researched more than STALE_APPROVED_DAYS ago is not claimed unless an
+    admin picked it (ids) or a delivery of it already started (intake_attempted_at): it is researched
+    again first (requeue_stale_approved)."""
+    only = " AND id = ANY(CAST(:ids AS VARCHAR[]))" if ids is not None else f" AND NOT {_STALE_SQL}"
+    params: Dict[str, Any] = {"a": agent_id, "n": max(1, int(n)), "h": int(hold_minutes),
+                              "fmax": FRESHNESS_MAX_POINTS, "fdays": FRESHNESS_DAYS_PER_POINT}
     if ids is not None:
         params["ids"] = list(ids)
+    else:
+        params["stale"] = STALE_APPROVED_DAYS
     rows = db.execute(text(f"""
         WITH pick AS (
             SELECT id FROM lead_candidate
              WHERE agent_id = :a AND status = 'APPROVED' AND not_before <= now(){only}
-             ORDER BY score DESC NULLS LAST, created_at
+             ORDER BY {_DELIVERY_RANK} DESC, created_at
              LIMIT :n
              FOR UPDATE SKIP LOCKED
         )
@@ -810,8 +896,35 @@ def claim_approved(db: Session, agent_id: str, n: int, hold_minutes: int = 10,
         RETURNING {CAND_COLS}
     """), params).mappings()
     out = _rows(rows)
-    out.sort(key=lambda r: (-(r["score"] or 0), r["created_at"]))
+    now = datetime.now(timezone.utc)
+    out.sort(key=lambda r: (-delivery_rank(r, now), r["created_at"]))
     return out
+
+
+def requeue_stale_approved(db: Session, agent_id: str, n: int) -> List[str]:
+    """Up to n of the agent's APPROVED candidates researched more than STALE_APPROVED_DAYS ago (never one a
+    delivery started), best score first, sent back to DISCOVERED to be read and researched again: their old
+    fetch tasks are dropped, so pages older than PAGE_REUSE_DAYS are read again. Returns their ids."""
+    if n <= 0:
+        return []
+    ids = [r[0] for r in db.execute(text(f"""
+        WITH pick AS (
+            SELECT id FROM lead_candidate
+             WHERE agent_id = :a AND status = 'APPROVED' AND not_before <= now() AND {_STALE_SQL}
+             ORDER BY score DESC NULLS LAST, created_at
+             LIMIT :n
+             FOR UPDATE SKIP LOCKED
+        )
+        UPDATE lead_candidate c SET status = 'DISCOVERED', decision = NULL, stage = NULL, attempts = 0,
+                                    claimed_at = NULL, fetch_deadline = NULL, not_before = now(), updated_at = now(),
+                                    delivery_note = 'Researched again: approved over {STALE_APPROVED_DAYS} days ago'
+          FROM pick WHERE c.id = pick.id
+        RETURNING c.id
+    """), {"a": agent_id, "n": int(n), "stale": STALE_APPROVED_DAYS}).fetchall()]
+    if ids:
+        db.execute(text("DELETE FROM lead_fetch_task WHERE candidate_id = ANY(CAST(:ids AS VARCHAR[])) "
+                        "AND status NOT IN ('PENDING', 'CLAIMED')"), {"ids": ids})
+    return ids
 
 
 def decide(db: Session, *, ids: Sequence[str], institute_id: str, action: str, reason: Optional[str],
@@ -898,10 +1011,19 @@ def _claim_tasks(db: Session, *, mode_sql: str, params: Dict[str, Any], n: int, 
 
 def claim_server_tasks(db: Session, n: int, owner: str, lease_s: int = 120,
                        institutes: Optional[Sequence[str]] = None) -> List[Dict[str, Any]]:
-    """REMOTE tasks, and AUTO tasks no extension took within 5 minutes."""
+    """REMOTE tasks, AUTO tasks no extension took within 5 minutes, and a LOCAL agent's tasks that waited
+    LOCAL_FALLBACK_AFTER_S with no extension of the institute online (A6). A page the server already got
+    as a JavaScript shell and handed to the extension (HANDED_SHELL_ERROR) is not taken back: the server
+    would get the same shell again."""
     mode_sql = ("(t.mode = 'REMOTE' OR (t.mode = 'AUTO' AND t.created_at < now() - "
-                "(CAST(:auto_after AS integer) * interval '1 second')))")
-    params: Dict[str, Any] = {"auto_after": AUTO_REMOTE_AFTER_S}
+                "(CAST(:auto_after AS integer) * interval '1 second'))"
+                " OR (t.mode = 'LOCAL' AND a.mode = 'LOCAL' AND t.last_error IS DISTINCT FROM :handed"
+                " AND t.created_at < now() - (CAST(:local_after AS integer) * interval '1 second')"
+                " AND NOT EXISTS (SELECT 1 FROM lead_agent_worker w WHERE w.institute_id = t.institute_id"
+                " AND w.revoked_at IS NULL AND w.last_seen_at > now() - interval '" + str(ONLINE_SECONDS)
+                + " seconds')))")
+    params: Dict[str, Any] = {"auto_after": AUTO_REMOTE_AFTER_S, "local_after": LOCAL_FALLBACK_AFTER_S,
+                              "handed": HANDED_SHELL_ERROR}
     if institutes is not None:
         mode_sql += " AND t.institute_id = ANY(CAST(:ids AS VARCHAR[]))"
         params["ids"] = list(institutes)
@@ -1050,6 +1172,15 @@ def list_workers(db: Session, institute_id: str) -> List[Dict[str, Any]]:
                AS online
           FROM lead_agent_worker WHERE institute_id = :i AND revoked_at IS NULL ORDER BY created_at DESC
     """), {"i": institute_id}).mappings())
+
+
+def local_tasks_waiting(db: Session, agent_id: str, older_than_s: int) -> int:
+    """A LOCAL agent's pages waiting longer than this for an extension (the agent card's warning, A6)."""
+    return int(db.execute(text("""
+        SELECT COUNT(*) FROM lead_fetch_task
+         WHERE agent_id = :a AND mode = 'LOCAL' AND status = 'PENDING'
+           AND created_at < now() - (CAST(:s AS integer) * interval '1 second')
+    """), {"a": agent_id, "s": int(older_than_s)}).scalar() or 0)
 
 
 def workers_online(db: Session, institute_id: str) -> int:

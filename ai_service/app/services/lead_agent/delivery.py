@@ -19,7 +19,7 @@ from urllib.parse import urlparse
 
 from . import admin_core, billing, dedupe, engine_api, pacing, store
 from . import db as ladb
-from .research import last10
+from .research import ALREADY_A_CUSTOMER, last10
 
 logger = logging.getLogger(__name__)
 
@@ -251,6 +251,13 @@ def _suppressed_row(row: Dict[str, Any], supp: Dict[str, set], domain: Optional[
     return None
 
 
+def _row_domain(row: Dict[str, Any], by_id: Dict[str, Dict[str, Any]]) -> Optional[str]:
+    """The candidate's organisation domain (lower case, no www), for the existing-customer check."""
+    domain = str((by_id.get(row.get("external_id")) or {}).get("org_domain") or "").strip().lower()
+    domain = domain[4:] if domain.startswith("www.") else domain
+    return domain or None
+
+
 MAX_DELIVERY_ATTEMPTS = 5
 CREATED_STATUSES = ("CREATED", "ALREADY_CREATED")   # bulk-intake is idempotent on external_id
 
@@ -262,6 +269,10 @@ def _prepare(agent: Dict[str, Any], want: int, day, quota: int,
     slot are let go again."""
     with ladb.session() as db:
         picked = store.claim_approved(db, agent["id"], want, ids=only_ids)
+        if only_ids is None and len(picked) < want:
+            # Approved over STALE_APPROVED_DAYS ago: researched again before they go out (P8), only as many as
+            # today's delivery is short of, so a backlog is not re-researched at once.
+            store.requeue_stale_approved(db, agent["id"], want - len(picked))
         granted = store.reserve_deliveries(db, agent["id"], day, len(picked), quota)
         for extra in picked[granted:]:
             store.set_candidate(db, extra["id"], expect=["APPROVED"], not_before="now()")
@@ -382,7 +393,8 @@ async def deliver(agent: Dict[str, Any], *, now=None, ignore_window: bool = Fals
                 # Compared as research's check before the AI step and dedupe compare (dedupe.phone_key / email_key).
                 found = await admin_core.existing_contacts(
                     agent["institute_id"], [p for p in (dedupe.phone_key(r.get("mobile")) for r in fresh_rows) if p],
-                    [dedupe.email_key(r["email"]) for r in fresh_rows if r.get("email")])
+                    [dedupe.email_key(r["email"]) for r in fresh_rows if r.get("email")],
+                    domains=sorted({d for d in (_row_domain(r, by_id) for r in fresh_rows) if d}))
             except admin_core.AdminCoreError as exc:
                 logger.warning("lead agent: existing-contacts failed for agent %s: %s", agent["id"], exc)
                 for r in fresh_rows:
@@ -393,9 +405,20 @@ async def deliver(agent: Dict[str, Any], *, now=None, ignore_window: bool = Fals
                 found = {}
             phones = {dedupe.phone_key(p) or p for p in found.get("phones") or []}
             emails = {dedupe.email_key(e) for e in found.get("emails") or []}
+            # Organisations already on the platform (answered only for a platform seller institute): a
+            # lead researched before research checked this must not go out either.
+            c_phones = {dedupe.phone_key(p) or p for p in found.get("customer_phones") or []}
+            c_emails = {dedupe.email_key(e) for e in found.get("customer_emails") or []}
+            c_domains = {str(d).lower() for d in found.get("customer_domains") or []}
             keep = []
             for r in fresh_rows:
-                if (r.get("mobile") and dedupe.phone_key(r["mobile"]) in phones) or (
+                if (r.get("mobile") and dedupe.phone_key(r["mobile"]) in c_phones) or (
+                        r.get("email") and dedupe.email_key(r["email"]) in c_emails) or (
+                        _row_domain(r, by_id) in c_domains):
+                    await asyncio.to_thread(_skip, r["external_id"], ALREADY_A_CUSTOMER)
+                    out["skipped"] += 1
+                    await give_back()
+                elif (r.get("mobile") and dedupe.phone_key(r["mobile"]) in phones) or (
                         r.get("email") and dedupe.email_key(r["email"]) in emails):
                     await asyncio.to_thread(_skip, r["external_id"], "Already in your leads (same phone or email)")
                     out["skipped"] += 1

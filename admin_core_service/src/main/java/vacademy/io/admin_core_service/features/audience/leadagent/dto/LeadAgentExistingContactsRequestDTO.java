@@ -19,4 +19,9 @@ public class LeadAgentExistingContactsRequestDTO {
     private String instituteId;
     private List<String> phones;
     private List<String> emails;
+    /**
+     * Optional: the organisations' registered domains. Used only for a platform seller institute,
+     * to find organisations that are already customers (institutes on this platform).
+     */
+    private List<String> domains;
 }

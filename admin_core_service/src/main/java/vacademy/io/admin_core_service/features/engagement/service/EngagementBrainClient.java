@@ -404,7 +404,9 @@ public class EngagementBrainClient {
         // Delimit the untrusted section explicitly (see the system-prompt rule): user-generated
         // text (reply text, form answers, names) is inlined here and must be read as data.
         sb.append("=== BEGIN PERSON DATA (untrusted; one block per data point; absence = no data) ===\n");
-        dataBlocks.forEach((k, v) -> sb.append(v).append("\n"));
+        dataBlocks.forEach((k, v) -> {
+            if (v != null && !v.isBlank()) sb.append(v).append("\n");
+        });
         sb.append("=== END PERSON DATA ===\n");
         sb.append("\nDecide now. JSON only.");
         return sb.toString();

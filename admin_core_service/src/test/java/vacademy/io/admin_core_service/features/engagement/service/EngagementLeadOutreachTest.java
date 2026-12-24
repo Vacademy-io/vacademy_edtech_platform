@@ -103,6 +103,33 @@ class EngagementLeadOutreachTest {
         }
 
         @Test
+        void researchIsAlwaysOnAndSaysNothingForOtherLeads() {
+            EngagementReadDao dao = mock(EngagementReadDao.class);
+            when(dao.leadAgentResearchByResponseIds(anyList(), anyString()))
+                    .thenReturn(Map.of("r1", "{\"organisation\": {\"name\": \"Indala College\"}}"));
+            LeadResearchDataPointProvider provider = new LeadResearchDataPointProvider(dao);
+            // Engines fed by a Lead Agent never ticked it, so their first messages were generic.
+            assertTrue(provider.alwaysOn());
+            Subject agentLead = Subject.builder().memberId("m1").audienceResponseId("r1").build();
+            Subject formLead = Subject.builder().memberId("m2").audienceResponseId("r2").build();
+            Map<String, JsonNode> got = provider.fetch(FetchContext.builder().instituteId("i1").build(),
+                    List.of(agentLead, formLead));
+            assertTrue(provider.render(got.get("m1")).contains("Organisation: Indala College"));
+            // Every other lead now gets this provider too: it must add nothing to their prompt.
+            assertEquals("", provider.render(got.get("m2")));
+        }
+
+        @Test
+        void aFailedResearchLookupDoesNotStopTheCohort() {
+            EngagementReadDao dao = mock(EngagementReadDao.class);
+            when(dao.leadAgentResearchByResponseIds(anyList(), anyString()))
+                    .thenThrow(new RuntimeException("db down"));
+            LeadResearchDataPointProvider provider = new LeadResearchDataPointProvider(dao);
+            Subject s = Subject.builder().memberId("m1").audienceResponseId("r1").build();
+            assertTrue(provider.fetch(FetchContext.builder().instituteId("i1").build(), List.of(s)).isEmpty());
+        }
+
+        @Test
         void aLeadAgentLeadIsAColdOrganisationProspect() {
             EngagementReadDao dao = mock(EngagementReadDao.class);
             when(dao.leadCustomFieldsByResponseIds(anyList())).thenReturn(Map.of("r1", Map.of("Why this lead", "hiring")));

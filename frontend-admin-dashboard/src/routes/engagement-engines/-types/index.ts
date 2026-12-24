@@ -62,6 +62,11 @@ export interface ChannelsExtras {
     exitOnMeetingBooked?: boolean;
     /** Booking page the engine books a meeting on when a lead asks for one in a reply. */
     bookingPageId?: string;
+    /**
+     * Lead list an interested lead moves to (a positive reply, interest on an AI call): its counsellor
+     * pool assigns the lead and the engine stops contacting it (backend EngagementInterestHandover).
+     */
+    interestedListId?: string;
     /** CRM actions the engine may propose: a type, or {type, auto} once set to run on its own. */
     actions?: CrmActionEntry[];
 }

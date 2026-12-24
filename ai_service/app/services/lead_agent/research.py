@@ -64,11 +64,14 @@ UNREADABLE = "No readable page (website could not be read)"
 MAPS_UNFIT = "Website unreadable and its Google Maps listing does not show the kind of organisation the brief targets"
 # delivery.py's note for a lead whose phone or email is already a contact of the institute
 ALREADY_IN_LEADS = "Already in your leads (same phone or email)"
+# An organisation that already uses the platform, for the platform's own Lead Agent (admin_core answers
+# customers only for a platform seller institute): a paying customer must never get a cold pitch.
+ALREADY_A_CUSTOMER = "Already a customer on the platform"
 CRM_CHECK_TIMEOUT_S = admin_core.CHECK_TIMEOUT_S + 15
 PHONE_KINDS = ("institute_phone", "whatsapp")
-# known(phones as last 10 digits, emails in lower case) -> {"phones": [...], "emails": [...]} already in the
-# institute's leads (admin_core.existing_contacts)
-KnownContacts = Callable[[List[str], List[str]], Dict[str, List[str]]]
+# known(phones as last 10 digits, emails in lower case[, domains]) -> {"phones": [...], "emails": [...]} already
+# in the institute's leads, plus the customer_* keys and customers (admin_core.existing_contacts)
+KnownContacts = Callable[..., Dict[str, List[str]]]
 
 
 class Rejected(Exception):
@@ -163,8 +166,13 @@ def pipeline(data: Dict[str, Any], *, ask, search, mx=None, maps=None, web=None,
     if not contacts and maps_phone is None and not any(r["has_form"] for r in raw):
         raise Rejected("No contact published (or every contact is suppressed)")
     if known is not None:
-        shared = _already_in_leads(known, *usable_keys(contacts, maps_phone, site_domain=site_domain,
-                                                       organisation=name, country=country))
+        phones, emails = usable_keys(contacts, maps_phone, site_domain=site_domain, organisation=name,
+                                     country=country)
+        found = _known_lookup(known, phones, emails, site_domain)
+        customer = _customer_match(found)
+        if customer is not None:
+            return _skipped_as_customer(customer)
+        shared = _shared_with_leads(found, phones, emails)
         if shared is not None:
             return _skipped_as_known(*shared)
 
@@ -222,8 +230,9 @@ def pipeline(data: Dict[str, Any], *, ask, search, mx=None, maps=None, web=None,
         except SearchFailed as exc:
             logger.info("lead agent: Google Maps lookup skipped (%s)", exc)
 
-    # The decision-maker lookup (a search + an AI reply) only for a lead whose own score reaches the bar and
-    # that the gate would not reject with a direct contact (contact_hunt.worth_a_lookup): before 2026-10-30
+    # The decision-maker lookup (a search + an AI reply) only for a lead whose own score reaches the bar or
+    # comes within contact_hunt.NEAR_MISS_POINTS of it, and that the gate would not reject with a direct
+    # contact (contact_hunt.worth_a_lookup): before 2026-10-30
     # it ran for any lead at the review bar, another segment, a competitor or an excluded kind included.
     looked_up = False
     if (brief.get("find_contacts", True) is not False
@@ -400,14 +409,50 @@ def _already_in_leads(known: KnownContacts, phones: Set[str],
     to look up, or the lookup failed: research carries on and delivery checks again before sending)."""
     if not phones and not emails:
         return None
+    return _shared_with_leads(_known_lookup(known, phones, emails, None), phones, emails)
+
+
+def _known_lookup(known: KnownContacts, phones: Set[str], emails: Set[str],
+                  domain: Optional[str]) -> Optional[Dict[str, List[str]]]:
+    """ONE existing-contacts call for the organisation's phones, emails and domain, or None (nothing to look
+    up, or the lookup failed: research carries on and delivery checks again before sending)."""
+    if not phones and not emails and not domain:
+        return None
     try:
-        found = known(sorted(phones), sorted(emails)) or {}
+        return known(sorted(phones), sorted(emails), [domain] if domain else []) or {}
     except Exception as exc:  # noqa: BLE001 - fail open: an unreachable admin_core never stops research
         logger.warning("lead agent: existing-contacts check before research failed (%s); research continues", exc)
+        return None
+
+
+def _shared_with_leads(found: Optional[Dict[str, List[str]]], phones: Set[str],
+                       emails: Set[str]) -> Optional[Tuple[List[str], List[str]]]:
+    """(phones, emails) of these that the lookup found in the institute's leads, or None."""
+    if not found:
         return None
     shared_phones = sorted(phones & {dedupe.phone_key(p) or p for p in found.get("phones") or []})
     shared_emails = sorted(emails & {dedupe.email_key(e) for e in found.get("emails") or []})
     return (shared_phones, shared_emails) if shared_phones or shared_emails else None
+
+
+def _customer_match(found: Optional[Dict[str, List[str]]]) -> Optional[Dict[str, List[str]]]:
+    """What made the organisation an existing customer (admin_core answers this only for a platform seller
+    institute), or None."""
+    if not found:
+        return None
+    match = {k: list(found.get(k) or []) for k in ("customer_phones", "customer_emails", "customer_domains",
+                                                    "customers")}
+    return match if any(match[k] for k in ("customer_phones", "customer_emails", "customer_domains")) else None
+
+
+def _skipped_as_customer(match: Dict[str, List[str]]) -> Dict[str, Any]:
+    """SKIPPED before the model: the organisation is already an institute on the platform. Neither researched
+    nor rejected; no LLM call was spent and no delivery slot is taken."""
+    names = ", ".join(match.get("customers") or [])[:200]
+    note = f"{ALREADY_A_CUSTOMER} ({names})" if names else ALREADY_A_CUSTOMER
+    return {"status": "SKIPPED", "decision": None, "score": None, "lead_json": None, "stage": None,
+            "reject_reason": None, "delivery_note": note,
+            "score_json": {"reasons": [note], "gate_reasons": [note], "already_a_customer": match}}
 
 
 def _skipped_as_known(phones: List[str], emails: List[str]) -> Dict[str, Any]:
@@ -448,6 +493,10 @@ def _save(cand: Dict[str, Any], agent: Dict[str, Any], result: Dict[str, Any]) -
     """Writes the research result. A SKIPPED duplicate counts as researched (its LLM call was spent)
     and neither as review nor as rejected; it never takes a delivery slot."""
     day = pacing.agent_day(agent.get("window_json"))
+    if isinstance(result.get("score_json"), dict):
+        # When research judged the signals: delivery prefers fresher leads and researches old ones again (P8).
+        result = {**result, "score_json": {**result["score_json"],
+                                           "researched_at": pacing.now_utc().isoformat(timespec="seconds")}}
     with ladb.session() as db:
         result = _dedupe(db, cand, agent, result)
         extra = {"delivery_note": result["delivery_note"]} if result.get("delivery_note") else {}
@@ -522,8 +571,9 @@ async def research_candidate(candidate_id: str) -> Optional[str]:
         return search_mod.run_sync(loop, search_mod.serper().search(query, gl=country, counter=counter), timeout=120)
 
     # The institute's existing leads, looked up before the model (admin_core existing-contacts, as delivery).
-    def known(phones: List[str], emails: List[str]) -> Dict[str, List[str]]:
-        return search_mod.run_sync(loop, admin_core.existing_contacts(agent["institute_id"], phones, emails),
+    def known(phones: List[str], emails: List[str], domains: Optional[List[str]] = None) -> Dict[str, List[str]]:
+        return search_mod.run_sync(loop, admin_core.existing_contacts(agent["institute_id"], phones, emails,
+                                                                      domains=domains),
                                    timeout=CRM_CHECK_TIMEOUT_S)
 
     try:
@@ -544,4 +594,5 @@ async def research_candidate(candidate_id: str) -> Optional[str]:
     return await asyncio.to_thread(_save, cand, agent, result)
 
 
-__all__ = ["Rejected", "pipeline", "research_candidate", "last10", "usable_keys", "ALREADY_IN_LEADS"]
+__all__ = ["Rejected", "pipeline", "research_candidate", "last10", "usable_keys", "ALREADY_IN_LEADS",
+           "ALREADY_A_CUSTOMER"]

@@ -278,7 +278,7 @@ class EngagementCrmActionsTest {
         @DisplayName("C2_C3_noCallAfterWrongNumberOrDnd: a wrong number or do-not-disturb on any call stops AI calls")
         void C2_C3_noCallAfterWrongNumberOrDnd() {
             ScheduleAiCallActionHandler h = callHandler(mock(AiCallQueueService.class));
-            when(coordination.doNotCall(INST, "ar1")).thenReturn(true);
+            when(coordination.doNotCall(INST, "ar1", "9876543210")).thenReturn(true);
             assertTrue(h.validate(ctx(engine, "9876543210"), Map.of()).contains("wrong number or do-not-disturb"));
         }
 

@@ -128,6 +128,26 @@ def _pool_state(agent: dict) -> Dict[str, int]:
         return store.pool_counts(db, agent["id"])
 
 
+# A LOCAL agent's pages waiting this long with no extension online put a warning on its card (A6).
+LOCAL_WARN_AFTER_S = 300
+
+
+def local_stall_warning(agent: dict) -> Optional[str]:
+    """The card's warning when a LOCAL agent's pages wait for an extension that is not online, else None.
+    Until then such an agent showed nothing and its candidates waited for ever."""
+    if agent.get("mode") != "LOCAL":
+        return None
+    with ladb.session() as db:
+        if store.workers_online(db, agent["institute_id"]) > 0:
+            return None
+        waiting = store.local_tasks_waiting(db, agent["id"], LOCAL_WARN_AFTER_S)
+    if not waiting:
+        return None
+    return (f"No browser extension is online: {waiting} page{'s' if waiting != 1 else ''} waiting to be read. "
+            f"Open Chrome with the Lead Agent extension, or switch the agent to Auto. Pages that wait over "
+            f"{store.LOCAL_FALLBACK_AFTER_S // 60} minutes are read by our server.")
+
+
 def pool_need(agent: dict, counts: Dict[str, int]) -> Dict[str, int]:
     """How many candidates discovery should look for (rank and fill, 2026-10-30):
 
@@ -187,6 +207,62 @@ def rejudge_waiting(db, agent: dict, limit: int = REJUDGE_BATCH) -> Dict[str, in
     return out
 
 
+def _flag_kind(flag: Any) -> str:
+    return str(flag).split(":", 1)[0]
+
+
+def resolve_unreviewed(db, agent: dict, limit: int = REJUDGE_BATCH) -> Dict[str, int]:
+    """P6: leads the gate keeps for a person (maps_only, possible_duplicate) on an agent that needs no
+    approval wait for ever, since nobody works its REVIEW queue. After store.REVIEW_GRACE_DAYS:
+
+      - a possible duplicate is REJECTED: the organisation it may be is already in the funnel, and a second
+        outreach to it is worse than a lost lead;
+      - a Maps-only lead is judged by the gate without the hold (its score already counts what a listing
+        cannot show): APPROVED when it reaches the send bar and the list's rules, REJECTED otherwise. Its
+        first call or message checks what research could not.
+
+    Never a lead a person decided, never on an agent that needs approval (a person is the point there).
+    Returns {"approved", "rejected"}."""
+    out = {"approved": 0, "rejected": 0}
+    if needs_approval(agent):
+        return out
+    gate_cfg = agent.get("gate_json") or {}
+    when = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    days = store.REVIEW_GRACE_DAYS
+    for cand in store.review_past_grace(db, agent["id"], days=days, limit=limit):
+        scored, lead = cand.get("score_json"), cand.get("lead_json")
+        if not _judgeable(scored, lead):
+            continue
+        flags = list(scored.get("flags") or [])
+        held = [f for f in flags if _flag_kind(f) in ("maps_only", "possible_duplicate")]
+        if not held and not lead.get("maps_only"):
+            continue  # kept for another reason: leave it alone
+        if any(_flag_kind(f) == "possible_duplicate" for f in held):
+            reasons = [engine_api.flag_words(next(f for f in held if _flag_kind(f) == "possible_duplicate")),
+                       f"Nobody reviewed it in {days} days: left out, the other one goes ahead"]
+            decision = "REJECT"
+        else:
+            try:
+                decision, reasons = engine_api.gate({**scored, "flags": [f for f in flags if f not in held]},
+                                                    {**lead, "maps_only": False}, gate_cfg)
+            except Exception:  # noqa: BLE001 - a row the gate cannot read stays for a person
+                logger.warning("lead agent: could not resolve REVIEW lead %s", cand["id"], exc_info=True)
+                continue
+            if decision == "REVIEW":
+                continue
+            reasons = [*reasons, f"Judged from its Google Maps listing; nobody reviewed it in {days} days"]
+        score_json = {**scored, "gate_reasons": list(reasons), "resolved_unreviewed_at": when}
+        if decision == "AUTO":
+            moved = store.set_candidate(db, cand["id"], expect=["REVIEW"], status="APPROVED", decision="AUTO",
+                                        score_json=score_json, not_before="now()")
+        else:
+            moved = store.set_candidate(db, cand["id"], expect=["REVIEW"], status="REJECTED", decision="REJECT",
+                                        score_json=score_json, reject_reason="; ".join(reasons)[:300])
+        if moved is not None:
+            out["approved" if decision == "AUTO" else "rejected"] += 1
+    return out
+
+
 def _rejudge_one(db, cand: dict, gate_cfg: dict, when: str) -> Optional[str]:
     """One REVIEW row gated again: "AUTO" / "REJECT" when it moved, "" when a person decided it meanwhile
     (the move expected REVIEW), None when it stays in REVIEW (the gate keeps it, or cannot read it)."""
@@ -212,7 +288,11 @@ def _rejudge_one(db, cand: dict, gate_cfg: dict, when: str) -> Optional[str]:
 
 def _rejudge(agent: dict) -> Dict[str, int]:
     with ladb.session() as db:
-        return rejudge_waiting(db, agent)
+        out = rejudge_waiting(db, agent)
+        resolved = resolve_unreviewed(db, agent)
+    if resolved["approved"] or resolved["rejected"]:
+        out = {**out, "resolved_unreviewed": resolved}
+    return out
 
 
 def _set_error(agent_id: str, error: Optional[str]) -> None:
@@ -248,6 +328,9 @@ async def tick_agent(agent: dict) -> dict:
         if (summary["frontier"] or {}).get("warning"):
             await report(summary["frontier"]["warning"])
     await asyncio.to_thread(discovery.schedule_discovered, agent)
+    stall = await asyncio.to_thread(local_stall_warning, agent)
+    if stall:
+        await report(stall)
     await _keep_lease(agent["id"])
     if not needs_approval(agent):
         # Before pacing and delivery: what the gate passes now counts toward the pool and goes out today.
@@ -272,6 +355,14 @@ async def tick_agent(agent: dict) -> dict:
                     summary["discovery"] = await discovery.run_round(agent, plan, want)
                 except (llm.LLMUnavailable,) as exc:
                     await report(f"Discovery paused: {exc}")
+                else:
+                    # A4: a search provider out of credit or refusing its key looked like "no new
+                    # organisations" and nobody was told. A round that found nothing because its searches
+                    # failed goes on the agent card (and keeps last_error set until a round works).
+                    found = summary["discovery"] or {}
+                    if found.get("search_failed") and not found.get("created"):
+                        await report("Searches failed, so no new organisations were found: "
+                                     + (found.get("search_error") or "search provider error"))
             else:
                 summary["discovery"] = {"skipped": why}
                 await report(why)

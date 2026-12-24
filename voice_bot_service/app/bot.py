@@ -5839,14 +5839,54 @@ def _agent_language(agent) -> tuple[str | None, str]:
     return None, agent.get("language")
 
 
+# audience_response.source_type of the organisations the Lead Agent found by research
+# (LeadAgentIntakeService.SOURCE_TYPE). They never contacted the institute: no form, no
+# enquiry. The text engine already treats them as cold (ProfileDataPointProvider); the
+# call path read them as enquirers and let the bot say "you filled our enquiry form".
+_PROSPECT_SOURCES = {"LEAD_AGENT"}
+# Column labels of the Lead Agent's fields (LeadAgentFieldProvisioner.FIELDS). Two of them
+# together mark a prospect when the leadEnquiry block is missing (its lookup failed).
+_PROSPECT_MARKER_FIELDS = {"why this lead", "lead score"}
+# Lead Agent bookkeeping: nothing to say or use on a call (a score, other phone numbers,
+# the page a contact was read from).
+_PROSPECT_INTERNAL_FIELDS = {"lead score", "how to reach", "other contacts", "source page"}
+
+
+def _is_cold_prospect(context: Dict[str, Any]) -> bool:
+    """True when the person on the line is a Lead Agent prospect, not someone who enquired."""
+    enq = context.get("leadEnquiry")
+    if isinstance(enq, dict) and enq:
+        return str(enq.get("sourceType") or "").strip().upper() in _PROSPECT_SOURCES
+    fields = context.get("leadFields")
+    if not isinstance(fields, dict):
+        return False
+    labels = {str(k).strip().lower() for k in fields}
+    return _PROSPECT_MARKER_FIELDS <= labels
+
+
 def _lead_fields_line(context: Dict[str, Any]) -> str:
     """One prompt line listing the lead's captured form/custom fields, so the agent uses
     what it already knows (company, role, …) instead of re-asking. Capped so a lead with
-    many fields can't blow up the prompt. Empty for unknown callers."""
+    many fields can't blow up the prompt. Empty for unknown callers.
+
+    A Lead Agent prospect's fields are our research, not their answers: they are labelled
+    as internal notes and the bookkeeping ones are left out."""
     fields = context.get("leadFields") or {}
     if not isinstance(fields, dict):
         fields = {}
+    prospect = _is_cold_prospect(context)
+    if prospect:
+        fields = {k: v for k, v in fields.items()
+                  if str(k).strip().lower() not in _PROSPECT_INTERNAL_FIELDS}
     pairs = [f"{k}: {v}" for k, v in fields.items() if v and str(v).strip()][:15]
+    if prospect:
+        if not pairs:
+            return ""
+        return ("What our RESEARCH found about this organisation (internal notes from public "
+                "sources such as their website or listing — NOT their words: they have never "
+                "contacted us). Use it to choose what to ask and what is relevant to them; do "
+                "not read it out, never quote it as something they said or filled in, and ask "
+                "to confirm anything before relying on it: " + "; ".join(pairs) + ".")
     # The lead list they are in (call-context campaignName). An admin's internal label as
     # often as a real course or event name, so it is marked as such for the model.
     list_name = str(context.get("campaignName") or "").strip()
@@ -5906,6 +5946,16 @@ def _lead_enquiry_line(context: Dict[str, Any], general: bool = False) -> str:
         return ""
     inst = (str(context.get("instituteName") or "").strip()
             or ("the company" if general else "the institute"))
+    if _is_cold_prospect(context):
+        # Delivered in small batches, so admin_core marks the date genuine: without this
+        # the line read "They enquired through an enquiry form for <inst> on <date>".
+        return ("HOW YOU GOT THEIR NUMBER — this organisation has NEVER contacted "
+                f"{inst}: no enquiry, no form, no request for a call. {inst}'s team found "
+                "it through public sources (its website or business listing). Never say or "
+                "suggest that they enquired, filled a form, asked for a call or showed "
+                "interest. If they ask how you got their number, say exactly that, once, "
+                "simply, in the language of the call, then carry on or end politely if they "
+                "do not want to talk.")
     source = _ENQUIRY_SOURCES.get(str(enq.get("sourceType") or "").strip().upper(),
                                   "an enquiry form for {inst}").format(inst=inst)
     agent = context.get("agent") or {}
@@ -6018,8 +6068,10 @@ def _fill_placeholders(text: str, context: Dict[str, Any], sink=None, *, full_na
         "name": lead_name or _name_fallback,
         "institute_name": _lead_field(context, "institute", "institute name", "company",
                                       "organisation", "organization") or "aapke institute",
+        # A Lead Agent prospect never enquired: "apni enquiry" would be a false claim.
         "lead_source": _lead_field(context, "source", "lead source", "lead_source",
-                                   "enquiry source") or "apni enquiry",
+                                   "enquiry source")
+                       or ("aapki online listing" if _is_cold_prospect(context) else "apni enquiry"),
         "lead_source_line": "",
         "booked_slot": _lead_field(context, "slot", "booked slot", "demo slot") or "",
     }
@@ -6472,8 +6524,9 @@ def build_system_prompt(context: Dict[str, Any], sink=None) -> str:
         # known source (_ENQUIRY_SOURCES) or a genuine date. A bulk-imported
         # lead's block falls back to "an enquiry form for <inst>", which may
         # not be true, so it stays "use this ONLY if they ask" (_lead_enquiry_line).
+        # A Lead Agent prospect never enquired, whatever its date says.
         _enq = context.get("leadEnquiry")
-        _enquiry_is_reason = isinstance(_enq, dict) and bool(_enq) and (
+        _enquiry_is_reason = isinstance(_enq, dict) and bool(_enq) and not _is_cold_prospect(context) and (
             _enq.get("dateKnown") is True
             or str(_enq.get("sourceType") or "").strip().upper() in _ENQUIRY_SOURCES)
         grounding_rule = (
