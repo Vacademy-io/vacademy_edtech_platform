@@ -186,6 +186,50 @@ class AssignmentAiEvaluationServiceTest {
     }
 
     @Test
+    void theTeachersCriteriaReachTheGraderUnderTheQuestionItGrades() {
+        AssignmentSlide assignment = assignmentSlideRepository.findById("asg-1").orElseThrow();
+        assignment.setAiCriteriaJson("{\"max_marks\":20,\"criteria\":["
+                + "{\"name\":\"Grammar\",\"description\":\"Verbs agree with their subject\",\"max_marks\":12},"
+                + "{\"name\":\"Content\",\"description\":\"\",\"max_marks\":8}]}");
+
+        service.trigger(TRACKED, INSTITUTE, teacher);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> request = ArgumentCaptor.forClass(Map.class);
+        verify(copyCheckClient).submitGrade(request.capture());
+        @SuppressWarnings("unchecked")
+        String questionId = (String) ((List<Map<String, Object>>) request.getValue().get("questions")).get(0).get("question_id");
+        assertTrue(questionId.startsWith("asg-t-"), questionId);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> rubric = ArgumentCaptor.forClass(Map.class);
+        // Written before the run starts, so the grader finds it instead of writing its own.
+        var order = inOrder(copyCheckClient);
+        order.verify(copyCheckClient).putRubric(eq("asg-1"), eq(INSTITUTE), eq(questionId), rubric.capture());
+        order.verify(copyCheckClient).submitGrade(any());
+        assertEquals(20.0, rubric.getValue().get("max_marks"));
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> lines = (List<Map<String, Object>>) rubric.getValue().get("rubric");
+        assertEquals(2, lines.size());
+        assertEquals("Grammar", lines.get(0).get("criteria_name"));
+        assertEquals(12.0, lines.get(0).get("max_marks"));
+        assertEquals("Verbs agree with their subject", lines.get(0).get("evaluation_guidelines"));
+    }
+
+    @Test
+    void withoutCriteriaTheAiWritesItsOwnRubric() {
+        service.trigger(TRACKED, INSTITUTE, teacher);
+
+        verify(copyCheckClient, never()).putRubric(any(), any(), any(), any());
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> request = ArgumentCaptor.forClass(Map.class);
+        verify(copyCheckClient).submitGrade(request.capture());
+        @SuppressWarnings("unchecked")
+        String questionId = (String) ((List<Map<String, Object>>) request.getValue().get("questions")).get(0).get("question_id");
+        assertFalse(questionId.startsWith("asg-t-"), questionId);
+    }
+
+    @Test
     void imagesAreMergedIntoOnePdfBeforeGrading() throws Exception {
         FileDetailsDTO photo = new FileDetailsDTO();
         photo.setId("f1");

@@ -2,6 +2,7 @@ package vacademy.io.admin_core_service.features.slide.repository;
 
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -38,4 +39,12 @@ public interface AssignmentSlideRepository extends JpaRepository<AssignmentSlide
             + "WHERE o.assignmentSlideQuestion.assignmentSlide.id = :assignmentSlideId AND o.text.id = t.id)")
     List<String> findTextIdsNotOfSlide(@Param("ids") Collection<String> ids,
                                        @Param("assignmentSlideId") String assignmentSlideId);
+
+    /**
+     * Sets the teacher's AI check criteria alone. The column is left out of the entity's own
+     * updates, so a slide save made at the same time cannot put back the old criteria.
+     */
+    @Modifying
+    @Query(value = "UPDATE assignment_slide SET ai_criteria_json = :json WHERE id = :id", nativeQuery = true)
+    int updateAiCriteriaJson(@Param("id") String id, @Param("json") String json);
 }

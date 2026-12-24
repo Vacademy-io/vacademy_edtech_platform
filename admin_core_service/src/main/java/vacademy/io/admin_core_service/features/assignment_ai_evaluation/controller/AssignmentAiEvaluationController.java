@@ -4,9 +4,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.features.assignment_ai_evaluation.dto.AssignmentAiBulkDTO;
+import vacademy.io.admin_core_service.features.assignment_ai_evaluation.dto.AssignmentAiCriteriaDTO;
+import vacademy.io.admin_core_service.features.assignment_ai_evaluation.dto.AssignmentAiCriteriaRequest;
 import vacademy.io.admin_core_service.features.assignment_ai_evaluation.dto.AssignmentAiBulkRequest;
 import vacademy.io.admin_core_service.features.assignment_ai_evaluation.dto.AssignmentAiEvaluationDTO;
 import vacademy.io.admin_core_service.features.assignment_ai_evaluation.dto.AssignmentAiEvaluationTriggerRequest;
+import vacademy.io.admin_core_service.features.assignment_ai_evaluation.service.AssignmentAiCriteriaService;
 import vacademy.io.admin_core_service.features.assignment_ai_evaluation.service.AssignmentAiEvaluationService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
@@ -17,6 +20,7 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 public class AssignmentAiEvaluationController {
 
     private final AssignmentAiEvaluationService evaluationService;
+    private final AssignmentAiCriteriaService criteriaService;
 
     @PostMapping("/trigger")
     public ResponseEntity<AssignmentAiEvaluationDTO> trigger(
@@ -52,5 +56,24 @@ public class AssignmentAiEvaluationController {
             @RequestAttribute("user") CustomUserDetails user) {
         return ResponseEntity.ok(evaluationService.bulkTrigger(
                 request.getSlideId(), request.getPackageSessionId(), request.isIncludeChecked(), instituteId, user));
+    }
+
+    /** The teacher's criteria for the AI check of an assignment slide (null when the AI writes its own). */
+    @GetMapping("/criteria")
+    public ResponseEntity<AssignmentAiCriteriaDTO> criteria(
+            @RequestParam("slideId") String slideId,
+            @RequestParam("instituteId") String instituteId,
+            @RequestAttribute("user") CustomUserDetails user) {
+        return ResponseEntity.ok(criteriaService.get(slideId, instituteId, user));
+    }
+
+    /** Saves the criteria; {@code criteria: null} goes back to the AI's own. */
+    @PutMapping("/criteria")
+    public ResponseEntity<AssignmentAiCriteriaDTO> saveCriteria(
+            @RequestParam("slideId") String slideId,
+            @RequestParam("instituteId") String instituteId,
+            @RequestBody AssignmentAiCriteriaRequest request,
+            @RequestAttribute("user") CustomUserDetails user) {
+        return ResponseEntity.ok(criteriaService.save(slideId, instituteId, request.getCriteria(), user));
     }
 }
