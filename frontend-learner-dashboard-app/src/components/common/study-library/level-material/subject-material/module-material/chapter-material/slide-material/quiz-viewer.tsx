@@ -49,6 +49,7 @@ import {
   feedbackFromLocalKey,
   feedbackFromServer,
   isNumericQuestion,
+  numericAnswerMatches,
   optionFeedbackState,
   type InstantFeedback,
 } from "./quiz-instant-feedback";
@@ -208,11 +209,14 @@ const isAnswerCorrect = (q: Question, answer: AnswerValue): boolean => {
 // one of two correct options is not a correct answer. Single-select questions keep
 // accepting any keyed option (an author may key two options as both acceptable).
 // A numeric question with a ± tolerance is judged on that (null = no tolerance, old rule).
+// Without one it also matches as a number (12.5 = "12.50"), as the server and the
+// study-mode check grade it; an answer that matched as text before still does.
 const isSingleAnswerCorrect = (q: Question, answer: string, correct: string[]): boolean =>
   numericToleranceVerdict(q.question_type, q.auto_evaluation_json, answer) ??
   (isMultiSelectQuestion(q.question_type)
     ? correct.length === 1 && correct[0] === answer
-    : correct.includes(answer));
+    : correct.includes(answer) ||
+      (isNumericQuestion(q.question_type) && numericAnswerMatches(answer, correct)));
 
 /**
  * Single-answer questions go to the learner's review queue once the attempt is
@@ -327,6 +331,12 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
   const [numericErrors, setNumericErrors] = useState<{ [questionId: string]: string }>({});
   // What the learner typed in each numeric box ("0.", "-"); the answer itself stays a number.
   const [numericDrafts, setNumericDrafts] = useState<{ [questionId: string]: string }>({});
+  // Wherever the answers are replaced as a whole (new attempt, retake, another learner,
+  // another tab), the boxes start from those answers, not from the last attempt's text.
+  const resetNumericInputs = () => {
+    setNumericDrafts({});
+    setNumericErrors({});
+  };
   // Study mode: questions checked in this attempt (their answers are locked) and what each showed.
   const [checkedIds, setCheckedIds] = useState<string[]>(() =>
     submittedAnswers ? [] : session?.checked ?? []
@@ -388,6 +398,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
       if (opened?.userId && id && opened.userId !== id) {
         setSession(null);
         setAnswers({});
+        resetNumericInputs();
         setCurrent(0);
         setTimeUp(null);
         setCheckedIds([]);
@@ -452,6 +463,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
     timerExpiredRef.current = false;
     setShowReview(false);
     setAnswers(running.answers);
+    resetNumericInputs();
     setCheckedIds(running.checked ?? []);
     setFeedbackById({});
     setCurrent(Math.min(running.current, Math.max((questions?.length ?? 1) - 1, 0)));
@@ -474,6 +486,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
       if (e.key === answersKey && e.newValue) {
         try {
           setAnswers(JSON.parse(e.newValue));
+          resetNumericInputs();
           setSession(null);
           setTimeUp(null);
           setShowReview(true);
@@ -617,6 +630,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
       console.log("ℹ️ [QuizViewer] No stored answers - quiz not completed yet, resetting state");
       // ✅ Reset state when navigating to a different quiz that hasn't been completed
       setAnswers(session?.answers ?? {});
+      resetNumericInputs();
       setShowReview(false);
       setCurrent(resumeAt);
     }
@@ -817,10 +831,13 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
       return correctAsStrings.every((c) => asStrings.includes(c));
     }
 
-    // Single answer (a numeric question with a ± tolerance is judged on that)
+    // Single answer (a numeric question with a ± tolerance is judged on that; without one
+    // it also matches as a number, as in isSingleAnswerCorrect)
+    const keyed = correctAnswers.map((x) => String(x));
     return (
       numericToleranceVerdict(currentQuestion.question_type, currentQuestion.auto_evaluation_json, userAns) ??
-      correctAnswers.map((x) => String(x)).includes(String(userAns))
+      (keyed.includes(String(userAns)) ||
+        (isNumericQuestion(currentQuestion.question_type) && numericAnswerMatches(userAns, keyed)))
     );
   }, [answers, correctAnswers, currentQuestion]);
 
@@ -1060,7 +1077,10 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
         else skipped++;
         return;
       }
-      const isAnswered = finalAnswers[q.id] != null;
+      // Same rule as buildSubmission: a blank box ("", or a lone "-" / ".") is skipped, so
+      // the score shown matches the one recorded.
+      const given = finalAnswers[q.id];
+      const isAnswered = given != null && !(typeof given === "string" && given.trim() === "");
       const isCorrect = isAnswered && checkAnswerCorrect(q, finalAnswers[q.id]);
       const partialShare =
         !isCorrect && isAnswered && partialMarking
@@ -1215,6 +1235,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
         setShowReview(false);
         setCurrent(0);
         setAnswers({});
+        resetNumericInputs();
         setCheckedIds([]);
         setFeedbackById({});
         setScoreCard(null);
@@ -1688,6 +1709,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
           localStorage.removeItem(`quiz_answers_${slideId}_${getUrlParams().chapterId}`);
           setShowReview(false);
           setAnswers({});
+          resetNumericInputs();
           setCheckedIds([]);
           setFeedbackById({});
           setCurrent(0);
