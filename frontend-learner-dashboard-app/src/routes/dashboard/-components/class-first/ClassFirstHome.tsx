@@ -99,7 +99,7 @@ function useRecordingPlayer() {
 
 function CardEyebrow({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <p className="flex items-center gap-2 text-caption font-semibold uppercase tracking-wide text-primary-500 corp:font-medium corp:normal-case corp:tracking-normal corp:text-muted-foreground">
+    <p className="flex items-center gap-2 text-caption font-semibold uppercase tracking-wide text-primary-500 corp:font-medium corp:normal-case corp:tracking-normal corp:text-muted-foreground dflt:text-muted-foreground">
       {icon}
       <span className="min-w-0 truncate">{children}</span>
     </p>
@@ -207,7 +207,11 @@ function NextClassCard(props: ClassFirstHomeProps & { onWatchLast: () => void })
   };
 
   return (
-    <Card className="h-full border-primary-100">
+    <Card
+      // Default look: the next class is the one card the eye should land on, so
+      // it alone carries a soft wash of the institute's colour.
+      className="h-full border-primary-100 dflt:border-primary-100 dflt:bg-gradient-to-br dflt:from-primary-50 dflt:to-card dflt:to-60%"
+    >
       <CardContent className="flex flex-col gap-3 p-card sm:p-card-lg">
         <CardEyebrow icon={<VideoCamera size={16} weight="bold" aria-hidden />}>
           {t("classFirst.nextClass")} · {when(start, now)}

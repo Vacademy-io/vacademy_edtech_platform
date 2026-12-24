@@ -160,22 +160,22 @@ export const PastSessionCard = ({ session }: PastSessionCardProps) => {
   const cardBody = (
     <>
       <div className="flex flex-wrap items-center gap-2 mb-2">
-        <h3 className="font-semibold text-lg text-neutral-800 dark:text-neutral-100 corp:text-base corp:text-foreground">
+        <h3 className="font-semibold text-lg text-neutral-800 dark:text-neutral-100 corp:text-base corp:text-foreground dflt:text-foreground">
           {session.title}
         </h3>
         <AttendanceBadge status={session.attendance_status} />
       </div>
 
       {session.subject && session.subject.toLowerCase() !== "none" && (
-        <div className="flex items-center gap-1 text-sm text-neutral-600 dark:text-neutral-300 mb-2 corp:gap-1.5 corp:text-muted-foreground">
+        <div className="flex items-center gap-1 text-sm text-neutral-600 dark:text-neutral-300 mb-2 corp:gap-1.5 dflt:gap-1.5 corp:text-muted-foreground dflt:text-muted-foreground">
           <MapPin size={16} className="text-neutral-500 dark:text-neutral-400" />
           <span className="capitalize">{session.subject}</span>
         </div>
       )}
 
-      <InstructorLine instructors={session.instructors} className="mb-2 corp:gap-1.5 corp:text-muted-foreground" />
+      <InstructorLine instructors={session.instructors} className="mb-2 corp:gap-1.5 dflt:gap-1.5 corp:text-muted-foreground dflt:text-muted-foreground" />
 
-      <div className="flex items-center gap-2 text-sm text-neutral-600 dark:text-neutral-300 mb-2 corp:gap-1.5 corp:text-muted-foreground">
+      <div className="flex items-center gap-2 text-sm text-neutral-600 dark:text-neutral-300 mb-2 corp:gap-1.5 dflt:gap-1.5 corp:text-muted-foreground dflt:text-muted-foreground">
         <Clock size={16} className="text-neutral-500 dark:text-neutral-400" />
         <span>
           {formatDate(session.meeting_date, {
@@ -255,7 +255,7 @@ export const PastSessionCard = ({ session }: PastSessionCardProps) => {
   );
 
   return (
-    <div className="p-4 border rounded-xl bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 hover:shadow-sm transition-all duration-200 w-full corp:px-5 corp:shadow-xs">
+    <div className="p-4 border rounded-xl bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 hover:shadow-sm transition-all duration-200 w-full corp:px-5 dflt:px-5 corp:shadow-xs dflt:shadow-xs">
       {cardBody}
       <RecordingPlayerDialog
         recording={activeRecording}

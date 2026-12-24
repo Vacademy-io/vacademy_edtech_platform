@@ -209,9 +209,9 @@ function RouteComponent() {
       <div className="flex flex-col gap-4">
         {/* Summary Stats */}
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <div className="rounded-lg border border-neutral-200 bg-white p-3 text-center corp:flex corp:flex-col-reverse corp:justify-end corp:gap-1 corp:rounded-xl corp:p-4 corp:text-start corp:shadow-xs">
+          <div className="rounded-lg border border-neutral-200 bg-white p-3 text-center corp:flex dflt:flex corp:flex-col-reverse dflt:flex-col-reverse corp:justify-end dflt:justify-end corp:gap-1 dflt:gap-1 corp:rounded-xl dflt:rounded-xl corp:p-4 dflt:p-4 corp:text-start dflt:text-start corp:shadow-xs dflt:shadow-xs">
             {isLoading ? (
-              <div className="mx-auto h-8 w-12 animate-pulse rounded bg-neutral-100 corp:mx-0" />
+              <div className="mx-auto h-8 w-12 animate-pulse rounded bg-neutral-100 corp:mx-0 dflt:mx-0" />
             ) : (
               <div
                 className={cn(
@@ -226,13 +226,13 @@ function RouteComponent() {
                 {attendanceStats?.attendancePercentage ?? 0}%
               </div>
             )}
-            <div className="mt-1 text-xs text-neutral-500 corp:mt-0 corp:text-sm corp:text-muted-foreground">{t("learningCentreAttendance.stats.overallPercent")}</div>
+            <div className="mt-1 text-xs text-neutral-500 corp:mt-0 dflt:mt-0 corp:text-sm corp:text-muted-foreground dflt:text-muted-foreground">{t("learningCentreAttendance.stats.overallPercent")}</div>
           </div>
-          <div className="rounded-lg border border-neutral-200 bg-white p-3 text-center corp:flex corp:flex-col-reverse corp:justify-end corp:gap-1 corp:rounded-xl corp:p-4 corp:text-start corp:shadow-xs">
+          <div className="rounded-lg border border-neutral-200 bg-white p-3 text-center corp:flex dflt:flex corp:flex-col-reverse dflt:flex-col-reverse corp:justify-end dflt:justify-end corp:gap-1 dflt:gap-1 corp:rounded-xl dflt:rounded-xl corp:p-4 dflt:p-4 corp:text-start dflt:text-start corp:shadow-xs dflt:shadow-xs">
             {isLoading ? (
-              <div className="mx-auto h-8 w-12 animate-pulse rounded bg-neutral-100 corp:mx-0" />
+              <div className="mx-auto h-8 w-12 animate-pulse rounded bg-neutral-100 corp:mx-0 dflt:mx-0" />
             ) : (
-              <div className="flex items-center justify-center gap-1 text-2xl font-bold tabular-nums text-neutral-800 corp:justify-start corp:font-semibold corp:text-foreground">
+              <div className="flex items-center justify-center gap-1 text-2xl font-bold tabular-nums text-neutral-800 corp:justify-start dflt:justify-start corp:font-semibold corp:text-foreground dflt:text-foreground">
                 <Fire
                   size={22}
                   weight="fill"
@@ -246,32 +246,32 @@ function RouteComponent() {
                 {attendanceStats?.currentStreak ?? 0}
               </div>
             )}
-            <div className="mt-1 text-xs text-neutral-500 corp:mt-0 corp:text-sm corp:text-muted-foreground">{t("learningCentreAttendance.stats.dayStreak")}</div>
+            <div className="mt-1 text-xs text-neutral-500 corp:mt-0 dflt:mt-0 corp:text-sm corp:text-muted-foreground dflt:text-muted-foreground">{t("learningCentreAttendance.stats.dayStreak")}</div>
           </div>
-          <div className="rounded-lg border border-neutral-200 bg-white p-3 text-center corp:flex corp:flex-col-reverse corp:justify-end corp:gap-1 corp:rounded-xl corp:p-4 corp:text-start corp:shadow-xs">
+          <div className="rounded-lg border border-neutral-200 bg-white p-3 text-center corp:flex dflt:flex corp:flex-col-reverse dflt:flex-col-reverse corp:justify-end dflt:justify-end corp:gap-1 dflt:gap-1 corp:rounded-xl dflt:rounded-xl corp:p-4 dflt:p-4 corp:text-start dflt:text-start corp:shadow-xs dflt:shadow-xs">
             {isLoading ? (
-              <div className="mx-auto h-8 w-12 animate-pulse rounded bg-neutral-100 corp:mx-0" />
+              <div className="mx-auto h-8 w-12 animate-pulse rounded bg-neutral-100 corp:mx-0 dflt:mx-0" />
             ) : (
-              <div className="text-2xl font-bold tabular-nums text-success-600 corp:font-semibold corp:text-foreground">
+              <div className="text-2xl font-bold tabular-nums text-success-600 corp:font-semibold corp:text-foreground dflt:text-foreground">
                 {attendanceStats?.presentDays ?? 0}
               </div>
             )}
-            <div className="mt-1 text-xs text-neutral-500 corp:mt-0 corp:text-sm corp:text-muted-foreground">{t("learningCentreAttendance.stats.daysPresent")}</div>
+            <div className="mt-1 text-xs text-neutral-500 corp:mt-0 dflt:mt-0 corp:text-sm corp:text-muted-foreground dflt:text-muted-foreground">{t("learningCentreAttendance.stats.daysPresent")}</div>
           </div>
-          <div className="rounded-lg border border-neutral-200 bg-white p-3 text-center corp:flex corp:flex-col-reverse corp:justify-end corp:gap-1 corp:rounded-xl corp:p-4 corp:text-start corp:shadow-xs">
+          <div className="rounded-lg border border-neutral-200 bg-white p-3 text-center corp:flex dflt:flex corp:flex-col-reverse dflt:flex-col-reverse corp:justify-end dflt:justify-end corp:gap-1 dflt:gap-1 corp:rounded-xl dflt:rounded-xl corp:p-4 dflt:p-4 corp:text-start dflt:text-start corp:shadow-xs dflt:shadow-xs">
             {isLoading ? (
-              <div className="mx-auto h-8 w-12 animate-pulse rounded bg-neutral-100 corp:mx-0" />
+              <div className="mx-auto h-8 w-12 animate-pulse rounded bg-neutral-100 corp:mx-0 dflt:mx-0" />
             ) : (
               <div className="text-2xl font-bold tabular-nums text-danger-500 corp:font-semibold">
                 {attendanceStats?.absentDays ?? 0}
               </div>
             )}
-            <div className="mt-1 text-xs text-neutral-500 corp:mt-0 corp:text-sm corp:text-muted-foreground">{t("learningCentreAttendance.stats.daysAbsent")}</div>
+            <div className="mt-1 text-xs text-neutral-500 corp:mt-0 dflt:mt-0 corp:text-sm corp:text-muted-foreground dflt:text-muted-foreground">{t("learningCentreAttendance.stats.daysAbsent")}</div>
           </div>
         </div>
 
         {/* Filters card */}
-        <div className="rounded-lg border border-neutral-200 bg-white p-4 corp:rounded-xl corp:shadow-xs">
+        <div className="rounded-lg border border-neutral-200 bg-white p-4 corp:rounded-xl dflt:rounded-xl corp:shadow-xs dflt:shadow-xs">
           <div className="grid grid-cols-1 gap-stack md:grid-cols-2">
             {/* Date Range */}
             <RangeDateFilter range={dateRange} onChange={setDateRange} />
@@ -288,10 +288,10 @@ function RouteComponent() {
 
           {/* Clear Filters button */}
           {(dateRange.from || dateRange.to || selectedBatchId !== null) && (
-            <div className="mt-4 text-end corp:mt-3">
+            <div className="mt-4 text-end corp:mt-3 dflt:mt-3">
               <button
                 onClick={clearFilters}
-                className="inline-flex items-center rounded-md bg-neutral-100 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-200 corp:bg-transparent corp:p-0 corp:text-primary corp:hover:bg-transparent corp:hover:underline"
+                className="inline-flex items-center rounded-md bg-neutral-100 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-200 corp:bg-transparent dflt:bg-transparent corp:p-0 dflt:p-0 corp:text-primary dflt:text-primary corp:hover:bg-transparent dflt:hover:bg-transparent corp:hover:underline dflt:hover:underline"
               >
                 {t("learningCentreAttendance.filters.clear")}
               </button>
@@ -313,7 +313,7 @@ function RouteComponent() {
               {paginatedData?.map((cls, idx) => (
                 <div
                   key={idx}
-                  className="rounded-lg border border-neutral-200 bg-white p-3 space-y-2 corp:rounded-xl corp:p-4 corp:shadow-xs"
+                  className="rounded-lg border border-neutral-200 bg-white p-3 space-y-2 corp:rounded-xl dflt:rounded-xl corp:p-4 dflt:p-4 corp:shadow-xs dflt:shadow-xs"
                 >
                   <div className="text-sm font-semibold text-neutral-800">
                     {cls.sessionTitle}
@@ -324,7 +324,7 @@ function RouteComponent() {
                   <div className="flex flex-wrap gap-2">
                     <span
                       className={cn(
-                        "rounded-full px-2 py-0.5 text-caption font-medium corp:bg-muted corp:text-muted-foreground",
+                        "rounded-full px-2 py-0.5 text-caption font-medium corp:bg-muted dflt:bg-muted corp:text-muted-foreground dflt:text-muted-foreground",
                         cls.accessLevel === "private"
                           ? "bg-primary-50 text-primary-600"
                           : "bg-info-50 text-info-600",
@@ -336,7 +336,7 @@ function RouteComponent() {
                     </span>
                     <span
                       className={cn(
-                        "rounded-full px-3 py-0.5 text-caption font-medium corp:inline-block corp:px-2.5 corp:lowercase corp:first-letter:uppercase",
+                        "rounded-full px-3 py-0.5 text-caption font-medium corp:inline-block dflt:inline-block corp:px-2.5 dflt:px-2.5 corp:lowercase dflt:lowercase corp:first-letter:uppercase dflt:first-letter:uppercase",
                         cls.attendanceStatus === "PRESENT"
                           ? "bg-success-50 text-success-600"
                           : cls.attendanceStatus === "ABSENT"
@@ -365,11 +365,11 @@ function RouteComponent() {
         </div>
 
         {/* Table (visible on md and larger) */}
-        <div className="hidden overflow-hidden rounded-lg border border-neutral-200 md:block corp:rounded-xl corp:border-border corp:bg-card corp:shadow-xs">
+        <div className="hidden overflow-hidden rounded-lg border border-neutral-200 md:block corp:rounded-xl dflt:rounded-xl corp:border-border dflt:border-border corp:bg-card dflt:bg-card corp:shadow-xs dflt:shadow-xs">
           <div className="w-full overflow-x-auto">
             <table className="w-full min-w-table-wide table-auto border-collapse">
               <thead>
-                <tr className="border-b border-neutral-200 bg-primary-100 text-start text-sm font-medium text-neutral-600 corp:border-border corp:bg-muted corp:text-xs corp:text-muted-foreground corp:[&>th]:text-start corp:[&>th]:font-medium corp:[&>th]:py-2.5">
+                <tr className="border-b border-neutral-200 bg-primary-100 text-start text-sm font-medium text-neutral-600 corp:border-border dflt:border-border corp:bg-muted dflt:bg-muted corp:text-xs corp:text-muted-foreground dflt:text-muted-foreground corp:[&>th]:text-start dflt:[&>th]:text-start corp:[&>th]:font-medium dflt:[&>th]:font-medium corp:[&>th]:py-2.5 dflt:[&>th]:py-2.5">
                   {/* <th className="w-10 px-4 py-3">
                     <Checkbox
                       checked={allRowsSelected}
@@ -406,7 +406,7 @@ function RouteComponent() {
                   paginatedData?.map((cls, idx) => (
                     <tr
                       key={idx}
-                      className="border-b border-neutral-200 text-sm text-neutral-600 hover:bg-neutral-50 corp:border-border corp:text-foreground corp:last:border-b-0 corp:hover:bg-muted/50"
+                      className="border-b border-neutral-200 text-sm text-neutral-600 hover:bg-neutral-50 corp:border-border dflt:border-border corp:text-foreground dflt:text-foreground corp:last:border-b-0 dflt:last:border-b-0 corp:hover:bg-muted/50 dflt:hover:bg-muted/50"
                     >
                       {/* <td className="px-4 py-3">
                         <Checkbox
@@ -425,7 +425,7 @@ function RouteComponent() {
                       <td className="px-4 py-3">
                         <span
                           className={cn(
-                            "rounded-full px-2 py-0.5 text-xs font-medium corp:bg-muted corp:text-muted-foreground",
+                            "rounded-full px-2 py-0.5 text-xs font-medium corp:bg-muted dflt:bg-muted corp:text-muted-foreground dflt:text-muted-foreground",
                             cls.accessLevel === "private"
                               ? "bg-primary-50 text-primary-600"
                               : "bg-info-50 text-info-600",
@@ -439,7 +439,7 @@ function RouteComponent() {
                       <td className="px-4 py-3">
                         <span
                           className={cn(
-                            "rounded-full px-3 py-0.5 text-xs font-medium corp:inline-block corp:px-2.5 corp:lowercase corp:first-letter:uppercase",
+                            "rounded-full px-3 py-0.5 text-xs font-medium corp:inline-block dflt:inline-block corp:px-2.5 dflt:px-2.5 corp:lowercase dflt:lowercase corp:first-letter:uppercase dflt:first-letter:uppercase",
                             cls.attendanceStatus === "PRESENT"
                               ? "bg-success-50 text-success-600"
                               : cls.attendanceStatus === "ABSENT"

@@ -102,16 +102,16 @@ export const LineChartComponent = ({ userActivity }: { userActivity: UserActivit
     const performanceStatus = getPerformanceStatus();
 
     return (
-        <div className="space-y-3 sm:space-y-5 corp:sm:space-y-4">
+        <div className="space-y-3 sm:space-y-5 corp:sm:space-y-4 dflt:sm:space-y-4">
             {/* Status and averages (the widget's own header carries the title) */}
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-end gap-stack sm:gap-4">
                 <div className="flex flex-col sm:flex-row sm:items-center space-y-2 sm:space-y-0 sm:space-x-3">
-                    <Badge className={`${performanceStatus.color} border text-xs sm:text-sm font-medium px-2 sm:px-3 py-1 corp:w-fit corp:rounded-full corp:px-2.5 corp:py-0.5 corp:text-caption corp:shadow-none [.ui-play_&]:font-black [.ui-play_&]:rounded-full [.ui-play_&]:shadow-none [.ui-play_&]:w-fit [.ui-play_&]:self-start sm:[.ui-play_&]:self-auto`}>
+                    <Badge className={`${performanceStatus.color} border text-xs sm:text-sm font-medium px-2 sm:px-3 py-1 corp:w-fit dflt:w-fit corp:rounded-full dflt:rounded-full corp:px-2.5 dflt:px-2.5 corp:py-0.5 dflt:py-0.5 corp:text-caption corp:shadow-none dflt:shadow-none [.ui-play_&]:font-black [.ui-play_&]:rounded-full [.ui-play_&]:shadow-none [.ui-play_&]:w-fit [.ui-play_&]:self-start sm:[.ui-play_&]:self-auto`}>
                         {performanceStatus.text}
                     </Badge>
                     {hasActivity && chartData.length > 0 && (
                         <div className={cn(
-                            "hidden md:flex items-center space-x-4 bg-muted/40 rounded-lg px-3 sm:px-4 py-2 border border-border corp:border-0 corp:bg-transparent corp:p-0 [.ui-play_&]:rounded-full [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft",
+                            "hidden md:flex items-center space-x-4 bg-muted/40 rounded-lg px-3 sm:px-4 py-2 border border-border corp:border-0 dflt:border-0 corp:bg-transparent dflt:bg-transparent corp:p-0 dflt:p-0 [.ui-play_&]:rounded-full [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft",
                             isCleanerPlay && "!bg-cp-bg-deep !border-cp-border !rounded-xl"
                         )}>
                             <div className="flex items-center space-x-2 text-xs sm:text-sm">
@@ -135,7 +135,7 @@ export const LineChartComponent = ({ userActivity }: { userActivity: UserActivit
             {/* Enhanced Legend */}
             <div className={cn(
                 // Play: a plain legend line, not another box inside the card.
-                "flex flex-wrap items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-muted/40 rounded-lg sm:rounded-xl border border-border corp:border-0 corp:bg-transparent corp:p-0 corp:sm:p-0 [.ui-play_&]:border-0 [.ui-play_&]:bg-transparent [.ui-play_&]:p-0",
+                "flex flex-wrap items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-muted/40 rounded-lg sm:rounded-xl border border-border corp:border-0 dflt:border-0 corp:bg-transparent dflt:bg-transparent corp:p-0 dflt:p-0 corp:sm:p-0 dflt:sm:p-0 [.ui-play_&]:border-0 [.ui-play_&]:bg-transparent [.ui-play_&]:p-0",
                 isCleanerPlay && "!bg-cp-bg-deep !border-cp-border"
             )}>
                 <div className="flex items-center space-x-2">
@@ -158,7 +158,7 @@ export const LineChartComponent = ({ userActivity }: { userActivity: UserActivit
                 <div className="absolute inset-0 rounded-lg sm:rounded-xl bg-transparent"></div>
 
                 <div className={cn(
-                    "relative bg-white/50 backdrop-blur-sm rounded-lg sm:rounded-xl border border-gray-200/40 p-2 sm:p-4 overflow-hidden w-full max-w-full corp:rounded-none corp:border-0 corp:bg-transparent corp:p-0 corp:backdrop-blur-none corp:sm:p-0 [.ui-play_&]:rounded-none [.ui-play_&]:border-0 [.ui-play_&]:bg-transparent [.ui-play_&]:p-0 [.ui-play_&]:backdrop-blur-none",
+                    "relative bg-white/50 backdrop-blur-sm rounded-lg sm:rounded-xl border border-gray-200/40 p-2 sm:p-4 overflow-hidden w-full max-w-full corp:rounded-none dflt:rounded-none corp:border-0 dflt:border-0 corp:bg-transparent dflt:bg-transparent corp:p-0 dflt:p-0 corp:backdrop-blur-none dflt:backdrop-blur-none corp:sm:p-0 dflt:sm:p-0 [.ui-play_&]:rounded-none [.ui-play_&]:border-0 [.ui-play_&]:bg-transparent [.ui-play_&]:p-0 [.ui-play_&]:backdrop-blur-none",
                     isCleanerPlay && "!bg-cp-surface !border-cp-border"
                 )}>
                     <ResponsiveContainer width="100%" height={280}>
@@ -334,18 +334,18 @@ export const LineChartComponent = ({ userActivity }: { userActivity: UserActivit
                 a friendly note (no zeros, no judgment) when there is none yet */}
             {chartData.length > 0 && (
                 hasActivity ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-stack sm:gap-4 corp:gap-0 corp:divide-y corp:divide-border corp:overflow-hidden corp:rounded-lg corp:border corp:border-border corp:sm:gap-0 corp:sm:divide-x corp:sm:divide-y-0 rtl:corp:sm:divide-x-reverse">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-stack sm:gap-4 corp:gap-0 dflt:gap-0 corp:divide-y dflt:divide-y corp:divide-border dflt:divide-border corp:overflow-hidden dflt:overflow-hidden corp:rounded-lg dflt:rounded-lg corp:border dflt:border corp:border-border dflt:border-border corp:sm:gap-0 dflt:sm:gap-0 corp:sm:divide-x dflt:sm:divide-x corp:sm:divide-y-0 dflt:sm:divide-y-0 rtl:corp:sm:divide-x-reverse rtl:dflt:sm:divide-x-reverse">
                         <div
                             data-tone="sky"
                             className={cn(
-                                "bg-muted/40 rounded-lg p-3 sm:p-4 border border-border corp:rounded-none corp:border-0 corp:bg-transparent corp:px-4 corp:py-3 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft",
+                                "bg-muted/40 rounded-lg p-3 sm:p-4 border border-border corp:rounded-none dflt:rounded-none corp:border-0 dflt:border-0 corp:bg-transparent dflt:bg-transparent corp:px-4 dflt:px-4 corp:py-3 dflt:py-3 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft",
                                 VIVID_FIGURE,
                                 isCleanerPlay && "!bg-cp-bg-deep !border-cp-border !rounded-xl"
                             )}
                         >
                             <div className="flex items-center space-x-2 mb-1">
                                 <TrendUp size={14} className="text-muted-foreground vivid:text-play-tone-ink" />
-                                <span className="text-xs sm:text-sm font-semibold text-foreground corp:text-caption corp:font-medium corp:text-muted-foreground corp:sm:text-caption [.ui-play_&]:font-black [.ui-play_&]:text-play-ink vivid:text-play-tone-ink">{t("progressTable.consistency")}</span>
+                                <span className="text-xs sm:text-sm font-semibold text-foreground corp:text-caption corp:font-medium corp:text-muted-foreground dflt:text-muted-foreground corp:sm:text-caption [.ui-play_&]:font-black [.ui-play_&]:text-play-ink vivid:text-play-tone-ink">{t("progressTable.consistency")}</span>
                             </div>
                             <p className="text-sm font-bold text-foreground tabular-nums corp:text-base [.ui-play_&]:text-play-ink">
                                 {t("activityChart.activeDays", { active: chartData.filter(d => d.avg_daily_time_minutes > 0).length, total: chartData.length })}
@@ -355,14 +355,14 @@ export const LineChartComponent = ({ userActivity }: { userActivity: UserActivit
                         <div
                             data-tone="sun"
                             className={cn(
-                                "bg-muted/40 rounded-lg p-3 sm:p-4 border border-border corp:rounded-none corp:border-0 corp:bg-transparent corp:px-4 corp:py-3 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft",
+                                "bg-muted/40 rounded-lg p-3 sm:p-4 border border-border corp:rounded-none dflt:rounded-none corp:border-0 dflt:border-0 corp:bg-transparent dflt:bg-transparent corp:px-4 dflt:px-4 corp:py-3 dflt:py-3 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft",
                                 VIVID_FIGURE,
                                 isCleanerPlay && "!bg-cp-bg-deep !border-cp-border !rounded-xl"
                             )}
                         >
                             <div className="flex items-center space-x-2 mb-1">
                                 <Clock size={14} className="text-muted-foreground vivid:text-play-tone-ink" />
-                                <span className="text-xs sm:text-sm font-semibold text-foreground corp:text-caption corp:font-medium corp:text-muted-foreground corp:sm:text-caption [.ui-play_&]:font-black [.ui-play_&]:text-play-ink vivid:text-play-tone-ink">{t("activityChart.peakDay")}</span>
+                                <span className="text-xs sm:text-sm font-semibold text-foreground corp:text-caption corp:font-medium corp:text-muted-foreground dflt:text-muted-foreground corp:sm:text-caption [.ui-play_&]:font-black [.ui-play_&]:text-play-ink vivid:text-play-tone-ink">{t("activityChart.peakDay")}</span>
                             </div>
                             <p className="text-sm font-bold text-foreground tabular-nums corp:text-base [.ui-play_&]:text-play-ink">
                                 {formatTimeFromMillis(Math.max(...chartData.map(d => d.time_spent_by_user_millis)), 'minutes')}
@@ -372,14 +372,14 @@ export const LineChartComponent = ({ userActivity }: { userActivity: UserActivit
                         <div
                             data-tone="mint"
                             className={cn(
-                                "bg-muted/40 rounded-lg p-3 sm:p-4 border border-border corp:rounded-none corp:border-0 corp:bg-transparent corp:px-4 corp:py-3 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft",
+                                "bg-muted/40 rounded-lg p-3 sm:p-4 border border-border corp:rounded-none dflt:rounded-none corp:border-0 dflt:border-0 corp:bg-transparent dflt:bg-transparent corp:px-4 dflt:px-4 corp:py-3 dflt:py-3 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft",
                                 VIVID_FIGURE,
                                 isCleanerPlay && "!bg-cp-bg-deep !border-cp-border !rounded-xl"
                             )}
                         >
                             <div className="flex items-center space-x-2 mb-1">
                                 <Users size={14} className="text-muted-foreground vivid:text-play-tone-ink" />
-                                <span className="text-xs sm:text-sm font-semibold text-foreground corp:text-caption corp:font-medium corp:text-muted-foreground corp:sm:text-caption [.ui-play_&]:font-black [.ui-play_&]:text-play-ink vivid:text-play-tone-ink">{t("activityChart.vsBatch", { batch: batchLabel })}</span>
+                                <span className="text-xs sm:text-sm font-semibold text-foreground corp:text-caption corp:font-medium corp:text-muted-foreground dflt:text-muted-foreground corp:sm:text-caption [.ui-play_&]:font-black [.ui-play_&]:text-play-ink vivid:text-play-tone-ink">{t("activityChart.vsBatch", { batch: batchLabel })}</span>
                             </div>
                             <p className={cn(
                                 "text-sm font-bold tabular-nums corp:text-base",

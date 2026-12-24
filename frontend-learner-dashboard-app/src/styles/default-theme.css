@@ -1,0 +1,86 @@
+/* =====================================================================
+   Default look — clean product UI in the institute's colour
+   =====================================================================
+   The default look is what a learner sees when the institute has picked no
+   skin: <html> carries no ui-* skin class. Every skin is drawn over the same
+   base, so nothing here may reach a skinned page. Each rule is keyed on the
+   absence of every skin class (and of ui-skin-held, which lib/app-skin puts
+   on <html> while a themed exam screen holds the skin off).
+
+   Where it sits against the other skins:
+     default      white cards on a soft canvas, the institute's colour as the
+                  accent (tabs, icon tiles, bars, the active menu row)
+     corporate    the same screens, quieter: ink labels, underlined tabs
+     vibrant / play / fun   their own sheets
+
+   SCOPE. The surfaces below are keyed on [data-app-shell], the signed-in
+   shell (layout-container.tsx). Sign-in, sign-up, the public catalogue and
+   anything portalled to <body> (dialogs, menus, toasts) keep the stock
+   tokens. A selector list inside :not() is dropped whole by a browser that
+   does not know it, which leaves that browser on the stock look.
+
+   The component-level finish is written as `dflt:` classes in the JSX
+   (tailwind.config.js); shared class recipes are in
+   components/design-system/default-look/recipes.ts.
+
+   What this sheet leaves to the institute, as corporate-theme.css does:
+   the font, the side menu colours (--nav-*), the corner axis (--radius is
+   not touched; the card corner below is expressed against it) and the page
+   background (data-ui-page-bg, set by applyInstituteBackground, stands the
+   canvas tint down).
+   ===================================================================== */
+
+/* Canvas: a soft neutral behind white cards, so a card reads as a surface
+   and not as an outline on white. Set on the shell, where bg-canvas is
+   painted. Not in dark mode, and not when the institute chose a background. */
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held):not(.dark):not([data-ui-page-bg])
+  [data-app-shell] {
+  --canvas: 220 20% 97.5%;
+}
+
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held):not(.dark) [data-app-shell] {
+  /* The shadow carries a card's lift now, so its edge can be quieter than the
+     stock 210 18% 84%. Muted is a step darker than the canvas so a muted
+     track or chip still shows on it. */
+  --border: 220 15% 90%;
+  --input: 220 14% 86%;
+  --muted: 220 16% 95%;
+  --accent: 220 16% 95%;
+
+  --shadow-xs: 0 1px 2px 0 rgb(16 24 40 / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(16 24 40 / 0.07), 0 1px 2px -1px rgb(16 24 40 / 0.05);
+  --shadow-md: 0 6px 14px -4px rgb(16 24 40 / 0.1), 0 2px 4px -2px rgb(16 24 40 / 0.05);
+}
+
+/* Every shadcn <Card> (it carries data-card): one corner, one quiet edge, one
+   contact shadow. The corner follows the institute's corner axis. Specificity
+   (0,3,1): beats the card's own rounded-*, shadow-* and border utilities; a
+   `dflt:` class on the card still beats it. */
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held) [data-app-shell] [data-card] {
+  border-radius: calc(var(--radius) + 4px);
+  border-color: hsl(var(--border));
+  box-shadow: var(--shadow-xs);
+}
+
+/* index.css thickens the edge of every white, bordered, rounded box to 1.5px
+   at half strength, with !important, so hand-built white boxes came out with
+   a different edge from the shared Card. Here both take the same 1px edge.
+   The !important only answers the one in index.css. A box that asks for no
+   edge in the default look (dflt:border-0) gets none. */
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held) [data-app-shell] .bg-white.border.rounded,
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held) [data-app-shell] .bg-white.border.rounded-md,
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held) [data-app-shell] .bg-white.border.rounded-lg,
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held) [data-app-shell] .bg-white.border.rounded-xl,
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held) [data-app-shell] .bg-white.border.rounded-2xl {
+  border-width: 1px !important;
+  border-color: hsl(var(--border)) !important;
+}
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held)
+  [data-app-shell]
+  .bg-white.border[class~="dflt:border-0"] {
+  border-width: 0 !important;
+}
+
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held) [data-app-shell] ::selection {
+  background: hsl(var(--primary-100));
+}

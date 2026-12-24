@@ -320,6 +320,12 @@ export function playLook(brand: BrandPalette): PlayLook {
     };
 }
 
+/** styles/default-theme.css (the learner's default look) */
+export const DEFAULT_LOOK = {
+    canvas: '#F7F8FA', // design-lint-ignore: learner default-look token --canvas
+    line: '#E3E6EC', // design-lint-ignore: learner default-look token --border
+} as const;
+
 /** styles/corporate-theme.css */
 export const CORPORATE = {
     canvas: '#F7F8FA', // design-lint-ignore: learner Corporate token --canvas

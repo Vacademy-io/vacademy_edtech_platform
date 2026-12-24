@@ -65,6 +65,15 @@ const CORP_LABEL = "corp:text-sm corp:font-medium";
 const CORP_SECONDARY =
   "corp:border-border corp:!text-foreground corp:shadow-xs corp:hover:border-border corp:hover:bg-muted corp:active:border-border corp:active:bg-muted";
 
+// Default look (no skin picked). A filled button that is switched off was a
+// pale wash of the institute's colour with a white label on it, which could
+// not be read; it is now plainly grey. The quiet button takes the card edge
+// and contact shadow, and its label is ink.
+const DFLT_PRIMARY =
+  "dflt:disabled:bg-muted dflt:disabled:!text-muted-foreground dflt:disabled:opacity-100";
+const DFLT_SECONDARY =
+  "dflt:border-border dflt:!text-foreground dflt:shadow-xs dflt:hover:border-primary-200 dflt:disabled:!text-muted-foreground dflt:disabled:shadow-none";
+
 // Button Component
 export const MyButton = ({
   className,
@@ -92,6 +101,10 @@ export const MyButton = ({
     if (buttonType === "secondary" && layoutVariant === "default") {
       classes.push(playSecondaryClasses(className));
       classes.push(CORP_SECONDARY);
+      classes.push(DFLT_SECONDARY);
+    }
+    if (buttonType === "primary") {
+      classes.push(DFLT_PRIMARY);
     }
     if (layoutVariant === "default" && scale !== "small") {
       classes.push(CORP_LABEL);

@@ -632,7 +632,7 @@ export const CourseDetailsPage = () => {
         className={
           isFun
             ? "min-h-screen bg-background relative w-full max-w-full fun-course-page"
-            : "min-h-screen bg-background relative w-full max-w-full corp:bg-transparent"
+            : "min-h-screen bg-background relative w-full max-w-full corp:bg-transparent dflt:bg-transparent"
         }
       >
         {/* Course Header */}
@@ -685,7 +685,7 @@ export const CourseDetailsPage = () => {
         )}
 
         {/* Main Content Container */}
-        <div ref={playBandRef} className="relative z-10 w-full px-2 sm:px-0 py-2 lg:py-3 corp:px-0">
+        <div ref={playBandRef} className="relative z-10 w-full px-2 sm:px-0 py-2 lg:py-3 corp:px-0 dflt:px-0">
           {/* The pw-* classes are Play's: with the side menu open a 1024px
               window leaves this grid about 690px, and a third of that folded
               every heading in the details column onto two lines. Below 840px

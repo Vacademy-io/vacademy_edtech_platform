@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { usePlayTheme } from "@/hooks/use-play-theme";
 import { useCleanerPlayTheme } from "@/hooks/use-cleaner-play-theme";
 import { useCorporateTheme } from "@/hooks/use-corporate-theme";
+import { useDefaultTheme } from "@/hooks/use-default-theme";
 import { VIVID_CARD_FORCED, type PlayTone } from "@/components/design-system/play/tones";
 
 export const StatCardSkeleton = () => (
@@ -70,6 +71,9 @@ export const StatCard = ({
     // Corporate: an empty figure keeps its label ("Live sessions") and offers
     // its action on the figure line, so three tiles read the same way.
     const isCorporate = useCorporateTheme();
+    const isDefaultLook = useDefaultTheme();
+    // Label above the figure, as a tile of figures reads: Corporate and the default look.
+    const figureTile = isCorporate || isDefaultLook;
     const isRow = layout === "row";
 
     // Skeleton while loading — covers the count-not-yet-known (undefined/null) case
@@ -157,7 +161,7 @@ export const StatCard = ({
                 "group relative overflow-hidden cursor-pointer transition-all duration-base ease-out-soft hover:shadow-md hover:border-primary/20 h-full",
                 // Corporate: a figure tile. The label reads first, the figure
                 // under it, the icon small and neutral in the corner.
-                "corp:hover:border-primary/30 corp:hover:shadow-sm",
+                "corp:hover:border-primary/30 dflt:hover:border-primary/30 corp:hover:shadow-sm dflt:hover:shadow-sm",
                 // Vibrant: card stays white unless the caller passes the
                 // primary-50 wash + top-rail via className (tenant grammar)
                 // Play Mode Styles — the Dashboard's quiet card-sm chrome
@@ -266,31 +270,33 @@ export const StatCard = ({
                         "p-3 sm:p-4 flex h-full relative z-10",
                         isRow
                             ? "flex-row items-center gap-3 sm:gap-4"
-                            : "flex-col justify-between corp:flex-row-reverse corp:items-start corp:gap-3 corp:p-4 corp:sm:px-5"
+                            : "flex-col justify-between corp:flex-row-reverse dflt:flex-row-reverse corp:items-start dflt:items-start corp:gap-3 dflt:gap-3 corp:p-4 dflt:p-4 corp:sm:px-5 dflt:sm:px-5"
                     )}>
                         <div className={cn(
                             "flex items-center",
-                            isRow ? "shrink-0" : "justify-between mb-3 corp:mb-0"
+                            isRow ? "shrink-0" : "justify-between mb-3 corp:mb-0 dflt:mb-0"
                         )}>
                             <div className={cn(
                                 "p-2 bg-primary/10 rounded-md text-primary ring-1 ring-primary/20 transition-colors group-hover:bg-primary/20",
                                 "[.ui-vibrant_&]:ring-0",
                                 "corp:rounded-lg corp:bg-muted corp:text-muted-foreground corp:ring-0 corp:group-hover:bg-primary/10 corp:group-hover:text-primary",
+                                // Default look: the tile keeps the institute's colour, without the ring.
+                                "dflt:rounded-lg dflt:bg-primary-50 dflt:text-primary-500 dflt:ring-0 dflt:group-hover:bg-primary-100",
                                 iconClassName
                             )}>
-                                <Icon size={20} weight="duotone" className="w-5 h-5 sm:w-6 sm:h-6 corp:size-4 corp:sm:size-4" />
+                                <Icon size={20} weight="duotone" className="w-5 h-5 sm:w-6 sm:h-6 corp:size-4 dflt:size-4 corp:sm:size-4 dflt:sm:size-4" />
                             </div>
                             {!isRow && (
                                 <CaretRight size={16}
-                                    className="text-muted-foreground group-hover:text-primary transition-all duration-300 group-hover:translate-x-0.5 corp:hidden"
+                                    className="text-muted-foreground group-hover:text-primary transition-all duration-300 group-hover:translate-x-0.5 corp:hidden dflt:hidden"
                                 />
                             )}
                         </div>
-                        <div className={cn("space-y-1", isRow ? "min-w-0 flex-1" : "corp:flex corp:min-w-0 corp:flex-1 corp:flex-col-reverse corp:gap-1 corp:space-y-0")}>
+                        <div className={cn("space-y-1", isRow ? "min-w-0 flex-1" : "corp:flex dflt:flex corp:min-w-0 dflt:min-w-0 corp:flex-1 dflt:flex-1 corp:flex-col-reverse dflt:flex-col-reverse corp:gap-1 dflt:gap-1 corp:space-y-0 dflt:space-y-0")}>
                             {showAction ? (
                                 // Empty: a "Get started" invitation, never a dead "0".
-                                <div className="inline-flex items-center gap-1 text-lg sm:text-xl font-bold tracking-tight text-primary corp:min-h-8 corp:text-sm corp:sm:min-h-10 corp:sm:text-base">
-                                    {isCorporate ? emptyActionLabel : t("statCard.getStarted")}
+                                <div className="inline-flex items-center gap-1 text-lg sm:text-xl font-bold tracking-tight text-primary corp:min-h-8 dflt:min-h-8 corp:text-sm dflt:text-sm corp:sm:min-h-10 dflt:sm:min-h-10 corp:sm:text-base dflt:whitespace-nowrap dflt:sm:text-sm">
+                                    {figureTile ? emptyActionLabel : t("statCard.getStarted")}
                                     <ArrowRight
                                         size={16}
                                         weight="bold"
@@ -298,7 +304,7 @@ export const StatCard = ({
                                     />
                                 </div>
                             ) : (
-                                <div className="text-xl sm:text-2xl font-bold tracking-tight text-foreground corp:text-h2 corp:tabular-nums corp:sm:text-h1">
+                                <div className="text-xl sm:text-2xl font-bold tracking-tight text-foreground corp:text-h2 corp:tabular-nums dflt:tabular-nums corp:sm:text-h1">
                                     {(count ?? 0).toLocaleString()}
                                 </div>
                             )}
@@ -307,7 +313,7 @@ export const StatCard = ({
                                 "[.ui-vibrant_&]:text-primary/70 [.ui-vibrant_&]:group-hover:text-primary",
                                 showAction && "text-muted-foreground font-medium"
                             )}>
-                                {isCorporate ? title : subtitleText}
+                                {figureTile ? title : subtitleText}
                             </div>
                         </div>
                         {isRow && (

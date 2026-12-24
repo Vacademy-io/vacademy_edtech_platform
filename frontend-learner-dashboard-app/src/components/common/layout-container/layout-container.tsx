@@ -185,6 +185,9 @@ export const LayoutContainer = ({
                 />
             )}
             <SidebarInset
+                // The signed-in shell. styles/default-theme.css keys the default
+                // look's surfaces on it, so sign-in and public pages keep theirs.
+                data-app-shell=""
                 className={cn(
                     "overflow-x-hidden w-full",
                     stickyTopBar && STICKY_TOP_BAR_MAIN,

@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
-import { applyAppSkinClass, isAppSkinSuspended, suspendAppSkin, uiSkinClasses } from "./app-skin";
+import {
+  applyAppSkinClass,
+  isAppSkinSuspended,
+  isDefaultLook,
+  SKIN_HELD_CLASS,
+  suspendAppSkin,
+  uiSkinClasses,
+} from "./app-skin";
 
 const root = () => document.documentElement;
 
@@ -72,7 +79,7 @@ describe("Neon City", () => {
   it("an exam hold takes both off and puts both back", () => {
     applyAppSkinClass(uiSkinClasses("neonCity"));
     const release = suspendAppSkin();
-    expect(root().className).toBe("light");
+    expect(root().className).toBe("light ui-skin-held");
     release();
     expect(root().classList.contains("ui-fun")).toBe(true);
     expect(root().classList.contains("ui-neon-city")).toBe(true);
@@ -119,9 +126,54 @@ describe("Play and Cleaner Play", () => {
   it("an exam hold takes both Play classes off and puts both back", () => {
     applyAppSkinClass(uiSkinClasses("play"));
     const release = suspendAppSkin();
-    expect(root().className).toBe("light");
+    expect(root().className).toBe("light ui-skin-held");
     release();
     expect(root().classList.contains("ui-play")).toBe(true);
     expect(root().classList.contains("ui-play-vivid")).toBe(true);
+  });
+});
+
+describe("the default look", () => {
+  it("is on when no skin is picked, and off under any skin", () => {
+    expect(isDefaultLook(root())).toBe(true);
+    for (const skin of ["vibrant", "play", "cleanerPlay", "corporate", "fun", "neonCity", "clinic"]) {
+      applyAppSkinClass(uiSkinClasses(skin));
+      expect(isDefaultLook(root())).toBe(false);
+    }
+    applyAppSkinClass(null);
+    expect(isDefaultLook(root())).toBe(true);
+  });
+
+  it("is off while an exam screen holds the skin, with or without a skin picked", () => {
+    const release = suspendAppSkin();
+    expect(root().classList.contains(SKIN_HELD_CLASS)).toBe(true);
+    expect(isDefaultLook(root())).toBe(false);
+    release();
+    expect(root().classList.contains(SKIN_HELD_CLASS)).toBe(false);
+    expect(isDefaultLook(root())).toBe(true);
+
+    applyAppSkinClass("ui-corporate");
+    const releaseSkinned = suspendAppSkin();
+    expect(isDefaultLook(root())).toBe(false);
+    releaseSkinned();
+    expect(root().className).toBe("light ui-corporate");
+  });
+
+  it("nested holds keep the hold mark until the last release", () => {
+    const first = suspendAppSkin();
+    const second = suspendAppSkin();
+    first();
+    expect(root().classList.contains(SKIN_HELD_CLASS)).toBe(true);
+    second();
+    expect(root().className).toBe("light");
+  });
+
+  it("every skin the app can apply is one the dflt: variant stands down for", () => {
+    // tailwind.config.js `dflt` and styles/default-theme.css name these four
+    // classes; every skin value must put at least one of them on <html>.
+    const named = ["ui-vibrant", "ui-play", "ui-corporate", "ui-fun"];
+    for (const skin of ["vibrant", "play", "cleanerPlay", "corporate", "fun", "neonCity", "stage", "calm", "pulse", "clinic"]) {
+      expect(uiSkinClasses(skin).some((name) => named.includes(name))).toBe(true);
+    }
   });
 });

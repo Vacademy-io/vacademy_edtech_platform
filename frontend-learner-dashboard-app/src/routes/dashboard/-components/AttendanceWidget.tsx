@@ -68,6 +68,9 @@ function DayDot({
         title={title}
         className={cn(
           "w-7 h-7 rounded-full flex items-center justify-center transition-colors",
+          // Default look: the side column is narrow between lg and xl; seven
+          // 28px dots overlapped there.
+          "lg:max-xl:dflt:size-6",
           status === "PRESENT" && "bg-emerald-100 text-emerald-700 ring-1 ring-emerald-300",
           status === "ABSENT" && "bg-red-100 text-red-700 ring-1 ring-red-300",
           status === "UNMARKED" && "bg-slate-100 text-slate-400 ring-1 ring-slate-200",
@@ -90,7 +93,7 @@ function DayDot({
           <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
         )}
       </div>
-      <span className="text-caption text-muted-foreground vivid:font-bold vivid:text-play-tone-ink">{label}</span>
+      <span className="text-caption text-muted-foreground lg:max-xl:dflt:text-xs vivid:font-bold vivid:text-play-tone-ink">{label}</span>
     </div>
   );
 }
@@ -505,7 +508,7 @@ export function AttendanceWidget() {
   return (
     <Card
       className={cn(
-        "attendance-widget-card group relative overflow-hidden cursor-pointer transition-all duration-300 hover:shadow-md hover:border-primary/20 h-full corp:hover:border-primary/30 corp:hover:shadow-sm",
+        "attendance-widget-card group relative overflow-hidden cursor-pointer transition-all duration-300 hover:shadow-md hover:border-primary/20 h-full corp:hover:border-primary/30 dflt:hover:border-primary/30 corp:hover:shadow-sm dflt:hover:shadow-sm",
         // Vibrant: tenant-primary wash + top rail; success/danger stay
         // reserved for the actual attendance statuses inside
         "[.ui-vibrant_&]:bg-primary-50/50 [.ui-vibrant_&]:border-primary-100",
@@ -513,15 +516,15 @@ export function AttendanceWidget() {
       )}
       onClick={goToAttendance}
     >
-      <CardHeader className="pb-2 px-4 pt-4 corp:min-h-14 corp:justify-center corp:border-b corp:border-border corp:px-5 corp:py-2.5">
-        <div className="flex items-center justify-between">
+      <CardHeader className="pb-2 px-4 pt-4 corp:min-h-14 dflt:min-h-14 corp:justify-center dflt:justify-center corp:border-b dflt:border-b corp:border-border dflt:border-border corp:px-5 dflt:px-5 corp:py-2.5 dflt:py-2.5">
+        <div className="flex items-center justify-between dflt:flex-wrap dflt:gap-x-2 dflt:gap-y-2">
           <div className="flex items-center gap-2">
             <div className="p-1.5 rounded-md bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300 corp:hidden">
               <ChartBar size={18} weight="duotone" />
             </div>
             <CardTitle className="text-sm font-semibold corp:text-base">{t("attendance.title")}</CardTitle>
           </div>
-          <div className="flex items-center gap-1 corp:gap-0.5 corp:rounded-lg corp:bg-muted corp:p-0.5">
+          <div className="flex items-center gap-1 corp:gap-0.5 dflt:gap-0.5 corp:rounded-lg dflt:rounded-lg corp:bg-muted dflt:bg-muted corp:p-0.5 dflt:p-0.5">
             {!isEmpty &&
               (Object.keys(PERIOD_LABELS) as AttendancePeriod[]).map((p) => (
                 <Button
@@ -533,10 +536,10 @@ export function AttendanceWidget() {
                     setPeriod(p);
                   }}
                   className={cn(
-                    "h-6 px-2 text-caption font-medium rounded-md",
+                    "h-6 px-2 text-caption font-medium rounded-md dflt:px-1.5 dflt:text-xs",
                     period === p
-                      ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/20 dark:text-emerald-300 corp:bg-card corp:text-foreground corp:shadow-xs corp:hover:bg-card"
-                      : "text-muted-foreground hover:text-foreground corp:hover:bg-transparent"
+                      ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/20 dark:text-emerald-300 corp:bg-card dflt:bg-card corp:text-foreground dflt:text-foreground corp:shadow-xs dflt:shadow-xs corp:hover:bg-card dflt:hover:bg-card"
+                      : "text-muted-foreground hover:text-foreground corp:hover:bg-transparent dflt:hover:bg-transparent"
                   )}
                 >
                   {PERIOD_LABELS[p]}
@@ -549,7 +552,7 @@ export function AttendanceWidget() {
                 goToAttendance();
               }}
               aria-label={t("attendance.viewDetailsAria")}
-              className="ms-1 rounded-full p-1 text-muted-foreground transition-all duration-300 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:translate-x-0.5 group-hover:text-primary corp:hidden"
+              className="ms-1 rounded-full p-1 text-muted-foreground transition-all duration-300 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:translate-x-0.5 group-hover:text-primary corp:hidden dflt:hidden"
             >
               <CaretRight size={14} weight="bold" />
             </button>
@@ -557,7 +560,7 @@ export function AttendanceWidget() {
         </div>
       </CardHeader>
 
-      <CardContent className="px-4 pb-4 space-y-4 corp:px-5 corp:pb-5 corp:pt-4">
+      <CardContent className="px-4 pb-4 space-y-4 corp:px-5 dflt:px-5 corp:pb-5 dflt:pb-5 corp:pt-4 dflt:pt-4">
         {isEmpty ? (
           <div className="text-center py-3 space-y-1.5">
             <p className="text-sm font-bold text-foreground">{emptyTitle}</p>
@@ -565,7 +568,7 @@ export function AttendanceWidget() {
           </div>
         ) : (
           <>
-            <div className={cn("grid gap-3 corp:[&>div]:text-start", statGridClass)}>
+            <div className={cn("grid gap-3 corp:[&>div]:text-start dflt:[&>div]:text-start", statGridClass)}>
               {/* Overall % */}
               <div className="text-center">
                 <div className={cn("text-2xl font-bold", getPercentageColor(pct))}>
@@ -636,7 +639,7 @@ export function AttendanceWidget() {
                 {/* Always the CURRENT Mon-Sun week — it does not follow the
                     period toggle above, so it is labelled to say so. */}
                 <p className="text-3xs uppercase tracking-widest text-muted-foreground corp:text-caption corp:font-medium corp:normal-case corp:tracking-normal">{t("attendance.thisWeek")}</p>
-                <div className="flex justify-between px-1 corp:px-0">
+                <div className="flex justify-between px-1 corp:px-0 dflt:px-0">
                   {weeklyData.days.map((day) => (
                     <DayDot
                       key={day.day}

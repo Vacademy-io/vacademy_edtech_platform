@@ -36,6 +36,19 @@ export const APP_SKIN_CLASSES = [
 
 export type AppSkinClass = (typeof APP_SKIN_CLASSES)[number];
 
+/**
+ * On <html> while an exam screen holds the skin off. With no skin class the
+ * page would otherwise match the default look (the `dflt:` classes and
+ * styles/default-theme.css), and an exam screen that copies a real exam must
+ * not pick that up either.
+ */
+export const SKIN_HELD_CLASS = "ui-skin-held";
+
+/** Whether <html> shows the default look: no skin class, and no exam hold. */
+export const isDefaultLook = (root: HTMLElement): boolean =>
+  !root.classList.contains(SKIN_HELD_CLASS) &&
+  !APP_SKIN_CLASSES.some((name) => root.classList.contains(name));
+
 let suspendCount = 0;
 // The skin classes to put back on release (what <html> had, or what the
 // root route asked for while suspended).
@@ -110,6 +123,7 @@ export function suspendAppSkin(): () => void {
   if (suspendCount === 0 && root) {
     pendingClasses = currentSkinClasses(root);
     root.classList.remove(...APP_SKIN_CLASSES);
+    root.classList.add(SKIN_HELD_CLASS);
   }
   suspendCount += 1;
 
@@ -121,7 +135,7 @@ export function suspendAppSkin(): () => void {
     if (suspendCount > 0) return;
     const element = rootElement();
     if (!element) return;
-    element.classList.remove(...APP_SKIN_CLASSES);
+    element.classList.remove(...APP_SKIN_CLASSES, SKIN_HELD_CLASS);
     if (pendingClasses.length > 0) element.classList.add(...pendingClasses);
     pendingClasses = [];
   };

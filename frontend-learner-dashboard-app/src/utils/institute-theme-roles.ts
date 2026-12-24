@@ -81,6 +81,7 @@ export function applyInstituteBackground(): void {
     root.style.removeProperty("--background");
     root.style.removeProperty("--canvas");
     root.style.removeProperty("--cp-bg");
+    root.removeAttribute("data-ui-page-bg");
     return;
   }
   try {
@@ -92,8 +93,13 @@ export function applyInstituteBackground(): void {
     // Inline beats the stylesheet, so writing it here restores that precedence.
     root.style.setProperty("--canvas", value);
     root.style.setProperty("--cp-bg", value);
+    // Tells a stylesheet the institute chose its page background, so a
+    // canvas tint set below <html> (the default look does that on the signed-in
+    // shell) stands down for it.
+    root.setAttribute("data-ui-page-bg", "");
   } catch {
     // ignore malformed institute-authored hex
+    root.removeAttribute("data-ui-page-bg");
   }
 }
 

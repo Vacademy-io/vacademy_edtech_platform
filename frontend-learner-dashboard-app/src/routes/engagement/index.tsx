@@ -1,4 +1,5 @@
 import { CORP_TAB, CORP_TABS_LIST } from "@/components/design-system/corporate/recipes";
+import { DFLT_TAB, DFLT_TABS_LIST } from "@/components/design-system/default-look/recipes";
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -290,10 +291,12 @@ function EngagementPage() {
             "grid h-auto min-h-11 w-full grid-cols-3 gap-1 p-1 sm:inline-grid sm:w-auto sm:self-start",
             "[.ui-play_&]:rounded-play-btn [.ui-play_&]:bg-play-surface [.ui-cleaner-play_&]:bg-cp-bg-deep",
             CORP_TABS_LIST,
-            "corp:min-h-0 corp:w-full corp:self-stretch"
+            "corp:min-h-0 corp:w-full corp:self-stretch",
+            DFLT_TABS_LIST,
+            "dflt:min-h-0"
           )}
         >
-          <TabsTrigger value="today" className={ecn("min-h-11 px-2 sm:px-4", CORP_TAB, "corp:min-h-0 corp:sm:px-0.5")}>
+          <TabsTrigger value="today" className={ecn("min-h-11 px-2 sm:px-4", CORP_TAB, "corp:min-h-0 corp:sm:px-0.5", DFLT_TAB, "dflt:min-h-9")}>
             <TabLabel
               icon={CalendarCheck}
               label={t("page.tabs.today")}
@@ -301,7 +304,7 @@ function EngagementPage() {
               countLabel={t("page.tabs.openCount", { count: openToday + catchUpCount })}
             />
           </TabsTrigger>
-          <TabsTrigger value="answers" className={ecn("min-h-11 px-2 sm:px-4", CORP_TAB, "corp:min-h-0 corp:sm:px-0.5")}>
+          <TabsTrigger value="answers" className={ecn("min-h-11 px-2 sm:px-4", CORP_TAB, "corp:min-h-0 corp:sm:px-0.5", DFLT_TAB, "dflt:min-h-9")}>
             <TabLabel
               icon={ChatCircleText}
               label={t("page.tabs.answers")}
@@ -309,7 +312,7 @@ function EngagementPage() {
               countLabel={t("page.tabs.newCount", { count: newAnswers })}
             />
           </TabsTrigger>
-          <TabsTrigger value="past" className={ecn("min-h-11 px-2 sm:px-4", CORP_TAB, "corp:min-h-0 corp:sm:px-0.5")}>
+          <TabsTrigger value="past" className={ecn("min-h-11 px-2 sm:px-4", CORP_TAB, "corp:min-h-0 corp:sm:px-0.5", DFLT_TAB, "dflt:min-h-9")}>
             <TabLabel icon={ClockCounterClockwise} label={t("page.tabs.past")} />
           </TabsTrigger>
         </TabsList>

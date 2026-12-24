@@ -69,12 +69,12 @@ const InlineStat = ({
   value: string;
   icon: React.ComponentType<{ size?: number | string; className?: string }>;
 }) => (
-  <div className="flex items-center gap-2 corp:gap-1.5">
-    <div className="p-1.5 rounded-lg bg-primary/10 text-primary corp:bg-transparent corp:p-0 corp:text-muted-foreground">
+  <div className="flex items-center gap-2 corp:gap-1.5 dflt:gap-1.5">
+    <div className="p-1.5 rounded-lg bg-primary/10 text-primary corp:bg-transparent dflt:bg-transparent corp:p-0 dflt:p-0 corp:text-muted-foreground dflt:text-muted-foreground">
       <Icon size={14} />
     </div>
     <div>
-      <span className="text-sm font-bold corp:tabular-nums">{value}</span>
+      <span className="text-sm font-bold corp:tabular-nums dflt:tabular-nums">{value}</span>
       <span className="text-xs text-muted-foreground ms-1">{label}</span>
     </div>
   </div>
@@ -374,7 +374,7 @@ export const PastLearningInsights = () => {
         "[.ui-vibrant_&]:shadow-sm"
       )}>
         {/* Header: title + inline stats + view toggle */}
-        <CardHeader className="px-5 py-3 border-b corp:min-h-14 corp:justify-center">
+        <CardHeader className="px-5 py-3 border-b corp:min-h-14 dflt:min-h-14 corp:justify-center dflt:justify-center">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-stack">
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-lg bg-primary/10 text-primary corp:hidden">
@@ -386,7 +386,7 @@ export const PastLearningInsights = () => {
               </div>
             </div>
 
-            <div className="flex items-center gap-3 flex-wrap corp:gap-x-4">
+            <div className="flex items-center gap-3 flex-wrap corp:gap-x-4 dflt:gap-x-4">
               {/* Inline stats: only shown once there is real activity (no wall of zeros) */}
               {hasActivity && (
                 <>

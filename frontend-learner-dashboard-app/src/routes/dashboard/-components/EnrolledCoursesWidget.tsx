@@ -234,15 +234,25 @@ const SKINS: Record<Skin, SkinTokens> = {
   default: {
     // The shadcn <Card> class list, inlined: keeping the chrome on the shell
     // (rather than wrapping in <Card>) means the hover lift moves the card.
-    shell: "rounded-xl border bg-card text-card-foreground shadow p-4",
+    // The `dflt:` classes are the default look's own finish (no skin picked);
+    // Vibrant shares this entry and does not take them. The card takes the
+    // shared card corner and contact shadow, the name is in ink, and the
+    // action is a soft button in the institute's colour with an ink label.
+    // Below xl (a phone, a tablet, a laptop with the menu open) the cover sits
+    // beside the name and the bar and the action share one line under them, so
+    // the name is never squeezed between the cover and a fixed rail. On a
+    // phone that also means four courses fit a screen and a half, where four
+    // full-width banners took five.
+    shell:
+      "rounded-xl border bg-card text-card-foreground shadow p-4 dflt:rounded-2xl dflt:border-border dflt:shadow-xs dflt:hover:shadow-md max-xl:dflt:flex-row max-xl:dflt:flex-wrap max-xl:dflt:items-center",
     tintShell: false,
-    name: "line-clamp-2 break-words text-base font-semibold leading-snug text-neutral-700",
-    chip: "inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-500",
-    divider: "border-neutral-100",
-    track: "h-2 overflow-hidden rounded-full bg-neutral-100",
-    percent: "text-sm font-semibold tabular-nums",
-    cta: "inline-flex items-center justify-center gap-1.5 text-xs font-medium",
-    cover: "rounded-lg",
+    name: "line-clamp-2 break-words text-base font-semibold leading-snug text-neutral-700 dflt:text-foreground",
+    chip: "inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-500 dflt:bg-muted dflt:text-muted-foreground",
+    divider: "border-neutral-100 dflt:border-border max-xl:dflt:w-full max-xl:dflt:flex-row max-xl:dflt:items-center max-xl:dflt:gap-3 max-xl:dflt:border-l-0 max-xl:dflt:border-t max-xl:dflt:pl-0 max-xl:dflt:pt-3 xl:dflt:w-48",
+    track: "h-2 overflow-hidden rounded-full bg-neutral-100 dflt:bg-muted",
+    percent: "text-sm font-semibold tabular-nums dflt:text-foreground",
+    cta: "inline-flex items-center justify-center gap-1.5 text-xs font-medium dflt:h-8 dflt:rounded-lg dflt:bg-primary-50 dflt:px-3 dflt:font-semibold dflt:text-foreground dflt:hover:bg-primary-100 dflt:[&>svg:first-child]:text-primary-500",
+    cover: "rounded-lg max-sm:dflt:w-28 sm:dflt:w-36",
     coverText: "text-h1",
     emptyText: "text-caption text-neutral-500",
     viewAll:
@@ -535,7 +545,7 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string }> = ({
             s.divider,
           )}
         >
-          <span className={cn("flex items-center gap-2 sm:pw-compact:flex-1", skin === "corporate" && "min-w-0 flex-1")}>
+          <span className={cn("flex items-center gap-2 sm:pw-compact:flex-1", skin === "corporate" && "min-w-0 flex-1", skin === "default" && "max-xl:dflt:min-w-0 max-xl:dflt:flex-1")}>
             <span className={cn("flex-1", s.track)}>
               <span
                 className={cn("block h-full rounded-full", tint.fill)}

@@ -713,5 +713,18 @@ module.exports = {
     plugin(({ addVariant }) => {
       addVariant("corp", "html.ui-corporate &");
     }),
+    // Default: the look a learner gets when the institute has picked no skin
+    // (no ui-* skin class on <html>). Every other skin is drawn over the same
+    // base classes, so the default look's own finish is written as `dflt:`
+    // classes beside them. A `dflt:` class only ever adds: the base classes
+    // never change, so each skin stays as it was. ui-skin-held is on <html>
+    // while a themed exam screen holds the skin off (lib/app-skin), so that
+    // screen is not mistaken for the default look.
+    plugin(({ addVariant }) => {
+      addVariant(
+        "dflt",
+        "html:not(.ui-vibrant):not(.ui-play):not(.ui-corporate):not(.ui-fun):not(.ui-skin-held) &"
+      );
+    }),
   ],
 };

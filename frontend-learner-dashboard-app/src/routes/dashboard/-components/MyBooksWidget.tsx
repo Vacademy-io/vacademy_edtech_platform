@@ -163,8 +163,8 @@ export const MyBooksWidget: React.FC<MyBooksWidgetProps> = ({ className }) => {
 
     return (
         <Card className={cn("border border-border shadow-sm bg-card", "cp-card", className)}>
-            <CardHeader className="p-card pb-2 corp:px-5 corp:pb-3 corp:pt-4">
-                <CardTitle className="text-sm font-bold flex items-center gap-2 text-primary uppercase corp:block corp:text-base corp:lowercase corp:text-foreground corp:first-letter:uppercase corp:[&>svg]:hidden">
+            <CardHeader className="p-card pb-2 corp:px-5 dflt:px-5 corp:pb-3 dflt:pb-3 corp:pt-4 dflt:pt-4">
+                <CardTitle className="text-sm font-bold flex items-center gap-2 text-primary uppercase corp:block dflt:block corp:text-base corp:lowercase corp:text-foreground dflt:text-foreground corp:first-letter:uppercase corp:[&>svg]:hidden dflt:[&>svg]:hidden">
                     {isPlay || isCleanerPlay ? (
                         <img
                             src={iconBooks}
@@ -178,32 +178,32 @@ export const MyBooksWidget: React.FC<MyBooksWidgetProps> = ({ className }) => {
                     {t("books.title")}
                 </CardTitle>
             </CardHeader>
-            <CardContent className="p-card pt-0 corp:px-5 corp:pb-5">
+            <CardContent className="p-card pt-0 corp:px-5 dflt:px-5 corp:pb-5 dflt:pb-5">
                 <Tabs value={activeTab} className="w-full" onValueChange={(v) => {
                     setActiveTab(v);
                     setPage(0);
                     const levelKey = v === "purchased" ? "buy" : "rent";
                     fetchBooks(levelIdMap[levelKey], 0);
                 }}>
-                    <TabsList className="grid w-full grid-cols-2 mb-3 bg-secondary/30 h-8 p-1 corp:inline-grid corp:w-auto corp:bg-muted corp:p-0.5">
-                        <TabsTrigger value="purchased" className="text-xs py-1 h-6 corp:h-7 corp:px-4">
+                    <TabsList className="grid w-full grid-cols-2 mb-3 bg-secondary/30 h-8 p-1 corp:inline-grid dflt:inline-grid corp:w-auto dflt:w-auto corp:bg-muted dflt:bg-muted corp:p-0.5 dflt:p-0.5">
+                        <TabsTrigger value="purchased" className="text-xs py-1 h-6 corp:h-7 dflt:h-7 corp:px-4 dflt:px-4">
                             {t("books.tabPurchased")}
                         </TabsTrigger>
-                        <TabsTrigger value="rented" className="text-xs py-1 h-6 corp:h-7 corp:px-4">
+                        <TabsTrigger value="rented" className="text-xs py-1 h-6 corp:h-7 dflt:h-7 corp:px-4 dflt:px-4">
                             {t("books.tabRented")}
                         </TabsTrigger>
                     </TabsList>
 
                     <div className={cn("space-y-2 transition-all duration-300", loading && "opacity-50 pointer-events-none")}>
                         {books.length > 0 ? (
-                            <div className="grid grid-cols-1 gap-2 corp:gap-0 corp:divide-y corp:divide-border corp:overflow-hidden corp:rounded-lg corp:border corp:border-border">
+                            <div className="grid grid-cols-1 gap-2 corp:gap-0 dflt:gap-0 corp:divide-y dflt:divide-y corp:divide-border dflt:divide-border corp:overflow-hidden dflt:overflow-hidden corp:rounded-lg dflt:rounded-lg corp:border dflt:border corp:border-border dflt:border-border">
                                 {books.map((book, idx) => (
                                     <div
                                         key={book.id || idx}
-                                        className="flex items-center gap-3 p-2.5 rounded-lg border border-border bg-card hover:bg-secondary/20 transition-colors shadow-sm corp:rounded-none corp:border-0 corp:px-3 corp:shadow-none corp:hover:bg-muted/60"
+                                        className="flex items-center gap-3 p-2.5 rounded-lg border border-border bg-card hover:bg-secondary/20 transition-colors shadow-sm corp:rounded-none dflt:rounded-none corp:border-0 dflt:border-0 corp:px-3 dflt:px-3 corp:shadow-none dflt:shadow-none corp:hover:bg-muted/60 dflt:hover:bg-muted/60"
                                     >
-                                        <div className="w-7 h-7 rounded-md bg-primary/5 flex items-center justify-center flex-shrink-0 corp:bg-muted">
-                                            <BookOpen className="w-3.5 h-3.5 text-primary corp:text-muted-foreground" />
+                                        <div className="w-7 h-7 rounded-md bg-primary/5 flex items-center justify-center flex-shrink-0 corp:bg-muted dflt:bg-muted">
+                                            <BookOpen className="w-3.5 h-3.5 text-primary corp:text-muted-foreground dflt:text-muted-foreground" />
                                         </div>
                                         <div className="min-w-0 flex-1">
                                             <p className="text-xs font-bold text-foreground truncate leading-tight corp:text-sm corp:font-medium">

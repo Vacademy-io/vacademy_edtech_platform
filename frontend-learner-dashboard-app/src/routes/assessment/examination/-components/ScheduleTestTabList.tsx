@@ -5,6 +5,7 @@ import { PlayCircle, CalendarDots, ClockCounterClockwise } from "@phosphor-icons
 import { cn } from "@/lib/utils";
 import { VIVID_TAB, VIVID_TAB_COUNT } from "@/components/design-system/play/tones";
 import { CORP_TAB, CORP_TABS_LIST, CORP_TAB_COUNT } from "@/components/design-system/corporate/recipes";
+import { DFLT_TAB, DFLT_TABS_LIST, DFLT_TAB_COUNT } from "@/components/design-system/default-look/recipes";
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef } from "react";
 
@@ -50,7 +51,7 @@ const ScheduleTestTabList = ({
 
   return (
     <div ref={stripRef} className="no-scrollbar flex items-center pb-4 overflow-x-auto">
-      <TabsList className={cn("h-auto p-1 bg-muted w-max min-w-full shrink-0 sm:w-auto sm:min-w-0", CORP_TABS_LIST, "corp:sm:w-full")}>
+      <TabsList className={cn("h-auto p-1 bg-muted w-max min-w-full shrink-0 sm:w-auto sm:min-w-0", CORP_TABS_LIST, "corp:sm:w-full", DFLT_TABS_LIST)}>
         {Object.values(assessmentTypes).map((type) => {
           const Icon = tabIcons[type as assessmentTypes];
           const count = totalAssessments[type];
@@ -65,7 +66,8 @@ const ScheduleTestTabList = ({
                 "group",
                 VIVID_TAB,
                 CORP_TAB,
-                "corp:sm:px-0.5"
+                "corp:sm:px-0.5",
+                DFLT_TAB
               )}
             >
               <Icon className="w-4 h-4" />
@@ -79,7 +81,9 @@ const ScheduleTestTabList = ({
                     "rounded-full sm:ms-1 px-2 py-0.5 text-caption h-5 min-w-5 flex items-center justify-center bg-primary/10 text-primary hover:bg-primary/20",
                     VIVID_TAB_COUNT,
                     CORP_TAB_COUNT,
-                    "corp:hover:bg-muted"
+                    "corp:hover:bg-muted",
+                    DFLT_TAB_COUNT,
+                    "dflt:hover:bg-primary-50"
                   )}
                 >
                   {count}
