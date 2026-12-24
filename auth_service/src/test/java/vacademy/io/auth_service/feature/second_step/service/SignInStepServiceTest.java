@@ -155,6 +155,30 @@ class SignInStepServiceTest {
     }
 
     @Test
+    void aFailingConfirmationReadOrWriteNeverFailsTheSignIn() {
+        RefreshToken login = new RefreshToken();
+        login.setLoginKey("lk-1");
+        when(refreshTokens.findByToken("refresh")).thenReturn(Optional.of(login));
+        store.failLatestReason = true;
+        JwtResponseDto first = service.verify(askAndSendAfterGap(SignInRoute.ADMIN_PASSWORD), "EMAIL", RIGHT, true,
+                "Office laptop");
+        assertEquals("access", first.getAccessToken());
+        assertThat(first.getDeviceTrust()).isNotBlank();
+        assertEquals(0, confirmations("EMAIL_CONFIRMED"));
+
+        store.failLatestReason = false;
+        store.failAuditOfEvent = "EMAIL_CONFIRMED";
+        JwtResponseDto second = service.verify(askAndSendAfterGap(SignInRoute.ADMIN_PASSWORD), "EMAIL", RIGHT, false,
+                null);
+        assertEquals("access", second.getAccessToken());
+        assertEquals(0, confirmations("EMAIL_CONFIRMED"));
+
+        store.failAuditOfEvent = null;
+        service.verify(askAndSendAfterGap(SignInRoute.ADMIN_PASSWORD), "EMAIL", RIGHT, false, null);
+        assertEquals(1, confirmations("EMAIL_CONFIRMED"));
+    }
+
+    @Test
     void wrongOrOtherAnswersConfirmNoAddress() {
         String challenge = askAndSend(SignInRoute.ADMIN_PASSWORD);
         assertThrows(SignInStepRefusedException.class,

@@ -25,6 +25,9 @@ public class InMemorySecondStepStore implements SecondStepStore {
     public final Map<String, Pause> pauses = new HashMap<>();
     public final List<String[]> audit = new ArrayList<>(); // userId, actor, institute, event, reason
     private final List<Instant> auditTimes = new ArrayList<>();
+    /** Test switches: the newest-reason read, or the write of one event, fails as a database error would. */
+    public boolean failLatestReason;
+    public String failAuditOfEvent;
 
     private Optional<Map.Entry<String, Challenge>> byId(String id) {
         return challengesByHash.entrySet().stream().filter(e -> e.getValue().id().equals(id)).findFirst();
@@ -238,6 +241,9 @@ public class InMemorySecondStepStore implements SecondStepStore {
     @Override
     public void audit(String userId, String actorUserId, String instituteId, String event, String reason,
                       Instant now) {
+        if (event.equals(failAuditOfEvent)) {
+            throw new IllegalStateException("audit write failed");
+        }
         audit.add(new String[] { userId, actorUserId, instituteId, event, reason });
         auditTimes.add(now);
     }
@@ -256,6 +262,9 @@ public class InMemorySecondStepStore implements SecondStepStore {
 
     @Override
     public Optional<String> latestReason(String userId, String event) {
+        if (failLatestReason) {
+            throw new IllegalStateException("audit read failed");
+        }
         int latest = -1;
         for (int i = 0; i < audit.size(); i++) {
             String[] a = audit.get(i);
