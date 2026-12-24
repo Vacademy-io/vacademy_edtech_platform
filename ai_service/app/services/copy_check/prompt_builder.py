@@ -630,14 +630,18 @@ def _answer_rows_hint(question: dict[str, Any], layout_map: dict[str, Any]) -> s
 
 
 # A criterion that is about how the student writes: by its name ("Expression",
-# "Grammar", "Language accuracy") or by what its guidelines ask for ("All the
-# sentences are formed correctly"). A bare "expression" in the guidelines is not
+# "Grammar", "Language accuracy", "Accuracy of the sentences") or by what its
+# guidelines ask for ("All the sentences are formed correctly", "Correct
+# formation of sentences"). A bare "expression" in the guidelines is not
 # enough: a maths scheme says "simplifies the expression".
 _LANGUAGE_NAME = re.compile(
-    r"\b(expression|language|grammar|grammatical|spellings?|punctuation|fluency|vocabulary)\b", re.I)
+    r"\b(expression|language|grammar|grammatical|spellings?|punctuation|fluency|vocabulary|sentences?)\b", re.I)
 _LANGUAGE_GUIDELINE = re.compile(
-    r"\b(grammar|grammatical(ly)?|spellings?|punctuation|fluency|fluent|sentence (formation|structure|construction)"
-    r"|sentences?\b[^.]{0,20}\b(formed|correct|framed))\b", re.I)
+    r"\b(grammar|grammatical(ly)?|spellings?|punctuation|fluency|fluent"
+    r"|sentence (formation|structure|construction|framing)"
+    r"|(formation|structure|construction|framing) of (the )?sentences?"
+    r"|(correct(ly)?|well|properly) (formed|framed|constructed|structured) sentences?|correct sentences?"
+    r"|sentences?\b[^.]{0,20}\b(formed|framed|constructed|structured|correct))\b", re.I)
 
 
 def has_language_criterion(rubric: dict[str, Any] | None) -> bool:
@@ -652,14 +656,19 @@ def has_language_criterion(rubric: dict[str, Any] | None) -> bool:
 
 # An English paper marked "Content 3, Expression 2, Accuracy 1" was graded under
 # "spelling errors do NOT reduce marks", so broken English earned the same as
-# fluent English (a Class X literature test, 2026-12-19).
+# fluent English (a Class X literature test, 2026-12-19). Even when the rule
+# applied, a 1-mark "sentences formed correctly" criterion kept its full mark on
+# answers with a dozen grammar slips (2026-12-24), so the cut is spelled out.
 _LANGUAGE_CRITERIA_RULE = (
     "LONG_ANSWER: Evaluate conceptual depth, structure, and examples per "
     "the rubric. The rubric has a criterion on the student's own language "
     "(expression, grammar, spelling, sentence formation). Mark THAT criterion on "
     "the language actually written, as its guidelines describe, from 0 to its full "
-    "marks: errors in most sentences earn little or nothing on it. On every "
-    "other criterion spelling errors do NOT reduce marks. A word that only looks "
+    "marks: full marks only when the sentences are correctly formed, with at most "
+    "one or two small slips; several real errors (a wrong verb form or tense, "
+    "subject-verb agreement, a missing or wrong word, a broken sentence) cost at "
+    "least half of it; errors in most sentences earn little or nothing on it. "
+    "On every other criterion spelling errors do NOT reduce marks. A word that only looks "
     "misread by the handwriting reader is never counted as the student's error."
 )
 

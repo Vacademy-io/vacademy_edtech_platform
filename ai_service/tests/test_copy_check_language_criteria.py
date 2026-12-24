@@ -37,17 +37,26 @@ def _question(max_marks=6.0):
     ("Grammar and spelling", 1, ""),
     ("Accuracy of content", 1, "All the sentences are formed correctly"),
     ("Accuracy", 1, "Grammar, spelling, tense and punctuation"),
+    # 2026-12-24: missed, so the answer was told spelling costs nothing
+    ("Accuracy of the sentences", 1, "Correct formation of sentences"),
+    ("Accuracy", 1, "Correct formation of sentences"),
+    ("Accuracy", 1, "Correctly formed sentences"),
+    ("Accuracy", 1, "Correct construction of the sentences"),
+    ("Sentence formation", 1, ""),
 ])
 def test_a_language_criterion_is_marked_on_the_language(criterion):
     prompt = pb.build_grading_prompt(_question(), _rubric(("Content", 3, "Points"), criterion), LAYOUT)
     assert SPELLING_FREE not in prompt
     assert "Mark THAT criterion on the language actually written" in prompt
+    assert "several real errors" in prompt and "cost at least half of it" in prompt
 
 
 @pytest.mark.parametrize("criterion", [
     ("Point 2", 3, "Photosynthesis needs chlorophyll"),
     ("Step 2", 3, "Simplifies the expression and gets x = 5"),
     ("Accuracy", 1, "Final value correct to two decimals"),
+    ("Content Quality", 1, "Efficient Organization of ideas"),
+    ("above 120 words", 1, "Above 120 words with accuracy"),   # accuracy of what is not said
 ])
 def test_other_papers_keep_the_rule_that_spelling_costs_nothing(criterion):
     prompt = pb.build_grading_prompt(_question(), _rubric(("Content", 3, "Points"), criterion), LAYOUT)
