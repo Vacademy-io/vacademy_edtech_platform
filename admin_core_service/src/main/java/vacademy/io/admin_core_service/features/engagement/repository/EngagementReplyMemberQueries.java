@@ -74,6 +74,64 @@ public interface EngagementReplyMemberQueries extends Repository<EngagementMembe
     List<LiveMember> findLiveMembersByEmail(@Param("instituteId") String instituteId,
                                             @Param("email") String email);
 
+    /**
+     * Holdout members (the control group, never messaged first) of a live engine reached at this phone
+     * (X6). Starts from the few holdout rows, so it does not scan the phone of every lead.
+     */
+    @Query(value = """
+            SELECT DISTINCT m.id AS memberId, m.engine_id AS engineId, e.cadence_hours AS cadenceHours,
+                   m.user_id AS userId, m.audience_response_id AS audienceResponseId, m.status AS memberStatus
+            FROM engagement_member m
+            JOIN engagement_engine e ON e.id = m.engine_id
+            LEFT JOIN audience_response ar ON ar.id = m.audience_response_id
+            LEFT JOIN student s ON s.user_id = m.user_id
+            WHERE m.institute_id = :instituteId AND m.status IN ('ACTIVE', 'PAUSED')
+              AND m.is_holdout = true
+              AND e.status IN ('ACTIVE', 'DRY_RUN')
+              AND (RIGHT(regexp_replace(COALESCE(ar.parent_mobile,''),'[^0-9]','','g'),10) = :phone10
+                   OR RIGHT(regexp_replace(COALESCE(s.mobile_number,''),'[^0-9]','','g'),10) = :phone10)
+            """, nativeQuery = true)
+    List<LiveMember> findLiveHoldoutMembersByPhone(@Param("instituteId") String instituteId,
+                                                   @Param("phone10") String phone10);
+
+    /**
+     * A lead row of this phone that sits in a list an engine hands interested leads to, with its
+     * counsellor, as [response_id, audience_id, assigned_counselor_id, parent_name]. Only the
+     * interested lists are read, so it does not scan every lead (O4).
+     */
+    @Query(value = """
+            SELECT ar.id, ar.audience_id, ulp.assigned_counselor_id, ar.parent_name
+            FROM audience_response ar
+            LEFT JOIN user_lead_profile ulp ON ulp.user_id = ar.user_id AND ulp.institute_id = :instituteId
+            WHERE ar.audience_id IN (SELECT e.channels ->> 'interestedListId' FROM engagement_engine e
+                                      WHERE e.institute_id = :instituteId
+                                        AND e.status NOT IN ('ARCHIVED', 'DRAFT')
+                                        AND COALESCE(e.channels ->> 'interestedListId', '') <> '')
+              AND ar.audience_status = 'ACTIVE'
+              AND RIGHT(regexp_replace(COALESCE(ar.parent_mobile,''),'[^0-9]','','g'),10) = :phone10
+            ORDER BY ar.updated_at DESC NULLS LAST
+            LIMIT 1
+            """, nativeQuery = true)
+    List<Object[]> findHandedOverLeadByPhone(@Param("instituteId") String instituteId,
+                                             @Param("phone10") String phone10);
+
+    /** {@link #findHandedOverLeadByPhone} by the email of the lead (callers pass it lowercased). */
+    @Query(value = """
+            SELECT ar.id, ar.audience_id, ulp.assigned_counselor_id, ar.parent_name
+            FROM audience_response ar
+            LEFT JOIN user_lead_profile ulp ON ulp.user_id = ar.user_id AND ulp.institute_id = :instituteId
+            WHERE ar.audience_id IN (SELECT e.channels ->> 'interestedListId' FROM engagement_engine e
+                                      WHERE e.institute_id = :instituteId
+                                        AND e.status NOT IN ('ARCHIVED', 'DRAFT')
+                                        AND COALESCE(e.channels ->> 'interestedListId', '') <> '')
+              AND ar.audience_status = 'ACTIVE'
+              AND LOWER(TRIM(ar.parent_email)) = :email
+            ORDER BY ar.updated_at DESC NULLS LAST
+            LIMIT 1
+            """, nativeQuery = true)
+    List<Object[]> findHandedOverLeadByEmail(@Param("instituteId") String instituteId,
+                                             @Param("email") String email);
+
     /** Of these inbound message ids, the ones a sweep already handled (engagement_handled_reply). */
     @Query(value = """
             SELECT wamid FROM engagement_handled_reply
@@ -101,4 +159,41 @@ public interface EngagementReplyMemberQueries extends Repository<EngagementMembe
                                                    @Param("responseId") String responseId,
                                                    @Param("userId") String userId,
                                                    @Param("agentId") String agentId);
+
+    /**
+     * {@link #findLiveMembersOfLeadForAgent} in any engine of the institute, whatever agent it calls
+     * with: interest on a call belongs to the lead (S2). Admin engines before the system AI-call engine.
+     */
+    @Query(value = """
+            SELECT m.id AS memberId, m.engine_id AS engineId, e.cadence_hours AS cadenceHours,
+                   m.user_id AS userId, m.audience_response_id AS audienceResponseId, m.status AS memberStatus
+            FROM engagement_member m
+            JOIN engagement_engine e ON e.id = m.engine_id
+            WHERE m.institute_id = :instituteId AND m.status = 'ACTIVE'
+              AND e.status IN ('ACTIVE', 'DRY_RUN', 'PAUSED')
+              AND (m.audience_response_id = :responseId OR m.user_id = :userId)
+            ORDER BY CASE WHEN e.created_by = 'SYSTEM_AI_CALL' THEN 1 ELSE 0 END,
+                     m.last_decided_at DESC NULLS LAST
+            """, nativeQuery = true)
+    List<LiveMember> findLiveMembersOfLead(@Param("instituteId") String instituteId,
+                                           @Param("responseId") String responseId,
+                                           @Param("userId") String userId);
+
+    /**
+     * The member row (any status) of this lead row in an engine that hands interested leads to a list,
+     * most recent first: the engine that worked the lead, for a hand-over once no engine holds it (S2).
+     * As [member_id, engine_id].
+     */
+    @Query(value = """
+            SELECT m.id, m.engine_id
+            FROM engagement_member m
+            JOIN engagement_engine e ON e.id = m.engine_id
+            WHERE m.institute_id = :instituteId AND m.audience_response_id = :responseId
+              AND COALESCE(e.channels ->> 'interestedListId', '') <> ''
+              AND e.status NOT IN ('ARCHIVED', 'DRAFT')
+            ORDER BY m.updated_at DESC NULLS LAST
+            LIMIT 1
+            """, nativeQuery = true)
+    List<Object[]> lastMemberInHandingEngine(@Param("instituteId") String instituteId,
+                                             @Param("responseId") String responseId);
 }

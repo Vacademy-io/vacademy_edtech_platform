@@ -399,7 +399,9 @@ public class EngagementReadDao {
     }
 
     /**
-     * The lead rows behind these members, as [id, overall_status, audience_status, lead_stage].
+     * The lead rows behind these members, as [id, overall_status, audience_status, lead_stage,
+     * handed_over]. handed_over is true when the row sits in a list some engine of the institute
+     * hands interested leads to (channels.interestedListId): a counsellor owns it (D10).
      * The opt-out list above is keyed by user_id, so an unconverted lead (no user_id) is invisible
      * to it; the lead row itself carries its consent (overall_status) and whether the admin
      * removed it (audience_status). lead_stage is 'CONVERTED' when the CRM marked the lead
@@ -416,7 +418,11 @@ public class EngagementReadDao {
                        CASE WHEN ls.group_key = 'CONVERTED' OR ulp.conversion_status = 'CONVERTED'
                             THEN 'CONVERTED'
                             WHEN ls.group_key IN ('LOST', 'NOT_INTERESTED')
-                            THEN 'LOST' END AS lead_stage
+                            THEN 'LOST' END AS lead_stage,
+                       EXISTS (SELECT 1 FROM engagement_engine e
+                                WHERE e.institute_id = :instituteId
+                                  AND e.status NOT IN ('ARCHIVED', 'DRAFT')
+                                  AND e.channels ->> 'interestedListId' = ar.audience_id) AS handed_over
                 FROM audience_response ar
                 JOIN audience a ON a.id = ar.audience_id
                 LEFT JOIN lead_status ls ON ls.id = ar.lead_status_id
@@ -452,6 +458,15 @@ public class EngagementReadDao {
                 .setParameter("instituteId", instituteId)
                 .getResultList();
         return rows;
+    }
+
+    /** The lead row's source_type (LEAD_AGENT, META_LEAD_ADS...), or null. */
+    public String leadSourceType(String audienceResponseId) {
+        if (audienceResponseId == null) return null;
+        List<?> rows = em.createNativeQuery("SELECT ar.source_type FROM audience_response ar WHERE ar.id = :id")
+                .setParameter("id", audienceResponseId)
+                .getResultList();
+        return rows.isEmpty() || rows.get(0) == null ? null : rows.get(0).toString();
     }
 
     /** The last 10 digits of one lead row's phone, null when it has none (same rule as above). */

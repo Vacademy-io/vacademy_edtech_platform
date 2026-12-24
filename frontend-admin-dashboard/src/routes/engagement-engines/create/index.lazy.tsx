@@ -150,6 +150,9 @@ const LIST_PAGE_SIZE = 100;
 
 /** How often the engine may revisit a person, as plain choices instead of a raw hour count. */
 const CADENCE_PRESETS = [24, 48, 72, 168] as const;
+/** Minutes a counsellor has to contact a handed-over lead (backend EngagementHandoverWatchJob). */
+const DEFAULT_CONTACT_MINUTES = 120;
+const CONTACT_MINUTES_PRESETS = [30, 60, 120, 240, 480, 1440];
 
 const pad2 = (h: string | number) => String(h).padStart(2, '0');
 
@@ -418,6 +421,8 @@ function CreateEnginePage() {
     const [bookingPageId, setBookingPageId] = useState('');
     // Lead list an interested lead moves to, so its counsellors take over; '' = interested replies stay in the inbox.
     const [interestedListId, setInterestedListId] = useState('');
+    // Minutes a counsellor has to contact a handed-over lead before reminders start (from the next opening).
+    const [contactMinutes, setContactMinutes] = useState(String(DEFAULT_CONTACT_MINUTES));
     const [crmActions, setCrmActions] = useState<CrmActionEntry[]>([]);
     const { data: bookingPages } = useQuery({
         queryKey: ['engagementBookingPages', getInstituteId()],
@@ -450,6 +455,7 @@ function CreateEnginePage() {
             exitOnMeetingBooked,
             bookingPageId: savedPage,
             interestedListId: savedInterestedList,
+            interestedContactMinutes: savedContactMinutes,
             actions: savedActions,
             ...savedChannels
         } = safeParse<ChannelsConfig & ChannelsExtras>(e.channels, {});
@@ -457,6 +463,7 @@ function CreateEnginePage() {
         setStopOnMeeting(exitOnMeetingBooked === true);
         setBookingPageId(savedPage ?? '');
         setInterestedListId(savedInterestedList ?? '');
+        setContactMinutes(String(savedContactMinutes ?? DEFAULT_CONTACT_MINUTES));
         setCrmActions(savedActions ?? []);
         const sel = safeParse<AudienceSelector[]>(e.audience, []);
         setBatchIds(sel.filter((x) => x.type === 'PACKAGE_SESSION').map((x) => x.id));
@@ -751,7 +758,9 @@ function CreateEnginePage() {
             ...channels,
             exitOnMeetingBooked: stopOnMeeting,
             ...(bookingPageId ? { bookingPageId } : {}),
-            ...(interestedListId ? { interestedListId } : {}),
+            ...(interestedListId
+                ? { interestedListId, interestedContactMinutes: Number(contactMinutes) || DEFAULT_CONTACT_MINUTES }
+                : {}),
             actions: crmActions,
         };
         return {
@@ -1563,6 +1572,33 @@ function CreateEnginePage() {
                     <p className="text-neutral-500">
                         <span className="text-caption">{t('cadence.interestedListHint')}</span>
                     </p>
+                    {interestedListId && (
+                        <div className="mt-2 flex flex-col gap-1 md:w-1/2">
+                            <label className="mb-1 block text-subtitle font-regular">
+                                {t('cadence.contactWithin')}
+                            </label>
+                            <Select value={contactMinutes} onValueChange={setContactMinutes}>
+                                <SelectTrigger aria-label={t('cadence.contactWithin')}>
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {[
+                                        ...CONTACT_MINUTES_PRESETS,
+                                        ...(CONTACT_MINUTES_PRESETS.includes(Number(contactMinutes))
+                                            ? []
+                                            : [Number(contactMinutes)]),
+                                    ].map((m) => (
+                                        <SelectItem key={m} value={String(m)}>
+                                            {m < 60
+                                                ? t('cadence.contactMinutes', { count: m })
+                                                : t('cadence.contactHours', { count: m / 60 })}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <p className="text-caption text-neutral-500">{t('cadence.contactWithinHint')}</p>
+                        </div>
+                    )}
                 </div>
             </StepSection>
 

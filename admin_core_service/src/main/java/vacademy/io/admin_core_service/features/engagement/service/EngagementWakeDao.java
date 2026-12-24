@@ -130,6 +130,27 @@ public class EngagementWakeDao {
         return out;
     }
 
+    /**
+     * Live members that reach this person: through this lead row, or through their account
+     * (another lead row, or a learner engine). For a hand-over, after which no engine writes.
+     */
+    public List<String> liveMemberIdsOfPerson(String instituteId, String leadRowId, String userId) {
+        List<?> rows = em.createNativeQuery("""
+                SELECT m.id FROM engagement_member m
+                WHERE m.institute_id = :instituteId
+                  AND m.status IN ('ACTIVE', 'PAUSED')
+                  AND (m.audience_response_id = :leadRowId
+                       OR (CAST(:userId AS text) IS NOT NULL AND m.user_id = CAST(:userId AS text)))
+                """)
+                .setParameter("instituteId", instituteId)
+                .setParameter("leadRowId", leadRowId)
+                .setParameter("userId", userId)
+                .getResultList();
+        List<String> out = new ArrayList<>();
+        for (Object r : rows) out.add(r.toString());
+        return out;
+    }
+
     private static Collection<String> orNoMatch(Collection<String> c) {
         return c.isEmpty() ? List.of(NO_MATCH) : c;
     }

@@ -196,4 +196,60 @@ class EngagementCallOutcomeServiceTest {
         service.onCallEnded(call("Not_Interested", "SKIP"), "r1", "u1", "i1");
         verify(rotation, org.mockito.Mockito.times(1)).rotateAfterWrongNumber(any(), any());
     }
+
+    @Test
+    @DisplayName("S3: labels that mean interest without the word, and the interest the provider recorded")
+    void interestBeyondTheWord() {
+        assertEquals(Verdict.INTERESTED, EngagementCallOutcomeService.verdict("Hot_Lead"));
+        assertEquals(Verdict.INTERESTED, EngagementCallOutcomeService.verdict("Send_Brochure"));
+        assertEquals(Verdict.NONE, EngagementCallOutcomeService.verdict("Fee_Too_High"));
+        assertEquals(Verdict.NONE, EngagementCallOutcomeService.verdict("Pricing_Objection"));
+        AiCallResult high = call("Call_Completed", null);
+        high.setInterestLevel("High");
+        assertEquals(Verdict.INTERESTED, EngagementCallOutcomeService.verdictOf(high));
+        AiCallResult low = call("Call_Completed", null);
+        low.setInterestLevel("Low");
+        assertEquals(Verdict.NONE, EngagementCallOutcomeService.verdictOf(low));
+        AiCallResult notInterestedLevel = call("Call_Completed", null);
+        notInterestedLevel.setInterestLevel("Not interested");
+        assertEquals(Verdict.NONE, EngagementCallOutcomeService.verdictOf(notInterestedLevel));
+        AiCallResult refused = call("Not_Interested", null);
+        refused.setInterestLevel("High");
+        assertEquals(Verdict.TURNED_DOWN, EngagementCallOutcomeService.verdictOf(refused));
+    }
+
+    @Test
+    @DisplayName("S2: interest on another agent's call still reaches the lead's engine")
+    void interestOnAnotherAgent() {
+        when(queries.findLiveMembersOfLeadForAgent(any(), any(), any(), any())).thenReturn(List.of());
+        when(queries.findLiveMembersOfLead("i1", "r1", "u1")).thenReturn(List.of(live));
+
+        service.onCallEnded(call("Interested", null), "r1", "u1", "i1");
+
+        verify(alerts).notifyCallOutcome(eq(engine), eq(member), eq("res1"), eq("Interested: Asha"), any());
+    }
+
+    @Test
+    @DisplayName("S2: no engine holds the lead any more: it still goes to the interested-leads counsellor")
+    void interestWithNoMember() {
+        EngagementInterestHandover handover = mock(EngagementInterestHandover.class);
+        ReflectionTestUtils.setField(service, "interestHandover", handover);
+        when(queries.findLiveMembersOfLeadForAgent(any(), any(), any(), any())).thenReturn(List.of());
+
+        service.onCallEnded(call("Interested", null), "r1", "u1", "i1");
+
+        verify(handover).handOverLead(eq("i1"), eq("r1"), eq("AI_CALL"), contains("interest"), any());
+        verifyNoInteractions(alerts, outcomes);
+    }
+
+    @Test
+    @DisplayName("a refusal on another agent's call does not touch this lead's engines")
+    void refusalStaysWithItsAgent() {
+        when(queries.findLiveMembersOfLeadForAgent(any(), any(), any(), any())).thenReturn(List.of());
+
+        service.onCallEnded(call("Not_Interested", null), "r1", "u1", "i1");
+
+        verify(queries, never()).findLiveMembersOfLead(any(), any(), any());
+        verifyNoInteractions(outcomes);
+    }
 }

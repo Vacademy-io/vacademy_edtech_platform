@@ -124,6 +124,10 @@ public class PolicyGate {
             seen.add(id);
             if ("OPTED_OUT".equals(row[1])) {
                 out.put(id, LeadBlock.OPTED_OUT);
+            } else if (row.length > 4 && Boolean.TRUE.equals(row[4])) {
+                // D10: the lead sits in an engine's interested-leads list, so a counsellor owns it and
+                // no engine writes to or calls it, whichever engine reached it before.
+                out.put(id, LeadBlock.EXITED);
             } else if (!"ACTIVE".equals(row[2])) {
                 out.put(id, LeadBlock.EXITED);
             } else if (row.length > 3 && "CONVERTED".equals(row[3])) {

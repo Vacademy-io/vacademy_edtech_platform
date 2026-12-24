@@ -269,6 +269,9 @@ public class EngagementEngineService {
     /** First look for a lead enrolled at intake: a few minutes out, not jittered across the cadence. */
     static final int INTAKE_FIRST_LOOK_MAX_MINUTES = 15;
 
+    /** Lead sources a new lead can be put in the holdout from at intake (X6): cold prospects only. */
+    static final java.util.Set<String> HOLDOUT_SOURCES = java.util.Set.of("LEAD_AGENT");
+
     /**
      * Enrols a lead that just landed in a list into every ACTIVE or DRY_RUN engine targeting that
      * list, first look within minutes. Without this a new lead waits for the 02:30 UTC reconcile
@@ -282,7 +285,15 @@ public class EngagementEngineService {
         // Looked up once, and only when some engine targets this list.
         boolean looked = false;
         String phone10 = null;
-        for (EngagementEngine engine : engineRepository.findByInstituteIdOrderByCreatedAtDesc(instituteId)) {
+        boolean coldProspect = false;
+        List<EngagementEngine> engines = engineRepository.findByInstituteIdOrderByCreatedAtDesc(instituteId);
+        // D10: a list an engine hands interested leads to belongs to the counsellors; no engine takes its
+        // leads back in, whatever its audience says.
+        for (EngagementEngine e : engines) {
+            if (EngagementInterestHandover.handsOver(e) && audienceId != null
+                    && audienceId.equals(EngagementInterestHandover.interestedListId(e))) return 0;
+        }
+        for (EngagementEngine engine : engines) {
             if (!"ACTIVE".equals(engine.getStatus()) && !"DRY_RUN".equals(engine.getStatus())) continue;
             if (engine.isSystemManaged() || !targetsAudience(engine, audienceId)) continue;
             if (!looked) {
@@ -293,10 +304,16 @@ public class EngagementEngineService {
                     log.info("Intake lead {} not enrolled: this person opted out of the institute's engines", responseId);
                     return 0;
                 }
+                String source = dao.leadSourceType(responseId);
+                coldProspect = source != null && HOLDOUT_SOURCES.contains(source);
             }
             // The same person already in this engine through another lead row: one member, not two.
             if (dao.liveMembersForSamePerson(engine.getId(), responseId, userId, phone10) > 0) continue;
-            int holdoutPct = engine.getHoldoutPct() != null ? Math.max(0, Math.min(100, engine.getHoldoutPct())) : 0;
+            // X6: the holdout is "no proactive touches" for measuring lift. Someone who just came to the
+            // institute (a form, an ad, a call, a WhatsApp flow) or was added by it is answered, never held
+            // out: only a cold Lead Agent prospect can be. Lists the nightly reconcile enrols keep the setting.
+            int holdoutPct = !coldProspect ? 0
+                    : engine.getHoldoutPct() != null ? Math.max(0, Math.min(100, engine.getHoldoutPct())) : 0;
             // An engine that waits for its send window for a first touch looks at the lead then.
             EngagementSendSchedule schedule = EngagementSendSchedule.of(engine.getQuietHours(), objectMapper);
             Instant firstLook = schedule.firstTouchImmediate()

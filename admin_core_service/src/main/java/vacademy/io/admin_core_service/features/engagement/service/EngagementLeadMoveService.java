@@ -36,6 +36,10 @@ public class EngagementLeadMoveService {
     private final EngagementActionRepository actionRepository;
     private final EngagementEngineService engineService;
 
+    /** To cancel the engines' queued calls on a hand-over; optional. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.telephony.queue.repository.AiCallQueueItemRepository aiCallQueueRepository;
+
     /**
      * @param enroll false for a bulk move: the exits still happen (they cost nothing and stop
      *               messages to the wrong list), the joins wait for the nightly reconcile so a
@@ -71,5 +75,53 @@ public class EngagementLeadMoveService {
                     leadRowId, newAudienceId, leaving.size(), enroll ? "now" : "at the nightly reconcile");
         }
         return changed;
+    }
+
+    /**
+     * D10 / O4: the lead showed interest and goes to a counsellor, so the AI stops now. Unlike a move,
+     * every engine lets go of the person, including one that also targets the new list or targets
+     * learners, everything still pending is cancelled (AI-call promises too: the counsellor answers
+     * them) and the calls the engines queued are cancelled. Joins nothing.
+     *
+     * <p>Runs before the counsellor is assigned (X5): workflow messages on the assignment are held
+     * back while the lead is still an active member, and must go out.
+     *
+     * @return how many memberships ended
+     */
+    public int handedOver(String instituteId, String leadRowId, String userId, Instant now) {
+        if (instituteId == null || leadRowId == null) return 0;
+        List<String> leaving = dao.liveMemberIdsOfPerson(instituteId, leadRowId, userId);
+        int left = 0;
+        if (!leaving.isEmpty()) {
+            left = memberRepository.exitMembers(leaving, now);
+            actionRepository.cancelOpenForMembers(leaving,
+                    "Cancelled: the lead showed interest and was handed to a counsellor.", now, false);
+        }
+        if (aiCallQueueRepository != null) {
+            // After the hand-over commits, in its own transaction: a failure here must not roll the
+            // hand-over back, and the dial-time check (EngagementCallGuard) stops the call anyway.
+            Runnable cancelCalls = () -> {
+                try {
+                    aiCallQueueRepository.cancelEngineCallsForLead(instituteId, leadRowId, userId,
+                            "Cancelled: the lead was handed to a counsellor as interested.");
+                } catch (RuntimeException e) {
+                    log.warn("Hand-over of lead {}: queued engine calls not cancelled (the dial-time check still "
+                            + "stops them): {}", leadRowId, e.getMessage());
+                }
+            };
+            if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+                org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                        new org.springframework.transaction.support.TransactionSynchronization() {
+                            @Override
+                            public void afterCommit() {
+                                cancelCalls.run();
+                            }
+                        });
+            } else {
+                cancelCalls.run();
+            }
+        }
+        log.info("Lead {} handed to a counsellor: {} engine membership(s) ended", leadRowId, left);
+        return left;
     }
 }

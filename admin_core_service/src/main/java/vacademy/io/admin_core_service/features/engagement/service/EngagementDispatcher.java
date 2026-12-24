@@ -1,5 +1,7 @@
 package vacademy.io.admin_core_service.features.engagement.service;
 
+import vacademy.io.admin_core_service.features.notification.util.PhoneCountryUtil;
+import vacademy.io.common.institute.entity.Institute;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -82,6 +84,10 @@ public class EngagementDispatcher {
     private final EngagementEngineRepository engineRepository;
     private final PolicyGate policyGate;
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    /** The institute's country, for the country code of a number typed without one (P10); optional. */
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.institute.repository.InstituteRepository instituteRepository;
 
     /** AI-calling queue + the engine's agent pool; optional so a context without them still starts. */
     @Autowired(required = false)
@@ -332,6 +338,37 @@ public class EngagementDispatcher {
         // the announcement. A hard failure throws (→ FAILED); otherwise the row is queryable.
     }
 
+    /**
+     * P10: WhatsApp needs the full international number. Forms, imports, "Add lead" and Google lead
+     * forms store it as typed: "098765 43210", "9876543210". Like the workflow WhatsApp node, a bare
+     * 10-digit number gets India's 91 when the institute is in India or has no country, and there an
+     * 11-digit number with the trunk 0 loses the 0 first. Elsewhere the number is left as typed (an
+     * Australian 0412 345 678 is not guessed at). A number typed with + or 00 is already international.
+     * Under 10 digits it is not a mobile number at all.
+     */
+    String whatsAppNumber(String instituteId, String raw) {
+        if (raw == null) throw new SendRejectedException("No phone number on file for this person");
+        String trimmed = raw.trim();
+        String digits = trimmed.replaceAll("[^0-9]", "");
+        boolean international = trimmed.startsWith("+") || trimmed.startsWith("00");
+        if (trimmed.startsWith("00")) digits = digits.substring(2);
+        if (digits.length() < 10) {
+            throw new SendRejectedException("This person's phone number (" + raw + ") is too short to be on WhatsApp");
+        }
+        if (international) return digits;
+        boolean india = true;
+        if (instituteRepository != null && instituteId != null) {
+            try {
+                india = PhoneCountryUtil.defaultsToIndia(
+                        instituteRepository.findById(instituteId).map(Institute::getCountry).orElse(null));
+            } catch (RuntimeException e) {
+                log.debug("Institute {} country not read: {}", instituteId, e.getMessage());
+            }
+        }
+        if (india && digits.length() == 11 && digits.startsWith("0")) digits = digits.substring(1);
+        return PhoneCountryUtil.normalizePhone(digits, india);
+    }
+
     private void sendWhatsApp(EngagementAction action, Subject subject, String body) {
         Map<String, String> variables = new java.util.HashMap<>(parseVariables(action.getVariablesJson()));
         String calledNumber = variables.remove(VAR_TO_PHONE);
@@ -341,6 +378,7 @@ public class EngagementDispatcher {
         if (phone == null || phone.isBlank()) {
             throw new SendRejectedException("No phone number on file for this person");
         }
+        phone = whatsAppNumber(action.getInstituteId(), phone);
         // A REPLY is a free-form WhatsApp SESSION message (they messaged us first), NOT a template.
         // It is legal only inside Meta's 24h window, so verify the window is still open before sending
         // — a human answering an escalated reply hours later could otherwise send into a closed window
@@ -430,7 +468,8 @@ public class EngagementDispatcher {
         // POST may have landed), never OPEN — same at-most-once discipline as the template path.
         // Success = the explicit accepted flag, NOT a non-blank wamid: WATI's session API returns no
         // per-message id after a real delivery, and keying on wamid would fail every WATI reply.
-        JsonNode resp = clients.sendWhatsAppReply(action.getInstituteId(), subject.getPhone(), message, action.getId());
+        JsonNode resp = clients.sendWhatsAppReply(action.getInstituteId(),
+                whatsAppNumber(action.getInstituteId(), subject.getPhone()), message, action.getId());
         if (resp == null || !resp.path("accepted").asBoolean(false)) {
             throw new IllegalStateException("whatsapp-reply was not accepted by notification service");
         }

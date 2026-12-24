@@ -54,11 +54,24 @@ public class ContactResolver {
                     .userId(m.getUserId())
                     .audienceResponseId(m.getAudienceResponseId())
                     .name(first(s, 0, l, 0))
-                    .phone(first(s, 1, l, 1))
+                    .phone(firstNonNull(usablePhone(s != null ? s[1] : null), usablePhone(l != null ? l[1] : null)))
                     .email(first(realEmail(s), 2, realEmail(l), 2))
                     .build());
         }
         return subjects;
+    }
+
+    private static String firstNonNull(String a, String b) {
+        return a != null && !a.isBlank() ? a : b != null && !b.isBlank() ? b : null;
+    }
+
+    /**
+     * P10: a number with fewer than 10 digits ("12345", a landline extension) reaches nobody on
+     * WhatsApp or by an AI call, so the engine treats it as no phone (and tries the other record).
+     */
+    static String usablePhone(String phone) {
+        if (phone == null) return null;
+        return phone.replaceAll("[^0-9]", "").length() >= 10 ? phone : null;
     }
 
     /** The contact row with a placeholder email blanked, so first() falls through to the other source. */

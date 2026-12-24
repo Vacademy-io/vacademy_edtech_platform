@@ -409,7 +409,7 @@ public class EngagementDispatchJob {
         }
         boolean promise = EngagementAction.SOURCE_AI_CALL.equals(action.getSource());
         if (block == PolicyGate.LeadBlock.EXITED && !promise) {
-            return "Not sent: this lead was removed from the CRM after the decision.";
+            return "Not sent: this lead was removed from the CRM, or handed to a counsellor, after the decision.";
         }
         if (block == PolicyGate.LeadBlock.CONVERTED && !promise) {
             return "Not sent: this lead was marked Converted in the CRM after the decision.";

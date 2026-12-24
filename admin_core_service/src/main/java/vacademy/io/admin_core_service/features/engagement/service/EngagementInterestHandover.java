@@ -14,6 +14,7 @@ import vacademy.io.admin_core_service.features.engagement.repository.EngagementA
 import vacademy.io.admin_core_service.features.engagement.repository.EngagementMemberRepository;
 
 import java.time.Instant;
+import java.util.List;
 
 /**
  * A lead who shows interest goes to a person (plan D3 / O2): the engine moves it to the list the admin
@@ -43,10 +44,26 @@ public class EngagementInterestHandover {
     @Autowired(required = false)
     private EngagementTeamAlertService teamAlertService;
 
+    /** For a hand-over once no engine holds the lead (S2); optional. */
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.engagement.repository.EngagementReplyMemberQueries replyMemberQueries;
+
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.engagement.repository.EngagementEngineRepository engineRepository;
+
     public EngagementInterestHandover(EngagementActionRepository actionRepository,
                                       EngagementMemberRepository memberRepository) {
         this.actionRepository = actionRepository;
         this.memberRepository = memberRepository;
+    }
+
+    /**
+     * Whether the engine's interested-leads list is in force: any engine but an archived one or a draft
+     * never launched (an admin may pick a list in a draft and drop it). The SQL reads say the same.
+     */
+    public static boolean handsOver(EngagementEngine engine) {
+        return engine != null && !"ARCHIVED".equals(engine.getStatus()) && !"DRAFT".equals(engine.getStatus())
+                && interestedListId(engine) != null;
     }
 
     /** The engine's interested-leads list, or null when it hands nobody over. */
@@ -105,15 +122,71 @@ public class EngagementInterestHandover {
                 + (to != null ? ", assigned to " + to : ", owner unchanged (the list has no counsellor pool)")
                 + ". The engine sends nothing more to this lead."
                 + (theirWords != null && !theirWords.isBlank() ? " Their message: " + theirWords : "")));
+        note.setVariablesJson(markerJson(member.getAudienceResponseId(), done.counsellorUserId(), channel, now));
+        String lastSent = lastSentText(memberId);
         EngagementAction saved = actionRepository.save(note);
         if (alert && teamAlertService != null) {
             teamAlertService.notifyHumanNeeded(engine, member, saved != null ? saved : note,
                     "Interested lead: please contact them now",
                     why + " and showed interest. Moved to \"" + done.listName() + "\""
                             + (to != null ? " and assigned to " + to : "") + "; the engine has stopped writing to them."
-                            + (theirWords != null && !theirWords.isBlank() ? "\nTheir message: " + theirWords : ""));
+                            + (theirWords != null && !theirWords.isBlank() ? "\nTheir message: " + theirWords : "")
+                            + (lastSent != null ? "\nWhat the engine last sent them: " + lastSent : ""));
         }
         return done;
+    }
+
+    /** variables_json key that marks a hand-over note; the first-contact watch (O6) reads these rows. */
+    public static final String MARKER = "_handover";
+
+    /** The hand-over note's variables: which lead went to whom, and when (the O6 clock starts here). */
+    static String markerJson(String leadRowId, String counsellorUserId, String channel, Instant at) {
+        com.fasterxml.jackson.databind.node.ObjectNode n = JSON.createObjectNode();
+        n.put(MARKER, "1");
+        n.put("leadRowId", leadRowId);
+        if (counsellorUserId != null) n.put("counsellorId", counsellorUserId);
+        n.put("channel", channel);
+        n.put("handedAt", at.toString());
+        return n.toString();
+    }
+
+    /** The last message the engine sent this member, shortened, so the counsellor knows what they got (O5). */
+    String lastSentText(String memberId) {
+        try {
+            for (EngagementAction a : actionRepository.findTop20ByMemberIdOrderByCreatedAtDesc(memberId)) {
+                if (!"SENT".equals(a.getStatus())) continue;
+                String body = a.getSentBody() != null && !a.getSentBody().isBlank() ? a.getSentBody() : a.getDraftBody();
+                if (body == null || body.isBlank()) {
+                    body = a.getTemplateName() != null ? "the WhatsApp template \"" + a.getTemplateName() + "\"" : null;
+                }
+                if (body == null) continue;
+                String flat = body.replaceAll("\\s+", " ").trim();
+                String when = a.getDispatchedAt() != null ? " (" + a.getChannel() + ", "
+                        + java.time.LocalDate.ofInstant(a.getDispatchedAt(), java.time.ZoneOffset.UTC) + ")" : "";
+                return (flat.length() > 300 ? flat.substring(0, 300) + "…" : flat) + when;
+            }
+        } catch (RuntimeException e) {
+            log.debug("Last sent message of member {} not read: {}", memberId, e.getMessage());
+        }
+        return null;
+    }
+
+    /**
+     * S2: interest on a call when no engine holds the lead any more (it left, the engine is paused, the
+     * call came in on another line). The engine that last worked the lead decides the list. A lead no
+     * engine ever worked is left alone: a bulk call campaign has its own follow-up.
+     *
+     * @return what was done, or null when there is no such engine or the lead could not be moved
+     */
+    public AudienceService.InterestHandover handOverLead(String instituteId, String responseId, String channel,
+                                                         String why, String theirWords) {
+        if (replyMemberQueries == null || engineRepository == null || responseId == null) return null;
+        List<Object[]> rows = replyMemberQueries.lastMemberInHandingEngine(instituteId, responseId);
+        if (rows.isEmpty()) return null;
+        String memberId = String.valueOf(rows.get(0)[0]);
+        EngagementEngine engine = engineRepository.findById(String.valueOf(rows.get(0)[1])).orElse(null);
+        if (engine == null) return null;
+        return handOver(engine, memberId, channel, why, theirWords, true);
     }
 
     /** "Moved to "Interested Leads" and assigned to Nikita." for an alert, from what handOver did. */

@@ -39,6 +39,10 @@ public class EngagementTeamAlertService {
     private final EngagementCoordinationDao coordinationDao;
     private final ContactResolver contactResolver;
 
+    /** For the engines that hand leads to a list (a counsellor-less lead's message); optional. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.engagement.repository.EngagementEngineRepository engineRepository;
+
     /** A person asked for material the engine's assets don't hold. */
     public void notifyMissing(EngagementEngine engine, EngagementMember member, EngagementAction task,
                               String requestedMaterial, String theirMessage) {
@@ -81,21 +85,97 @@ public class EngagementTeamAlertService {
         }
     }
 
-    /** The engine's chosen contacts, then the lead's counsellor; the creator only if there is neither. */
+    /**
+     * The engine's chosen contacts, then the lead's counsellor; the creator only if there is neither.
+     * S8: only people who still hold an active role at the institute. Someone who left must not get
+     * lead contact details, and when every chosen contact left the creator is asked instead.
+     */
     List<String> recipients(EngagementEngine engine, EngagementMember member) {
-        Set<String> ids = new LinkedHashSet<>();
-        try {
-            ids.addAll(JSON.readValue(engine.getNotifyUserIds() == null ? "[]" : engine.getNotifyUserIds(),
-                    new TypeReference<List<String>>() {}));
-        } catch (Exception e) {
-            log.warn("Engine {} has unreadable notify_user_ids: {}", engine.getId(), e.getMessage());
-        }
+        Set<String> ids = new LinkedHashSet<>(notifyUserIds(engine));
         String owner = member.getAudienceResponseId() != null
                 ? coordinationDao.leadOwnerUserId(engine.getInstituteId(), member.getAudienceResponseId()) : null;
         if (owner != null) ids.add(owner);
-        if (ids.isEmpty() && engine.getCreatedBy() != null) ids.add(engine.getCreatedBy());
         ids.removeIf(i -> i == null || i.isBlank());
-        return List.copyOf(ids);
+        List<String> current = withAccess(engine.getInstituteId(), ids);
+        if (current.isEmpty() && engine.getCreatedBy() != null && !engine.getCreatedBy().isBlank()) {
+            current = withAccess(engine.getInstituteId(), List.of(engine.getCreatedBy()));
+        }
+        return current;
+    }
+
+    private List<String> notifyUserIds(EngagementEngine engine) {
+        try {
+            List<String> ids = JSON.readValue(engine.getNotifyUserIds() == null ? "[]" : engine.getNotifyUserIds(),
+                    new TypeReference<List<String>>() {});
+            return ids != null ? ids : List.of();
+        } catch (Exception e) {
+            log.warn("Engine {} has unreadable notify_user_ids: {}", engine.getId(), e.getMessage());
+            return List.of();
+        }
+    }
+
+    /**
+     * Of these users, those with an active role at the institute, in order. When auth_service cannot
+     * answer, everyone is kept: an outage must not silence every alert.
+     */
+    List<String> withAccess(String instituteId, java.util.Collection<String> userIds) {
+        if (userIds == null || userIds.isEmpty()) return List.of();
+        List<String> wanted = List.copyOf(new LinkedHashSet<>(userIds));
+        java.util.Map<String, List<String>> roles = authService.getActiveInstituteRolesOrNull(instituteId, wanted);
+        if (roles == null) return wanted;
+        List<String> out = new java.util.ArrayList<>();
+        for (String id : wanted) {
+            List<String> r = roles.get(id);
+            if (r != null && !r.isEmpty()) out.add(id);
+        }
+        if (out.size() < wanted.size()) {
+            log.info("Institute {}: {} alert recipient(s) without an active role skipped", instituteId,
+                    wanted.size() - out.size());
+        }
+        return out;
+    }
+
+    /**
+     * O4: a lead already handed to a counsellor wrote again (no engine answers them now). Their
+     * counsellor is told, by bell and email; without one, the people the engines handing to that list
+     * alert.
+     *
+     * @param leadRowId    the lead row in the interested-leads list
+     * @param listId       that list
+     * @param counsellorId the lead's counsellor, or null
+     * @param contact      the phone or email they wrote from
+     */
+    public void notifyCounsellorOfMessage(String instituteId, String leadRowId, String listId, String counsellorId,
+                                          String leadName, String contact, String channel, String text) {
+        try {
+            Set<String> ids = new LinkedHashSet<>();
+            if (counsellorId != null && !counsellorId.isBlank()) ids.add(counsellorId);
+            List<String> recipients = withAccess(instituteId, ids);
+            if (recipients.isEmpty() && engineRepository != null && listId != null) {
+                Set<String> fallback = new LinkedHashSet<>();
+                for (EngagementEngine e : engineRepository.findByInstituteIdOrderByCreatedAtDesc(instituteId)) {
+                    if (EngagementInterestHandover.handsOver(e) && listId.equals(EngagementInterestHandover.interestedListId(e))) {
+                        fallback.addAll(notifyUserIds(e));
+                    }
+                }
+                fallback.removeIf(i -> i == null || i.isBlank());
+                recipients = withAccess(instituteId, fallback);
+            }
+            if (recipients.isEmpty()) {
+                log.info("Message from handed-over lead {} but nobody to tell", leadRowId);
+                return;
+            }
+            String who = leadName != null && !leadName.isBlank() ? leadName + " (" + contact + ")" : contact;
+            String via = "EMAIL".equals(channel) ? "by email" : "on WhatsApp";
+            String title = "Your interested lead wrote again: " + (leadName != null && !leadName.isBlank() ? leadName : contact);
+            String body = who + " wrote " + via + ". The AI does not answer leads handed to a counsellor, so please "
+                    + "reply to them yourself.\nTheir message: " + (text == null ? "" : text.trim());
+            notificationService.createSystemAlertAnnouncement(instituteId, recipients, title, body, ACTOR,
+                    "Engagement Engine", "ADMIN", null, "AUDIENCE_RESPONSE", leadRowId);
+            sendEmail(instituteId, recipients, title, body);
+        } catch (Exception e) {
+            log.warn("Counsellor message alert failed for lead {}: {}", leadRowId, e.getMessage());
+        }
     }
 
     private String personLabel(EngagementMember member) {
@@ -145,15 +225,19 @@ public class EngagementTeamAlertService {
     }
 
     private void sendEmail(EngagementEngine engine, List<String> userIds, String title, String body) {
+        sendEmail(engine.getInstituteId(), userIds, title, body);
+    }
+
+    private void sendEmail(String instituteId, List<String> userIds, String title, String body) {
         try {
             String html = "<p>" + HtmlUtils.htmlEscape(body).replace("\n", "<br>") + "</p>";
             for (UserDTO user : authService.getUsersFromAuthServiceByUserIds(userIds)) {
                 if (user.getEmail() == null || user.getEmail().isBlank()) continue;
                 notificationService.sendHtmlEmailViaUnified(user.getEmail(), title, html,
-                        engine.getInstituteId(), null, null, "UTILITY_EMAIL", "ENGAGEMENT_TEAM_ALERT");
+                        instituteId, null, null, "UTILITY_EMAIL", "ENGAGEMENT_TEAM_ALERT");
             }
         } catch (Exception e) {
-            log.warn("Team email failed for engine {}: {}", engine.getId(), e.getMessage());
+            log.warn("Team email failed in institute {}: {}", instituteId, e.getMessage());
         }
     }
 }
