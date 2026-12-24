@@ -48,6 +48,15 @@ public class AssignmentSlide {
     @Column(name = "passing_marks")
     private Double passingMarks;
 
+    /**
+     * The teacher's criteria for the AI check of this assignment, as JSON
+     * {@code {max_marks, criteria: [{name, description, max_marks}]}}; null lets the AI write its own.
+     * Written only by {@code AssignmentSlideRepository#updateAiCriteriaJson} (and on insert, when a
+     * slide is copied): a slide save never overwrites it.
+     */
+    @Column(name = "ai_criteria_json", columnDefinition = "TEXT", updatable = false)
+    private String aiCriteriaJson;
+
     @OneToMany(mappedBy = "assignmentSlide", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<AssignmentSlideQuestion> assignmentSlideQuestions;
 

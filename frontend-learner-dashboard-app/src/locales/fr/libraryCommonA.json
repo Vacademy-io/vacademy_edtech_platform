@@ -154,6 +154,8 @@
         "attemptOfMax": "(Tentative {{current}} sur {{max}})",
         "lateWindowNotice": "La fenêtre de soumission s'est fermée le {{date}}. Votre soumission sera marquée comme tardive.",
         "uploadAtLeastOneFile": "Téléversez au moins un fichier avant de soumettre",
+        "uploadOrAnswer": "Téléversez un fichier ou répondez à une question avant de soumettre",
+        "draftSavedOnDevice": "Vos réponses sont enregistrées sur cet appareil",
         "submitting": "Envoi en cours...",
         "submitLate": "Soumettre en retard",
         "submitAssignment": "Soumettre le devoir",

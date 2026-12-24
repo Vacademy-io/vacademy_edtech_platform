@@ -90,6 +90,12 @@ public class AssignmentSlideActivityLogService {
         if (late && activityLogDTO.getAssignmentSlides() != null) {
             activityLogDTO.getAssignmentSlides().forEach(s -> s.setLateSubmission(true));
         }
+        // Typed answers to the assignment's own questions: keep only this assignment's questions
+        // and options, with their texts read from the assignment rather than from the request.
+        if (activityLogDTO.getAssignmentSlides() != null) {
+            activityLogDTO.getAssignmentSlides().forEach(
+                    s -> s.setAnswers(AssignmentAnswersSanitizer.sanitize(slide, s.getAnswers())));
+        }
 
         // Identity comes from the token, never from the userId request param —
         // a learner could otherwise submit (or overwrite) as someone else.

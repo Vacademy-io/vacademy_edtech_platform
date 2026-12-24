@@ -1218,6 +1218,7 @@ public class SlideService {
             // the copy an empty assignment with only its dates.
             newAssignmentSlide.setTotalMarks(assignmentSlide.getTotalMarks());
             newAssignmentSlide.setPassingMarks(assignmentSlide.getPassingMarks());
+            newAssignmentSlide.setAiCriteriaJson(assignmentSlide.getAiCriteriaJson());
             if (assignmentSlide.getParentRichText() != null) {
                 newAssignmentSlide.setParentRichText(copyRichText(assignmentSlide.getParentRichText()));
             }

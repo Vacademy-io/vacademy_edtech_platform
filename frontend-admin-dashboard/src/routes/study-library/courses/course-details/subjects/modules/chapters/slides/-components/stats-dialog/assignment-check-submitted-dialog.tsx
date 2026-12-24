@@ -16,6 +16,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { useToolCostPreview } from '@/components/common/ai-credits/useToolCostPreview';
 import { cn } from '@/lib/utils';
+import { AssignmentAiCriteriaPanel } from '@/components/common/student-slide-tracking/assignment-ai-criteria-panel';
 import {
     fetchAssignmentAiBulk,
     triggerAssignmentAiBulk,
@@ -114,6 +115,8 @@ export const AssignmentCheckSubmittedDialog = ({
                     nothing until you save the grade.
                 </p>
 
+                <AssignmentAiCriteriaPanel slideId={slideId} />
+
                 {preview.isLoading ? (
                     <DashboardLoader height="6rem" />
                 ) : preview.isError || !p ? (
@@ -134,8 +137,8 @@ export const AssignmentCheckSubmittedDialog = ({
                                 p.no_files > 0
                                     ? plural(
                                           p.no_files,
-                                          `${p.no_files} more submission has no uploaded file and is left out`,
-                                          `${p.no_files} more submissions have no uploaded file and are left out`
+                                          `${p.no_files} more submission has no uploaded file or typed answer and is left out`,
+                                          `${p.no_files} more submissions have no uploaded file or typed answer and are left out`
                                       )
                                     : undefined
                             }

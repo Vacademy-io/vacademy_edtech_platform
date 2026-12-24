@@ -264,7 +264,11 @@ public class AssignmentSlideService {
                 AssignmentSlideQuestion existing = existingById.get(dtoId);
                 existing.setQuestionOrder(questionDTO.getQuestionOrder());
                 existing.setStatus(questionDTO.getStatus());
-                existing.setQuestionType(questionDTO.getQuestionType());
+                // An editor that loaded the slide without the type sends it blank; keep the stored
+                // one rather than turning a long-answer or MCQ question into plain text.
+                if (StringUtils.hasText(questionDTO.getQuestionType())) {
+                    existing.setQuestionType(questionDTO.getQuestionType());
+                }
                 if (questionDTO.getTextData() != null) {
                     if (existing.getTextData() != null) {
                         existing.getTextData().setContent(questionDTO.getTextData().getContent());

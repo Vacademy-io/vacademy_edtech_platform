@@ -15,6 +15,8 @@ export const CODE_CIRCLE_INSTITUTE_ID =
 // Deprecated: subdomain-or-id API removed in favor of domain routing /resolve
 
 export const GET_SLIDES_COUNT = `${BASE_URL}/admin-core-service/open/slide/v1/slide-counts-by-source-type`;
+/** One slide with its full content (an assignment's question types and options included). */
+export const GET_SLIDE_BY_ID = `${BASE_URL}/admin-core-service/slide/v1/slide`;
 export const SUBMIT_RATING_URL = `${BASE_URL}/admin-core-service/rating`;
 export const GET_ALL_USER_RATINGS = `${BASE_URL}/admin-core-service/open/rating/get-source-ratings`;
 export const GET_ALL_RATING_SUMMARY = `${BASE_URL}/admin-core-service/open/rating/summary`;

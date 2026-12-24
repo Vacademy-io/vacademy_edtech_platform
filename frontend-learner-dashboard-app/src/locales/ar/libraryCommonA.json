@@ -157,6 +157,8 @@
         "attemptOfMax": "(المحاولة {{current}} من {{max}})",
         "lateWindowNotice": "أُغلقت نافذة الإرسال في {{date}}. سيُعلَّم إرسالك على أنه متأخر.",
         "uploadAtLeastOneFile": "حمّل ملفًا واحدًا على الأقل قبل الإرسال",
+        "uploadOrAnswer": "حمّل ملفًا أو أجب عن سؤال قبل الإرسال",
+        "draftSavedOnDevice": "إجاباتك محفوظة على هذا الجهاز",
         "submitting": "جارٍ الإرسال...",
         "submitLate": "إرسال متأخر",
         "submitAssignment": "إرسال الواجب",

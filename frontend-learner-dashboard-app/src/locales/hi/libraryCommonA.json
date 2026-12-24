@@ -153,6 +153,8 @@
         "attemptOfMax": "(प्रयास {{current}} / {{max}})",
         "lateWindowNotice": "सबमिशन विंडो {{date}} को बंद हो गई। आपकी सबमिशन देर से चिह्नित की जाएगी।",
         "uploadAtLeastOneFile": "सबमिट करने से पहले कम से कम एक फ़ाइल अपलोड करें",
+        "uploadOrAnswer": "सबमिट करने से पहले कोई फ़ाइल अपलोड करें या किसी प्रश्न का उत्तर दें",
+        "draftSavedOnDevice": "आपके उत्तर इस डिवाइस पर सेव हैं",
         "submitting": "सबमिट हो रहा है...",
         "submitLate": "देर से सबमिट करें",
         "submitAssignment": "असाइनमेंट सबमिट करें",

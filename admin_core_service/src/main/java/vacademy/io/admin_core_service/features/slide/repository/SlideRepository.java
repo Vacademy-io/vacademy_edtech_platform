@@ -632,6 +632,8 @@ public interface SlideRepository extends JpaRepository<Slide, String> {
                                     'end_date', a.end_date,
                                     'comma_separated_media_ids', a.comma_separated_media_ids,
                                     're_attempt_count', a.re_attempt_count,
+                                    'total_marks', a.total_marks,
+                                    'passing_marks', a.passing_marks,
                                     'text_data', CASE
                                         WHEN a.text_id IS NOT NULL THEN json_build_object(
                                             'id', rt_text.id,
@@ -652,13 +654,24 @@ public interface SlideRepository extends JpaRepository<Slide, String> {
                                                 'id', q.id,
                                                 'question_order', q.question_order,
                                                 'status', q.status,
+                                                'question_type', q.question_type,
                                                 'text_data', CASE
                                                     WHEN q.text_id IS NOT NULL THEN json_build_object(
                                                         'id', rtq.id,
                                                         'type', rtq.type,
                                                         'content', COALESCE(rtt_rtq.content, rtq.content)
                                                     ) ELSE NULL
-                                                END
+                                                END,
+                                            'options', COALESCE((
+                                                SELECT json_agg(json_build_object(
+                                                    'id', o.id,
+                                                    'text', json_build_object('id', rto.id, 'type', rto.type, 'content', COALESCE(rtt_o.content, rto.content))
+                                                ) ORDER BY o.id)
+                                                FROM assignment_slide_question_options o
+                                                LEFT JOIN rich_text_data rto ON rto.id = o.text_id
+                                                LEFT JOIN rich_text_translation rtt_o ON rtt_o.rich_text_id = rto.id AND rtt_o.locale = :lang AND rtt_o.state IN ('PUBLISHED','STALE')
+                                                WHERE o.assignment_slide_question_id = q.id
+                                            ), CAST('[]' AS json))
                                             )
                                             ORDER BY q.question_order
                                         )

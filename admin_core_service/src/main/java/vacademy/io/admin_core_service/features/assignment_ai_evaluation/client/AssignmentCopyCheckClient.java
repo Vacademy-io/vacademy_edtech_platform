@@ -71,4 +71,30 @@ public class AssignmentCopyCheckClient {
         }
         return String.valueOf(response.get("job_id"));
     }
+
+    /**
+     * Writes one question's rubric into ai_service's rubric store for this assignment, so the
+     * grader marks against it (PATCH /copy-check/rubric/{id}, the route assessment criteria use).
+     * The caller has checked that the assignment belongs to the institute.
+     */
+    public void putRubric(String assignmentId, String instituteId, String questionId, Map<String, Object> rubric) {
+        Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("institute_id", instituteId);
+        body.put("questions", Map.of(questionId, Map.of("rubric", rubric)));
+        try {
+            webClient.patch()
+                    .uri("/copy-check/rubric/{id}", assignmentId)
+                    .header("X-Internal-Service-Token", internalToken)
+                    .bodyValue(body)
+                    .retrieve()
+                    .toBodilessEntity()
+                    .timeout(Duration.ofSeconds(30))
+                    .block();
+        } catch (WebClientResponseException e) {
+            if (e.getStatusCode().value() == 429) {
+                throw new AiServiceBusyException("ai_service is at capacity (429)");
+            }
+            throw e;
+        }
+    }
 }

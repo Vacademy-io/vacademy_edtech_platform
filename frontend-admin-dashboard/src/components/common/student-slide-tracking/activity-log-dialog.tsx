@@ -35,7 +35,10 @@ import {
     getUserVideoResponseSlideActivityLogs,
     gradeAssignmentSubmission,
 } from '@/services/study-library/slide-operations/user-slide-activity-logs';
-import { ActivityContent } from '@/types/study-library/user-slide-activity-response-type';
+import {
+    ActivityContent,
+    AssignmentTypedAnswer,
+} from '@/types/study-library/user-slide-activity-response-type';
 import { StudentTable } from '@/types/student-table-types';
 import { SlideWithStatusType } from '@/routes/manage-students/students-list/-types/student-slides-progress-type';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -54,6 +57,7 @@ import DocumentInteractionsPanel from './document-interactions-panel';
 import ScormAnswersPanel from './scorm-answers-panel';
 import AiInsightsPanel from './ai-insights-panel';
 import { AssignmentAiEvaluator } from './assignment-ai-evaluator';
+import { AssignmentTypedAnswers } from './assignment-typed-answers';
 import type { AssignmentAiEvaluation } from '@/services/study-library/slide-operations/assignment-ai-evaluation';
 import { getInstituteId } from '@/constants/helper';
 import { useSlideDownloadAccess } from '@/hooks/useSlideDownloadAccess';
@@ -85,6 +89,7 @@ interface AssignmentRowData {
     feedback: string | null;
     checkedFileId: string | null;
     lateSubmission: boolean;
+    answers: AssignmentTypedAnswer[];
 }
 
 const FileCell = ({ files }: { files: AssignmentFileInfo[] }) => {
@@ -280,7 +285,11 @@ const SubmissionCard = ({
                             </div>
                         </div>
 
+                        {/* Answers typed on screen */}
+                        <AssignmentTypedAnswers answers={row.answers} />
+
                         {/* Submitted Files */}
+                        {(row.files.length > 0 || row.answers.length === 0) && (
                         <div className="flex flex-col gap-2">
                             <span className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
                                 Submitted Files ({row.files.length})
@@ -352,6 +361,7 @@ const SubmissionCard = ({
                                 </div>
                             )}
                         </div>
+                        )}
 
                         {/* Saved feedback preview */}
                         {isGraded && row.feedback && (
@@ -379,7 +389,7 @@ const SubmissionCard = ({
                         {row.trackedId && (
                             <AssignmentAiEvaluator
                                 trackedId={row.trackedId}
-                                hasFiles={row.files.length > 0}
+                                hasFiles={row.files.length > 0 || row.answers.length > 0}
                                 onApply={handleApplyAiEvaluation}
                                 onViewCopy={openCopy}
                             />
@@ -1414,6 +1424,7 @@ export const ActivityLogDialog = ({
                         feedback: submission?.feedback ?? null,
                         checkedFileId: submission?.checked_file_id ?? null,
                         lateSubmission: !!submission?.late_submission,
+                        answers: submission?.answers ?? [],
                     };
                 });
         }

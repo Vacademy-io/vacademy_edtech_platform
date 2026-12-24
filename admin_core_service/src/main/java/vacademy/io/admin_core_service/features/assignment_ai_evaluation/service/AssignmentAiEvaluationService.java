@@ -11,6 +11,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.assignment_ai_evaluation.client.AssignmentCopyCheckClient;
 import vacademy.io.admin_core_service.features.assignment_ai_evaluation.dto.AssignmentAiBulkDTO;
+import vacademy.io.admin_core_service.features.assignment_ai_evaluation.dto.AssignmentAiCriteria;
 import vacademy.io.admin_core_service.features.assignment_ai_evaluation.dto.AssignmentAiEvaluationDTO;
 import vacademy.io.admin_core_service.features.assignment_ai_evaluation.entity.AssignmentAiEvaluation;
 import vacademy.io.admin_core_service.features.assignment_ai_evaluation.entity.AssignmentAiEvaluationBatch;
@@ -19,6 +20,7 @@ import vacademy.io.admin_core_service.features.assignment_ai_evaluation.reposito
 import vacademy.io.admin_core_service.features.assignment_ai_evaluation.repository.AssignmentAiEvaluationRepository.LatestSubmissionRow;
 import vacademy.io.admin_core_service.features.credits.client.CreditClient;
 import vacademy.io.admin_core_service.features.credits.client.MeteringFields;
+import vacademy.io.admin_core_service.features.learner_tracking.dto.AssignmentQuestionAnswerDTO;
 import vacademy.io.admin_core_service.features.learner_tracking.entity.ActivityLog;
 import vacademy.io.admin_core_service.features.learner_tracking.entity.AssignmentSlideTracked;
 import vacademy.io.admin_core_service.features.learner_tracking.repository.AssignmentSlideTrackedRepository;
@@ -221,9 +223,26 @@ public class AssignmentAiEvaluationService {
         evaluationRepository.save(evaluation);
         try {
             Prepared prepared = new TransactionTemplate(transactionManager).execute(status -> prepare(evaluation));
-            String pdfUrl = copyUrl(evaluation, prepared.fileIds());
+            // Answers typed on screen with no upload are graded as text; with an upload they
+            // become pages of the copy, after the files.
+            boolean typedOnly = prepared.fileIds().isEmpty() && !prepared.answers().isEmpty();
+            if (!typedOnly && !AssignmentCopyPdfBuilder.typedAnswersFitTheCopy(prepared.answers())) {
+                // Pages in these scripts would reach the grader garbled and be marked wrong.
+                throw new VacademyException("Typed answers in this script (for example Hindi or Arabic) cannot be "
+                        + "added to an uploaded copy yet - check this submission by hand");
+            }
+            String pdfUrl = typedOnly ? null : copyUrl(evaluation, prepared.fileIds(), prepared.answers());
             Map<String, Object> request = buildGradeRequest(evaluation, prepared.questionText(),
-                    prepared.assignmentId(), pdfUrl);
+                    prepared.assignmentId(), pdfUrl, prepared.criteria());
+            if (typedOnly) {
+                asTypedAnswer(request, prepared.answers());
+            }
+            if (prepared.criteria() != null) {
+                // The teacher's criteria go into the grader's rubric store under this run's
+                // question id, the way assessment criteria do; the grader then marks by them.
+                copyCheckClient.putRubric(prepared.assignmentId(), evaluation.getInstituteId(), questionIdOf(request),
+                        AssignmentAiCriteriaService.toRubric(prepared.criteria(), evaluation.getMaxMarks()));
+            }
             String jobId = copyCheckClient.submitGrade(request);
             // One column only: a fast callback may already have moved the row on.
             evaluationRepository.setAiJobId(evaluation.getId(), jobId);
@@ -244,7 +263,8 @@ public class AssignmentAiEvaluationService {
         return false;
     }
 
-    record Prepared(String assignmentId, String questionText, List<String> fileIds) {
+    record Prepared(String assignmentId, String questionText, List<String> fileIds, AssignmentAiCriteria criteria,
+                    List<AssignmentQuestionAnswerDTO> answers) {
     }
 
     /** Everything read from the database, inside one transaction (the job has no open session). */
@@ -256,18 +276,24 @@ public class AssignmentAiEvaluationService {
         AssignmentSlide assignment = assignmentSlideRepository.findById(slide.getSourceId())
                 .orElseThrow(() -> new VacademyException("The assignment no longer exists"));
         List<String> fileIds = splitIds(tracked.toAssignmentSlideActivityLog().getCommaSeparatedFileIds());
-        return new Prepared(assignment.getId(), assignmentAsOneQuestion(slide, assignment), fileIds);
+        return new Prepared(assignment.getId(), assignmentAsOneQuestion(slide, assignment), fileIds,
+                AssignmentAiCriteriaService.parse(assignment.getAiCriteriaJson()), tracked.getAnswers());
     }
 
-    /** The one PDF the grader reads: the upload itself, or the merged copy. Recorded on the run. */
-    private String copyUrl(AssignmentAiEvaluation evaluation, List<String> fileIds) {
+    /**
+     * The one PDF the grader reads: the upload itself, or the merged copy (with any typed
+     * answers as its last pages). Recorded on the run.
+     */
+    private String copyUrl(AssignmentAiEvaluation evaluation, List<String> fileIds,
+                           List<AssignmentQuestionAnswerDTO> typed) {
         List<AssignmentCopyPdfBuilder.SourceFile> files = resolveFiles(fileIds);
         String url;
-        if (AssignmentCopyPdfBuilder.isSinglePdf(files)) {
+        if (typed.isEmpty() && AssignmentCopyPdfBuilder.isSinglePdf(files)) {
             evaluation.setSourceFileId(fileIds.get(0));
             url = files.get(0).url();
         } else {
-            evaluation.setSourceFileId(uploadMergedCopy(pdfBuilder.build(files), evaluation.getTrackedId()));
+            byte[] copy = typed.isEmpty() ? pdfBuilder.build(files) : pdfBuilder.build(files, typed);
+            evaluation.setSourceFileId(uploadMergedCopy(copy, evaluation.getTrackedId()));
             url = mediaService.getFilePublicUrlById(evaluation.getSourceFileId());
         }
         evaluationRepository.save(evaluation);
@@ -486,11 +512,21 @@ public class AssignmentAiEvaluationService {
 
     Map<String, Object> buildGradeRequest(AssignmentAiEvaluation evaluation, String questionText,
                                           String assignmentId, String pdfUrl) {
+        return buildGradeRequest(evaluation, questionText, assignmentId, pdfUrl, null);
+    }
+
+    Map<String, Object> buildGradeRequest(AssignmentAiEvaluation evaluation, String questionText,
+                                          String assignmentId, String pdfUrl, AssignmentAiCriteria criteria) {
         Map<String, Object> question = new LinkedHashMap<>();
         // The rubric ai_service generates is stored per (assessment_id, question_id) and
         // reused for every learner. Keying the question on its text and marks means an
-        // edited assignment gets a fresh rubric instead of the stale one.
-        question.put("question_id", "asg-" + shortHash(questionText + "|" + evaluation.getMaxMarks()));
+        // edited assignment gets a fresh rubric instead of the stale one. The teacher's own
+        // criteria get a key of their own that changes with them, so a generated rubric is
+        // never mistaken for theirs, and clearing them goes back to the generated one.
+        String key = questionText + "|" + evaluation.getMaxMarks();
+        question.put("question_id", criteria == null
+                ? "asg-" + shortHash(key)
+                : "asg-t-" + shortHash(key + "|" + AssignmentAiCriteriaService.write(criteria)));
         question.put("question_text", questionText);
         question.put("question_type", "LONG_ANSWER");
         question.put("max_marks", evaluation.getMaxMarks());
@@ -658,6 +694,43 @@ public class AssignmentAiEvaluationService {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /**
+     * Turns a copy request into a typed one: no PDF, the learner's answers as the text of the
+     * one question, each under its question (as the grader reads typed assessment answers).
+     */
+    @SuppressWarnings("unchecked")
+    static void asTypedAnswer(Map<String, Object> request, List<AssignmentQuestionAnswerDTO> answers) {
+        request.put("answer_mode", "TYPED");
+        request.remove("pdf_url");
+        request.remove("skip_answer_location");
+        List<Map<String, Object>> questions = (List<Map<String, Object>>) request.get("questions");
+        questions.get(0).put("student_answer", typedAnswersText(answers));
+    }
+
+    static String typedAnswersText(List<AssignmentQuestionAnswerDTO> answers) {
+        StringBuilder text = new StringBuilder();
+        int number = 1;
+        for (AssignmentQuestionAnswerDTO answer : answers) {
+            String given = answer.getAnswerText() != null
+                    ? answer.getAnswerText()
+                    : String.join(", ", answer.getSelectedOptionTexts() == null ? List.of() : answer.getSelectedOptionTexts());
+            text.append(number++).append(". ").append(escapeTags(answer.getQuestionText())).append('\n')
+                    .append("Answer: ").append(escapeTags(given)).append("\n\n");
+        }
+        return text.toString().trim();
+    }
+
+    /** The grader strips HTML tags from a typed answer; escape so "a < b" stays as written. */
+    private static String escapeTags(String text) {
+        return text == null ? "" : text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    @SuppressWarnings("unchecked")
+    static String questionIdOf(Map<String, Object> request) {
+        List<Map<String, Object>> questions = (List<Map<String, Object>>) request.get("questions");
+        return String.valueOf(questions.get(0).get("question_id"));
     }
 
     private static String shortHash(String text) {

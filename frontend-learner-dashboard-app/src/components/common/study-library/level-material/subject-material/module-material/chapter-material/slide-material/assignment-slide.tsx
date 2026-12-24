@@ -12,7 +12,7 @@ import {
 import { FileUploader, parseAllowedFileTypes } from "./file-uploader";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import authenticatedAxiosInstance from "@/lib/auth/axiosInstance";
-import { SUBMIT_ASSIGNMENT_SLIDE_ANSWERS, GET_ASSIGNMENT_ACTIVITY_LOGS } from "@/constants/urls";
+import { SUBMIT_ASSIGNMENT_SLIDE_ANSWERS, GET_ASSIGNMENT_ACTIVITY_LOGS, GET_SLIDE_BY_ID } from "@/constants/urls";
 import { getPublicUrl } from "@/services/upload_file";
 import { v4 as uuidv4 } from "uuid";
 import { getUserId } from "@/constants/getUserId";
@@ -57,6 +57,15 @@ import { useServerTime, getServerTime } from "@/hooks/use-server-time";
 import { getStudentDisplaySettings } from "@/services/student-display-settings";
 import { format, parseISO } from "date-fns";
 import { downloadLink } from "@/lib/download/save-file";
+import {
+  assignmentDraftKey,
+  buildAssignmentAnswers,
+  clearAssignmentDraft,
+  loadAssignmentDraft,
+  mergeQuestionDetails,
+  needsQuestionDetails,
+  saveAssignmentDraft,
+} from "./assignment-answers";
 
 /** Returns an SVG icon string based on file extension / MIME type */
 const getFileIconSvg = (fileName: string, mimeType: string): string => {
@@ -823,6 +832,80 @@ const AssignmentSlide = ({
     Record<string, string>
   >({});
   const [pdfPreview, setPdfPreview] = useState<PreviewRequest | null>(null);
+  // Answers typed into the assignment's own questions are kept on this device until the
+  // learner submits, so leaving the page or closing the app does not lose them.
+  // The chapter's slide list has the question texts but not their types or options, so the
+  // inputs could not be drawn; the full slide (the same read as the share-link page) has them.
+  const chapterQuestions = assignmentData.questions;
+  const questionDetails = useQuery({
+    queryKey: ["ASSIGNMENT_QUESTION_DETAILS", activeItem?.id],
+    queryFn: async () => {
+      const response = await authenticatedAxiosInstance.get(GET_SLIDE_BY_ID, {
+        params: { slideId: activeItem?.id },
+      });
+      return (response.data?.assignment_slide?.questions ?? []) as Question[];
+    },
+    enabled: Boolean(activeItem?.id) && needsQuestionDetails(chapterQuestions),
+    staleTime: 60 * 1000,
+    retry: 1,
+  });
+  const questions = useMemo(
+    () => mergeQuestionDetails(chapterQuestions ?? [], questionDetails.data),
+    [chapterQuestions, questionDetails.data]
+  );
+  const answerableQuestions = useMemo(
+    () => questions.filter((q) => q.text_data?.content),
+    [questions]
+  );
+  const answerableQuestionIds = useMemo(
+    () => answerableQuestions.map((q) => q.id),
+    [answerableQuestions]
+  );
+  const [draftKey, setDraftKey] = useState<string | null>(null);
+  const [draftSaved, setDraftSaved] = useState(false);
+  const typedAnswers = useMemo(
+    () => buildAssignmentAnswers(answerableQuestions, questionResponses, numericValuesMap),
+    [answerableQuestions, questionResponses, numericValuesMap]
+  );
+  const slideIdForDraft = activeItem?.id;
+  const hasQuestions = answerableQuestionIds.length > 0;
+  useEffect(() => {
+    let cancelled = false;
+    setDraftKey(null);
+    setDraftSaved(false);
+    setQuestionResponses({});
+    setNumericValuesMap({});
+    if (!slideIdForDraft || !hasQuestions) return;
+    void getUserId().then((userId) => {
+      if (cancelled) return;
+      const key = assignmentDraftKey(userId || "learner", slideIdForDraft);
+      const draft = loadAssignmentDraft(key);
+      if (draft) {
+        setQuestionResponses(draft.responses);
+        setNumericValuesMap(draft.numerics);
+        setDraftSaved(true);
+      }
+      setDraftKey(key);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [slideIdForDraft, hasQuestions]);
+  useEffect(() => {
+    if (!draftKey) return;
+    const timer = window.setTimeout(() => {
+      const saved = saveAssignmentDraft(draftKey, {
+        responses: questionResponses,
+        numerics: numericValuesMap,
+      });
+      setDraftSaved(
+        saved &&
+          (Object.keys(questionResponses).length > 0 ||
+            Object.keys(numericValuesMap).length > 0)
+      );
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [draftKey, questionResponses, numericValuesMap]);
   // Student Display Settings → Course settings → Assignment (both off by default).
   const [assignmentDisplay, setAssignmentDisplay] = useState({
     hideAttemptsAllowed: false,
@@ -1079,6 +1162,7 @@ const AssignmentSlide = ({
             comma_separated_file_ids: uploadedFileIds.join(","),
             date_submitted: new Date().toISOString(),
             marks: 0,
+            ...(typedAnswers.length > 0 ? { answers: typedAnswers } : {}),
           },
         ],
         video_slides_questions: [],
@@ -1129,6 +1213,11 @@ const AssignmentSlide = ({
     },
     onSuccess: () => {
       toast.success(t("assignmentSlide.toast.submitSuccess"));
+      // The answers went with the submission: the draft on the device is done.
+      if (draftKey) clearAssignmentDraft(draftKey);
+      setQuestionResponses({});
+      setNumericValuesMap({});
+      setDraftSaved(false);
       queryClient.invalidateQueries({ queryKey: ['ASSIGNMENT_GRADING_RESULTS'] });
       // Reconcile progress UI (chapter/module/course %) after the async
       // completion cascade lands. chapterId comes from the slide route URL,
@@ -1158,6 +1247,9 @@ const AssignmentSlide = ({
   // a prior online upload) — offline submissions aren't queued like
   // video/pdf/audio/quiz activity; they're simply blocked with a clear
   // message so the learner knows to retry once back online.
+  // A file, or an answer typed into one of the assignment's questions.
+  const nothingToSubmit = uploadedFileIds.length === 0 && typedAnswers.length === 0;
+
   const handleSubmit = async () => {
     const status = await Network.getStatus();
     if (!status.connected) {
@@ -1582,7 +1674,7 @@ const AssignmentSlide = ({
       )}
 
       {/* Questions Section */}
-      {assignmentData.questions && assignmentData.questions.length > 0 && (
+      {questions.length > 0 && (
         <Card className="mb-4 sm:mb-6 bg-white shadow-sm">
           <CardHeader className="space-y-1">
             <CardTitle className="text-lg sm:text-xl font-medium text-gray-900">
@@ -1591,9 +1683,14 @@ const AssignmentSlide = ({
             <CardDescription className="text-sm sm:text-base text-gray-600">
               {t("assignmentSlide.answerAllHint")}
             </CardDescription>
+            {draftSaved && (
+              <p className="text-xs text-gray-500">
+                {t("assignmentSlide.draftSavedOnDevice")}
+              </p>
+            )}
           </CardHeader>
           <CardContent>
-            {assignmentData.questions
+            {questions
               .filter((q: Question) => q.text_data?.content)
               .map((question: Question, index: number) => (
                 <div
@@ -1712,11 +1809,17 @@ const AssignmentSlide = ({
           >
             <button
               onClick={handleSubmit}
-              disabled={isSubmitting || isUploading || uploadedFileIds.length === 0}
-              title={uploadedFileIds.length === 0 ? t("assignmentSlide.uploadAtLeastOneFile") : undefined}
+              disabled={isSubmitting || isUploading || nothingToSubmit}
+              title={
+                nothingToSubmit
+                  ? hasQuestions
+                    ? t("assignmentSlide.uploadOrAnswer")
+                    : t("assignmentSlide.uploadAtLeastOneFile")
+                  : undefined
+              }
               className={cn(
                 "w-full rounded-md px-6 py-3 text-sm font-medium transition-colors sm:w-auto sm:py-2.5 sm:text-base",
-                isSubmitting || isUploading || uploadedFileIds.length === 0
+                isSubmitting || isUploading || nothingToSubmit
                   ? "cursor-not-allowed bg-gray-100 text-gray-400"
                   : isLate
                     ? "bg-amber-600 text-white hover:bg-amber-700"

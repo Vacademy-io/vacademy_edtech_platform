@@ -1,4 +1,5 @@
 import {
+    ASSIGNMENT_AI_CRITERIA,
     ASSIGNMENT_AI_EVALUATION_BULK,
     GET_ASSIGNMENT_AI_EVALUATION,
     TRIGGER_ASSIGNMENT_AI_EVALUATION,
@@ -96,6 +97,43 @@ export const triggerAssignmentAiBulk = async (
             package_session_id: packageSessionId,
             include_checked: includeChecked,
         },
+    });
+    return response.data;
+};
+
+/** A teacher's marking criteria for an assignment's AI check: the assessment criteria shape. */
+export interface AssignmentAiCriteria {
+    max_marks: number;
+    criteria: { name: string; description: string; max_marks: number }[];
+}
+
+/** The assignment's criteria (null = the AI writes its own), its total marks and its text. */
+export interface AssignmentAiCriteriaView {
+    slide_id: string;
+    total_marks: number | null;
+    assignment_text: string | null;
+    criteria: AssignmentAiCriteria | null;
+}
+
+export const fetchAssignmentAiCriteria = async (slideId: string): Promise<AssignmentAiCriteriaView> => {
+    const response = await authenticatedAxiosInstance({
+        method: 'GET',
+        url: ASSIGNMENT_AI_CRITERIA,
+        params: { slideId, instituteId: getInstituteId() },
+    });
+    return response.data;
+};
+
+/** Saves the criteria; null goes back to the AI's own. */
+export const saveAssignmentAiCriteria = async (
+    slideId: string,
+    criteria: AssignmentAiCriteria | null
+): Promise<AssignmentAiCriteriaView> => {
+    const response = await authenticatedAxiosInstance({
+        method: 'PUT',
+        url: ASSIGNMENT_AI_CRITERIA,
+        params: { slideId, instituteId: getInstituteId() },
+        data: { criteria },
     });
     return response.data;
 };
