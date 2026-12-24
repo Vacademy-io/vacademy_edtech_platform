@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { ScoreCard } from "./quiz-viewer";
 import { isMultiSelectQuestion, partialCreditFraction } from "./quiz-scoring";
 import { numericToleranceVerdict } from "./numeric-answer-match";
+import { isNumericQuestion, numericAnswerMatches } from "./quiz-instant-feedback";
 import type { QuizAttemptLog, QuizSideEntry } from "@/services/study-library/tracking-api/get-quiz-slide-activity-logs";
 import { getPublicUrl } from "@/services/upload_file";
 import { isRichTextEmpty, parseHtmlToString } from "@/lib/utils";
@@ -220,9 +221,11 @@ const isAnswerMatch = (
     return ans.size === correct.length && correct.every((c) => ans.has(c));
   }
   const ans = String(answer);
+  // Without a tolerance a numeric answer also matches as a number (12.5 = "12.50"), as the
+  // server grades it; an answer that matched as text before still does.
   return isMultiSelectQuestion(q.question_type)
     ? correct.length === 1 && correct[0] === ans
-    : correct.includes(ans);
+    : correct.includes(ans) || (isNumericQuestion(q.question_type) && numericAnswerMatches(ans, correct));
 };
 
 // Up to two decimals, no trailing zeros: 1, 0.5, 0.33.
