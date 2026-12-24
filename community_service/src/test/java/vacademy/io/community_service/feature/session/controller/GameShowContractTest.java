@@ -161,6 +161,7 @@ class GameShowContractTest {
         assertThat(plain.get("scoreboard_each_question").asBoolean()).isFalse();
         assertThat(plain.get("leaderboard_auto_seconds").asInt()).isEqualTo(5);
         assertThat(plain.get("phone_sounds").asBoolean()).isFalse();
+        assertThat(plain.get("phone_buttons_only").asBoolean()).isFalse();
         assertThat(plain.get("allow_custom_avatars").asBoolean()).isTrue();
         assertThat(plain.get("server_time").asLong()).isPositive();
         assertThat(plain.has("answer_open_at")).isTrue();
@@ -171,6 +172,7 @@ class GameShowContractTest {
                 + "\"get_ready_seconds\":25}").created;
         assertThat(odd.get("game_mode").asText()).isEqualTo("CLASSIC");
         assertThat(odd.get("theme_id").asText()).isEqualTo("prime_time");
+        assertThat(session("{\"theme_id\":\"Arcade_Pop\"}").created.get("theme_id").asText()).isEqualTo("arcade_pop");
         assertThat(odd.get("streak_mode").asText()).isEqualTo("SMALL");
         assertThat(odd.get("get_ready_seconds").asInt()).isEqualTo(10);
         assertThat(session("{\"get_ready_seconds\":-3}").created.get("get_ready_seconds").asInt()).isZero();
@@ -205,7 +207,7 @@ class GameShowContractTest {
 
     @Test
     void learnersGetTheirSettingsButNotThePresenterOnes() throws Exception {
-        Session s = session(GAME + ",\"phone_sounds\":true}");
+        Session s = session(GAME + ",\"phone_sounds\":true,\"phone_buttons_only\":true}");
         JsonNode joined = tree(join(s, "a", null, null).andExpect(status().isOk()).andReturn().getResponse()
                 .getContentAsString());
         JsonNode updated = tree(mvc.perform(get(LEARNER + "/get-updated-details/" + s.id))
@@ -214,6 +216,7 @@ class GameShowContractTest {
             assertThat(view.get("game_mode").asText()).isEqualTo("GAME_SHOW");
             assertThat(view.get("theme_id").asText()).isEqualTo("prime_time");
             assertThat(view.get("phone_sounds").asBoolean()).isTrue();
+            assertThat(view.get("phone_buttons_only").asBoolean()).isTrue();
             assertThat(view.get("speed_scoring").asBoolean()).isTrue();
             assertThat(view.get("streak_mode").asText()).isEqualTo("SMALL");
             assertThat(view.get("get_ready_seconds").asInt()).isZero();
@@ -365,6 +368,8 @@ class GameShowContractTest {
         JsonNode event = await(stream, "game_event", e -> "THEME_CHANGED".equals(e.path("type").asText()));
         assertThat(event.get("theme_id").asText()).isEqualTo("utsav_lights");
         assertThat(live(s).getThemeId()).isEqualTo("utsav_lights");
+        assertThat(tree(presenterPost(s, "/game/theme", "{\"theme_id\":\"arcade_pop\"}").andReturn().getResponse()
+                .getContentAsString()).get("theme_id").asText()).isEqualTo("arcade_pop");
         assertThat(tree(presenterPost(s, "/game/theme", "{\"theme_id\":\"nope\"}").andReturn().getResponse()
                 .getContentAsString()).get("theme_id").asText()).isEqualTo("prime_time");
     }

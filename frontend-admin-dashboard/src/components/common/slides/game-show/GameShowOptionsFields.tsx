@@ -9,6 +9,7 @@
  */
 import {
     Camera,
+    DeviceMobile,
     Fire,
     GameController,
     Lightning,
@@ -336,6 +337,15 @@ export function GameShowOptionsFields({
                         hint="Off: only the big screen plays music and sounds; phones vibrate. On for remote classes."
                         checked={value.phone_sounds}
                         onChange={(c) => set('phone_sounds', c)}
+                        disabled={disabled}
+                    />
+                    <SwitchRow
+                        id="game_phone_buttons_only"
+                        icon={<DeviceMobile className="size-4 text-primary-500" />}
+                        title="Phones show answer buttons only"
+                        hint="For a classroom with a projector: the question and options stay on the big screen, phones show just the coloured buttons. Leave off for remote classes."
+                        checked={value.phone_buttons_only}
+                        onChange={(c) => set('phone_buttons_only', c)}
                         disabled={disabled}
                     />
                     <SwitchRow

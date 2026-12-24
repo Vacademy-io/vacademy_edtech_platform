@@ -373,6 +373,32 @@
     font-size: 1.5em;
 }
 
+/* "Phones show answer buttons only": a 2-column pad of big shapes, even on the narrowest phones */
+.gs-buttons-hint {
+    margin: 0;
+    text-align: center;
+    font-family: var(--gt-font-heading);
+    font-weight: var(--gt-heading-weight);
+    font-size: 1.05rem;
+    color: var(--gt-muted);
+}
+
+.gs-tiles.is-grid.is-buttons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-block-size: none;
+}
+
+.gt-root .gs-tiles.is-buttons .gt-tile {
+    min-height: 6rem;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+}
+
+.gt-root .gs-tiles.is-buttons .gt-tile-glyph {
+    font-size: 2.6em;
+}
+
 .gt-root .gs-tiles.is-grid .gt-tile {
     min-height: 7.25rem;
     flex-direction: column;

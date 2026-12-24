@@ -1,8 +1,9 @@
 /**
  * Canvas confetti overlay (position absolute, inset 0, pointer-events none).
  * Bursts on mount when fire > 0 and again every time `fire` changes to a value > 0.
- * Theme shapes: gold strips (prime_time), marigold petals (utsav_lights), mixed strips /
- * dots / stars (boundary_night), a soft bloom ring (monsoon_calm), nothing (clarity).
+ * Theme shapes: two multicolour pops (arcade_pop), gold strips (prime_time), marigold petals
+ * (utsav_lights), mixed strips / dots / stars (boundary_night), a soft bloom ring (monsoon_calm),
+ * nothing (clarity).
  * ≤ 150 particles, requestAnimationFrame, stops itself, DPR aware (capped at 2), renders
  * nothing under reduced motion.
  *
@@ -118,7 +119,31 @@ class ConfettiRunner {
             this.particles.push({ ...p, age: 0, rot: rand(0, Math.PI * 2), tilt: rand(0, Math.PI * 2), swayPhase: rand(0, Math.PI * 2) });
         };
 
-        if (theme === 'prime_time') {
+        if (theme === 'arcade_pop') {
+            // Two quick pops, left and right of centre: dots, stars and short strips in the tile colours.
+            const shapes: Shape[] = ['dot', 'star', 'strip'];
+            for (let i = 0; i < budget; i++) {
+                const left = i % 2 === 0;
+                const angle = rand(0, Math.PI * 2);
+                const speed = rand(260, 720) * scale;
+                add({
+                    shape: shapes[i % 3] ?? 'dot',
+                    x: W * (left ? 0.3 : 0.7) + rand(-12, 12),
+                    y: H * 0.42 + rand(-12, 12),
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 220 * scale,
+                    vr: rand(-6, 6),
+                    vt: rand(5, 10),
+                    w: rand(7, 11),
+                    h: rand(9, 14),
+                    colour: pickColour(colours),
+                    life: life * rand(0.7, 1),
+                    gravity: 820 * scale,
+                    drag: 1.5,
+                    sway: 0,
+                });
+            }
+        } else if (theme === 'prime_time') {
             // Two gold cannons from the lower corners.
             for (let i = 0; i < budget; i++) {
                 const left = i % 2 === 0;

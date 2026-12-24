@@ -99,6 +99,8 @@ export interface SessionDetailsResponse {
     game_mode?: GameMode | string;
     theme_id?: string;
     phone_sounds?: boolean;
+    /** Game Show: choice questions show only the answer buttons on phones (question on the big screen). */
+    phone_buttons_only?: boolean;
     speed_scoring?: boolean;
     streak_mode?: GameStreakMode | string;
     get_ready_seconds?: number;

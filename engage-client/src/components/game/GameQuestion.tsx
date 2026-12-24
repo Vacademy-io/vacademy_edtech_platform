@@ -116,6 +116,9 @@ export const GameQuestion: React.FC<GameQuestionProps> = ({ sessionState, slide,
     );
     // Clarity keeps big stacked tiles (its larger type + pattern stripe don't fit a 2×2 on phones)
     const grid = isMcq && theme.id !== 'clarity' && isGridLayout(options, optionTexts);
+    // "Phones show answer buttons only" (projector classroom): choice questions show just the shape
+    // buttons in a 2-column pad; the question and option text stay on the big screen.
+    const buttonsOnly = data.phone_buttons_only === true && isMcq && options.length > 0;
 
     // CURRENT_SLIDE game fields count only for this slide and this opening of it
     const slideStart = data.slide_start_timestamp ?? null;
@@ -340,7 +343,7 @@ export const GameQuestion: React.FC<GameQuestionProps> = ({ sessionState, slide,
                     <>
                         {kind === 'MCQM' ? <p className="gs-small gt-muted">Tick every right answer, then press Submit.</p> : null}
                         <div
-                            className={`gs-tiles${grid ? ' is-grid' : ''}${options.length <= 4 ? ' is-fill' : ''}`}
+                            className={`gs-tiles${grid || buttonsOnly ? ' is-grid' : ''}${options.length <= 4 || buttonsOnly ? ' is-fill' : ''}${buttonsOnly ? ' is-buttons' : ''}`}
                             role="group"
                             aria-label="Answer options"
                         >
@@ -359,6 +362,7 @@ export const GameQuestion: React.FC<GameQuestionProps> = ({ sessionState, slide,
                                         checked={picked}
                                         busy={busy}
                                         onPress={() => onTile(o.id)}
+                                        glyphOnly={buttonsOnly}
                                     />
                                 );
                             })}
@@ -487,7 +491,11 @@ export const GameQuestion: React.FC<GameQuestionProps> = ({ sessionState, slide,
                         </>
                     ) : null}
                 </div>
-                <h2 className="gs-question gs-rich" dangerouslySetInnerHTML={{ __html: question.text?.content || 'Question' }} />
+                {buttonsOnly ? (
+                    <p className="gs-buttons-hint">The question is on the big screen. Tap the matching shape.</p>
+                ) : (
+                    <h2 className="gs-question gs-rich" dangerouslySetInnerHTML={{ __html: question.text?.content || 'Question' }} />
+                )}
                 {inputs}
                 {note ? (
                     <p className={`gs-note${note.kind === 'error' ? ' is-error' : ''}`} role={note.kind === 'error' ? 'alert' : 'status'}>

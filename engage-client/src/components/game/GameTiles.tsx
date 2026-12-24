@@ -21,9 +21,10 @@ interface TileBodyProps {
     fallbackText: string;
     tick?: boolean | null; // MCQM: show the tick box (true = ticked)
     status?: string | null; // "✓ Correct" etc.
+    glyphOnly?: boolean; // "Phones show answer buttons only": shape + letter, the text is on the big screen
 }
 
-const TileBody: React.FC<TileBodyProps> = ({ index, html, fallbackText, tick, status }) => (
+const TileBody: React.FC<TileBodyProps> = ({ index, html, fallbackText, tick, status, glyphOnly }) => (
     <>
         <span className="gt-tile-glyph" aria-hidden="true">
             <GameGlyph glyph={optionGlyph(index)} />
@@ -31,7 +32,7 @@ const TileBody: React.FC<TileBodyProps> = ({ index, html, fallbackText, tick, st
         <span className="gt-tile-letter" aria-hidden="true">
             {optionLetter(index)}
         </span>
-        {html ? (
+        {glyphOnly ? null : html ? (
             <span className="gt-tile-text gs-rich" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />
         ) : (
             <span className="gt-tile-text" aria-hidden="true">
@@ -60,9 +61,11 @@ interface AnswerTileProps {
     checked: boolean;
     busy: boolean;
     onPress: () => void;
+    /** Shape + letter only (the option text is on the big screen); the screen-reader label keeps the text. */
+    glyphOnly?: boolean;
 }
 
-export const AnswerTile: React.FC<AnswerTileProps> = ({ index, option, text, stateClass, multi, checked, busy, onPress }) => (
+export const AnswerTile: React.FC<AnswerTileProps> = ({ index, option, text, stateClass, multi, checked, busy, onPress, glyphOnly }) => (
     <button
         type="button"
         className={`gt-tile gt-tile-${index % 6}${stateClass ? ` ${stateClass}` : ''}`}
@@ -73,7 +76,7 @@ export const AnswerTile: React.FC<AnswerTileProps> = ({ index, option, text, sta
             if (!busy) onPress();
         }}
     >
-        <TileBody index={index} html={option.text?.content ?? ''} fallbackText={text} tick={multi ? checked : null} />
+        <TileBody index={index} html={option.text?.content ?? ''} fallbackText={text} tick={multi ? checked : null} glyphOnly={glyphOnly} />
     </button>
 );
 

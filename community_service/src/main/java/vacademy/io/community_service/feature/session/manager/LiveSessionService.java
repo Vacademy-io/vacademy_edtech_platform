@@ -347,6 +347,7 @@ public class LiveSessionService {
         session.setLeaderboardAutoSeconds(
                 GameShowSettings.leaderboardAutoSeconds(createSessionDto.getLeaderboardAutoSeconds()));
         session.setPhoneSounds(GameShowSettings.flag(createSessionDto.getPhoneSounds(), false));
+        session.setPhoneButtonsOnly(GameShowSettings.flag(createSessionDto.getPhoneButtonsOnly(), false));
         session.setAllowCustomAvatars(GameShowSettings.flag(createSessionDto.getAllowCustomAvatars(), true));
         session.setInviteCode(generateInviteCode());
         session.setCreateSessionDto(createSessionDto);

@@ -33,6 +33,8 @@ export interface GameShowSessionSettings {
      */
     classic_scoreboard_each_question: boolean;
     phone_sounds: boolean;
+    /** Phones show only the answer buttons on choice questions (question + options on the big screen). */
+    phone_buttons_only: boolean;
     allow_custom_avatars: boolean;
 }
 
