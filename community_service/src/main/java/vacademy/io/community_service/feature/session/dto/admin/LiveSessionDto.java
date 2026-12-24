@@ -88,6 +88,11 @@ public class LiveSessionDto {
     /** Presenter flow: seconds before that leaderboard opens by itself. */
     private Integer leaderboardAutoSeconds = GameShowSettings.DEFAULT_LEADERBOARD_AUTO_SECONDS;
     private Boolean phoneSounds = false;
+    /**
+     * Game Show: phones show only the answer buttons for choice questions; the question and
+     * option text stay on the big screen (a projector classroom). Learners need it.
+     */
+    private Boolean phoneButtonsOnly = false;
     /** Learners may upload a photo as their avatar (any mode). */
     private Boolean allowCustomAvatars = true;
     /** Epoch ms when answers open on the current question slide (Game Show only), else null. */
