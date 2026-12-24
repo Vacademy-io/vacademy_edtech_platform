@@ -30,6 +30,7 @@ public class CreateSessionDto {
     private String streakMode;
     private Integer getReadySeconds;
     private Boolean scoreboardEachQuestion;
+    private Integer leaderboardAutoSeconds;
     private Boolean phoneSounds;
     private Boolean allowCustomAvatars;
 }

@@ -341,7 +341,11 @@ public class LiveSessionService {
         session.setSpeedScoring(GameShowSettings.flag(createSessionDto.getSpeedScoring(), true));
         session.setStreakMode(GameShowSettings.streakMode(createSessionDto.getStreakMode()));
         session.setGetReadySeconds(GameShowSettings.getReadySeconds(createSessionDto.getGetReadySeconds()));
-        session.setScoreboardEachQuestion(GameShowSettings.flag(createSessionDto.getScoreboardEachQuestion(), true));
+        // Classic shows a leaderboard between questions only when the host asked for one.
+        session.setScoreboardEachQuestion(GameShowSettings.flag(createSessionDto.getScoreboardEachQuestion(),
+                GameShowSettings.GAME_SHOW.equals(session.getGameMode())));
+        session.setLeaderboardAutoSeconds(
+                GameShowSettings.leaderboardAutoSeconds(createSessionDto.getLeaderboardAutoSeconds()));
         session.setPhoneSounds(GameShowSettings.flag(createSessionDto.getPhoneSounds(), false));
         session.setAllowCustomAvatars(GameShowSettings.flag(createSessionDto.getAllowCustomAvatars(), true));
         session.setInviteCode(generateInviteCode());
@@ -705,7 +709,7 @@ public class LiveSessionService {
         ObjectNode node = MAPPER.valueToTree(session);
         AnswerKeySanitizer.stripPresentation(node.get("slides"));
         // Presenter-only Game Show fields; learners get the phase and open time on CURRENT_SLIDE.
-        node.remove(List.of("scoreboard_each_question", "answer_open_at", "game_phase"));
+        node.remove(List.of("scoreboard_each_question", "leaderboard_auto_seconds", "answer_open_at", "game_phase"));
         node.put("server_time", System.currentTimeMillis());
         return node;
     }

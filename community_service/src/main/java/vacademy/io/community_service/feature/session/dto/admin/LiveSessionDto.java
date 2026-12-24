@@ -80,8 +80,13 @@ public class LiveSessionDto {
     private Boolean speedScoring = true;
     private String streakMode = GameShowSettings.STREAK_SMALL;
     private Integer getReadySeconds = GameShowSettings.DEFAULT_GET_READY_SECONDS;
-    /** Presenter flow flag, kept so a refreshed presenter gets it back. */
+    /**
+     * Presenter flow flag (both modes), kept so a refreshed presenter gets it back. Game Show
+     * defaults it on; Classic only when the host turns it on.
+     */
     private Boolean scoreboardEachQuestion = true;
+    /** Presenter flow: seconds before that leaderboard opens by itself. */
+    private Integer leaderboardAutoSeconds = GameShowSettings.DEFAULT_LEADERBOARD_AUTO_SECONDS;
     private Boolean phoneSounds = false;
     /** Learners may upload a photo as their avatar (any mode). */
     private Boolean allowCustomAvatars = true;
