@@ -311,7 +311,7 @@ async function cmdPublish(cfg) {
   // review details
   const notes = readText(cfg.reviewNotes, cfg._dir);
   const rd = {
-    ...(cfg.demo ? { demoAccountName: cfg.demo.username, demoAccountPassword: cfg.demo.password, demoAccountRequired: true } : {}),
+    ...(cfg.demo ? { demoAccountName: cfg.demo.username, ...(cfg.demo.password ? { demoAccountPassword: cfg.demo.password } : {}), demoAccountRequired: true } : {}),
     ...(notes ? { notes } : {}),
     contactFirstName: cfg.contact?.firstName || "Shreyash",
     contactLastName: cfg.contact?.lastName || "Jain",
