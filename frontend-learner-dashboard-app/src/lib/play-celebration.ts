@@ -85,9 +85,26 @@ export function shouldCelebrateSlide(slideId: string): boolean {
 
 // ── Engagement tasks: skin- and outcome-gated ─────────────────────────
 
-/** Which skin the call site is rendering (from usePlayTheme / useCleanerPlayTheme). */
+/** Which skin the call site is rendering (see {@link celebrationSkinFor}). */
 export type CelebrationSkin = "play" | "cleanerPlay" | "other";
 export type CelebrationKind = "correct" | "complete" | "milestone";
+
+/**
+ * The celebration skin of a screen, from its theme hooks. Play and Cleaner
+ * Play share one look (ui-play, lib/app-skin.ts); what makes a screen Play
+ * proper is the colour layer on top (`vivid`, usePlayVividTheme). Without it
+ * the screen is Cleaner Play, which celebrates quietly. `legacyCleanerPlay`
+ * is the old ui-cleaner-play class (useCleanerPlayTheme), kept so a screen
+ * still wearing it behaves as before.
+ */
+export function celebrationSkinFor(theme: {
+  play: boolean;
+  vivid: boolean;
+  legacyCleanerPlay?: boolean;
+}): CelebrationSkin {
+  if (theme.play) return theme.vivid ? "play" : "cleanerPlay";
+  return theme.legacyCleanerPlay ? "cleanerPlay" : "other";
+}
 
 /** A small burst for Cleaner Play, which celebrates correct answers only. */
 function celebrateSmall(): void {

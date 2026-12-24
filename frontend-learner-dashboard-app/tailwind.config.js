@@ -358,6 +358,24 @@ module.exports = {
           "brand-tint": "var(--play-brand-tint)",
           line: "var(--play-line)",
           "line-deep": "var(--play-line-deep)",
+          // Play proper (ui-play-vivid) only. A card names its hue with
+          // data-tone, and everything inside it draws with these: the filled
+          // colour, the label on it and its lip; coloured text; the tinted
+          // surface with its edge and lip. See "Tones" in play-theme.css.
+          // They have no value in Cleaner Play: use them behind `vivid:`.
+          tone: "var(--play-tone)",
+          "tone-fg": "var(--play-tone-fg)",
+          "tone-deep": "var(--play-tone-deep)",
+          "tone-ink": "var(--play-tone-ink)",
+          "tone-soft": "var(--play-tone-soft)",
+          "tone-line": "var(--play-tone-line)",
+          "tone-lip": "var(--play-tone-lip)",
+          // The one button that stands on the filled hero (brand-colours.ts).
+          pop: "var(--play-pop)",
+          "pop-fg": "var(--play-pop-fg)",
+          "pop-deep": "var(--play-pop-deep)",
+          "pop-chip": "var(--play-pop-chip)",
+          "pop-chip-fg": "var(--play-pop-chip-fg)",
           // rgb form so Tailwind alpha modifiers work (text-play-ink/80);
           // plain var() colors silently drop the /N modifier. The Play skin
           // sets --play-ink-rgb to a deeper slate; anywhere else the old
@@ -553,6 +571,15 @@ module.exports = {
         "play-2d-brand": "0 2px 0 0 var(--play-brand-deep)",
         "play-3d-brand": "0 3px 0 0 var(--play-brand-deep)",
         "play-4d-brand": "0 4px 0 0 var(--play-brand-deep)",
+        // Play proper: the lip of a tinted card and of a filled control in
+        // the hue of the card it is in, and the lips of the filled hero and
+        // of its button.
+        "play-lip-tone": "0 3px 0 0 var(--play-tone-lip)",
+        "play-lip-tone-sm": "0 2px 0 0 var(--play-tone-lip)",
+        "play-2d-tone": "0 2px 0 0 var(--play-tone-deep)",
+        "play-3d-tone": "0 3px 0 0 var(--play-tone-deep)",
+        "play-5d-brand": "0 5px 0 0 var(--play-brand-deep)",
+        "play-5d-pop": "0 5px 0 0 var(--play-pop-deep)",
         // Play (gamified) 3D drop shadows keyed to the Duolingo deep shades.
         "play-2d-success": "0 2px 0 0 var(--play-c-success-deep)",
         "play-2d-danger": "0 2px 0 0 var(--play-c-danger-deep)",
@@ -669,6 +696,14 @@ module.exports = {
       addVariant("pw-md-only", '[data-pw="md"] &'); // 600px to 839px
       addVariant("pw-lg", '[data-pw~="lg"] &'); // 840px and up: main + side column
       addVariant("pw-xl", '[data-pw~="xl"] &'); // 1020px and up
+    }),
+    // Play proper. Play and Cleaner Play share every screen and both carry
+    // ui-play; Play carries ui-play-vivid too and paints those screens in
+    // colour. A `vivid:` class only ever adds to what Cleaner Play shows.
+    // The html prefix makes it outrank the `[.ui-play_&]:` class it
+    // recolours wherever the two land in the stylesheet.
+    plugin(({ addVariant }) => {
+      addVariant("vivid", "html.ui-play-vivid &");
     }),
   ],
 };

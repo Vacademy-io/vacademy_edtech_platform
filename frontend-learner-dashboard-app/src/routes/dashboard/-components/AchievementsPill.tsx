@@ -11,7 +11,7 @@ import {
 import { getInstituteId } from "@/constants/helper";
 import { AchievementsDialog } from "./AchievementsDialog";
 import { useCorporateTheme } from "@/hooks/use-corporate-theme";
-import { usePlayTheme } from "@/hooks/use-play-theme";
+import { usePlayVividTheme } from "@/hooks/use-play-vivid-theme";
 import { POINTS_ME_KEY, applyResultToPointsCache, usePointsSummary } from "@/services/points";
 import { ENGAGEMENT_RESULT_EVENT, type EngagementSubmitResponse } from "@/services/engagement";
 import { useQueryClient } from "@tanstack/react-query";
@@ -33,7 +33,8 @@ export function AchievementsPill({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
   // Corporate: monochrome line icons instead of a gold trophy + brand star.
   const isCorporate = useCorporateTheme();
-  const isPlay = usePlayTheme();
+  // Play proper only: the points pop is an event, and Cleaner Play stays quiet on those.
+  const isPlay = usePlayVividTheme();
   const visibleData = storeData ?? fallback;
   const { data: serverPoints } = usePointsSummary({
     enabled: Boolean(visibleData) && visibleData?.badgesEnabled !== false,
@@ -84,12 +85,15 @@ export function AchievementsPill({ className }: { className?: string }) {
     <>
       <button
         type="button"
+        data-tone="sun"
         onClick={() => setOpen(true)}
         aria-label={t("achievements.title")}
         title={t("achievements.title")}
         className={cn(
           "flex h-9 items-center gap-2 rounded-full border border-primary-200/50 bg-white px-2.5 transition-colors duration-200 hover:border-primary-300 hover:bg-primary-50 dark:border-neutral-700 dark:bg-neutral-800 dark:hover:bg-neutral-700 [.ui-play_&]:rounded-full [.ui-play_&]:border-play-line [.ui-play_&]:hover:border-play-line [.ui-play_&]:hover:bg-play-brand-soft",
           "[.ui-corporate_&]:rounded-md [.ui-corporate_&]:border-border [.ui-corporate_&]:hover:border-border [.ui-corporate_&]:hover:bg-muted",
+          // Play proper: a sunny chip on a small lip (points are the sun hue).
+          "vivid:border-play-tone-line vivid:bg-play-tone-soft vivid:shadow-play-lip-tone-sm vivid:hover:border-play-tone-line vivid:hover:bg-play-tone-soft",
           className
         )}
       >
@@ -97,7 +101,7 @@ export function AchievementsPill({ className }: { className?: string }) {
           <Trophy weight={isCorporate ? "regular" : "fill"} className="h-4 w-4 text-warning-500 [.ui-corporate_&]:text-muted-foreground [.ui-play_&]:text-play-warn" />
           <span className="text-caption font-semibold text-foreground [.ui-play_&]:font-black [.ui-play_&]:text-play-ink">{badgeCount}</span>
         </span>
-        <span className="hidden items-center gap-1 border-s border-primary-200/50 ps-2 dark:border-neutral-700 sm:flex [.ui-corporate_&]:border-border [.ui-play_&]:border-play-line">
+        <span className="hidden items-center gap-1 border-s border-primary-200/50 ps-2 dark:border-neutral-700 sm:flex [.ui-corporate_&]:border-border [.ui-play_&]:border-play-line vivid:border-play-tone-line">
           <Star weight={isCorporate ? "regular" : "fill"} className="h-4 w-4 text-primary-500 [.ui-corporate_&]:text-muted-foreground [.ui-play_&]:text-play-gold" />
           <span
             key={popXp ? awardSeq : "xp"}

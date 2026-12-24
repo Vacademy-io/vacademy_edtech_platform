@@ -113,6 +113,7 @@ import cleanerIconCourses from "@/assets/cleaner-play/icon-courses.webp";
 import cleanerIconAssessments from "@/assets/cleaner-play/icon-assessments.webp";
 import cleanerIconLive from "@/assets/cleaner-play/icon-live-sessions.webp";
 import { usePlayTheme } from "@/hooks/use-play-theme";
+import { usePlayVividTheme } from "@/hooks/use-play-vivid-theme";
 import { usePlayContentBand } from "@/components/design-system/play/use-play-content-band";
 import { useCleanerPlayTheme } from "@/hooks/use-cleaner-play-theme";
 import { useFunTheme } from "@/hooks/use-fun-theme";
@@ -394,6 +395,10 @@ function DashboardComponent() {
   const { setActiveItem } = useContentStore();
   const { getUserTimezone } = useServerTime();
   const isPlayTheme = usePlayTheme();
+  // Play proper (the colour layer on top of ui-play). Cleaner Play shares
+  // Play's look, so what a learner is OFFERED, as opposed to how it looks,
+  // is decided on this and not on isPlayTheme.
+  const isPlayVivid = usePlayVividTheme();
   // Play arranges the page by the room it has, not by the window (the side menu
   // can leave a tablet a phone's width): the page wrapper carries the measure.
   const playBandRef = usePlayContentBand<HTMLDivElement>(isPlayTheme);
@@ -1272,6 +1277,7 @@ function DashboardComponent() {
           className="stat-card-courses [.ui-vibrant_&]:bg-primary-50 [.ui-vibrant_&]:border-primary-100 [.ui-vibrant_&]:border-t-4 [.ui-vibrant_&]:border-t-primary-300"
           iconClassName="[.ui-vibrant_&]:bg-primary-100 [.ui-vibrant_&]:text-primary-500 [.ui-play_&]:bg-white/70 [.ui-play_&]:text-play-info-soft-ink [.ui-play_&]:ring-0"
           cleanerIllustrationSrc={cleanerIconCourses}
+          tone="sky"
         />
       ),
     },
@@ -1294,6 +1300,7 @@ function DashboardComponent() {
           className="stat-card-live [.ui-vibrant_&]:bg-primary-50 [.ui-vibrant_&]:border-primary-100 [.ui-vibrant_&]:border-t-4 [.ui-vibrant_&]:border-t-primary-300"
           iconClassName="[.ui-vibrant_&]:bg-primary-100 [.ui-vibrant_&]:text-primary-500 [.ui-play_&]:bg-white/70 [.ui-play_&]:text-play-navy-soft-ink [.ui-play_&]:ring-0"
           cleanerIllustrationSrc={cleanerIconLive}
+          tone="coral"
         />
       ),
     },
@@ -1317,6 +1324,7 @@ function DashboardComponent() {
           className="stat-card-assessments [.ui-vibrant_&]:bg-primary-50 [.ui-vibrant_&]:border-primary-100 [.ui-vibrant_&]:border-t-4 [.ui-vibrant_&]:border-t-primary-300"
           iconClassName="[.ui-vibrant_&]:bg-primary-100 [.ui-vibrant_&]:text-primary-500 [.ui-play_&]:bg-white/70 [.ui-play_&]:text-play-accent-soft-ink [.ui-play_&]:ring-0"
           cleanerIllustrationSrc={cleanerIconAssessments}
+          tone="grape"
         />
       ),
     },
@@ -1757,8 +1765,9 @@ function DashboardComponent() {
       case "MY_MEMBERSHIP":
       case "MY_BOOKS":
       case "MY_ORDERS":
-        // Commerce widgets stay hidden for the play (K-12) audience.
-        return isPlayTheme ? null : builtinFragments[widget];
+        // Commerce widgets stay hidden for Play proper (its K-12 audience).
+        // Cleaner Play wears Play's look but keeps them, as it always has.
+        return isPlayVivid ? null : builtinFragments[widget];
       case "GAMIFICATION":
         return showGamification ? builtinFragments.GAMIFICATION : null;
       default:

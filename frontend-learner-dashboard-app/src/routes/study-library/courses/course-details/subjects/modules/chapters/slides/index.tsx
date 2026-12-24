@@ -80,7 +80,7 @@ import {
 } from "@/components/ui/popover";
 import { getSlideCompletionThreshold } from "@/constants/study-library";
 import { recordSlideVisit } from "@/services/resume-thread";
-import { usePlayTheme } from "@/hooks/use-play-theme";
+import { usePlayVividTheme } from "@/hooks/use-play-vivid-theme";
 import {
   celebrateCompletion,
   celebrateMilestone,
@@ -1149,8 +1149,10 @@ function Slides() {
   // Confetti + an XP-pop toast when a slide CROSSES the completion threshold
   // during this session, a bigger volley when that crossing completes the
   // chapter, and a milestone volley when the streak increments to a milestone.
-  // All user-visible celebration is gated on the play skin.
-  const isPlay = usePlayTheme();
+  // All user-visible celebration is gated on the play skin: Play proper,
+  // which is ui-play with its colour layer (lib/app-skin.ts). Cleaner Play
+  // wears ui-play too and has never celebrated here.
+  const isPlay = usePlayVividTheme();
   const playStreak = usePlayGamificationStore((s) => s.data?.currentStreak);
 
   // Last-seen completion per slide id. Seeded on first observation so slides

@@ -13,6 +13,7 @@ import {
   formatSessionTimeInUserTimezone,
 } from "@/utils/timezone";
 import { cn } from "@/lib/utils";
+import { VIVID_CARD, VIVID_INSET } from "@/components/design-system/play/tones";
 import { useCleanerPlayTheme } from "@/hooks/use-cleaner-play-theme";
 import { usePlayTheme } from "@/hooks/use-play-theme";
 import iconLiveSessions from "@/assets/cleaner-play/icon-live-sessions.webp";
@@ -145,6 +146,7 @@ export function UpcomingLiveClassesWidget({
 
   return (
     <Card
+      data-tone="coral"
       className={cn(
         "relative overflow-hidden transition-shadow hover:shadow-md",
         // Vibrant: white card with a tenant-primary top rail (no fixed hues)
@@ -155,6 +157,9 @@ export function UpcomingLiveClassesWidget({
         "[.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card",
         "[.ui-play_&]:hover:shadow-play-card",
         "[.ui-play_&]:flex [.ui-play_&]:flex-row [.ui-play_&]:items-stretch",
+        // Play proper: live classes are coral, the colour of "happening now".
+        VIVID_CARD,
+        "vivid:hover:shadow-play-lip-tone",
         // Cleaner Play: the shared cp-card shell (rule is scoped to
         // .ui-cleaner-play, so this class is inert on other skins)
         "cp-card"
@@ -177,7 +182,7 @@ export function UpcomingLiveClassesWidget({
               className="h-11 w-11 object-contain"
             />
           ) : isPlay ? (
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-danger-soft">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-danger-soft vivid:bg-white vivid:shadow-play-lip-tone-sm">
               <img
                 src={iconLiveSessions}
                 alt=""
@@ -218,7 +223,7 @@ export function UpcomingLiveClassesWidget({
             <p
               className={cn(
                 "text-xs text-muted-foreground mt-0.5",
-                "[.ui-play_&]:text-play-ink/60 [.ui-play_&]:font-bold",
+                "[.ui-play_&]:text-play-ink/60 [.ui-play_&]:font-bold vivid:text-play-tone-ink",
                 "cp-muted"
               )}
             >
@@ -235,7 +240,8 @@ export function UpcomingLiveClassesWidget({
             // for screen readers so the title has room on the narrow rail.
             "[.ui-play_&]:size-8 [.ui-play_&]:shrink-0 [.ui-play_&]:rounded-full [.ui-play_&]:p-0 [.ui-play_&]:text-play-ink/40",
             "[.ui-play_&]:hover:bg-play-brand-soft [.ui-play_&]:hover:text-play-ink",
-            "[.ui-play_&]:focus-visible:ring-2 [.ui-play_&]:focus-visible:ring-play-ink/30"
+            "[.ui-play_&]:focus-visible:ring-2 [.ui-play_&]:focus-visible:ring-play-ink/30",
+            "vivid:text-play-tone-ink vivid:hover:bg-white vivid:hover:text-play-tone-ink"
           )}
           onClick={() => navigate({ to: "/study-library/live-class" })}
         >
@@ -255,6 +261,7 @@ export function UpcomingLiveClassesWidget({
             className={cn(
               "flex flex-col items-start gap-2 p-3 border rounded-lg bg-green-50/60 dark:bg-green-900/10 border-green-200 dark:border-green-900/50",
               "[.ui-play_&]:bg-play-brand-soft [.ui-play_&]:border-transparent [.ui-play_&]:rounded-play-card-sm",
+              VIVID_INSET,
               "[.ui-cleaner-play_&]:border-cp-border"
             )}
           >
@@ -262,7 +269,8 @@ export function UpcomingLiveClassesWidget({
               <div
                 className={cn(
                   "p-2 bg-green-100 dark:bg-green-900/30 rounded-lg text-green-700 dark:text-green-400 shrink-0",
-                  "[.ui-play_&]:bg-white [.ui-play_&]:text-play-brand-ink [.ui-play_&]:rounded-full"
+                  "[.ui-play_&]:bg-white [.ui-play_&]:text-play-brand-ink [.ui-play_&]:rounded-full",
+                  "vivid:bg-play-tone-soft vivid:text-play-tone-ink"
                 )}
               >
                 <ClassIcon session={session} size={16} />
@@ -341,6 +349,7 @@ export function UpcomingLiveClassesWidget({
               className={cn(
                 "flex flex-col items-start gap-2 p-3 border rounded-lg",
                 "[.ui-play_&]:bg-play-brand-soft [.ui-play_&]:border-transparent [.ui-play_&]:rounded-play-card-sm",
+              VIVID_INSET,
                 "[.ui-cleaner-play_&]:border-cp-border"
               )}
             >
@@ -348,7 +357,8 @@ export function UpcomingLiveClassesWidget({
                 <div
                   className={cn(
                     "p-2 bg-secondary-100 dark:bg-secondary-100 rounded-lg text-secondary-500 dark:text-secondary-500 shrink-0",
-                    "[.ui-play_&]:bg-white [.ui-play_&]:text-play-brand-ink [.ui-play_&]:rounded-full"
+                    "[.ui-play_&]:bg-white [.ui-play_&]:text-play-brand-ink [.ui-play_&]:rounded-full",
+                  "vivid:bg-play-tone-soft vivid:text-play-tone-ink"
                   )}
                 >
                   <Calendar weight="duotone" size={16} />
@@ -382,7 +392,7 @@ export function UpcomingLiveClassesWidget({
                       <span
                         className={cn(
                           "whitespace-nowrap text-secondary-500 dark:text-secondary-500 font-medium",
-                          "[.ui-play_&]:text-play-brand-ink [.ui-play_&]:font-bold"
+                          "[.ui-play_&]:text-play-brand-ink [.ui-play_&]:font-bold vivid:text-play-tone-ink"
                         )}
                       >
                         ({relTime})

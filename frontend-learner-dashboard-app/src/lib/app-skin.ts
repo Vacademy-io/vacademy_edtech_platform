@@ -2,6 +2,11 @@
  * The app skin class on <html> (Vibrant, Play, Cleaner Play, Corporate, Fun,
  * Neon City) and its suspension while an exam screen with its own look is open.
  *
+ * Play and Cleaner Play are one family. Both carry ui-play: the shared screens,
+ * the white cards, the institute's colour on the button. Play adds ui-play-vivid,
+ * which paints those same screens in colour (a filled hero, a hue for each kind
+ * of card). Cleaner Play is ui-play alone, the calm version.
+ *
  * Every skin sheet is keyed on one of these classes, and so are the custom
  * properties a skin redefines on <html>. A themed exam screen has to look like
  * the exam it copies, not like the institute's skin, so while it is mounted
@@ -16,6 +21,9 @@
 export const APP_SKIN_CLASSES = [
   "ui-vibrant",
   "ui-play",
+  "ui-play-vivid",
+  // No skin applies this one any more (Cleaner Play is ui-play alone). It stays
+  // in the list so a class left by an older build is still taken off.
   "ui-cleaner-play",
   "ui-corporate",
   "ui-fun",
@@ -45,16 +53,17 @@ export const isAppSkinSuspended = (): boolean => suspendCount > 0;
 /**
  * The classes <html> carries for a skin value. Neon City, Stage, Calm and Pulse
  * are drawn on Fun's screens, so each carries ui-fun as well: every Fun rule and every useFunTheme()
- * reader applies, and the ui-neon-city sheet repaints them.
+ * reader applies, and the ui-neon-city sheet repaints them. Play carries ui-play
+ * and ui-play-vivid; Cleaner Play carries ui-play only.
  */
 export function uiSkinClasses(skin: string | null | undefined): AppSkinClass[] {
   switch (skin) {
     case "vibrant":
       return ["ui-vibrant"];
     case "play":
-      return ["ui-play"];
+      return ["ui-play", "ui-play-vivid"];
     case "cleanerPlay":
-      return ["ui-cleaner-play"];
+      return ["ui-play"];
     case "corporate":
       return ["ui-corporate"];
     case "fun":

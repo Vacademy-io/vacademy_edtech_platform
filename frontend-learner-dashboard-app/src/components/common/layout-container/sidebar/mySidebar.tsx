@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 
 import { sideBarStateType } from "../../../../types/layout-container-types";
 import { SidebarItem } from "./sidebar-item";
+import { playNavTone } from "@/components/design-system/play/tones";
 import { collectSidebarNavRoutes } from "./active-route";
 import {
   getHamBurgerSidebarItemsData,
@@ -898,6 +899,7 @@ export const MySidebar = ({
                     to={(obj.to || "/") as string}
                     badgeCount={obj.id === "chat" ? chatUnreadCount : undefined}
                     navRoutes={navRoutes}
+                    tone={playNavTone(obj.id, key, obj.to)}
                     onClick={closeMobileSidebar}
                   />
                 </div>

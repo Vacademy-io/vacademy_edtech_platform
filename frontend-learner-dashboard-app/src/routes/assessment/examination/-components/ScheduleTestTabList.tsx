@@ -3,6 +3,7 @@ import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { assessmentTypes } from "@/types/assessment";
 import { PlayCircle, CalendarDots, ClockCounterClockwise } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
+import { VIVID_TAB, VIVID_TAB_COUNT } from "@/components/design-system/play/tones";
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef } from "react";
 
@@ -58,7 +59,10 @@ const ScheduleTestTabList = ({
               value={type}
               className={cn(
                 "flex items-center gap-1 px-2 py-2 text-sm sm:gap-2 sm:px-4 font-medium transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm",
-                "flex-1 sm:flex-none justify-center"
+                "flex-1 sm:flex-none justify-center",
+                // Play proper: the open tab is filled with the brand colour
+                "group",
+                VIVID_TAB
               )}
             >
               <Icon className="w-4 h-4" />
@@ -68,7 +72,10 @@ const ScheduleTestTabList = ({
               {count > 0 && (
                 <Badge
                   variant="secondary"
-                  className="rounded-full sm:ms-1 px-2 py-0.5 text-caption h-5 min-w-5 flex items-center justify-center bg-primary/10 text-primary hover:bg-primary/20"
+                  className={cn(
+                    "rounded-full sm:ms-1 px-2 py-0.5 text-caption h-5 min-w-5 flex items-center justify-center bg-primary/10 text-primary hover:bg-primary/20",
+                    VIVID_TAB_COUNT
+                  )}
                 >
                   {count}
                 </Badge>

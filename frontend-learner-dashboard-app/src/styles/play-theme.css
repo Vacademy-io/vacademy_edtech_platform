@@ -3,12 +3,20 @@
    SOLID colors, NO gradients, BOLD shapes, FUN illustrations
    Applied via .ui-play class on <html> (mutually exclusive with .ui-vibrant)
 
-   The look in one paragraph: white cards on the institute's canvas, a
-   cool hairline and a soft lift; anything you can press carries a lip.
-   The institute's own colour leads (hero wash, filled button, active
-   menu row, progress); Play's fixed hues (flame orange, points gold,
-   info blue, badge purple, success green, live red) are accents that
-   sit on small icon squares, chips and bars, never on a whole card.
+   Two skins share this sheet (lib/app-skin.ts): Cleaner Play is .ui-play
+   alone; Play is .ui-play plus .ui-play-vivid.
+
+   The shared look in one paragraph: white cards on the institute's
+   canvas, a cool hairline and a soft lift; anything you can press carries
+   a lip. The institute's own colour leads (hero wash, filled button,
+   active menu row, progress); Play's fixed hues (flame orange, points
+   gold, info blue, badge purple, success green, live red) are accents
+   that sit on small icon squares, chips and bars, never on a whole card.
+   That is all Cleaner Play shows.
+
+   Play proper paints the same screens in colour: the last section of this
+   file, "PLAY PROPER — ui-play-vivid", where each kind of card does take a
+   hue of its own. Nothing above that section may depend on .ui-play-vivid.
    ===================================================================== */
 
 /* ── Play Color Tokens ────────────────────────────────────────────── */
@@ -929,3 +937,149 @@ html.ui-play .border[class~="[.ui-play_&]:border-0"][class~="[.ui-play_&]:border
 /* (SIDEBAR OVERRIDES block removed 2026-06-11: its !important rules MASKED
    the redesigned sidebar's [.ui-play_&] JSX styling. Custom route sidebars
    fall back to the quiet CVA baseline.) */
+
+/* ══════════════════════════════════════════════════════════════════════
+   PLAY PROPER — ui-play-vivid
+   Everything above is the look Play and Cleaner Play share, and it is all
+   Cleaner Play has. Play carries ui-play-vivid as well (lib/app-skin.ts),
+   and from here down the same screens are painted in colour:
+     • the hero is filled with the institute's colour;
+     • every kind of card has a hue of its own (a "tone"): a tinted
+       surface, an edge and a lip in that hue, a filled button or icon;
+     • a white card's edge and lip carry the brand's hue, not a cool grey.
+   A component opts in with the `vivid:` variant and a data-tone. Nothing
+   here changes what Cleaner Play shows.
+   Unlayered on purpose: Tailwind copies a layered rule for every variant
+   of a utility class it names.
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* First paint only. usePlaySkinRuntime writes the exact shades on <html>
+   (worked out for contrast in brand-colours.ts) a moment later. */
+html.ui-play-vivid {
+  --play-line: hsl(var(--primary-200));
+  --play-line-deep: hsl(var(--primary-300));
+  --play-brand-wash: hsl(var(--primary-50));
+  --play-brand-edge: hsl(var(--primary-200));
+  --play-brand-lip: hsl(var(--primary-300));
+  --play-pop: var(--play-c-gold);
+  --play-pop-fg: #4a3900;
+  --play-pop-deep: #d9a600;
+  --play-pop-chip: #ffffff;
+  --play-pop-chip-fg: #836700;
+}
+
+/* ── Tones ──────────────────────────────────────────────────────────────
+   Seven shades per hue:
+     --play-tone        the filled colour (button, icon square, bar)
+     --play-tone-fg     a label or icon on it
+     --play-tone-deep   the lip under it
+     --play-tone-ink    text in that hue on the tinted surface or on white
+     --play-tone-soft   the tinted card surface
+     --play-tone-line   its 1px edge
+     --play-tone-lip    the lip under the card
+   Every -fg reads at 4.5:1 or better on its fill, and every -ink at 4.5:1
+   or better on its -soft (so on white too). The fills are too bright to
+   carry a white label, which is why the labels are a deep shade of the
+   same hue. A card with no data-tone of its own is in the brand's tone. */
+html.ui-play-vivid,
+html.ui-play-vivid [data-tone="brand"] {
+  --play-tone: var(--play-brand);
+  --play-tone-fg: var(--play-brand-fg);
+  --play-tone-deep: var(--play-brand-deep);
+  --play-tone-ink: var(--play-brand-ink);
+  --play-tone-soft: var(--play-brand-wash);
+  --play-tone-line: var(--play-brand-edge);
+  --play-tone-lip: var(--play-brand-lip);
+}
+
+html.ui-play-vivid [data-tone="sky"] {
+  --play-tone: var(--play-c-info);
+  --play-tone-fg: #04364d;
+  --play-tone-deep: var(--play-c-info-deep);
+  --play-tone-ink: #0b6f9d;
+  --play-tone-soft: #e0f4fe;
+  --play-tone-line: #a8dffb;
+  --play-tone-lip: #7dd0f9;
+}
+
+html.ui-play-vivid [data-tone="grape"] {
+  --play-tone: var(--play-c-accent);
+  --play-tone-fg: #43096f;
+  --play-tone-deep: var(--play-c-accent-deep);
+  --play-tone-ink: #8a3bbf;
+  --play-tone-soft: #f5e9ff;
+  --play-tone-line: #e3bdff;
+  --play-tone-lip: #d49bff;
+}
+
+html.ui-play-vivid [data-tone="coral"] {
+  --play-tone: var(--play-c-danger);
+  --play-tone-fg: #460000;
+  --play-tone-deep: var(--play-c-danger-deep);
+  --play-tone-ink: #c81e1e;
+  --play-tone-soft: #ffe9e9;
+  --play-tone-line: #ffbdbd;
+  --play-tone-lip: #ff9c9c;
+}
+
+html.ui-play-vivid [data-tone="tangerine"] {
+  --play-tone: var(--play-c-warn);
+  --play-tone-fg: #4d2c00;
+  --play-tone-deep: var(--play-c-warn-deep);
+  --play-tone-ink: #9a5a00;
+  --play-tone-soft: #fff0d9;
+  --play-tone-line: #ffd699;
+  --play-tone-lip: #ffc266;
+}
+
+html.ui-play-vivid [data-tone="sun"] {
+  --play-tone: var(--play-c-gold);
+  --play-tone-fg: #4a3900;
+  --play-tone-deep: var(--play-c-gold-deep);
+  --play-tone-ink: #836700;
+  --play-tone-soft: #fff6d1;
+  --play-tone-line: #ffe585;
+  --play-tone-lip: #ffd94d;
+}
+
+html.ui-play-vivid [data-tone="mint"] {
+  --play-tone: var(--play-c-success);
+  --play-tone-fg: #173b00;
+  --play-tone-deep: var(--play-c-success-deep);
+  --play-tone-ink: #3a7410;
+  --play-tone-soft: #e8f7d9;
+  --play-tone-line: #bfe89b;
+  --play-tone-lip: #a2dd70;
+}
+
+/* ── Home: the filled hero ──────────────────────────────────────────────
+   The greeting is an h1 inside .dashboard-container, whose colour the
+   shared sheet pins with !important; on the filled band it takes the
+   label colour worked out for the institute's colour. */
+html.ui-play-vivid .dashboard-container .play-hero h1 {
+  color: var(--play-brand-fg) !important;
+}
+
+/* ── A tinted box keeps its own edge ────────────────────────────────────
+   The hairline rule further up pins the edge of every white, bordered,
+   rounded box (with !important), and some Play boxes are white only in
+   Cleaner Play. In Play proper a box that names a tone edge gets it. The
+   attribute is named twice to outweigh that rule; this one also comes
+   later in the sheet. */
+html.ui-play.ui-play-vivid .border[class~="vivid:border-play-tone-line"][class~="vivid:border-play-tone-line"] {
+  border-color: var(--play-tone-line) !important;
+}
+
+/* ── A filled button in its card's hue ──────────────────────────────────
+   "One fill for everything filled in the institute's colour" (further up)
+   pins the brand fill and label on every default button, with !important.
+   In Play proper a button that asks for its card's hue (the class
+   vivid:!bg-play-tone) gets it. The selector repeats that rule's parts,
+   plus both skin classes, so that it outweighs it. */
+html.ui-play.ui-play-vivid .bg-primary.text-primary-foreground[class~="vivid:!bg-play-tone"]:not(:disabled),
+html.ui-play.ui-play-vivid .bg-primary-500.text-primary-foreground[class~="vivid:!bg-play-tone"]:not(:disabled),
+html.ui-play.ui-play-vivid .bg-primary.text-white[class~="vivid:!bg-play-tone"]:not(:disabled),
+html.ui-play.ui-play-vivid .bg-primary-500.text-white[class~="vivid:!bg-play-tone"]:not(:disabled) {
+  background-color: var(--play-tone) !important;
+  color: var(--play-tone-fg) !important;
+}

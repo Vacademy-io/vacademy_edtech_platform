@@ -45,6 +45,7 @@ import {
 import { summarizeAttempts } from "../-utils/attempt-limit";
 import { hasNoExpiry, toUtcDate } from "@/utils/assessment-window";
 import { cn } from "@/lib/utils";
+import { VIVID_CARD } from "@/components/design-system/play/tones";
 import { useTranslation } from "react-i18next";
 import { openStudentReport } from "@/services/student-report-routing";
 
@@ -323,6 +324,7 @@ export const AssessmentCard = ({
   return (
     <>
       <Card
+        data-tone={isLoudLive ? "coral" : "grape"}
         className={cn(
           "w-full overflow-hidden transition-shadow duration-200",
           // Play: the shared card (white comes from Card itself; naming it
@@ -336,6 +338,9 @@ export const AssessmentCard = ({
               )
             : "hover:shadow-sm",
           isPast && "shadow-none",
+          // Play proper: a test that is open or coming up is a tinted card
+          // (coral while it is live, grape otherwise); a past one stays white.
+          !isPast && cn(VIVID_CARD, "vivid:hover:shadow-play-lip-tone"),
         )}
       >
         {/* ---------- PAST: collapsed row ---------- */}
@@ -402,13 +407,13 @@ export const AssessmentCard = ({
                 </span>
               )}
               {showCloseCountdown && msToClose !== null && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-danger-50 px-2.5 py-0.5 text-caption font-medium tabular-nums text-danger-600">
+                <span className="inline-flex items-center gap-1 rounded-full bg-danger-50 px-2.5 py-0.5 text-caption font-medium tabular-nums text-danger-600 vivid:bg-white vivid:font-bold vivid:text-play-tone-ink">
                   <Timer size={14} aria-hidden="true" />
                   {t("card.meta.closesIn", { time: formatCountdown(msToClose) })}
                 </span>
               )}
               {showStartCountdown && msToStart !== null && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2.5 py-0.5 text-caption font-medium tabular-nums text-primary-500 [.ui-play_&]:bg-play-gold-soft [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink">
+                <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2.5 py-0.5 text-caption font-medium tabular-nums text-primary-500 [.ui-play_&]:bg-play-gold-soft [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink vivid:bg-white vivid:text-play-tone-ink">
                   <Timer size={14} aria-hidden="true" />
                   {t("card.meta.startsIn", { time: formatCountdown(msToStart) })}
                 </span>
@@ -420,6 +425,7 @@ export const AssessmentCard = ({
                     "[.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink",
                     isPractice &&
                       "[.ui-play_&]:border-transparent [.ui-play_&]:bg-play-gold-soft",
+                    "vivid:border-play-tone-line vivid:bg-white vivid:text-play-tone-ink",
                   )}
                 >
                   {playModeLabel(assessmentInfo.play_mode)}
@@ -430,6 +436,7 @@ export const AssessmentCard = ({
                   className={cn(
                     "ms-auto inline-flex items-center rounded-full border border-border bg-muted px-2.5 py-0.5 text-caption font-medium text-muted-foreground",
                     "[.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink",
+                    "vivid:border-play-tone-line vivid:text-play-tone-ink",
                   )}
                 >
                   {playModeLabel(assessmentInfo.play_mode)}

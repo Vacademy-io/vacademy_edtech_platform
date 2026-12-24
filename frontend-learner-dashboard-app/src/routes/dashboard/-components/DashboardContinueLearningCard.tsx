@@ -22,6 +22,7 @@ import iconContinue from "@/assets/cleaner-play/icon-continue.webp";
 import emptyLearningIllustration from "@/assets/cleaner-play/empty-learning.webp";
 import { useFunTheme } from "@/hooks/use-fun-theme";
 import { FunContinueFold } from "./fun/FunContinueFold";
+import { VIVID_BUTTON, VIVID_CARD, VIVID_INSET } from "@/components/design-system/play/tones";
 
 // Skeleton mirroring the card layout to avoid layout shift while loading
 const ContinueLearningCardSkeleton = () => (
@@ -141,8 +142,16 @@ export const ContinueLearningCard = ({
                 // bands, see usePlayContentBand): stacked and centred in a
                 // phone's width, the picture beside the words with the button
                 // under them from 600px, and one row once there is room for it.
-                <div className="flex h-full flex-col items-center gap-4 rounded-play-card border border-play-line bg-white p-5 text-center shadow-play-card pw-md:flex-row pw-md:gap-5 pw-md:text-start">
-                    <span className="flex size-24 shrink-0 items-end justify-center overflow-hidden rounded-full bg-play-brand-soft pw-md:size-28">
+                // Play proper: green when everything is done, blue as an
+                // invitation to start.
+                <div
+                    data-tone={isFirstRun ? "sky" : "mint"}
+                    className={cn(
+                        "flex h-full flex-col items-center gap-4 rounded-play-card border border-play-line bg-white p-5 text-center shadow-play-card pw-md:flex-row pw-md:gap-5 pw-md:text-start",
+                        VIVID_CARD
+                    )}
+                >
+                    <span className="flex size-24 shrink-0 items-end justify-center overflow-hidden rounded-full bg-play-brand-soft vivid:bg-white pw-md:size-28">
                         <img
                             src={emptyLearningIllustration}
                             alt=""
@@ -152,7 +161,7 @@ export const ContinueLearningCard = ({
                     </span>
                     <div className="flex min-w-0 flex-col items-center gap-4 pw-md:flex-1 pw-md:items-start pw-md:gap-3 pw-xl:flex-row pw-xl:items-center pw-xl:gap-5">
                         <div className="min-w-0 space-y-1 pw-xl:flex-1">
-                            <h3 className="text-h3 font-black text-play-ink">
+                            <h3 className="text-h3 font-black text-play-ink vivid:text-play-tone-ink">
                                 {isFirstRun ? t("continueLearning.startLearningTitle") : t("continueLearning.allCaughtUpTitle")}
                             </h3>
                             <p className="text-body font-medium text-play-ink/70">
@@ -171,7 +180,10 @@ export const ContinueLearningCard = ({
                         <button
                             type="button"
                             onClick={() => navigate({ to: "/study-library/courses" })}
-                            className="inline-flex h-11 shrink-0 items-center gap-2 rounded-play-btn border border-play-line bg-white px-5 text-body font-black uppercase tracking-wide text-play-brand-ink shadow-play-lip transition-transform active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-play-ink/30"
+                            className={cn(
+                                "inline-flex h-11 shrink-0 items-center gap-2 rounded-play-btn border border-play-line bg-white px-5 text-body font-black uppercase tracking-wide text-play-brand-ink shadow-play-lip transition-transform active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-play-ink/30",
+                                VIVID_BUTTON
+                            )}
                         >
                             {isFirstRun ? (
                                 <Play weight="fill" size={16} />
@@ -309,10 +321,17 @@ export const ContinueLearningCard = ({
 
     if (isPlay) {
         return (
-            <div className="flex h-full flex-col gap-4 rounded-play-card border border-play-line bg-white p-4 shadow-play-card sm:p-5">
+            // Play proper: lessons are blue, like the courses they belong to.
+            <div
+                data-tone="sky"
+                className={cn(
+                    "flex h-full flex-col gap-4 rounded-play-card border border-play-line bg-white p-4 shadow-play-card sm:p-5",
+                    VIVID_CARD
+                )}
+            >
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <span className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-info-soft">
+                        <span className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-info-soft vivid:bg-white vivid:shadow-play-lip-tone-sm">
                             <img
                                 src={iconContinue}
                                 alt=""
@@ -321,8 +340,8 @@ export const ContinueLearningCard = ({
                             />
                         </span>
                         <div>
-                            <p className="text-body font-black uppercase tracking-wide text-play-ink">{t("continueLearning.title")}</p>
-                            <p className="text-caption font-bold text-play-ink/60">
+                            <p className="text-body font-black uppercase tracking-wide text-play-ink vivid:text-play-tone-ink">{t("continueLearning.title")}</p>
+                            <p className="text-caption font-bold text-play-ink/60 vivid:text-play-tone-ink">
                                 {t("continueLearning.slidesInProgress", {
                                     count: data.slides.length,
                                     slide: (data.slides.length === 1
@@ -336,7 +355,7 @@ export const ContinueLearningCard = ({
                             </p>
                         </div>
                     </div>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-play-success-soft px-2.5 py-1 text-3xs font-black uppercase tracking-wide text-play-success-soft-ink">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-play-success-soft px-2.5 py-1 text-3xs font-black uppercase tracking-wide text-play-success-soft-ink vivid:bg-white">
                         <Sparkle size={10} weight="fill" /> {t("membership.statusActive")}
                     </span>
                 </div>
@@ -347,14 +366,17 @@ export const ContinueLearningCard = ({
                             type="button"
                             key={slide.slide_id}
                             onClick={() => onResumeClick(slide)}
-                            className="flex w-full cursor-pointer items-center gap-3 rounded-play-card-sm bg-play-brand-soft p-2.5 text-start transition-colors hover:bg-play-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-play-ink/30"
+                            className={cn(
+                                "flex w-full cursor-pointer items-center gap-3 rounded-play-card-sm bg-play-brand-soft p-2.5 text-start transition-colors hover:bg-play-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-play-ink/30",
+                                VIVID_INSET
+                            )}
                         >
                             <span
                                 className={cn(
                                     "flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-black",
                                     index === 0
-                                        ? "bg-play-brand text-play-brand-fg"
-                                        : "bg-white text-play-ink/60"
+                                        ? "bg-play-brand text-play-brand-fg vivid:bg-play-tone vivid:text-play-tone-fg"
+                                        : "bg-white text-play-ink/60 vivid:bg-play-tone-soft vivid:text-play-tone-ink"
                                 )}
                             >
                                 {index + 1}
@@ -378,8 +400,8 @@ export const ContinueLearningCard = ({
                     className={cn(
                         "flex w-full items-center justify-center gap-2 rounded-play-btn py-3 text-body font-black uppercase tracking-wide transition-transform active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-play-ink/30",
                         heroOffersResume
-                            ? "border border-play-line bg-white text-play-brand-ink shadow-play-lip-sm"
-                            : "bg-play-brand text-play-brand-fg shadow-play-3d-brand"
+                            ? "border border-play-line bg-white text-play-brand-ink shadow-play-lip-sm vivid:border-play-tone-line vivid:text-play-tone-ink vivid:shadow-play-lip-tone-sm vivid:active:shadow-none"
+                            : cn("bg-play-brand text-play-brand-fg shadow-play-3d-brand", VIVID_BUTTON)
                     )}
                 >
                     <Play weight="fill" size={16} />

@@ -16,7 +16,8 @@ import { MyButton } from "@/components/design-system/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePlayTheme } from "@/hooks/use-play-theme";
 import { useCleanerPlayTheme } from "@/hooks/use-cleaner-play-theme";
-import { celebrate, celebrationKindFor } from "@/lib/play-celebration";
+import { usePlayVividTheme } from "@/hooks/use-play-vivid-theme";
+import { celebrate, celebrationKindFor, celebrationSkinFor } from "@/lib/play-celebration";
 import type { EngagementItem, EngagementSubmitResponse, FlashcardResult } from "@/services/engagement";
 import { ecn, skinClasses } from "../engagement-tone";
 import { FlipCard, type FlipCardSide } from "./FlipCard";
@@ -87,6 +88,7 @@ export function FlashcardsBody({ item, onComplete, onSubmitted, showPoints = tru
   const { t, i18n } = useTranslation("dashboardEngagement");
   const session = useFlashcardSession(item, { onSubmitted });
   const isPlay = usePlayTheme();
+  const isVivid = usePlayVividTheme();
   const isCleanerPlay = useCleanerPlayTheme();
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -214,8 +216,12 @@ export function FlashcardsBody({ item, onComplete, onSubmitted, showPoints = tru
     if (!showPoints || phase !== "summary" || session.readOnly || !session.result || celebratedRef.current) return;
     celebratedRef.current = true;
     const kind = celebrationKindFor(session.result);
-    if (kind) celebrate(kind, { skin: isPlay ? "play" : isCleanerPlay ? "cleanerPlay" : "other" });
-  }, [showPoints, phase, session.readOnly, session.result, isPlay, isCleanerPlay]);
+    if (kind) {
+      celebrate(kind, {
+        skin: celebrationSkinFor({ play: isPlay, vivid: isVivid, legacyCleanerPlay: isCleanerPlay }),
+      });
+    }
+  }, [showPoints, phase, session.readOnly, session.result, isPlay, isVivid, isCleanerPlay]);
 
   const next = () => {
     if (session.result) onComplete(session.result);

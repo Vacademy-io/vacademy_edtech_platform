@@ -95,3 +95,33 @@ describe("use-case skins", () => {
     expect(root().className).toBe("light ui-fun ui-clinic");
   });
 });
+
+describe("Play and Cleaner Play", () => {
+  it("share ui-play; Play adds its colour layer on top", () => {
+    expect(uiSkinClasses("play")).toEqual(["ui-play", "ui-play-vivid"]);
+    expect(uiSkinClasses("cleanerPlay")).toEqual(["ui-play"]);
+    applyAppSkinClass(uiSkinClasses("play"));
+    expect(root().className).toBe("light ui-play ui-play-vivid");
+    applyAppSkinClass(uiSkinClasses("cleanerPlay"));
+    expect(root().className).toBe("light ui-play");
+    applyAppSkinClass(uiSkinClasses("play"));
+    expect(root().className).toBe("light ui-play ui-play-vivid");
+  });
+
+  it("neither puts the old ui-cleaner-play class on, and the next skin takes a leftover one off", () => {
+    expect(uiSkinClasses("play")).not.toContain("ui-cleaner-play");
+    expect(uiSkinClasses("cleanerPlay")).not.toContain("ui-cleaner-play");
+    root().classList.add("ui-cleaner-play");
+    applyAppSkinClass(uiSkinClasses("cleanerPlay"));
+    expect(root().className).toBe("light ui-play");
+  });
+
+  it("an exam hold takes both Play classes off and puts both back", () => {
+    applyAppSkinClass(uiSkinClasses("play"));
+    const release = suspendAppSkin();
+    expect(root().className).toBe("light");
+    release();
+    expect(root().classList.contains("ui-play")).toBe(true);
+    expect(root().classList.contains("ui-play-vivid")).toBe(true);
+  });
+});

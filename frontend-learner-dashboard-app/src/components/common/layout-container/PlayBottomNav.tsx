@@ -13,6 +13,7 @@ import { useFunTheme } from "@/hooks/use-fun-theme";
 import { useSidebar } from "@/components/ui/sidebar";
 import { funBarLabel } from "./fun-bottom-bar";
 import { STUDENT_NAV_ICONS } from "@/constants/student-nav-icons";
+import { playNavTone } from "@/components/design-system/play/tones";
 import {
   arrangeBottomBar,
   isExternalNavRoute,
@@ -111,6 +112,7 @@ function transformTabs(
       const labelKey = tab.id === "dashboard" ? "common.home" : LABEL_KEYS[tab.id];
 
       return {
+        id: tab.id,
         icon: ICON_MAP[tab.id] || createLetterIcon((tab.label || tab.id || "?").charAt(0).toUpperCase()),
         title: tab.label || (labelKey ? t(labelKey) : tab.id) || "",
         to: firstRoute,
@@ -212,25 +214,39 @@ function configuredNavItems(
 function NavEntry({
   item,
   className,
+  tone,
   children,
 }: {
   item: BottomNavItem;
   className: string;
+  /** Play proper: the entry's hue (its icon is drawn in it). */
+  tone?: string;
   children: React.ReactNode;
 }) {
   if (item.external) {
     return (
-      <a href={item.to} target="_blank" rel="noopener noreferrer" className={className}>
+      <a href={item.to} target="_blank" rel="noopener noreferrer" data-tone={tone} className={className}>
         {children}
       </a>
     );
   }
   return (
-    <Link to={item.to || "/"} className={className}>
+    <Link to={item.to || "/"} data-tone={tone} className={className}>
       {children}
     </Link>
   );
 }
+
+/**
+ * Play proper (vivid:), for the bar and the rail alike: the open page's tile
+ * is filled with the institute's colour on a lip, and every other entry's
+ * icon is drawn in the entry's own hue. Added to the Play classes only.
+ */
+const VIVID_NAV_TILE_ACTIVE =
+  "vivid:bg-play-brand vivid:text-play-brand-fg vivid:shadow-play-2d-brand vivid:group-active:shadow-none";
+const VIVID_NAV_TILE_IDLE = "vivid:text-play-tone-ink";
+/** The same, for a page inside the More sheet: its square is tinted in its hue too. */
+const VIVID_MORE_TILE_IDLE = "vivid:bg-play-tone-soft vivid:text-play-tone-ink";
 
 /**
  * Fun: the catalog key a bar label is read from in the bar's own render, with the
@@ -398,6 +414,7 @@ export const PlayBottomNav: React.FC<PlayBottomNavProps> = ({
             <NavEntry
               key={i}
               item={item}
+              tone={playNavTone(item.id, i, item.to)}
               className={cn(
                 "group flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1.5 transition-all duration-150",
                 isFun && "fun-nav__item",
@@ -410,8 +427,8 @@ export const PlayBottomNav: React.FC<PlayBottomNavProps> = ({
                   isActive
                     ? primaryTone
                       ? "bg-primary/10 text-primary"
-                      : "bg-play-brand-soft text-play-brand-ink group-active:translate-y-0.5"
-                    : "text-muted-foreground"
+                      : cn("bg-play-brand-soft text-play-brand-ink group-active:translate-y-0.5", VIVID_NAV_TILE_ACTIVE)
+                    : cn("text-muted-foreground", !primaryTone && VIVID_NAV_TILE_IDLE)
                 )}
               >
                 {Icon &&
@@ -486,6 +503,7 @@ export const PlayBottomNav: React.FC<PlayBottomNavProps> = ({
                     <NavEntry
                       key={i}
                       item={item}
+                      tone={playNavTone(item.id, visibleItems.length + i, item.to)}
                       className={cn(
                         "group flex min-h-12 flex-col items-center gap-2 rounded-xl p-4 transition-all",
                         isActive
@@ -502,7 +520,7 @@ export const PlayBottomNav: React.FC<PlayBottomNavProps> = ({
                             ? primaryTone
                               ? "bg-primary/10 text-primary"
                               : "bg-white text-play-brand-ink"
-                            : "bg-muted text-muted-foreground"
+                            : cn("bg-muted text-muted-foreground", !primaryTone && VIVID_MORE_TILE_IDLE)
                         )}
                       >
                         {Icon &&
@@ -641,6 +659,7 @@ export const PlayNavRail: React.FC<PlayNavRailProps> = ({
           <NavEntry
             key={i}
             item={item}
+            tone={playNavTone(item.id, i, item.to)}
             className="group flex min-h-12 w-full flex-col items-center justify-center gap-1 py-1.5 transition-all duration-150"
           >
             <div
@@ -649,8 +668,11 @@ export const PlayNavRail: React.FC<PlayNavRailProps> = ({
                 isActive
                   ? primaryTone
                     ? "bg-primary/10 text-primary"
-                    : "bg-play-brand-soft text-play-brand-ink group-active:translate-y-0.5"
-                  : "text-muted-foreground group-hover:bg-muted"
+                    : cn("bg-play-brand-soft text-play-brand-ink group-active:translate-y-0.5", VIVID_NAV_TILE_ACTIVE)
+                  : cn(
+                      "text-muted-foreground group-hover:bg-muted",
+                      !primaryTone && "vivid:text-play-tone-ink vivid:group-hover:bg-play-tone-soft"
+                    )
               )}
             >
               {Icon &&

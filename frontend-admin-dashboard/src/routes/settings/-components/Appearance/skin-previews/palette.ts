@@ -94,32 +94,231 @@ export function brandPalette(brandHex: string): BrandPalette {
 /* Fixed skin colours (copied from the learner skin stylesheets)        */
 /* ------------------------------------------------------------------ */
 
-/** styles/play-theme.css */
+/** styles/play-theme.css: the fixed colours Play and Cleaner Play share. */
 export const PLAY = {
     success: '#58CC02', // design-lint-ignore: learner Play token --play-c-success
     successDeep: '#46A302', // design-lint-ignore: learner Play token --play-c-success-deep
-    successSoft: '#EFF7E9', // design-lint-ignore: learner Play token --play-c-success-soft
-    successSoftInk: '#417915', // design-lint-ignore: learner Play token --play-c-success-soft-ink
-    highlight: '#FFF3CD', // design-lint-ignore: learner Play token --play-c-highlight
-    highlightEdge: '#F6E3A6', // design-lint-ignore: learner Play hero edge
-    navy: '#235390', // design-lint-ignore: learner Play token --play-c-navy
-    navySoft: '#EDF1F8', // design-lint-ignore: learner Play token --play-c-navy-soft
-    infoSoft: '#E9F6FB', // design-lint-ignore: learner Play token --play-c-info-soft
-    infoSoftEdge: '#D2ECF7', // design-lint-ignore: learner Play course card edge
-    infoSoftInk: '#0E78AA', // design-lint-ignore: learner Play token --play-c-info-soft-ink
-    ink: '#3C3C3C', // design-lint-ignore: learner Play token --play-c-ink
+    ink: '#262D38', // design-lint-ignore: learner Play token --play-ink-rgb
+    muted: '#9AA3AF', // design-lint-ignore: a quiet caret on a white Play card
 } as const;
 
-/** styles/cleaner-play-theme.css */
-export const CLEANER = {
-    ink: '#392F27', // design-lint-ignore: learner Cleaner Play token --cp-ink
-    muted: '#7D7468', // design-lint-ignore: learner Cleaner Play token --cp-muted
-    line: '#E6E0D2', // design-lint-ignore: learner Cleaner Play token --cp-border
-    sage: '#7C8F63', // design-lint-ignore: learner Cleaner Play token --cp-sage
-    terracotta: '#B2603A', // design-lint-ignore: learner Cleaner Play token --cp-terracotta
-    terracottaTint: '#F8ECE6', // design-lint-ignore: learner Cleaner Play token --cp-terracotta-tint
-    goldTint: '#FAF3E4', // design-lint-ignore: learner Cleaner Play token --cp-gold-tint
-} as const;
+/**
+ * styles/play-theme.css, "PLAY PROPER": the hues Play tints its cards in.
+ * Each card names one hue for what it is about (sky for courses, grape for
+ * tests, coral for live classes, tangerine for the streak, sun for points and
+ * reviews, mint for attendance). `fill` is the bright colour, `fg` the label
+ * on it, `ink` the text on `soft`, `line` the card's edge, `lip` its lip.
+ */
+export interface PlayTone {
+    fill: string;
+    fg: string;
+    ink: string;
+    soft: string;
+    line: string;
+    lip: string;
+}
+
+export const PLAY_TONES = {
+    sky: {
+        fill: '#1CB0F6', // design-lint-ignore: learner Play token --play-c-info
+        fg: '#04364D', // design-lint-ignore: learner Play sky tone, label on the fill
+        ink: '#0B6F9D', // design-lint-ignore: learner Play sky tone, ink
+        soft: '#E0F4FE', // design-lint-ignore: learner Play sky tone, card
+        line: '#A8DFFB', // design-lint-ignore: learner Play sky tone, edge
+        lip: '#7DD0F9', // design-lint-ignore: learner Play sky tone, lip
+    },
+    grape: {
+        fill: '#CE82FF', // design-lint-ignore: learner Play token --play-c-accent
+        fg: '#43096F', // design-lint-ignore: learner Play grape tone, label on the fill
+        ink: '#8A3BBF', // design-lint-ignore: learner Play grape tone, ink
+        soft: '#F5E9FF', // design-lint-ignore: learner Play grape tone, card
+        line: '#E3BDFF', // design-lint-ignore: learner Play grape tone, edge
+        lip: '#D49BFF', // design-lint-ignore: learner Play grape tone, lip
+    },
+    coral: {
+        fill: '#FF4B4B', // design-lint-ignore: learner Play token --play-c-danger
+        fg: '#460000', // design-lint-ignore: learner Play coral tone, label on the fill
+        ink: '#C81E1E', // design-lint-ignore: learner Play coral tone, ink
+        soft: '#FFE9E9', // design-lint-ignore: learner Play coral tone, card
+        line: '#FFBDBD', // design-lint-ignore: learner Play coral tone, edge
+        lip: '#FF9C9C', // design-lint-ignore: learner Play coral tone, lip
+    },
+    tangerine: {
+        fill: '#FF9600', // design-lint-ignore: learner Play token --play-c-warn
+        fg: '#4D2C00', // design-lint-ignore: learner Play tangerine tone, label on the fill
+        ink: '#9A5A00', // design-lint-ignore: learner Play tangerine tone, ink
+        soft: '#FFF0D9', // design-lint-ignore: learner Play tangerine tone, card
+        line: '#FFD699', // design-lint-ignore: learner Play tangerine tone, edge
+        lip: '#FFC266', // design-lint-ignore: learner Play tangerine tone, lip
+    },
+    sun: {
+        fill: '#FFC800', // design-lint-ignore: learner Play token --play-c-gold
+        fg: '#4A3900', // design-lint-ignore: learner Play sun tone, label on the fill
+        ink: '#836700', // design-lint-ignore: learner Play sun tone, ink
+        soft: '#FFF6D1', // design-lint-ignore: learner Play sun tone, card
+        line: '#FFE585', // design-lint-ignore: learner Play sun tone, edge
+        lip: '#FFD94D', // design-lint-ignore: learner Play sun tone, lip
+    },
+    mint: {
+        fill: '#58CC02', // design-lint-ignore: learner Play token --play-c-success
+        fg: '#173B00', // design-lint-ignore: learner Play mint tone, label on the fill
+        ink: '#3A7410', // design-lint-ignore: learner Play mint tone, ink
+        soft: '#E8F7D9', // design-lint-ignore: learner Play mint tone, card
+        line: '#BFE89B', // design-lint-ignore: learner Play mint tone, edge
+        lip: '#A2DD70', // design-lint-ignore: learner Play mint tone, lip
+    },
+} as const satisfies Record<string, PlayTone>;
+
+/*
+ * The institute's colour as Play and Cleaner Play draw with it. This is the
+ * learner app's own working (components/design-system/play/brand-colours.ts
+ * there), number for number, so a preview takes the same turns the learner
+ * app does: a pale brand gets a dark label, an orange hero gets a white
+ * button instead of a gold one, a grey brand falls back to Play's green.
+ * If those rules change in the learner app, change them here.
+ */
+
+type Hsl = [number, number, number];
+
+const rgbToHsl = ([r8, g8, b8]: Rgb): Hsl => {
+    const r = r8 / 255;
+    const g = g8 / 255;
+    const b = b8 / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const delta = max - min;
+    const lightness = (max + min) / 2;
+    if (delta === 0) return [0, 0, lightness];
+    const saturation = delta / (1 - Math.abs(2 * lightness - 1));
+    const hue =
+        max === r ? ((g - b) / delta) % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
+    return [(hue * 60 + 360) % 360, saturation, lightness];
+};
+
+const hslToHex = ([hue, saturation, lightness]: Hsl) => {
+    const h = hue / 60;
+    const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
+    const x = chroma * (1 - Math.abs((h % 2) - 1));
+    const m = lightness - chroma / 2;
+    const table: Rgb[] = [
+        [chroma, x, 0],
+        [x, chroma, 0],
+        [0, chroma, x],
+        [0, x, chroma],
+        [x, 0, chroma],
+        [chroma, 0, x],
+    ];
+    const [r, g, b] = table[Math.floor(h) % 6]!;
+    return toHex([(r + m) * 255, (g + m) * 255, (b + m) * 255]);
+};
+
+/** The colour with its lightness lowered by `amount` (0..1), hue and saturation kept. */
+const darker = (hsl: Hsl, amount: number) =>
+    hslToHex([hsl[0], hsl[1], Math.max(0, hsl[2] - amount)]);
+
+/** The first shade, darkening in 1% steps, that reads at `target` against `ground`. */
+const darkenUntil = (hsl: Hsl, ground: string, target: number, limit: number) => {
+    for (let amount = 0; amount <= limit + 1e-9; amount += 0.01) {
+        const hex = darker(hsl, amount);
+        if (contrast(hex, ground) >= target) return hex;
+    }
+    return darker(hsl, limit);
+};
+
+const hueOf = (hex: string) => rgbToHsl(toRgb(hex))[0];
+const hueGap = (a: number, b: number) => {
+    const gap = Math.abs(a - b) % 360;
+    return gap > 180 ? 360 - gap : gap;
+};
+
+const PURE_WHITE = '#FFFFFF'; // design-lint-ignore: white label and mixing target
+const PLAY_DARK = '#1F2933'; // design-lint-ignore: learner Play label on a pale brand
+const PLAY_DARK_LIP = '#0C1116'; // design-lint-ignore: learner Play dark button lip
+const PLAY_GOLD_LIP = '#D9A600'; // design-lint-ignore: learner Play gold button lip
+const PLAY_LINE = '#E4E7EC'; // design-lint-ignore: learner Play token --play-line
+const PLAY_LINE_DEEP = '#D3D8E0'; // design-lint-ignore: learner Play token --play-line-deep
+
+export interface PlayLook {
+    /** The filled button and the active state, the label on it, the lip under it. */
+    fill: string;
+    fg: string;
+    deep: string;
+    /** Brand-coloured text and icons on white and on `soft`. */
+    ink: string;
+    /** The lightest wash (Cleaner Play's hero), and the shapes drawn on it. */
+    soft: string;
+    tint: string;
+    /** A white card's hairline and lip: a cool grey carrying a little of the brand. */
+    line: string;
+    lineDeep: string;
+    /** Play's one button that stands on the filled hero, its label and lip… */
+    pop: string;
+    popFg: string;
+    popDeep: string;
+    /** …and the round chip in it that holds the play icon. */
+    popChip: string;
+    popChipFg: string;
+}
+
+export function playLook(brand: BrandPalette): PlayLook {
+    // A brand with almost no colour has nothing to tint with: Play keeps its green.
+    const base = rgbToHsl(toRgb(brand.solid))[1] < 0.14 ? PLAY.success : brand.solid;
+    const hsl = rgbToHsl(toRgb(base));
+    const soft = mix(base, WHITE, 0.9);
+
+    // White on the fill at 3:1, giving up at most 14% lightness for it;
+    // a brand too pale for that keeps its colour and takes a dark label.
+    const filled = darkenUntil(hsl, PURE_WHITE, 3, 0.14);
+    const carriesWhite = contrast(filled, PURE_WHITE) >= 3;
+    const fill = carriesWhite ? filled : base;
+    const fg = carriesWhite ? PURE_WHITE : PLAY_DARK;
+    const deep = darker(rgbToHsl(toRgb(fill)), 0.1);
+
+    const shared = {
+        fill,
+        fg,
+        deep,
+        ink: darkenUntil(hsl, soft, 4.5, 1),
+        soft,
+        tint: mix(base, WHITE, 0.76),
+        line: mix(PLAY_LINE, toRgb(fill), 0.1),
+        lineDeep: mix(PLAY_LINE_DEEP, toRgb(fill), 0.1),
+    };
+
+    // The button on the filled hero has to stand out from it: dark on a pale
+    // hero, gold where gold shows up, white on a hero gold would sink into.
+    if (!carriesWhite) {
+        return {
+            ...shared,
+            pop: PLAY_DARK,
+            popFg: PURE_WHITE,
+            popDeep: PLAY_DARK_LIP,
+            popChip: PURE_WHITE,
+            popChipFg: PLAY_DARK,
+        };
+    }
+    const gold = PLAY_TONES.sun;
+    const goldShows =
+        contrast(gold.fill, fill) >= 1.5 && hueGap(hueOf(gold.fill), hueOf(fill)) >= 30;
+    if (goldShows) {
+        return {
+            ...shared,
+            pop: gold.fill,
+            popFg: gold.fg,
+            popDeep: PLAY_GOLD_LIP,
+            popChip: PURE_WHITE,
+            popChipFg: gold.ink,
+        };
+    }
+    return {
+        ...shared,
+        pop: PURE_WHITE,
+        popFg: darkenUntil(hsl, mix(base, WHITE, 0.86), 4.5, 1),
+        popDeep: deep,
+        popChip: fill,
+        popChipFg: fg,
+    };
+}
 
 /** styles/corporate-theme.css */
 export const CORPORATE = {

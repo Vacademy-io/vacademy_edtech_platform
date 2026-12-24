@@ -6,6 +6,7 @@ import {
   PLAY_INK_CONTRAST,
   playBrandColours,
   playLineColours,
+  playVividColours,
 } from "./brand-colours";
 
 const WHITE = "#ffffff"; // design-lint-ignore: test data
@@ -71,5 +72,54 @@ describe("playBrandColours", () => {
     const lines = playLineColours(playBrandColours("#3db89f"))!; // design-lint-ignore: test data
     expect(contrastRatio(lines.line, WHITE)).toBeLessThan(1.5);
     expect(contrastRatio(lines.lineDeep, WHITE)).toBeGreaterThan(contrastRatio(lines.line, WHITE));
+  });
+});
+
+describe("playVividColours (Play proper's colour layer)", () => {
+  const GOLD = "#ffc800"; // design-lint-ignore: test data
+  const DARK = "#1f2933"; // design-lint-ignore: test data
+
+  it.each([...BRANDS, ...NEUTRALS])("%s: every pairing the colour layer draws is readable", (brand: string) => {
+    const c = playBrandColours(brand)!;
+    const v = playVividColours(brand)!;
+    // Brand-coloured text on the tinted card, and so on white.
+    expect(contrastRatio(v.ink, v.wash)).toBeGreaterThanOrEqual(PLAY_INK_CONTRAST);
+    expect(contrastRatio(v.ink, WHITE)).toBeGreaterThanOrEqual(PLAY_INK_CONTRAST);
+    // The hero's button: its label on it, the play icon on its chip.
+    expect(contrastRatio(v.popFg, v.pop)).toBeGreaterThanOrEqual(PLAY_INK_CONTRAST);
+    expect(contrastRatio(v.popChipFg, v.popChip)).toBeGreaterThanOrEqual(PLAY_FILL_CONTRAST);
+    // The button stands out on the filled hero.
+    expect(contrastRatio(v.pop, c.fill)).toBeGreaterThanOrEqual(1.5);
+    // A tinted card deepens in order: surface, edge, lip. So does a white card's line.
+    expect(contrastRatio(v.edge, WHITE)).toBeGreaterThan(contrastRatio(v.wash, WHITE));
+    expect(contrastRatio(v.lip, WHITE)).toBeGreaterThan(contrastRatio(v.edge, WHITE));
+    expect(contrastRatio(v.lineDeep, WHITE)).toBeGreaterThan(contrastRatio(v.line, WHITE));
+  });
+
+  it.each(["#3db89f", "#2563eb", "#7c3aed", "#0b1f3a"])("%s: a gold button on the hero", (brand: string) => { // design-lint-ignore: test data
+    expect(playVividColours(brand)!.pop).toBe(GOLD);
+  });
+
+  it.each(["#ed7424", "#f59e0b"])("%s: gold would sink into the hero, so the button is white", (brand: string) => { // design-lint-ignore: test data
+    const v = playVividColours(brand)!;
+    expect(v.pop).toBe(WHITE);
+    expect(v.popFg).toBe(v.ink);
+    // Its chip is the hero's own colour.
+    expect(v.popChip).toBe(playBrandColours(brand)!.fill);
+  });
+
+  it.each(["#ffd600", "#a3e635"])("%s: a pale hero carries a dark button", (brand: string) => { // design-lint-ignore: test data
+    const v = playVividColours(brand)!;
+    expect(v.pop).toBe(DARK);
+    expect(v.popFg).toBe(WHITE);
+  });
+
+  it.each(NEUTRALS)("%s has no colour, so the layer is built on Play's green", (brand: string) => {
+    expect(playVividColours(brand)).toEqual(playVividColours(PLAY_FALLBACK_BRAND));
+  });
+
+  it("is null with no readable brand", () => {
+    expect(playVividColours(null)).toBeNull();
+    expect(playVividColours("nope")).toBeNull();
   });
 });

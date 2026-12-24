@@ -12,8 +12,9 @@ import {
 import { cn } from "@/lib/utils";
 import { SidebarItemProps } from "../../../../types/layout-container-types";
 import { sidebarOpenGroups } from "./open-groups";
+import { VIVID_NAV_ROW, vividNavIcon } from "@/components/design-system/play/tones";
 
-export const CollapsibleItem = ({ icon, title, subItems, onClick }: SidebarItemProps) => {
+export const CollapsibleItem = ({ icon, title, subItems, onClick, tone }: SidebarItemProps) => {
     const router = useRouter();
     const currentRoute = router.state.location.pathname;
     const currentSearch = router.state.location.search as Record<string, unknown>;
@@ -37,7 +38,7 @@ export const CollapsibleItem = ({ icon, title, subItems, onClick }: SidebarItemP
 
     return (
         <Collapsible asChild open={open} onOpenChange={handleOpenChange} className="group/collapsible">
-            <SidebarMenuItem>
+            <SidebarMenuItem data-tone={tone}>
                 <CollapsibleTrigger asChild>
                     <SidebarMenuButton
                         tooltip={title}
@@ -50,18 +51,19 @@ export const CollapsibleItem = ({ icon, title, subItems, onClick }: SidebarItemP
                             "group-data-[collapsible=icon]:!size-10 group-data-[collapsible=icon]:!p-2",
                             "[.ui-vibrant_&]:data-[active=true]:bg-primary-100",
                             "[.ui-play_&]:h-11 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:font-semibold [.ui-play_&]:[&>svg]:size-6",
-                            "[.ui-play_&]:data-[active=true]:bg-play-brand-soft [.ui-play_&]:data-[active=true]:font-bold [.ui-play_&]:data-[active=true]:text-play-brand-ink"
+                            "[.ui-play_&]:data-[active=true]:bg-play-brand-soft [.ui-play_&]:data-[active=true]:font-bold [.ui-play_&]:data-[active=true]:text-play-brand-ink",
+                            VIVID_NAV_ROW
                         )}
                     >
                         {isChildActive && (
                             <span
                                 aria-hidden
-                                className="absolute inset-y-2 start-0 w-1 rounded-full bg-nav-active-text [.ui-play_&]:inset-y-2.5 [.ui-play_&]:bg-play-brand"
+                                className="absolute inset-y-2 start-0 w-1 rounded-full bg-nav-active-text [.ui-play_&]:inset-y-2.5 [.ui-play_&]:bg-play-brand vivid:hidden"
                             />
                         )}
                         {icon && React.createElement(icon, {
                             weight: isChildActive ? "fill" : "duotone",
-                            className: "size-5 shrink-0"
+                            className: cn("size-5 shrink-0", vividNavIcon(isChildActive))
                         })}
                         <span className="flex-1 truncate">{title}</span>
                         <CaretRight className="ms-auto shrink-0 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
@@ -79,7 +81,9 @@ export const CollapsibleItem = ({ icon, title, subItems, onClick }: SidebarItemP
                                         "hover:bg-nav-surface-hover/60 focus-visible:ring-2 focus-visible:ring-ring",
                                         "data-[active=true]:bg-nav-active data-[active=true]:text-nav-active-text data-[active=true]:font-medium",
                                         "[.ui-vibrant_&]:data-[active=true]:bg-primary-100",
-                                        "[.ui-play_&]:h-9 [.ui-play_&]:rounded-lg [.ui-play_&]:font-medium [.ui-play_&]:data-[active=true]:bg-play-brand-soft [.ui-play_&]:data-[active=true]:font-bold [.ui-play_&]:data-[active=true]:text-play-brand-ink"
+                                        "[.ui-play_&]:h-9 [.ui-play_&]:rounded-lg [.ui-play_&]:font-medium [.ui-play_&]:data-[active=true]:bg-play-brand-soft [.ui-play_&]:data-[active=true]:font-bold [.ui-play_&]:data-[active=true]:text-play-brand-ink",
+                                        // Play proper: the open sub-page in the entry's own hue.
+                                        "vivid:data-[active=true]:bg-play-tone-soft vivid:data-[active=true]:text-play-tone-ink"
                                     )}
                                 >
                                     <Link

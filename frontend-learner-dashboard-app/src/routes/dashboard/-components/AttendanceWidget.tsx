@@ -20,6 +20,7 @@ import {
 import { format, isToday, parseISO } from "date-fns";
 import { usePlayTheme } from "@/hooks/use-play-theme";
 import { useCleanerPlayTheme } from "@/hooks/use-cleaner-play-theme";
+import { VIVID_CARD, VIVID_INSET } from "@/components/design-system/play/tones";
 import iconAttendance from "@/assets/cleaner-play/icon-attendance.webp";
 import {
   getTerminology,
@@ -74,7 +75,12 @@ function DayDot({
             isCurrentDay &&
             "bg-slate-100 text-slate-400 ring-1 ring-slate-200",
           isFuturePending && "bg-slate-100 text-slate-400 ring-1 ring-slate-200",
-          status === "NO_CLASS" && "bg-slate-50 text-slate-300 ring-1 ring-slate-100"
+          status === "NO_CLASS" && "bg-slate-50 text-slate-300 ring-1 ring-slate-100",
+          // Play proper: a day attended is a filled green dot, a day missed a
+          // filled red one, every other day a white dot edged in the card's hue.
+          status === "PRESENT" && "vivid:bg-play-success vivid:text-play-tone-fg vivid:ring-0 vivid:shadow-play-2d-success",
+          status === "ABSENT" && "vivid:bg-play-danger vivid:text-white vivid:ring-0 vivid:shadow-play-2d-danger",
+          status !== "PRESENT" && status !== "ABSENT" && "vivid:bg-white vivid:ring-play-tone-line"
         )}
       >
         {status === "PRESENT" && <Check size={14} weight="bold" />}
@@ -84,7 +90,7 @@ function DayDot({
           <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
         )}
       </div>
-      <span className="text-caption text-muted-foreground">{label}</span>
+      <span className="text-caption text-muted-foreground vivid:font-bold vivid:text-play-tone-ink">{label}</span>
     </div>
   );
 }
@@ -129,8 +135,10 @@ export function AttendanceWidget() {
         className={cn(
           "h-full",
           "cp-card",
-          "[.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:shadow-play-card"
+          "[.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:shadow-play-card",
+          VIVID_CARD
         )}
+        data-tone="mint"
       >
         <CardContent className="p-card space-y-4">
           <Skeleton className="h-6 w-40" />
@@ -207,13 +215,19 @@ export function AttendanceWidget() {
       // invalid HTML and hides them from screen readers). The card body still
       // opens details on mouse click as a convenience; keyboard/SR users get
       // the dedicated chevron button.
+      // Play proper: attendance is the green card (data-tone), its figures
+      // and switches white pieces set into it.
       <div
         onClick={goToAttendance}
-        className="flex h-full w-full cursor-pointer flex-col gap-4 rounded-play-card border border-play-line bg-white p-4 text-start shadow-play-card sm:p-5"
+        data-tone="mint"
+        className={cn(
+          "flex h-full w-full cursor-pointer flex-col gap-4 rounded-play-card border border-play-line bg-white p-4 text-start shadow-play-card sm:p-5",
+          VIVID_CARD
+        )}
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-success-soft">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-success-soft vivid:bg-white vivid:shadow-play-lip-tone-sm">
               <img
                 src={iconAttendance}
                 alt=""
@@ -221,7 +235,7 @@ export function AttendanceWidget() {
                 className="size-8 object-contain"
               />
             </span>
-            <p className="text-body font-black uppercase tracking-wide text-play-ink">
+            <p className="text-body font-black uppercase tracking-wide text-play-ink vivid:text-play-tone-ink">
               {t("attendance.title")}
             </p>
           </div>
@@ -232,7 +246,7 @@ export function AttendanceWidget() {
               goToAttendance();
             }}
             aria-label={t("attendance.viewDetailsAria")}
-            className="rounded-full p-1.5 text-play-ink/40 transition-colors hover:bg-play-brand-soft hover:text-play-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-play-ink/30"
+            className="rounded-full p-1.5 text-play-ink/40 transition-colors hover:bg-play-brand-soft hover:text-play-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-play-ink/30 vivid:text-play-tone-ink vivid:hover:bg-white vivid:hover:text-play-tone-ink"
           >
             <CaretRight size={16} weight="bold" className="rtl:-scale-x-100" />
           </button>
@@ -241,7 +255,7 @@ export function AttendanceWidget() {
         {/* The period switch has its own row: beside the title it ran out of
             the card in a narrow side column. */}
         {!isEmpty && (
-          <div className="grid grid-cols-3 gap-1 rounded-full bg-play-brand-soft p-1">
+          <div className="grid grid-cols-3 gap-1 rounded-full bg-play-brand-soft p-1 vivid:bg-white">
             {(Object.keys(PERIOD_LABELS) as AttendancePeriod[]).map((p) => (
               <button
                 key={p}
@@ -254,7 +268,9 @@ export function AttendanceWidget() {
                 className={cn(
                   "truncate rounded-full px-2 py-1.5 text-3xs font-black uppercase tracking-wide transition-colors",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-play-ink/30",
-                  period === p ? "bg-white text-play-brand-ink shadow-sm" : "text-play-ink/50"
+                  period === p
+                    ? "bg-white text-play-brand-ink shadow-sm vivid:bg-play-tone vivid:text-play-tone-fg vivid:shadow-play-2d-tone"
+                    : "text-play-ink/50 vivid:text-play-tone-ink"
                 )}
               >
                 {PERIOD_LABELS[p]}
@@ -264,14 +280,14 @@ export function AttendanceWidget() {
         )}
 
         {isEmpty ? (
-          <div className="space-y-1.5 rounded-play-card-sm bg-play-brand-soft px-3 py-5 text-center">
+          <div className={cn("space-y-1.5 rounded-play-card-sm bg-play-brand-soft px-3 py-5 text-center", VIVID_INSET)}>
             <p className="text-body font-black text-play-ink">{emptyTitle}</p>
             <p className="text-caption font-bold text-play-ink/60">{emptyBody}</p>
           </div>
         ) : (
           <>
             <div className={cn("grid gap-2", statGridClass)}>
-              <div className="min-w-0 rounded-play-card-sm bg-play-brand-soft px-2 py-2.5 text-center">
+              <div className={cn("min-w-0 rounded-play-card-sm bg-play-brand-soft px-2 py-2.5 text-center", VIVID_INSET)}>
                 <div className={cn("text-h3 font-black", getPercentageColor(pct))}>
                   {isLoading ? <Skeleton className="mx-auto h-8 w-12" /> : `${pct}%`}
                 </div>
@@ -279,7 +295,7 @@ export function AttendanceWidget() {
               </div>
 
               <div
-                className="min-w-0 rounded-play-card-sm bg-play-brand-soft px-2 py-2.5 text-center"
+                className={cn("min-w-0 rounded-play-card-sm bg-play-brand-soft px-2 py-2.5 text-center", VIVID_INSET)}
                 title={weekSummary}
               >
                 <div className="text-h3 font-black tabular-nums text-play-ink">
@@ -300,7 +316,7 @@ export function AttendanceWidget() {
                 </div>
               </div>
 
-              <div className="min-w-0 rounded-play-card-sm bg-play-brand-soft px-2 py-2.5 text-center">
+              <div className={cn("min-w-0 rounded-play-card-sm bg-play-brand-soft px-2 py-2.5 text-center", VIVID_INSET)}>
                 <div className="text-h3 font-black text-play-ink">
                   {isLoading ? (
                     <Skeleton className="mx-auto h-8 w-16" />
@@ -315,7 +331,7 @@ export function AttendanceWidget() {
               </div>
             </div>
 
-            <div className="h-2 w-full overflow-hidden rounded-full bg-play-line">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-play-line vivid:h-3 vivid:bg-white">
               <div
                 className={cn("h-full rounded-full transition-all duration-500", getPercentageBg(pct))}
                 style={{ width: `${pct}%` }} // design-lint-ignore: dynamic attendance percentage
@@ -323,14 +339,14 @@ export function AttendanceWidget() {
             </div>
 
             {coverageNote && (
-              <p className="text-3xs font-bold text-play-ink/60">{coverageNote}</p>
+              <p className="text-3xs font-bold text-play-ink/60 vivid:text-play-tone-ink">{coverageNote}</p>
             )}
 
             {weeklyData && (
               <div className="space-y-1.5">
                 {/* Always the CURRENT Mon-Sun week — it does not follow the
                     period toggle above, so it is labelled to say so. */}
-                <p className="text-3xs font-bold uppercase tracking-widest text-play-ink/60">{t("attendance.thisWeek")}</p>
+                <p className="text-3xs font-bold uppercase tracking-widest text-play-ink/60 vivid:text-play-tone-ink">{t("attendance.thisWeek")}</p>
                 <div className="flex justify-between px-1">
                   {weeklyData.days.map((day) => (
                     <DayDot

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckCircle, LockSimple, XCircle, type Icon } from "@phosphor-icons/react";
-import { usePlayTheme } from "@/hooks/use-play-theme";
+import { usePlayVividTheme } from "@/hooks/use-play-vivid-theme";
 import iconPoints from "@/assets/cleaner-play/icon-points.webp";
 import { ecn, outcomeClasses, skinClasses } from "./engagement-tone";
 import { formatClock, type EngagementOutcome } from "./engagement-copy";
@@ -64,7 +64,8 @@ export function EngagementResult({
   className,
 }: EngagementResultProps) {
   const { t } = useTranslation("dashboardEngagement");
-  const isPlay = usePlayTheme();
+  // Play proper only: Cleaner Play wears Play's look but stays quiet on events.
+  const isPlay = usePlayVividTheme();
   const OutcomeIcon = OUTCOME_ICON[outcome];
 
   const revealMs = revealAt ? new Date(revealAt).getTime() : NaN;
@@ -83,8 +84,9 @@ export function EngagementResult({
   const awarded = typeof points === "number" && points > 0 && showPoints ? points : null;
   const title = t(`result.${outcome}`);
 
-  // Motion: a quiet fade + scale in the standard skins; the play skin's own
-  // bounce / wiggle / pop. play-theme.css already parks those for reduced motion.
+  // Motion: a quiet fade + scale in the standard skins and Cleaner Play; Play
+  // proper's own bounce / wiggle / pop. play-theme.css already parks those for
+  // reduced motion.
   const circleMotion = isPlay
     ? outcome === "wrong"
       ? "play-wiggle"

@@ -9,6 +9,7 @@ import { getTerminology } from "@/components/common/layout-container/sidebar/uti
 import { ContentTerms, SystemTerms } from "@/types/naming-settings";
 import { BadgeVisual } from "../badge-icons";
 import { isManualTrigger } from "@/services/badge-config";
+import { VIVID_CARD } from "@/components/design-system/play/tones";
 
 const BadgeItem: React.FC<{ badge: PlayBadge }> = ({ badge }) => {
   const { t } = useTranslation("dashboard");
@@ -29,7 +30,11 @@ const BadgeItem: React.FC<{ badge: PlayBadge }> = ({ badge }) => {
       <div
         className={cn(
           "relative flex size-12 items-center justify-center rounded-full transition-all",
-          unlocked ? "bg-play-accent-soft" : "bg-play-ink/5 grayscale"
+          // Play proper: the card itself is tinted, so an earned badge is a
+          // white coin on a lip and a locked one a faint white disc.
+          unlocked
+            ? "bg-play-accent-soft vivid:bg-white vivid:shadow-play-lip-tone-sm"
+            : "bg-play-ink/5 grayscale vivid:bg-white/60"
         )}
       >
         <BadgeVisual
@@ -81,21 +86,33 @@ export const AchievementBadgesWidget: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-36 animate-pulse rounded-play-card border border-play-line bg-white shadow-play-card" />
+      <div
+        data-tone="grape"
+        className={cn(
+          "min-h-36 animate-pulse rounded-play-card border border-play-line bg-white shadow-play-card",
+          VIVID_CARD
+        )}
+      />
     );
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-play-card border border-play-line bg-white p-4 shadow-play-card sm:p-5">
+    <div
+      data-tone="grape"
+      className={cn(
+        "flex flex-col gap-4 rounded-play-card border border-play-line bg-white p-4 shadow-play-card sm:p-5",
+        VIVID_CARD
+      )}
+    >
       <div className="flex items-center gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-accent-soft">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-accent-soft vivid:bg-white vivid:shadow-play-lip-tone-sm">
           <img src={iconBadges} alt="" aria-hidden="true" className="size-8 object-contain" />
         </span>
         <div>
           <p className="text-body font-black uppercase tracking-wide text-play-ink">
             {t("badges.title")}
           </p>
-          <p className="text-caption font-bold text-play-ink/60">
+          <p className="text-caption font-bold text-play-ink/60 vivid:text-play-tone-ink">
             {unlockedCount > 0
               ? t("badges.unlockedCount", { unlocked: unlockedCount, total: badges.length })
               : t("badges.emptyPrompt", {

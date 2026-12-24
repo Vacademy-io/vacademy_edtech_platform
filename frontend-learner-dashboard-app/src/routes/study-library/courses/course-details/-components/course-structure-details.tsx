@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { PullToRefreshWrapper } from "@/components/design-system/pull-to-refresh";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { cn, toTitleCase } from "@/lib/utils";
+import { VIVID_TAB, playListTone } from "@/components/design-system/play/tones";
 import { useDripConditions } from "@/hooks/use-drip-conditions";
 import { LockedBadge, LockNotice } from "@/components/drip-conditions";
 import { useDripConditionStore } from "@/stores/study-library/drip-conditions-store";
@@ -118,6 +119,15 @@ import type {
   ModuleWithChapters,
   SubjectModulesMap,
 } from "@/types/course-structure";
+
+/**
+ * Play proper: a top-level outline row (a subject, a module) tinted in its
+ * hue, on a small lip. The lip is !important because Play's own rule for
+ * these rows (play-theme.css, "Course Detail Page") sets their shadow with
+ * eight classes; on hover that rule lifts the row, and the lip grows with it.
+ */
+const VIVID_OUTLINE_ROW =
+  "vivid:border-play-tone-line vivid:bg-play-tone-soft vivid:text-play-tone-ink vivid:!shadow-play-lip-tone-sm vivid:hover:bg-play-tone-soft vivid:hover:text-play-tone-ink vivid:hover:!shadow-play-lip-tone";
 export type {
   Chapter,
   ChapterMetadata,
@@ -405,9 +415,9 @@ export const CourseStructureDetails = ({
     const radius = size === "sm" ? "rounded-full" : "rounded";
 
     return (
-      <div className={`w-full ${height} bg-muted [.ui-play_&]:bg-play-brand-tint ${radius} overflow-hidden`}>
+      <div className={`w-full ${height} bg-muted [.ui-play_&]:bg-play-brand-tint vivid:bg-play-tone-line ${radius} overflow-hidden`}>
         <div
-          className={`${height} bg-primary-500 [.ui-play_&]:bg-play-brand ${radius} transition-all duration-300 ease-in-out`}
+          className={`${height} bg-primary-500 [.ui-play_&]:bg-play-brand vivid:bg-play-tone ${radius} transition-all duration-300 ease-in-out`}
           style={{ width: `${Math.min(100, Math.max(0, percentage))}%` }}
         />
       </div>
@@ -2344,6 +2354,7 @@ export const CourseStructureDetails = ({
                 >
                   <CollapsibleTrigger
                     disabled={isSubjectLocked}
+                    data-tone={playListTone(idx)}
                     className={cn(
                       "group flex w-full items-center justify-between rounded-lg border bg-card px-4 py-3 text-start text-sm font-semibold shadow-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
                       isSubjectLocked
@@ -2355,13 +2366,15 @@ export const CourseStructureDetails = ({
                       // Play Styles — solid, bold, Duolingo-style
                       "[.ui-play_&]:bg-play-navy-soft [.ui-play_&]:border-border [.ui-play_&]:text-play-navy-soft-ink [.ui-play_&]:font-extrabold [.ui-play_&]:rounded-xl",
                       "[.ui-play_&]:shadow-none [.ui-play_&]:hover:bg-play-navy-soft [.ui-play_&]:hover:text-play-navy-soft-ink",
+                      // Play proper: each subject in a hue of its own
+                      VIVID_OUTLINE_ROW,
                     )}
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-2.5">
                       <CaretRight
                         size={18}
                         weight="bold"
-                        className="shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-90 [.ui-play_&]:text-play-brand-ink"
+                        className="shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-90 [.ui-play_&]:text-play-brand-ink vivid:text-play-tone-ink"
                       />
                       {renderStatusIcon(calculateSubjectProgress(subject.id), {
                         size: 18,
@@ -2874,18 +2887,21 @@ export const CourseStructureDetails = ({
                     onOpenChange={() => toggleModule(mod.module.id)}
                   >
                     <CollapsibleTrigger
+                      data-tone={playListTone(globalIdx)}
                       className={cn(
                         "group flex w-full items-center justify-between rounded-lg border bg-card px-4 py-3 text-start text-sm font-semibold shadow-sm transition-colors hover:bg-muted/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
                         "[.ui-vibrant_&]:hover:bg-primary/5 [.ui-vibrant_&]:border-primary/20",
                         "[.ui-play_&]:bg-play-navy-soft [.ui-play_&]:border-border [.ui-play_&]:text-play-navy-soft-ink [.ui-play_&]:font-extrabold [.ui-play_&]:rounded-xl",
                         "[.ui-play_&]:shadow-none [.ui-play_&]:hover:bg-play-navy-soft [.ui-play_&]:hover:text-play-navy-soft-ink",
+                        // Play proper: each module in a hue of its own
+                        VIVID_OUTLINE_ROW,
                       )}
                     >
                       <div className="flex min-w-0 flex-1 items-center gap-2.5">
                         <CaretRight
                           size={18}
                           weight="bold"
-                          className="shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-90 [.ui-play_&]:text-play-brand-ink"
+                          className="shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-90 [.ui-play_&]:text-play-brand-ink vivid:text-play-tone-ink"
                         />
                         {renderStatusIcon(
                           calculateModuleProgress(mod),
@@ -4752,6 +4768,8 @@ export const CourseStructureDetails = ({
                       "[.ui-play_&]:rounded-xl [.ui-play_&]:font-bold [.ui-play_&]:-mb-0",
                       "[.ui-play_&]:data-[state=inactive]:hover:bg-play-brand-tint [.ui-play_&]:data-[state=inactive]:hover:text-play-ink",
                       "[.ui-play_&]:data-[state=active]:!bg-white [.ui-play_&]:data-[state=active]:!text-play-brand-ink [.ui-play_&]:data-[state=active]:border-b-0 [.ui-play_&]:data-[state=active]:shadow-sm",
+                      // Play proper: the open tab is filled with the brand colour
+                      VIVID_TAB,
                     )}
                   >
                     {tab.label}

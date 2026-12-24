@@ -124,7 +124,8 @@ export const skinClass = (classes: { contains(name: string): boolean }): string 
   if (classes.contains("ui-corporate")) return "corporate";
   if (classes.contains("ui-fun")) return "fun";
   if (classes.contains("ui-cleaner-play")) return "cleanerPlay";
-  if (classes.contains("ui-play")) return "play";
+  // Play and Cleaner Play share ui-play; Play adds the colour layer (lib/app-skin.ts).
+  if (classes.contains("ui-play")) return classes.contains("ui-play-vivid") ? "play" : "cleanerPlay";
   if (classes.contains("ui-vibrant")) return "vibrant";
   return "default";
 };

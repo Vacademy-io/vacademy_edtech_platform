@@ -93,11 +93,17 @@ function darkenUntil(hsl: Hsl, ground: string, target: number, limit: number): {
   return { hex: darker(hsl, limit), amount: limit };
 }
 
-export function playBrandColours(brandHex: string | null | undefined): PlayBrandColours | null {
+/** The colour Play draws with: the brand, or Play's green for a brand with no colour. */
+function playBase(brandHex: string | null | undefined): string | null {
   const brandRgb = hexToRgb(brandHex);
   if (!brandRgb) return null;
   const neutral = rgbToHsl(brandRgb)[1] < NEUTRAL_SATURATION;
-  const base = neutral ? PLAY_FALLBACK_BRAND : rgbToHex(brandRgb);
+  return neutral ? PLAY_FALLBACK_BRAND : rgbToHex(brandRgb);
+}
+
+export function playBrandColours(brandHex: string | null | undefined): PlayBrandColours | null {
+  const base = playBase(brandHex);
+  if (!base) return null;
   const hsl = rgbToHsl(hexToRgb(base)!);
 
   const soft = mixHex(base, WHITE, SOFT_TOWARD_WHITE)!;
@@ -128,4 +134,89 @@ export function playLineColours(brand: PlayBrandColours | null): { line: string;
     line: mixHex(LINE_NEUTRAL, brand.fill, LINE_BRAND_SHARE)!,
     lineDeep: mixHex(LINE_DEEP_NEUTRAL, brand.fill, LINE_BRAND_SHARE)!,
   };
+}
+
+/* ── Play proper (the vivid skin) ────────────────────────────────────────
+   Cleaner Play stops at the shades above. Play paints with the brand more
+   boldly: a filled hero, cards tinted in the brand's hue with a coloured edge
+   and lip, and the same edge on every white card. These are the extra shades
+   that takes, worked out so every pairing stays readable for any brand. */
+
+const POP_GOLD = "#ffc800"; // design-lint-ignore: mirrors --play-c-gold
+const POP_GOLD_DEEP = "#d9a600"; // design-lint-ignore: the gold button's lip
+const POP_GOLD_LABEL = "#4a3900"; // design-lint-ignore: label on the gold button
+const POP_GOLD_ICON = "#836700"; // design-lint-ignore: mirrors the sun tone's ink
+const POP_DARK = "#1f2933"; // design-lint-ignore: the button on a pale hero
+const POP_DARK_DEEP = "#0c1116"; // design-lint-ignore: its lip
+const WASH_TOWARD_WHITE = 0.86;
+const EDGE_TOWARD_WHITE = 0.63;
+const LIP_TOWARD_WHITE = 0.45;
+const LINE_TOWARD_WHITE = 0.7;
+const LINE_DEEP_TOWARD_WHITE = 0.54;
+/** Gold stands out on the hero only if it is this much lighter or darker than it… */
+const POP_MIN_CONTRAST = 1.5;
+/** …and this many degrees of hue away from it (an orange hero would swallow it). */
+const POP_MIN_HUE_GAP = 30;
+
+export interface PlayVividColours {
+  /** A card tinted in the brand's hue: its surface, its 1px edge, the lip under it. */
+  wash: string;
+  edge: string;
+  lip: string;
+  /** Brand-coloured text, dark enough for `wash` (and so for white and `soft`). */
+  ink: string;
+  /** The hairline and the lip of every white card: the brand's hue, not a grey. */
+  line: string;
+  lineDeep: string;
+  /** The one button that stands ON the filled hero, its label and its lip… */
+  pop: string;
+  popFg: string;
+  popDeep: string;
+  /** …and the round chip inside it that holds the play icon. */
+  popChip: string;
+  popChipFg: string;
+}
+
+const hueGap = (a: number, b: number) => {
+  const gap = Math.abs(a - b) % 360;
+  return gap > 180 ? 360 - gap : gap;
+};
+
+export function playVividColours(brandHex: string | null | undefined): PlayVividColours | null {
+  const base = playBase(brandHex);
+  const brand = playBrandColours(brandHex);
+  if (!base || !brand) return null;
+  const hsl = rgbToHsl(hexToRgb(base)!);
+
+  const wash = mixHex(base, WHITE, WASH_TOWARD_WHITE)!;
+  const tints = {
+    wash,
+    edge: mixHex(base, WHITE, EDGE_TOWARD_WHITE)!,
+    lip: mixHex(base, WHITE, LIP_TOWARD_WHITE)!,
+    ink: darkenUntil(hsl, wash, PLAY_INK_CONTRAST, 1).hex,
+    line: mixHex(base, WHITE, LINE_TOWARD_WHITE)!,
+    lineDeep: mixHex(base, WHITE, LINE_DEEP_TOWARD_WHITE)!,
+  };
+
+  // The hero is filled with `fill`. Its button has to stand out on that:
+  // a dark button on a pale hero (yellow, sky), gold where gold shows up,
+  // and white on a hero gold would sink into (orange, amber).
+  if (brand.fg !== WHITE) {
+    return { ...tints, pop: POP_DARK, popFg: WHITE, popDeep: POP_DARK_DEEP, popChip: WHITE, popChipFg: POP_DARK };
+  }
+  const goldHue = rgbToHsl(hexToRgb(POP_GOLD)!)[0];
+  const fillHue = rgbToHsl(hexToRgb(brand.fill)!)[0];
+  const goldShows =
+    contrastRatio(POP_GOLD, brand.fill) >= POP_MIN_CONTRAST && hueGap(goldHue, fillHue) >= POP_MIN_HUE_GAP;
+  if (goldShows) {
+    return {
+      ...tints,
+      pop: POP_GOLD,
+      popFg: POP_GOLD_LABEL,
+      popDeep: POP_GOLD_DEEP,
+      popChip: WHITE,
+      popChipFg: POP_GOLD_ICON,
+    };
+  }
+  return { ...tints, pop: WHITE, popFg: tints.ink, popDeep: brand.deep, popChip: brand.fill, popChipFg: brand.fg };
 }

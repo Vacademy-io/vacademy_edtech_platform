@@ -124,8 +124,8 @@
             "blurb": {
                 "default": "Limpio y simple: tarjetas blancas y un botón en el color de tu marca. Va bien en cualquier instituto.",
                 "vibrant": "El aspecto predeterminado con más color: tarjetas suavemente teñidas con el color de tu marca. Amigable sin ser estridente.",
-                "play": "Atrevido y con aire de juego: una mascota, un gran botón verde de Continuar y formas robustas. Ideal para estudiantes jóvenes.",
-                "cleanerPlay": "Como Play, pero más tranquilo: la mascota, el color de tu marca con acentos cálidos y botones redondeados tipo píldora. Va bien con estudiantes escolares de cualquier edad.",
+                "play": "Atrevido y con aire de juego: una mascota sobre una franja con el color de tu marca, un gran botón de Continuar y tarjetas de muchos colores. Ideal para estudiantes jóvenes.",
+                "cleanerPlay": "Como Play, pero más tranquilo: la mascota, tarjetas blancas y un botón de Continuar con el color de tu marca. Va bien con estudiantes escolares de cualquier edad.",
                 "corporate": "Sereno y profesional: tarjetas blancas elevadas sobre una página gris claro. Va bien con adultos que trabajan y capacitación de personal.",
                 "fun": "Brillante y divertido: cada curso tiene su propio color, con botones grandes y amigables. Pensado para estudiantes escolares.",
                 "neonCity": "Nocturno y con aire de juego: una ciudad al atardecer en la pantalla de inicio, títulos inclinados y en negrita, botones rosa neón y estrellas en los resultados de cuestionarios. Cada curso tiene su propio color brillante. Usa sus propios colores en lugar del color de tu marca.",
@@ -136,8 +136,8 @@
             "cue": {
                 "default": "Limpio y blanco",
                 "vibrant": "Tarjetas con tono de marca",
-                "play": "Mascota, botón lima",
-                "cleanerPlay": "Mascota, botones píldora",
+                "play": "Mascota, tarjetas de colores",
+                "cleanerPlay": "Mascota, tarjetas blancas",
                 "corporate": "Página gris, tarjetas elevadas",
                 "fun": "Un color por curso",
                 "neonCity": "Ciudad al atardecer de noche",

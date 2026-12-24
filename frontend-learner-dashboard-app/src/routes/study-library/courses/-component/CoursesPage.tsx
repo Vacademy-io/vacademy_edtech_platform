@@ -14,6 +14,7 @@ import { getStudentDisplaySettings } from "@/services/student-display-settings";
 import { LoadErrorState } from "@/components/design-system/states";
 import { resolveListView, type RequestStatus } from "@/lib/list-status";
 import { useFunTheme } from "@/hooks/use-fun-theme";
+import { playListTone } from "@/components/design-system/play/tones";
 import {
     FunLearnEmpty,
     FunLearnError,
@@ -469,6 +470,7 @@ const CoursesPage: React.FC<CoursesPageProps> = ({
                                             readTimeInMinutes={
                                                 course.read_time_in_minutes || 0
                                             }
+                                            tone={playListTone(index)}
                                         />
                                     );
                                 })}

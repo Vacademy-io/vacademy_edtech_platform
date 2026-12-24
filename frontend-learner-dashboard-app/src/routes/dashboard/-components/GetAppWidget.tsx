@@ -13,6 +13,7 @@ import useSidebarStore from "@/components/common/layout-container/sidebar/useSid
 import { cn } from "@/lib/utils";
 import { usePlayTheme } from "@/hooks/use-play-theme";
 import iconDownloads from "@/assets/cleaner-play/icon-downloads.webp";
+import { VIVID_CARD } from "@/components/design-system/play/tones";
 
 /**
  * "Get the app" dashboard widget.
@@ -74,14 +75,21 @@ export function GetAppWidget() {
   if (entries.length === 0) return null;
 
   return (
-    <Card className="[.ui-play_&]:rounded-play-card [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card">
+    // Play proper: the card is tinted in the institute's own colour.
+    <Card
+      data-tone="brand"
+      className={cn(
+        "[.ui-play_&]:rounded-play-card [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card",
+        VIVID_CARD
+      )}
+    >
       <CardHeader className="pb-3 [.ui-play_&]:p-4 [.ui-play_&]:pb-3 sm:[.ui-play_&]:p-5 sm:[.ui-play_&]:pb-3">
-        <CardTitle className="flex items-center gap-2 text-body font-semibold [.ui-play_&]:gap-3 [.ui-play_&]:font-black [.ui-play_&]:uppercase [.ui-play_&]:tracking-wide [.ui-play_&]:text-play-ink">
+        <CardTitle className="flex items-center gap-2 text-body font-semibold [.ui-play_&]:gap-3 [.ui-play_&]:font-black [.ui-play_&]:uppercase [.ui-play_&]:tracking-wide [.ui-play_&]:text-play-ink vivid:text-play-tone-ink">
           {isPlay ? (
             // Play: the clay icon on its tinted square, as on every other card.
             <span
               aria-hidden="true"
-              className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-info-soft"
+              className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-info-soft vivid:bg-white vivid:shadow-play-lip-tone-sm"
             >
               <img src={iconDownloads} alt="" className="size-8 object-contain" />
             </span>
@@ -92,7 +100,7 @@ export function GetAppWidget() {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-2 [.ui-play_&]:gap-3 [.ui-play_&]:px-4 [.ui-play_&]:pb-4 sm:[.ui-play_&]:px-5 sm:[.ui-play_&]:pb-5">
-        <p className="text-caption text-muted-foreground [.ui-play_&]:font-semibold [.ui-play_&]:text-play-ink/60">
+        <p className="text-caption text-muted-foreground [.ui-play_&]:font-semibold [.ui-play_&]:text-play-ink/60 vivid:text-play-tone-ink">
           {t("getApp.subtitle")}
         </p>
         <div className="flex flex-col gap-1 [.ui-play_&]:gap-2">
@@ -105,7 +113,8 @@ export function GetAppWidget() {
               className={cn(
                 "flex items-center gap-3 rounded-lg px-2 py-2 text-body transition-colors",
                 "hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                "[.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:px-3 [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink [.ui-play_&]:shadow-play-lip-sm [.ui-play_&]:transition-transform [.ui-play_&]:hover:bg-play-brand-soft [.ui-play_&]:active:translate-y-0.5 [.ui-play_&]:active:shadow-none"
+                "[.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:px-3 [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink [.ui-play_&]:shadow-play-lip-sm [.ui-play_&]:transition-transform [.ui-play_&]:hover:bg-play-brand-soft [.ui-play_&]:active:translate-y-0.5 [.ui-play_&]:active:shadow-none",
+                "vivid:border-play-tone-line vivid:shadow-play-lip-tone-sm vivid:hover:bg-white"
               )}
             >
               <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted/60 [.ui-play_&]:rounded-full [.ui-play_&]:bg-play-brand-soft">
@@ -117,7 +126,7 @@ export function GetAppWidget() {
               <ArrowUpRight
                 aria-hidden="true"
                 weight="bold"
-                className="hidden size-4 shrink-0 text-play-ink/40 [.ui-play_&]:block rtl:-scale-x-100"
+                className="hidden size-4 shrink-0 text-play-ink/40 [.ui-play_&]:block vivid:text-play-tone-ink rtl:-scale-x-100"
               />
             </a>
           ))}

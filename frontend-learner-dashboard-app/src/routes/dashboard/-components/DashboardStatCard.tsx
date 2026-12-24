@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { usePlayTheme } from "@/hooks/use-play-theme";
 import { useCleanerPlayTheme } from "@/hooks/use-cleaner-play-theme";
+import { VIVID_CARD_FORCED, type PlayTone } from "@/components/design-system/play/tones";
 
 export const StatCardSkeleton = () => (
     <Card className="h-full">
@@ -41,6 +42,7 @@ export const StatCard = ({
     cleanerIllustrationSrc,
     emptyActionLabel,
     layout = "stack",
+    tone,
 }: {
     title: string;
     count: number | undefined;
@@ -58,6 +60,8 @@ export const StatCard = ({
     emptyActionLabel?: string;
     /** See {@link StatCardLayout}. Defaults to the side-by-side tile. */
     layout?: StatCardLayout;
+    /** Play proper only: the hue this tile is tinted in (see play/tones.ts). */
+    tone?: PlayTone;
 }) => {
     const { t } = useTranslation("dashboard");
     const isPlay = usePlayTheme();
@@ -156,8 +160,11 @@ export const StatCard = ({
                 // .stat-card-* rules only contribute the pastel background.
                 "[.ui-play_&]:!rounded-play-card [.ui-play_&]:!border [.ui-play_&]:!border-play-line [.ui-play_&]:!bg-white [.ui-play_&]:!shadow-play-lip",
                 "[.ui-play_&]:hover:-translate-y-0.5 [.ui-play_&]:active:translate-y-0.5 [.ui-play_&]:active:!shadow-none motion-reduce:[.ui-play_&]:transform-none",
+                // Play proper: the whole tile is tinted in its own hue.
+                VIVID_CARD_FORCED,
                 className
             )}
+            data-tone={tone}
             tabIndex={0}
             role="button"
             aria-label={cardAriaLabel}
@@ -190,7 +197,7 @@ export const StatCard = ({
                             isRow ? "shrink-0" : "justify-between max-sm:[.play-stat-span_&]:contents"
                         )}
                     >
-                        <span className="play-stat-tile flex size-11 shrink-0 items-center justify-center rounded-play-card-sm">
+                        <span className="play-stat-tile flex size-11 shrink-0 items-center justify-center rounded-play-card-sm vivid:!bg-white vivid:shadow-play-lip-tone-sm">
                             {cleanerIllustrationSrc ? (
                                 <img
                                     src={cleanerIllustrationSrc}
@@ -206,7 +213,7 @@ export const StatCard = ({
                             <CaretRight
                                 size={16}
                                 weight="bold"
-                                className="text-play-ink/30 transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-play-ink/70 rtl:-scale-x-100 max-sm:[.play-stat-span_&]:order-last max-sm:[.play-stat-span_&]:shrink-0"
+                                className="text-play-ink/30 transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-play-ink/70 rtl:-scale-x-100 vivid:text-play-tone-ink vivid:group-hover:text-play-tone-ink max-sm:[.play-stat-span_&]:order-last max-sm:[.play-stat-span_&]:shrink-0"
                             />
                         )}
                     </div>
@@ -219,7 +226,7 @@ export const StatCard = ({
                     >
                         <div className="flex h-8 items-end">
                             {showAction ? (
-                                <span className="inline-flex items-center gap-1 text-subtitle font-black leading-tight text-play-brand-ink">
+                                <span className="inline-flex items-center gap-1 text-subtitle font-black leading-tight text-play-brand-ink vivid:text-play-tone-ink">
                                     {t("statCard.getStarted")}
                                     <ArrowRight
                                         size={14}
@@ -233,7 +240,7 @@ export const StatCard = ({
                                 </span>
                             )}
                         </div>
-                        <div className="mt-1 text-caption font-bold uppercase tracking-wide text-play-ink/60">
+                        <div className="mt-1 text-caption font-bold uppercase tracking-wide text-play-ink/60 vivid:text-play-tone-ink">
                             {subtitleText}
                         </div>
                     </div>
@@ -241,7 +248,7 @@ export const StatCard = ({
                         <CaretRight
                             size={16}
                             weight="bold"
-                            className="shrink-0 text-play-ink/30 transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-play-ink/70 rtl:-scale-x-100"
+                            className="shrink-0 text-play-ink/30 transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-play-ink/70 rtl:-scale-x-100 vivid:text-play-tone-ink vivid:group-hover:text-play-tone-ink"
                         />
                     )}
                 </div>

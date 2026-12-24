@@ -144,12 +144,16 @@ export const DashboardPinsPanel: React.FC<DashboardPinsPanelProps> = ({
   return (
     <div className={className}>
       <Card
+        data-tone="sun"
         className={cn(
           // Cleaner Play: shared cp-card shell (rule scoped to .ui-cleaner-play)
           'cp-card',
           // Play: the white card every widget shares; gold stays on the icon
           '[.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line',
-          '[.ui-play_&]:shadow-play-card'
+          '[.ui-play_&]:shadow-play-card',
+          // Play proper: notices keep a white body (the rows have colours of
+          // their own) with the edge and lip in their hue
+          'vivid:border-play-tone-line vivid:shadow-play-lip-tone'
         )}
       >
         <CardHeader className="pb-3">

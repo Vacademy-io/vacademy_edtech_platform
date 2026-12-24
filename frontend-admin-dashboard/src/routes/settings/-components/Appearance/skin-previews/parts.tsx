@@ -109,6 +109,8 @@ interface BottomTabsProps {
     active: 0 | 1;
     activeBg: string;
     activeInk: string;
+    /** Play colours each idle tab's icon in the hue of its section; the others leave them grey. */
+    idleInks?: ReadonlyArray<string>;
     /** Fun draws a wider pill and a thicker top line. */
     wide?: boolean;
     lineColor?: string;
@@ -120,6 +122,7 @@ export function BottomTabs({
     active,
     activeBg,
     activeInk,
+    idleInks,
     wide,
     lineColor,
     className,
@@ -135,15 +138,22 @@ export function BottomTabs({
         >
             {TAB_ICONS.map((Icon, i) => {
                 const on = i === active;
+                const idleInk = on ? undefined : idleInks?.[i];
                 return (
                     <span
                         key={i}
                         className={cn(
                             'flex h-14 flex-col items-center justify-center gap-1.5 rounded-2xl',
                             wide ? 'w-24' : 'w-16',
-                            !on && 'text-slate-500'
+                            !on && !idleInk && 'text-slate-500'
                         )}
-                        style={on ? merge(bg(activeBg), fg(activeInk)) : undefined}
+                        style={
+                            on
+                                ? merge(bg(activeBg), fg(activeInk))
+                                : idleInk
+                                  ? fg(idleInk)
+                                  : undefined
+                        }
                     >
                         <Icon size={22} weight={on ? 'bold' : 'regular'} />
                         <Bar

@@ -12,6 +12,9 @@ import { cn } from "@/lib/utils";
 import { ContentTerms, SystemTerms } from "@/types/naming-settings";
 import { getTerminology } from "@/components/common/layout-container/sidebar/utils";
 
+/** Play proper: a figure chip in its own hue (its data-tone), on a small lip. */
+const VIVID_FIGURE = "vivid:bg-play-tone-soft vivid:shadow-play-lip-tone-sm";
+
 export interface ChartDataType {
     activity_date: string;
     avg_daily_time_minutes: number;
@@ -332,44 +335,56 @@ export const LineChartComponent = ({ userActivity }: { userActivity: UserActivit
             {chartData.length > 0 && (
                 hasActivity ? (
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-stack sm:gap-4">
-                        <div className={cn(
-                            "bg-muted/40 rounded-lg p-3 sm:p-4 border border-border [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft",
-                            isCleanerPlay && "!bg-cp-bg-deep !border-cp-border !rounded-xl"
-                        )}>
+                        <div
+                            data-tone="sky"
+                            className={cn(
+                                "bg-muted/40 rounded-lg p-3 sm:p-4 border border-border [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft",
+                                VIVID_FIGURE,
+                                isCleanerPlay && "!bg-cp-bg-deep !border-cp-border !rounded-xl"
+                            )}
+                        >
                             <div className="flex items-center space-x-2 mb-1">
-                                <TrendUp size={14} className="text-muted-foreground" />
-                                <span className="text-xs sm:text-sm font-semibold text-foreground [.ui-play_&]:font-black [.ui-play_&]:text-play-ink">{t("progressTable.consistency")}</span>
+                                <TrendUp size={14} className="text-muted-foreground vivid:text-play-tone-ink" />
+                                <span className="text-xs sm:text-sm font-semibold text-foreground [.ui-play_&]:font-black [.ui-play_&]:text-play-ink vivid:text-play-tone-ink">{t("progressTable.consistency")}</span>
                             </div>
                             <p className="text-sm font-bold text-foreground tabular-nums [.ui-play_&]:text-play-ink">
                                 {t("activityChart.activeDays", { active: chartData.filter(d => d.avg_daily_time_minutes > 0).length, total: chartData.length })}
                             </p>
                         </div>
 
-                        <div className={cn(
-                            "bg-muted/40 rounded-lg p-3 sm:p-4 border border-border [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft",
-                            isCleanerPlay && "!bg-cp-bg-deep !border-cp-border !rounded-xl"
-                        )}>
+                        <div
+                            data-tone="sun"
+                            className={cn(
+                                "bg-muted/40 rounded-lg p-3 sm:p-4 border border-border [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft",
+                                VIVID_FIGURE,
+                                isCleanerPlay && "!bg-cp-bg-deep !border-cp-border !rounded-xl"
+                            )}
+                        >
                             <div className="flex items-center space-x-2 mb-1">
-                                <Clock size={14} className="text-muted-foreground" />
-                                <span className="text-xs sm:text-sm font-semibold text-foreground [.ui-play_&]:font-black [.ui-play_&]:text-play-ink">{t("activityChart.peakDay")}</span>
+                                <Clock size={14} className="text-muted-foreground vivid:text-play-tone-ink" />
+                                <span className="text-xs sm:text-sm font-semibold text-foreground [.ui-play_&]:font-black [.ui-play_&]:text-play-ink vivid:text-play-tone-ink">{t("activityChart.peakDay")}</span>
                             </div>
                             <p className="text-sm font-bold text-foreground tabular-nums [.ui-play_&]:text-play-ink">
                                 {formatTimeFromMillis(Math.max(...chartData.map(d => d.time_spent_by_user_millis)), 'minutes')}
                             </p>
                         </div>
 
-                        <div className={cn(
-                            "bg-muted/40 rounded-lg p-3 sm:p-4 border border-border [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft",
-                            isCleanerPlay && "!bg-cp-bg-deep !border-cp-border !rounded-xl"
-                        )}>
+                        <div
+                            data-tone="mint"
+                            className={cn(
+                                "bg-muted/40 rounded-lg p-3 sm:p-4 border border-border [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft",
+                                VIVID_FIGURE,
+                                isCleanerPlay && "!bg-cp-bg-deep !border-cp-border !rounded-xl"
+                            )}
+                        >
                             <div className="flex items-center space-x-2 mb-1">
-                                <Users size={14} className="text-muted-foreground" />
-                                <span className="text-xs sm:text-sm font-semibold text-foreground [.ui-play_&]:font-black [.ui-play_&]:text-play-ink">{t("activityChart.vsBatch", { batch: batchLabel })}</span>
+                                <Users size={14} className="text-muted-foreground vivid:text-play-tone-ink" />
+                                <span className="text-xs sm:text-sm font-semibold text-foreground [.ui-play_&]:font-black [.ui-play_&]:text-play-ink vivid:text-play-tone-ink">{t("activityChart.vsBatch", { batch: batchLabel })}</span>
                             </div>
                             <p className={cn(
                                 "text-sm font-bold tabular-nums",
                                 performanceRatio >= 1
-                                    ? "text-success-600 [.ui-play_&]:text-play-success-deep"
+                                    ? "text-success-600 [.ui-play_&]:text-play-success-deep vivid:text-play-tone-ink"
                                     : "text-foreground [.ui-play_&]:text-play-ink"
                             )}>
                                 {t("activityChart.percentDifference", {

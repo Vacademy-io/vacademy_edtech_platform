@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { cn, toTitleCase, compareByNameNatural } from "@/lib/utils";
+import { VIVID_TAB } from "@/components/design-system/play/tones";
 import CoursesPage from "./CoursesPage.tsx";
 import CatalogueFilterWizard, {
   type CatalogueFilterWizardOption,
@@ -1051,7 +1052,10 @@ const CourseCatalougePage: React.FC<{
                       "[.ui-play_&]:rounded-full [.ui-play_&]:font-bold [.ui-play_&]:uppercase [.ui-play_&]:tracking-wide [.ui-play_&]:text-xs",
                       // One active look for every tab, as on the other pages:
                       // a white pill on the soft track, label in the brand ink.
-                      "[.ui-play_&]:text-play-ink/70 [.ui-play_&]:data-[state=active]:!bg-white [.ui-play_&]:data-[state=active]:!text-play-brand-ink [.ui-play_&]:data-[state=active]:!shadow-sm"
+                      "[.ui-play_&]:text-play-ink/70 [.ui-play_&]:data-[state=active]:!bg-white [.ui-play_&]:data-[state=active]:!text-play-brand-ink [.ui-play_&]:data-[state=active]:!shadow-sm",
+                      // Play proper: the open tab is filled with the brand colour
+                      "group",
+                      VIVID_TAB
                     )}
                   >
                     <span className="inline-flex items-center gap-1.5">
@@ -1076,7 +1080,7 @@ const CourseCatalougePage: React.FC<{
                               : t("catalog.tab.completed"))}
                       </span>
                       {count > 0 && !isFun && (
-                        <span className="ms-0.5 hidden sm:inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-neutral-200/80 text-caption font-semibold text-neutral-700 data-[state=active]:bg-primary-200 dark:bg-neutral-700 dark:text-neutral-200 [.ui-play_&]:bg-play-brand-tint [.ui-play_&]:text-3xs [.ui-play_&]:font-black [.ui-play_&]:text-play-brand-ink">
+                        <span className="ms-0.5 hidden sm:inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-neutral-200/80 text-caption font-semibold text-neutral-700 data-[state=active]:bg-primary-200 dark:bg-neutral-700 dark:text-neutral-200 [.ui-play_&]:bg-play-brand-tint [.ui-play_&]:text-3xs [.ui-play_&]:font-black [.ui-play_&]:text-play-brand-ink vivid:group-data-[state=active]:bg-white vivid:group-data-[state=active]:text-play-brand-ink">
                           {count}
                         </span>
                       )}

@@ -14,11 +14,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { usePlayTheme } from "@/hooks/use-play-theme";
 import { useCleanerPlayTheme } from "@/hooks/use-cleaner-play-theme";
+import { usePlayVividTheme } from "@/hooks/use-play-vivid-theme";
 import { useCorporateTheme } from "@/hooks/use-corporate-theme";
 import { usePointsSummary } from "@/services/points";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { EngagementFeed, EngagementItem } from "@/services/engagement";
-import type { CelebrationSkin } from "@/lib/play-celebration";
+import { celebrationSkinFor, type CelebrationSkin } from "@/lib/play-celebration";
 import { ecn, skinClasses } from "./engagement-tone";
 import {
   catchUpLine,
@@ -208,9 +209,13 @@ export function disclosureCounts(
 
 function useCelebrationSkin(): { skin: CelebrationSkin; corporate: boolean } {
   const isPlay = usePlayTheme();
+  const isVivid = usePlayVividTheme();
   const isCleanerPlay = useCleanerPlayTheme();
   const corporate = useCorporateTheme();
-  return { skin: isPlay ? "play" : isCleanerPlay ? "cleanerPlay" : "other", corporate };
+  return {
+    skin: celebrationSkinFor({ play: isPlay, vivid: isVivid, legacyCleanerPlay: isCleanerPlay }),
+    corporate,
+  };
 }
 
 /** Server "now", refreshed each minute so relative copy ("closes in 6h") stays honest. */

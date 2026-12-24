@@ -121,7 +121,10 @@ describe("allowlisted dimensions", () => {
     for (const [cls, name] of [["ui-stage", "stage"], ["ui-calm", "calm"], ["ui-pulse", "pulse"], ["ui-clinic", "clinic"]]) {
       expect(skinClass({ contains: (c: string) => c === "ui-fun" || c === cls })).toBe(name);
     }
-    expect(skinClass(has("ui-play"))).toBe("play");
+    // Play and Cleaner Play both carry ui-play; Play adds its colour layer.
+    const play = { contains: (c: string) => c === "ui-play" || c === "ui-play-vivid" };
+    expect(skinClass(play)).toBe("play");
+    expect(skinClass(has("ui-play"))).toBe("cleanerPlay");
     expect(skinClass(has("ui-vibrant"))).toBe("vibrant");
     expect(skinClass(has("anything"))).toBe("default");
   });

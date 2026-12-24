@@ -124,8 +124,8 @@
             "blurb": {
                 "default": "Simple et net : des cartes blanches et un bouton à la couleur de votre marque. Convient à tout établissement.",
                 "vibrant": "L'apparence par défaut, en plus coloré : des cartes légèrement teintées de votre couleur de marque. Chaleureux sans être criard.",
-                "play": "Audacieux et ludique : une mascotte, un grand bouton vert Continuer et des formes épaisses. Idéal pour les jeunes apprenants.",
-                "cleanerPlay": "Comme Play, en plus calme : la mascotte, votre couleur de marque avec des touches chaudes et des boutons arrondis. Pour les élèves de tout âge.",
+                "play": "Audacieux et ludique : une mascotte sur une bannière à votre couleur de marque, un grand bouton Continuer et des cartes de toutes les couleurs. Idéal pour les jeunes apprenants.",
+                "cleanerPlay": "Comme Play, en plus calme : la mascotte, des cartes blanches et un bouton Continuer à votre couleur de marque. Pour les élèves de tout âge.",
                 "corporate": "Sobre et professionnel : des cartes blanches en relief sur une page gris clair. Pour les adultes en activité et la formation du personnel.",
                 "fun": "Vif et joyeux : chaque cours a sa propre couleur, avec de grands boutons accueillants. Pensé pour les élèves.",
                 "neonCity": "Nocturne et ludique : une ville au coucher du soleil sur l’accueil, des titres gras inclinés, des boutons rose néon et des étoiles sur les résultats de quiz. Chaque cours a sa couleur vive. Utilise ses propres couleurs au lieu de celle de votre marque.",
@@ -137,8 +137,8 @@
             "cue": {
                 "default": "Net et blanc",
                 "vibrant": "Cartes teintées",
-                "play": "Mascotte, bouton vert",
-                "cleanerPlay": "Mascotte, boutons ronds",
+                "play": "Mascotte, cartes colorées",
+                "cleanerPlay": "Mascotte, cartes blanches",
                 "corporate": "Page grise, cartes en relief",
                 "fun": "Une couleur par cours",
                 "neonCity": "Ville au coucher du soleil",

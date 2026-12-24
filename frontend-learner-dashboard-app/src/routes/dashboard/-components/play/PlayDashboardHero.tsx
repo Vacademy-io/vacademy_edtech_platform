@@ -133,18 +133,26 @@ export function PlayDashboardHero(props: PlayDashboardHeroProps): JSX.Element {
           on a disc of it, the greeting and today's chips, and the one button
           that takes the learner back into their lesson.
 
+          Play proper (vivid:) fills the band with the institute's colour
+          instead of washing it: the greeting takes the label colour, the
+          shapes turn to light on the fill with a few dots of Play's own
+          hues, and the button takes the one colour worked out to stand out
+          on that fill (gold for most brands, see playVividColours).
+
           Its arrangement follows the room the page has (the pw-* bands, see
           usePlayContentBand), not the window: with the side menu open a
           tablet leaves this band a phone's width, and a row squeezed into it
           hid the chips behind the button. */}
-      <section className="relative isolate overflow-hidden rounded-play-card border border-play-brand-tint bg-play-brand-soft">
+      <section className="play-hero relative isolate overflow-hidden rounded-play-card border border-play-brand-tint bg-play-brand-soft vivid:border-play-brand vivid:bg-play-brand vivid:shadow-play-5d-brand">
         {/* Decoration only: flat shapes in the deeper wash, never a gradient. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-          <span className="absolute -start-12 -top-14 size-44 rounded-full bg-play-brand-tint pw-lg:-bottom-24 pw-lg:top-auto pw-lg:size-64" />
-          <span className="absolute -end-10 -top-20 hidden size-48 rounded-full border-8 border-play-brand-tint pw-md:block" />
-          <span className="absolute bottom-6 end-1/2 hidden size-3 rounded-full bg-play-brand-tint pw-lg:block" />
-          <Sparkle weight="fill" className="absolute end-6 top-5 size-5 text-play-brand-tint pw-lg:end-1/3" />
-          <Sparkle weight="fill" className="absolute start-1/2 top-4 hidden size-3 text-play-brand-tint pw-lg:block" />
+          <span className="absolute -start-12 -top-14 size-44 rounded-full bg-play-brand-tint vivid:bg-white/15 pw-lg:-bottom-24 pw-lg:top-auto pw-lg:size-64" />
+          <span className="absolute -end-10 -top-20 hidden size-48 rounded-full border-8 border-play-brand-tint vivid:border-white/15 pw-md:block" />
+          <span className="absolute bottom-6 end-1/2 hidden size-3 rounded-full bg-play-brand-tint vivid:bg-play-gold pw-lg:block" />
+          <Sparkle weight="fill" className="absolute end-6 top-5 size-5 text-play-brand-tint vivid:text-white/50 pw-lg:end-1/3" />
+          <Sparkle weight="fill" className="absolute start-1/2 top-4 hidden size-3 text-play-brand-tint vivid:text-white/50 pw-lg:block" />
+          {/* Play proper only: a few dots of Play's own hues on the fill. */}
+          <span className="absolute end-8 bottom-4 hidden size-2 rounded-full bg-white/60 vivid:block pw-lg:end-1/3" />
         </div>
 
         <div className="flex flex-col gap-4 p-4 pw-md:p-6 pw-lg:flex-row pw-lg:items-center pw-lg:gap-6 pw-lg:px-8">
@@ -166,7 +174,7 @@ export function PlayDashboardHero(props: PlayDashboardHeroProps): JSX.Element {
                 {/* Streak flame chip: the server streak, with its kept /
                     at-risk / zero states (filled, outlined, muted flame). */}
                 {showGamification && (
-                  <span className="inline-flex h-10 items-center gap-1.5 rounded-full border border-play-line bg-white ps-2.5 pe-3.5">
+                  <span className="inline-flex h-10 items-center gap-1.5 rounded-full border border-play-line bg-white ps-2.5 pe-3.5 vivid:border-transparent vivid:shadow-play-badge">
                     <Fire
                       weight={streakState.status === "kept" ? "fill" : "duotone"}
                       size={20}
@@ -191,7 +199,7 @@ export function PlayDashboardHero(props: PlayDashboardHeroProps): JSX.Element {
                 {/* Daily goal ring chip: today's tasks while a plan runs,
                     else today's points. */}
                 {showGoal && (
-                  <span className="inline-flex h-10 items-center gap-2 rounded-full border border-play-line bg-white ps-2 pe-3.5">
+                  <span className="inline-flex h-10 items-center gap-2 rounded-full border border-play-line bg-white ps-2 pe-3.5 vivid:border-transparent vivid:shadow-play-badge">
                     <ProgressRing
                       value={goalPercent}
                       size={26}
@@ -247,10 +255,13 @@ export function PlayDashboardHero(props: PlayDashboardHeroProps): JSX.Element {
               className={cn(
                 "group flex w-full items-center gap-3 rounded-play-card bg-play-brand p-3 pe-4 text-start text-play-brand-fg pw-md-only:gap-4 pw-md-only:p-4 pw-md-only:pe-5 pw-xl:gap-4 pw-xl:p-4 pw-xl:pe-5",
                 "shadow-play-4d-brand transition-transform active:translate-y-1 active:shadow-none",
-                "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-play-ink/30"
+                "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-play-ink/30",
+                // Play proper: the button stands on the filled band, so it
+                // takes the colour that shows up there, not the band's own.
+                "vivid:bg-play-pop vivid:text-play-pop-fg vivid:shadow-play-5d-pop vivid:active:shadow-none vivid:focus-visible:ring-white/70"
               )}
             >
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white text-play-brand-ink pw-md-only:size-14 pw-xl:size-14">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white text-play-brand-ink vivid:bg-play-pop-chip vivid:text-play-pop-chip-fg pw-md-only:size-14 pw-xl:size-14">
                 <Play aria-hidden="true" weight="fill" className="size-6 rtl:-scale-x-100" />
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">

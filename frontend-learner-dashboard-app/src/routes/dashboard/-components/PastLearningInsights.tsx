@@ -13,6 +13,7 @@ import { getTerminology } from "@/components/common/layout-container/sidebar/uti
 import { cn } from "@/lib/utils";
 import { usePlayTheme } from "@/hooks/use-play-theme";
 import { useCleanerPlayTheme } from "@/hooks/use-cleaner-play-theme";
+import type { PlayTone } from "@/components/design-system/play/tones";
 import iconProgress from "@/assets/cleaner-play/icon-progress.webp";
 
 // Enhanced Loading Skeleton
@@ -83,21 +84,27 @@ const PlayInlineStat = ({
   label,
   value,
   icon: Icon,
+  tone,
 }: {
   label: string;
   value: string;
   icon: React.ComponentType<{ size?: number | string; className?: string }>;
+  /** Play proper only: the hue of this figure (see play/tones.ts). */
+  tone: PlayTone;
 }) => (
-  <div className="flex min-w-0 items-center gap-2 rounded-play-card-sm bg-play-brand-soft px-2.5 py-2">
+  <div
+    data-tone={tone}
+    className="flex min-w-0 items-center gap-2 rounded-play-card-sm bg-play-brand-soft px-2.5 py-2 vivid:bg-play-tone-soft vivid:shadow-play-lip-tone-sm"
+  >
     {/* No room for the icon in three chips across a phone's width (which is
         also what a tablet has left beside the side menu, hence the pw band,
         see usePlayContentBand): the figure and its label get the width. */}
-    <div className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-play-brand-ink pw-md:flex">
+    <div className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-play-brand-ink vivid:bg-play-tone vivid:text-play-tone-fg pw-md:flex">
       <Icon size={14} />
     </div>
     <div className="min-w-0 leading-tight">
       <span className="block truncate text-caption font-black tabular-nums text-play-ink">{value}</span>
-      <span className="block truncate text-3xs font-bold text-play-ink/60">{label}</span>
+      <span className="block truncate text-3xs font-bold text-play-ink/60 vivid:text-play-tone-ink">{label}</span>
     </div>
   </div>
 );
@@ -223,12 +230,18 @@ export const PastLearningInsights = () => {
 
   if (isPlay) {
     return (
-      <div className="animate-fade-in-up overflow-hidden rounded-play-card border border-play-line bg-white shadow-play-card">
+      // Play proper: the chart stays on white so its lines read; the colour
+      // is on the header band, the card's edge and lip (the institute's
+      // colour) and on the three figures, one hue each.
+      <div
+        data-tone="brand"
+        className="animate-fade-in-up overflow-hidden rounded-play-card border border-play-line bg-white shadow-play-card vivid:border-play-tone-line vivid:shadow-play-lip-tone"
+      >
         {/* Title and the chart / table switch share one line; the three
             figures sit under them as chips, so nothing wraps mid-header. */}
-        <div className="flex items-center justify-between gap-3 border-b border-play-line p-4 sm:px-5">
+        <div className="flex items-center justify-between gap-3 border-b border-play-line p-4 vivid:border-play-tone-line vivid:bg-play-tone-soft sm:px-5">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-accent-soft">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-accent-soft vivid:bg-white vivid:shadow-play-lip-tone-sm">
               <img
                 src={iconProgress}
                 alt=""
@@ -237,8 +250,8 @@ export const PastLearningInsights = () => {
               />
             </span>
             <div className="min-w-0">
-              <p className="text-body font-black uppercase tracking-wide text-play-ink">{t("learningInsights.title")}</p>
-              <p className="text-caption font-bold text-play-ink/60">
+              <p className="text-body font-black uppercase tracking-wide text-play-ink vivid:text-play-tone-ink">{t("learningInsights.title")}</p>
+              <p className="text-caption font-bold text-play-ink/60 vivid:text-play-tone-ink">
                 {t("learningInsights.subtitle", { batch: getTerminology(ContentTerms.Batch, SystemTerms.Batch).toLowerCase() })}
               </p>
             </div>
@@ -246,12 +259,14 @@ export const PastLearningInsights = () => {
 
           {/* Nothing to switch between until there is some activity. */}
           {hasActivity && (
-            <div className="flex shrink-0 items-center gap-0.5 rounded-full bg-play-brand-soft p-1">
+            <div className="flex shrink-0 items-center gap-0.5 rounded-full bg-play-brand-soft p-1 vivid:bg-white">
               <button
                 onClick={(e) => { e.stopPropagation(); setActiveView("chart"); }}
                 className={cn(
                   "rounded-full p-1.5 transition-all",
-                  activeView === "chart" ? "bg-white text-play-brand-ink shadow-sm" : "text-play-ink/50"
+                  activeView === "chart"
+                    ? "bg-white text-play-brand-ink shadow-sm vivid:bg-play-tone vivid:text-play-tone-fg"
+                    : "text-play-ink/50 vivid:text-play-tone-ink"
                 )}
                 title={t("learningInsights.chartViewTitle")}
               >
@@ -261,7 +276,9 @@ export const PastLearningInsights = () => {
                 onClick={(e) => { e.stopPropagation(); setActiveView("table"); }}
                 className={cn(
                   "rounded-full p-1.5 transition-all",
-                  activeView === "table" ? "bg-white text-play-brand-ink shadow-sm" : "text-play-ink/50"
+                  activeView === "table"
+                    ? "bg-white text-play-brand-ink shadow-sm vivid:bg-play-tone vivid:text-play-tone-fg"
+                    : "text-play-ink/50 vivid:text-play-tone-ink"
                 )}
                 title={t("learningInsights.tableViewTitle")}
               >
@@ -274,9 +291,9 @@ export const PastLearningInsights = () => {
         <div className="space-y-4 p-4 sm:p-5">
           {hasActivity && (
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
-              <PlayInlineStat label={t("learningInsights.avgLabel")} value={avgTimeSpent} icon={Clock} />
-              <PlayInlineStat label={t("learningInsights.sessionsLabel")} value={totalSessions.toString()} icon={Target} />
-              <PlayInlineStat label={t("learningInsights.streakLabel", { count: streakDays })} value={streakDays.toString()} icon={Medal} />
+              <PlayInlineStat tone="sky" label={t("learningInsights.avgLabel")} value={avgTimeSpent} icon={Clock} />
+              <PlayInlineStat tone="grape" label={t("learningInsights.sessionsLabel")} value={totalSessions.toString()} icon={Target} />
+              <PlayInlineStat tone="tangerine" label={t("learningInsights.streakLabel", { count: streakDays })} value={streakDays.toString()} icon={Medal} />
             </div>
           )}
           {insightsContent}

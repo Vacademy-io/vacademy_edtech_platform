@@ -34,6 +34,7 @@ import LocalStorageUtils from "@/utils/localstorage";
 import { getStudentDisplaySettings } from "@/services/student-display-settings";
 import emptyLearning from "@/assets/cleaner-play/empty-learning.webp";
 import { useFunTheme } from "@/hooks/use-fun-theme";
+import { VIVID_BUTTON, VIVID_CARD, playListTone } from "@/components/design-system/play/tones";
 import { FunCourseTiles, type FunTilesHero } from "./fun/FunCourseTiles";
 import type { DashboardSlide } from "../-types/dashboard-data-types";
 
@@ -125,15 +126,25 @@ const SKINS: Record<Skin, SkinTokens> = {
     // A white card you can press: hairline, big radius, a lip under it. The
     // colour is carried by the cover, the progress bar and the button, never by
     // the whole card, so four courses in a row read as one list.
-    shell:
+    //
+    // Play proper (the vivid: classes) gives each course a hue of its own
+    // instead: the card is tinted in it, the bar and the button are filled
+    // with it, the chips and the track turn white. The hue comes from the
+    // row's data-tone (see renderCourseWidget).
+    shell: cn(
       "rounded-play-card border border-play-line bg-white p-3 shadow-play-lip sm:p-4",
+      VIVID_CARD,
+    ),
     tintShell: false,
     name: "line-clamp-2 break-words text-title font-black leading-snug text-play-ink",
-    chip: "inline-flex items-center gap-1 rounded-full bg-play-brand-soft px-2.5 py-1 text-3xs font-bold uppercase tracking-wide text-play-ink/70",
-    divider: "border-play-line",
-    track: "h-3 overflow-hidden rounded-full bg-play-line",
-    percent: "text-body font-black tabular-nums",
-    cta: "inline-flex h-9 items-center justify-center gap-1.5 rounded-play-btn border border-play-brand-tint bg-play-brand-soft px-3 text-caption font-black uppercase tracking-wide shadow-play-lip-sm active:translate-y-0.5 active:shadow-none",
+    chip: "inline-flex items-center gap-1 rounded-full bg-play-brand-soft px-2.5 py-1 text-3xs font-bold uppercase tracking-wide text-play-ink/70 vivid:bg-white vivid:text-play-tone-ink",
+    divider: "border-play-line vivid:border-play-tone-line",
+    track: "h-3 overflow-hidden rounded-full bg-play-line vivid:bg-white",
+    percent: "text-body font-black tabular-nums vivid:text-play-tone-ink",
+    cta: cn(
+      "inline-flex h-9 items-center justify-center gap-1.5 rounded-play-btn border border-play-brand-tint bg-play-brand-soft px-3 text-caption font-black uppercase tracking-wide shadow-play-lip-sm active:translate-y-0.5 active:shadow-none",
+      VIVID_BUTTON,
+    ),
     cover: "rounded-play-card-sm",
     coverText: "text-h1",
     emptyText: "text-body font-black leading-tight text-play-ink",
@@ -143,17 +154,17 @@ const SKINS: Record<Skin, SkinTokens> = {
     // Bar, percent and button are the institute's colour on every row; the
     // per-course colour is kept for the letter tile a course without a cover gets.
     palette: [
-      { surface: "", ink: "text-play-brand-ink", fill: "bg-play-brand", thumbBg: "bg-play-info-soft-ink", thumbInk: "text-white" },
-      { surface: "", ink: "text-play-brand-ink", fill: "bg-play-brand", thumbBg: "bg-play-accent-soft-ink", thumbInk: "text-white" },
-      { surface: "", ink: "text-play-brand-ink", fill: "bg-play-brand", thumbBg: "bg-play-gold-soft-ink", thumbInk: "text-white" },
-      { surface: "", ink: "text-play-brand-ink", fill: "bg-play-brand", thumbBg: "bg-play-navy-soft-ink", thumbInk: "text-white" },
+      { surface: "", ink: "text-play-brand-ink", fill: "bg-play-brand vivid:bg-play-tone", thumbBg: "bg-play-info-soft-ink vivid:bg-white", thumbInk: "text-white vivid:text-play-tone-ink" },
+      { surface: "", ink: "text-play-brand-ink", fill: "bg-play-brand vivid:bg-play-tone", thumbBg: "bg-play-accent-soft-ink vivid:bg-white", thumbInk: "text-white vivid:text-play-tone-ink" },
+      { surface: "", ink: "text-play-brand-ink", fill: "bg-play-brand vivid:bg-play-tone", thumbBg: "bg-play-gold-soft-ink vivid:bg-white", thumbInk: "text-white vivid:text-play-tone-ink" },
+      { surface: "", ink: "text-play-brand-ink", fill: "bg-play-brand vivid:bg-play-tone", thumbBg: "bg-play-navy-soft-ink vivid:bg-white", thumbInk: "text-white vivid:text-play-tone-ink" },
     ],
     completed: {
       surface: "",
       ink: "text-play-success-soft-ink",
       fill: "bg-play-success",
-      thumbBg: "bg-play-success-soft-ink",
-      thumbInk: "text-white",
+      thumbBg: "bg-play-success-soft-ink vivid:bg-white",
+      thumbInk: "text-white vivid:text-play-tone-ink",
     },
   },
   cleanerPlay: {
@@ -538,6 +549,9 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string }> = ({
     return (
       <div
         key={course.packageSessionId || course.id}
+        // Play proper: a finished course is green, the others take the list
+        // hues in turn. The attribute does nothing on any other skin.
+        data-tone={course.state === "COMPLETED" ? "mint" : playListTone(i)}
         className={cn(shellClass, "relative")}
       >
         <button

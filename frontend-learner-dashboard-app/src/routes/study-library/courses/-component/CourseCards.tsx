@@ -23,6 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatMinutesHuman } from "@/utils/courseTime";
 import { authorRole, sharedAuthorRole } from "@/lib/course-author-role";
+import { VIVID_BUTTON_FORCED, VIVID_CARD, type PlayTone } from "@/components/design-system/play/tones";
 
 // Avatar gradient ramp passed to boring-avatars (illustration palette, not theme tokens).
 const INSTRUCTOR_AVATAR_RAMP = ["#FFE5CC", "#FFCDA8", "#FFA85C", "#E8751A", "#C45A00"]; // design-lint-ignore: illustration ramp
@@ -54,6 +55,8 @@ interface CourseCardProps {
     readTimeInMinutes: number;
     /** When true, hide the instructor/teacher name block on the card. */
     hideInstructorName?: boolean;
+    /** Play proper: the card's hue (a list gives its cards different ones). */
+    tone?: PlayTone;
 }
 
 const fallbackInstructorImage =
@@ -73,6 +76,7 @@ const CourseCard: React.FC<CourseCardProps> = ({
     selectedTab,
     readTimeInMinutes,
     hideInstructorName = false,
+    tone,
 }) => {
     const { t } = useTranslation("study");
     const [courseImageUrl, setCourseImageUrl] = useState<string | null>(null);
@@ -240,7 +244,7 @@ const CourseCard: React.FC<CourseCardProps> = ({
     const isDefaultLevel = levelLower === "default" || levelLower.includes("default");
 
     return (
-        <Card className={cn(
+        <Card data-tone={tone} className={cn(
             "group relative overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-md flex flex-col w-full max-w-full animate-fade-in-up border-border/60 bg-card/50 hover:bg-card",
             // Vibrant — white card with a top-rail: tenant primary by default,
             // semantic success once the course is completed (status only)
@@ -253,7 +257,9 @@ const CourseCard: React.FC<CourseCardProps> = ({
             "[.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:bg-white",
             "[.ui-play_&]:shadow-play-card [.ui-play_&]:hover:bg-white [.ui-play_&]:hover:shadow-play-pop",
             "[.ui-play_&]:hover:-translate-y-1",
-            "[.ui-play_&]:transition-all [.ui-play_&]:duration-200"
+            "[.ui-play_&]:transition-all [.ui-play_&]:duration-200",
+            // Play proper: a tinted card in its hue (it still lifts on hover)
+            VIVID_CARD
         )}>
             {/* Background gradient overlay */}
             <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-lg pointer-events-none"></div>
@@ -263,7 +269,8 @@ const CourseCard: React.FC<CourseCardProps> = ({
                 className={cn(
                     "relative w-full bg-muted flex items-center justify-center overflow-hidden rounded-t-lg border-b",
                     "[.ui-vibrant_&]:bg-primary-50",
-                    "[.ui-play_&]:rounded-none [.ui-play_&]:border-play-line"
+                    "[.ui-play_&]:rounded-none [.ui-play_&]:border-play-line",
+                    "vivid:border-play-tone-line vivid:bg-white"
                 )}
                 // Dynamic: matches the loaded image's natural aspect ratio
                 style={{ aspectRatio: courseImageUrl ? imageAspectRatio : 16 / 9 }}
@@ -288,12 +295,12 @@ const CourseCard: React.FC<CourseCardProps> = ({
                         className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                 ) : (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent">
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent vivid:bg-none">
                         <BookOpen
                             size={40}
-                            className="text-primary/60 transition-transform duration-500 group-hover:scale-110"
+                            className="text-primary/60 transition-transform duration-500 group-hover:scale-110 vivid:text-play-tone"
                         />
-                        <span className="text-xs font-medium text-primary/70 px-3 text-center line-clamp-1">
+                        <span className="text-xs font-medium text-primary/70 px-3 text-center line-clamp-1 vivid:font-bold vivid:text-play-tone-ink">
                             {package_name}
                         </span>
                     </div>
@@ -315,7 +322,9 @@ const CourseCard: React.FC<CourseCardProps> = ({
                             // Vibrant mode override for alignment/style if needed
                             "[.ui-vibrant_&]:shadow-sm",
                             // Play mode: pill badge
-                            "[.ui-play_&]:rounded-full [.ui-play_&]:shadow-sm [.ui-play_&]:font-bold"
+                            "[.ui-play_&]:rounded-full [.ui-play_&]:shadow-sm [.ui-play_&]:font-bold",
+                            // Play proper: a white chip in the card's hue
+                            "vivid:bg-white vivid:text-play-tone-ink vivid:hover:bg-white"
                         )}
                     >
                         <LevelIcon size={12} className="text-current hidden [.ui-vibrant_&]:block" />
@@ -406,7 +415,7 @@ const CourseCard: React.FC<CourseCardProps> = ({
                                     variant="secondary"
                                     // Play: tags read in the brand ink on its wash; the
                                     // institute's third colour can be too pale to read.
-                                    className="font-normal text-xs bg-tertiary-100 text-tertiary-500 hover:bg-tertiary-200 [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft [.ui-play_&]:font-bold [.ui-play_&]:text-play-brand-ink [.ui-play_&]:hover:bg-play-brand-tint"
+                                    className="font-normal text-xs bg-tertiary-100 text-tertiary-500 hover:bg-tertiary-200 [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft [.ui-play_&]:font-bold [.ui-play_&]:text-play-brand-ink [.ui-play_&]:hover:bg-play-brand-tint vivid:bg-white vivid:text-play-tone-ink vivid:hover:bg-white"
                                 >
                                     {tag}
                                 </Badge>
@@ -421,7 +430,7 @@ const CourseCard: React.FC<CourseCardProps> = ({
                 </div>
 
                 {/* Stats Grid */}
-                <div className="grid grid-cols-2 gap-2 py-2 border-t border-border/50 mt-1 [.ui-play_&]:min-h-9 [.ui-play_&]:border-play-line">
+                <div className="grid grid-cols-2 gap-2 py-2 border-t border-border/50 mt-1 [.ui-play_&]:min-h-9 [.ui-play_&]:border-play-line vivid:border-play-tone-line">
                     {/* Rating is hidden until the course actually has reviews;
                         an empty cell keeps the grid alignment intact. */}
                     <div className="flex items-center gap-1.5">
@@ -450,7 +459,7 @@ const CourseCard: React.FC<CourseCardProps> = ({
                         {cappedPercentageCompleted === 0 ? (
                             <Badge
                                 variant="outline"
-                                className="w-fit gap-1 border-dashed border-neutral-300 text-neutral-500 font-medium text-caption px-2 py-0.5 [.ui-play_&]:border-solid [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft [.ui-play_&]:px-2.5 [.ui-play_&]:py-1 [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink/70"
+                                className="w-fit gap-1 border-dashed border-neutral-300 text-neutral-500 font-medium text-caption px-2 py-0.5 [.ui-play_&]:border-solid [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft [.ui-play_&]:px-2.5 [.ui-play_&]:py-1 [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink/70 vivid:bg-white vivid:text-play-tone-ink"
                             >
                                 <Clock size={12} />
                                 {t("card.status.notStarted")}
@@ -483,9 +492,11 @@ const CourseCard: React.FC<CourseCardProps> = ({
                                         value={cappedPercentageCompleted}
                                         size={44}
                                         strokeWidth={4}
-                                        color="var(--play-brand)"
-                                        bgColor="var(--play-brand-tint)"
-                                        labelColor="var(--play-brand-ink)"
+                                        // The card's hue in Play proper (the tone is
+                                        // only defined there), else the brand's.
+                                        color="var(--play-tone, var(--play-brand))"
+                                        bgColor="var(--play-tone-line, var(--play-brand-tint))"
+                                        labelColor="var(--play-tone-ink, var(--play-brand-ink))"
                                     />
                                     <div className="flex flex-col">
                                         <span className="text-xs font-bold">
@@ -520,7 +531,8 @@ const CourseCard: React.FC<CourseCardProps> = ({
                         "[.ui-play_&]:rounded-play-btn [.ui-play_&]:font-bold",
                         "[.ui-play_&]:shadow-play-4-primary",
                         "[.ui-play_&]:hover:shadow-play-6-primary [.ui-play_&]:hover:-translate-y-0.5",
-                        "[.ui-play_&]:active:shadow-play-1-primary [.ui-play_&]:active:translate-y-0.5"
+                        "[.ui-play_&]:active:shadow-play-1-primary [.ui-play_&]:active:translate-y-0.5",
+                        VIVID_BUTTON_FORCED
                     )}
                     onClick={handleCtaClick}
                 >
@@ -544,7 +556,8 @@ const CourseCard: React.FC<CourseCardProps> = ({
                             "w-full font-semibold",
                             "[.ui-play_&]:rounded-play-btn [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:font-bold [.ui-play_&]:text-play-brand-ink",
                             "[.ui-play_&]:shadow-play-lip [.ui-play_&]:hover:bg-play-brand-soft [.ui-play_&]:hover:text-play-brand-ink",
-                            "[.ui-play_&]:active:translate-y-0.5 [.ui-play_&]:active:shadow-none"
+                            "[.ui-play_&]:active:translate-y-0.5 [.ui-play_&]:active:shadow-none",
+                            "vivid:border-play-tone-line vivid:text-play-tone-ink vivid:shadow-play-lip-tone-sm vivid:hover:bg-white vivid:hover:text-play-tone-ink vivid:active:shadow-none"
                         )}
                         onClick={handleViewCourseDetails}
                         aria-label={t("card.overviewAriaLabel", {

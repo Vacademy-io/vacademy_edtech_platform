@@ -65,8 +65,9 @@ describe("applyUiSkinFromSettings", () => {
     expect(skinClasses()).toBe("ui-fun");
 
     for (const [skin, classes] of [
-      ["cleanerPlay", "ui-cleaner-play"],
-      ["play", "ui-play"],
+      // Play and Cleaner Play share ui-play; Play adds the colour layer.
+      ["cleanerPlay", "ui-play"],
+      ["play", "ui-play ui-play-vivid"],
       ["vibrant", "ui-vibrant"],
       ["corporate", "ui-corporate"],
       ["default", ""],

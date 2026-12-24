@@ -10,7 +10,8 @@ import { MyButton } from "@/components/design-system/button";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { usePlayTheme } from "@/hooks/use-play-theme";
 import { useCleanerPlayTheme } from "@/hooks/use-cleaner-play-theme";
-import { celebrate, celebrationKindFor } from "@/lib/play-celebration";
+import { usePlayVividTheme } from "@/hooks/use-play-vivid-theme";
+import { celebrate, celebrationKindFor, celebrationSkinFor } from "@/lib/play-celebration";
 import { cn } from "@/lib/utils";
 import {
   engagementErrorMessage,
@@ -259,6 +260,7 @@ function RunnerSession({
   const navigate = useNavigate();
   const skew = useServerClockSkew();
   const isPlay = usePlayTheme();
+  const isVivid = usePlayVividTheme();
   const isCleanerPlay = useCleanerPlayTheme();
   const submitTask = useSubmitEngagement();
   const [openedAt] = useState(() => Date.now());
@@ -359,7 +361,9 @@ function RunnerSession({
         if (showPoints) {
           const celebration = celebrationKindFor(response);
           if (celebration) {
-            celebrate(celebration, { skin: isPlay ? "play" : isCleanerPlay ? "cleanerPlay" : "other" });
+            celebrate(celebration, {
+              skin: celebrationSkinFor({ play: isPlay, vivid: isVivid, legacyCleanerPlay: isCleanerPlay }),
+            });
           }
         }
         onCompleted?.(item.id, response);
@@ -378,7 +382,7 @@ function RunnerSession({
         if (mounted.current) setSubmitting(false);
       }
     },
-    [item, submitting, submitTask, showPoints, isPlay, isCleanerPlay, onCompleted, t, onClose, query]
+    [item, submitting, submitTask, showPoints, isPlay, isVivid, isCleanerPlay, onCompleted, t, onClose, query]
   );
 
   const openLesson = useCallback(() => {

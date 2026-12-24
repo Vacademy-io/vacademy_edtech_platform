@@ -1,4 +1,5 @@
 import { IconProps } from "@phosphor-icons/react";
+import type { PlayTone } from "@/components/design-system/play/tones";
 
 export enum sideBarStateType{
     HAMBURGER = "Hamburger sidebar",
@@ -35,6 +36,8 @@ export interface SidebarItemProps {
     badgeCount?: number;
     /** Every route in the same nav, so a more specific entry can own its pages. */
     navRoutes?: string[];
+    /** Play proper: the hue of this entry's icon square (see design-system/play/tones). */
+    tone?: PlayTone;
 }
 
 export interface SidebarStateType {
