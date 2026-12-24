@@ -40,6 +40,8 @@ import {
 } from './html-doc-ai-service';
 import { HtmlDocGenerationProgress, type GenerationProgress } from './html-doc-generation-progress';
 import { HtmlSlidePreview } from '@/components/html-slide/html-slide-preview';
+import { pageRecordsSteps } from '../activity/activity-api';
+import { SimulationRecordPanel } from '../activity/simulation-record-panel';
 
 type HtmlDocAiAuthorProps = {
     slide: Slide;
@@ -443,9 +445,13 @@ export function HtmlDocAiAuthor({
         toast.success(t('toast.htmlAdded'));
     };
 
+    // A simulation page reports each step learners take; staff read that record here.
+    const simRecord = pageRecordsSteps(html) ? <SimulationRecordPanel slideId={slide.id} /> : null;
+
     if (isLearnerView) {
         return (
-            <div className="mx-auto w-full max-w-5xl px-4 pb-10">
+            <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 pb-10">
+                {simRecord}
                 <HtmlSlidePreview html={html} />
             </div>
         );
@@ -453,6 +459,7 @@ export function HtmlDocAiAuthor({
 
     return (
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 pb-10">
+            {simRecord}
             {/* Compose / edit controls */}
             <div className="rounded-lg border border-primary-100 bg-primary-50 p-3">
                 <div className="mb-2 flex items-center gap-2 text-subtitle font-semibold text-primary-500">

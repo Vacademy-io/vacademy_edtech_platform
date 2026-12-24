@@ -188,6 +188,11 @@ export interface HtmlSlideIframeProps {
   onLoad?: () => void;
   onProgress?: (percent: number) => void;
   onComplete?: (result: SlideResult) => void;
+  /**
+   * A `vacademy:sim` message: what the learner did in a simulation, step by step
+   * (services/slide-sim-recorder). Passed on as it came; the receiver checks it.
+   */
+  onSim?: (message: unknown) => void;
 
   // ── Opt-in (all optional; course slides pass none of these) ──
   /** CSS placed first in the document's <head>, before the document's own styles. */
@@ -231,6 +236,7 @@ export const HtmlSlideIframe = ({
   onLoad,
   onProgress,
   onComplete,
+  onSim,
   baseCss,
   measure,
   onMeasured,
@@ -253,6 +259,8 @@ export const HtmlSlideIframe = ({
   onProgressRef.current = onProgress;
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
+  const onSimRef = useRef(onSim);
+  onSimRef.current = onSim;
   // A SCORM-aware lesson that reports completion completes the slide through
   // the same callbacks as `vacademy:progress` + `vacademy:complete` messages
   // (progress also counts as learner activity, so a paused timer resumes).
@@ -296,6 +304,8 @@ export const HtmlSlideIframe = ({
         if (play) setYoutube(play);
       } else if (data?.type === "vacademy:progress" && typeof data.percent === "number") {
         onProgressRef.current?.(data.percent);
+      } else if (data?.type === "vacademy:sim") {
+        onSimRef.current?.(e.data);
       } else if (data?.type === "vacademy:review") {
         // Answered questions / flashcards still being learned, for the learner's review queue.
         void addReviewItemsFromActiveSlide(cleanReviewItems((e.data as { cards?: unknown }).cards));

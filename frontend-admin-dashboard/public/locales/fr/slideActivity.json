@@ -67,5 +67,59 @@
         "scoreOf": "{{score}} / {{max}}",
         "attempts_one": "{{count}} essai",
         "attempts_other": "{{count}} essais"
+    },
+    "sim": {
+        "title": "Ce que les apprenants ont fait",
+        "loading": "Chargement…",
+        "error": "Le relevé n'a pas pu se charger.",
+        "retry": "Réessayer",
+        "empty": "Personne n'a encore joué cette simulation.",
+        "emptyHint": "Chaque étape d'un apprenant apparaît ici dès qu'il joue.",
+        "learners": "Apprenants : {{n}}",
+        "attempts": "Essais : {{n}}",
+        "finished": "Terminés : {{n}}",
+        "show": "Voir le relevé",
+        "hide": "Masquer",
+        "refresh": "Actualiser",
+        "tabs": {
+            "attempts": "Essais",
+            "class": "Ce que la classe a fait"
+        },
+        "learner": "Apprenant",
+        "wholeSimulation": "Simulation",
+        "steps": "Étapes : {{n}}",
+        "time": "Durée : {{time}}",
+        "flagged": "Signalées : {{n}}",
+        "status": {
+            "IN_PROGRESS": "Non terminé",
+            "FINISHED": "Terminé"
+        },
+        "showMore": "Afficher plus",
+        "newestOnly": "Les {{shown}} essais les plus récents sur {{total}} sont affichés.",
+        "classHint": "Chaque ligne est une action des apprenants, avec le nombre d'apprenants qui l'ont faite au moins une fois.",
+        "ofLearners": "{{n}} apprenants sur {{total}}",
+        "noSteps": "Aucune étape enregistrée pour l'instant.",
+        "noEvents": "Rien n'a été enregistré dans cet essai.",
+        "attemptHeading": "{{name}} · {{part}}",
+        "moment": "À ce moment : {{state}}",
+        "selfReported": "Enregistré par la page de simulation dans le navigateur de l'apprenant.",
+        "block": {
+            "look": "A regardé",
+            "say": "A dit",
+            "decide": "A décidé",
+            "point": "A pointé",
+            "amount": "Quantité",
+            "step": "Étape",
+            "control": "Commande",
+            "system": "Simulation",
+            "other": "Autre"
+        },
+        "mark": {
+            "good": "Bien",
+            "unsafe": "Dangereux",
+            "late": "En retard",
+            "missed": "Manqué",
+            "info": "Note"
+        }
     }
 }

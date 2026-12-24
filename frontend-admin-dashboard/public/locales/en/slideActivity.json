@@ -86,5 +86,59 @@
         "toastOn": "Learners now earn {{points}} points for finishing this slide",
         "toastOff": "This slide no longer earns points",
         "toastFailed": "Could not save. Please try again."
+    },
+    "sim": {
+        "title": "What learners did",
+        "loading": "Loading…",
+        "error": "The record could not load.",
+        "retry": "Try again",
+        "empty": "No one has played this simulation yet.",
+        "emptyHint": "Each step a learner takes appears here as soon as they play.",
+        "learners": "Learners: {{n}}",
+        "attempts": "Attempts: {{n}}",
+        "finished": "Finished: {{n}}",
+        "show": "View record",
+        "hide": "Hide",
+        "refresh": "Refresh",
+        "tabs": {
+            "attempts": "Attempts",
+            "class": "What the class did"
+        },
+        "learner": "Learner",
+        "wholeSimulation": "Simulation",
+        "steps": "Steps: {{n}}",
+        "time": "Time: {{time}}",
+        "flagged": "Flagged: {{n}}",
+        "status": {
+            "IN_PROGRESS": "Not finished",
+            "FINISHED": "Finished"
+        },
+        "showMore": "Show more",
+        "newestOnly": "Showing the newest {{shown}} of {{total}} attempts.",
+        "classHint": "Each row is one thing learners did, with how many learners did it at least once.",
+        "ofLearners": "{{n}} of {{total}} learners",
+        "noSteps": "No steps recorded yet.",
+        "noEvents": "Nothing was recorded in this attempt.",
+        "attemptHeading": "{{name}} · {{part}}",
+        "moment": "At that moment: {{state}}",
+        "selfReported": "Recorded by the simulation page in the learner's browser.",
+        "block": {
+            "look": "Looked",
+            "say": "Said",
+            "decide": "Decided",
+            "point": "Pointed",
+            "amount": "Amount",
+            "step": "Step",
+            "control": "Control",
+            "system": "Simulation",
+            "other": "Other"
+        },
+        "mark": {
+            "good": "Good",
+            "unsafe": "Unsafe",
+            "late": "Late",
+            "missed": "Missed",
+            "info": "Note"
+        }
     }
 }

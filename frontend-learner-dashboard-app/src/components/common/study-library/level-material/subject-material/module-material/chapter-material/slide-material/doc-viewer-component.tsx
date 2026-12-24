@@ -53,6 +53,8 @@ type DocViewerComponentProps = {
   onSlideComplete?: (result: import("./html-slide-iframe").SlideResult) => void;
   // Slide id: lets a creative HTML lesson save its own state via SCORM.
   scormSlideId?: string;
+  // What the learner did in a simulation page, step by step (`vacademy:sim`).
+  onSlideSim?: (message: unknown) => void;
 };
 
 const DocViewerComponentInner = forwardRef<DocViewerComponentRef, DocViewerComponentProps>(({
@@ -64,7 +66,8 @@ const DocViewerComponentInner = forwardRef<DocViewerComponentRef, DocViewerCompo
   creativeHtml = false,
   onSlideProgress,
   onSlideComplete,
-  scormSlideId
+  scormSlideId,
+  onSlideSim
 }, ref) => {
   const { t } = useTranslation("studyContent");
   const containerRef = useRef<HTMLDivElement>(null);
@@ -346,6 +349,7 @@ const DocViewerComponentInner = forwardRef<DocViewerComponentRef, DocViewerCompo
           onLoad={() => handleDocumentLoadRef.current?.()}
           onProgress={onSlideProgress}
           onComplete={onSlideComplete}
+          onSim={onSlideSim}
           scormSlideId={scormSlideId}
         />
       ) : isHtml ? (

@@ -90,5 +90,59 @@
         "toastOn": "Los estudiantes ahora ganan {{points}} puntos por terminar esta diapositiva",
         "toastOff": "Esta diapositiva ya no otorga puntos",
         "toastFailed": "No se pudo guardar. Inténtalo de nuevo."
+    },
+    "sim": {
+        "title": "Qué hicieron los estudiantes",
+        "loading": "Cargando…",
+        "error": "No se pudo cargar el registro.",
+        "retry": "Reintentar",
+        "empty": "Nadie ha jugado esta simulación todavía.",
+        "emptyHint": "Cada paso de un estudiante aparece aquí en cuanto juega.",
+        "learners": "Estudiantes: {{n}}",
+        "attempts": "Intentos: {{n}}",
+        "finished": "Terminados: {{n}}",
+        "show": "Ver registro",
+        "hide": "Ocultar",
+        "refresh": "Actualizar",
+        "tabs": {
+            "attempts": "Intentos",
+            "class": "Qué hizo la clase"
+        },
+        "learner": "Estudiante",
+        "wholeSimulation": "Simulación",
+        "steps": "Pasos: {{n}}",
+        "time": "Tiempo: {{time}}",
+        "flagged": "Marcados: {{n}}",
+        "status": {
+            "IN_PROGRESS": "Sin terminar",
+            "FINISHED": "Terminado"
+        },
+        "showMore": "Mostrar más",
+        "newestOnly": "Se muestran los {{shown}} intentos más recientes de {{total}}.",
+        "classHint": "Cada fila es algo que hicieron los estudiantes, con cuántos lo hicieron al menos una vez.",
+        "ofLearners": "{{n}} de {{total}} estudiantes",
+        "noSteps": "Aún no hay pasos registrados.",
+        "noEvents": "No se registró nada en este intento.",
+        "attemptHeading": "{{name}} · {{part}}",
+        "moment": "En ese momento: {{state}}",
+        "selfReported": "Registrado por la página de la simulación en el navegador del estudiante.",
+        "block": {
+            "look": "Miró",
+            "say": "Dijo",
+            "decide": "Decidió",
+            "point": "Señaló",
+            "amount": "Cantidad",
+            "step": "Paso",
+            "control": "Control",
+            "system": "Simulación",
+            "other": "Otro"
+        },
+        "mark": {
+            "good": "Bien",
+            "unsafe": "Inseguro",
+            "late": "Tarde",
+            "missed": "Omitido",
+            "info": "Nota"
+        }
     }
 }

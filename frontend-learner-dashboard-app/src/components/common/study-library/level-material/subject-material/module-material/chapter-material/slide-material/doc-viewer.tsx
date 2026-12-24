@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { announceSlideCompleted } from "@/services/slide-engagement";
+import { useSlideSimRecorder } from "./use-slide-sim-recorder";
 import { Trans, useTranslation } from "react-i18next";
 import { getLearnerTrackingSettings, getRequiredReadSeconds } from "@/services/learner-tracking-settings";
 import { v4 as uuidv4 } from "uuid";
@@ -52,6 +53,8 @@ export const DocViewer: React.FC<DocViewerProps> = ({
     const { t } = useTranslation("libraryCommonA");
     const { addActivity } = useTrackingStore();
     const { activeItem } = useContentStore();
+    // A simulation page reports each step the learner takes; saved for the teacher.
+    const recordSim = useSlideSimRecorder(creativeHtml ? activeItem?.id : undefined);
     const { setCurrentPdfPage, navigationTrigger } = useMediaRefsStore();
     const { syncPDFTrackingData } = usePDFSync();
     //const [lastVerificationTime, setLastVerificationTime] = useState(0);
@@ -714,6 +717,7 @@ export const DocViewer: React.FC<DocViewerProps> = ({
                 creativeHtml={creativeHtml}
                 onSlideProgress={handleSlideProgress}
                 onSlideComplete={handleSlideComplete}
+                onSlideSim={recordSim}
                 scormSlideId={documentId}
             />
         </div>
