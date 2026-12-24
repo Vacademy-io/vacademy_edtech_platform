@@ -178,7 +178,7 @@ const GamePodiumRanked = forwardRef<GamePodiumHandle, GamePodiumProps>(function 
                     <header className="gs-header">
                         <h2 className="gt-heading gt-accent gs-title">Final results</h2>
                         <div className="flex flex-wrap gap-2">
-                            <span className="gt-chip">{podium.players} players</span>
+                            <span className="gt-chip">{podium.players} {podium.players === 1 ? 'player' : 'players'}</span>
                             <span className="gt-chip">{podium.questions} questions</span>
                             <span className="gt-chip">{podium.average_accuracy}% average accuracy</span>
                         </div>
@@ -273,7 +273,7 @@ const GameWrapUp = forwardRef<GamePodiumHandle, GamePodiumProps>(function GameWr
             <div className="flex flex-1 flex-col items-center justify-center gap-8">
                 <h2 className="gt-heading gt-accent gs-title text-center">That&apos;s a wrap!</h2>
                 <div className="gs-controls">
-                    <span className="gt-chip">{podium.players} players</span>
+                    <span className="gt-chip">{podium.players} {podium.players === 1 ? 'player' : 'players'}</span>
                     <span className="gt-chip">{podium.questions} questions</span>
                     <span className="gt-chip is-accent">{podium.average_accuracy}% average accuracy</span>
                 </div>

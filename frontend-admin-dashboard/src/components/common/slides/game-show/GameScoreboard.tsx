@@ -80,7 +80,7 @@ export function GameScoreboard({ themeId, reveal, avatarImageUrl, controls, inst
                 <span className="gt-chip">
                     Question {reveal.question_number ?? '–'} of {reveal.total_questions}
                 </span>
-                <span className="gt-chip">{reveal.total_players} players</span>
+                <span className="gt-chip">{reveal.total_players} {reveal.total_players === 1 ? 'player' : 'players'}</span>
             </header>
             <h2 className="gt-heading gt-accent gs-title text-center">{theme.copy.scoreboardTitle}</h2>
 
