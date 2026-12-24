@@ -1,6 +1,7 @@
 package vacademy.io.auth_service.feature.second_step.controller;
 
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -31,6 +32,13 @@ public class SecondStepSuperAdminController {
                                      @RequestBody(required = false) SignInStepRequests.Reason request) {
         SuperAdminAuthUtil.requireSuperAdmin(user);
         return adminService.resetUser(user.getUserId(), userId, request == null ? null : request.reason());
+    }
+
+    @GetMapping("/institutes/{instituteId}/second-step-pause")
+    public Map<String, Object> pauseState(@RequestAttribute("user") CustomUserDetails user,
+                                          @PathVariable String instituteId) {
+        SuperAdminAuthUtil.requireSuperAdmin(user);
+        return adminService.pauseState(instituteId);
     }
 
     @PutMapping("/institutes/{instituteId}/second-step-pause")

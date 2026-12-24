@@ -154,7 +154,7 @@ public class SignInStepGate {
         if (staffInstitutes.isEmpty() && !PasswordOnlyAccounts.includes(user)) {
             return SignInStepDecision.proceed(SecondStepLevel.NOT_ASKED);
         }
-        boolean clientCanAsk = clientCanAsk();
+        boolean clientCanAsk = route.showsStep() && clientCanAsk();
         String inst = ctx == null ? null : ctx.getInstituteId();
         String client = ctx == null ? null : ctx.getClientName();
         if (effectiveMode(staffInstitutes) == SignInStepMode.LOG || !route.asks()) {
@@ -162,7 +162,7 @@ public class SignInStepGate {
             return SignInStepDecision.proceed(SecondStepLevel.NOT_ASKED);
         }
 
-        if (rememberedDevice(user.getId())) {
+        if (route.showsStep() && rememberedDevice(user.getId())) {
             event("DEVICE_ACCEPTED", user.getId(), inst, route, client, clientCanAsk, "DEVICE");
             return SignInStepDecision.proceed(SecondStepLevel.DEVICE);
         }
@@ -177,7 +177,9 @@ public class SignInStepGate {
             return SignInStepDecision.proceed(SecondStepLevel.NO_CHANNEL);
         }
         if (!clientCanAsk) {
-            event("OLD_CLIENT_REFUSED", user.getId(), inst, route, client, false, null);
+            if (route.showsStep()) {
+                event("OLD_CLIENT_REFUSED", user.getId(), inst, route, client, false, null);
+            }
             throw new SignInStepRefusedException(HttpStatus.UNAUTHORIZED, SignInStepRefusedException.UNSUPPORTED_CLIENT,
                     "This app needs an update to sign in. Please refresh the page or update the app.");
         }

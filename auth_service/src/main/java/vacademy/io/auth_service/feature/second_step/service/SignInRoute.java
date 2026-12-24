@@ -13,8 +13,10 @@ public enum SignInRoute {
     TRUSTED_LINK("LINK", true),
     /** GitHub sign-in: the e-mail it maps to is not proven by the provider */
     OAUTH_GITHUB("GITHUB", true),
-    /** Vimotion password sign-in: recorded only, never asked */
-    VIMOTION_PASSWORD("PASSWORD", false);
+    /** Vimotion password sign-in */
+    VIMOTION_PASSWORD("PASSWORD", true),
+    /** Password sign-in on a classroom panel, which has no screen for a code: never a challenge */
+    PANEL_PASSWORD("PASSWORD", true);
 
     private final String factor;
     private final boolean asks;
@@ -26,6 +28,11 @@ public enum SignInRoute {
 
     public String factor() {
         return factor;
+    }
+
+    /** False when the route's client can never show the step or be remembered as a device. */
+    public boolean showsStep() {
+        return this != PANEL_PASSWORD;
     }
 
     /** False for a route that is only ever recorded. */

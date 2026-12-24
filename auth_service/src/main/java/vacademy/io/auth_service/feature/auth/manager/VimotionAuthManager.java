@@ -4,6 +4,7 @@ import vacademy.io.auth_service.feature.auth.service.LoginCodeCarriers;
 import vacademy.io.auth_service.feature.auth.service.PasswordOnlyAccounts;
 import vacademy.io.auth_service.feature.second_step.service.SignInContext;
 import vacademy.io.auth_service.feature.second_step.service.SignInRoute;
+import vacademy.io.auth_service.feature.second_step.service.SignInStepDecision;
 import vacademy.io.auth_service.feature.second_step.service.SignInStepGate;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -128,22 +129,38 @@ public class VimotionAuthManager {
         }
         loginAttemptLimiter.recordSuccess(normalizedEmail);
 
-        java.util.List<UserRole> userRoles = user.getRoles() == null
-                ? java.util.Collections.emptyList()
-                : user.getRoles().stream().toList();
-        if (userRoles.isEmpty()) {
+        requireRoles(user);
+
+        SignInContext ctx = SignInContext.builder().clientName("VIMOTION-WEB").build();
+        // Before the other logins are ended: a sign-in waiting for its second step changes nothing.
+        SignInStepDecision step = SignInStepGate.decide(signInStepGate, user, SignInRoute.VIMOTION_PASSWORD, ctx);
+        if (!step.proceeds()) {
+            return step.challenge();
+        }
+        return finishPasswordLogin(user, ctx, step.level());
+    }
+
+    /**
+     * Issues the session of a password sign-in whose credentials (and second step, when one was
+     * asked) have been checked.
+     *
+     * @param level how the second step was met; null when the step is off
+     */
+    public JwtResponseDto finishPasswordLogin(User user, SignInContext ctx, String level) {
+        java.util.List<UserRole> userRoles = requireRoles(user);
+        refreshTokenService.beforeNewLogin(user);
+        RefreshToken refreshToken = SignInStepGate.createRefreshToken(refreshTokenService,
+                user.getUsername(), ctx.getClientName(), level);
+
+        return authService.generateJwtTokenForUser(user, refreshToken, userRoles);
+    }
+
+    private static java.util.List<UserRole> requireRoles(User user) {
+        if (user.getRoles() == null || user.getRoles().isEmpty()) {
             throw new VacademyException(HttpStatus.UNAUTHORIZED,
                     "This account has no studio attached");
         }
-
-        // Recorded only (TWO_STEP_WOULD_ASK for staff); this route never asks.
-        String level = SignInStepGate.decide(signInStepGate, user, SignInRoute.VIMOTION_PASSWORD,
-                SignInContext.builder().clientName("VIMOTION-WEB").build()).level();
-        refreshTokenService.beforeNewLogin(user);
-        RefreshToken refreshToken = SignInStepGate.createRefreshToken(refreshTokenService,
-                user.getUsername(), "VIMOTION-WEB", level);
-
-        return authService.generateJwtTokenForUser(user, refreshToken, userRoles);
+        return user.getRoles().stream().toList();
     }
 
     public String requestSignupOtp(VimotionRequestOtpRequest request) {

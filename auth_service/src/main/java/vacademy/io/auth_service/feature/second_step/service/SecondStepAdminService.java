@@ -83,6 +83,17 @@ public class SecondStepAdminService {
         return answer;
     }
 
+    /** The institute's pause now; one whose time has passed reads as not paused. */
+    public Map<String, Object> pauseState(String instituteId) {
+        SecondStepStore.Pause pause = store.findPause(instituteId)
+                .filter(found -> found.until().isAfter(clock.instant())).orElse(null);
+        Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("paused", pause != null);
+        answer.put("until", pause == null ? null : pause.until().toString());
+        answer.put("reason", pause == null ? null : pause.reason());
+        return answer;
+    }
+
     public Map<String, Object> resumeInstitute(String actorUserId, String instituteId, String reason) {
         boolean ended = store.endPause(instituteId);
         Instant now = clock.instant();

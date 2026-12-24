@@ -148,6 +148,8 @@ class SecondStepStoreDatabaseTest {
         store.savePause(inst, now.plus(Duration.ofHours(1)), "reason", "sa", now);
         assertThat(store.pausedInstitutes(List.of(inst, "other"), now)).containsExactly(inst);
         assertThat(store.pausedInstitutes(List.of(inst), now.plus(Duration.ofHours(2)))).isEmpty();
+        assertThat(store.findPause(inst).orElseThrow().reason()).isEqualTo("reason");
+        assertThat(store.findPause("other")).isEmpty();
         assertThat(store.endPause(inst)).isTrue();
 
         store.audit(userId, userId, null, "FAILED", "EMAIL", now);

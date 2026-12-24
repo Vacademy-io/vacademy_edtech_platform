@@ -1,5 +1,7 @@
 package vacademy.io.auth_service.feature.panel.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -42,6 +44,10 @@ import vacademy.io.auth_service.feature.panel.phase2.PanelReleaseOffer;
 import vacademy.io.auth_service.feature.panel.repository.PanelRepository;
 import vacademy.io.auth_service.feature.panel.repository.PanelRepository.DeviceRow;
 import vacademy.io.auth_service.feature.panel.repository.PanelRepository.SessionRow;
+import vacademy.io.auth_service.feature.second_step.service.SignInContext;
+import vacademy.io.auth_service.feature.second_step.service.SignInRoute;
+import vacademy.io.auth_service.feature.second_step.service.SignInStepGate;
+import vacademy.io.auth_service.feature.second_step.service.SignInStepRefusedException;
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.auth.repository.UserRepository;
@@ -60,6 +66,8 @@ import java.util.UUID;
  */
 @Service
 public class PanelSessionService {
+
+    private static final Logger log = LoggerFactory.getLogger(PanelSessionService.class);
 
     private static final int MAX_TITLE = 200;
     private static final int MAX_CREDENTIAL_LENGTH = 255;
@@ -84,6 +92,10 @@ public class PanelSessionService {
     private final PanelLicenceGate licence;
     private final PanelApprovalGate approval;
     private final PanelReleaseOffer releases;
+
+    /** Optional so tests that build this service without the gate behave as switched off. */
+    @Autowired(required = false)
+    private SignInStepGate signInStepGate;
 
     /** Phase 1 wiring, for tests: phase 2 switches off, placeholder seams, approval enforced. */
     public PanelSessionService(PanelRepository repository, PanelProperties properties, PanelDevices devices,
@@ -418,12 +430,32 @@ public class PanelSessionService {
         return tx.run(() -> {
             policy.check(principal.getUserId(), device.instituteId(), device.instituteName());
             User user = userRepository.findById(principal.getUserId()).orElseThrow(PanelSessionService::badCredentials);
+            requireNoSecondStep(user, device.instituteId());
             String sessionToken = PanelSecrets.token(TOKEN_BYTES);
             String sessionId = startSessionInTx(device, user.getId(), "PASSWORD",
                     PanelSecrets.sha256Hex(sessionToken), null);
             SessionRow session = repository.findSession(sessionId).orElseThrow();
             return redeemedBody(tokens, session, user, sessionToken);
         });
+    }
+
+    /**
+     * A panel has no screen for a sign-in code, so a person who would be asked for one signs in with
+     * the QR code. The code is PASSWORD_DISABLED because every panel build answers it by pointing at
+     * the QR code.
+     */
+    private void requireNoSecondStep(User user, String instituteId) {
+        try {
+            if (SignInStepGate.decide(signInStepGate, user, SignInRoute.PANEL_PASSWORD,
+                    SignInContext.builder().clientName("PANEL").instituteId(instituteId).build()).proceeds()) {
+                return;
+            }
+        } catch (SignInStepRefusedException e) {
+            // Refused below, the same as a challenge.
+        }
+        log.warn("TWO_STEP_PANEL_PASSWORD_REFUSED user={} route={}", user.getId(), SignInRoute.PANEL_PASSWORD);
+        throw new PanelApiException(HttpStatus.FORBIDDEN, "PASSWORD_DISABLED",
+                "Your account needs a sign-in code. Scan the QR code on this panel to sign in instead.");
     }
 
     private CustomUserDetails authenticate(String instituteId, String username, String password) {

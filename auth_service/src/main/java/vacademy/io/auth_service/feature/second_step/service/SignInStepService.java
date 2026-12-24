@@ -11,6 +11,7 @@ import vacademy.io.auth_service.feature.auth.manager.AdminOAuth2Manager;
 import vacademy.io.auth_service.feature.auth.manager.AuthManager;
 import vacademy.io.auth_service.feature.auth.manager.LearnerAuthManager;
 import vacademy.io.auth_service.feature.auth.manager.LearnerOAuth2Manager;
+import vacademy.io.auth_service.feature.auth.manager.VimotionAuthManager;
 import vacademy.io.auth_service.feature.second_step.store.SecondStepStore;
 import vacademy.io.common.auth.entity.RefreshToken;
 import vacademy.io.common.auth.entity.User;
@@ -47,13 +48,15 @@ public class SignInStepService {
     private final LearnerAuthManager learnerAuthManager;
     private final AdminOAuth2Manager adminOAuth2Manager;
     private final LearnerOAuth2Manager learnerOAuth2Manager;
+    private final VimotionAuthManager vimotionAuthManager;
     private final ObjectMapper objectMapper = new ObjectMapper();
     Clock clock = Clock.systemUTC();
 
     public SignInStepService(SecondStepStore store, SignInStepGate gate, SecondStepFactors factors,
                              UserRepository userRepository, RefreshTokenService refreshTokenService,
                              AuthManager authManager, LearnerAuthManager learnerAuthManager,
-                             AdminOAuth2Manager adminOAuth2Manager, LearnerOAuth2Manager learnerOAuth2Manager) {
+                             AdminOAuth2Manager adminOAuth2Manager, LearnerOAuth2Manager learnerOAuth2Manager,
+                             VimotionAuthManager vimotionAuthManager) {
         this.store = store;
         this.gate = gate;
         this.factors = factors;
@@ -63,6 +66,7 @@ public class SignInStepService {
         this.learnerAuthManager = learnerAuthManager;
         this.adminOAuth2Manager = adminOAuth2Manager;
         this.learnerOAuth2Manager = learnerOAuth2Manager;
+        this.vimotionAuthManager = vimotionAuthManager;
     }
 
     /** Sends an e-mail or WhatsApp code for the challenge. */
@@ -170,7 +174,8 @@ public class SignInStepService {
             case OAUTH_GITHUB -> "learner".equalsIgnoreCase(ctx.getUserType())
                     ? learnerOAuth2Manager.finishLogin(user, ctx.getInstituteId(), level)
                     : adminOAuth2Manager.finishLogin(user, level);
-            case VIMOTION_PASSWORD -> throw invalidChallenge();
+            case VIMOTION_PASSWORD -> vimotionAuthManager.finishPasswordLogin(user, ctx, level);
+            case PANEL_PASSWORD -> throw invalidChallenge();
         };
     }
 

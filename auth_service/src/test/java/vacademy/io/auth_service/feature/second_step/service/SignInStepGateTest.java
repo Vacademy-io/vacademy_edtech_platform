@@ -288,7 +288,7 @@ class SignInStepGateTest {
 
     @ParameterizedTest
     @EnumSource(value = SignInRoute.class, names = { "ADMIN_PASSWORD", "LEARNER_PASSWORD", "TRUSTED_LINK",
-            "OAUTH_GITHUB" })
+            "OAUTH_GITHUB", "VIMOTION_PASSWORD" })
     void enforceAsksStaffWithAChallengeAndNoTokens(SignInRoute route) {
         request.addHeader(SignInStepGate.CLIENT_HEADER, "1");
         SignInStepDecision decision = gate("enforce").decide(staff(), route, ctx());
@@ -311,10 +311,18 @@ class SignInStepGateTest {
     }
 
     @Test
-    void vimotionIsOnlyEverRecorded() {
-        SignInStepDecision decision = gate("enforce").decide(staff(), SignInRoute.VIMOTION_PASSWORD, ctx());
-        assertTrue(decision.proceeds());
-        assertEquals(SecondStepLevel.NOT_ASKED, decision.level());
+    void aPanelIsRefusedNeverAskedOrRemembered(CapturedOutput output) {
+        // Neither header counts on this route: a panel cannot show the step and is no one's device.
+        request.addHeader(SignInStepGate.CLIENT_HEADER, "1");
+        request.addHeader(SignInStepGate.DEVICE_HEADER, "device-value");
+        Instant now = Instant.now();
+        store.saveDevice("d1", "staff-1", SecondStepCrypto.sha256Hex("device-value"), null, null, now,
+                now.plus(Duration.ofDays(30)));
+        SignInStepRefusedException refused = assertThrows(SignInStepRefusedException.class,
+                () -> gate("enforce").decide(staff(), SignInRoute.PANEL_PASSWORD, ctx()));
+        assertEquals(SignInStepRefusedException.UNSUPPORTED_CLIENT, refused.getCode());
+        assertThat(store.challengesByHash).isEmpty();
+        assertThat(output.getAll()).doesNotContain("OLD_CLIENT_REFUSED");
     }
 
     @Test

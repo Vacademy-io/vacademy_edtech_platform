@@ -12,6 +12,7 @@ import vacademy.io.auth_service.feature.auth.manager.AdminOAuth2Manager;
 import vacademy.io.auth_service.feature.auth.manager.AuthManager;
 import vacademy.io.auth_service.feature.auth.manager.LearnerAuthManager;
 import vacademy.io.auth_service.feature.auth.manager.LearnerOAuth2Manager;
+import vacademy.io.auth_service.feature.auth.manager.VimotionAuthManager;
 import vacademy.io.auth_service.feature.institute_oauth.service.OAuthClientSecretCipher;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
 import vacademy.io.auth_service.feature.second_step.InMemorySecondStepStore;
@@ -75,7 +76,7 @@ class SignInStepServiceTest {
         gate = new SignInStepGate(store, roles, "enforce", "", "");
         factors = new SecondStepFactors(store, notifications, authManager, cipher);
         service = new SignInStepService(store, gate, factors, users, refreshTokens, authManager, learnerAuthManager,
-                adminOAuth, learnerOAuth);
+                adminOAuth, learnerOAuth, mock(VimotionAuthManager.class));
         staff = new User();
         staff.setId("staff-1");
         staff.setUsername("teacher");

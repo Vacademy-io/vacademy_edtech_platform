@@ -2,6 +2,7 @@ package vacademy.io.auth_service.feature.second_step.service;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -19,6 +20,7 @@ import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.auth.repository.UserRepository;
 import vacademy.io.common.auth.repository.UserRoleRepository;
+import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.notification.dto.EmailOTPRequest;
 
@@ -39,10 +41,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -354,6 +359,28 @@ class SecondStepSettingsTest {
     }
 
     @Test
+    void pauseStateIsNoneLiveOrEnded() throws Exception {
+        String path = "/auth-service/super-admin/v1/institutes/inst-a/second-step-pause";
+        CustomUserDetails platform = mock(CustomUserDetails.class);
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new SecondStepSuperAdminController(admin)).build();
+        try (MockedStatic<SuperAdminAuthUtil> guard = mockStatic(SuperAdminAuthUtil.class)) {
+            mvc.perform(get(path).requestAttr("user", platform)).andExpect(status().isOk())
+                    .andExpect(content().json("{\"paused\":false,\"until\":null,\"reason\":null}", true));
+
+            Instant until = Instant.now().plus(Duration.ofHours(2));
+            store.savePause("inst-a", until, "Mail outage", "platform-1", Instant.now());
+            mvc.perform(get(path).requestAttr("user", platform)).andExpect(status().isOk())
+                    .andExpect(content().json("{\"paused\":true,\"until\":\"" + until
+                            + "\",\"reason\":\"Mail outage\"}", true));
+
+            admin.clock = Clock.fixed(until, ZoneOffset.UTC);
+            mvc.perform(get(path).requestAttr("user", platform)).andExpect(status().isOk())
+                    .andExpect(content().json("{\"paused\":false,\"until\":null,\"reason\":null}", true));
+            guard.verify(() -> SuperAdminAuthUtil.requireSuperAdmin(platform), times(3));
+        }
+    }
+
+    @Test
     void superAdminRoutesRefuseEveryoneWithoutTheAllowlist() {
         // SUPER_ADMIN_USER_IDS is not set in tests, so the guard fails closed.
         SecondStepAdminService mocked = mock(SecondStepAdminService.class);
@@ -365,6 +392,7 @@ class SecondStepSettingsTest {
         assertThrows(VacademyException.class, () -> controller.pause(anyone, "inst-a",
                 new SignInStepRequests.Pause(Instant.now().plusSeconds(60), "a reason here")));
         assertThrows(VacademyException.class, () -> controller.resume(anyone, "inst-a", null));
+        assertThrows(VacademyException.class, () -> controller.pauseState(anyone, "inst-a"));
         verifyNoInteractions(mocked);
     }
 

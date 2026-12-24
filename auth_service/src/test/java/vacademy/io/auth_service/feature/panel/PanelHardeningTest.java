@@ -8,15 +8,20 @@ import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.test.util.ReflectionTestUtils;
 import vacademy.io.auth_service.feature.institute_oauth.service.InstituteOAuthClientAccessGuard;
 import vacademy.io.auth_service.feature.panel.controller.PanelAdminController;
 import vacademy.io.auth_service.feature.panel.controller.PanelExceptionAdvice;
@@ -28,6 +33,7 @@ import vacademy.io.auth_service.feature.panel.filter.PanelConcurrencyFilter;
 import vacademy.io.auth_service.feature.panel.repository.PanelRepository;
 import vacademy.io.auth_service.feature.panel.repository.PanelRepository.ChallengeRow;
 import vacademy.io.auth_service.feature.panel.repository.PanelRepository.DeviceRow;
+import vacademy.io.auth_service.feature.panel.repository.PanelRepository.SessionRow;
 import vacademy.io.auth_service.feature.panel.service.PanelAccessPolicy;
 import vacademy.io.auth_service.feature.panel.service.PanelAdminService;
 import vacademy.io.auth_service.feature.panel.service.PanelApiException;
@@ -43,13 +49,21 @@ import vacademy.io.auth_service.feature.panel.service.PanelSecrets;
 import vacademy.io.auth_service.feature.panel.service.PanelSessionService;
 import vacademy.io.auth_service.feature.panel.service.PanelTokenService;
 import vacademy.io.auth_service.feature.panel.service.PanelTx;
+import vacademy.io.auth_service.feature.second_step.InMemorySecondStepStore;
+import vacademy.io.auth_service.feature.second_step.service.SignInStepGate;
+import vacademy.io.common.auth.entity.Role;
+import vacademy.io.common.auth.entity.User;
+import vacademy.io.common.auth.entity.UserRole;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.auth.repository.UserRepository;
+import vacademy.io.common.auth.repository.UserRoleRepository;
 import vacademy.io.common.auth.service.JwtService;
 
 import java.net.URI;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -253,6 +267,87 @@ class PanelHardeningTest {
             PanelSessionService service = service(properties(true, "pilot", ""), true);
             assertThat(login(service, "teacher")).isEqualTo("PANEL_DISABLED");
             verify(authentication, never()).authenticate(any());
+        }
+    }
+
+    // ------------------------------------ password login and the second step ---
+
+    @Nested
+    @ExtendWith(OutputCaptureExtension.class)
+    class PasswordLoginSecondStep {
+        private final InMemorySecondStepStore store = new InMemorySecondStepStore();
+        private final PanelRepository repository = mock(PanelRepository.class);
+
+        /** Signs a person with this role in, with the right password. */
+        private void login(String mode, String role) {
+            User user = new User();
+            user.setId("person-1");
+            user.setEmail("teacher@example.com");
+            Role named = new Role();
+            named.setName(role);
+            UserRole held = new UserRole();
+            held.setRole(named);
+            held.setInstituteId("inst");
+            held.setStatus("ACTIVE");
+            UserRoleRepository roles = mock(UserRoleRepository.class);
+            when(roles.findByUser(user)).thenReturn(List.of(held));
+            UserRepository users = mock(UserRepository.class);
+            when(users.findById("person-1")).thenReturn(Optional.of(user));
+            PanelDevices devices = mock(PanelDevices.class);
+            when(devices.requireActive(anyString(), anyString())).thenReturn(device("inst", true));
+            AuthenticationManager authentication = mock(AuthenticationManager.class);
+            CustomUserDetails principal = principal("person-1");
+            when(authentication.authenticate(any()))
+                    .thenReturn(new UsernamePasswordAuthenticationToken(principal, null, List.of()));
+            when(repository.insertSession(anyString(), anyString(), anyString(), anyString(), anyString(), anyString(),
+                    any(), any(), org.mockito.ArgumentMatchers.anyInt())).thenReturn(1);
+            when(repository.findSession(anyString())).thenReturn(Optional.of(mock(SessionRow.class)));
+            PanelSessionService service = new PanelSessionService(repository, properties(), devices,
+                    mock(PanelAccessPolicy.class), mock(PanelTokenService.class), new PanelRateLimiter(properties()),
+                    inlineTx(), users, authentication);
+            ReflectionTestUtils.setField(service, "signInStepGate", new SignInStepGate(store, roles, mode, "", ""));
+            service.loginPassword(new LoginPasswordRequest("dev-1", "secret", "teacher", "pw"));
+        }
+
+        private void sessionStarted() {
+            verify(repository).insertSession(anyString(), anyString(), anyString(), anyString(), anyString(),
+                    anyString(), any(), any(), org.mockito.ArgumentMatchers.anyInt());
+        }
+
+        @Test
+        void staffWhoWouldBeAskedAreSentToTheQrCode(CapturedOutput output) {
+            assertThatThrownBy(() -> login("enforce", "TEACHER")).isInstanceOfSatisfying(PanelApiException.class, e -> {
+                assertThat(e.getHttpStatus().value()).isEqualTo(403);
+                assertThat(e.getCode()).isEqualTo("PASSWORD_DISABLED");
+                assertThat(e.getReason()).contains("QR code");
+            });
+            assertThat(output.getAll())
+                    .containsOnlyOnce("TWO_STEP_PANEL_PASSWORD_REFUSED user=person-1 route=PANEL_PASSWORD");
+            assertThat(store.challengesByHash).isEmpty();
+            verify(repository, never()).insertSession(any(), any(), any(), any(), any(), any(), any(), any(),
+                    org.mockito.ArgumentMatchers.anyInt());
+        }
+
+        @Test
+        void aLearnerOnlyPersonPassesTheStep(CapturedOutput output) {
+            login("enforce", "STUDENT");
+            sessionStarted();
+            assertThat(output.getAll()).doesNotContain("TWO_STEP_PANEL");
+        }
+
+        @Test
+        void logModeSignsInAndRecordsWhoWouldBeAsked(CapturedOutput output) {
+            login("log", "TEACHER");
+            sessionStarted();
+            assertThat(output.getAll()).contains("TWO_STEP_WOULD_ASK user=person-1")
+                    .contains("route=PANEL_PASSWORD").doesNotContain("TWO_STEP_PANEL_PASSWORD_REFUSED");
+        }
+
+        @Test
+        void aPausedInstituteSignsIn() {
+            store.savePause("inst", Instant.now().plusSeconds(3600), "Mail outage", "p", Instant.now());
+            login("enforce", "TEACHER");
+            sessionStarted();
         }
     }
 
