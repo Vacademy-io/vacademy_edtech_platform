@@ -247,7 +247,7 @@ public class ApiCandidateService {
         dto.setAddedPreRegisterBatchesDetails(new ArrayList<>());
         dto.setDeletedPreRegisterBatchesDetails(new ArrayList<>());
         dto.setNotifyStudent(new AssessmentRegistrationsDto.NotifyStudent(false, false, 0, false, false));
-        dto.setNotifyParent(new AssessmentRegistrationsDto.NotifyParent(false, 0, false, false, false, false, false));
+        dto.setNotifyParent(new AssessmentRegistrationsDto.NotifyParent(false, 0, false, false, false, false, false, null));
         return dto;
     }
 

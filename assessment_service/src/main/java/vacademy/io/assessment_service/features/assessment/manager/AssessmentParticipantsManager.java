@@ -276,6 +276,9 @@ public class AssessmentParticipantsManager {
                 assessmentNotificationMetadata
                         .setParentWhenAssessmentReportGenerated(notifyParent.getWhenAssessmentReportGenerated());
             }
+            if (notifyParent.getReportOnRelease() != null) {
+                assessmentNotificationMetadata.setParentReportOnRelease(notifyParent.getReportOnRelease());
+            }
         }
 
         assessmentNotificationMetadataRepository.save(assessmentNotificationMetadata);

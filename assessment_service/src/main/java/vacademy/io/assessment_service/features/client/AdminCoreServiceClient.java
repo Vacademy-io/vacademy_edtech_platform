@@ -975,6 +975,37 @@ public class AdminCoreServiceClient {
      */
     public Map<String, Boolean> getResultNotificationRoles(String instituteId) {
         Map<String, Boolean> roles = new HashMap<>();
+        Object rolesObj = getResultNotificationSettings(instituteId).get("roles");
+        if (rolesObj instanceof Map) {
+            for (Map.Entry<?, ?> e : ((Map<?, ?>) rolesObj).entrySet()) {
+                if (e.getKey() != null && e.getValue() instanceof Boolean) {
+                    roles.put(e.getKey().toString(), (Boolean) e.getValue());
+                }
+            }
+        }
+        return roles;
+    }
+
+    /**
+     * Whether the learners' parents get the result when it is released: the Parents switch in
+     * Settings → Assessment → Notifications ({@code resultNotifications.parents}). Default ON:
+     * parents are then told whenever a parent template is chosen, as before the switch existed.
+     * Independent of the learner switch. Not cached, like the roles.
+     */
+    public boolean isParentResultNotificationEnabled(String instituteId) {
+        return parentsOn(getResultNotificationSettings(instituteId));
+    }
+
+    /** False only when the setting says so; absent, null or unreadable reads as ON. */
+    static boolean parentsOn(Map<?, ?> resultNotifications) {
+        return !Boolean.FALSE.equals(resultNotifications == null ? null : resultNotifications.get("parents"));
+    }
+
+    /**
+     * {@code ASSESSMENT_SETTING.resultNotifications} of an institute; empty when unset or when
+     * admin_core cannot be reached (callers then apply their defaults).
+     */
+    private Map<?, ?> getResultNotificationSettings(String instituteId) {
         try {
             String route = "/admin-core-service/internal/institute/v1/" + instituteId
                     + "/setting?settingKey=ASSESSMENT_SETTING";
@@ -982,22 +1013,15 @@ public class AdminCoreServiceClient {
                     clientName, "GET", adminCoreServiceBaseUrl, route, null);
             if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
                 Map<String, Object> settingData = objectMapper.readValue(response.getBody(), Map.class);
-                Object rn = settingData.get("resultNotifications");
+                Object rn = settingData == null ? null : settingData.get("resultNotifications");
                 if (rn instanceof Map) {
-                    Object rolesObj = ((Map<?, ?>) rn).get("roles");
-                    if (rolesObj instanceof Map) {
-                        for (Map.Entry<?, ?> e : ((Map<?, ?>) rolesObj).entrySet()) {
-                            if (e.getKey() != null && e.getValue() instanceof Boolean) {
-                                roles.put(e.getKey().toString(), (Boolean) e.getValue());
-                            }
-                        }
-                    }
+                    return (Map<?, ?>) rn;
                 }
             }
         } catch (Exception e) {
-            log.warn("Failed to fetch result-notification roles for institute {}: {}", instituteId, e.getMessage());
+            log.warn("Failed to fetch result-notification settings for institute {}: {}", instituteId, e.getMessage());
         }
-        return roles;
+        return Map.of();
     }
 
     /**
