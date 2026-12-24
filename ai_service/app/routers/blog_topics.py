@@ -17,6 +17,7 @@ due engine overnight; nothing else runs in the background.
 from __future__ import annotations
 
 import asyncio
+import logging
 from datetime import date, timedelta
 from typing import Any, Dict, FrozenSet, List, Literal, Optional
 
@@ -34,6 +35,9 @@ router = APIRouter(prefix="/blog-topics/v1", tags=["blog-topics"])
 
 MANAGE_ROLES: FrozenSet[str] = frozenset({"ADMIN", "ADMIN_NON_ROOT", "SUPER_ADMIN", "OWNER"})
 TOPIC_STATUSES = ("SUGGESTED", "ACCEPTED", "REJECTED", "IN_DRAFT", "WRITTEN", "EXPIRED")
+
+
+logger = logging.getLogger(__name__)
 
 
 def _err(code: int, error: str, message: str) -> HTTPException:
@@ -454,10 +458,28 @@ async def change_queued(body: QueueChangeIn, engine_id: Optional[str] = Query(No
     """Change one of the next topics: it is set aside and the next best of the same type takes its place."""
     agent = await _ready_agent(s, engine_id)
     try:
-        await asyncio.to_thread(engine.replace_queued, agent, body.topic_id, by=s.user_id, reason=body.reason)
+        new = await asyncio.to_thread(engine.replace_queued, agent, body.topic_id, by=s.user_id, reason=body.reason)
+    except engine.TopicBeingWritten:
+        raise _err(409, "being_written", "This topic is already being written, so it can no longer be changed. "
+                                         "You can change the next ones.")
     except KeyError:
-        raise _err(404, "not_queued", "That topic is no longer in the queue.")
-    return await _engine_state(s, engine_id)
+        raise _err(404, "not_queued", "That topic is no longer in the queue. The page now shows the current ones.")
+    except Exception as exc:  # noqa: BLE001 - say why on the page instead of a bare "Internal Server Error"
+        logger.exception("blog engine %s: changing topic %s failed", agent["id"], body.topic_id)
+        why = str(exc).split("[SQL:")[0].strip().splitlines()[0][:200] if str(exc) else ""
+        raise _err(500, "change_failed", f"The topic could not be changed ({type(exc).__name__}"
+                                         f"{': ' + why if why else ''}). Please share this message with support.")
+    planning = False
+    if new is None:  # nothing else to put in its place yet: research a new topic now
+        job = await asyncio.to_thread(_db, store.get_job, agent["id"], "engine_run")
+        if not (job and job.get("status") == "running") and agent["id"] not in engine._PLANNING:
+            fresh = await asyncio.to_thread(_db, store.get_agent_by_id, agent["id"])
+            engine.start_plan(fresh or agent, s.user_id)
+            planning = True
+    state = await _engine_state(s, engine_id)
+    # how the change went, for the page: replaced by another topic, or a new one is being picked
+    state["changed"] = {"replaced_by": (new or {}).get("title"), "picking_new": planning}
+    return state
 
 
 @router.post("/engine/learn", status_code=202)

@@ -195,10 +195,30 @@ export const BlogEnginePanel = ({
             changeQueuedTopic(topicId, reason, engineId),
         onSuccess: (next) => {
             queryClient.setQueryData(['blog-engine', engineId ?? 'own'], next);
-            toast({ title: 'Topic changed', description: 'The next best topic of the same type took its place.' });
+            const c = next.changed;
+            toast(
+                c?.replaced_by
+                    ? { title: 'Topic changed', description: `Next instead: “${c.replaced_by}”.` }
+                    : c?.picking_new
+                      ? {
+                            title: 'Topic removed',
+                            description: 'No other topic was ready, so the engine is picking a new one. A few minutes.',
+                        }
+                      : { title: 'Topic removed', description: 'A new topic is picked before the next post.' }
+            );
+            if (c?.picking_new) {
+                setTimeout(() => queryClient.invalidateQueries({ queryKey: ['blog-engine', engineId ?? 'own'] }), 1500);
+            }
         },
-        onError: (err) =>
-            toast({ title: 'Error', description: apiError(err).message || 'Could not change the topic', variant: 'destructive' }),
+        onError: (err) => {
+            // the page may show a topic a run has just taken: show the queue as it is now
+            queryClient.invalidateQueries({ queryKey: ['blog-engine', engineId ?? 'own'] });
+            toast({
+                title: 'Could not change the topic',
+                description: apiError(err).message || 'Try again in a moment.',
+                variant: 'destructive',
+            });
+        },
     });
 
     const run = useMutation({
