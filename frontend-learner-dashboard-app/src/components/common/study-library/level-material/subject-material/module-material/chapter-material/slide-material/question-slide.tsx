@@ -165,8 +165,11 @@ const ChoiceOrTextQuestionSlide = ({ questionData, onSubmit }: QuestionSlideProp
     const [resultMap, setResultMap] = useState<
         Record<string, QuestionSlideResult | null>
     >({});
-    const [isDecimal, setIsDecimal] = useState(false);
-    const [maxDecimals, setMaxDecimals] = useState(0);
+    // A question slide carries no options_json (the table has no such column), so these
+    // stayed INTEGER / 0 decimals and no decimal answer key (0.6, 12.5) could be typed.
+    // Decimals are accepted unless options_json says otherwise, as in live tests.
+    const [isDecimal, setIsDecimal] = useState(true);
+    const [maxDecimals, setMaxDecimals] = useState(Number.POSITIVE_INFINITY);
     // Synchronous in-flight guard, keyed by slideId. Blocks the rapid
     // double-click race where two clicks both fire before React re-renders and
     // sees the (async) isSubmitting=true — which would POST the answer twice.
@@ -956,7 +959,7 @@ const ChoiceOrTextQuestionSlide = ({ questionData, onSubmit }: QuestionSlideProp
                                         ? t("questionSlide.placeholders.decimal")
                                         : t("questionSlide.placeholders.integer")
                                 }
-                                inputMode="numeric"
+                                inputMode="decimal"
                                 className="text-base sm:text-lg py-3 font-normal w-full max-w-md border-gray-300 focus:border-gray-600 focus:ring-gray-600"
                                 onCopy={(e) => e.preventDefault()}
                                 onCut={(e) => e.preventDefault()}

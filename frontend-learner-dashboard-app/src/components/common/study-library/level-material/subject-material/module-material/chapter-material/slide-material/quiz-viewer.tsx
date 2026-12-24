@@ -17,6 +17,7 @@ import { trackOrQueue, isNetworkError } from "@/lib/offline/events/track-or-queu
 import QuizReview from "./QuizReview";
 import { isMultiSelectQuestion, partialCreditFraction } from "./quiz-scoring";
 import { numericToleranceVerdict } from "./numeric-answer-match";
+import { NUMERIC_DRAFT, numericDraftValue, numericInputText } from "./numeric-draft";
 import { useGetQuizSlideActivityLogs } from "@/services/study-library/tracking-api/get-quiz-slide-activity-logs";
 import { getStudentDisplaySettings } from "@/services/student-display-settings";
 import confetti from "canvas-confetti";
@@ -324,6 +325,8 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
     submittedAnswers ?? session?.answers ?? {}
   );
   const [numericErrors, setNumericErrors] = useState<{ [questionId: string]: string }>({});
+  // What the learner typed in each numeric box ("0.", "-"); the answer itself stays a number.
+  const [numericDrafts, setNumericDrafts] = useState<{ [questionId: string]: string }>({});
   // Study mode: questions checked in this attempt (their answers are locked) and what each showed.
   const [checkedIds, setCheckedIds] = useState<string[]>(() =>
     submittedAnswers ? [] : session?.checked ?? []
@@ -1361,8 +1364,10 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
     if (currentLocked) return;
     // Check if the input is a valid number. A leading minus is allowed, as on question,
     // video and assignment slides: accounting answers are often negative (-500).
-    const isNumeric = /^-?\d*\.?\d*$/.test(value);
-    
+    const isNumeric = NUMERIC_DRAFT.test(value);
+    // The box keeps the typed text; only its number is the answer (see numeric-draft.ts).
+    setNumericDrafts((prev) => ({ ...prev, [currentQuestion.id]: value }));
+
     if (value === "") {
       setNumericErrors((prev) => ({ ...prev, [currentQuestion.id]: "" }));
       setAnswers((prev) => ({ ...prev, [currentQuestion.id]: "" }));
@@ -1373,7 +1378,9 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
       onAnswer(currentQuestion.id, value);
     } else {
       setNumericErrors((prev) => ({ ...prev, [currentQuestion.id]: "" }));
-      const numericValue = parseFloat(value) || 0;
+      // "-" or "." alone is not an answer yet.
+      const meant = numericDraftValue(value);
+      const numericValue = meant === null ? "" : meant;
       setAnswers((prev) => ({ ...prev, [currentQuestion.id]: numericValue }));
       onAnswer(currentQuestion.id, numericValue);
       setShowIncorrectNotice(false);
@@ -1765,10 +1772,10 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
           <div className="space-y-3 sm:space-y-4 mt-4">
             <MyInput
               inputType="text"
-              input={String(currentAnswer || "")}
+              input={numericInputText(numericDrafts[currentQuestion.id], currentAnswer)}
               onChangeFunction={(e) => handleNumericInput(e.target.value)}
               inputPlaceholder={t("quizViewer.placeholders.numeric")}
-              inputMode="numeric"
+              inputMode="decimal"
               disabled={currentLocked}
               className={`text-sm py-3 font-normal w-full border-primary-100 focus:border-primary-500 focus:ring-primary-500 ${
                 numericErrors[currentQuestion.id] ? "border-danger-600 focus:border-danger-600 focus:ring-danger-600" : ""
@@ -1914,12 +1921,13 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
   // Check if current question is answered
   const isAnswered = () => {
     const currentAnswer = answers[currentQuestion.id];
+    // 0 is a real numeric answer (a bonus of $0); "-" or "." alone is stored as "".
+    if (questionType === "NUMERIC" || questionType === "CNUMERIC") {
+      return typeof currentAnswer === "number" && Number.isFinite(currentAnswer);
+    }
     if (!currentAnswer) return false;
-    
+
     switch (questionType) {
-      case "CNUMERIC":
-      case "NUMERIC":
-        return typeof currentAnswer === "number" && currentAnswer !== 0;
       case "CMCQM":
       case "MCQM":
       case "MULTIPLE_CHOICE":
@@ -1985,7 +1993,11 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
             id: option.id,
             html: renderHtmlWithMath(option.text.content),
           }))}
-          answer={answers[currentQuestion.id]}
+          answer={
+            isNumericQuestion(questionType)
+              ? numericInputText(numericDrafts[currentQuestion.id], answers[currentQuestion.id])
+              : answers[currentQuestion.id]
+          }
           numericError={numericErrors[currentQuestion.id] || undefined}
           incorrectNotice={showIncorrectNotice}
           answered={isAnswered()}
