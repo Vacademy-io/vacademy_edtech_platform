@@ -518,6 +518,7 @@ export default defineConfig(({ mode }) => {
                 'src/i18n/**/*.test.{ts,tsx}',
                 'src/components/templates/**/*.test.{ts,tsx}',
                 'src/components/common/layout-container/sidebar/**/*.test.{ts,tsx}',
+                'src/components/common/auth/**/*.test.{ts,tsx}',
                 'src/components/shared/whatsapp/**/*.test.{ts,tsx}',
                 'src/components/shared/{applications,intakes,departments,electives,admission-setup}/**/*.test.{ts,tsx}',
                 'src/components/common/study-library/add-course/**/*.test.{ts,tsx}',

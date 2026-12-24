@@ -24,6 +24,7 @@ import {
 } from '@/lib/auth/second-step-notice';
 import {
     confirmSecondStepAddress,
+    getSecondStepStatus,
     sendOwnCode,
     type SecondStepStatus,
 } from '@/lib/auth/second-step-settings';
@@ -33,7 +34,6 @@ import {
     SECOND_STEP_STATUS_KEY,
     SIGN_IN_SECURITY_TEXT,
     SignInSecuritySection,
-    useSecondStepStatus,
 } from '@/routes/dashboard/-components/SignInSecuritySection';
 import { getDisplaySettingsFromCache } from '@/services/display-settings';
 import { handleGetAdminDetails } from '@/services/student-list-section/getAdminDetails';
@@ -72,6 +72,23 @@ export const SECOND_STEP_NOTICE_TEXT = {
 
 /** The server allows one own code per 30 seconds. */
 const RESEND_SECONDS = 30;
+
+/**
+ * The notice sits on every signed-in page, so it asks for the status rarely: an answer is good for
+ * ten minutes, coming back to the tab asks nothing, and a request that failed is not repeated by
+ * each page that opens. A confirmed code or a corrected address still asks at once.
+ */
+const NOTICE_STATUS_STALE_MS = 10 * 60_000;
+function useNoticeStatus() {
+    return useQuery({
+        queryKey: SECOND_STEP_STATUS_KEY,
+        queryFn: getSecondStepStatus,
+        retry: false,
+        retryOnMount: false,
+        refetchOnWindowFocus: false,
+        staleTime: NOTICE_STATUS_STALE_MS,
+    });
+}
 
 const formatDay = (date: Date): string =>
     date.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
@@ -136,7 +153,8 @@ function CheckAddress({
     const { channel, hint, startsAt } = content;
     const [entering, setEntering] = useState(false);
     const [sends, setSends] = useState(0);
-    const [wait, setWait] = useState(0);
+    const [waitUntil, setWaitUntil] = useState(0);
+    const [clock, setClock] = useState(() => Date.now());
     const [code, setCode] = useState('');
     const [error, setError] = useState<string | null>(null);
     const input = useRef<HTMLInputElement>(null);
@@ -148,27 +166,36 @@ function CheckAddress({
         if (entering) input.current?.focus();
     }, [entering, sends]);
 
+    // Counted from the end time, not from ticks: a phone that pauses the page while the person
+    // opens their mail does not make the wait longer.
+    const wait = Math.max(0, Math.ceil((waitUntil - clock) / 1000));
     useEffect(() => {
         if (wait <= 0) return;
-        const timer = setTimeout(() => setWait(wait - 1), 1000);
+        const timer = setTimeout(() => setClock(Date.now()), 1000);
         return () => clearTimeout(timer);
-    }, [wait]);
+    }, [wait, clock]);
+    const startWait = () => {
+        const now = Date.now();
+        setClock(now);
+        setWaitUntil(now + RESEND_SECONDS * 1000);
+    };
 
     const send = useMutation({
         mutationFn: () => sendOwnCode(channel, getCurrentInstituteId() ?? null),
+        // Cleared first, so the same sentence a second time is announced again.
+        onMutate: () => setError(null),
         onSuccess: () => {
             setEntering(true);
             setSends((count) => count + 1);
-            setWait(RESEND_SECONDS);
+            startWait();
             setCode('');
-            setError(null);
         },
         onError: (failure) => {
             setError(messageOf(failure));
             if (failure instanceof SignInStepError && failure.kind === 'TOO_SOON') {
                 // A code went out a moment ago (e.g. before a page change): let it be entered.
                 setEntering(true);
-                setWait(RESEND_SECONDS);
+                startWait();
             }
         },
     });
@@ -177,6 +204,7 @@ function CheckAddress({
             const answer = await confirmSecondStepAddress(channel, code);
             if (!answer.confirmed) throw new SignInStepError('FAILED');
         },
+        onMutate: () => setError(null),
         onSuccess: onConfirmed,
         onError: (failure) => {
             setCode('');
@@ -315,11 +343,12 @@ function Confirmed({ text, onClose }: { text: string; onClose: () => void }) {
 
 export function SecondStepNotice() {
     const queryClient = useQueryClient();
-    const status = useSecondStepStatus();
+    const status = useNoticeStatus();
     const userId = getUserId();
     const [hiddenUntil, setHiddenUntil] = useState(0);
     const [confirmed, setConfirmed] = useState<string | null>(null);
     const [securityOpen, setSecurityOpen] = useState(false);
+    const [contactChanges, setContactChanges] = useState(0);
 
     // Only watches what the navbar already loaded (no request): after the person corrects their
     // address in the profile panel, the status is asked for again so the new one shows.
@@ -331,6 +360,7 @@ export function SecondStepNotice() {
         lastContact.current = contact;
         if (before === null || contact === null || before === contact) return;
         setConfirmed(null);
+        setContactChanges((count) => count + 1);
         void queryClient.invalidateQueries({ queryKey: SECOND_STEP_STATUS_KEY });
     }, [contact, queryClient]);
 
@@ -370,8 +400,9 @@ export function SecondStepNotice() {
                 </Strip>
             ) : (
                 <CheckAddress
-                    // A corrected address starts over with its own code.
-                    key={`${content.channel}:${content.hint}`}
+                    // A corrected address starts over with its own code, also when its masked
+                    // form reads the same as before.
+                    key={`${content.channel}:${content.hint}:${contactChanges}`}
                     content={content}
                     onConfirmed={() => onConfirmed(content.channel, content.hint)}
                     onUseApp={() => setSecurityOpen(true)}

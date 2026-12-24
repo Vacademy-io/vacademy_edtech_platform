@@ -159,6 +159,37 @@ describe('sign-in notice', () => {
         expect(screen.getByLabelText(TEXT.codeLabel)).toHaveFocus();
     });
 
+    it('announces the same refusal again on the next try', async () => {
+        await show();
+        await click(TEXT.sendTest);
+        axiosMock.post.mockRejectedValueOnce(refusal(401, 'SIGN_IN_STEP_FRESH_CODE_REQUIRED'));
+        typeCode('000000');
+        await click(TEXT.confirm);
+        expect(screen.getByRole('alert')).toHaveTextContent("That code didn't work");
+
+        // The second try: the sentence goes away while the server is asked, then comes back.
+        let refuse: (failure: unknown) => void = () => {};
+        axiosMock.post.mockImplementationOnce(
+            () => new Promise((_resolve, reject) => (refuse = reject))
+        );
+        typeCode('111111');
+        await click(TEXT.confirm);
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        await act(async () => refuse(refusal(401, 'SIGN_IN_STEP_FRESH_CODE_REQUIRED')));
+        await pass(1);
+        expect(screen.getByRole('alert')).toHaveTextContent("That code didn't work");
+    });
+
+    it('counts the wait from the clock, so a paused page does not make it longer', async () => {
+        await show();
+        await click(TEXT.sendTest);
+        expect(button(/^Send again in \d+ s$/)).toBeDisabled();
+        // The page was paused for 40 seconds: the clock moved, no tick ran in between.
+        vi.setSystemTime(NOW.getTime() + 40_000);
+        await pass(1000);
+        expect(button(TEXT.sendAgain)).toBeEnabled();
+    });
+
     it('says to wait after too many sends, and still takes the code already sent', async () => {
         axiosMock.post.mockRejectedValueOnce(refusal(429, 'SIGN_IN_STEP_TOO_MANY_SENDS'));
         await show();
@@ -224,8 +255,57 @@ describe('sign-in notice', () => {
         act(() => {
             client.setQueryData(['GET_ADMIN_DETAILS', 'user-1'], { email: 'new@example.com' });
         });
+        // First the changed profile reaches the notice, which asks again; then the answer arrives.
         await pass(1);
+        await pass(1);
+        expect(axiosMock.get.mock.calls.filter(([url]) => url === STATUS_URL)).toHaveLength(2);
         expect(screen.getByText(/ne\*\*\*@e\*\*\*\.com/)).toBeInTheDocument();
+    });
+
+    it('starts over when the corrected address reads the same once masked', async () => {
+        client.setQueryData(['GET_ADMIN_DETAILS', 'user-1'], { email: 'jonh@example.com' });
+        await show();
+        await click(TEXT.sendTest);
+        expect(screen.getByLabelText(TEXT.codeLabel)).toBeInTheDocument();
+        act(() => {
+            client.setQueryData(['GET_ADMIN_DETAILS', 'user-1'], { email: 'john@example.com' });
+        });
+        await pass(1);
+        // Same mask, other address: the code that went to the old one is not asked for.
+        expect(screen.getByText(new RegExp(HINT.replace(/[*.]/g, '\\$&')))).toBeInTheDocument();
+        expect(screen.queryByLabelText(TEXT.codeLabel)).not.toBeInTheDocument();
+        expect(button(TEXT.sendTest)).toBeEnabled();
+    });
+
+    it('asks for the status rarely', async () => {
+        const asked = () => axiosMock.get.mock.calls.filter(([url]) => url === STATUS_URL).length;
+        await show();
+        expect(asked()).toBe(1);
+
+        // The next page within ten minutes, and coming back to the tab: no new request.
+        await pass(4 * 60_000);
+        await show();
+        act(() => {
+            window.dispatchEvent(new Event('focus'));
+            document.dispatchEvent(new Event('visibilitychange'));
+        });
+        await pass(1);
+        expect(asked()).toBe(1);
+
+        // A page opened after ten minutes asks once.
+        await pass(7 * 60_000);
+        await show();
+        expect(asked()).toBe(2);
+    });
+
+    it('does not repeat a failed status request on each page', async () => {
+        const asked = () => axiosMock.get.mock.calls.filter(([url]) => url === STATUS_URL).length;
+        axiosMock.get.mockRejectedValueOnce(refusal(500, ''));
+        const first = await show();
+        expect(first.container).toBeEmptyDOMElement();
+        const next = await show();
+        expect(next.container).toBeEmptyDOMElement();
+        expect(asked()).toBe(1);
     });
 
     it('keeps the sign-in security panel open when the notice ends', async () => {
