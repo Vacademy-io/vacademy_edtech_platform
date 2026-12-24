@@ -1,9 +1,10 @@
 // src/hooks/useEngageSession.ts
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { toast } from 'sonner';
-import { type SessionDetailsResponse, type SseEventData, type UserSession, type Slide, type WordCloudSnapshot, isSessionEnded } from '@/types';
+import { type SessionDetailsResponse, type SseEventData, type UserSession, type Slide, type WordCloudSnapshot, type GameEvent, isSessionEnded } from '@/types';
 import { BASE_URL } from '@/config/baseUrl';
 import { computeClockOffset, fetchUpdatedDetails, mergeSessionDetails } from '@/services/engageApi';
+import { EMPTY_GAME_STATE, applyGameEvent, hasGameSlideFields, isGameShowSession, readGameSlide, storeSessionAvatar } from '@/lib/gameShow';
 
 const SSE_BASE_URL = `${BASE_URL}/community-service/engage/learner`;
 const MAX_RECONNECT_ATTEMPTS = 15;
@@ -69,6 +70,11 @@ export const useEngageSession = ({
   useEffect(() => {
     if (sessionState.sessionData?.session_status) sessionStatusRef.current = sessionState.sessionData.session_status;
   }, [sessionState.sessionData?.session_status]);
+  // Game Show phones skip the info toasts (the themed screens show the same thing)
+  const isGameShowRef = useRef(isGameShowSession(initialSessionData));
+  useEffect(() => {
+    isGameShowRef.current = isGameShowSession(sessionState.sessionData);
+  }, [sessionState.sessionData]);
 
   const updateSessionState = useCallback((updates: Partial<UserSession>) => {
     setSessionState(prev => ({ ...prev, ...updates }));
@@ -201,7 +207,9 @@ export const useEngageSession = ({
       if (eventSourceRef.current !== newEventSource) return;
       reconnectAttemptsRef.current = 0;
       updateSessionState({ sseStatus: 'connected', error: null });
-      toast.info("Live Connection Active", { description: "Receiving real-time updates.", duration: 2000 });
+      if (!isGameShowRef.current) {
+        toast.info("Live Connection Active", { description: "Receiving real-time updates.", duration: 2000 });
+      }
       sendClientHeartbeat();
       if (clientHeartbeatTimerRef.current) clearInterval(clientHeartbeatTimerRef.current);
       clientHeartbeatTimerRef.current = setInterval(sendClientHeartbeat, CLIENT_HEARTBEAT_INTERVAL_MS);
@@ -277,7 +285,9 @@ export const useEngageSession = ({
       }
       if (sessionStatusRef.current === 'INIT' && (eventData.type === 'CURRENT_SLIDE' || eventData.status === 'STARTED' || eventData.status === 'LIVE')) {
         sessionStatusRef.current = 'STARTED';
-        toast.success("Session Started!", { description: "The presentation is now live." });
+        if (!isGameShowRef.current) {
+          toast.success("Session Started!", { description: "The presentation is now live." });
+        }
       }
 
       setSessionState((prev: UserSession) => {
@@ -329,12 +339,19 @@ export const useEngageSession = ({
           error = eventData.message || "An error occurred in the session.";
         }
 
+        // Game Show: answer open time, question n of N and phase of this slide (absent in CLASSIC)
+        let game = prev.game;
+        if (eventData.type === 'CURRENT_SLIDE' && hasSlideIndex && hasGameSlideFields(eventData)) {
+          game = { ...(game ?? EMPTY_GAME_STATE), slide: readGameSlide(eventData, eventData.currentSlideIndex as number) };
+        }
+
         return {
           ...prev,
           sessionData: newSessionData,
           currentSlide: newCurrentSlide,
           error,
           clockOffsetMs: clockOffsetMs !== 0 ? clockOffsetMs : prev.clockOffsetMs,
+          game,
         };
       });
     };
@@ -371,6 +388,29 @@ export const useEngageSession = ({
     };
     newEventSource.addEventListener('word_cloud_update', wordCloudListener);
 
+    // Game Show (contract §1.6). Results / closes only count for the current slide (they can
+    // arrive after the next CURRENT_SLIDE); a reconnect re-send applies to the same state again.
+    // AVATAR_RESET also comes in CLASSIC (presenter moderation).
+    const gameEventListener = (event: MessageEvent) => {
+      let gameEvent: GameEvent;
+      try {
+        gameEvent = JSON.parse(event.data) as GameEvent;
+      } catch (e) {
+        console.error("[SSE] Error parsing 'game_event' data:", e);
+        return;
+      }
+      if (!gameEvent || typeof gameEvent !== 'object' || typeof gameEvent.type !== 'string') return;
+      if (gameEvent.type === 'AVATAR_RESET' && typeof gameEvent.avatar === 'string') {
+        storeSessionAvatar(inviteCode, username, gameEvent.avatar);
+        if (!isGameShowRef.current) {
+          toast.info("Your host changed your avatar", { description: "You have a new avatar for this session." });
+        }
+      }
+      const receivedAt = Date.now();
+      setSessionState(prev => applyGameEvent(prev, gameEvent, receivedAt));
+    };
+    newEventSource.addEventListener('game_event', gameEventListener);
+
     const updateSlidesListener = async () => {
       const synced = await syncSessionState();
       if (synced === 'failed') {
@@ -380,7 +420,7 @@ export const useEngageSession = ({
     newEventSource.addEventListener('update_slides', updateSlidesListener);
   // session_status intentionally excluded — it caused a reconnection loop on every status change.
   // sessionIdRef is used instead of sessionState.sessionId to avoid that dep as well.
-  }, [username, authQuery, updateSessionState, sendClientHeartbeat, syncSessionState, markEnded, stopConnection]);
+  }, [username, inviteCode, authQuery, updateSessionState, sendClientHeartbeat, syncSessionState, markEnded, stopConnection]);
 
   connectSseRef.current = connectSse;
 

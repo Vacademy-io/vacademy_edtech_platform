@@ -9,6 +9,8 @@ import { SessionEndedScreen } from './SessionEndedScreen';
 import { ParticipantLeaderboard } from './ParticipantLeaderboard';
 import { SessionHeader } from './SessionHeader';
 import { MonitorSmartphone, WifiOff } from 'lucide-react';
+import { GameShowController } from './game/GameShowController';
+import { isGameShowSession } from '@/lib/gameShow';
 
 interface SessionControllerProps {
   sessionState: UserSession;
@@ -89,6 +91,11 @@ export const SessionController: React.FC<SessionControllerProps> = ({ sessionSta
   
   if (!sessionState.sessionData) {
      return <LoadingSpinner fullScreen text="Loading session data..." />;
+  }
+
+  // Game Show (opt-in per session): themed phone screens. CLASSIC continues below unchanged.
+  if (isGameShowSession(sessionState.sessionData)) {
+    return <GameShowController sessionState={sessionState} />;
   }
 
   // Render header for all active/waiting/ended states

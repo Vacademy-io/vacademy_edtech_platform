@@ -1,0 +1,798 @@
+/*
+ * Learner-phone Game Show screens (engage-client only). Colours come from the shared theme
+ * tokens (--gt-*, set by GameThemeRoot); this file adds layout for the phone screens.
+ * Rules that touch gt-* elements are scoped under .gt-root so they win over the theme defaults.
+ */
+
+/* ------------------------------------------------------------ shell */
+
+.gs-shell {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+}
+
+.gs-header {
+    position: fixed;
+    inset-inline: 0;
+    top: 0;
+    z-index: 50;
+    height: 4rem;
+    background-color: var(--gt-bg);
+    background-color: color-mix(in srgb, var(--gt-bg) 86%, transparent);
+    border-bottom: 1px solid var(--gt-border);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+
+.gs-header-inner {
+    height: 100%;
+    max-width: 40rem;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0 0.75rem;
+}
+
+.gs-me {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0 0.5rem 0 0.15rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.gs-me:disabled {
+    cursor: default;
+}
+
+.gs-me-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+}
+
+.gs-me-name {
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.gs-me-hint {
+    font-size: 0.75rem;
+    color: var(--gt-muted);
+}
+
+.gs-conn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    flex: none;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--gt-muted);
+}
+
+.gs-conn-dot {
+    inline-size: 0.6rem;
+    block-size: 0.6rem;
+    border-radius: 50%;
+    background-color: var(--gt-success);
+}
+
+.gs-conn.is-down .gs-conn-dot {
+    background-color: var(--gt-danger);
+}
+
+/* Engine toggle is 2.75em at 0.9em type (~40 px): keep phone tap targets at 44 px */
+.gs-shell .gt-sound-toggle {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+}
+
+.gs-sound-compact .gt-sound-slider,
+.gs-sound-compact .gt-sound-hint {
+    display: none;
+}
+
+.gs-sound-compact .gt-sound-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.gs-main {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    padding-top: 4rem;
+    position: relative;
+}
+
+.gs-confetti-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+}
+
+.gs-banner {
+    position: fixed;
+    top: 4.4rem;
+    inset-inline: 0.75rem;
+    z-index: 55;
+    max-width: 30rem;
+    margin: 0 auto;
+    padding: 0.55rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid var(--gt-border);
+    background-color: var(--gt-surface-2);
+    color: var(--gt-text);
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-align: center;
+    box-shadow: var(--gt-shadow);
+}
+
+.gs-notice {
+    position: fixed;
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    inset-inline: 0.75rem;
+    z-index: 70;
+    max-width: 26rem;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: var(--gt-radius-sm);
+    border: 1px solid var(--gt-border);
+    background-color: var(--gt-surface-2);
+    color: var(--gt-text);
+    box-shadow: var(--gt-shadow);
+}
+
+.gs-notice-text {
+    flex: 1 1 auto;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.gs-icon-btn {
+    flex: none;
+    inline-size: 44px;
+    block-size: 44px;
+    display: inline-grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 1.25rem;
+    cursor: pointer;
+}
+
+/* ------------------------------------------------------------ screens */
+
+.gs-screen {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: 34rem;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+}
+
+.gs-screen.is-center {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+}
+
+.gs-card {
+    width: 100%;
+    padding: 1.25rem;
+}
+
+.gs-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.gs-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.gs-row.is-center {
+    justify-content: center;
+}
+
+.gs-spacer {
+    flex: 1 1 auto;
+}
+
+.gs-title {
+    margin: 0;
+    font-size: clamp(1.5rem, 7vw, 2.1rem);
+}
+
+.gs-subtitle {
+    margin: 0;
+    font-size: clamp(1.05rem, 4.6vw, 1.3rem);
+}
+
+.gs-text {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.gs-small {
+    margin: 0;
+    font-size: 0.85rem;
+}
+
+.gs-wide {
+    width: 100%;
+}
+
+.gs-center-text {
+    text-align: center;
+}
+
+.gs-rich * {
+    color: inherit !important;
+    background: transparent !important;
+    font-size: inherit !important;
+    font-family: inherit !important;
+}
+
+.gs-rich p {
+    margin: 0;
+}
+
+.gs-rich img {
+    max-width: 100%;
+    max-height: 28vh;
+    height: auto;
+    border-radius: 8px;
+}
+
+.gs-question {
+    margin: 0;
+    font-family: var(--gt-font-heading);
+    font-weight: 700;
+    font-size: clamp(1.1rem, 4.8vw, 1.45rem);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------ get ready + timer */
+
+.gs-count {
+    min-height: 1.1em;
+}
+
+.gs-timer {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.gt-root .gs-timer .gt-timer-bar {
+    flex: 1 1 auto;
+    --gt-bar-size: 0.85rem;
+}
+
+.gs-timer-num {
+    flex: none;
+    min-width: 3.4em;
+    text-align: end;
+    font-family: var(--gt-font-number);
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    font-size: 1.05rem;
+}
+
+.gs-timer-num.is-urgent {
+    color: var(--gt-timer-urgent);
+}
+
+/* ------------------------------------------------------------ tiles */
+
+.gs-tiles {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.7rem;
+    font-size: 1.05rem;
+}
+
+.gs-tiles.is-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Very narrow phones: two columns would split words, so stack instead */
+@media (max-width: 359px) {
+    .gs-tiles.is-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .gt-root .gs-tiles.is-grid .gt-tile {
+        min-height: 3.75rem;
+        flex-direction: row;
+        text-align: start;
+    }
+}
+
+.gt-root .gs-tiles .gt-tile {
+    width: 100%;
+    min-height: 3.75rem;
+}
+
+.gt-root .gs-tiles.is-grid .gt-tile {
+    min-height: 7.25rem;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: 0.35em;
+}
+
+.gt-root .gs-tiles.is-grid .gt-tile-text {
+    flex: 0 1 auto;
+}
+
+.gs-tick {
+    flex: none;
+    margin-inline-start: auto;
+    inline-size: 1.6em;
+    block-size: 1.6em;
+    display: inline-grid;
+    place-items: center;
+    border: 2px solid currentColor;
+    border-radius: 0.45em;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.gs-tiles.is-grid .gs-tick {
+    position: absolute;
+    top: 0.5rem;
+    inset-inline-end: 0.5rem;
+    margin: 0;
+}
+
+.gs-tile-mini {
+    pointer-events: none;
+}
+
+/* Result / locked cards: the status chip drops below long answers instead of splitting words */
+.gt-root .gs-tile-mini {
+    flex-wrap: wrap;
+    row-gap: 0.35em;
+}
+
+.gt-root .gs-tile-mini .gt-tile-text {
+    flex: 1 1 8em;
+    overflow-wrap: break-word;
+}
+
+.gt-root .gs-tiles.is-compact .gt-tile {
+    min-height: 3.1rem;
+}
+
+.gs-answer-input {
+    width: 100%;
+    min-height: 3.5rem;
+    padding: 0.7rem 0.9rem;
+    border: 2px solid var(--gt-border);
+    border-radius: var(--gt-radius-sm);
+    background-color: var(--gt-surface-2);
+    color: var(--gt-text);
+    font: inherit;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.gs-answer-input::placeholder {
+    color: var(--gt-muted);
+    opacity: 0.85;
+}
+
+.gs-answer-input:focus-visible {
+    outline: 3px solid var(--gt-focus);
+    outline-offset: 2px;
+}
+
+textarea.gs-answer-input {
+    min-height: 8rem;
+    font-size: 1.05rem;
+    font-weight: 500;
+    resize: vertical;
+}
+
+.gs-input-row {
+    display: flex;
+    gap: 0.6rem;
+}
+
+.gs-input-row .gs-answer-input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.gs-sign-btn {
+    flex: none;
+    min-width: 3.5rem;
+}
+
+.gs-counter {
+    font-size: 0.8rem;
+    color: var(--gt-muted);
+    text-align: end;
+}
+
+.gs-note {
+    margin: 0;
+    padding: 0.6rem 0.85rem;
+    border-radius: var(--gt-radius-sm);
+    border: 1px solid var(--gt-border);
+    background-color: var(--gt-surface-2);
+    color: var(--gt-text);
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+
+.gs-note.is-error {
+    border-color: var(--gt-danger);
+}
+
+/* ------------------------------------------------------------ status badges */
+
+.gs-badge {
+    inline-size: 5rem;
+    block-size: 5rem;
+    border-radius: 50%;
+    display: inline-grid;
+    place-items: center;
+    font-size: 2.6rem;
+    font-weight: 800;
+    line-height: 1;
+    background-color: var(--gt-surface-2);
+    color: var(--gt-text);
+    box-shadow: var(--gt-shadow);
+}
+
+.gs-badge.is-success {
+    background-color: var(--gt-success);
+    color: var(--gt-success-text);
+}
+
+.gs-badge.is-danger {
+    background-color: var(--gt-danger);
+    color: var(--gt-danger-text);
+}
+
+.gs-badge.is-accent {
+    background-color: var(--gt-accent);
+    color: var(--gt-accent-text);
+}
+
+.gs-points {
+    margin: 0;
+    font-family: var(--gt-font-number);
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    font-size: clamp(2.4rem, 13vw, 3.4rem);
+    line-height: 1;
+    color: var(--gt-accent-ink);
+}
+
+.gs-divider {
+    width: 100%;
+    height: 1px;
+    background-color: var(--gt-border);
+    border: 0;
+    margin: 0.25rem 0;
+}
+
+.gs-rank {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.gs-delta-up {
+    color: var(--gt-success);
+}
+
+.gs-delta-down {
+    color: var(--gt-danger);
+}
+
+.gs-stats {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.6rem;
+}
+
+.gs-stat {
+    padding: 0.7rem 0.4rem;
+    border-radius: var(--gt-radius-sm);
+    background-color: var(--gt-surface-2);
+    text-align: center;
+}
+
+.gs-stat-value {
+    display: block;
+    font-family: var(--gt-font-number);
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    font-size: 1.35rem;
+}
+
+.gs-stat-label {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--gt-muted);
+}
+
+.gs-medal-emoji {
+    font-size: 4.5rem;
+    line-height: 1;
+    font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+}
+
+.gt-root .gs-final-medal {
+    font-size: 1.6rem;
+}
+
+.gs-board {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.gs-cloud {
+    width: 100%;
+    padding-top: 1rem;
+    border-radius: var(--gt-radius-sm);
+    background-color: rgba(10, 14, 28, 0.88);
+    color: #ffffff;
+}
+
+/* ------------------------------------------------------------ avatar picker sheet */
+
+/* Join form: the picker is portalled into <body> inside its own .gt-root, which is an isolated
+   stacking context; lift it above the page's z-10 join card or the card covers the sheet. */
+.gt-root.gs-portal-root {
+    z-index: 80;
+}
+
+.gs-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background-color: rgba(0, 0, 0, 0.55);
+}
+
+.gs-sheet {
+    position: fixed;
+    z-index: 81;
+    inset-inline: 0;
+    bottom: 0;
+    max-height: 92vh;
+    max-height: 92dvh;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--gt-surface);
+    color: var(--gt-text);
+    border: 1px solid var(--gt-border);
+    border-bottom: 0;
+    border-radius: var(--gt-radius) var(--gt-radius) 0 0;
+    box-shadow: 0 -12px 40px -12px rgba(0, 0, 0, 0.6);
+    font-family: var(--gt-font-body);
+    animation: gt-rise 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (min-width: 640px) {
+    .gs-sheet {
+        inset-inline: auto;
+        left: 50%;
+        top: 50%;
+        bottom: auto;
+        width: min(34rem, 92vw);
+        max-height: 88vh;
+        transform: translate(-50%, -50%);
+        border-bottom: 1px solid var(--gt-border);
+        border-radius: var(--gt-radius);
+        animation: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gs-sheet {
+        animation: none;
+    }
+}
+
+.gt-reduced-motion .gs-sheet {
+    animation: none;
+}
+
+.gs-sheet-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 0.6rem 0.25rem 1rem;
+}
+
+.gs-sheet-title {
+    flex: 1 1 auto;
+    margin: 0;
+    font-size: 1.2rem;
+}
+
+.gs-sheet-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 1rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.gs-sheet-preview {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+}
+
+.gs-sheet-preview-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.gs-sheet-actions {
+    margin-top: 0.5rem;
+}
+
+.gs-stack.gs-stretch {
+    align-items: stretch;
+}
+
+.gs-sheet-label {
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--gt-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.gs-tabs {
+    display: flex;
+    gap: 0.45rem;
+    overflow-x: auto;
+    padding: 0.15rem 0.1rem 0.35rem;
+    scrollbar-width: thin;
+}
+
+.gt-root .gs-tab {
+    flex: none;
+    min-height: 2.75rem;
+    padding: 0 0.95rem;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.gs-emoji-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(3.3rem, 1fr));
+    gap: 0.4rem;
+}
+
+.gs-emoji-btn {
+    min-height: 3.3rem;
+    display: grid;
+    place-items: center;
+    padding: 0.2rem;
+    border: 2px solid transparent;
+    border-radius: var(--gt-radius-sm);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.gs-emoji-btn[aria-pressed='true'] {
+    border-color: var(--gt-accent);
+    background-color: var(--gt-surface-2);
+}
+
+.gs-swatches {
+    display: flex;
+    gap: 0.4rem;
+    overflow-x: auto;
+    padding: 0.15rem 0.1rem 0.35rem;
+}
+
+.gs-swatches .gs-emoji-btn {
+    flex: none;
+    min-width: 3.3rem;
+}
+
+.gs-sheet-foot {
+    display: flex;
+    gap: 0.6rem;
+    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--gt-border);
+    background-color: var(--gt-surface);
+}
+
+.gs-sheet-foot > * {
+    flex: 1 1 0;
+}
+
+.gs-file-input {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.gs-progress {
+    width: 100%;
+    height: 0.5rem;
+    border-radius: 999px;
+    background-color: var(--gt-surface-2);
+    overflow: hidden;
+}
+
+.gs-progress > span {
+    display: block;
+    height: 100%;
+    background-color: var(--gt-accent);
+    transform-origin: left center;
+    transition: transform 150ms linear;
+}
+
+/* ------------------------------------------------------------ focus (custom buttons) */
+
+.gs-shell button:focus-visible,
+.gs-sheet button:focus-visible,
+.gs-shell a:focus-visible {
+    outline: 3px solid var(--gt-focus);
+    outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------ join form (outside .gt-root) */
+
+.gs-join-avatar-btn {
+    min-height: 44px;
+}

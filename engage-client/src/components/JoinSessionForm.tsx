@@ -1,5 +1,6 @@
 // src/components/JoinSessionForm.tsx
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { ControllerRenderProps } from 'react-hook-form';
 import { useForm } from "react-hook-form";
@@ -10,6 +11,10 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Loader2, LogIn } from 'lucide-react';
 import { USERNAME_MAX_LENGTH } from '@/services/engageApi';
+import { GameAvatarView, GameThemeRoot, randomAvatarId, randomNickname } from '@/game-theme';
+import '@/game-theme/game-theme.css';
+import { getLastBuiltInAvatar } from '@/lib/gameShow';
+import { AvatarPickerSheet } from './game/AvatarPickerSheet';
 
 // Names are trimmed before checking, so an all-spaces name is rejected here, not by the server
 const formSchema = z.object({
@@ -21,8 +26,14 @@ const formSchema = z.object({
 
 type JoinFormValues = z.infer<typeof formSchema>;
 
+/** The avatar shown on the form; chosen = the learner picked it here (otherwise a kept photo wins on rejoin). */
+export interface JoinAvatarChoice {
+  avatar: string;
+  chosen: boolean;
+}
+
 interface JoinSessionFormProps {
-  onJoin: (inviteCode: string, username: string) => Promise<void>;
+  onJoin: (inviteCode: string, username: string, avatar: JoinAvatarChoice) => Promise<void>;
   isJoining: boolean;
   initialError?: string | null;
   initialInviteCode?: string;
@@ -30,6 +41,10 @@ interface JoinSessionFormProps {
 
 export const JoinSessionForm: React.FC<JoinSessionFormProps> = ({ onJoin, isJoining, initialError, initialInviteCode }) => {
   const [error, setError] = useState<string | null>(initialError || null);
+  // Avatar for Game Show sessions (sent on join in every mode; CLASSIC simply ignores it)
+  const [avatar, setAvatar] = useState<string>(() => getLastBuiltInAvatar() ?? randomAvatarId());
+  const [avatarChosen, setAvatarChosen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const form = useForm<JoinFormValues>({
     resolver: zodResolver(formSchema),
@@ -42,7 +57,7 @@ export const JoinSessionForm: React.FC<JoinSessionFormProps> = ({ onJoin, isJoin
   const handleSubmit = async (values: JoinFormValues) => {
     setError(null);
     try {
-      await onJoin(values.inviteCode.trim().toUpperCase(), values.username.trim());
+      await onJoin(values.inviteCode.trim().toUpperCase(), values.username.trim(), { avatar, chosen: avatarChosen });
     } catch (e: any) {
       setError(e.message || "Failed to join. Please check the code and try again.");
     }
@@ -79,21 +94,49 @@ export const JoinSessionForm: React.FC<JoinSessionFormProps> = ({ onJoin, isJoin
                 </FormItem>
               )}
             />
+            <div className="flex items-center gap-3">
+              <GameAvatarView avatar={avatar} size="lg" title="Your avatar" />
+              <div className="flex-1 min-w-0">
+                <p className="text-white font-medium text-sm">Your avatar</p>
+                <p className="text-xs text-white/60">Shown next to your name in game shows.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPickerOpen(true)}
+                disabled={isJoining}
+                className="gs-join-avatar-btn px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-300 disabled:opacity-50"
+                aria-label="Change your avatar"
+              >
+                Change
+              </button>
+            </div>
             <FormField
               control={form.control}
               name="username"
               render={({ field }: { field: ControllerRenderProps<JoinFormValues, 'username'> }) => (
                 <FormItem>
                   <FormLabel className="text-white font-medium">Your Username</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="Enter your name or email"
-                      maxLength={USERNAME_MAX_LENGTH}
-                      {...field}
-                      className="bg-white/10 border border-white/20 text-white placeholder:text-white/50 h-10 focus:border-orange-400/50 focus:ring-orange-400/25 backdrop-blur-sm transition-all duration-300 ease-out hover:bg-white/15"
+                  <div className="flex items-center gap-2">
+                    <FormControl>
+                      <Input
+                        placeholder="Enter your name or email"
+                        maxLength={USERNAME_MAX_LENGTH}
+                        {...field}
+                        className="bg-white/10 border border-white/20 text-white placeholder:text-white/50 h-10 focus:border-orange-400/50 focus:ring-orange-400/25 backdrop-blur-sm transition-all duration-300 ease-out hover:bg-white/15"
+                        disabled={isJoining}
+                      />
+                    </FormControl>
+                    <button
+                      type="button"
+                      onClick={() => form.setValue('username', randomNickname(), { shouldValidate: true, shouldDirty: true })}
                       disabled={isJoining}
-                    />
-                  </FormControl>
+                      className="shrink-0 min-w-11 h-11 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-300 disabled:opacity-50"
+                      aria-label="Pick a random name"
+                      title="Random name"
+                    >
+                      <span aria-hidden="true">🎲</span>
+                    </button>
+                  </div>
                   <FormMessage className="text-red-300" />
                   <p className="text-xs text-white/60 pt-1">
                     Use your email (up to {USERNAME_MAX_LENGTH} characters) to get the session action points, recording and presentation details. Other learners see only the part before the @.
@@ -123,6 +166,23 @@ export const JoinSessionForm: React.FC<JoinSessionFormProps> = ({ onJoin, isJoin
           </CardFooter>
         </form>
       </Form>
+      {pickerOpen && typeof document !== 'undefined'
+        ? createPortal(
+            <GameThemeRoot themeId="prime_time" className="gs-portal-root">
+              <AvatarPickerSheet
+                current={avatar}
+                allowUpload={false}
+                uploadHint="You can add a photo after you join, if your host allows it."
+                onClose={() => setPickerOpen(false)}
+                onSaveBuiltIn={(id) => {
+                  setAvatar(id);
+                  setAvatarChosen(true);
+                }}
+              />
+            </GameThemeRoot>,
+            document.body
+          )
+        : null}
     </Card>
   );
 };
