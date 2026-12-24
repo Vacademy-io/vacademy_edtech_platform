@@ -88,7 +88,13 @@ export default function AIReportDetailsPage({
   };
 
   const strengths = percentEntries(report.strengths).filter(([, v]) => v > 0);
-  const weaknesses = percentEntries(report.weaknesses).filter(([, v]) => v > 0);
+  // A 0% weakness is the one that matters most (a topic the learner got entirely wrong), so it
+  // is kept, as in the rich assessment view.
+  const weaknesses = percentEntries(report.weaknesses).filter(([, v]) => v >= 0);
+  // One or two topics still get the table; TopicAnalysisCard draws its radar only from three.
+  const topics = Array.isArray(report.topic_analysis)
+    ? report.topic_analysis.filter((x) => x?.topic)
+    : [];
   const performanceAnalysis = markdownText(report.performance_analysis);
   const areasOfImprovement = markdownText(report.areas_of_improvement);
   const improvementPath = markdownText(report.improvement_path);
@@ -188,9 +194,7 @@ export default function AIReportDetailsPage({
 
         {report.confidence_estimation && <ConfidenceCard confidence={report.confidence_estimation} />}
 
-        {report.topic_analysis && report.topic_analysis.length >= 3 && (
-          <TopicAnalysisCard topics={report.topic_analysis} />
-        )}
+        {topics.length > 0 && <TopicAnalysisCard topics={topics} />}
 
         <StrengthsWeaknessesCards strengths={strengths} weaknesses={weaknesses} />
 
