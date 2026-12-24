@@ -382,6 +382,47 @@ class SignInStepGateTest {
         }
     }
 
+    // ── Support sign-in ──
+
+    @ParameterizedTest
+    @EnumSource(SignInRoute.class)
+    void aChallengeOffersSupportSignInOnPasswordRoutesOnly(SignInRoute route) {
+        request.addHeader(SignInStepGate.CLIENT_HEADER, "1");
+        SignInStepGate gate = gate("enforce");
+        gate.support = new SupportSignInSettings("dev@example.com", "5", "5");
+        SignInStepDecision decision = gate.decide(staff(), route, ctx());
+        boolean password = route.asks() && "PASSWORD".equals(route.factor());
+        assertEquals(password, SupportSignInService.offeredOn(route));
+        if (route.asks()) {
+            assertEquals(password ? Boolean.TRUE : null, decision.challenge().getSupportSignIn());
+        } else {
+            assertTrue(decision.proceeds());
+        }
+    }
+
+    @Test
+    void anEmptySupportListLeavesTheChallengeAsItIs() throws Exception {
+        request.addHeader(SignInStepGate.CLIENT_HEADER, "1");
+        SignInStepGate gate = gate("enforce");
+        gate.support = new SupportSignInSettings("", "5", "5");
+        JwtResponseDto off = gate.decide(staff(), SignInRoute.ADMIN_PASSWORD, ctx()).challenge();
+        JwtResponseDto absent = gate("enforce").decide(staff(), SignInRoute.ADMIN_PASSWORD, ctx()).challenge();
+        assertNull(off.getSupportSignIn());
+        assertNull(absent.getSupportSignIn());
+        assertThat(new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(off)).doesNotContain("support");
+    }
+
+    @Test
+    void theSupportFlagIsTheSameForEveryAccount() {
+        request.addHeader(SignInStepGate.CLIENT_HEADER, "1");
+        SignInStepGate gate = gate("enforce");
+        gate.support = new SupportSignInSettings("dev@example.com", "5", "5");
+        User listed = user("dev-1", "dev@example.com", null, role("ADMIN", "inst-a", "ACTIVE"));
+        assertEquals(Boolean.TRUE, signIn(gate, staff()).challenge().getSupportSignIn());
+        assertEquals(Boolean.TRUE, signIn(gate, listed).challenge().getSupportSignIn());
+        assertTrue(signIn(gate, learner()).proceeds());
+    }
+
     // ── What lets a staff member through in enforce ──
 
     private String rememberDevice(String userId, Instant created, Duration life) {

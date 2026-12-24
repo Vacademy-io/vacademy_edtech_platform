@@ -57,6 +57,9 @@ public class ApplicationSecurityConfig {
             // Second sign-in step: authenticated by the challenge the first step returned
             "/auth-service/v1/sign-in-step/send",
             "/auth-service/v1/sign-in-step/verify",
+            "/auth-service/v1/sign-in-step/support/send",
+            "/auth-service/v1/sign-in-step/support/verify",
+            "/auth-service/v1/sign-in-step/support/continue",
             "/auth-service/learner/v1/**",
             "/auth-service/actuator/**",
             "/auth-service/v1/report/alert/**",

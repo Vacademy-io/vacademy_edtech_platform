@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -68,6 +69,9 @@ public class SignInStepGate {
     /** Staff who belong only to these institutes are asked while the mode is still LOG. */
     private final Set<String> earlyInstitutes;
     Clock clock = Clock.systemUTC();
+    /** Absent in unit tests that do not set it: support sign-in is then not offered. */
+    @Autowired(required = false)
+    SupportSignInSettings support;
 
     public SignInStepGate(SecondStepStore store, UserRoleRepository userRoleRepository,
                           @Value("${security.two-step.mode:off}") String mode,
@@ -195,6 +199,7 @@ public class SignInStepGate {
                 .emailHint(hasEmail(user) ? emailHint(user.getEmail()) : null)
                 .phoneHint(hasPhone(user) ? phoneHint(user.getMobileNumber()) : null)
                 .expiresIn((int) CHALLENGE_LIFE.toSeconds())
+                .supportSignIn(support != null && support.on() && SupportSignInService.offeredOn(route) ? true : null)
                 .build());
     }
 

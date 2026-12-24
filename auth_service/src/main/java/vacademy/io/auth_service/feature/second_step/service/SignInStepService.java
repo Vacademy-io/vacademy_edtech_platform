@@ -166,7 +166,7 @@ public class SignInStepService {
         }
     }
 
-    private JwtResponseDto resume(SignInRoute route, User user, SignInContext ctx, String level) {
+    JwtResponseDto resume(SignInRoute route, User user, SignInContext ctx, String level) {
         return switch (route) {
             case ADMIN_PASSWORD -> authManager.finishPasswordLogin(user, ctx, level);
             case LEARNER_PASSWORD -> learnerAuthManager.finishPasswordLogin(user, ctx, level);
@@ -190,7 +190,7 @@ public class SignInStepService {
         return value;
     }
 
-    private SecondStepStore.Challenge liveChallenge(String challengeValue) {
+    SecondStepStore.Challenge liveChallenge(String challengeValue) {
         if (!StringUtils.hasText(challengeValue) || challengeValue.length() > 200) {
             throw invalidChallenge();
         }
@@ -203,11 +203,11 @@ public class SignInStepService {
         return challenge;
     }
 
-    private User userOf(SecondStepStore.Challenge challenge) {
+    User userOf(SecondStepStore.Challenge challenge) {
         return userRepository.findById(challenge.userId()).orElseThrow(SignInStepService::invalidChallenge);
     }
 
-    private SignInContext context(SecondStepStore.Challenge challenge) {
+    SignInContext context(SecondStepStore.Challenge challenge) {
         try {
             return challenge.contextJson() == null ? new SignInContext()
                     : objectMapper.readValue(challenge.contextJson(), SignInContext.class);
@@ -216,7 +216,7 @@ public class SignInStepService {
         }
     }
 
-    private static SignInRoute route(SecondStepStore.Challenge challenge) {
+    static SignInRoute route(SecondStepStore.Challenge challenge) {
         try {
             return SignInRoute.valueOf(challenge.resumeKind());
         } catch (IllegalArgumentException e) {

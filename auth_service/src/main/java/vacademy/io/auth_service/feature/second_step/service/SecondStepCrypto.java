@@ -36,6 +36,11 @@ public final class SecondStepCrypto {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes(32));
     }
 
+    /** That many random digits (up to 9), zeros in front included. */
+    public static String newDigits(int length) {
+        return String.format("%0" + length + "d", RANDOM.nextInt((int) Math.pow(10, length)));
+    }
+
     public static String sha256Hex(String value) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");

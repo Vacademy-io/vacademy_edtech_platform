@@ -7,6 +7,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import vacademy.io.auth_service.feature.second_step.dto.SupportPass;
+
 import java.util.List;
 
 @Data
@@ -63,4 +65,14 @@ public class JwtResponseDto {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @JsonProperty("device_trust")
     private String deviceTrust;
+
+    /** True on a challenge that the platform's support team can meet too; the same for every account. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @JsonProperty("support_sign_in")
+    private Boolean supportSignIn;
+
+    /** What is left of the support pass this sign-in used. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @JsonProperty("support_pass")
+    private SupportPass supportPass;
 }

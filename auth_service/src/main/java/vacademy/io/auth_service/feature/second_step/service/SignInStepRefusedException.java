@@ -18,6 +18,11 @@ public class SignInStepRefusedException extends RuntimeException {
     public static final String METHOD_UNAVAILABLE = "SIGN_IN_STEP_METHOD_UNAVAILABLE";
     public static final String FRESH_CODE_REQUIRED = "SIGN_IN_STEP_FRESH_CODE_REQUIRED";
 
+    public static final String SUPPORT_DETAILS = "SIGN_IN_STEP_SUPPORT_DETAILS";
+    public static final String SUPPORT_REFUSED = "SIGN_IN_STEP_SUPPORT_REFUSED";
+    public static final String SUPPORT_PASS_ENDED = "SIGN_IN_STEP_SUPPORT_PASS_ENDED";
+    public static final String SUPPORT_PASS_FULL = "SIGN_IN_STEP_SUPPORT_PASS_FULL";
+
     private final HttpStatus status;
     private final String code;
 
