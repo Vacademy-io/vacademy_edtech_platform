@@ -65,6 +65,10 @@ export interface GameRevealRow {
     /** Positive = climbed. 0 on the first scored reveal. */
     rank_change: number;
     streak: number;
+    /** How fast they answered this question, right or wrong. Null = no answer / unscored; absent on older servers. */
+    time_ms?: number | null;
+    /** CORRECT | PARTIAL | WRONG | NO_ANSWER | UNSCORED (absent on older servers). */
+    result?: string | null;
 }
 
 /** HTTP response of POST /game/reveal (§1.7). Repeat calls return the cached payload. */

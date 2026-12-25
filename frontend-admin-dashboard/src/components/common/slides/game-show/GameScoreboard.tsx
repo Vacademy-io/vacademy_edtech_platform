@@ -3,11 +3,12 @@
  * into the new order (framer-motion layout) with +points chips, rank arrows and 🔥 streak
  * badges; callouts ("N players on a 3+ streak", biggest climb).
  */
+import { Timer } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { GameAvatarView, resolveGameTheme } from '../game-theme';
-import { formatScore, stageName } from './gameShowModel';
+import { formatScore, formatSeconds, stageName } from './gameShowModel';
 import { playGameMoment, setStageMusic } from './gameSound';
 import type { GameRevealPayload, GameRevealRow } from './types';
 
@@ -112,6 +113,14 @@ export function GameScoreboard({ themeId, reveal, avatarImageUrl, controls, inst
                                             >
                                                 +{formatScore(row.points)}
                                             </motion.span>
+                                        ) : null}
+                                        {typeof row.time_ms === 'number' ? (
+                                            <span className="gt-chip gt-num" aria-label={`Answered in ${formatSeconds(row.time_ms)}`}>
+                                                <Timer weight="bold" aria-hidden="true" />
+                                                {formatSeconds(row.time_ms)}
+                                            </span>
+                                        ) : row.result === 'NO_ANSWER' ? (
+                                            <span className="gt-row-meta">No answer</span>
                                         ) : null}
                                         {after ? (
                                             <span
