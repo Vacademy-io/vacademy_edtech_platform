@@ -25,7 +25,7 @@ jobs:
         run: bash .github/scripts/check-flyway-migrations.sh
 
       - name: Setup Java
-        uses: actions/setup-java@v3
+        uses: actions/setup-java@v6
         with:
           distribution: "temurin"
           java-version: "17"
