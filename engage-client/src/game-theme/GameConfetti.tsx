@@ -119,7 +119,7 @@ class ConfettiRunner {
             this.particles.push({ ...p, age: 0, rot: rand(0, Math.PI * 2), tilt: rand(0, Math.PI * 2), swayPhase: rand(0, Math.PI * 2) });
         };
 
-        if (theme === 'arcade_pop') {
+        if (theme === 'arcade_pop' || theme === 'block_party') {
             // Two quick pops, left and right of centre: dots, stars and short strips in the tile colours.
             const shapes: Shape[] = ['dot', 'star', 'strip'];
             for (let i = 0; i < budget; i++) {

@@ -18,6 +18,23 @@ import type { GameThemeId } from './themes';
 
 type Variant = 'stage' | 'phone';
 
+// ---- block_party --------------------------------------------------------------------------
+
+/** Soft party lights drifting behind the stage plus slow diagonal stripes; sizes/timing in CSS. */
+function BlockParty(props: { variant: Variant }): JSX.Element {
+    const count = props.variant === 'phone' ? 3 : 6;
+    return (
+        <>
+            <div className="gt-bp-stripes" />
+            <div className="gt-bp-lights">
+                {Array.from({ length: count }, (_, i) => (
+                    <span key={i} className={`gt-bp-light is-${i % 4}`} />
+                ))}
+            </div>
+        </>
+    );
+}
+
 // ---- arcade_pop ---------------------------------------------------------------------------
 
 /** Glyph (and colour) index of each drifting shape; positions, sizes and timing are in game-theme.css. */
@@ -226,6 +243,8 @@ function MonsoonCalm(props: { variant: Variant }): JSX.Element {
 
 function Scene(props: { id: GameThemeId; variant: Variant }): JSX.Element | null {
     switch (props.id) {
+        case 'block_party':
+            return <BlockParty variant={props.variant} />;
         case 'arcade_pop':
             return <ArcadePop variant={props.variant} />;
         case 'prime_time':

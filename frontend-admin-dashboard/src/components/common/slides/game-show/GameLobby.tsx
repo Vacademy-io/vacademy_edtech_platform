@@ -138,8 +138,8 @@ export function GameLobby({
                 <section className="gt-surface gs-join" aria-label="How to join">
                     <p className="gt-muted gs-label">Join at</p>
                     <p className="gs-join-url gt-num">{joinUrlLabel || joinUrl}</p>
-                    <p className="gt-muted gs-label">Game code</p>
-                    <p className="gt-heading gt-num gt-accent gs-join-code" aria-label={`Game code ${joinCode.split('').join(' ')}`}>
+                    <p className="gt-muted gs-label">Join code</p>
+                    <p className="gt-heading gt-num gt-accent gs-join-code" aria-label={`Join code ${joinCode.split('').join(' ')}`}>
                         {joinCode}
                     </p>
                     {showQr && joinUrl ? (
@@ -149,12 +149,12 @@ export function GameLobby({
                     ) : null}
                 </section>
 
-                <section className="gs-players-panel" aria-label="Players">
+                <section className="gs-players-panel" aria-label="Participants">
                     <div className="flex items-baseline gap-4">
                         <span className="gt-heading gt-num gs-big-number" aria-live="polite">
                             {active.length}
                         </span>
-                        <span className="gt-heading gs-subtitle">{active.length === 1 ? 'player' : 'players'}</span>
+                        <span className="gt-heading gs-subtitle">{active.length === 1 ? 'participant' : 'participants'}</span>
                         {connection !== 'connected' ? (
                             <span className="gt-chip">{connection === 'connecting' ? 'Connecting…' : 'Reconnecting…'}</span>
                         ) : null}
@@ -162,7 +162,7 @@ export function GameLobby({
 
                     {active.length === 0 ? (
                         <div className="gt-surface flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-                            <p className="gt-heading gs-subtitle">Waiting for players…</p>
+                            <p className="gt-heading gs-subtitle">Waiting for people to join…</p>
                             <p className="gt-muted gs-label">Scan the QR or type the code on your phone.</p>
                         </div>
                     ) : (
@@ -198,7 +198,7 @@ export function GameLobby({
                     )}
 
                     {selectedPlayer && onResetAvatar ? (
-                        <div className="gt-surface gs-moderation" role="region" aria-label="Player options">
+                        <div className="gt-surface gs-moderation" role="region" aria-label="Participant options">
                             <GameAvatarView avatar={selectedPlayer.avatar} size="md" imageUrl={avatarImageUrl} />
                             <span className="gt-heading">{playerDisplayName(selectedPlayer)}</span>
                             <button type="button" className="gt-btn" disabled={resetting} onClick={() => void handleReset()}>
@@ -220,7 +220,7 @@ export function GameLobby({
                     </button>
                 ) : null}
                 <button type="button" className="gt-btn-primary gs-btn-big" onClick={handleStart} disabled={startDisabled}>
-                    {isStarting ? 'Starting…' : active.length === 0 ? 'Start anyway' : 'Start the game'}
+                    {isStarting ? 'Starting…' : active.length === 0 ? 'Start anyway' : 'Start'}
                 </button>
             </footer>
         </GameStageFrame>

@@ -296,6 +296,11 @@
     min-height: 1.1em;
 }
 
+/* Wrapper of the get-ready number: no box of its own unless a theme styles it (block_party) */
+.gs-count-wrap {
+    display: contents;
+}
+
 /* Question number, timer bar and seconds share one line, so the question keeps its space */
 .gs-qhead {
     display: flex;
@@ -842,4 +847,331 @@ textarea.gs-answer-input {
 
 .gs-join-avatar-btn {
     min-height: 44px;
+}
+
+/* ============================================================ block_party (quiz-show phone)
+ * Solid blocks edge to edge with a big white shape, slim top bar, avatar + name + score along
+ * the bottom, a spinning ring after answering, and the whole screen turns green / red for the
+ * result. Only this theme; the other themes and Classic are untouched. */
+
+/* The bottom score bar carries the avatar + name; without it (results hidden) the header keeps them */
+.gt-root[data-game-theme='block_party'].gs-has-scorebar .gs-header .gs-me {
+    display: none;
+}
+
+.gs-head-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--gt-font-heading);
+    font-weight: 800;
+    font-size: 1rem;
+}
+
+.gt-root[data-game-theme='block_party'].gs-has-scorebar .gs-main {
+    padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
+}
+
+.gs-scorebar {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 50;
+    padding-bottom: env(safe-area-inset-bottom);
+    background-color: var(--gt-bg);
+    border-top: 1px solid var(--gt-border);
+    box-shadow: 0 -8px 20px -14px rgba(0, 0, 0, 0.7);
+}
+
+.gs-scorebar-inner {
+    height: 4.25rem;
+    max-width: 40rem;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0 0.75rem;
+}
+
+.gs-scorebar-me {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0 0.4rem 0 0.1rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.gs-scorebar-me:disabled {
+    cursor: default;
+}
+
+.gs-scorebar-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--gt-font-heading);
+    font-weight: 800;
+    font-size: 1.05rem;
+}
+
+.gs-scorebar-score {
+    flex: none;
+    min-width: 3.5rem;
+    padding: 0.3rem 0.85rem;
+    border-radius: 999px;
+    background-color: var(--gt-surface-2);
+    font-family: var(--gt-font-number);
+    font-weight: 900;
+    font-size: 1.15rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.gt-root[data-game-theme='block_party'] .gs-notice {
+    bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+
+/* ---------- answer: blocks fill the screen, big white shape */
+.gt-root[data-game-theme='block_party'] .gs-screen[data-view='answer'] {
+    max-width: none;
+    gap: 0.6rem;
+    padding: 0.6rem 0.5rem 0.6rem;
+}
+
+.gt-root[data-game-theme='block_party'] .gs-screen[data-view='answer'] .gs-question {
+    padding: 0.6rem 0.85rem;
+    border-radius: var(--gt-radius-sm);
+    background-color: var(--gt-bp-card);
+    color: var(--gt-bp-card-text);
+    text-align: center;
+    font-weight: 900;
+}
+
+.gt-root[data-game-theme='block_party'] .gs-buttons-hint {
+    font-size: 0.9rem;
+}
+
+.gt-root[data-game-theme='block_party'] .gs-tiles {
+    gap: 0.5rem;
+}
+
+.gt-root[data-game-theme='block_party'] .gs-tiles.is-fill {
+    max-block-size: none;
+}
+
+.gt-root[data-game-theme='block_party'] .gs-screen[data-view='answer'] .gs-tiles .gt-tile {
+    /* backwards, not both: a kept transform would cancel the press / selected styles */
+    animation: gs-bp-pop 320ms cubic-bezier(0.2, 0.9, 0.3, 1.25) backwards;
+}
+
+.gt-root[data-game-theme='block_party'] .gs-screen[data-view='answer'] .gs-tiles .gt-tile:nth-child(2) { animation-delay: 50ms; }
+.gt-root[data-game-theme='block_party'] .gs-screen[data-view='answer'] .gs-tiles .gt-tile:nth-child(3) { animation-delay: 100ms; }
+.gt-root[data-game-theme='block_party'] .gs-screen[data-view='answer'] .gs-tiles .gt-tile:nth-child(4) { animation-delay: 150ms; }
+.gt-root[data-game-theme='block_party'] .gs-screen[data-view='answer'] .gs-tiles .gt-tile:nth-child(5) { animation-delay: 200ms; }
+.gt-root[data-game-theme='block_party'] .gs-screen[data-view='answer'] .gs-tiles .gt-tile:nth-child(6) { animation-delay: 250ms; }
+
+.gt-root[data-game-theme='block_party'] .gs-tiles.is-grid .gt-tile {
+    gap: 0.2em;
+    padding: 0.6em 0.5em;
+}
+
+.gt-root[data-game-theme='block_party'] .gs-tiles.is-fill.is-grid .gt-tile-glyph {
+    font-size: 2.5em;
+}
+
+.gt-root[data-game-theme='block_party'] .gs-tiles.is-buttons .gt-tile-glyph {
+    font-size: 3.4em;
+}
+
+.gt-root[data-game-theme='block_party'] .gs-tiles.is-grid .gt-tile-text {
+    font-size: 0.85em;
+    line-height: 1.2;
+}
+
+/* ---------- get ready: "Question N" + the number in a spinning burst */
+.gt-root[data-game-theme='block_party'] .gs-screen[data-view='getready'] .gt-chip {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-family: var(--gt-font-heading);
+    font-weight: 900;
+    font-size: 1.7rem;
+}
+
+.gt-root[data-game-theme='block_party'] .gs-count-wrap {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 11rem;
+    block-size: 11rem;
+}
+
+.gt-root[data-game-theme='block_party'] .gs-count-wrap::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: var(--gt-tile-1);
+    clip-path: polygon(50% 0%, 61% 15%, 79% 9%, 82% 27%, 100% 32%, 92% 50%, 100% 68%, 82% 73%, 79% 91%, 61% 85%, 50% 100%, 39% 85%, 21% 91%, 18% 73%, 0% 68%, 8% 50%, 0% 32%, 18% 27%, 21% 9%, 39% 15%);
+    animation: gs-bp-spin 6s linear infinite;
+}
+
+.gt-root[data-game-theme='block_party'] .gs-count-wrap .gs-count {
+    position: relative;
+    color: var(--gt-text);
+    font-weight: 900;
+    font-size: 4.6rem;
+}
+
+/* ---------- locked in: spinning ring + quip */
+.gt-root[data-game-theme='block_party'] .gs-screen[data-view='locked'] {
+    justify-content: center;
+}
+
+.gt-root[data-game-theme='block_party'] .gs-screen[data-view='locked'] > .gs-row:first-child {
+    justify-content: center;
+}
+
+.gt-root[data-game-theme='block_party'] .gs-screen[data-view='locked'] .gs-badge {
+    inline-size: 4.5rem;
+    block-size: 4.5rem;
+    border: 0.5rem solid rgba(255, 255, 255, 0.2);
+    border-top-color: var(--gt-text);
+    background: transparent;
+    box-shadow: none;
+    color: transparent;
+    font-size: 0;
+    animation: gs-bp-spin 0.9s linear infinite;
+}
+
+.gt-root[data-game-theme='block_party'] .gs-screen[data-view='locked'] .gs-subtitle.gt-accent {
+    color: var(--gt-text);
+    font-family: var(--gt-font-heading);
+    font-weight: 900;
+    font-size: 1.35rem;
+}
+
+/* ---------- result: the whole screen takes the result colour */
+.gt-root[data-game-theme='block_party'] .gs-screen[data-view='result'],
+.gt-root[data-game-theme='block_party'] .gs-screen[data-view='timeup'] {
+    max-width: none;
+    color: var(--gt-text);
+    transition: background-color 300ms ease;
+}
+
+.gt-root[data-game-theme='block_party'] .gs-screen[data-result='CORRECT'] {
+    --gs-bp-tint: var(--gt-tile-3);
+    background-color: var(--gt-tile-3);
+}
+
+.gt-root[data-game-theme='block_party'] .gs-screen[data-result='PARTIAL'] {
+    --gs-bp-tint: var(--gt-tile-2);
+    background-color: var(--gt-tile-2);
+}
+
+.gt-root[data-game-theme='block_party'] .gs-screen[data-result='WRONG'],
+.gt-root[data-game-theme='block_party'] .gs-screen[data-result='NO_ANSWER'],
+.gt-root[data-game-theme='block_party'] .gs-screen[data-view='timeup'] {
+    --gs-bp-tint: var(--gt-tile-0);
+    background-color: var(--gt-tile-0);
+}
+
+.gt-root[data-game-theme='block_party'] .gs-screen[data-view='result'] .gs-card {
+    max-width: 30rem;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.gt-root[data-game-theme='block_party'] .gs-screen[data-result] .gt-muted,
+.gt-root[data-game-theme='block_party'] .gs-screen[data-view='timeup'] .gt-muted {
+    color: rgba(255, 255, 255, 0.86);
+}
+
+.gt-root[data-game-theme='block_party'] .gs-screen[data-result] .gs-badge,
+.gt-root[data-game-theme='block_party'] .gs-screen[data-view='timeup'] .gs-badge {
+    inline-size: 6.5rem;
+    block-size: 6.5rem;
+    background-color: var(--gt-text);
+    color: var(--gs-bp-tint, var(--gt-bg));
+    font-size: 3.6rem;
+    font-weight: 900;
+    box-shadow: 0 8px 0 rgba(0, 0, 0, 0.15);
+}
+
+.gt-root[data-game-theme='block_party'] .gs-screen[data-result] .gs-title,
+.gt-root[data-game-theme='block_party'] .gs-screen[data-view='timeup'] .gs-title {
+    font-size: clamp(1.9rem, 9vw, 2.6rem);
+    font-weight: 900;
+}
+
+.gt-root[data-game-theme='block_party'] .gs-screen[data-result] .gs-points {
+    padding: 0.15em 0.6em;
+    border-radius: var(--gt-radius-sm);
+    background-color: rgba(0, 0, 0, 0.18);
+    color: var(--gt-text);
+}
+
+.gt-root[data-game-theme='block_party'] .gs-screen[data-result] .gs-divider {
+    background-color: rgba(255, 255, 255, 0.35);
+}
+
+.gt-root[data-game-theme='block_party'] .gs-screen[data-result] .gs-rank {
+    font-size: 1.15rem;
+    font-weight: 800;
+}
+
+.gt-root[data-game-theme='block_party'] .gs-screen[data-result] .gs-delta-up,
+.gt-root[data-game-theme='block_party'] .gs-screen[data-result] .gs-delta-down {
+    color: var(--gt-text);
+}
+
+@keyframes gs-bp-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes gs-bp-pop {
+    from {
+        opacity: 0;
+        transform: scale(0.88);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.gt-reduced-motion .gs-count-wrap::before,
+.gt-root.gt-reduced-motion[data-game-theme='block_party'] .gs-screen .gt-tile {
+    animation: none;
+}
+
+.gt-root.gt-reduced-motion[data-game-theme='block_party'] .gs-screen[data-view='locked'] .gs-badge {
+    animation: none;
+    border-color: var(--gt-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gt-root[data-game-theme='block_party'] .gs-count-wrap::before,
+    .gt-root[data-game-theme='block_party'] .gs-screen .gt-tile {
+        animation: none;
+    }
+
+    .gt-root[data-game-theme='block_party'] .gs-screen[data-view='locked'] .gs-badge {
+        animation: none;
+        border-color: var(--gt-text);
+    }
 }

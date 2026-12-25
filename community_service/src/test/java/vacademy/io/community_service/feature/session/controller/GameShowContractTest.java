@@ -173,6 +173,7 @@ class GameShowContractTest {
         assertThat(odd.get("game_mode").asText()).isEqualTo("CLASSIC");
         assertThat(odd.get("theme_id").asText()).isEqualTo("prime_time");
         assertThat(session("{\"theme_id\":\"Arcade_Pop\"}").created.get("theme_id").asText()).isEqualTo("arcade_pop");
+        assertThat(session("{\"theme_id\":\"block_party\"}").created.get("theme_id").asText()).isEqualTo("block_party");
         assertThat(odd.get("streak_mode").asText()).isEqualTo("SMALL");
         assertThat(odd.get("get_ready_seconds").asInt()).isEqualTo(10);
         assertThat(session("{\"get_ready_seconds\":-3}").created.get("get_ready_seconds").asInt()).isZero();
@@ -203,6 +204,28 @@ class GameShowContractTest {
         assertThat(v1.get("scoreboard_each_question").asBoolean()).isFalse();
         assertThat(v1.get("phone_sounds").asBoolean()).isTrue();
         assertThat(v1.get("allow_custom_avatars").asBoolean()).isFalse();
+    }
+
+    @Test
+    void joinPageCanReadOnlyTheLookOfAGameShowSession() throws Exception {
+        Session game = session("{\"game_mode\":\"GAME_SHOW\",\"theme_id\":\"block_party\"}");
+        JsonNode look = tree(mvc.perform(get(LEARNER + "/session-look/" + game.inviteCode.toLowerCase()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(look.toString()).isEqualTo("{\"game_mode\":\"GAME_SHOW\",\"theme_id\":\"block_party\"}");
+
+        Session classic = session("{}");
+        JsonNode plain = tree(mvc.perform(get(LEARNER + "/session-look/" + classic.inviteCode))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(plain.toString()).isEqualTo("{\"game_mode\":\"CLASSIC\",\"theme_id\":null}");
+
+        JsonNode unknown = tree(mvc.perform(get(LEARNER + "/session-look/NOPE99"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(unknown.get("game_mode").asText()).isEqualTo("CLASSIC");
+
+        finish(game);
+        JsonNode finished = tree(mvc.perform(get(LEARNER + "/session-look/" + game.inviteCode))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(finished.get("game_mode").asText()).isEqualTo("CLASSIC");
     }
 
     @Test
@@ -573,6 +596,46 @@ class GameShowContractTest {
     // ---- 1.6 / 1.7 / 1.8 results, reconnect, podium ----
 
     @Test
+    void phonesGetNoRightOrWrongWhenTheHostHidesResults() throws Exception {
+        Session s = session(GAME + ",\"phone_show_result\":false}");
+        assertThat(s.created.get("phone_show_result").asBoolean()).isFalse();
+        String a = token(join(s, "asha@example.com", null, null));
+        String b = token(join(s, "bina@example.com", null, null));
+        String c = token(join(s, "chetan", null, null));
+        MvcResult streamA = stream(s, "asha@example.com", a);
+        MvcResult streamB = stream(s, "bina@example.com", b);
+        MvcResult streamC = stream(s, "chetan", c);
+        start(s);
+        move(s, 1);
+        respond(s, "g1", "asha@example.com", a, "{\"selected_option_ids\":[\"o1\"]}").andExpect(status().isOk());
+        respond(s, "g1", "bina@example.com", b, "{\"selected_option_ids\":[\"o2\"]}").andExpect(status().isOk());
+        JsonNode presenter = reveal(s);
+        // The big screen still has the full reveal
+        assertThat(presenter.get("correct_option_ids").toString()).isEqualTo("[\"o1\"]");
+        assertThat(presenter.get("correct_count").asInt()).isEqualTo(1);
+
+        for (MvcResult stream : List.of(streamA, streamB)) {
+            JsonNode mine = result(stream, "g1");
+            assertThat(mine.get("results_hidden").asBoolean()).isTrue();
+            assertThat(mine.get("result").asText()).isEqualTo("ANSWERED");
+            assertThat(mine.get("correct_option_ids").size()).isZero();
+            assertThat(mine.get("points").asInt()).isZero();
+            assertThat(mine.get("total_score").isNull()).isTrue();
+            assertThat(mine.get("rank").isNull()).isTrue();
+        }
+        assertThat(result(streamC, "g1").get("result").asText()).isEqualTo("NO_ANSWER");
+
+        // An unscored (typed) question: an answer still comes back as saved
+        move(s, 5);
+        respond(s, "g5", "asha@example.com", a, "{\"text_answer\":\"long thoughts\"}").andExpect(status().isOk());
+        reveal(s);
+        assertThat(result(streamA, "g5").get("result").asText()).isEqualTo("ANSWERED");
+        assertThat(result(streamB, "g5").get("result").asText()).isEqualTo("UNSCORED");
+        // Default stays on: phones see their result
+        assertThat(session(GAME + "}").created.get("phone_show_result").asBoolean()).isTrue();
+    }
+
+    @Test
     void revealSendsEachLearnerTheirResultAndThePodiumFinishesTheGame() throws Exception {
         Session s = session(GAME + "}");
         String a = token(join(s, "asha@example.com", null, "peacock.sun"));
@@ -604,8 +667,15 @@ class GameShowContractTest {
         assertThat(r1.get("fastest_correct").toString())
                 .isEqualTo("{\"name\":\"asha@example.com\",\"avatar\":\"peacock.sun\",\"time_ms\":400}");
         assertThat(r1.get("top").get(0).toString()).isEqualTo("{\"rank\":1,\"name\":\"asha@example.com\","
-                + "\"avatar\":\"peacock.sun\",\"score\":1000,\"points\":1000,\"rank_change\":0,\"streak\":1}");
+                + "\"avatar\":\"peacock.sun\",\"score\":1000,\"points\":1000,\"rank_change\":0,\"streak\":1,"
+                + "\"time_ms\":400,\"result\":\"CORRECT\"}");
         assertThat(r1.get("top").get(1).get("points").asInt()).isEqualTo(750);
+        assertThat(r1.get("top").get(1).get("time_ms").asLong()).isEqualTo(10_250);
+        // A wrong answer still shows how fast it came in
+        JsonNode wrongRow = r1.get("top").get(2);
+        assertThat(wrongRow.get("name").asText()).isEqualTo("bina@example.com");
+        assertThat(wrongRow.get("result").asText()).isEqualTo("WRONG");
+        assertThat(wrongRow.get("time_ms").isNumber()).isTrue();
         assertThat(r1.get("biggest_climb").isNull()).isTrue(); // first question: no change yet
         assertThat(r1.get("streak_3_plus_count").asInt()).isZero();
         assertThat(result(streamC, "g1").get("rank_change").asInt()).isZero();

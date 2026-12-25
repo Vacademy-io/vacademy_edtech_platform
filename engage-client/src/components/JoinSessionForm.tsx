@@ -1,5 +1,5 @@
 // src/components/JoinSessionForm.tsx
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { ControllerRenderProps } from 'react-hook-form';
@@ -13,6 +13,7 @@ import { Loader2, LogIn } from 'lucide-react';
 import { USERNAME_MAX_LENGTH } from '@/services/engageApi';
 import { GameAvatarView, GameThemeRoot, randomAvatarId, randomNickname } from '@/game-theme';
 import '@/game-theme/game-theme.css';
+import './joinTheme.css';
 import { getLastBuiltInAvatar } from '@/lib/gameShow';
 import { AvatarPickerSheet } from './game/AvatarPickerSheet';
 
@@ -37,9 +38,13 @@ interface JoinSessionFormProps {
   isJoining: boolean;
   initialError?: string | null;
   initialInviteCode?: string;
+  /** Game Show theme of the session behind the typed code (null = plain join page). */
+  themeId?: string | null;
+  /** Called with the code as it is typed, so the page can look up the session's theme. */
+  onInviteCodeChange?: (inviteCode: string) => void;
 }
 
-export const JoinSessionForm: React.FC<JoinSessionFormProps> = ({ onJoin, isJoining, initialError, initialInviteCode }) => {
+export const JoinSessionForm: React.FC<JoinSessionFormProps> = ({ onJoin, isJoining, initialError, initialInviteCode, themeId, onInviteCodeChange }) => {
   const [error, setError] = useState<string | null>(initialError || null);
   // Avatar for Game Show sessions (sent on join in every mode; CLASSIC simply ignores it)
   const [avatar, setAvatar] = useState<string>(() => getLastBuiltInAvatar() ?? randomAvatarId());
@@ -54,6 +59,11 @@ export const JoinSessionForm: React.FC<JoinSessionFormProps> = ({ onJoin, isJoin
     },
   });
 
+  const typedCode = form.watch('inviteCode');
+  useEffect(() => {
+    onInviteCodeChange?.((typedCode || '').trim().toUpperCase());
+  }, [typedCode, onInviteCodeChange]);
+
   const handleSubmit = async (values: JoinFormValues) => {
     setError(null);
     try {
@@ -64,13 +74,13 @@ export const JoinSessionForm: React.FC<JoinSessionFormProps> = ({ onJoin, isJoin
   };
 
   return (
-    <Card className="w-full max-w-md bg-black/40 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl relative overflow-hidden">
+    <Card className="gs-join-card w-full max-w-md bg-black/40 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl relative overflow-hidden">
       {/* Darker background for better text contrast */}
-      <div className="absolute inset-0 bg-gradient-to-r from-orange-900/30 to-orange-800/20 rounded-2xl pointer-events-none" />
+      <div className="gs-join-tint absolute inset-0 bg-gradient-to-r from-orange-900/30 to-orange-800/20 rounded-2xl pointer-events-none" />
       
       <CardHeader className="px-6 pt-8 pb-2 text-center relative z-10">
-        <CardTitle className="text-xl font-semibold text-white">Join Live Session</CardTitle>
-        <CardDescription className="text-sm text-white/90 pt-1">Enter the invite code and your name to participate.</CardDescription>
+        <CardTitle className="gs-join-title text-xl font-semibold text-white">Join Live Session</CardTitle>
+        <CardDescription className="gs-join-desc text-sm text-white/90 pt-1">Enter the invite code and your name to participate.</CardDescription>
       </CardHeader>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(handleSubmit)}>
@@ -80,12 +90,12 @@ export const JoinSessionForm: React.FC<JoinSessionFormProps> = ({ onJoin, isJoin
               name="inviteCode"
               render={({ field }: { field: ControllerRenderProps<JoinFormValues, 'inviteCode'> }) => (
                 <FormItem>
-                  <FormLabel className="text-white font-medium">Invite Code</FormLabel>
+                  <FormLabel className="gs-join-label text-white font-medium">Invite Code</FormLabel>
                   <FormControl>
                     <Input
                       placeholder="e.g., A1B2C"
                       {...field}
-                      className="bg-white/10 border border-white/20 text-white placeholder:text-white/50 h-10 tracking-wider uppercase focus:border-orange-400/50 focus:ring-orange-400/25 backdrop-blur-sm transition-all duration-300 ease-out hover:bg-white/15"
+                      className="gs-join-input bg-white/10 border border-white/20 text-white placeholder:text-white/50 h-10 tracking-wider uppercase focus:border-orange-400/50 focus:ring-orange-400/25 backdrop-blur-sm transition-all duration-300 ease-out hover:bg-white/15"
                       disabled={isJoining}
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => field.onChange(e.target.value.toUpperCase())}
                     />
@@ -97,14 +107,14 @@ export const JoinSessionForm: React.FC<JoinSessionFormProps> = ({ onJoin, isJoin
             <div className="flex items-center gap-3">
               <GameAvatarView avatar={avatar} size="lg" title="Your avatar" />
               <div className="flex-1 min-w-0">
-                <p className="text-white font-medium text-sm">Your avatar</p>
-                <p className="text-xs text-white/60">Shown next to your name in game shows.</p>
+                <p className="gs-join-label text-white font-medium text-sm">Your avatar</p>
+                <p className="gs-join-help text-xs text-white/60">{themeId ? 'Shown next to your name on the big screen.' : 'Shown next to your name in themed sessions.'}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setPickerOpen(true)}
                 disabled={isJoining}
-                className="gs-join-avatar-btn px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-300 disabled:opacity-50"
+                className="gs-join-avatar-btn gs-join-ghost px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-300 disabled:opacity-50"
                 aria-label="Change your avatar"
               >
                 Change
@@ -115,14 +125,14 @@ export const JoinSessionForm: React.FC<JoinSessionFormProps> = ({ onJoin, isJoin
               name="username"
               render={({ field }: { field: ControllerRenderProps<JoinFormValues, 'username'> }) => (
                 <FormItem>
-                  <FormLabel className="text-white font-medium">Your Username</FormLabel>
+                  <FormLabel className="gs-join-label text-white font-medium">Your Username</FormLabel>
                   <div className="flex items-center gap-2">
                     <FormControl>
                       <Input
                         placeholder="Enter your name or email"
                         maxLength={USERNAME_MAX_LENGTH}
                         {...field}
-                        className="bg-white/10 border border-white/20 text-white placeholder:text-white/50 h-10 focus:border-orange-400/50 focus:ring-orange-400/25 backdrop-blur-sm transition-all duration-300 ease-out hover:bg-white/15"
+                        className="gs-join-input bg-white/10 border border-white/20 text-white placeholder:text-white/50 h-10 focus:border-orange-400/50 focus:ring-orange-400/25 backdrop-blur-sm transition-all duration-300 ease-out hover:bg-white/15"
                         disabled={isJoining}
                       />
                     </FormControl>
@@ -130,7 +140,7 @@ export const JoinSessionForm: React.FC<JoinSessionFormProps> = ({ onJoin, isJoin
                       type="button"
                       onClick={() => form.setValue('username', randomNickname(), { shouldValidate: true, shouldDirty: true })}
                       disabled={isJoining}
-                      className="shrink-0 min-w-11 h-11 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-300 disabled:opacity-50"
+                      className="gs-join-ghost shrink-0 min-w-11 h-11 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-300 disabled:opacity-50"
                       aria-label="Pick a random name"
                       title="Random name"
                     >
@@ -138,7 +148,7 @@ export const JoinSessionForm: React.FC<JoinSessionFormProps> = ({ onJoin, isJoin
                     </button>
                   </div>
                   <FormMessage className="text-red-300" />
-                  <p className="text-xs text-white/60 pt-1">
+                  <p className="gs-join-help text-xs text-white/60 pt-1">
                     Use your email (up to {USERNAME_MAX_LENGTH} characters) to get the session action points, recording and presentation details. Other learners see only the part before the @.
                   </p>
                 </FormItem>
@@ -153,7 +163,7 @@ export const JoinSessionForm: React.FC<JoinSessionFormProps> = ({ onJoin, isJoin
           <CardFooter className="px-6 pt-0 pb-6 relative z-10">
             <Button 
               type="submit" 
-              className="w-full h-10 rounded-xl bg-gradient-to-r from-green-600 to-emerald-700 hover:from-green-700 hover:to-emerald-800 text-white font-semibold backdrop-blur-sm transition-all duration-300 ease-out hover:scale-105 shadow-lg shadow-green-500/25 border-0" 
+              className="gs-join-submit w-full h-10 rounded-xl bg-gradient-to-r from-green-600 to-emerald-700 hover:from-green-700 hover:to-emerald-800 text-white font-semibold backdrop-blur-sm transition-all duration-300 ease-out hover:scale-105 shadow-lg shadow-green-500/25 border-0" 
               disabled={isJoining}
             >
               {isJoining ? (
@@ -168,7 +178,7 @@ export const JoinSessionForm: React.FC<JoinSessionFormProps> = ({ onJoin, isJoin
       </Form>
       {pickerOpen && typeof document !== 'undefined'
         ? createPortal(
-            <GameThemeRoot themeId="prime_time" className="gs-portal-root">
+            <GameThemeRoot themeId={themeId || 'prime_time'} className="gs-portal-root">
               <AvatarPickerSheet
                 current={avatar}
                 allowUpload={false}

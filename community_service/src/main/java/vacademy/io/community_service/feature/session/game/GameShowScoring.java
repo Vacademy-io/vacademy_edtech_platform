@@ -34,6 +34,8 @@ public final class GameShowScoring {
     public static final String WRONG = "WRONG";
     public static final String NO_ANSWER = "NO_ANSWER";
     public static final String UNSCORED = "UNSCORED";
+    /** Learner result when the host hides right / wrong on phones: the answer was saved. */
+    public static final String ANSWERED = "ANSWERED";
 
     private static final double FULL = 1.0 - 1e-9;
 

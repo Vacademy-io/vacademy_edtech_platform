@@ -13,13 +13,14 @@ const FAMILY_AXES: Record<FontFamily, string> = {
     Poppins: 'wght@500;600;700;800',
     'Barlow Condensed': 'wght@500;600;700;800',
     'Baloo 2': 'wght@500;600;700;800',
-    Nunito: 'wght@400;600;700;800',
+    Nunito: 'wght@400;600;700;800;900',
     'Atkinson Hyperlegible': 'wght@400;700',
     // Devanagari (and Latin) body text for every theme.
     Mukta: 'wght@400;500;600;700',
 };
 
 const THEME_FAMILIES: Record<GameThemeId, FontFamily[]> = {
+    block_party: ['Nunito', 'Mukta'],
     arcade_pop: ['Fredoka', 'Nunito', 'Mukta'],
     prime_time: ['Poppins', 'Mukta'],
     boundary_night: ['Barlow Condensed', 'Mukta'],

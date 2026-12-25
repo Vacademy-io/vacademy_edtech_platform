@@ -25,6 +25,7 @@ export const DEFAULT_GAME_SHOW_SETTINGS: GameShowSessionSettings = {
     classic_scoreboard_each_question: false,
     phone_sounds: false,
     phone_buttons_only: false,
+    phone_show_result: true,
     allow_custom_avatars: true,
 };
 
@@ -76,6 +77,7 @@ export function normaliseGameShowSettings(raw?: Partial<GameShowSessionSettings>
         classic_scoreboard_each_question: bool(r.classic_scoreboard_each_question, d.classic_scoreboard_each_question),
         phone_sounds: bool(r.phone_sounds, d.phone_sounds),
         phone_buttons_only: bool(r.phone_buttons_only, d.phone_buttons_only),
+        phone_show_result: bool(r.phone_show_result, d.phone_show_result),
         allow_custom_avatars: bool(r.allow_custom_avatars, d.allow_custom_avatars),
     };
 }
@@ -276,6 +278,38 @@ export function stageName(name: string | null | undefined): string {
 
 export function playerDisplayName(p: { name?: string | null; username: string }): string {
     return stageName(p.name || p.username);
+}
+
+/**
+ * For themes that show the question picture mid-stage: the first picture that stands on its own
+ * line (pictures inside a sentence, like equations, stay in the text), its address resolved
+ * (http/https or data:image only), and the question HTML without that one picture. Otherwise the
+ * HTML comes back unchanged with src null.
+ */
+export function splitFirstImage(html: string | null | undefined): { src: string | null; html: string } {
+    const source = html ?? '';
+    if (!source || typeof DOMParser === 'undefined' || !/<img\b/i.test(source)) return { src: null, html: source };
+    const doc = new DOMParser().parseFromString(source, 'text/html');
+    const img = Array.from(doc.body.querySelectorAll('img')).find((el) => {
+        const parent = el.parentElement;
+        return !parent || parent === doc.body || (parent.textContent ?? '').trim() === '';
+    });
+    const raw = img?.getAttribute('src')?.trim();
+    if (!img || !raw) return { src: null, html: source };
+    let src: string | null = null;
+    if (/^data:image\//i.test(raw)) {
+        src = raw;
+    } else {
+        try {
+            const url = new URL(raw, window.location.href);
+            if (url.protocol === 'http:' || url.protocol === 'https:') src = url.href;
+        } catch {
+            src = null;
+        }
+    }
+    if (!src) return { src: null, html: source };
+    img.remove();
+    return { src, html: doc.body.innerHTML };
 }
 
 /** "1.8 s" */

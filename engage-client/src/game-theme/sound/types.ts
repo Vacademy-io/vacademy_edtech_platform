@@ -71,7 +71,7 @@ export const GAME_MOMENTS: GameMoment[] = [
 
 /** On-screen captions for sounds (Clarity shows "🔊 Time's up" next to the sound). */
 export const GAME_MOMENT_CAPTIONS: Record<GameMoment, string> = {
-    join: 'Player joined',
+    join: 'Someone joined',
     countdown_tick: 'Countdown',
     go: 'Go',
     tick: 'Tick',

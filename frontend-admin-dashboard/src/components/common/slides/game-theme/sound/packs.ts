@@ -141,6 +141,183 @@ function swell(env: MusicEnv, t: number, factor: number, hold: number): void {
     p.linearRampToValueAtTime(base, t + 0.25 + hold);
 }
 
+// =========================================================================== block_party
+
+/** One mallet hit: sine body plus a quiet 4x partial that dies fast (marimba-like). */
+function bpMallet(s: Synth, t: number, freq: number, dur = 0.22, gain = 0.07): void {
+    s.tone({ t, freq, dur, gain, type: 'sine', attack: 0.002 });
+    s.tone({ t, freq: freq * 4, dur: Math.min(0.06, dur), gain: gain * 0.25, type: 'sine', attack: 0.001 });
+}
+
+function bpRun(s: Synth, t: number, names: string[], gap: number, dur: number, gain: number): void {
+    names.forEach((n, i) => bpMallet(s, t + i * gap, hz(n), dur, gain));
+}
+
+const BP_PENTA = ['G4', 'A4', 'B4', 'D5', 'E5'];
+const BP_LOBBY_ROOTS = ['G1', 'E1', 'C2', 'D2'];
+const BP_LOBBY_MELODY = [
+    ['G5', 'D5', 'B4', 'D5', 'E5', 'D5', 'B4', 'A4'],
+    ['E5', 'B4', 'G4', 'B4', 'D5', 'B4', 'G4', 'B4'],
+    ['C5', 'E5', 'G5', 'E5', 'D5', 'C5', 'A4', 'C5'],
+    ['D5', 'F#5', 'A5', 'F#5', 'E5', 'D5', 'A4', 'D5'],
+];
+const BP_PODIUM_ROOTS = ['C2', 'G1', 'A1', 'F1'];
+const BP_PODIUM_MELODY = [
+    ['C6', 'G5', 'E5', 'G5'],
+    ['B5', 'G5', 'D5', 'G5'],
+    ['A5', 'E5', 'C5', 'E5'],
+    ['F5', 'A5', 'C6', 'A5'],
+];
+
+const blockParty: ThemePack = {
+    quietMusic: false,
+    moments: {
+        join: (s, t) => {
+            const f = pickNote(BP_PENTA);
+            bpMallet(s, t, f, 0.14, 0.06);
+            bpMallet(s, t + 0.07, f * 2, 0.18, 0.05);
+        },
+        countdown_tick: (s, t, o) => {
+            const f = semis(hz('G4'), Math.min(2, o.step) * 4);
+            bpMallet(s, t, f, 0.3, 0.09);
+            s.snare({ t, gain: 0.08 });
+            s.drum({ t, f0: 150, f1: 70, dur: 0.14, gain: 0.16, click: 0.05 });
+        },
+        go: (s, t) => {
+            bpRun(s, t, ['G4', 'B4', 'D5', 'G5'], 0.05, 0.16, 0.07);
+            bpMallet(s, t + 0.22, hz('G5'), 0.6, 0.08);
+            s.drum({ t: t + 0.22, f0: 130, f1: 50, dur: 0.26, gain: 0.32 });
+            s.cymbal({ t: t + 0.22, gain: 0.035, dur: 0.6 });
+        },
+        tick: (s, t) => bpMallet(s, t, 1568, 0.04, 0.035),
+        last5_tick: (s, t) => {
+            bpMallet(s, t, 1760, 0.06, 0.05);
+            s.hat({ t, gain: 0.06, decay: 0.04 });
+        },
+        lock_in: (s, t) => {
+            bpMallet(s, t, hz('D5'), 0.1, 0.06);
+            bpMallet(s, t + 0.06, hz('A5'), 0.2, 0.06);
+        },
+        all_answered: (s, t) => {
+            bpRun(s, t, ['D5', 'G5', 'B5', 'D6'], 0.055, 0.2, 0.06);
+            s.snare({ t: t + 0.22, gain: 0.1 });
+        },
+        time_up: (s, t) => {
+            s.tone({ t, freq: 880, glideTo: 220, glideTime: 0.45, dur: 0.5, gain: 0.07, type: 'triangle' });
+            s.drum({ t, f0: 110, f1: 45, dur: 0.4, gain: 0.3 });
+        },
+        reveal: (s, t) => {
+            s.roll({ t, dur: 0.6, rate0: 14, rate1: 28, gain: 0.14, hit: (at2, g) => s.snare({ t: at2, gain: g * 0.4 }) });
+            bpMallet(s, t + 0.62, hz('E6'), 0.3, 0.06);
+            s.cymbal({ t: t + 0.62, gain: 0.04, dur: 0.8 });
+        },
+        correct: (s, t) => {
+            bpRun(s, t, ['G5', 'B5', 'D6'], 0.07, 0.18, 0.07);
+            bpMallet(s, t + 0.21, hz('G6'), 0.5, 0.06);
+            s.sparkle({ t: t + 0.3, gain: 0.035, count: 4 });
+        },
+        wrong: (s, t) => {
+            s.tone({ t, freq: hz('D4'), dur: 0.18, gain: 0.08, type: 'triangle' });
+            s.tone({ t: t + 0.2, freq: hz('C#4'), glideTo: hz('A3'), glideTime: 0.3, dur: 0.34, gain: 0.08, type: 'triangle' });
+        },
+        no_answer: (s, t) => {
+            s.tone({ t, freq: hz('A4'), glideTo: hz('E4'), glideTime: 0.28, dur: 0.32, gain: 0.07, type: 'sine' });
+        },
+        streak: (s, t, o) => {
+            const n = Math.min(6, Math.max(2, Math.round(o.intensity)));
+            bpRun(s, t, ['G5', 'A5', 'B5', 'D6', 'E6', 'G6'].slice(0, n), 0.05, 0.14, 0.055);
+            if (n >= 3) s.snare({ t: t + n * 0.05, gain: 0.08 });
+        },
+        rank_up: (s, t) => {
+            s.tone({ t, freq: 600, glideTo: 1800, glideTime: 0.2, dur: 0.22, gain: 0.04, type: 'sine' });
+            bpMallet(s, t + 0.22, hz('B5'), 0.24, 0.05);
+        },
+        scoreboard: (s, t) => {
+            s.sweep({ t, dur: 0.35, from: 600, to: 2400, gain: 0.06, peakAt: 0.5 });
+            [0.36, 0.46, 0.56].forEach((dt, i) => bpMallet(s, t + dt, hz(['D5', 'G5', 'B5'][i] ?? 'B5'), 0.16, 0.055));
+        },
+        podium_roll: (s, t) => {
+            s.roll({ t, dur: 3, rate0: 8, rate1: 30, gain: 0.26, hit: (at2, g) => s.snare({ t: at2, gain: g * 0.35 }) });
+        },
+        podium_hit_3: (s, t) => {
+            bpRun(s, t, ['E5', 'G5', 'B5'], 0.04, 0.4, 0.05);
+            s.drum({ t, f0: 130, f1: 55, dur: 0.24, gain: 0.28 });
+        },
+        podium_hit_2: (s, t) => {
+            bpRun(s, t, ['F#5', 'A5', 'D6'], 0.04, 0.3, 0.05);
+            bpRun(s, t + 0.24, ['G5', 'B5', 'E6'], 0.04, 0.5, 0.055);
+            s.drum({ t: t + 0.24, f0: 130, f1: 55, dur: 0.24, gain: 0.3 });
+        },
+        podium_hit_1: (s, t) => {
+            bpRun(s, t, ['G4', 'B4', 'D5', 'G5', 'B5', 'D6'], 0.06, 0.2, 0.06);
+            bpMallet(s, t + 0.4, hz('G6'), 1, 0.06);
+            bpMallet(s, t + 0.4, hz('D6'), 1, 0.05);
+            s.bass({ t: t + 0.4, freq: hz('G2'), dur: 0.9, gain: 0.26 });
+            s.drum({ t: t + 0.4, f0: 130, f1: 50, dur: 0.3, gain: 0.34 });
+            s.cymbal({ t: t + 0.4, gain: 0.05, dur: 1.2 });
+            s.sparkle({ t: t + 0.5, gain: 0.04, count: 6 });
+        },
+        theme_switch: (s, t) => {
+            bpRun(s, t, ['D5', 'G5', 'D6'], 0.05, 0.14, 0.05);
+        },
+    },
+    music: {
+        lobby: {
+            bpm: 118,
+            stepsPerBeat: 2,
+            beatsPerBar: 4,
+            bars: 4,
+            gain: 0.85,
+            step: (s, i) => {
+                const { t, step, bar, stepDur } = i;
+                const root = hz(at(BP_LOBBY_ROOTS, bar, 'G1'));
+                if (step === 0 || step === 3 || step === 4 || step === 7) s.bass({ t, freq: step === 4 ? root * 2 : root, dur: stepDur * 1.4, gain: 0.24 });
+                if (step === 0 || step === 4) s.drum({ t, f0: 140, f1: 60, dur: 0.16, gain: 0.16, click: 0.04 });
+                if (step === 2 || step === 6) s.snare({ t, gain: 0.07 });
+                s.hat({ t, gain: step % 2 ? 0.035 : 0.018, decay: 0.03 });
+                bpMallet(s, t, hz(at(at(BP_LOBBY_MELODY, bar, []), step, 'G5')), stepDur * 0.9, 0.03);
+            },
+        },
+        question: {
+            bpm: 128,
+            stepsPerBeat: 2,
+            beatsPerBar: 4,
+            bars: 4,
+            tempoBoost: 1.1,
+            gain: 0.8,
+            step: (s, i) => {
+                const { t, step, bar, stepDur, intensity } = i;
+                const root = hz(at(['E1', 'E1', 'C2', 'D2'], bar, 'E1'));
+                s.bass({ t, freq: step % 4 === 2 ? root * 2 : root, dur: stepDur * 0.8, gain: 0.2 });
+                s.hat({ t, gain: step % 2 ? 0.035 : 0.02, decay: 0.03 });
+                if (step === 1 || step === 5) bpMallet(s, t, root * 8, stepDur * 0.6, 0.022);
+                if (intensity >= 0.8) {
+                    if (step % 2 === 0) s.drum({ t, f0: 160, f1: 90, dur: 0.16, gain: 0.14, click: 0.1 });
+                } else if (intensity >= 0.5 && (step === 0 || step === 4)) {
+                    s.drum({ t, f0: 150, f1: 80, dur: 0.18, gain: 0.13, click: 0.1 });
+                }
+            },
+            onRise: (s, t) => s.sweep({ t, dur: 5, from: 300, to: 4500, gain: 0.07, peakAt: 0.95 }),
+        },
+        podium: {
+            bpm: 116,
+            stepsPerBeat: 2,
+            beatsPerBar: 4,
+            bars: 4,
+            gain: 0.85,
+            step: (s, i) => {
+                const { t, step, bar, stepDur } = i;
+                const root = hz(at(BP_PODIUM_ROOTS, bar, 'C2'));
+                s.bass({ t, freq: step % 2 ? root * 2 : root, dur: stepDur * 0.9, gain: 0.22 });
+                if (step === 0 || step === 4) s.drum({ t, f0: 120, f1: 50, dur: 0.2, gain: 0.26 });
+                if (step === 2 || step === 6) s.snare({ t, gain: 0.11 });
+                if (step % 2) s.hat({ t, gain: 0.03 });
+                bpMallet(s, t, hz(at(at(BP_PODIUM_MELODY, bar, []), step, 'C6')), stepDur * 0.8, 0.032);
+            },
+        },
+    },
+};
+
 // =========================================================================== arcade_pop
 
 /** One arcade bleep: square (or triangle) wave with a fast attack. */
@@ -1220,6 +1397,7 @@ const clarity: ThemePack = {
 };
 
 export const SOUND_PACKS: Record<GameThemeId, ThemePack> = {
+    block_party: blockParty,
     arcade_pop: arcadePop,
     prime_time: primeTime,
     boundary_night: boundaryNight,

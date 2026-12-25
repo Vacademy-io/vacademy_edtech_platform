@@ -53,16 +53,17 @@ const BADGE: Record<GameQuestionResultEvent['result'], { icon: string; cls: stri
     WRONG: { icon: '✗', cls: 'is-danger' },
     NO_ANSWER: { icon: '⏱', cls: '' },
     UNSCORED: { icon: '💬', cls: '' },
+    ANSWERED: { icon: '✓', cls: '' },
 };
 
 export const GameResultView: React.FC<GameResultViewProps> = ({ result, celebrationKey, kind, options, optionTexts, mine }) => {
     const { theme, play, celebrate, announce } = useGameShow();
     const copy = theme.copy;
     const kindOfResult = BADGE[result.result] ? result.result : 'UNSCORED';
-    const scored = kindOfResult !== 'UNSCORED';
+    const scored = kindOfResult !== 'UNSCORED' && kindOfResult !== 'ANSWERED';
     // The server marks unscored questions UNSCORED for every player, answered or not: without an
     // answer from this phone, don't say "Thanks! Your response is on the screen."
-    const unansweredUnscored = !scored && !mine;
+    const unansweredUnscored = kindOfResult === 'UNSCORED' && !mine;
     const badge = unansweredUnscored ? BADGE.NO_ANSWER : BADGE[kindOfResult];
     const streakLabel = kindOfResult === 'CORRECT' ? copy.streakLabel(result.streak) : null;
 
@@ -114,13 +115,28 @@ export const GameResultView: React.FC<GameResultViewProps> = ({ result, celebrat
     useEffect(() => {
         const parts = [resultWord];
         if (scored) parts.push(result.points > 0 ? `plus ${result.points} points` : 'no points this round');
-        if ((scored || result.total_score > 0) && result.rank != null && result.total_players != null) {
+        if ((scored || (result.total_score ?? 0) > 0) && result.rank != null && result.total_players != null) {
             parts.push(`${ordinal(result.rank)} of ${result.total_players}`);
         }
         announce(parts.join('. '));
         // once per result
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [celebrationKey]);
+
+    // "Phones show right / wrong" is off: only whether the answer was saved (no result, points or rank)
+    if (result.results_hidden || result.result === 'ANSWERED') {
+        const saved = result.result === 'ANSWERED' || (!!mine && result.result !== 'NO_ANSWER');
+        return (
+            <div className="gt-surface gs-card gs-stack gt-animate-rise">
+                <span className="gs-badge" aria-hidden="true">
+                    {saved ? '✓' : '⏱'}
+                </span>
+                <h2 className="gt-heading gs-title">{saved ? 'Answer saved' : copy.noAnswer}</h2>
+                <p className="gs-text gt-muted">{saved ? 'Your host will share the results.' : 'No answer this time.'}</p>
+                <p className="gs-small gt-muted">Waiting for the next question…</p>
+            </div>
+        );
+    }
 
     const isMcq = kind === 'MCQS' || kind === 'MCQM';
     const correctIds = result.correct_option_ids ?? [];
@@ -129,7 +145,7 @@ export const GameResultView: React.FC<GameResultViewProps> = ({ result, celebrat
     const correctTiles = isMcq ? options.map((o, i) => ({ o, i })).filter(({ o }) => correctIds.includes(o.id)) : [];
     const wrongPicks =
         isMcq && kindOfResult !== 'CORRECT' ? options.map((o, i) => ({ o, i })).filter(({ o }) => myIds.includes(o.id) && !correctIds.includes(o.id)) : [];
-    const showRank = scored || result.total_score > 0;
+    const showRank = scored || (result.total_score ?? 0) > 0;
 
     return (
         <div className="gt-surface gs-card gs-stack gt-animate-rise">
@@ -187,7 +203,7 @@ export const GameResultView: React.FC<GameResultViewProps> = ({ result, celebrat
                 <>
                     <hr className="gs-divider" />
                     <p className="gs-text">
-                        Total <strong className="gt-num">{formatPoints(result.total_score)}</strong>
+                        Total <strong className="gt-num">{formatPoints(result.total_score ?? 0)}</strong>
                     </p>
                     <RankLine result={result} />
                 </>

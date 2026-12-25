@@ -348,6 +348,7 @@ public class LiveSessionService {
                 GameShowSettings.leaderboardAutoSeconds(createSessionDto.getLeaderboardAutoSeconds()));
         session.setPhoneSounds(GameShowSettings.flag(createSessionDto.getPhoneSounds(), false));
         session.setPhoneButtonsOnly(GameShowSettings.flag(createSessionDto.getPhoneButtonsOnly(), false));
+        session.setPhoneShowResult(GameShowSettings.flag(createSessionDto.getPhoneShowResult(), true));
         session.setAllowCustomAvatars(GameShowSettings.flag(createSessionDto.getAllowCustomAvatars(), true));
         session.setInviteCode(generateInviteCode());
         session.setCreateSessionDto(createSessionDto);
@@ -1541,6 +1542,28 @@ public class LiveSessionService {
     // ---- learner session reads ----
 
     /**
+     * Before joining: only how the session looks (game mode + theme), so the join page can use
+     * the same theme. Nothing else is shared (no title, no players). An unknown or finished code
+     * looks CLASSIC.
+     */
+    public Map<String, Object> sessionLook(String inviteCode) {
+        Map<String, Object> look = new LinkedHashMap<>();
+        look.put("game_mode", GameShowSettings.CLASSIC);
+        look.put("theme_id", null);
+        if (!StringUtils.hasText(inviteCode)) {
+            return look;
+        }
+        String sessionId = inviteCodeToSessionId.get(inviteCode.trim().toUpperCase(Locale.ROOT));
+        LiveSessionDto session = sessionId != null ? sessions.get(sessionId) : null;
+        if (session == null || "FINISHED".equals(session.getSessionStatus()) || !session.isGameShow()) {
+            return look;
+        }
+        look.put("game_mode", GameShowSettings.GAME_SHOW);
+        look.put("theme_id", session.getThemeId());
+        return look;
+    }
+
+    /**
      * get-updated-details. A FINISHED session, or one gone from memory but known in the DB,
      * answers {session_id, session_status: FINISHED} (plus slides while still in memory).
      */
@@ -2555,6 +2578,9 @@ public class LiveSessionService {
             row.put("points", o != null ? o.points() : 0);
             row.put("rank_change", rankChange.get(p.getUsername()));
             row.put("streak", o != null ? o.streak() : p.getStreak());
+            // How fast this player answered this question, right or wrong; null = no answer / unscored
+            row.put("time_ms", o != null ? o.timeMs() : null);
+            row.put("result", o != null ? o.result() : null);
             top.add(row);
         }
         presenter.put("top", top);
@@ -2567,9 +2593,15 @@ public class LiveSessionService {
         presenter.put("biggest_climb", climbRow);
 
         Map<String, Map<String, Object>> learners = new HashMap<>();
+        boolean phonesSeeResult = !Boolean.FALSE.equals(session.getPhoneShowResult());
         for (int i = 0; i < ranked.size(); i++) {
             GameShowScoring.Player p = ranked.get(i);
             GameShowScoring.Outcome o = board.outcome(slideId, p.getUsername());
+            if (!phonesSeeResult) {
+                // "Phones show right / wrong" is off: only whether this phone's answer was saved
+                learners.put(p.getUsername(), hiddenResult(slideId, number, scored, latest.containsKey(p.getUsername())));
+                continue;
+            }
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("type", "QUESTION_RESULT");
             m.put("slide_id", slideId);
@@ -2598,6 +2630,36 @@ public class LiveSessionService {
             learners.put(p.getUsername(), m);
         }
         return new GameShowState.Results(presenter, learners);
+    }
+
+    /**
+     * Learner QUESTION_RESULT without right / wrong, points, total or rank. "answered" comes from
+     * the responses themselves, so an unscored (poll / typed) answer also counts as saved.
+     */
+    private static Map<String, Object> hiddenResult(String slideId, Integer number, boolean scored,
+            boolean answered) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("type", "QUESTION_RESULT");
+        m.put("slide_id", slideId);
+        m.put("question_number", number);
+        m.put("scored", scored);
+        m.put("results_hidden", true);
+        m.put("result", answered ? GameShowScoring.ANSWERED
+                : (scored ? GameShowScoring.NO_ANSWER : GameShowScoring.UNSCORED));
+        m.put("correct_option_ids", List.of());
+        m.put("correct_answer_text", null);
+        m.put("points", 0);
+        m.put("base_points", 0);
+        m.put("streak_bonus", 0);
+        m.put("streak", 0);
+        m.put("total_score", null);
+        m.put("ranks_shared", false);
+        m.put("rank", null);
+        m.put("rank_change", null);
+        m.put("total_players", null);
+        m.put("ahead", null);
+        m.put("behind", null);
+        return m;
     }
 
     private static String medal(GameShowScoring.Player p) {

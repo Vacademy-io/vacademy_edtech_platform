@@ -3,11 +3,12 @@
  * into the new order (framer-motion layout) with +points chips, rank arrows and 🔥 streak
  * badges; callouts ("N players on a 3+ streak", biggest climb).
  */
+import { Timer } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { GameAvatarView, resolveGameTheme } from '../game-theme';
-import { formatScore, stageName } from './gameShowModel';
+import { formatScore, formatSeconds, stageName } from './gameShowModel';
 import { playGameMoment, setStageMusic } from './gameSound';
 import type { GameRevealPayload, GameRevealRow } from './types';
 
@@ -66,7 +67,7 @@ export function GameScoreboard({ themeId, reveal, avatarImageUrl, controls, inst
     const callouts: string[] = [];
     if (reveal.streak_3_plus_count > 0) {
         callouts.push(
-            `🔥 ${reveal.streak_3_plus_count} ${reveal.streak_3_plus_count === 1 ? 'player is' : 'players are'} on a 3+ streak`
+            `🔥 ${reveal.streak_3_plus_count} ${reveal.streak_3_plus_count === 1 ? 'person is' : 'people are'} on a 3+ streak`
         );
     }
     if (reveal.biggest_climb && reveal.biggest_climb.places > 0) {
@@ -80,7 +81,7 @@ export function GameScoreboard({ themeId, reveal, avatarImageUrl, controls, inst
                 <span className="gt-chip">
                     Question {reveal.question_number ?? '–'} of {reveal.total_questions}
                 </span>
-                <span className="gt-chip">{reveal.total_players} {reveal.total_players === 1 ? 'player' : 'players'}</span>
+                <span className="gt-chip">{reveal.total_players} {reveal.total_players === 1 ? 'participant' : 'participants'}</span>
             </header>
             <h2 className="gt-heading gt-accent gs-title text-center">{theme.copy.scoreboardTitle}</h2>
 
@@ -112,6 +113,14 @@ export function GameScoreboard({ themeId, reveal, avatarImageUrl, controls, inst
                                             >
                                                 +{formatScore(row.points)}
                                             </motion.span>
+                                        ) : null}
+                                        {typeof row.time_ms === 'number' ? (
+                                            <span className="gt-chip gt-num" aria-label={`Answered in ${formatSeconds(row.time_ms)}`}>
+                                                <Timer weight="bold" aria-hidden="true" />
+                                                {formatSeconds(row.time_ms)}
+                                            </span>
+                                        ) : row.result === 'NO_ANSWER' ? (
+                                            <span className="gt-row-meta">No answer</span>
                                         ) : null}
                                         {after ? (
                                             <span

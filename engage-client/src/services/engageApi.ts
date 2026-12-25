@@ -66,6 +66,20 @@ export const storeParticipantToken = (inviteCode: string, username: string, toke
 
 // ----- API calls -----
 
+/** How a session looks before joining (game mode + theme only). Any failure = plain join page. */
+export const fetchSessionLook = async (inviteCode: string): Promise<{ gameShow: boolean; themeId: string | null }> => {
+    try {
+        const response = await axios.get<{ game_mode?: string; theme_id?: string | null }>(
+            `${API_BASE_URL}/session-look/${encodeURIComponent(inviteCode.trim())}`,
+            { timeout: 6000 }
+        );
+        const gameShow = (response.data?.game_mode ?? '').toUpperCase() === 'GAME_SHOW';
+        return { gameShow, themeId: gameShow && typeof response.data?.theme_id === 'string' ? response.data.theme_id : null };
+    } catch {
+        return { gameShow: false, themeId: null };
+    }
+};
+
 export const getSessionDetails = async (
     inviteCode: string,
     payload: JoinSessionPayload

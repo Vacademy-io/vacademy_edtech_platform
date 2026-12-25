@@ -93,6 +93,12 @@ public class LiveSessionDto {
      * option text stay on the big screen (a projector classroom). Learners need it.
      */
     private Boolean phoneButtonsOnly = false;
+    /**
+     * Game Show: after each question's reveal every phone shows right / wrong and its points.
+     * Off (tests, surveys): per question, phones only learn that their answer was saved (the
+     * server leaves the result out). The end summary still follows showResultsAtLastSlide.
+     */
+    private Boolean phoneShowResult = true;
     /** Learners may upload a photo as their avatar (any mode). */
     private Boolean allowCustomAvatars = true;
     /** Epoch ms when answers open on the current question slide (Game Show only), else null. */

@@ -60,11 +60,11 @@ export function GameSoundControls(props: { showMusic?: boolean; className?: stri
     };
 
     const label = !unlocked ? 'Turn sound on' : settings.muted ? 'Sound off' : 'Sound on';
-    const aria = !unlocked ? 'Turn game sound on' : settings.muted ? 'Unmute game sound' : 'Mute game sound';
+    const aria = !unlocked ? 'Turn sound on' : settings.muted ? 'Unmute sound' : 'Mute sound';
     const cls = ['gt-sound-controls', silent ? 'is-disabled' : '', className ?? ''].filter(Boolean).join(' ');
 
     return (
-        <div className={cls} role="group" aria-label="Game sound">
+        <div className={cls} role="group" aria-label="Sound">
             <button
                 type="button"
                 className={`gt-sound-toggle${silent ? ' is-muted' : ''}`}

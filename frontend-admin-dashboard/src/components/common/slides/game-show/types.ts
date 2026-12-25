@@ -35,6 +35,8 @@ export interface GameShowSessionSettings {
     phone_sounds: boolean;
     /** Phones show only the answer buttons on choice questions (question + options on the big screen). */
     phone_buttons_only: boolean;
+    /** After each reveal phones show right / wrong and points. Off (tests, surveys): only "answer saved"; the end summary is unchanged. */
+    phone_show_result: boolean;
     allow_custom_avatars: boolean;
 }
 
@@ -65,6 +67,10 @@ export interface GameRevealRow {
     /** Positive = climbed. 0 on the first scored reveal. */
     rank_change: number;
     streak: number;
+    /** How fast they answered this question, right or wrong. Null = no answer / unscored; absent on older servers. */
+    time_ms?: number | null;
+    /** CORRECT | PARTIAL | WRONG | NO_ANSWER | UNSCORED (absent on older servers). */
+    result?: string | null;
 }
 
 /** HTTP response of POST /game/reveal (§1.7). Repeat calls return the cached payload. */
