@@ -334,6 +334,58 @@ def tm_write(
 # Billing
 # ---------------------------------------------------------------------------
 
+def _rich_text_item_rate(db: Session) -> Tuple[Decimal, Decimal, Decimal]:
+    """(flat_base, per_unit, chars_per_unit) of the per-item translation rate
+    (ai_tool_pricing 'translate_rich_text', global card). The charge and the
+    estimate both read it here, so the estimate a teacher confirms uses the
+    same rate as the charge."""
+    from .tool_cost_estimator import ToolCostEstimator, _d
+
+    pricing = ToolCostEstimator(db).get_tool_pricing("translate_rich_text").get(
+        "translate_rich_text"
+    ) or {}
+    per_unit = _d(pricing.get("per_unit_credits"), "0.02")
+    flat_base = _d(pricing.get("flat_base_credits"), "0")
+    chars_per_unit = _d((pricing.get("params") or {}).get("chars_per_unit"), "100")
+    if chars_per_unit <= 0:
+        chars_per_unit = Decimal("100")
+    return flat_base, per_unit, chars_per_unit
+
+
+def parametric_item_credits(rate: Tuple[Decimal, Decimal, Decimal], chars: int) -> Decimal:
+    """The parametric credits of one translated item: flat + ceil(chars / unit) x per-unit."""
+    flat_base, per_unit, chars_per_unit = rate
+    units = Decimal(math.ceil(Decimal(max(chars, 0)) / chars_per_unit))
+    return flat_base + units * per_unit
+
+
+def _tm_hit_hashes(
+    db: Session,
+    institute_id: Optional[str],
+    source_locale: str,
+    target_locale: str,
+    hashes: List[str],
+) -> Set[str]:
+    """Source hashes that translation memory already holds for this language pair:
+    the job takes those free (same rule as tm_lookup)."""
+    if not hashes:
+        return set()
+    rows = db.execute(
+        text(
+            """
+            SELECT DISTINCT source_hash
+            FROM translation_memory
+            WHERE source_hash = ANY(:hashes)
+              AND source_locale = :s
+              AND target_locale = :t
+              AND (institute_id = :inst OR institute_id IS NULL)
+            """
+        ),
+        {"hashes": list(hashes), "s": source_locale, "t": target_locale, "inst": institute_id},
+    ).fetchall()
+    return {row[0] for row in rows}
+
+
 def _charge_llm_item(
     *,
     job_id: str,
@@ -359,22 +411,12 @@ def _charge_llm_item(
     try:
         from .credit_service import CreditService
         from .token_usage_service import TokenUsageService
-        from .tool_cost_estimator import ToolCostEstimator, _d
 
         prompt_tokens = int(usage.get("prompt_tokens") or 0)
         completion_tokens = int(usage.get("completion_tokens") or 0)
 
         with db_session() as db:
-            pricing = ToolCostEstimator(db).get_tool_pricing("translate_rich_text").get(
-                "translate_rich_text"
-            ) or {}
-            per_unit = _d(pricing.get("per_unit_credits"), "0.02")
-            flat_base = _d(pricing.get("flat_base_credits"), "0")
-            chars_per_unit = _d((pricing.get("params") or {}).get("chars_per_unit"), "100")
-            if chars_per_unit <= 0:
-                chars_per_unit = Decimal("100")
-            units = Decimal(math.ceil(Decimal(max(chars, 0)) / chars_per_unit))
-            parametric = flat_base + units * per_unit
+            parametric = parametric_item_credits(_rich_text_item_rate(db), chars)
 
             actual = Decimal("0")
             if prompt_tokens or completion_tokens:
@@ -1094,10 +1136,19 @@ def estimate_translation(
     package_session_id: Optional[str],
     item_counts: Optional[Dict[str, Any]],
     institute_id: Optional[str],
+    target_locale: Optional[str] = None,
+    source_locale: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Parametric estimate + balance. item_counts (chars / questions /
     strings_chars) short-circuits the DB walk; otherwise a package_session_id
-    triggers the same bounded read-only extraction EXTRACT uses."""
+    triggers the same bounded read-only extraction EXTRACT uses.
+
+    A course job (FULL / QUIZ) read from the DB is estimated the way the job
+    charges it, so the number the teacher confirms is the number deducted:
+    per item at the 'translate_rich_text' rate, and nothing for an item that
+    translation memory already holds for this language pair (the job takes it
+    free). The 'translate_course' base is not charged by the job; it stays the
+    balance needed to start (minimum_balance), as the 402 pre-flight asks."""
     from .tool_cost_estimator import ToolCostEstimator
 
     estimator = ToolCostEstimator(db)
@@ -1105,6 +1156,7 @@ def estimate_translation(
     chars = counts.get("chars") or counts.get("rich_text_chars")
     questions = counts.get("questions")
     items_found: Optional[int] = None
+    items: Optional[List[Dict[str, Any]]] = None
 
     scope_upper = (scope or "FULL").upper()
     if chars is None and package_session_id:
@@ -1130,7 +1182,25 @@ def estimate_translation(
             "detail": f"{q} question(s) × {per_q}",
             "credits": float(per_q * q),
         })
-    else:  # FULL course, or QUIZ (the same pricing over the quiz texts only)
+    elif items is not None:  # FULL / QUIZ course job read from the DB: what the job charges
+        hits = (
+            _tm_hit_hashes(db, institute_id, source_locale or "en", target_locale,
+                           [item["source_hash"] for item in items])
+            if target_locale else set()
+        )
+        to_translate = [item for item in items if item["source_hash"] not in hits]
+        rate = _rich_text_item_rate(db)
+        total = sum((parametric_item_credits(rate, item["chars"]) for item in to_translate), Decimal("0"))
+        breakdown.append({
+            "component": "texts",
+            "detail": f"{len(to_translate)} text(s) to translate; "
+                      f"{len(items) - len(to_translate)} already translated (free)",
+            "credits": float(total),
+        })
+        counts["items_to_translate"] = len(to_translate)
+        counts["items_free"] = len(items) - len(to_translate)
+        counts["minimum_balance"] = Decimal(str(estimator.estimate("translate_course", {})["estimated_credits"]))
+    else:  # FULL course from given counts (no DB walk)
         base = estimator.estimate("translate_course", {})
         total += Decimal(str(base["estimated_credits"]))
         breakdown.extend(base["breakdown"])
@@ -1139,12 +1209,16 @@ def estimate_translation(
             total += Decimal(str(per_chars["estimated_credits"]))
             breakdown.extend(per_chars["breakdown"])
 
+    minimum_balance = counts.get("minimum_balance")
     result: Dict[str, Any] = {
         "scope": scope_upper,
         "estimated_credits": float(total),
         "breakdown": breakdown,
         "chars_considered": int(chars) if chars else 0,
         "items_found": items_found,
+        "items_to_translate": counts.get("items_to_translate"),
+        "items_free": counts.get("items_free"),
+        "minimum_balance": float(minimum_balance) if minimum_balance is not None else None,
         "current_balance": None,
         "balance_after": None,
         "sufficient": None,
@@ -1157,7 +1231,9 @@ def estimate_translation(
             current = balance.current_balance
             result["current_balance"] = float(current)
             result["balance_after"] = float(current - total)
-            result["sufficient"] = current >= total
+            # A course job also needs its start balance (the 402 pre-flight).
+            needed = max(total, minimum_balance) if minimum_balance is not None else total
+            result["sufficient"] = current >= needed
     return result
 
 

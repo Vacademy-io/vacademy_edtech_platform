@@ -74,6 +74,8 @@ class EstimateRequest(BaseModel):
         None, description="When set (and item_counts absent), a bounded read-only "
                           "content-tree walk supplies the char counts.")
     target_locale: str
+    source_locale: Optional[str] = Field(
+        None, description="Content language; translation memory hits for this pair are free. Default en.")
     item_counts: Optional[Dict[str, int]] = Field(
         None, description="Optional precomputed counts: chars / questions / strings_chars.")
     institute_id: Optional[str] = Field(
@@ -133,6 +135,8 @@ async def estimate(
             package_session_id=request.package_session_id,
             item_counts=request.item_counts,
             institute_id=institute_id,
+            target_locale=request.target_locale,
+            source_locale=request.source_locale,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
