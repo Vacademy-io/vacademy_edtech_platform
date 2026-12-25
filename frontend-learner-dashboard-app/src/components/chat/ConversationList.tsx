@@ -70,7 +70,11 @@ export function ConversationList({
   }
 
   return (
-    <ScrollArea className="h-full">
+    // Radix wraps the content in a `display: table` box that grows to its
+    // widest row, so one long preview (it does not wrap) made every row wider
+    // than the pane and pushed the time and the unread count out of sight.
+    // As a block the wrapper keeps the pane's width and the preview truncates.
+    <ScrollArea className="h-full [&>[data-radix-scroll-area-viewport]>div]:!block">
       <ul className="flex flex-col py-1">
         {conversations.map((conv) => {
           const { Icon, fallbackTitle } = typeMeta(conv, t);
