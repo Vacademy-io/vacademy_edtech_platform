@@ -887,7 +887,14 @@ public class SlideService {
         if (videoSlide != null && videoSlideDTO.getPublishedUrl() != null
                 && videoSlideDTO.getPublishedUrl().trim().length() > 0) {
             newPublishedUrl = videoSlideDTO.getPublishedUrl();
-            newPublishedLength = videoSlide.getPublishedVideoLengthInMillis();
+            // The video already live keeps its published length. A different video going live
+            // (a draft whose file was replaced or re-linked) brings the length saved with that
+            // draft: the old length would leave learners short of, or past, 100% watched.
+            Long draftLength = videoSlide.getVideoLengthInMillis();
+            boolean draftVideoGoingLive = !newPublishedUrl.equals(videoSlide.getPublishedUrl())
+                    && newPublishedUrl.equals(videoSlide.getUrl())
+                    && draftLength != null && draftLength > 0;
+            newPublishedLength = draftVideoGoingLive ? draftLength : videoSlide.getPublishedVideoLengthInMillis();
         } else {
             newPublishedUrl = videoSlide.getUrl();
             newPublishedLength = videoSlideDTO.getVideoLengthInMillis();
