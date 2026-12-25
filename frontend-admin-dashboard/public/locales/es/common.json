@@ -110,6 +110,23 @@
             "costWarningActual": "El importe final depende del uso real de la IA, así que puede variar un poco.",
             "confirmCost": "Entiendo que se descontarán unos {{value}} créditos."
         },
+        "quizDialog": {
+            "button": "Traducción de cuestionarios",
+            "heading": "Traducción de cuestionarios",
+            "intro": "Los estudiantes ven cada pregunta del cuestionario en su idioma original y, al lado, en el idioma que elija aquí.",
+            "language": "Idioma de traducción",
+            "off": "Desactivada (sin traducción)",
+            "stepsTitle": "Cómo usarla",
+            "step1": "Traduzca el curso a este idioma: Traducir → elija el idioma → «Solo las preguntas de los cuestionarios».",
+            "step2": "Publique las traducciones.",
+            "step3": "Abra cada cuestionario y marque «Mostrar traducción» en su configuración. Déjela desactivada en las pruebas calificadas: una traducción puede revelar la respuesta.",
+            "save": "Guardar",
+            "saving": "Guardando…",
+            "saved": "Traducción de cuestionarios guardada",
+            "saveFailed": "No se pudo guardar la traducción de cuestionarios. Inténtelo de nuevo.",
+            "loadFailed": "No se pudo cargar la configuración de traducción de cuestionarios. Inténtelo de nuevo.",
+            "noCredits": "Mostrar una traducción a los estudiantes no consume créditos. Los créditos solo se usan al traducir el curso: Traducir muestra el importe y le pide confirmación."
+        },
         "review": {
             "heading": "Revisión de traducciones",
             "subheading": "Revisando traducciones al {{language}}",

@@ -25,6 +25,7 @@ import {
     VideoCamera,
     Translate,
     CloudArrowDown,
+    Columns,
 } from '@phosphor-icons/react';
 import {
     DropdownMenu,
@@ -60,6 +61,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18next from 'i18next';
 import { TranslateCourseDialog } from './translate-course-dialog';
+import { QuizTranslationDialog } from './quiz-translation-dialog';
 import { DuplicateCourseDialog } from '../../-components/duplicate-course-dialog';
 import { OfflineSettingsDialog } from './OfflineSettingsDialog';
 import { ClassLogButton } from './class-log/class-log-button';
@@ -453,6 +455,8 @@ export const CourseDetailsPage = () => {
     const courseId = searchParams.courseId ?? '';
     // "Translate course" action (Phase 1 i18n) — scoped to the selected batch.
     const [isTranslateDialogOpen, setIsTranslateDialogOpen] = useState(false);
+    // Side-by-side quiz translation: the course's quiz translation language.
+    const [isQuizTranslationOpen, setIsQuizTranslationOpen] = useState(false);
     // Off unless the institute turns it on (Settings → Course → Side-by-side quiz translation).
     const quizTranslationEnabled = useCourseSettings().settings.quizTranslationEnabled === true;
     // Course-wide offline-download settings dialog (header button). The button
@@ -1659,6 +1663,24 @@ export const CourseDetailsPage = () => {
                                                     packageSessionId={packageSessionIds}
                                                     courseId={effectiveCourseId}
                                                     quizTranslationEnabled={quizTranslationEnabled}
+                                                />
+                                            </>
+                                        )}
+                                        {canEdit && effectiveCourseId && quizTranslationEnabled && (
+                                            <>
+                                                <MyButton
+                                                    type="button"
+                                                    buttonType="secondary"
+                                                    scale="small"
+                                                    onClick={() => setIsQuizTranslationOpen(true)}
+                                                >
+                                                    <Columns size={16} />
+                                                    {t('translation.quizDialog.button')}
+                                                </MyButton>
+                                                <QuizTranslationDialog
+                                                    open={isQuizTranslationOpen}
+                                                    onOpenChange={setIsQuizTranslationOpen}
+                                                    packageId={effectiveCourseId}
                                                 />
                                             </>
                                         )}

@@ -110,6 +110,23 @@
             "costWarningActual": "The final amount follows what the AI actually uses, so it can differ a little.",
             "confirmCost": "I understand that about {{value}} credits will be deducted."
         },
+        "quizDialog": {
+            "button": "Quiz translation",
+            "heading": "Quiz translation",
+            "intro": "Learners see each quiz question in its own language and, next to it, in the language you choose here.",
+            "language": "Translation language",
+            "off": "Off (no translation)",
+            "stepsTitle": "How to use it",
+            "step1": "Translate the course into this language: Translate → choose the language → “Only quiz questions”.",
+            "step2": "Publish the translations.",
+            "step3": "Open each quiz and tick “Show translation” in its settings. Keep it off for graded tests: a translation can give the answer away.",
+            "save": "Save",
+            "saving": "Saving…",
+            "saved": "Quiz translation saved",
+            "saveFailed": "Could not save the quiz translation. Please try again.",
+            "loadFailed": "Could not load the quiz translation setting. Please try again.",
+            "noCredits": "Showing a translation to learners uses no credits. Credits are used only when you translate the course: Translate shows the amount and asks you to confirm first."
+        },
         "review": {
             "heading": "Translation review",
             "subheading": "Reviewing {{language}} translations",
