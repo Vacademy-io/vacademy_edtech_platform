@@ -101,6 +101,8 @@ export interface SessionDetailsResponse {
     phone_sounds?: boolean;
     /** Game Show: choice questions show only the answer buttons on phones (question on the big screen). */
     phone_buttons_only?: boolean;
+    /** Game Show: after the reveal phones show right / wrong (default true). */
+    phone_show_result?: boolean;
     speed_scoring?: boolean;
     streak_mode?: GameStreakMode | string;
     get_ready_seconds?: number;
@@ -193,7 +195,8 @@ export interface UserSession {
 export type GameMode = 'CLASSIC' | 'GAME_SHOW';
 export type GamePhase = 'INTRO' | 'OPEN' | 'CLOSED' | 'REVEALED' | 'PODIUM';
 export type GameStreakMode = 'OFF' | 'SMALL' | 'SPICY';
-export type GameResultKind = 'CORRECT' | 'PARTIAL' | 'WRONG' | 'NO_ANSWER' | 'UNSCORED';
+/** ANSWERED: the host hid right / wrong on phones; this phone's answer was saved. */
+export type GameResultKind = 'CORRECT' | 'PARTIAL' | 'WRONG' | 'NO_ANSWER' | 'UNSCORED' | 'ANSWERED';
 export type GameMedal = 'GOLD' | 'SILVER' | 'BRONZE';
 
 export interface GameNeighbour {
@@ -218,7 +221,10 @@ export interface GameQuestionResultEvent {
     base_points: number;
     streak_bonus: number;
     streak: number;
-    total_score: number;
+    /** null when the host hid right / wrong on phones (results_hidden). */
+    total_score: number | null;
+    /** true when the host turned "Phones show right / wrong" off: no result, points, total or rank. */
+    results_hidden?: boolean;
     /** false when the host chose "Leaderboard at the end: Do not show": rank, names and totals are null. */
     ranks_shared?: boolean;
     rank: number | null;

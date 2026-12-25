@@ -144,7 +144,8 @@ export const GameShowController: React.FC<{ sessionState: UserSession }> = ({ se
     const finalNow = game.final && !ended && game.final.visitKey === visitKey ? game.final : null;
 
     // ----- Block Party: running total in a bottom score bar (kept between questions and refreshes) -----
-    const scoreBar = theme.id === 'block_party';
+    // Not when the host hid right / wrong on phones: a moving total would give the answer away
+    const scoreBar = theme.id === 'block_party' && data.phone_show_result !== false;
     const [total, setTotal] = useState<number>(() => loadTotal(sessionId, username));
     // Each new result / podium updates it, newest event wins (scoring can go on after a mid-deck podium)
     const keepTotal = useCallback(
