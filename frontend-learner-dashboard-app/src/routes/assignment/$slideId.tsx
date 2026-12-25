@@ -19,6 +19,7 @@ function AssignmentPage() {
   const { t } = useTranslation("assessment");
   const { slideId } = Route.useParams();
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const { uploadFile } = useFileUpload();
   const { setActiveItem } = useContentStore();
 
@@ -45,6 +46,7 @@ function AssignmentPage() {
   const handleAssignmentUpload = async (file: File) => {
     try {
       setIsUploading(true);
+      setUploadProgress(0);
       const fileId = await uploadFile({
         file,
         setIsUploading,
@@ -52,6 +54,7 @@ function AssignmentPage() {
         source: "ASSIGNMENT",
         sourceId: slideData?.source_id || "",
         publicUrl: true,
+        onUploadProgress: setUploadProgress,
       });
       if (fileId) {
         return { success: true, fileId };
@@ -99,6 +102,7 @@ function AssignmentPage() {
           assignmentData={slideData.assignment_slide}
           onUpload={handleAssignmentUpload}
           isUploading={isUploading}
+          uploadProgress={uploadProgress}
         />
       </div>
     </div>

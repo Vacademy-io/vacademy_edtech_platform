@@ -18,7 +18,8 @@
     "uploading": "جارٍ الرفع...",
     "selectFile": "اختيار ملف",
     "uploadedFiles": "الملفات المرفوعة",
-    "onlyTypesAllowed": "يُسمح فقط بملفات {{types}} لهذا الواجب."
+    "onlyTypesAllowed": "يُسمح فقط بملفات {{types}} لهذا الواجب.",
+    "uploadingPercent": "جارٍ الرفع… {{percent}}%"
   },
   "htmlSlideIframe": {
     "documentTitle": "مستند"

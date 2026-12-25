@@ -4,13 +4,14 @@ import type React from "react";
 
 import { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useAssessmentStore } from "@/stores/assessment-store";
 import { ExamHelpMenu } from "./exam-help-menu";
 import {
   Question,
   UploadSimple,
-  FileText,
+  CheckCircle,
   Clock,
   CloudCheck,
   ArrowsClockwise,
@@ -30,6 +31,7 @@ import {
   type TimerTone,
 } from "./engine/clock-logic";
 import { useFileUpload } from "@/hooks/use-file-upload";
+import { CopyUploadDialog, type CopyUploadState } from "./copy-upload-dialog";
 import type {
   DocumentLoadEvent,
   PageChangeEvent,
@@ -123,7 +125,12 @@ export function Navbar() {
   const [showPdfPreview, setShowPdfPreview] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [isUploading, setIsUploading] = useState(false);
+  const [uploadState, setUploadState] = useState<CopyUploadState>({
+    kind: "idle",
+  });
+  // Kept so "Try again" can resend the same copy without the picker.
+  const lastFileRef = useRef<File | null>(null);
+  const isUploading = uploadState.kind === "uploading";
 
   const { uploadFile, getPublicUrl } = useFileUpload();
 
@@ -149,40 +156,65 @@ export function Navbar() {
     }));
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const uploadCopy = async (file: File) => {
+    lastFileRef.current = file;
+    setUploadState({
+      kind: "uploading",
+      fileName: file.name,
+      size: file.size,
+      percent: 0,
+    });
     try {
-      setIsUploading(true);
       const fileId = await uploadFile({
         file,
-        setIsUploading,
+        // The dialog stays up until the preview link is ready as well; the
+        // helper's own done flag would drop it one request early.
+        setIsUploading: () => undefined,
         userId: userId ?? "",
         source: INSTITUTE_ID ?? undefined,
         sourceId: "EVALUATIONS",
+        onUploadProgress: (percent) =>
+          setUploadState((prev) =>
+            prev.kind === "uploading" ? { ...prev, percent } : prev,
+          ),
       });
+      if (!fileId) throw new Error("Upload returned no file id");
 
-      if (fileId) {
-        const publicUrl = await getPublicUrl(fileId);
-        console.log("Public URL:", publicUrl);
-        console.log("File ID:", fileId);
-        setPdfFile({
-          fileId,
-          fileName: file.name,
-          fileUrl: publicUrl,
-          size: file.size,
-          file: file,
-        });
-        // Open the preview automatically so the learner can verify their
-        // uploaded response right away before submitting.
-        setShowPdfPreview(true);
-      }
+      const publicUrl = await getPublicUrl(fileId);
+      setPdfFile({
+        fileId,
+        fileName: file.name,
+        fileUrl: publicUrl,
+        size: file.size,
+        file: file,
+      });
+      setUploadState({ kind: "idle" });
+      toast.success(t("navbar.toast.copyUploaded"));
+      // Open the preview automatically so the learner can verify their
+      // uploaded response right away before submitting.
+      setShowPdfPreview(true);
     } catch (error) {
       console.error("PDF Upload failed:", error);
-    } finally {
-      setIsUploading(false);
+      setUploadState({ kind: "failed", fileName: file.name });
     }
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    // Clear the picker, or choosing the same file again (after a failed
+    // upload) would not fire onChange at all.
+    e.target.value = "";
+    if (!file) return;
+    await uploadCopy(file);
+  };
+
+  const handleRetryUpload = () => {
+    if (lastFileRef.current) void uploadCopy(lastFileRef.current);
+  };
+
+  const handleChooseAnotherFile = () => {
+    setUploadState({ kind: "idle" });
+    fileInputRef.current?.click();
   };
 
   const handlePreviewPdf = () => {
@@ -325,18 +357,34 @@ export function Navbar() {
               />
 
               {pdfFile ? (
-                <MyButton
-                  scale="small"
-                  buttonType="secondary"
-                  layoutVariant="default"
-                  onClick={handlePreviewPdf}
-                  className="flex h-9 items-center gap-2 px-3"
-                >
-                  <FileText className="size-4" />
-                  <span className="hidden md:inline">
-                    {t("navbar.pdf.preview")}
-                  </span>
-                </MyButton>
+                <>
+                  {/* Uploaded is not submitted: the copy reaches the teacher
+                      only on Submit, so both stay in view. */}
+                  <MyButton
+                    scale="small"
+                    buttonType="secondary"
+                    layoutVariant="default"
+                    onClick={handlePreviewPdf}
+                    aria-label={t("navbar.pdf.uploadedPreview")}
+                    title={t("navbar.pdf.uploadedPreview")}
+                    className="flex h-9 items-center gap-2 px-3"
+                  >
+                    <CheckCircle
+                      weight="fill"
+                      className="size-4 text-success-600"
+                    />
+                    <span className="hidden md:inline">
+                      {t("navbar.pdf.uploaded")}
+                    </span>
+                  </MyButton>
+                  <button
+                    type="button"
+                    onClick={openSubmitModal}
+                    className="h-9 rounded-lg bg-neutral-900 px-4 text-caption font-semibold text-white transition-colors hover:bg-neutral-800 md:text-body"
+                  >
+                    {t("common.submit")}
+                  </button>
+                </>
               ) : (
                 <MyButton
                   scale="small"
@@ -381,6 +429,13 @@ export function Navbar() {
                 {t("navbar.pdf.back")}
               </Button>
             </div>
+            <p
+              className="flex items-center gap-2 border-b border-success-200 bg-success-50 px-4 py-2.5 text-caption font-medium text-success-700 md:text-body"
+              role="status"
+            >
+              <CheckCircle weight="fill" className="size-4 flex-none" />
+              {t("navbar.pdf.uploadedBanner")}
+            </p>
             <div className="flex-1 overflow-auto">
               <PdfViewerComponent
                 pdfUrl={pdfFile.fileUrl}
@@ -412,6 +467,13 @@ export function Navbar() {
           </div>
         </div>
       ) : null}
+
+      <CopyUploadDialog
+        state={uploadState}
+        onRetry={handleRetryUpload}
+        onChooseAnother={handleChooseAnotherFile}
+        onCancel={() => setUploadState({ kind: "idle" })}
+      />
     </>
   );
 }

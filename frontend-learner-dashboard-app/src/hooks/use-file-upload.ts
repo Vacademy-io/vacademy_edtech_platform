@@ -16,6 +16,7 @@ export const useFileUpload = () => {
       userId,
       source,
       sourceId,
+      onUploadProgress,
       // publicUrl,
     }: {
       file: File;
@@ -24,6 +25,8 @@ export const useFileUpload = () => {
       source?: string;
       sourceId?: string;
       publicUrl?: boolean;
+      /** 0–99 while the file is sent, 100 once it is saved. */
+      onUploadProgress?: (percent: number) => void;
     }) => {
       try {
         return await UploadFileInS3(
@@ -31,7 +34,8 @@ export const useFileUpload = () => {
           setIsUploading,
           userId,
           source,
-          sourceId
+          sourceId,
+          onUploadProgress
           // publicUrl,
         );
       } catch (error) {

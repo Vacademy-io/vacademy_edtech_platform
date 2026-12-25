@@ -75,7 +75,20 @@
             "upload": "Upload",
             "uploading": "Uploading...",
             "back": "Back",
-            "replace": "Replace PDF"
+            "replace": "Replace PDF",
+            "uploaded": "Uploaded",
+            "uploadedPreview": "Uploaded — view your copy",
+            "uploadedBanner": "Your answer copy is uploaded. Check it, then press Submit to send it to your teacher.",
+            "uploadDialog": {
+                "uploadingTitle": "Uploading your answer copy",
+                "uploadingHint": "Please keep this page open until the upload finishes. You don't need to upload it again.",
+                "finishing": "Almost done…",
+                "failedTitle": "Upload failed",
+                "failedDescription": "Your answer copy was not uploaded. Check your internet connection and try again.",
+                "retry": "Try again",
+                "chooseAnother": "Choose another file",
+                "cancel": "Cancel"
+            }
         },
         "exitWarning": {
             "description": "Your test is still in progress. You cannot go back while attempting. Use the Submit button when you have finished — your answers are saved automatically."
@@ -84,7 +97,9 @@
             "missingAttemptId": "Submission failed: Attempt ID is missing.",
             "submitSuccess": "Assessment submitted successfully!",
             "retrying": "Submission failed. Retrying ({{attempt}}/{{max}})...",
-            "submitFailed": "Failed to submit your assessment. Please check your connection and try again."
+            "submitFailed": "Failed to submit your assessment. Please check your connection and try again.",
+            "copyUploaded": "Answer copy uploaded. Check it, then press Submit.",
+            "copySubmitted": "Answer copy submitted! Your teacher will check it."
         }
     },
     "networkStatus": {

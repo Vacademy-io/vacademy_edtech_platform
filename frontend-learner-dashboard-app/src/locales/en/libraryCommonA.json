@@ -108,7 +108,10 @@
         "toast": {
             "submitSuccess": "Assignment submitted successfully!",
             "submitFailed": "Failed to submit assignment",
-            "needsInternet": "Needs internet to submit this assignment. Please reconnect and try again."
+            "needsInternet": "Needs internet to submit this assignment. Please reconnect and try again.",
+            "fileUploaded": "{{name}} uploaded",
+            "uploadFailed": "File not uploaded. Check your internet connection and try again.",
+            "fileAlreadyAdded": "{{name}} is already added."
         },
         "placeholder": {
             "oneWord": "Type your one-word answer",

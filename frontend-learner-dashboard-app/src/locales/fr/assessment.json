@@ -81,7 +81,8 @@
       "start": "Commencer",
       "joinNow": "Rejoindre maintenant",
       "showReport": "Voir le rapport",
-      "showAiReport": "Voir le rapport IA"
+      "showAiReport": "Voir le rapport IA",
+      "attemptAgain": "Nouvelle tentative"
     },
     "meta": {
       "starts": "Commence {{date}}",
@@ -98,7 +99,9 @@
       "notAttempted": "Non tenté",
       "liveNow": "En direct maintenant",
       "closesIn": "Se termine dans {{time}}",
-      "startsIn": "Commence dans {{time}}"
+      "startsIn": "Commence dans {{time}}",
+      "submitted": "Soumis",
+      "submittedBeingChecked": "Soumis · En cours de correction"
     },
     "common": {
       "cancel": "Annuler"
@@ -116,6 +119,13 @@
       "survey": {
         "title": "Commencer le sondage",
         "description": "Êtes-vous prêt à commencer à remplir le sondage ? Une fois commencé, vous pourrez le terminer à votre propre rythme."
+      },
+      "reattemptSubmitted": {
+        "title": "Vous avez déjà soumis ce test",
+        "description": "Votre enseignant a déjà votre soumission. Ne commencez une nouvelle tentative que pour soumettre à nouveau — vous devrez tout refaire et tout téléverser à nouveau.",
+        "descriptionCounted": "Votre enseignant a déjà votre soumission. Ne commencez une nouvelle tentative que pour soumettre à nouveau — ce sera la tentative {{next}} sur {{max}} et vous devrez tout refaire et tout téléverser à nouveau.",
+        "keep": "Garder ma soumission",
+        "start": "Commencer une nouvelle tentative"
       }
     }
   },

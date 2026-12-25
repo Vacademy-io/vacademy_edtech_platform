@@ -18,7 +18,8 @@
         "uploading": "Жүктелуде...",
         "selectFile": "Файл таңдау",
         "uploadedFiles": "Жүктелген файлдар",
-        "onlyTypesAllowed": "Бұл тапсырмаға тек {{types}} файлдарына рұқсат етіледі."
+        "onlyTypesAllowed": "Бұл тапсырмаға тек {{types}} файлдарына рұқсат етіледі.",
+        "uploadingPercent": "Жүктелуде… {{percent}}%"
     },
     "htmlSlideIframe": {
         "documentTitle": "Құжат"

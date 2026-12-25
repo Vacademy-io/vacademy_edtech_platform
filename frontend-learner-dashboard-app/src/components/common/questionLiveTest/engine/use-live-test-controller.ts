@@ -227,7 +227,13 @@ export function useLiveTestController({
         submittedRef.current = true;
 
         state.submitAssessment();
-        toast.success(t("navbar.toast.submitSuccess"));
+        // A copy-checked paper says where it went, so the learner does not
+        // come back to upload the same copy again.
+        toast.success(
+          evaluationType === "MANUAL" && pdfFile
+            ? t("navbar.toast.copySubmitted")
+            : t("navbar.toast.submitSuccess"),
+        );
         state.resetAssessment();
 
         // Clean up attempt-scoped local storage before navigating away.

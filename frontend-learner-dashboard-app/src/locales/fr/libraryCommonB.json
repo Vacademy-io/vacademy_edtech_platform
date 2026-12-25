@@ -18,7 +18,8 @@
         "uploading": "Importation en cours...",
         "selectFile": "Sélectionner un fichier",
         "uploadedFiles": "Fichiers importés",
-        "onlyTypesAllowed": "Seuls les fichiers {{types}} sont autorisés pour ce devoir."
+        "onlyTypesAllowed": "Seuls les fichiers {{types}} sont autorisés pour ce devoir.",
+        "uploadingPercent": "Téléversement… {{percent}} %"
     },
     "htmlSlideIframe": {
         "documentTitle": "Document"

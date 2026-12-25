@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canShowLatestAttemptReport,
+  hasSubmittedManualTest,
   isHeldUntilAssessmentEnd,
   surveyCardState,
 } from "./survey-card-state";
@@ -193,5 +194,48 @@ describe("canShowLatestAttemptReport (live card)", () => {
     ).toBe(false);
     expect(canShowLatestAttemptReport({ ...finished, report_release_status: "PENDING" }, 1)).toBe(false);
     expect(canShowLatestAttemptReport({ ...finished, play_mode: "SURVEY" }, 1)).toBe(false);
+  });
+});
+
+describe("hasSubmittedManualTest", () => {
+  const manual = { evaluation_type: "MANUAL", play_mode: "EXAM" };
+
+  it("is true once a copy-checked test's latest attempt has ended", () => {
+    expect(
+      hasSubmittedManualTest({ ...manual, recent_attempt_status: "ENDED" }, 1)
+    ).toBe(true);
+  });
+
+  it("ignores the case of the evaluation type", () => {
+    expect(
+      hasSubmittedManualTest(
+        { ...manual, evaluation_type: "manual", recent_attempt_status: "ENDED" },
+        2
+      )
+    ).toBe(true);
+  });
+
+  it("is false while the attempt is still running or never started", () => {
+    expect(
+      hasSubmittedManualTest({ ...manual, recent_attempt_status: "LIVE" }, 1)
+    ).toBe(false);
+    expect(
+      hasSubmittedManualTest({ ...manual, recent_attempt_status: null }, 0)
+    ).toBe(false);
+  });
+
+  it("is false for auto-marked tests and surveys", () => {
+    expect(
+      hasSubmittedManualTest(
+        { evaluation_type: "AUTO", play_mode: "EXAM", recent_attempt_status: "ENDED" },
+        1
+      )
+    ).toBe(false);
+    expect(
+      hasSubmittedManualTest(
+        { evaluation_type: "MANUAL", play_mode: "SURVEY", recent_attempt_status: "ENDED" },
+        1
+      )
+    ).toBe(false);
   });
 });

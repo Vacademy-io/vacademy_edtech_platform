@@ -101,3 +101,23 @@ export const canShowLatestAttemptReport = (
   info.recent_attempt_status === "ENDED" &&
   Boolean(info.last_attempt_id) &&
   !isResultHeld(info, now);
+
+/**
+ * A teacher-checked (MANUAL) test whose latest attempt is in. The card says so
+ * and asks before a fresh attempt: learners who could not tell their paper had
+ * gone in were starting new attempts minutes after submitting, just to upload
+ * the same copy again. Not every such attempt carries an uploaded copy (typed
+ * or on-screen answers submit too), so callers must not claim one.
+ */
+export const hasSubmittedManualTest = (
+  info: {
+    evaluation_type?: string | null;
+    play_mode?: string | null;
+    recent_attempt_status?: string | null;
+  },
+  usedAttempts: number
+): boolean =>
+  (info.evaluation_type ?? "").toUpperCase() === "MANUAL" &&
+  info.play_mode !== "SURVEY" &&
+  usedAttempts > 0 &&
+  info.recent_attempt_status === "ENDED";
