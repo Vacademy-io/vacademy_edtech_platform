@@ -51,7 +51,20 @@
             "upload": "Téléverser",
             "uploading": "Téléversement...",
             "back": "Retour",
-            "replace": "Remplacer le PDF"
+            "replace": "Remplacer le PDF",
+            "uploaded": "Téléversé",
+            "uploadedPreview": "Téléversé — voir votre copie",
+            "uploadedBanner": "Votre copie est téléversée. Vérifiez-la, puis appuyez sur Soumettre pour l'envoyer à votre enseignant.",
+            "uploadDialog": {
+                "uploadingTitle": "Téléversement de votre copie",
+                "uploadingHint": "Gardez cette page ouverte jusqu'à la fin du téléversement. Inutile de la téléverser à nouveau.",
+                "finishing": "Presque terminé…",
+                "failedTitle": "Échec du téléversement",
+                "failedDescription": "Votre copie n'a pas été téléversée. Vérifiez votre connexion Internet et réessayez.",
+                "retry": "Réessayer",
+                "chooseAnother": "Choisir un autre fichier",
+                "cancel": "Annuler"
+            }
         },
         "exitWarning": {
             "description": "Votre test est toujours en cours. Vous ne pouvez pas revenir en arrière pendant la tentative. Utilisez le bouton Soumettre lorsque vous avez terminé — vos réponses sont enregistrées automatiquement."
@@ -60,7 +73,8 @@
             "missingAttemptId": "Échec de la soumission : identifiant de tentative manquant.",
             "submitSuccess": "Test soumis avec succès !",
             "retrying": "Échec de la soumission. Nouvelle tentative ({{attempt}}/{{max}})...",
-            "submitFailed": "Impossible de soumettre votre test. Veuillez vérifier votre connexion et réessayer."
+            "submitFailed": "Impossible de soumettre votre test. Veuillez vérifier votre connexion et réessayer.",
+            "copyUploaded": "Copie téléversée. Vérifiez-la, puis appuyez sur Soumettre."
         }
     },
     "networkStatus": {
