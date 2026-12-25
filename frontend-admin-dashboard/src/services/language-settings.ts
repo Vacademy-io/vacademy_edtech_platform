@@ -27,7 +27,7 @@ export interface LanguageSetting {
 /**
  * Languages AI-written reports and feedback can be written in (LANGUAGE_SETTING.report_language).
  * Wider than the portal's UI locales: the model writes them, no translation files needed.
- * Only languages the report PDF and the checked copy can draw; same codes as admin-core
+ * Only languages the report PDF can draw; same codes as admin-core
  * InstituteReportLanguageService.LANGUAGES.
  */
 export const REPORT_LANGUAGES: ReadonlyArray<{ code: string; label: string }> = [

@@ -45,7 +45,7 @@
             "timezoneHelp": "Used for date and time display across the portal.",
             "timezonePlaceholder": "Select timezone",
             "reportLanguageLabel": "Reports & AI feedback language",
-            "reportLanguageHelp": "Progress reports, the AI report after a quiz or test, and AI check remarks on assignments are written in this language. Applies to reports made after you save. Remarks on checked copies stay in English for Turkish, Russian and Kazakh.",
+            "reportLanguageHelp": "Progress reports, the AI report after a quiz or test, and batch report analysis are written in this language. Applies to reports made after you save. Copy checking is not affected: a copy is checked in its own language.",
             "selectPlaceholder": "Select language",
             "loading": "Loading language settings…",
             "save": "Save language settings",
