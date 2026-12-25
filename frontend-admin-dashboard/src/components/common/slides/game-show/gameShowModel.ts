@@ -278,6 +278,38 @@ export function playerDisplayName(p: { name?: string | null; username: string })
     return stageName(p.name || p.username);
 }
 
+/**
+ * For themes that show the question picture mid-stage: the first picture that stands on its own
+ * line (pictures inside a sentence, like equations, stay in the text), its address resolved
+ * (http/https or data:image only), and the question HTML without that one picture. Otherwise the
+ * HTML comes back unchanged with src null.
+ */
+export function splitFirstImage(html: string | null | undefined): { src: string | null; html: string } {
+    const source = html ?? '';
+    if (!source || typeof DOMParser === 'undefined' || !/<img\b/i.test(source)) return { src: null, html: source };
+    const doc = new DOMParser().parseFromString(source, 'text/html');
+    const img = Array.from(doc.body.querySelectorAll('img')).find((el) => {
+        const parent = el.parentElement;
+        return !parent || parent === doc.body || (parent.textContent ?? '').trim() === '';
+    });
+    const raw = img?.getAttribute('src')?.trim();
+    if (!img || !raw) return { src: null, html: source };
+    let src: string | null = null;
+    if (/^data:image\//i.test(raw)) {
+        src = raw;
+    } else {
+        try {
+            const url = new URL(raw, window.location.href);
+            if (url.protocol === 'http:' || url.protocol === 'https:') src = url.href;
+        } catch {
+            src = null;
+        }
+    }
+    if (!src) return { src: null, html: source };
+    img.remove();
+    return { src, html: doc.body.innerHTML };
+}
+
 /** "1.8 s" */
 export function formatSeconds(ms: number): string {
     const s = Math.max(0, ms) / 1000;

@@ -6,9 +6,9 @@
  * (onClose); the parent shows the banner by passing `closing`. Never shows who chose what.
  */
 import type { CSSProperties, ReactNode } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { GameGlyph, optionGlyph, optionLetter, resolveGameTheme } from '../game-theme';
-import { isChoiceQuestion, questionKindLabel } from './gameShowModel';
+import { isChoiceQuestion, questionKindLabel, splitFirstImage } from './gameShowModel';
 import { playGameMoment, setStageIntensity, setStageMusic } from './gameSound';
 import { RichText } from './RichText';
 import type { GameAnswerCount, GameStageQuestion } from './types';
@@ -58,6 +58,10 @@ export function GameQuestionStage({
     leadingControls,
 }: GameQuestionStageProps) {
     const theme = resolveGameTheme(themeId);
+    // Block Party shows the question picture (or spinning shapes) in the middle of the stage
+    const midStage = theme.id === 'block_party';
+    const stage = useMemo(() => (midStage ? splitFirstImage(question.html) : null), [midStage, question.html]);
+    const mediaSrc = stage?.src ?? null;
     const now = useServerNow(serverNow, closing === null);
     const limitMs = question.timeLimitSeconds * 1000;
     const known = answerOpenAt !== null && Number.isFinite(answerOpenAt);
@@ -171,8 +175,24 @@ export function GameQuestionStage({
                 <span className="gt-chip">{questionKindLabel(question.kind)}</span>
             </header>
 
-            <div className="gs-question-body">
-                <RichText html={question.html} className="gt-heading gs-question gs-clamp-3" />
+            <div className={midStage ? 'gs-question-body gs-bp-stage' : 'gs-question-body'}>
+                <RichText html={stage ? stage.html : question.html} className="gt-heading gs-question gs-clamp-3" />
+
+                {midStage ? (
+                    <div className="gs-media" aria-hidden={mediaSrc ? undefined : true}>
+                        {mediaSrc ? (
+                            <img src={mediaSrc} alt="" />
+                        ) : (
+                            <div className="gs-pinwheel">
+                                {[0, 1, 2, 3].map((i) => (
+                                    <span key={i} className={`gs-pinwheel-shape is-${i}`}>
+                                        <GameGlyph glyph={optionGlyph(i)} />
+                                    </span>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                ) : null}
 
                 <div className="gs-meter">
                     {limitMs > 0 ? (
