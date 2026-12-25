@@ -1,0 +1,183 @@
+/*
+ * Join page in a Game Show session's theme. Every rule is under .gs-join-themed, which the page
+ * only sets once the typed invite code turns out to be a Game Show session, so the plain join
+ * page (Classic sessions, unknown codes) is unchanged. Unlayered CSS: wins over the Tailwind v4
+ * utility layer on the same elements.
+ */
+
+.gs-join-themed {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 20px 16px;
+    overflow: hidden;
+    color: var(--gt-text);
+    font-family: var(--gt-font-body);
+}
+
+.gs-join-themed .gs-join-inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 28rem;
+}
+
+.gs-join-themed .gs-join-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.gs-join-themed .gs-join-heading {
+    margin: 0;
+    font-size: 2.1rem;
+    line-height: 1.1;
+}
+
+.gs-join-themed .gs-join-card {
+    border: 1px solid var(--gt-border);
+    border-radius: var(--gt-radius);
+    background-color: var(--gt-surface);
+    box-shadow: var(--gt-shadow);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+.gs-join-themed .gs-join-tint {
+    display: none;
+}
+
+.gs-join-themed .gs-join-title {
+    color: var(--gt-text);
+    font-family: var(--gt-font-heading);
+    font-weight: var(--gt-heading-weight);
+    font-size: 1.4rem;
+}
+
+.gs-join-themed .gs-join-desc,
+.gs-join-themed .gs-join-help {
+    color: var(--gt-muted);
+}
+
+.gs-join-themed .gs-join-label {
+    color: var(--gt-text);
+    font-weight: 700;
+}
+
+.gs-join-themed .gs-join-input {
+    height: 48px;
+    border: 2px solid var(--gt-border);
+    border-radius: var(--gt-radius-sm);
+    background-color: var(--gt-bg);
+    color: var(--gt-text);
+    font-family: var(--gt-font-body);
+    font-weight: 700;
+    font-size: 1.05rem;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+.gs-join-themed .gs-join-input::placeholder {
+    color: var(--gt-muted);
+    opacity: 0.75;
+}
+
+.gs-join-themed .gs-join-input:focus {
+    border-color: var(--gt-accent);
+    box-shadow: 0 0 0 3px var(--gt-glow);
+}
+
+.gs-join-themed .gs-join-ghost {
+    border: 1px solid var(--gt-border);
+    background-color: var(--gt-surface-2);
+    color: var(--gt-text);
+}
+
+.gs-join-themed .gs-join-submit {
+    height: 52px;
+    border: 0;
+    border-radius: var(--gt-radius-btn);
+    background-color: var(--gt-accent);
+    background-image: none;
+    color: var(--gt-accent-text);
+    font-family: var(--gt-font-heading);
+    font-weight: 900;
+    font-size: 1.1rem;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+    transform: none;
+}
+
+.gs-join-themed .gs-join-submit:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+}
+
+.gs-join-themed .gs-join-footer {
+    margin-top: 28px;
+    text-align: center;
+}
+
+.gs-join-themed .gs-join-footnote {
+    color: var(--gt-muted);
+    font-size: 0.75rem;
+    opacity: 0.8;
+}
+
+/* Error text readable on light and dark theme cards */
+.gs-join-themed .gs-join-card .text-red-300 {
+    color: var(--gt-danger);
+}
+
+/* Block Party: a white join card with dark text, like its white question bar */
+.gs-join-themed[data-game-theme='block_party'] .gs-join-card {
+    border: 0;
+    background-color: var(--gt-bp-card);
+}
+
+.gs-join-themed[data-game-theme='block_party'] .gs-join-title,
+.gs-join-themed[data-game-theme='block_party'] .gs-join-label {
+    color: var(--gt-bp-card-text);
+}
+
+.gs-join-themed[data-game-theme='block_party'] .gs-join-desc,
+.gs-join-themed[data-game-theme='block_party'] .gs-join-help {
+    color: var(--gt-bp-card-text);
+    opacity: 0.7;
+}
+
+.gs-join-themed[data-game-theme='block_party'] .gs-join-input {
+    border-color: var(--gt-silver);
+    background-color: var(--gt-bp-card);
+    color: var(--gt-bp-card-text);
+    text-align: center;
+}
+
+.gs-join-themed[data-game-theme='block_party'] .gs-join-input::placeholder {
+    color: var(--gt-bp-card-text);
+    opacity: 0.45;
+}
+
+.gs-join-themed[data-game-theme='block_party'] .gs-join-ghost {
+    border-color: var(--gt-silver);
+    background-color: var(--gt-bp-card);
+    color: var(--gt-bp-card-text);
+}
+
+.gs-join-themed[data-game-theme='block_party'] .gs-join-submit {
+    background-color: var(--gt-bp-card-text);
+    color: var(--gt-bp-card);
+}
+
+.gs-join-themed[data-game-theme='block_party'] .gs-join-card .text-red-300 {
+    color: var(--gt-tile-0);
+}
