@@ -103,7 +103,7 @@ jobs:
             -e EXAM_MINUTES=${{ inputs.exam_minutes }} -e SYNC_INTERVAL=60 \
             2>&1 | grep -v 'level=warning' | tail -200 || true
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: k6-summary-${{ matrix.shard }}
