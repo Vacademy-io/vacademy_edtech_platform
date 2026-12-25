@@ -95,5 +95,15 @@ message are dropped.
 - Keep "label" the same each time a step happens. Put what differs in "value".
 - "value" and "state" can hold up to 2,000 characters each as JSON. One attempt can hold up to 3,000
   steps.
+- The teacher's view of a whole class counts a step by its part, block, action and target, and shows
+  no numbers. So put the result in the target as a word ('landing.on_pad', 'depth.too_deep'), give
+  each target one fixed label (the same sentence every time), and put the numbers in "value".
+- Where the learner steers something, report one step for each stretch, not one for each frame. Its
+  "state" may carry the path as path_xzh: 'x,z,height;x,z,height;...' in metres. The teacher's
+  record then draws the path, seen from above: +x to the right and +z towards the bottom, so a
+  world whose north is -z is drawn with north up. The format is strict: 2 to 200 points, plain
+  numbers with at most 6 digits before the point and 3 after (round them yourself: 0.1 m is
+  enough), no spaces, no exponent form, no ';' at the end. The whole "state" must still fit in
+  2,000 characters or it is dropped: about 30 points is plenty.
 - Never put a learner's personal details in a step.
 `;

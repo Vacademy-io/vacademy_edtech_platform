@@ -122,6 +122,11 @@
         "noEvents": "Nothing was recorded in this attempt.",
         "attemptHeading": "{{name}} · {{part}}",
         "moment": "At that moment: {{state}}",
+        "path": {
+            "caption": "Path seen from above: start ○, end ●. It spans about {{across}} m. Height from {{low}} to {{high}} m: a thicker line means higher.",
+            "captionLevel": "Path seen from above: start ○, end ●. It spans about {{across}} m. Height about {{height}} m.",
+            "label": "Drawing of the path the learner steered, seen from above"
+        },
         "selfReported": "Recorded by the simulation page in the learner's browser.",
         "block": {
             "look": "Looked",

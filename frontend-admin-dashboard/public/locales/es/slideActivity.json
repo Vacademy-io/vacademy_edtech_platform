@@ -126,6 +126,11 @@
         "noEvents": "No se registró nada en este intento.",
         "attemptHeading": "{{name}} · {{part}}",
         "moment": "En ese momento: {{state}}",
+        "path": {
+            "caption": "Trayectoria vista desde arriba: inicio ○, fin ●. Abarca unos {{across}} m. Altura de {{low}} a {{high}} m: una línea más gruesa indica más altura.",
+            "captionLevel": "Trayectoria vista desde arriba: inicio ○, fin ●. Abarca unos {{across}} m. Altura de unos {{height}} m.",
+            "label": "Dibujo de la trayectoria que siguió el estudiante, vista desde arriba"
+        },
         "selfReported": "Registrado por la página de la simulación en el navegador del estudiante.",
         "block": {
             "look": "Miró",

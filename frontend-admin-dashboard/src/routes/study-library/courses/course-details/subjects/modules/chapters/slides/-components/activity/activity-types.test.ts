@@ -444,5 +444,6 @@ describe('simulation preview', () => {
         expect(SIMULATION_PAGE_GUIDE).not.toContain('nothing is saved');
         expect(SIMULATION_PAGE_GUIDE).toContain('at most 600 steps');
         expect(SIMULATION_PAGE_GUIDE).toContain('30 attempts on one slide in 24 hours');
+        expect(SIMULATION_PAGE_GUIDE).toContain("path_xzh: 'x,z,height;x,z,height;...'");
     });
 });

@@ -86,6 +86,170 @@ export function simFactText(value: unknown, max = 240): string {
     return clip([head, ...rest].filter(Boolean).join(' · '), max);
 }
 
+/** One point of a path a learner steered: metres, seen from above, with the height. */
+export interface SimPathPoint {
+    x: number;
+    z: number;
+    h: number;
+}
+
+// A plain number of metres: at most six digits before the point and three after. No exponent
+// form and no endless digit runs, so no span of a path can overflow into NaN or Infinity.
+const PATH_NUMBER = String.raw`-?\d{1,6}(?:\.\d{1,3})?`;
+const PATH_POINT = new RegExp(`^${PATH_NUMBER},${PATH_NUMBER},${PATH_NUMBER}$`);
+
+/**
+ * The path a live-control step carries in its state as `path_xzh`: "x,z,height;x,z,height;…"
+ * in metres. Null unless there are 2 to 200 points and every one is three plain numbers:
+ * a string in any other shape is shown as the text it is.
+ */
+export function simPath(state: unknown): SimPathPoint[] | null {
+    if (!state || typeof state !== 'object' || Array.isArray(state)) return null;
+    const raw = (state as Record<string, unknown>).path_xzh;
+    if (typeof raw !== 'string' || raw.length > 2000) return null;
+    const parts = raw.split(';');
+    if (parts.length < 2 || parts.length > 200) return null;
+    const points: SimPathPoint[] = [];
+    for (const part of parts) {
+        if (!PATH_POINT.test(part)) return null;
+        const [x, z, h] = part.split(',').map(Number) as [number, number, number];
+        points.push({ x, z, h });
+    }
+    return points;
+}
+
+const SKETCH = {
+    width: 220,
+    height: 132,
+    pad: 12,
+    // a path smaller than this many metres is not blown up to fill the frame
+    least: 2,
+    // a climb smaller than this many metres is level flight
+    level: 0.5,
+    // line widths from the lowest quarter of the climb to the highest
+    widths: [1.5, 2.25, 3, 4],
+} as const;
+
+/** Where each point of a path falls in the drawing: one scale for both directions, centred. */
+export function simPathLayout(points: SimPathPoint[]) {
+    const xs = points.map((p) => p.x);
+    const zs = points.map((p) => p.z);
+    const hs = points.map((p) => p.h);
+    const minX = Math.min(...xs);
+    const minZ = Math.min(...zs);
+    const spanX = Math.max(...xs) - minX;
+    const spanZ = Math.max(...zs) - minZ;
+    const low = Math.min(...hs);
+    const high = Math.max(...hs);
+    const roomX = SKETCH.width - 2 * SKETCH.pad;
+    const roomZ = SKETCH.height - 2 * SKETCH.pad;
+    // A hover is a knot of points a few centimetres apart: it must stay a knot, not fill the frame.
+    const scale = Math.min(
+        roomX / Math.max(spanX, SKETCH.least),
+        roomZ / Math.max(spanZ, SKETCH.least)
+    );
+    const left = SKETCH.pad + (roomX - spanX * scale) / 2;
+    const top = SKETCH.pad + (roomZ - spanZ * scale) / 2;
+    // Centimetres of wobble in a hover are not a climb: the line must not show steps for them.
+    const level = high - low < SKETCH.level;
+    return {
+        low,
+        high,
+        level,
+        across: Math.max(spanX, spanZ),
+        dots: points.map((p) => ({
+            x: left + (p.x - minX) * scale,
+            y: top + (p.z - minZ) * scale,
+            // 0 = the lowest point of this path, 1 = the highest; level flight sits in between
+            lift: level ? 0.5 : (p.h - low) / (high - low),
+        })),
+    };
+}
+
+const tenth = (v: number): number => Math.round(v * 10) / 10;
+
+/**
+ * The line of a path as one stroke per width: each stretch goes to the width of its height, a
+ * thicker line being higher. The strokes are one solid colour, so where a path crosses itself or
+ * its points crowd (a slow stretch, a hover) the ink cannot add up and look higher than it was.
+ * A handful of elements whatever the number of points: a long attempt stays cheap to open.
+ */
+export function simPathStrokes(dots: { x: number; y: number; lift: number }[]): string[] {
+    const strokes = SKETCH.widths.map(() => '');
+    const top = SKETCH.widths.length - 1;
+    for (let i = 1; i < dots.length; i++) {
+        const from = dots[i - 1];
+        const to = dots[i];
+        if (!from || !to) continue;
+        const band = Math.min(top, Math.floor(((from.lift + to.lift) / 2) * SKETCH.widths.length));
+        strokes[band] += `M${tenth(from.x)} ${tenth(from.y)}L${tenth(to.x)} ${tenth(to.y)}`;
+    }
+    return strokes;
+}
+
+const metres = (v: number): string =>
+    Math.abs(v) >= 10 ? String(Math.round(v)) : String(Math.round(v * 10) / 10);
+
+/** The path of one live-control step, seen from above. A thicker line is higher. */
+export function SimPathSketch({ points }: { points: SimPathPoint[] }) {
+    const { t } = useTranslation('slideActivity');
+    const { dots, low, high, level, across } = simPathLayout(points);
+    const first = dots[0];
+    const last = dots[dots.length - 1];
+    if (!first || !last) return null;
+    return (
+        <figure className="flex flex-col gap-1">
+            <svg
+                viewBox={`0 0 ${SKETCH.width} ${SKETCH.height}`}
+                width={SKETCH.width}
+                height={SKETCH.height}
+                role="img"
+                aria-label={t('sim.path.label')}
+                className="max-w-full rounded-md border border-neutral-200 bg-neutral-50"
+            >
+                {/* Dark neutral ink: it reads on any institute colour. */}
+                {simPathStrokes(dots).map(
+                    (d, band) =>
+                        d && (
+                            <path
+                                key={band}
+                                d={d}
+                                fill="none"
+                                className="stroke-neutral-600"
+                                strokeWidth={SKETCH.widths[band]}
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            />
+                        )
+                )}
+                {/* An open ring wider than the dot: a path that ends where it began shows both,
+                    and the line under the ring stays visible. */}
+                <circle
+                    cx={first.x}
+                    cy={first.y}
+                    r={5}
+                    fill="none"
+                    className="stroke-neutral-900"
+                    strokeWidth={1.5}
+                />
+                <circle cx={last.x} cy={last.y} r={3} className="fill-neutral-900" />
+            </svg>
+            <figcaption className="text-caption text-neutral-500">
+                {level
+                    ? t('sim.path.captionLevel', {
+                          across: metres(across),
+                          height: metres((low + high) / 2),
+                      })
+                    : t('sim.path.caption', {
+                          across: metres(across),
+                          low: metres(low),
+                          high: metres(high),
+                      })}
+            </figcaption>
+        </figure>
+    );
+}
+
 const when = (iso: string | null): string => {
     if (!iso) return '';
     const d = new Date(iso);
@@ -509,7 +673,17 @@ function EventRow({ event }: { event: SimEvent }) {
     const system = event.block === 'system';
     // Everything that was kept: a typed answer or a reflection is read in full here.
     const fact = simFactText(event.value, 2000);
-    const moment = simFactText(event.state, 160);
+    // A steered path is drawn; the rest of the situation stays one line of text.
+    const path = simPath(event.state);
+    const situation =
+        path && event.state && typeof event.state === 'object'
+            ? Object.fromEntries(
+                  Object.entries(event.state as Record<string, unknown>).filter(
+                      ([k]) => k !== 'path_xzh'
+                  )
+              )
+            : event.state;
+    const moment = simFactText(situation, 160);
     const text =
         event.label || [event.action.replace(/_/g, ' '), event.target].filter(Boolean).join(' · ');
     return (
@@ -530,6 +704,7 @@ function EventRow({ event }: { event: SimEvent }) {
                     )}
                 </div>
                 {fact && <p className="break-words text-caption text-neutral-700">{fact}</p>}
+                {path && <SimPathSketch points={path} />}
                 {moment && (
                     <p className="break-words text-caption text-neutral-500">
                         {t('sim.moment', { state: moment })}

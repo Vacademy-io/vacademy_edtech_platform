@@ -102,6 +102,11 @@
         "noEvents": "Rien n'a été enregistré dans cet essai.",
         "attemptHeading": "{{name}} · {{part}}",
         "moment": "À ce moment : {{state}}",
+        "path": {
+            "caption": "Trajectoire vue de dessus : départ ○, arrivée ●. Elle s'étend sur environ {{across}} m. Hauteur de {{low}} à {{high}} m : un trait plus épais indique une plus grande hauteur.",
+            "captionLevel": "Trajectoire vue de dessus : départ ○, arrivée ●. Elle s'étend sur environ {{across}} m. Hauteur d'environ {{height}} m.",
+            "label": "Dessin de la trajectoire suivie par l'apprenant, vue de dessus"
+        },
         "selfReported": "Enregistré par la page de simulation dans le navigateur de l'apprenant.",
         "block": {
             "look": "A regardé",
