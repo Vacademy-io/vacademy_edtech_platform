@@ -857,7 +857,7 @@ public class ChatbotFlowEngine {
             NotificationLog outLog = new NotificationLog();
             outLog.setNotificationType("WHATSAPP_MESSAGE_OUTGOING");
             outLog.setChannelId(context.getPhoneNumber());
-            outLog.setBody(messageBody);
+            outLog.setBody(credentialWhatsAppText.typedWithoutPasswords(messageBody));
             outLog.setSource("CHATBOT_FLOW");
             // The provider message id from the send this row describes. It is the only key the
             // sent/delivered/read webhooks join on, so without it a bot reply keeps a single grey

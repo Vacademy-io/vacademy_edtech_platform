@@ -13,6 +13,7 @@ import vacademy.io.notification_service.features.chatbot_flow.dto.SessionWindowD
 import vacademy.io.notification_service.features.chatbot_flow.engine.provider.ChatbotMessageProvider;
 import vacademy.io.notification_service.features.chatbot_flow.entity.ChatbotEscalation;
 import vacademy.io.notification_service.features.combot.entity.ChannelToInstituteMapping;
+import vacademy.io.notification_service.features.credential_text.CredentialWhatsAppText;
 import vacademy.io.notification_service.features.combot.repository.ChannelToInstituteMappingRepository;
 import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
 import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
@@ -75,6 +76,29 @@ public class WhatsAppInboxService {
     @Autowired(required = false)
     public void setOriginResolver(WhatsAppMessageOriginResolver originResolver) {
         this.originResolver = originResolver;
+    }
+
+    /** What the history keeps of a typed message. Optional: without it a text is kept as written. */
+    private CredentialWhatsAppText credentialWhatsAppText = CredentialWhatsAppText.keeping();
+
+    @Autowired(required = false)
+    public void setCredentialWhatsAppText(CredentialWhatsAppText credentialWhatsAppText) {
+        this.credentialWhatsAppText = credentialWhatsAppText;
+    }
+
+    /**
+     * A typed text or caption as the history keeps it. What goes out is never this one. The row of
+     * a send is given its text as written: {@link #saveOutgoingLog} and the row of a refused send
+     * turn it into this.
+     */
+    private String kept(String text) {
+        return credentialWhatsAppText == null ? text : credentialWhatsAppText.typedWithoutPasswords(text);
+    }
+
+    /** An attachment as the history keeps it: the same file, the caption as {@link #kept}. */
+    private WhatsAppMediaPolicy.Media kept(WhatsAppMediaPolicy.Media media) {
+        return media == null || media.caption() == null ? media
+                : new WhatsAppMediaPolicy.Media(media.type(), media.url(), kept(media.caption()), media.filename());
     }
 
     public List<InboxConversationDTO> getConversations(String instituteId, int offset, int limit) {
@@ -547,7 +571,7 @@ public class WhatsAppInboxService {
 
         return InboxMessageDTO.builder()
                 .id(outLog.getId())
-                .body(text)
+                .body(outLog.getBody())
                 .direction("OUTGOING")
                 .timestamp(outLog.getNotificationDate())
                 .source("INBOX")
@@ -593,7 +617,7 @@ public class WhatsAppInboxService {
         NotificationLog outLog = new NotificationLog();
         outLog.setNotificationType("WHATSAPP_MESSAGE_OUTGOING");
         outLog.setChannelId(phone);
-        outLog.setBody(text);
+        outLog.setBody(kept(text));
         outLog.setSource("ENGAGEMENT_ENGINE");   // engine-gated: Phase-0 correlation stamping keys on this
         outLog.setSourceId(providerMessageId);   // wamid → exact join for the sent/delivered/read webhooks
         outLog.setCorrelationId(correlationId);  // the engagement action id → ledger attribution
@@ -650,7 +674,8 @@ public class WhatsAppInboxService {
         NotificationLog outLog = new NotificationLog();
         outLog.setNotificationType("WHATSAPP_MESSAGE_OUTGOING");
         outLog.setChannelId(phone);
-        outLog.setBody(safeCaption != null && !safeCaption.isBlank() ? safeCaption : "[" + mediaType + "] " + mediaUrl);
+        outLog.setBody(safeCaption != null && !safeCaption.isBlank()
+                ? kept(safeCaption) : "[" + mediaType + "] " + mediaUrl);
         outLog.setSource("ENGAGEMENT_ENGINE");
         outLog.setSourceId(providerMessageId);
         outLog.setCorrelationId(correlationId);
@@ -717,7 +742,7 @@ public class WhatsAppInboxService {
             // of the media to show WHICH attachment was refused.
             sendFailureService.logFailure(instituteId, phone, channel.businessChannelId(), null,
                     media.type(), mediaPolicy.summaryBody(media), "INBOX", e.getMessage(),
-                    mediaPolicy.toLogPayload(media));
+                    mediaPolicy.toLogPayload(kept(media)));
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.BAD_GATEWAY,
                     "WhatsApp rejected the " + media.type() + ": " + e.getMessage());
@@ -725,7 +750,7 @@ public class WhatsAppInboxService {
 
         String payloadJson = null;
         try {
-            payloadJson = objectMapper.writeValueAsString(mediaPolicy.toLogPayload(media));
+            payloadJson = objectMapper.writeValueAsString(mediaPolicy.toLogPayload(kept(media)));
         } catch (Exception e) {
             // A thread bubble without its attachment is a cosmetic loss; a send we already made and
             // failed to record would be worse.
@@ -834,7 +859,7 @@ public class WhatsAppInboxService {
         NotificationLog outLog = new NotificationLog();
         outLog.setNotificationType(OUTGOING);
         outLog.setChannelId(phone);
-        outLog.setBody(body);
+        outLog.setBody(kept(body));
         outLog.setSource("INBOX");
         outLog.setSourceId(providerMessageId);
         outLog.setSenderBusinessChannelId(businessChannelId);

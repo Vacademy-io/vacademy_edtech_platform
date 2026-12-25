@@ -39,6 +39,10 @@ import java.util.stream.Stream;
  * </ul>
  * The message that goes out is the same with either value. With {@code drop} a send, and an event with
  * the text of a message of ours, cost one lookup of the template by institute and name.
+ *
+ * <p>A message written by hand (a reply from the inbox, a caption, a chatbot's own text) has no template
+ * to say where its password is: {@link #typedWithoutPasswords} goes by the word for a password and the
+ * sign after it.
  */
 @Slf4j
 @Component
@@ -89,6 +93,36 @@ public class CredentialWhatsAppText {
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
+    /** The word for a password in a message written by hand. */
+    private static final String TYPED_LABEL = "(?:pass ?word|passwd|pwd)";
+
+    /** What is not a password after its label: the mark itself, and a web address. */
+    private static final String NOT_A_VALUE = "(?!\\[password not kept\\]|https?://|www\\.)";
+
+    /** "Password: Abc@123", "pwd = x1", "*Password:* *Abc@123*": label, sign and value on one line. */
+    private static final Pattern TYPED_ON_ONE_LINE = Pattern.compile(
+            "(" + TYPED_LABEL + "[ \\t*_~]{0,4}(?::|=| - )[*_~]{0,3}[ \\t\\u00a0]*[*_~]{0,3})"
+                    + NOT_A_VALUE + "[^\\s\\u00a0:=/*_~]\\S*",
+            Pattern.CASE_INSENSITIVE);
+
+    /** The label alone on its line, and the value as the only word of the next line. */
+    private static final Pattern TYPED_ON_THE_NEXT_LINE = Pattern.compile(
+            "(" + TYPED_LABEL + "[ \\t*_~]{0,4}(?::|=| - )[ \\t\\u00a0*_~]*\\r?\\n[ \\t]*[*_~]{0,3})"
+                    + NOT_A_VALUE + "[^\\s\\u00a0:=/*_~]\\S*(?=[ \\t\\r]*(?:\\n|$))",
+            Pattern.CASE_INSENSITIVE);
+
+    /** After "is" a value counts only with a digit or a sign in it, and four characters or longer. */
+    private static final String LOOKS_LIKE_ONE = "(?=\\S*[0-9@#$%^&+!])[^\\s\\u00a0:=/*_~]\\S{3,}";
+
+    /**
+     * "your password is Abc@123", "password for ravi is: Abc@123". "Your password is wrong" stays as
+     * written: the value has to look like one.
+     */
+    private static final Pattern TYPED_AFTER_IS = Pattern.compile(
+            "(\\b" + TYPED_LABEL + "(?: for \\S{1,60})? is\\b[ \\t\\u00a0]*[:=-]?[ \\t\\u00a0]*[*_~]{0,3})"
+                    + NOT_A_VALUE + LOOKS_LIKE_ONE,
+            Pattern.CASE_INSENSITIVE);
+
     private final boolean drop;
     private final NotificationTemplateRepository templates;
 
@@ -107,6 +141,33 @@ public class CredentialWhatsAppText {
     /** For a service built without the switch. */
     public static CredentialWhatsAppText keeping() {
         return new CredentialWhatsAppText(false, null);
+    }
+
+    /**
+     * A message written by hand, as the history keeps it: with {@link #MARK} in place of a password
+     * that follows its label. The text itself with {@code keep}, and when it names no password. The
+     * message that goes out is never this one.
+     */
+    public String typedWithoutPasswords(String text) {
+        if (!drop || text == null || text.isEmpty()) return text;
+        try {
+            return markTyped(text);
+        } catch (RuntimeException e) {
+            // Keeping the row matters more than this: the text stays as written.
+            log.warn("typed text left as written: {}", e.getClass().getSimpleName());
+            return text;
+        }
+    }
+
+    /**
+     * {@code text} with {@link #MARK} in place of each password that follows its label. A text that
+     * went through here gives itself back.
+     */
+    static String markTyped(String text) {
+        String mark = "$1" + Matcher.quoteReplacement(MARK);
+        String kept = TYPED_ON_ONE_LINE.matcher(text).replaceAll(mark);
+        kept = TYPED_ON_THE_NEXT_LINE.matcher(kept).replaceAll(mark);
+        return TYPED_AFTER_IS.matcher(kept).replaceAll(mark);
     }
 
     /** Whether a message is a stored one whose password was not kept, sent again. */

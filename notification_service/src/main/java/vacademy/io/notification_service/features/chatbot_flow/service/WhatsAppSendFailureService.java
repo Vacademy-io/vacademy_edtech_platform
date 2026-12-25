@@ -3,7 +3,9 @@ package vacademy.io.notification_service.features.chatbot_flow.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import vacademy.io.notification_service.features.credential_text.CredentialWhatsAppText;
 import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
 import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
 
@@ -43,6 +45,10 @@ public class WhatsAppSendFailureService {
     private final NotificationLogRepository notificationLogRepository;
     private final ObjectMapper objectMapper;
 
+    /** What the history keeps of a typed message. Field-injected and optional: null in hand-built fixtures. */
+    @Autowired(required = false)
+    private CredentialWhatsAppText credentialWhatsAppText;
+
     /**
      * Log one rejected send. Never throws — the caller is already on a failure path and a second
      * exception there would mask the original one.
@@ -77,7 +83,8 @@ public class WhatsAppSendFailureService {
             NotificationLog failedLog = new NotificationLog();
             failedLog.setNotificationType("WHATSAPP_MESSAGE_OUTGOING");
             failedLog.setChannelId(phone);
-            failedLog.setBody(body);
+            failedLog.setBody(credentialWhatsAppText == null ? body
+                    : credentialWhatsAppText.typedWithoutPasswords(body));
             failedLog.setSource(source != null ? source : "CHATBOT_FLOW");
             failedLog.setSenderBusinessChannelId(businessChannelId);
             failedLog.setInstituteId(instituteId);
