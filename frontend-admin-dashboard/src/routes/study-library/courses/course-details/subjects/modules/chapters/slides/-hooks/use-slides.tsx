@@ -436,6 +436,8 @@ export interface ScormSlidePayload {
     scorm_slide: {
         id: string; // The ScormSlide id returned from upload
     };
+    /** Replace file on an existing slide: point it at scorm_slide.id. Other saves never swap it. */
+    replace_package?: boolean;
 }
 
 export interface AssessmentSlidePayload {

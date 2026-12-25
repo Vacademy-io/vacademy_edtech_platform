@@ -59,6 +59,7 @@ public class SlideService {
     private final VideoSlideQuestionRepository videoSlideQuestionRepository;
     private final HtmlVideoSlideRepository htmlVideoSlideRepository;
     private final ScormSlideRepository scormSlideRepository;
+    private final ScormTrackingService scormTrackingService;
     private final AudioSlideRepository audioSlideRepository;
     private final QuizSlideQuestionRepository quizSlideQuestionRepository;
     private final AssessmentSlideRepository assessmentSlideRepository;
@@ -256,13 +257,19 @@ public class SlideService {
                     .map(chapterToSlides -> {
                         updateChapterToSlides(addScormSlideDTO.getSlideOrder(), addScormSlideDTO.getStatus(),
                                 chapterToSlides);
+                        // A package is never edited in place (a teacher's copy of a course shares it).
+                        // "Replace file" uploads a new one and points this slide at it, so the slide
+                        // keeps its id, place, rules and learner history.
+                        boolean packageReplaced = addScormSlideDTO.isReplacePackage()
+                                && pointSlideAtNewScormPackage(chapterToSlides.getSlide(),
+                                        addScormSlideDTO.getScormSlide());
                         updateSlide(addScormSlideDTO.getDescription(), addScormSlideDTO.getTitle(),
                                 addScormSlideDTO.getImageFileId(), addScormSlideDTO.getStatus(),
                                 chapterToSlides.getSlide());
-                        // No specific update for ScormSlide details as they are immutable after upload
-                        // usually,
-                        // but if needed, we could implement
-                        // updateScormSlide(addScormSlideDTO.getScormSlide(), ...)
+                        if (packageReplaced) {
+                            scormTrackingService.startNewAttemptsForReplacedPackage(slideId);
+                            bumpOfflineManifest(chapterId, addScormSlideDTO.getStatus(), "SLIDE_UPDATED_SCORM");
+                        }
                         notifyIfPublished(addScormSlideDTO.getStatus(), addScormSlideDTO.isNotify(), instituteId,
                                 chapterToSlides);
                         return "Slide updated successfully";
@@ -273,6 +280,22 @@ public class SlideService {
                 chapterId, moduleId, subjectId, packageSessionId);
         contentIndexMarker.mark(slideId, chapterId, "SLIDE_UPDATED_SCORM");
         return slideId;
+    }
+
+    /** @return true when the slide now uses a different package than before. */
+    private boolean pointSlideAtNewScormPackage(Slide slide, ScormSlideDTO scormSlideDTO) {
+        String newPackageId = scormSlideDTO == null ? null : scormSlideDTO.getId();
+        if (!StringUtils.hasText(newPackageId)) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST, "Upload the new SCORM package first");
+        }
+        if (newPackageId.equals(slide.getSourceId())) {
+            return false;
+        }
+        if (!scormSlideRepository.existsById(newPackageId)) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST, "SCORM package not found: " + newPackageId);
+        }
+        slide.setSourceId(newPackageId);
+        return true;
     }
 
     public String addScormSlide(AddScormSlideDTO addScormSlideDTO, String chapterId, String instituteId) {
@@ -864,7 +887,14 @@ public class SlideService {
         if (videoSlide != null && videoSlideDTO.getPublishedUrl() != null
                 && videoSlideDTO.getPublishedUrl().trim().length() > 0) {
             newPublishedUrl = videoSlideDTO.getPublishedUrl();
-            newPublishedLength = videoSlide.getPublishedVideoLengthInMillis();
+            // The video already live keeps its published length. A different video going live
+            // (a draft whose file was replaced or re-linked) brings the length saved with that
+            // draft: the old length would leave learners short of, or past, 100% watched.
+            Long draftLength = videoSlide.getVideoLengthInMillis();
+            boolean draftVideoGoingLive = !newPublishedUrl.equals(videoSlide.getPublishedUrl())
+                    && newPublishedUrl.equals(videoSlide.getUrl())
+                    && draftLength != null && draftLength > 0;
+            newPublishedLength = draftVideoGoingLive ? draftLength : videoSlide.getPublishedVideoLengthInMillis();
         } else {
             newPublishedUrl = videoSlide.getUrl();
             newPublishedLength = videoSlideDTO.getVideoLengthInMillis();

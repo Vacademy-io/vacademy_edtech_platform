@@ -21,6 +21,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { html } from '@yoopta/exports';
 import { SlidesMenuOption } from './slides-menu-options/slides-menu-option';
+import { ReplaceSlideFileButton } from './replace-slide-file/replace-slide-file-dialog';
 import { SlideBoardsButton } from './slide-boards-button';
 import { plugins, TOOLS, MARKS } from '@/constants/study-library/yoopta-editor-plugins-tools';
 import { useRouter, useBlocker } from '@tanstack/react-router';
@@ -661,6 +662,12 @@ export const SlideMaterial = ({
     // deep-link the slide — even when it's opened from a different chapter.
     const { modulesWithChaptersData } = useModulesWithChaptersStore();
     const { studyLibraryData } = useStudyLibraryStore();
+    // A teacher's editable copy of a published course shares its files with the live course
+    // until approval: a replaced PDF / video / audio would reach learners before review, and a
+    // replaced SCORM package would be dropped by the merge. So "Replace file" is not offered there.
+    const isEditableCopyOfLiveCourse = Boolean(
+        studyLibraryData?.find((c) => c.course.id === courseId)?.course?.originalCourseId
+    );
     const buildDraftContext = useCallback(
         (slideId: string): SlideDraftContext => {
             const contentState = useContentStore.getState();
@@ -3245,7 +3252,8 @@ export const SlideMaterial = ({
         if (activeItem.source_type?.toUpperCase() === 'AUDIO') {
             setContent(
                 <AudioSlidePreview
-                    key={activeItem.id}
+                    // Remount when "Replace file" swaps the audio.
+                    key={`${activeItem.id}-${activeItem.audio_slide?.audio_file_id ?? ''}`}
                     activeItem={activeItem}
                     isLearnerView={isLearnerView}
                 />
@@ -3257,7 +3265,8 @@ export const SlideMaterial = ({
         if (activeItem.source_type?.toUpperCase() === 'SCORM') {
             setContent(
                 <ScormSlidePreview
-                    key={activeItem.id}
+                    // Remount when "Replace file" points the slide at a new package.
+                    key={`${activeItem.id}-${activeItem.scorm_slide?.id ?? ''}`}
                     activeItem={activeItem}
                     isLearnerView={isLearnerView}
                 />
@@ -4347,6 +4356,9 @@ export const SlideMaterial = ({
         // Re-render the video preview when an external link is edited in place.
         activeItem?.video_slide?.url,
         activeItem?.video_slide?.published_url,
+        // "Replace file" on SCORM / audio slides.
+        activeItem?.scorm_slide?.id,
+        activeItem?.audio_slide?.audio_file_id,
         // Reload the editor with the restored content after a history restore.
         historyRestoreNonce,
         // Document + Quiz: re-render when the admin replaces the document.
@@ -4767,6 +4779,23 @@ export const SlideMaterial = ({
                                         <span className="hidden md:inline">Edit Link</span>
                                     </MyButton>
                                 )}
+
+                                {/* Uploaded-file slides (SCORM, PDF, video file, audio): swap the
+                                    file in place, keeping the slide, its place and its history. */}
+                                {!lectureReadOnly &&
+                                    !courseReadOnly &&
+                                    !isLearnerView &&
+                                    !isEditableCopyOfLiveCourse && (
+                                        <ReplaceSlideFileButton
+                                            slide={activeItem}
+                                            savers={{
+                                                addUpdateDocumentSlide,
+                                                addUpdateVideoSlide,
+                                                addUpdateAudioSlide,
+                                                addUpdateScormSlide,
+                                            }}
+                                        />
+                                    )}
 
                                 {!lectureReadOnly &&
                                     (!hidePublishButtons || // Show for admin users OR
