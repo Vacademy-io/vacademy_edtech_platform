@@ -173,6 +173,7 @@ class GameShowContractTest {
         assertThat(odd.get("game_mode").asText()).isEqualTo("CLASSIC");
         assertThat(odd.get("theme_id").asText()).isEqualTo("prime_time");
         assertThat(session("{\"theme_id\":\"Arcade_Pop\"}").created.get("theme_id").asText()).isEqualTo("arcade_pop");
+        assertThat(session("{\"theme_id\":\"block_party\"}").created.get("theme_id").asText()).isEqualTo("block_party");
         assertThat(odd.get("streak_mode").asText()).isEqualTo("SMALL");
         assertThat(odd.get("get_ready_seconds").asInt()).isEqualTo(10);
         assertThat(session("{\"get_ready_seconds\":-3}").created.get("get_ready_seconds").asInt()).isZero();

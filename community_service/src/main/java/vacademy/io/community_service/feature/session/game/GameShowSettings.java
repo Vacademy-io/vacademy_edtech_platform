@@ -15,7 +15,7 @@ public final class GameShowSettings {
     public static final String GAME_SHOW = "GAME_SHOW";
 
     public static final String DEFAULT_THEME = "prime_time";
-    public static final List<String> THEMES = List.of("arcade_pop", "prime_time", "boundary_night", "utsav_lights",
+    public static final List<String> THEMES = List.of("block_party", "arcade_pop", "prime_time", "boundary_night", "utsav_lights",
             "monsoon_calm", "clarity");
 
     public static final String STREAK_OFF = "OFF";
