@@ -7,6 +7,8 @@
  *   2. enabled_locales        → languages offered in the switcher
  *   3. content_source_locale  → language course content is authored in
  *   4. timezone               → institute IANA timezone
+ *   5. report_language        → language AI reports and feedback are written in
+ *                               (read by admin-core InstituteReportLanguageService)
  *
  * Persisted via the generic institute-setting endpoints
  * (POST .../institute/setting/v1/save-setting?settingKey=LANGUAGE_SETTING,
@@ -45,7 +47,13 @@ import {
     normalizeLocale,
     type SupportedLocale,
 } from '@/i18n/locales';
-import { setLanguageSettingCache, type LanguageSetting } from '@/services/language-settings';
+import {
+    DEFAULT_REPORT_LANGUAGE,
+    REPORT_LANGUAGES,
+    normalizeReportLanguage,
+    setLanguageSettingCache,
+    type LanguageSetting,
+} from '@/services/language-settings';
 import { REPORT_TIMEZONES } from './LeadReportSettings';
 
 const SETTING_KEY = 'LANGUAGE_SETTING';
@@ -108,6 +116,7 @@ export default function LanguageSettings() {
     const [contentSourceLocale, setContentSourceLocale] =
         useState<SupportedLocale>(DEFAULT_LOCALE);
     const [timezone, setTimezone] = useState<string>(DEFAULT_TIMEZONE);
+    const [reportLanguage, setReportLanguage] = useState<string>(DEFAULT_REPORT_LANGUAGE);
     const [hasChanges, setHasChanges] = useState(false);
 
     useEffect(() => {
@@ -120,6 +129,7 @@ export default function LanguageSettings() {
             );
             setContentSourceLocale(normalizeLocale(saved.content_source_locale));
             setTimezone(saved.timezone || DEFAULT_TIMEZONE);
+            setReportLanguage(normalizeReportLanguage(saved.report_language));
             setHasChanges(false);
         }
     }, [saved]);
@@ -153,6 +163,7 @@ export default function LanguageSettings() {
             enabled_locales: enabled,
             content_source_locale: contentSourceLocale,
             timezone,
+            report_language: reportLanguage,
         });
     };
 
@@ -283,6 +294,36 @@ export default function LanguageSettings() {
                                     {!(REPORT_TIMEZONES as readonly string[]).includes(
                                         timezone
                                     ) && <SelectItem value={timezone}>{timezone}</SelectItem>}
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        {/* Reports & AI feedback language */}
+                        <div className="flex flex-col gap-1.5">
+                            <Label htmlFor="report-language">
+                                {t('settings.language.reportLanguageLabel')}
+                            </Label>
+                            <p className="text-xs text-muted-foreground">
+                                {t('settings.language.reportLanguageHelp')}
+                            </p>
+                            <Select
+                                value={reportLanguage}
+                                onValueChange={(v) => {
+                                    setReportLanguage(normalizeReportLanguage(v));
+                                    setHasChanges(true);
+                                }}
+                            >
+                                <SelectTrigger id="report-language" className="w-full max-w-sm">
+                                    <SelectValue
+                                        placeholder={t('settings.language.selectPlaceholder')}
+                                    />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {REPORT_LANGUAGES.map((option) => (
+                                        <SelectItem key={option.code} value={option.code}>
+                                            <span lang={option.code}>{option.label}</span>
+                                        </SelectItem>
+                                    ))}
                                 </SelectContent>
                             </Select>
                         </div>
