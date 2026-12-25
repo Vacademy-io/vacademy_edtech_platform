@@ -10,6 +10,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import vacademy.io.admin_core_service.features.institute.service.InstituteReportLanguageService;
+import vacademy.io.admin_core_service.features.invoice.util.PdfDevanagariText;
 import vacademy.io.admin_core_service.features.media_service.service.MediaService;
 import vacademy.io.admin_core_service.features.student_analysis.dto.comprehensive.AcademicsSection;
 import vacademy.io.admin_core_service.features.student_analysis.dto.comprehensive.ComprehensiveStudentReport;
@@ -111,15 +113,31 @@ public class StudentReportPdfService {
 
     private byte[] renderReportToPdf(StudentAnalysisProcess process) {
         String html = buildReportHtml(process);
+        // A report written in another language (Settings -> Language) needs fonts beyond the
+        // base-14 Latin-1 set; an English report renders exactly as before.
+        boolean unicodeText = !InstituteReportLanguageService.isEnglish(reportLanguage(process));
         try {
-            return generatePdfFromHtml(html);
+            return generatePdfFromHtml(html, unicodeText);
         } catch (Throwable t) {
             // Chart labels are SVG <text>, which Batik draws via java.awt fonts; a host without
             // fonts/fontconfig fails the whole render ("Fontconfig head is null"). Retry without the
             // SVG text so the parent still gets a PDF (charts unlabelled) instead of an error.
             log.error("[PDF] Render failed for processId={} ({}); retrying without SVG chart text",
                     process.getId(), t.toString());
-            return generatePdfFromHtml(html.replaceAll("(?s)<text\\b[^>]*>.*?</text>", ""));
+            return generatePdfFromHtml(html.replaceAll("(?s)<text\\b[^>]*>.*?</text>", ""), unicodeText);
+        }
+    }
+
+    /** meta.language of a v2 report ("en" when absent or unreadable; v1 reports have none). */
+    String reportLanguage(StudentAnalysisProcess process) {
+        if (!"v2".equalsIgnoreCase(process.getReportVersion()) || !StringUtils.hasText(process.getReportJson())) {
+            return InstituteReportLanguageService.DEFAULT_CODE;
+        }
+        try {
+            return InstituteReportLanguageService.normalize(
+                    objectMapper.readTree(process.getReportJson()).path("meta").path("language").asText(null));
+        } catch (Exception e) {
+            return InstituteReportLanguageService.DEFAULT_CODE;
         }
     }
 
@@ -1238,6 +1256,19 @@ public class StudentReportPdfService {
      * (the invoice PDF generation) — no new libraries added.
      */
     byte[] generatePdfFromHtml(String htmlContent) {
+        return generatePdfFromHtml(htmlContent, false);
+    }
+
+    /**
+     * Families the report's CSS names. For a report in another language they are all set in the
+     * bundled DejaVu Sans (Turkish, Cyrillic, every Latin letter), and Devanagari is drawn shaped
+     * (PdfDevanagariText); base-14 fonts would print every other letter as "#".
+     */
+    private static final String[] REPORT_FONT_FAMILIES =
+            {"Arial", "Helvetica", "sans-serif", "Georgia", "Times New Roman", "serif", "monospace"};
+    private static final String UNICODE_FONT = "/fonts/DejaVuSans.ttf";
+
+    byte[] generatePdfFromHtml(String htmlContent, boolean unicodeText) {
         try {
             boolean isCompleteHtml = htmlContent.trim().toLowerCase().startsWith("<!doctype")
                     || htmlContent.trim().toLowerCase().startsWith("<html");
@@ -1248,10 +1279,21 @@ public class StudentReportPdfService {
             PdfRendererBuilder builder = new PdfRendererBuilder();
             builder.useFastMode();
             // Enable inline-SVG rendering (Bloom's radar + donut charts in the v2 report).
-            builder.useSVGDrawer(new com.openhtmltopdf.svgsupport.BatikSVGDrawer());
+            com.openhtmltopdf.svgsupport.BatikSVGDrawer charts = new com.openhtmltopdf.svgsupport.BatikSVGDrawer();
+            builder.useSVGDrawer(charts);
+            if (unicodeText && StudentReportPdfService.class.getResource(UNICODE_FONT) != null) {
+                for (String family : REPORT_FONT_FAMILIES) {
+                    builder.useFont(() -> StudentReportPdfService.class.getResourceAsStream(UNICODE_FONT), family);
+                }
+            }
 
             String processedHtml = processImagesForPdf(htmlWithCss);
             String sanitized = sanitizeToXhtml(processedHtml);
+            if (unicodeText) {
+                // Hindi/Sanskrit/Marathi/Nepali need shaping the renderer cannot do. The charts keep
+                // their Batik drawer. Runs after the XHTML pass, which would re-indent its elements.
+                sanitized = PdfDevanagariText.apply(sanitized, builder, charts);
+            }
             String xhtml = escapeBareAmpersands(sanitized);
 
             builder.withHtmlContent(xhtml, "file:///");

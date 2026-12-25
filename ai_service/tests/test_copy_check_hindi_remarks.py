@@ -72,6 +72,68 @@ def test_only_a_flagged_dashboard_check_is_told_to_write_remarks_in_hindi():
     assert prompt_builder.examiner_instructions_block({}) == ""
 
 
+def test_an_asked_report_language_writes_the_remarks_in_it():
+    # Sent by admin-core on an assignment check: the institute's report language.
+    for code, name in (("fr", "French"), ("sa", "Sanskrit"), ("es", "Spanish"), ("ar", "Arabic"),
+                       ("zh", "Chinese (Simplified)")):
+        block = prompt_builder.examiner_instructions_block({"feedback_language": code})
+        assert "FEEDBACK LANGUAGE" in block and f"correct {name}," in block, code
+    # English, an unlisted code, or a language the copy cannot draw keeps the prompt as it was.
+    for code in ("en", "xx", "", "tr", "ru", "kk"):
+        assert prompt_builder.examiner_instructions_block({"feedback_language": code}) == ""
+
+
+def test_every_asked_language_is_drawn_whole_on_the_copy():
+    from app.services.copy_check import annotator
+
+    samples = {"fr": "Bonne réponse, mais explique pourquoi : le cœur du sujet.",
+               "es": "Respuesta correcta, pero explica por qué. ¿Señal?",
+               "de": "Richtig, aber begründe die Lösung. Größe!",
+               "pt": "Resposta certa, mas explique a razão. Ação.",
+               "it": "Risposta giusta, però spiega perché.",
+               "id": "Jawaban benar, tetapi jelaskan alasannya.",
+               "sa": "उत्तरं सम्यक् अस्ति।", "ar": "الإجابة صحيحة لكن اشرح السبب.",
+               "zh": "答案正确，但需要解释原因。", "ja": "答えは正しいですが、理由を説明してください。"}
+    assert set(samples) == set(prompt_builder.FEEDBACK_IN_ASKED_LANGUAGE)
+    for code, text in samples.items():
+        safe = annotator._script_safe(text)
+        letters = [ch for ch in text if ch.isalpha()]
+        kept = [ch for ch in safe if ch.isalpha()]
+        # Only the ligature is spelled out (oe); no letter becomes a blank.
+        assert len(kept) >= len(letters), (code, safe)
+    assert "coeur" in annotator._script_safe("le cœur")
+    # The Indian-language wording an orchestrator-set code gets is unchanged.
+    assert "correct Marathi," in prompt_builder.feedback_language_block("mr")
+    assert prompt_builder.feedback_language_block("hi") == prompt_builder.FEEDBACK_LANGUAGE_HINDI
+
+
+def test_the_request_schema_keeps_the_feedback_language():
+    from app.schemas.copy_check import ExamContext
+
+    assert ExamContext(feedback_language="tr").model_dump()["feedback_language"] == "tr"
+    assert ExamContext().model_dump()["feedback_language"] is None
+
+
+def test_the_institutes_english_remarks_choice_reaches_the_run():
+    from app.schemas.copy_check import CopyCheckGradeRequest
+
+    # What assessment-service sends for an institute that keeps every remark in English.
+    req = CopyCheckGradeRequest(
+        process_id="p", attempt_id="a", assessment_id="x", institute_id="i",
+        pdf_url="http://copy.pdf", questions=[], callback_base_url="http://cb",
+        exam_context={"answer_language": "hi", "remarks_language": "ENGLISH"},
+    )
+    ctx = req.model_dump()["exam_context"]
+    assert ctx["remarks_language"] == "ENGLISH"
+    assert not prompt_builder.remarks_in_copy_language(ctx)
+    # Not sent (AUTO) -> remarks in the copy's language, as before.
+    auto = CopyCheckGradeRequest(
+        process_id="p", attempt_id="a", assessment_id="x", institute_id="i",
+        pdf_url="http://copy.pdf", questions=[], callback_base_url="http://cb", exam_context={"answer_language": "hi"},
+    ).model_dump()["exam_context"]
+    assert prompt_builder.remarks_in_copy_language(auto)
+
+
 def test_remarks_language_setting():
     assert prompt_builder.remarks_in_copy_language(None)
     assert prompt_builder.remarks_in_copy_language({})

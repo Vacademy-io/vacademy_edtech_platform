@@ -11,6 +11,7 @@ import vacademy.io.admin_core_service.features.ai_models.service.AIModelRegistry
 import vacademy.io.admin_core_service.features.ai_models.service.LlmGatewayRouter;
 import vacademy.io.admin_core_service.features.credits.client.CreditClient;
 import vacademy.io.admin_core_service.features.credits.client.MeteringFields;
+import vacademy.io.admin_core_service.features.institute.service.InstituteReportLanguageService;
 import vacademy.io.admin_core_service.features.learner_reports.dto.BatchReportAiContent;
 import vacademy.io.admin_core_service.features.learner_reports.dto.BatchSummaryReportDTO;
 import vacademy.io.admin_core_service.features.learner_reports.dto.BatchSummaryReportRequest;
@@ -44,6 +45,7 @@ public class BatchReportAiRunner {
     private final LlmGatewayRouter gatewayRouter;
     private final CreditClient creditClient;
     private final ObjectMapper objectMapper;
+    private final InstituteReportLanguageService reportLanguageService;
 
     @Async
     public void run(BatchReportAi row, BatchSummaryReportRequest request, CustomUserDetails user) {
@@ -66,7 +68,9 @@ public class BatchReportAiRunner {
         if (models == null || models.isEmpty()) models = modelRegistry.getModelPriority("analytics");
         if (models == null || models.isEmpty()) throw new IllegalStateException("No AI model is set up for reports");
 
-        String prompt = PROMPT + objectMapper.writeValueAsString(facts(report));
+        // Written in the institute's report language (Settings -> Language); "" adds nothing for English.
+        String prompt = PROMPT + objectMapper.writeValueAsString(facts(report))
+                + InstituteReportLanguageService.promptRule(reportLanguageService.getCode(row.getInstituteId()));
         Exception last = null;
         for (String model : models) {
             try {

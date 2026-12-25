@@ -96,6 +96,8 @@ _LATIN1_SUBSTITUTIONS = {
     "\u2248": "~", "\u2260": "!=", "\u221e": "infinity", "\u03c0": "pi", "\u03b8": "theta",
     "\u00b2": "^2", "\u00b3": "^3", "\u2074": "^4", "\u2208": " in ", "\u2209": " not in ",
     "\u222a": " U ", "\u2229": " n ", "\u2282": " subset of ", "\u00b1": "+/-", "\u2206": "delta ",
+    # French ligature, outside Latin-1 (a French remark lost it: "c ur" for "coeur").
+    "\u0153": "oe", "\u0152": "OE",
 }
 
 

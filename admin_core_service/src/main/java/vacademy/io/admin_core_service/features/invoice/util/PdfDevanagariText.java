@@ -14,6 +14,7 @@ import com.openhtmltopdf.css.sheet.FontFaceRule;
 import com.openhtmltopdf.css.style.CssContext;
 import com.openhtmltopdf.extend.OutputDevice;
 import com.openhtmltopdf.extend.SVGDrawer;
+import com.openhtmltopdf.extend.UserAgentCallback;
 import com.openhtmltopdf.layout.SharedContext;
 import com.openhtmltopdf.outputdevice.helper.BaseRendererBuilder;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
@@ -23,10 +24,12 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.FontFormatException;
 import java.awt.RenderingHints;
 import java.awt.font.FontRenderContext;
 import java.awt.font.GlyphVector;
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
@@ -65,13 +68,22 @@ public final class PdfDevanagariText {
      * render, which is the input itself when there is nothing to shape.
      */
     public static String apply(String html, PdfRendererBuilder builder) {
+        return apply(html, builder, null);
+    }
+
+    /**
+     * As {@link #apply(String, PdfRendererBuilder)}, for a document that also has its own inline
+     * SVG (charts): every svg that is not a shaped word is handed to {@code fallback}, the drawer
+     * the document already used. A null fallback leaves those blank, as for an invoice.
+     */
+    public static String apply(String html, PdfRendererBuilder builder, SVGDrawer fallback) {
         if (html == null || !DEVANAGARI.matcher(html).find()) {
             return html;
         }
         try {
             Fonts fonts = Fonts.load();
             String marked = mark(html, fonts);
-            builder.useSVGDrawer(new Drawer(fonts));
+            builder.useSVGDrawer(new Drawer(fonts, fallback));
             return marked;
         } catch (Throwable t) { // java.awt can fail with an Error on a host without font support
             log.warn("Could not prepare Devanagari text for the PDF, rendering it unshaped", t);
@@ -156,9 +168,12 @@ public final class PdfDevanagariText {
     private static final class Drawer implements SVGDrawer {
 
         private final Fonts fonts;
+        /** The document's own svg drawer, for every svg that is not a shaped word; may be null. */
+        private final SVGDrawer fallback;
 
-        Drawer(Fonts fonts) {
+        Drawer(Fonts fonts, SVGDrawer fallback) {
             this.fonts = fonts;
+            this.fallback = fallback;
         }
 
         @Override
@@ -166,6 +181,9 @@ public final class PdfDevanagariText {
                 double cssWidth, double cssHeight, double dotsPerPixel) {
             String text = element.getAttribute(ATTRIBUTE);
             if (text == null || text.isEmpty()) {
+                if (fallback != null) {
+                    return fallback.buildSVGImage(element, box, css, cssWidth, cssHeight, dotsPerPixel);
+                }
                 return new Word(null, null, 0, 0, 0, dotsPerPixel); // a template's own svg: left blank, as before
             }
             float size = box.getStyle().getFSFont(css).getSize2D();
@@ -191,17 +209,34 @@ public final class PdfDevanagariText {
 
         @Override
         public void importFontFaceRules(List<FontFaceRule> rules, SharedContext context) {
-            // Only the bundled Devanagari fonts are used.
+            // Only the bundled Devanagari fonts are used for the words.
+            if (fallback != null) {
+                fallback.importFontFaceRules(rules, context);
+            }
         }
 
         @Override
-        public void addFontFile(File file, String family, Integer weight, BaseRendererBuilder.FontStyle style) {
-            // Only the bundled Devanagari fonts are used.
+        public void withUserAgent(UserAgentCallback userAgentCallback) {
+            if (fallback != null) {
+                fallback.withUserAgent(userAgentCallback);
+            }
         }
 
         @Override
-        public void close() {
-            // Nothing held open.
+        public void addFontFile(File file, String family, Integer weight, BaseRendererBuilder.FontStyle style)
+                throws IOException, FontFormatException {
+            // Only the bundled Devanagari fonts are used for the words.
+            if (fallback != null) {
+                fallback.addFontFile(file, family, weight, style);
+            }
+        }
+
+        @Override
+        public void close() throws IOException {
+            // Nothing of its own held open.
+            if (fallback != null) {
+                fallback.close();
+            }
         }
     }
 

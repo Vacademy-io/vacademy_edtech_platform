@@ -13,6 +13,7 @@ import vacademy.io.admin_core_service.features.ai_usage.enums.RequestType;
 import vacademy.io.admin_core_service.features.ai_usage.service.AiTokenUsageService;
 import vacademy.io.admin_core_service.features.credits.client.CreditClient;
 import vacademy.io.admin_core_service.features.credits.client.MeteringFields;
+import vacademy.io.admin_core_service.features.institute.service.InstituteReportLanguageService;
 import vacademy.io.admin_core_service.features.student_analysis.dto.comprehensive.AiInsightsSection;
 import vacademy.io.admin_core_service.features.student_analysis.dto.comprehensive.ComprehensiveStudentReport;
 import vacademy.io.admin_core_service.features.student_analysis.dto.comprehensive.NarrativeSection;
@@ -48,6 +49,15 @@ public class ComprehensiveReportLLMService {
     // GLM timed out at 170 s on this prompt (reasoning at its default effort); the router now
     // sends effort low with output headroom, and the ceiling is raised for the GLM flip.
     private static final int RESPONSE_TIMEOUT_SECONDS = 240;
+
+    /**
+     * Visible-token cap for a narrative written in a language other than English. Hindi or
+     * Turkish text takes more tokens than the same English text, and with no cap GLM gets
+     * the router's 8000 (LlmGatewayRouter.UNSPECIFIED_MAX_TOKENS), which a long report can
+     * outrun - a cut-off JSON fails to parse. 12000 is what the per-attempt AI report
+     * already runs with. English sends no cap, exactly as before.
+     */
+    static final int NON_ENGLISH_MAX_TOKENS = 12000;
     private static final int MAX_RETRIES_PER_MODEL = 2;
 
     private final ObjectMapper objectMapper;
@@ -92,7 +102,9 @@ public class ComprehensiveReportLLMService {
         }
 
         String prompt = buildPrompt(facts);
-        return tryModelsWithFallback(prompt, modelPriority, 0, ctx);
+        String language = facts.getMeta() == null ? null : facts.getMeta().getLanguage();
+        Integer maxTokens = InstituteReportLanguageService.isEnglish(language) ? null : NON_ENGLISH_MAX_TOKENS;
+        return tryModelsWithFallback(prompt, modelPriority, 0, ctx, maxTokens);
     }
 
     /**
@@ -259,23 +271,35 @@ public class ComprehensiveReportLLMService {
     // ── model retry / fallback ────────────────────────────────────────────────
 
     private Mono<AiInsightsSection> tryModelsWithFallback(
-            String prompt, List<String> models, int idx, ChargeContext ctx) {
+            String prompt, List<String> models, int idx, ChargeContext ctx, Integer maxTokens) {
         if (idx >= models.size()) {
             return Mono.error(new RuntimeException("All LLM models failed for student_report. Tried: " + models));
         }
         String model = models.get(idx);
-        return generateWithModel(prompt, model, ctx)
+        return generateWithModel(prompt, model, ctx, maxTokens)
                 .retryWhen(Retry.fixedDelay(MAX_RETRIES_PER_MODEL, Duration.ofSeconds(2))
                         .doBeforeRetry(s -> log.warn("[ComprehensiveReportLLM] Retry {}/{} for model={}",
                                 s.totalRetries() + 1, MAX_RETRIES_PER_MODEL, model))
                         .onRetryExhaustedThrow((spec, signal) -> signal.failure()))
                 .onErrorResume(err -> {
                     log.error("[ComprehensiveReportLLM] Model {} failed: {}. Trying next.", model, err.getMessage());
-                    return tryModelsWithFallback(prompt, models, idx + 1, ctx);
+                    return tryModelsWithFallback(prompt, models, idx + 1, ctx, maxTokens);
                 });
     }
 
-    private Mono<AiInsightsSection> generateWithModel(String prompt, String model, ChargeContext ctx) {
+    private Mono<AiInsightsSection> generateWithModel(String prompt, String model, ChargeContext ctx,
+                                                      Integer maxTokens) {
+        Map<String, Object> payload = narrativePayload(prompt, model, maxTokens);
+
+        // Isoquant for routed models (one OpenRouter try on a gateway failure); GLM gets
+        // reasoning headroom + effort low. Charged under the registry id below.
+        return gatewayRouter.callModel(model, payload, Duration.ofSeconds(RESPONSE_TIMEOUT_SECONDS), null)
+                .doOnNext(response -> logTokenUsage(response, model, ctx, "narrative"))
+                .flatMap(response -> parseInsights(response, model));
+    }
+
+    /** The narrative request; {@code maxTokens} null (English) leaves it exactly as it always was. */
+    static Map<String, Object> narrativePayload(String prompt, String model, Integer maxTokens) {
         Map<String, Object> payload = Map.of(
                 "model", model,
                 "messages", List.of(
@@ -286,12 +310,12 @@ public class ComprehensiveReportLLMService {
                                 + "the provided facts. Your role is interpretation and insight only."),
                         Map.of("role", "user", "content", prompt)),
                 "response_format", Map.of("type", "json_object"));
-
-        // Isoquant for routed models (one OpenRouter try on a gateway failure); GLM gets
-        // reasoning headroom + effort low. Charged under the registry id below.
-        return gatewayRouter.callModel(model, payload, Duration.ofSeconds(RESPONSE_TIMEOUT_SECONDS), null)
-                .doOnNext(response -> logTokenUsage(response, model, ctx, "narrative"))
-                .flatMap(response -> parseInsights(response, model));
+        if (maxTokens == null) {
+            return payload;
+        }
+        Map<String, Object> capped = new java.util.LinkedHashMap<>(payload);
+        capped.put("max_tokens", maxTokens);
+        return capped;
     }
 
     private void logTokenUsage(String body, String model, ChargeContext ctx, String purpose) {
@@ -470,7 +494,10 @@ public class ComprehensiveReportLLMService {
                     }
 
                     STUDENT REPORT FACTS:
-                    """ + factsJson;
+                    """ + factsJson
+                    // The institute's report language (meta.language, set by the aggregator); "" for English.
+                    + InstituteReportLanguageService.promptRule(
+                            facts.getMeta() == null ? null : facts.getMeta().getLanguage());
 
         } catch (Exception e) {
             log.error("[ComprehensiveReportLLM] Failed to build prompt: {}", e.getMessage());

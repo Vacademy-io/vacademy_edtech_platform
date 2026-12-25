@@ -3,6 +3,7 @@ package vacademy.io.admin_core_service.features.student_analysis.service.aggrega
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import vacademy.io.admin_core_service.features.institute.service.InstituteReportLanguageService;
 import vacademy.io.admin_core_service.features.student_analysis.dto.comprehensive.*;
 import vacademy.io.admin_core_service.features.student_analysis.service.aggregation.collectors.*;
 
@@ -56,6 +57,7 @@ public class ComprehensiveReportAggregator {
     private final OverviewBuilder overviewBuilder;
     private final SubjectMarksCollector subjectMarksCollector;
     private final LearningInsightsCollector learningInsightsCollector;
+    private final InstituteReportLanguageService reportLanguageService;
 
     /**
      * @param userId      learner ID
@@ -231,7 +233,7 @@ public class ComprehensiveReportAggregator {
                     .reportName(buildReportName(startDate, endDate))
                     .reportId(null) // set by processor using process.getId()
                     .generatedAt(LocalDateTime.now().format(DateTimeFormatter.ISO_DATE_TIME))
-                    .language("en")
+                    .language(reportLanguageService.getCode(instituteId))
                     .build();
 
             // Assemble partial report (without overview — needs all sections)
@@ -270,7 +272,7 @@ public class ComprehensiveReportAggregator {
                     .reportVersion("v2")
                     .reportName(buildReportName(startDate, endDate))
                     .generatedAt(LocalDateTime.now().format(DateTimeFormatter.ISO_DATE_TIME))
-                    .language("en")
+                    .language(reportLanguageService.getCode(instituteId))
                     .build();
 
             return ComprehensiveStudentReport.builder()

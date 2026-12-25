@@ -20,6 +20,7 @@ import vacademy.io.admin_core_service.features.assignment_ai_evaluation.reposito
 import vacademy.io.admin_core_service.features.assignment_ai_evaluation.repository.AssignmentAiEvaluationRepository.LatestSubmissionRow;
 import vacademy.io.admin_core_service.features.credits.client.CreditClient;
 import vacademy.io.admin_core_service.features.credits.client.MeteringFields;
+import vacademy.io.admin_core_service.features.institute.service.InstituteReportLanguageService;
 import vacademy.io.admin_core_service.features.learner_tracking.dto.AssignmentQuestionAnswerDTO;
 import vacademy.io.admin_core_service.features.learner_tracking.entity.ActivityLog;
 import vacademy.io.admin_core_service.features.learner_tracking.entity.AssignmentSlideTracked;
@@ -77,6 +78,7 @@ public class AssignmentAiEvaluationService {
     private final ObjectMapper objectMapper;
     private final AssignmentAiEvaluationNotifier notifier;
     private final PlatformTransactionManager transactionManager;
+    private final InstituteReportLanguageService reportLanguageService;
 
     @Value("${assignment.ai-evaluation.callback-base-url:http://admin-core-service:8072/admin-core-service/assignment-ai-evaluation/hook}")
     private String callbackBaseUrl;
@@ -536,6 +538,12 @@ public class AssignmentAiEvaluationService {
         examContext.put("instructions", "This is a homework assignment, not an exam paper. Grade the whole "
                 + "submission as ONE answer to the assignment: the learner may answer its parts in any "
                 + "order across the pages, typed or handwritten.");
+        // The institute's report language (Settings -> Language): the feedback, cut reasons and
+        // margin notes are written in it. Not sent for English, so the request stays as it was.
+        String language = reportLanguageService.getCode(evaluation.getInstituteId());
+        if (!InstituteReportLanguageService.isEnglish(language)) {
+            examContext.put("feedback_language", InstituteReportLanguageService.normalize(language));
+        }
 
         Map<String, Object> request = new LinkedHashMap<>();
         request.put("process_id", evaluation.getId());

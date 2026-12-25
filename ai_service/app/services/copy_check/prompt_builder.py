@@ -374,6 +374,20 @@ FEEDBACK_IN_OWN_LANGUAGE = frozenset({"mr", "ne", "kok", "mai", "doi", "brx", "b
                                       "te", "kn", "ml", "or", "gu", "pa", "ur", "ks", "sd"})
 
 
+# Languages a caller may ask the remarks in (exam_context.feedback_language,
+# the institute's report language on an admin-core assignment check). The
+# orchestrator itself only ever sets "hi" or a FEEDBACK_IN_OWN_LANGUAGE code.
+# Only languages the checked copy can draw: Latin-1 letters go through the pen,
+# Devanagari, Arabic and CJK through the shaper (annotator._SHAPED). Turkish
+# (g/s/i with marks) and Cyrillic (Russian, Kazakh) would be drawn as blanks
+# (annotator._latin1), so they are not listed and those remarks stay English.
+FEEDBACK_IN_ASKED_LANGUAGE = {
+    "sa": "Sanskrit", "ar": "Arabic", "fr": "French", "es": "Spanish", "de": "German",
+    "pt": "Portuguese", "it": "Italian", "zh": "Chinese (Simplified)", "ja": "Japanese",
+    "id": "Indonesian",
+}
+
+
 def feedback_language_block(code: str) -> str:
     """The FEEDBACK LANGUAGE rule for `code`; "" for English or a language
     whose remarks stay in English."""
@@ -381,9 +395,12 @@ def feedback_language_block(code: str) -> str:
 
     if code == "hi":
         return FEEDBACK_LANGUAGE_HINDI
-    if code not in FEEDBACK_IN_OWN_LANGUAGE:
+    if code in FEEDBACK_IN_OWN_LANGUAGE:
+        name = LANGUAGES[code].name
+    elif code in FEEDBACK_IN_ASKED_LANGUAGE:
+        name = FEEDBACK_IN_ASKED_LANGUAGE[code]
+    else:
         return ""
-    name = LANGUAGES[code].name
     return (
         "\n\nFEEDBACK LANGUAGE\n"
         f"Write `feedback`, every criteria_breakdown `reason` and the text of every annotation "

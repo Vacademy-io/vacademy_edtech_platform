@@ -14,6 +14,7 @@ import vacademy.io.admin_core_service.features.ai_usage.enums.RequestType;
 import vacademy.io.admin_core_service.features.ai_usage.service.AiTokenUsageService;
 import vacademy.io.admin_core_service.features.credits.client.CreditClient;
 import vacademy.io.admin_core_service.features.credits.client.MeteringFields;
+import vacademy.io.admin_core_service.features.institute.service.InstituteReportLanguageService;
 
 import java.time.Duration;
 import java.util.List;
@@ -45,23 +46,36 @@ public class StudentAnalyticsLLMService {
          */
         private static final int MAX_COMPLETION_TOKENS = 12000;
 
+        /**
+         * The same ceiling for an institute whose reports are in another language (Settings ->
+         * Language). Hindi or Turkish text takes more tokens than the same English text, and a
+         * cut-off reply is retried and billed on every model. GLM flash already returns longer
+         * replies than this on prod, so the gateway accepts it. English keeps 12000.
+         */
+        static final int NON_ENGLISH_MAX_COMPLETION_TOKENS = 18000;
+        /** Longer text takes longer to write; English keeps RESPONSE_TIMEOUT_SECONDS. */
+        private static final int NON_ENGLISH_RESPONSE_TIMEOUT_SECONDS = 180;
+
         private final ObjectMapper objectMapper;
         private final AiTokenUsageService aiTokenUsageService;
         private final AIModelRegistryService aiModelRegistryService;
         private final CreditClient creditClient;
         private final LlmGatewayRouter gatewayRouter;
+        private final InstituteReportLanguageService reportLanguageService;
 
         public StudentAnalyticsLLMService(
                         ObjectMapper objectMapper,
                         AiTokenUsageService aiTokenUsageService,
                         AIModelRegistryService aiModelRegistryService,
                         CreditClient creditClient,
-                        LlmGatewayRouter gatewayRouter) {
+                        LlmGatewayRouter gatewayRouter,
+                        InstituteReportLanguageService reportLanguageService) {
                 this.objectMapper = objectMapper;
                 this.aiTokenUsageService = aiTokenUsageService;
                 this.aiModelRegistryService = aiModelRegistryService;
                 this.creditClient = creditClient;
                 this.gatewayRouter = gatewayRouter;
+                this.reportLanguageService = reportLanguageService;
         }
 
         /**
@@ -78,7 +92,13 @@ public class StudentAnalyticsLLMService {
          */
         public Mono<JsonNode> generateStudentInsights(String rawJson, String activityType,
                         String instituteId, String userId) {
-                String prompt = createStudentAnalysisPrompt(rawJson, activityType);
+                // Written in the institute's report language (Settings -> Language); "" adds nothing for English.
+                String language = reportLanguageService.getCode(instituteId);
+                String prompt = createStudentAnalysisPrompt(rawJson, activityType)
+                                + InstituteReportLanguageService.promptRule(language);
+                boolean english = InstituteReportLanguageService.isEnglish(language);
+                int maxTokens = english ? MAX_COMPLETION_TOKENS : NON_ENGLISH_MAX_COMPLETION_TOKENS;
+                int timeoutSeconds = english ? RESPONSE_TIMEOUT_SECONDS : NON_ENGLISH_RESPONSE_TIMEOUT_SECONDS;
 
                 List<String> modelPriority = aiModelRegistryService.getModelPriority("analytics");
                 if (modelPriority == null || modelPriority.isEmpty()) {
@@ -90,7 +110,7 @@ public class StudentAnalyticsLLMService {
                                 modelPriority.size(), activityType, prompt.length(), instituteId);
 
                 // Try each model in priority order with retries
-                return tryModelsWithFallback(prompt, modelPriority, 0, instituteId, userId);
+                return tryModelsWithFallback(prompt, modelPriority, 0, instituteId, userId, maxTokens, timeoutSeconds);
         }
 
         /**
@@ -113,7 +133,7 @@ public class StudentAnalyticsLLMService {
          * @return Mono containing the insights or error
          */
         private Mono<JsonNode> tryModelsWithFallback(String prompt, List<String> modelPriority, int modelIndex,
-                        String instituteId, String userId) {
+                        String instituteId, String userId, int maxTokens, int timeoutSeconds) {
                 if (modelIndex >= modelPriority.size()) {
                         log.error("All LLM models failed after retries. Tried: {}", modelPriority);
                         return Mono.error(new RuntimeException("All LLM models failed. Tried: " + modelPriority));
@@ -124,7 +144,7 @@ public class StudentAnalyticsLLMService {
                 log.debug("[LLM-Analytics] Trying model {}/{}: {}",
                                 modelIndex + 1, modelPriority.size(), currentModel);
 
-                return generateWithModel(prompt, currentModel, instituteId, userId)
+                return generateWithModel(prompt, currentModel, instituteId, userId, maxTokens, timeoutSeconds)
                                 .retryWhen(Retry.fixedDelay(MAX_RETRIES_PER_MODEL, Duration.ofSeconds(2))
                                                 .filter(StudentAnalyticsLLMService::isRetryable)
                                                 .doBeforeRetry(signal -> log.warn(
@@ -140,7 +160,7 @@ public class StudentAnalyticsLLMService {
                                         log.warn("Model {} failed: {}. Trying next model...",
                                                         currentModel, error.getMessage());
                                         return tryModelsWithFallback(prompt, modelPriority, modelIndex + 1,
-                                                        instituteId, userId);
+                                                        instituteId, userId, maxTokens, timeoutSeconds);
                                 });
         }
 
@@ -167,7 +187,8 @@ public class StudentAnalyticsLLMService {
         /**
          * Generate insights with specific model
          */
-        private Mono<JsonNode> generateWithModel(String prompt, String model, String instituteId, String userId) {
+        private Mono<JsonNode> generateWithModel(String prompt, String model, String instituteId, String userId,
+                        int maxTokens, int timeoutSeconds) {
                 Map<String, Object> payload = Map.of(
                                 "model", model,
                                 "messages", List.of(
@@ -175,7 +196,7 @@ public class StudentAnalyticsLLMService {
                                                                 "You are an expert educational data analyst specializing in student performance analysis. "
                                                                                 + "You analyze student submission data and provide actionable insights in strict JSON format."),
                                                 Map.of("role", "user", "content", prompt)),
-                                "max_tokens", MAX_COMPLETION_TOKENS,
+                                "max_tokens", maxTokens,
                                 "response_format", Map.of("type", "json_object"));
 
                 // The router picks the gateway per attempt (Isoquant for routed models, one
@@ -183,7 +204,7 @@ public class StudentAnalyticsLLMService {
                 // Deferred inside, so every retry re-resolves the route and honours a cooldown.
                 return Mono.defer(() -> {
                         long requestStart = System.nanoTime();
-                        return gatewayRouter.callModel(model, payload, Duration.ofSeconds(RESPONSE_TIMEOUT_SECONDS), null)
+                        return gatewayRouter.callModel(model, payload, Duration.ofSeconds(timeoutSeconds), null)
                                         .doOnSubscribe(sub -> log.debug("[LLM-Analytics] POST model={} payloadChars={}",
                                                         model, prompt.length()))
                                         .doOnNext(response -> {

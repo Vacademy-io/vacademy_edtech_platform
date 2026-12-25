@@ -44,6 +44,8 @@
             "timezoneLabel": "Zona horaria del instituto",
             "timezoneHelp": "Se usa para mostrar fechas y horas en todo el portal.",
             "timezonePlaceholder": "Seleccionar zona horaria",
+            "reportLanguageLabel": "Idioma de los informes y comentarios de IA",
+            "reportLanguageHelp": "Los informes de progreso, el informe de IA tras un cuestionario o prueba y los comentarios de la corrección con IA de las tareas se escriben en este idioma. Se aplica a los informes creados después de guardar. Para turco, ruso y kazajo, los comentarios en las copias corregidas siguen en inglés.",
             "selectPlaceholder": "Seleccionar idioma",
             "loading": "Cargando configuración de idioma…",
             "save": "Guardar configuración de idioma",

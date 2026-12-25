@@ -44,6 +44,8 @@
             "timezoneLabel": "Fuseau horaire de l'établissement",
             "timezoneHelp": "Utilisé pour l'affichage des dates et des heures dans tout le portail.",
             "timezonePlaceholder": "Sélectionner un fuseau horaire",
+            "reportLanguageLabel": "Langue des rapports et des retours IA",
+            "reportLanguageHelp": "Les rapports de progression, le rapport IA après un quiz ou un test et les remarques de la correction IA des devoirs sont rédigés dans cette langue. S'applique aux rapports créés après l'enregistrement. Pour le turc, le russe et le kazakh, les remarques sur les copies corrigées restent en anglais.",
             "selectPlaceholder": "Sélectionner une langue",
             "loading": "Chargement des paramètres de langue…",
             "save": "Enregistrer les paramètres de langue",
