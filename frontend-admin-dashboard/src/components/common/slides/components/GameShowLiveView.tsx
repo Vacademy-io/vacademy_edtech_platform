@@ -275,7 +275,7 @@ export const GameShowLiveView = forwardRef<GameShowLiveViewHandle, GameShowLiveV
 
     const isLastSlide = currentIndex === slideIds.length - 1;
     // "Leaderboard at the end: Do not show" -> the game ends with a wrap-up, not a podium.
-    const podiumLabel = liveSessionData.show_results_at_last_slide === false ? 'Finish game' : 'Show podium';
+    const podiumLabel = liveSessionData.show_results_at_last_slide === false ? 'Finish' : 'Show podium';
     const plainNext = useCallback(() => {
         if (isLastSlide && questionIds.length > 0) void showPodium();
         else onNext();

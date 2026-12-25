@@ -41,7 +41,7 @@ export const GameLobby: React.FC<GameLobbyProps> = ({ name, avatar, sessionTitle
             </div>
 
             {phoneSounds ? (
-                <p className="gs-small gt-muted">This game plays sounds on your phone. Use the sound button at the top to mute them.</p>
+                <p className="gs-small gt-muted">This session plays sounds on your phone. Use the sound button at the top to mute them.</p>
             ) : null}
         </div>
     );

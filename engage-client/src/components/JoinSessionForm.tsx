@@ -108,7 +108,7 @@ export const JoinSessionForm: React.FC<JoinSessionFormProps> = ({ onJoin, isJoin
               <GameAvatarView avatar={avatar} size="lg" title="Your avatar" />
               <div className="flex-1 min-w-0">
                 <p className="gs-join-label text-white font-medium text-sm">Your avatar</p>
-                <p className="gs-join-help text-xs text-white/60">Shown next to your name in game shows.</p>
+                <p className="gs-join-help text-xs text-white/60">{themeId ? 'Shown next to your name on the big screen.' : 'Shown next to your name in themed sessions.'}</p>
               </div>
               <button
                 type="button"

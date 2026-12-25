@@ -67,7 +67,7 @@ export function GameScoreboard({ themeId, reveal, avatarImageUrl, controls, inst
     const callouts: string[] = [];
     if (reveal.streak_3_plus_count > 0) {
         callouts.push(
-            `🔥 ${reveal.streak_3_plus_count} ${reveal.streak_3_plus_count === 1 ? 'player is' : 'players are'} on a 3+ streak`
+            `🔥 ${reveal.streak_3_plus_count} ${reveal.streak_3_plus_count === 1 ? 'person is' : 'people are'} on a 3+ streak`
         );
     }
     if (reveal.biggest_climb && reveal.biggest_climb.places > 0) {
@@ -81,7 +81,7 @@ export function GameScoreboard({ themeId, reveal, avatarImageUrl, controls, inst
                 <span className="gt-chip">
                     Question {reveal.question_number ?? '–'} of {reveal.total_questions}
                 </span>
-                <span className="gt-chip">{reveal.total_players} {reveal.total_players === 1 ? 'player' : 'players'}</span>
+                <span className="gt-chip">{reveal.total_players} {reveal.total_players === 1 ? 'participant' : 'participants'}</span>
             </header>
             <h2 className="gt-heading gt-accent gs-title text-center">{theme.copy.scoreboardTitle}</h2>
 

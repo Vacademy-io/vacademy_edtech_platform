@@ -134,7 +134,7 @@ export const strings = {
         },
         game: {
             showPodium: 'Show podium',
-            finishGame: 'Finish game',
+            finishGame: 'Finish',
             loading: 'Loading…',
             podiumFailed: 'Could not show the podium.',
             themeFailed: 'Could not change the theme.',
@@ -272,7 +272,7 @@ export const strings = {
         },
         game: {
             showPodium: 'पोडियम दिखाएँ',
-            finishGame: 'खेल समाप्त करें',
+            finishGame: 'समाप्त करें',
             loading: 'लोड हो रहा है…',
             podiumFailed: 'पोडियम नहीं दिखाया जा सका।',
             themeFailed: 'थीम नहीं बदली जा सकी।',

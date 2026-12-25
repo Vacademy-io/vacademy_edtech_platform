@@ -32,7 +32,7 @@ export const GameFinalCard: React.FC<GameFinalCardProps> = ({ stats, celebration
         announce(
             stats.rank != null && stats.total_players != null
                 ? `You finished ${ordinal(stats.rank)} of ${stats.total_players} with ${stats.score} points${medal ? `. ${medal.word} medal` : ''}.`
-                : `Game over. You scored ${stats.score} points.`
+                : `All done. You scored ${stats.score} points.`
         );
         if (!claimCelebration(`final:${celebrationKey}`)) return;
         if (medal) {
@@ -63,7 +63,7 @@ export const GameFinalCard: React.FC<GameFinalCardProps> = ({ stats, celebration
                     You finished <strong>{ordinal(stats.rank)}</strong> of {stats.total_players}
                 </p>
             ) : (
-                <p className="gs-subtitle">Thanks for playing!</p>
+                <p className="gs-subtitle">Thanks for taking part!</p>
             )}
             <p className="gs-points">{formatPoints(stats.score)}</p>
             <p className="gs-small gt-muted">points</p>
@@ -83,7 +83,7 @@ export const GameFinalCard: React.FC<GameFinalCardProps> = ({ stats, celebration
                     <span className="gs-stat-label">Correct</span>
                 </div>
             </div>
-            <p className="gs-small gt-muted">{ended ? 'Thanks for playing!' : 'Waiting for the host…'}</p>
+            <p className="gs-small gt-muted">{ended ? 'Thanks for taking part!' : 'Waiting for the host…'}</p>
             {ended ? (
                 <button type="button" className="gt-btn" onClick={() => navigate('/')}>
                     Back to join page
@@ -166,7 +166,7 @@ export const GameEndScreen: React.FC<GameEndScreenProps> = ({ sessionId, usernam
                         ★
                     </span>
                     <h2 className="gt-heading gs-title">That's a wrap!</h2>
-                    <p className="gs-text">Thanks for playing. You can close this window now.</p>
+                    <p className="gs-text">Thanks for taking part. You can close this window now.</p>
                     <button type="button" className="gt-btn" onClick={() => navigate('/')}>
                         Back to join page
                     </button>

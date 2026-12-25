@@ -238,12 +238,12 @@ export const GameShowController: React.FC<{ sessionState: UserSession }> = ({ se
                             className="gs-me"
                             onClick={openPicker}
                             disabled={!canChangeAvatar}
-                            aria-label={canChangeAvatar ? `Change your avatar. Playing as ${name}` : `Playing as ${name}`}
+                            aria-label={canChangeAvatar ? `Change your avatar. Joined as ${name}` : `Joined as ${name}`}
                         >
                             <GameAvatarView avatar={avatar} size="md" imageUrl={imageUrl} />
                             <span className="gs-me-text">
                                 <span className="gs-me-name">{name}</span>
-                                <span className="gs-me-hint">{canChangeAvatar ? 'Tap to change avatar' : data.slides?.title || 'Live game'}</span>
+                                <span className="gs-me-hint">{canChangeAvatar ? 'Tap to change avatar' : data.slides?.title || 'Live session'}</span>
                             </span>
                         </button>
                         <span className={`gs-conn${connectionDown ? ' is-down' : ''}`}>

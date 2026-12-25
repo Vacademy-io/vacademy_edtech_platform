@@ -11,11 +11,11 @@ import {
     Camera,
     DeviceMobile,
     Fire,
-    GameController,
     Lightning,
     Play,
     Presentation,
     SpeakerHigh,
+    Sparkle,
     Timer,
     Trophy,
 } from '@phosphor-icons/react';
@@ -214,12 +214,12 @@ export function GameShowOptionsFields({
                         <Presentation /> Classic
                     </Choice>
                     <Choice selected={isGame} disabled={disabled} onSelect={() => set('game_mode', 'GAME_SHOW')}>
-                        <GameController /> Game Show
+                        <Sparkle /> Themed
                     </Choice>
                 </div>
                 <p className="text-caption text-neutral-500">
                     {isGame
-                        ? 'Quiz-show style: get-ready countdown, points for speed, reveal after every question, podium at the end.'
+                        ? 'Themed screens: get-ready countdown, a reveal after every question and a podium at the end. Points, streaks and leaderboards can be changed below.'
                         : 'The usual live session.'}
                 </p>
             </div>
