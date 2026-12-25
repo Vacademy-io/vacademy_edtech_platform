@@ -6,7 +6,7 @@
  * byte-identical copy in engage-client/src/game-theme/. Check: node scripts/check-game-theme-sync.mjs
  */
 
-export type GameThemeId = 'arcade_pop' | 'prime_time' | 'boundary_night' | 'utsav_lights' | 'monsoon_calm' | 'clarity';
+export type GameThemeId = 'block_party' | 'arcade_pop' | 'prime_time' | 'boundary_night' | 'utsav_lights' | 'monsoon_calm' | 'clarity';
 
 export const DEFAULT_GAME_THEME: GameThemeId = 'prime_time';
 
@@ -40,6 +40,33 @@ export interface GameTheme {
     reducedMotionByDefault: boolean;
     copy: GameCopy;
 }
+
+const blockParty: GameTheme = {
+    id: 'block_party',
+    name: 'Block Party',
+    tagline: 'Big solid answer blocks, a quiz-show stage and party beats.',
+    dark: true,
+    reducedMotionByDefault: false,
+    copy: {
+        lobbyTitle: 'The party starts soon!',
+        lobbySubtitle: 'Find your name on the big screen.',
+        getReady: 'Get set…',
+        go: 'Go!',
+        timeUp: "Time's up!",
+        allAnswered: 'Everyone answered!',
+        correct: 'Correct!',
+        partial: 'Almost there!',
+        wrong: 'Not this time',
+        noAnswer: 'Too slow this time',
+        unscored: 'Thanks! Your answer is in.',
+        lockedIn: ['Quick fingers! 🔥', 'Locked in. Fingers crossed!', 'Nice and fast!', "That's the spirit!"],
+        waiting: ['Waiting for the others…', 'Next question coming up…', 'Hold tight…'],
+        scoreboardTitle: 'Scoreboard',
+        podiumTitle: 'And the winners are…',
+        podiumPlaces: ['In third place…', 'In second place…', 'And the winner is…'],
+        streakLabel: (s) => (s >= 2 ? `🔥 ${s} in a row` : null),
+    },
+};
 
 const arcadePop: GameTheme = {
     id: 'arcade_pop',
@@ -231,6 +258,7 @@ const clarity: GameTheme = {
 };
 
 export const GAME_THEMES: Record<GameThemeId, GameTheme> = {
+    block_party: blockParty,
     arcade_pop: arcadePop,
     prime_time: primeTime,
     boundary_night: boundaryNight,
@@ -240,7 +268,7 @@ export const GAME_THEMES: Record<GameThemeId, GameTheme> = {
 };
 
 /** Picker order. */
-export const GAME_THEME_LIST: GameTheme[] = [arcadePop, primeTime, boundaryNight, utsavLights, monsoonCalm, clarity];
+export const GAME_THEME_LIST: GameTheme[] = [blockParty, arcadePop, primeTime, boundaryNight, utsavLights, monsoonCalm, clarity];
 
 export function isGameThemeId(id: unknown): id is GameThemeId {
     return typeof id === 'string' && Object.prototype.hasOwnProperty.call(GAME_THEMES, id);

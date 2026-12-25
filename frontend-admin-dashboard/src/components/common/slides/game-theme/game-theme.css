@@ -161,6 +161,84 @@
     --gt-glow: rgba(255, 194, 58, 0.5);
 }
 
+.gt-root[data-game-theme='block_party'] {
+    --gt-bg: #08323f;
+    --gt-bg-2: #0c4a5c;
+    --gt-bg-3: #12707f;
+    --gt-surface: #0e4352;
+    --gt-surface-2: #135a6c;
+    --gt-border: #2a7f93;
+    --gt-text: #ffffff;
+    --gt-muted: #c2e7ef;
+    --gt-accent: #ffd23f;
+    --gt-accent-ink: #ffd23f;
+    --gt-accent-text: #14262c;
+    --gt-success: #3ccf6a;
+    --gt-success-text: #05240f;
+    --gt-danger: #ff5a5f;
+    --gt-danger-text: #2b0507;
+    --gt-focus: #ffffff;
+    --gt-correct-ring: #3ccf6a;
+    --gt-tile-0: #e2336b;
+    --gt-tile-0-text: #ffffff;
+    --gt-tile-0-edge: #a81d4b;
+    --gt-tile-1: #6a3fdc;
+    --gt-tile-1-text: #ffffff;
+    --gt-tile-1-edge: #4723a6;
+    --gt-tile-2: #ec7a00;
+    --gt-tile-2-text: #ffffff;
+    --gt-tile-2-edge: #ad5800;
+    --gt-tile-3: #4f9e12;
+    --gt-tile-3-text: #ffffff;
+    --gt-tile-3-edge: #36700a;
+    --gt-tile-4: #1b86cf;
+    --gt-tile-4-text: #ffffff;
+    --gt-tile-4-edge: #125f95;
+    --gt-tile-5: #c2309c;
+    --gt-tile-5-text: #ffffff;
+    --gt-tile-5-edge: #88206d;
+    --gt-timer-fill: #ffd23f;
+    --gt-timer-track: #135a6c;
+    --gt-timer-urgent: #ff5a5f;
+    --gt-gold: #ffd23f;
+    --gt-silver: #d9e6ea;
+    --gt-bronze: #f29a5b;
+    --gt-medal-text: #14262c;
+    --gt-podium-top: #135a6c;
+    --gt-podium-bottom: #0e4352;
+    --gt-confetti-0: #e2336b;
+    --gt-confetti-1: #6a3fdc;
+    --gt-confetti-2: #ec7a00;
+    --gt-confetti-3: #4f9e12;
+    --gt-confetti-4: #ffd23f;
+    --gt-bp-card: #ffffff;
+    --gt-bp-card-text: #10242b;
+    --gt-bp-light-0: #e2336b;
+    --gt-bp-light-1: #6a3fdc;
+    --gt-bp-light-2: #ec7a00;
+    --gt-bp-light-3: #4f9e12;
+    --gt-bp-stripe: #ffffff;
+    --gt-font-heading: 'Nunito', 'Mukta', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', sans-serif;
+    --gt-font-body: 'Nunito', 'Mukta', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', sans-serif;
+    --gt-font-number: 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --gt-heading-weight: 900;
+    --gt-body-weight: 700;
+    --gt-tile-weight: 800;
+    --gt-heading-case: none;
+    --gt-heading-tracking: 0;
+    --gt-radius: 12px;
+    --gt-radius-sm: 8px;
+    --gt-radius-tile: 8px;
+    --gt-radius-btn: 999px;
+    --gt-scale: 1;
+    --gt-shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.6);
+    /* Solid blocks with a thin darker base edge (set on .gt-tile, it needs --gt-tile-line). */
+    --gt-tile-shadow: 0 10px 18px -12px rgba(0, 0, 0, 0.6);
+    --gt-heading-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+    --gt-count-shadow: 0 6px 0 rgba(0, 0, 0, 0.25), 0 0 34px rgba(255, 210, 63, 0.4);
+    --gt-glow: rgba(255, 210, 63, 0.45);
+}
+
 .gt-root[data-game-theme='boundary_night'] {
     --gt-bg: #0b1630;
     --gt-bg-2: #0f1f40;
@@ -945,6 +1023,52 @@
     background-color: rgba(27, 18, 54, 0.14);
 }
 
+/* --- block_party: flat solid blocks, big white shape, thin darker base edge */
+.gt-root[data-game-theme='block_party'] .gt-tile {
+    --gt-tile-shadow: 0 4px 0 var(--gt-tile-line), 0 10px 18px -12px rgba(0, 0, 0, 0.6);
+    font-family: var(--gt-font-heading);
+    margin-bottom: 4px;
+}
+
+.gt-root[data-game-theme='block_party'] .gt-tile:active:not(.is-disabled):not(:disabled) {
+    --gt-tile-shadow: 0 1px 0 var(--gt-tile-line), 0 4px 10px -8px rgba(0, 0, 0, 0.6);
+    transform: translateY(3px);
+}
+
+.gt-root[data-game-theme='block_party'] .gt-tile.is-selected {
+    transform: translateY(2px);
+}
+
+/* No badge circle: the shape itself sits on the block, white */
+.gt-root[data-game-theme='block_party'] .gt-tile-glyph {
+    background-color: transparent;
+    color: var(--gt-tile-ink);
+}
+
+.gt-root[data-game-theme='block_party'] .gt-tile-glyph svg,
+.gt-root[data-game-theme='block_party'] .gt-tile-glyph .gt-glyph {
+    inline-size: 1.45em;
+    block-size: 1.45em;
+    filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.18));
+}
+
+.gt-root[data-game-theme='block_party'] .gt-tile-letter {
+    display: none;
+}
+
+.gt-root[data-game-theme='block_party'] .gt-tile.is-correct {
+    transform: none;
+    box-shadow:
+        0 4px 0 var(--gt-tile-line),
+        0 0 0 3px var(--gt-bg),
+        0 0 0 7px var(--gt-correct-ring);
+}
+
+.gt-root[data-game-theme='block_party'] .gt-tile.is-dimmed {
+    filter: saturate(0.25) brightness(0.8);
+    opacity: 0.45;
+}
+
 /* --- boundary_night: LED scoreboard panels */
 .gt-root[data-game-theme='boundary_night'] .gt-tile {
     --gt-tile-shadow: inset 0 0 0 2px var(--gt-tile-line), inset 0 0 22px -8px var(--gt-tile-line), 0 8px 18px -10px rgba(0, 0, 0, 0.8);
@@ -1682,6 +1806,66 @@
 .gt-ul-lantern,
 .gt-mc-ripple {
     position: absolute;
+}
+
+/* --- block_party: teal stage, slow diagonal stripes, soft party lights drifting */
+.gt-bg-block_party {
+    background-image:
+        radial-gradient(90% 70% at 50% 0%, var(--gt-bg-3) 0%, rgba(0, 0, 0, 0) 70%),
+        linear-gradient(180deg, var(--gt-bg-2) 0%, var(--gt-bg) 100%);
+}
+
+.gt-bp-stripes {
+    inset: -50%;
+    opacity: 0.05;
+    background-image: repeating-linear-gradient(
+        135deg,
+        var(--gt-bp-stripe) 0 46px,
+        rgba(0, 0, 0, 0) 46px 120px
+    );
+    will-change: transform;
+    animation: gt-bp-stripes calc(40s * var(--gt-speed)) linear infinite;
+}
+
+.gt-bp-lights {
+    inset: 0;
+}
+
+/* Soft lights as radial gradients (no filter: blur, which is heavy on the classroom panel GPU) */
+.gt-bp-light {
+    position: absolute;
+    border-radius: 999px;
+    opacity: 0.3;
+    background-image: radial-gradient(circle, var(--gt-bp-light-c) 0%, rgba(0, 0, 0, 0) 68%);
+    will-change: transform;
+    animation: gt-bp-drift calc(var(--gt-bp-dur, 14s) * var(--gt-speed)) ease-in-out infinite alternate;
+    animation-delay: var(--gt-bp-delay, 0s);
+}
+
+.gt-bp-light.is-0 { --gt-bp-light-c: var(--gt-bp-light-0); }
+.gt-bp-light.is-1 { --gt-bp-light-c: var(--gt-bp-light-1); }
+.gt-bp-light.is-2 { --gt-bp-light-c: var(--gt-bp-light-2); }
+.gt-bp-light.is-3 { --gt-bp-light-c: var(--gt-bp-light-3); }
+
+.gt-bg.is-phone .gt-bp-light {
+    opacity: 0.24;
+}
+
+.gt-bp-light:nth-child(1) { left: -4%; top: 6%; width: 32vmax; height: 32vmax; --gt-bp-dur: 15s; --gt-bp-delay: 0s; }
+.gt-bp-light:nth-child(2) { left: 70%; top: -8%; width: 28vmax; height: 28vmax; --gt-bp-dur: 17s; --gt-bp-delay: -4s; }
+.gt-bp-light:nth-child(3) { left: 60%; top: 60%; width: 30vmax; height: 30vmax; --gt-bp-dur: 13s; --gt-bp-delay: -8s; }
+.gt-bp-light:nth-child(4) { left: 8%; top: 64%; width: 24vmax; height: 24vmax; --gt-bp-dur: 16s; --gt-bp-delay: -2s; }
+.gt-bp-light:nth-child(5) { left: 36%; top: 20%; width: 18vmax; height: 18vmax; --gt-bp-dur: 19s; --gt-bp-delay: -10s; }
+.gt-bp-light:nth-child(6) { left: 86%; top: 36%; width: 16vmax; height: 16vmax; --gt-bp-dur: 12s; --gt-bp-delay: -6s; }
+
+@keyframes gt-bp-stripes {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(170px, 0, 0); }
+}
+
+@keyframes gt-bp-drift {
+    from { transform: translate3d(0, 0, 0) scale(1); }
+    to { transform: translate3d(6vmax, 4vmax, 0) scale(1.15); }
 }
 
 /* --- arcade_pop: dot grid + our answer glyphs drifting slowly */
