@@ -16,6 +16,9 @@ import { useToolCostPreview } from '@/components/common/ai-credits/useToolCostPr
 import { enqueueYoutubeUpload, getYoutubeDefaults } from '@/routes/settings/-services/youtube-integration-service';
 import { AttendanceMarkingTable } from '../-components/AttendanceMarkingTable';
 import { FeedbackStats } from './-components/FeedbackStats';
+import { AiClassSection } from './-components/ai-class/AiClassSection';
+import { PlatformName } from '../-components/ai-class/AiClassBits';
+import { isAiClassLinkType } from '../-utils/ai-class';
 // Migrated from lucide-react to @phosphor-icons/react per design-system
 // governance (`docs/design-system/06-governance.md` — banned-icon-library
 // rule). Phosphor uses slightly different names for some glyphs, so
@@ -1115,7 +1118,12 @@ function ViewLiveSession() {
                                         <InfoItem
                                             icon={<MonitorPlay className="size-4 text-primary" />}
                                             label="Platform"
-                                            value={schedule.link_type || 'Other'}
+                                            value={
+                                                <PlatformName
+                                                    linkType={schedule.link_type}
+                                                    fallback="Other"
+                                                />
+                                            }
                                         />
                                         <InfoItem
                                             icon={<UsersRound className="size-4 text-primary" />}
@@ -1145,7 +1153,10 @@ function ViewLiveSession() {
                                                 </span>
                                                 <div className="min-w-0">
                                                     <div className="flex items-center gap-2 font-semibold capitalize text-foreground">
-                                                        {schedule.link_type || 'Meeting'}
+                                                        <PlatformName
+                                                            linkType={schedule.link_type}
+                                                            fallback="Meeting"
+                                                        />
                                                         {sessionTimeStatus === 'Live' ? (
                                                             <Badge className="bg-success-500 text-xs text-white hover:bg-success-500">
                                                                 Live
@@ -1311,6 +1322,16 @@ function ViewLiveSession() {
                                 </div>
                             </CardContent>
                         </Card>
+
+                        {isAiClassLinkType(schedule.link_type) && (
+                            <AiClassSection
+                                sessionId={sessionId}
+                                timezone={schedule.timezone}
+                                scheduleIds={groupedSchedules.flatMap((day) =>
+                                    day.sessions.map((session) => session.id)
+                                )}
+                            />
+                        )}
 
                         {/* Description Card */}
                         {schedule.description_html &&

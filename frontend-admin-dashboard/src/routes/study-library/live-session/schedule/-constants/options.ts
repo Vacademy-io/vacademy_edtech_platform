@@ -29,12 +29,25 @@ const buildWaitingRoomTypeOptions = (t: TFunction) => [
     },
 ];
 
-const buildStreamingOptions = (t: TFunction) => [
+/**
+ * AI class is left out unless asked for: it is offered only where its lessons can be picked,
+ * and only when the institute has the feature. The bulk grid, for one, must not list it.
+ */
+const buildStreamingOptions = (t: TFunction, { withAiClass = false } = {}) => [
     { value: StreamingPlatform.YOUTUBE, label: t('streaming.youtube', { ns: NAMESPACE }), _id: 1 },
     { value: StreamingPlatform.MEET, label: t('streaming.googleMeet', { ns: NAMESPACE }), _id: 2 },
     { value: StreamingPlatform.ZOOM, label: t('streaming.zoom', { ns: NAMESPACE }), _id: 3 },
     { value: StreamingPlatform.ZOHO, label: t('streaming.zoho', { ns: NAMESPACE }), _id: 4 },
     { value: StreamingPlatform.BBB, label: t('streaming.vacademyMeet', { ns: NAMESPACE }), _id: 5 },
+    ...(withAiClass
+        ? [
+              {
+                  value: StreamingPlatform.AI_CLASS,
+                  label: t('streaming.aiClass', { ns: NAMESPACE }),
+                  _id: 7,
+              },
+          ]
+        : []),
     { value: StreamingPlatform.OTHER, label: t('streaming.other', { ns: NAMESPACE }), _id: 6 },
 ];
 

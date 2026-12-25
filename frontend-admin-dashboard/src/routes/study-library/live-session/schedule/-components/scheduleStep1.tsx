@@ -90,6 +90,8 @@ import { ClashOverrideDialog } from '../../-components/classes/ClashOverrideDial
 import { PlaceFields } from '../../-components/classes/PlaceFields';
 import { BBB_LAYOUTS, bbbLayoutChoices } from '../../-constants/enums';
 import { SectionCard } from './SectionCard';
+import { AiClassFields } from './AiClassFields';
+import { useAiClassStep } from '../-hooks/useAiClassStep';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import {
@@ -138,7 +140,11 @@ const buildDefaultFeedbackQuestions = (t: TFunction) => [
 
 export default function ScheduleStep1() {
     // Hooks and State
-    const { t } = useTranslation(['studyLibraryScheduleStep1', 'studyLibraryOptions']);
+    const { t } = useTranslation([
+        'studyLibraryScheduleStep1',
+        'studyLibraryOptions',
+        'studyLibraryAiClass',
+    ]);
     const TIMEZONE_OPTIONS = buildTimezoneOptions(t);
     const STREAMING_OPTIONS = buildStreamingOptions(t);
     const WAITING_ROOM_OPTIONS = buildWaitingRoomOptions(t);
@@ -735,6 +741,7 @@ export default function ScheduleStep1() {
         // into Other (which lost its Start button).
         const current = form.getValues('sessionPlatform');
         if (current === StreamingPlatform.BBB || current === StreamingPlatform.ZOHO) return;
+        if (current === StreamingPlatform.AI_CLASS) return;
 
         if (link.includes('youtube.com') || link.includes('youtu.be')) {
             form.setValue('sessionPlatform', StreamingPlatform.YOUTUBE);
@@ -1093,7 +1100,9 @@ export default function ScheduleStep1() {
                 // platform isn't overwritten on a fresh form.
                 const current = form.getValues('sessionPlatform');
                 const autoLinkPlatform =
-                    current === StreamingPlatform.BBB || current === StreamingPlatform.ZOHO;
+                    current === StreamingPlatform.BBB ||
+                    current === StreamingPlatform.ZOHO ||
+                    current === StreamingPlatform.AI_CLASS;
                 if (defaultLinkWatch && !autoLinkPlatform) {
                     form.setValue('sessionPlatform', StreamingPlatform.OTHER);
                 }
@@ -1123,6 +1132,8 @@ export default function ScheduleStep1() {
     const isZoomPlatform = sessionPlatformWatch === StreamingPlatform.ZOOM;
     const isZohoPlatform = sessionPlatformWatch === StreamingPlatform.ZOHO;
     const isBbbPlatform = sessionPlatformWatch === StreamingPlatform.BBB;
+    const aiClassStep = useAiClassStep(form);
+    const { isAiClass } = aiClassStep;
     // Zoom with a selected account auto-generates the meeting (no manual link
     // needed) — same UX as Zoho/BBB. Zoom without an account falls back to paste.
     const zoomAccountIdWatch = useWatch({ control, name: 'zoomAccountId' });
@@ -1549,8 +1560,14 @@ export default function ScheduleStep1() {
                 body.clash_override_reason = clashOverrideReason;
             }
 
+            const isAiClassSave = data.sessionPlatform === StreamingPlatform.AI_CLASS;
             const response = await createLiveSessionStep1(body);
             setSessionId(response.id);
+            if (isAiClassSave) {
+                // Trying again after a refusal must update this class, not make another one.
+                form.setValue('id', response.id);
+                if (!(await aiClassStep.save(response.id, data))) return;
+            }
             setStep1Data(data);
             navigate({ to: '/study-library/live-session/schedule/step2' });
         } catch (error) {
@@ -2354,6 +2371,9 @@ export default function ScheduleStep1() {
     );
 
     const renderMeetingTypeSelection = () => {
+        if (isAiClass) {
+            return <p className="text-sm text-neutral-600">{t('studyLibraryAiClass:form.once')}</p>;
+        }
         // In edit mode keep BOTH options visible regardless of the institute
         // setting — otherwise an existing recurring session being edited would
         // appear to silently lose its recurring data when the radio option
@@ -2580,91 +2600,100 @@ export default function ScheduleStep1() {
     const renderLiveClassLink = () => (
         <div className="flex flex-col gap-4">
             <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-end sm:gap-8">
-            <FormField
-                control={control}
-                name="defaultLink"
-                render={({ field }) => (
-                    <FormItem>
-                        <FormLabel className="text-sm font-medium">
-                            {t('link.liveClassLink')}
-                            {!isZohoPlatform && !isBbbPlatform && !isZoomWithAccount && !isMeetWithAccount && <span className="text-danger-600">*</span>}
-                        </FormLabel>
-                        <FormControl>
-                            <MyInput
-                                inputType="text"
-                                inputPlaceholder={isZohoPlatform ? t('link.placeholderZoho') : isBbbPlatform ? t('link.placeholderBbb') : isZoomWithAccount ? t('link.placeholderZoom') : isMeetWithAccount ? t('link.placeholderMeet') : t('link.placeholderDefault')}
-                                input={field.value}
-                                labelStyle="font-thin"
-                                onChangeFunction={field.onChange}
-                                error={form.formState.errors.defaultLink?.message}
-                                required={!isZohoPlatform && !isBbbPlatform && !isZoomWithAccount && !isMeetWithAccount}
-                                disabled={isZohoPlatform || isBbbPlatform || isZoomWithAccount || isMeetWithAccount}
-                                size="large"
-                                {...field}
-                                onBlur={(e) => {
-                                    field.onBlur();
+            {!isAiClass && (
+                <FormField
+                    control={control}
+                    name="defaultLink"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel className="text-sm font-medium">
+                                {t('link.liveClassLink')}
+                                {!isZohoPlatform && !isBbbPlatform && !isZoomWithAccount && !isMeetWithAccount && <span className="text-danger-600">*</span>}
+                            </FormLabel>
+                            <FormControl>
+                                <MyInput
+                                    inputType="text"
+                                    inputPlaceholder={isZohoPlatform ? t('link.placeholderZoho') : isBbbPlatform ? t('link.placeholderBbb') : isZoomWithAccount ? t('link.placeholderZoom') : isMeetWithAccount ? t('link.placeholderMeet') : t('link.placeholderDefault')}
+                                    input={field.value}
+                                    labelStyle="font-thin"
+                                    onChangeFunction={field.onChange}
+                                    error={form.formState.errors.defaultLink?.message}
+                                    required={!isZohoPlatform && !isBbbPlatform && !isZoomWithAccount && !isMeetWithAccount}
+                                    disabled={isZohoPlatform || isBbbPlatform || isZoomWithAccount || isMeetWithAccount}
+                                    size="large"
+                                    {...field}
+                                    onBlur={(e) => {
+                                        field.onBlur();
 
-                                    // Only in CREATE mode
-                                    if (isEditModeRef.current) return;
+                                        // Only in CREATE mode
+                                        if (isEditModeRef.current) return;
 
-                                    const newLink = e.target.value;
-                                    if (!newLink) return;
+                                        const newLink = e.target.value;
+                                        if (!newLink) return;
 
-                                    const currentSchedule = form.getValues('recurringSchedule');
-                                    const activeDays =
-                                        currentSchedule?.filter(
-                                            (day) => day.isSelect && day.sessions?.length > 0
-                                        ) || [];
+                                        const currentSchedule = form.getValues('recurringSchedule');
+                                        const activeDays =
+                                            currentSchedule?.filter(
+                                                (day) => day.isSelect && day.sessions?.length > 0
+                                            ) || [];
 
-                                    if (activeDays.length === 0) return;
+                                        if (activeDays.length === 0) return;
 
-                                    const needsUpdate = activeDays.some((day) =>
-                                        day.sessions.some((session) => session.link !== newLink)
-                                    );
+                                        const needsUpdate = activeDays.some((day) =>
+                                            day.sessions.some((session) => session.link !== newLink)
+                                        );
 
-                                    if (needsUpdate) {
-                                        const dayNames = activeDays.map((day) => day.day);
-                                        setSelectedDaysForLink(dayNames);
-                                        setPendingDefaultLink(newLink);
-                                        setIsDefaultLinkDialogOpen(true);
-                                    }
-                                }}
-                            />
-                        </FormControl>
-                    </FormItem>
-                )}
-            />
+                                        if (needsUpdate) {
+                                            const dayNames = activeDays.map((day) => day.day);
+                                            setSelectedDaysForLink(dayNames);
+                                            setPendingDefaultLink(newLink);
+                                            setIsDefaultLinkDialogOpen(true);
+                                        }
+                                    }}
+                                />
+                            </FormControl>
+                        </FormItem>
+                    )}
+                />
+            )}
             <SelectField
                 label={t('link.platformLabel')}
                 name="sessionPlatform"
                 labelStyle="text-sm font-medium"
-                options={editAwareStreamingOptions}
+                options={aiClassStep.offer(editAwareStreamingOptions)}
                 control={form.control}
                 className="mt-[8px] w-full font-thin sm:w-56"
                 onSelect={handleSessionPlatformChange}
             />
-            <div className="flex h-full flex-col items-start justify-around gap-2">
-                <div className="text-sm font-medium">{t('link.typeOfLiveClass')}</div>
-                <FormField
-                    control={control}
-                    name="sessionType"
-                    render={({ field }) => (
-                        <MyRadioButton
-                            name="sessionType"
-                            value={field.value ?? ''}
-                            onChange={field.onChange}
-                            options={[
-                                { label: t('link.live'), value: SessionType.LIVE },
-                                { label: t('link.preRecorded'), value: SessionType.PRE_RECORDED },
-                            ]}
-                            disabledOptions={disabledLiveClassOptions}
-                            className="flex flex-col gap-4 sm:flex-row"
-                        />
-                    )}
-                />
-            </div>
+            {!isAiClass && (
+                <div className="flex h-full flex-col items-start justify-around gap-2">
+                    <div className="text-sm font-medium">{t('link.typeOfLiveClass')}</div>
+                    <FormField
+                        control={control}
+                        name="sessionType"
+                        render={({ field }) => (
+                            <MyRadioButton
+                                name="sessionType"
+                                value={field.value ?? ''}
+                                onChange={field.onChange}
+                                options={[
+                                    { label: t('link.live'), value: SessionType.LIVE },
+                                    { label: t('link.preRecorded'), value: SessionType.PRE_RECORDED },
+                                ]}
+                                disabledOptions={disabledLiveClassOptions}
+                                className="flex flex-col gap-4 sm:flex-row"
+                            />
+                        )}
+                    />
+                </div>
+            )}
 
             </div>
+            {isAiClass && aiClassStep.isSaved && (
+                <p className="text-xs text-neutral-500">
+                    {t('studyLibraryAiClass:form.platformFixed')}
+                </p>
+            )}
 
             {/* BBB Meeting Configuration */}
             {isBbbPlatform && (
@@ -3147,7 +3176,7 @@ export default function ScheduleStep1() {
         return (
             <div className="flex flex-col gap-5">
                 <div className="flex flex-col gap-4">
-                    {!isZohoPlatform && (
+                    {!isZohoPlatform && !isAiClass && (
                         <div className="rounded-md border border-neutral-200 bg-neutral-50 p-3">
                             <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
                                 {t('waiting.lockPlayback')}
@@ -4015,7 +4044,7 @@ export default function ScheduleStep1() {
                                 </div>
                             </SectionCard>
 
-                            {inPersonEnabled && (
+                            {inPersonEnabled && !isAiClass && (
                                 <PlaceFields
                                     editingSessionId={
                                         isEdit ? sessionDetails?.schedule?.session_id : undefined
@@ -4031,9 +4060,16 @@ export default function ScheduleStep1() {
                             >
                                 <div className="flex flex-col gap-6">
                                     {renderLiveClassLink()}
-                                    {renderStreamingChoices()}
+                                    {!isAiClass && renderStreamingChoices()}
                                 </div>
                             </SectionCard>
+                            )}
+
+                            {isAiClass && (
+                                <AiClassFields
+                                    batches={instituteDetails?.batches_for_sessions ?? []}
+                                    saveError={aiClassStep.saveError}
+                                />
                             )}
 
                             {!isInPersonOnly && (

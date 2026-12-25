@@ -36,6 +36,8 @@
             "emailOtp": "tant que la vérification OTP par e-mail est activée, ou désactivez cette vérification",
             "paidClass": "sur un cours payant — la facture est établie et envoyée par e-mail"
         },
-        "selectAudienceList": "Sélectionnez au moins une liste d'audience, ou désactivez le bouton."
+        "selectAudienceList": "Sélectionnez au moins une liste d'audience, ou désactivez le bouton.",
+        "aiClassBatchRequired": "Choose the {{batch}} this AI class is for",
+        "aiClassLessonRequired": "Pick at least one prepared lesson for the AI class"
     }
 }

@@ -36,6 +36,8 @@
             "emailOtp": "электрондық пошта OTP тексеруі қосулы кезде, немесе бұл тексеруді өшіріңіз",
             "paidClass": "ақылы сабақта — шот-фактура соған жазылып, жіберіледі"
         },
-        "selectAudienceList": "Кемінде бір аудитория тізімін таңдаңыз немесе ауыстырып-қосқышты өшіріңіз."
+        "selectAudienceList": "Кемінде бір аудитория тізімін таңдаңыз немесе ауыстырып-қосқышты өшіріңіз.",
+        "aiClassBatchRequired": "Choose the {{batch}} this AI class is for",
+        "aiClassLessonRequired": "Pick at least one prepared lesson for the AI class"
     }
 }

@@ -39,6 +39,7 @@ export interface LiveSession {
     subject: string;
     meeting_link: string;
     registration_form_link_for_public_sessions: string;
+    link_type?: string | null;
     allow_rewind?: boolean | null;
     timezone?: string;
     default_class_link?: string | null;
@@ -71,6 +72,7 @@ export interface SessionsByDate {
 }
 
 export interface DraftSession {
+    link_type?: string | null;
     instructors?: LiveSessionInstructor[] | null;
     session_id: string;
     waiting_room_time: number | null;

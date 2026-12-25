@@ -57,6 +57,8 @@ export enum StreamingPlatform {
     ZOOM = 'zoom',
     ZOHO = 'zoho',
     BBB = 'bbb',
+    /** One AI teacher teaches prepared lessons to the whole room. No meeting link. */
+    AI_CLASS = 'ai_class',
     OTHER = 'other',
 }
 

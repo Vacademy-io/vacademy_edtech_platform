@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { avatarSdkModeClashes, claimAvatarSdkMode } from "@/lib/avatar-sdk-mode";
+
 /**
  * Premium teacher avatar rendered on the device by Spatius AvatarKit
  * (docs.spatius.ai). The lesson hands each spoken segment's audio to the
@@ -132,6 +134,10 @@ let initFor: { appId: string; done: Promise<void> } | null = null;
 let initStartedAt = 0;
 function initSdk(kit: AvatarKit, appId: string, quality: Quality): Promise<void> {
   if (initFor?.appId === appId) return initFor.done;
+  // An AI class on this page started the SDK in its other mode: load the page again first.
+  const claim = claimAvatarSdkMode("direct");
+  if (claim === "reloading") return new Promise(() => undefined);
+  if (claim === "blocked") return Promise.reject(new Error("The teacher avatar could not start"));
   initStartedAt = performance.now();
   const done = kit.AvatarSDK.initialize(appId, {
     drivingServiceMode: kit.DrivingServiceMode.direct,
@@ -152,6 +158,7 @@ function initSdk(kit: AvatarKit, appId: string, quality: Quality): Promise<void>
  * the tap that opens a voice lesson, so the lesson page finds it done.
  */
 export function warmAvatarSdk(appId: string): void {
+  if (avatarSdkModeClashes("direct")) return; // the lesson page sorts it out: no reload in the middle of a tap
   void avatarTier()
     .then(async (tier) => {
       if (tier === "none") return;

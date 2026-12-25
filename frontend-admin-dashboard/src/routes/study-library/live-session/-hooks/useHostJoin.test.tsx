@@ -275,6 +275,20 @@ describe('useHostJoin — external links', () => {
     });
 });
 
+describe('an AI class', () => {
+    it('has nothing for staff to host or open, even with a link on it', () => {
+        expect(resolver()({ ...base, linkType: 'ai_class' })).toBeNull();
+        expect(
+            resolver()({
+                ...base,
+                linkType: 'ai_class',
+                meetingLink: 'https://example.com/a',
+                defaultClassLink: 'https://example.com/b',
+            })
+        ).toBeNull();
+    });
+});
+
 describe('isHostWindowOpen', () => {
     const start = new Date('2026-03-09T11:00:00Z');
     const end = new Date('2026-03-09T12:15:00Z');

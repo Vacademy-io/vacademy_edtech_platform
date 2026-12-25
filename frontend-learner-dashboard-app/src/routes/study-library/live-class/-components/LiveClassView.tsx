@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/dialog";
 import { calculateDuration } from "@/lib/live-class/utils";
 import { isBbbSession, openBbbJoinForLearner } from "@/lib/live-class/bbb-join";
+import { aiClassDoorsOpen, isAiClassSession, openAiClass } from "@/lib/live-class/ai-class";
 import {
   fetchLiveSessionPaymentStatus,
   registerAndPayForLiveSession,
@@ -299,6 +300,13 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
       console.error("Live-session payment status check failed:", error);
     }
 
+    // AI class: its own screen handles every moment (too early, open, over)
+    // and marks attendance when the learner is let in.
+    if (isAiClassSession(session.link_type)) {
+      openAiClass(navigate, session);
+      return;
+    }
+
     const now = new Date();
 
     let sessionDate, sessionEndDate, waitingRoomStart;
@@ -559,6 +567,9 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
     // (direct join) instead of "Join Waiting Room".
     const isPreJoining = session.waiting_room_type === "PRE_JOINING";
     const inPersonOnly = isInPersonOnly(session);
+    // An AI class has no link; its doors open ten minutes before the start.
+    const isAiClass = isAiClassSession(session.link_type);
+    const canJoinAiClass = isAiClass && (isLive || aiClassDoorsOpen(sessionDate));
 
     return (
       <div
@@ -666,7 +677,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
             </div>
           </div>
           <div className="flex flex-col items-end gap-2 shrink-0">
-            {!inPersonOnly && (isLive || canJoinEarlyZoom) && (session.meeting_link || session.link_type === "bbb" || session.link_type === "BBB_MEETING" || canJoinEarlyZoom) && (
+            {!inPersonOnly && (isLive || canJoinEarlyZoom || canJoinAiClass) && (session.meeting_link || session.link_type === "bbb" || session.link_type === "BBB_MEETING" || canJoinEarlyZoom || canJoinAiClass) && (
               <Button
                 variant="default"
                 size="sm"
@@ -678,15 +689,17 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
                 <ArrowSquareOut size={16} className="me-1.5" />
                 {zoomSettingUp
                   ? t("liveClass.button.settingUp")
-                  : !isLive && canJoinEarlyZoom
-                    ? t("liveClass.button.joinEarly")
-                    : isBeforeWaitingRoom
-                      ? t("liveClass.button.notStarted")
-                      : isInWaitingRoom
-                        ? isPreJoining
-                          ? t("liveClass.button.joinLiveClass")
-                          : t("liveClass.button.joinWaitingRoom")
-                        : t("liveClass.button.joinSession")}
+                  : isAiClass
+                    ? t("liveClass.button.joinLiveClass")
+                    : !isLive && canJoinEarlyZoom
+                      ? t("liveClass.button.joinEarly")
+                      : isBeforeWaitingRoom
+                        ? t("liveClass.button.notStarted")
+                        : isInWaitingRoom
+                          ? isPreJoining
+                            ? t("liveClass.button.joinLiveClass")
+                            : t("liveClass.button.joinWaitingRoom")
+                          : t("liveClass.button.joinSession")}
               </Button>
             )}
           </div>
@@ -792,7 +805,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
             </div>
           </div>
           <div className="space-y-2">
-            {!inPersonOnly && (isLive || canJoinEarlyZoom) && (session.meeting_link || session.link_type === "bbb" || session.link_type === "BBB_MEETING" || canJoinEarlyZoom) && (
+            {!inPersonOnly && (isLive || canJoinEarlyZoom || canJoinAiClass) && (session.meeting_link || session.link_type === "bbb" || session.link_type === "BBB_MEETING" || canJoinEarlyZoom || canJoinAiClass) && (
               <Button
                 variant="default"
                 size="sm"
@@ -804,15 +817,17 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
                 <ArrowSquareOut size={16} className="me-1.5" />
                 {zoomSettingUp
                   ? t("liveClass.button.settingUp")
-                  : !isLive && canJoinEarlyZoom
-                    ? t("liveClass.button.joinEarly")
-                    : isBeforeWaitingRoom
-                      ? t("liveClass.button.notStarted")
-                      : isInWaitingRoom
-                        ? isPreJoining
-                          ? t("liveClass.button.joinLiveClass")
-                          : t("liveClass.button.joinWaitingRoom")
-                        : t("liveClass.button.joinSession")}
+                  : isAiClass
+                    ? t("liveClass.button.joinLiveClass")
+                    : !isLive && canJoinEarlyZoom
+                      ? t("liveClass.button.joinEarly")
+                      : isBeforeWaitingRoom
+                        ? t("liveClass.button.notStarted")
+                        : isInWaitingRoom
+                          ? isPreJoining
+                            ? t("liveClass.button.joinLiveClass")
+                            : t("liveClass.button.joinWaitingRoom")
+                          : t("liveClass.button.joinSession")}
               </Button>
             )}
           </div>
@@ -979,7 +994,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
                             </div>
                           </div>
                           <div className="flex flex-col items-end gap-2 shrink-0 ms-4">
-                            {!isInPersonOnly(session) && (session.meeting_link || session.link_type === "bbb" || session.link_type === "BBB_MEETING") && (
+                            {!isInPersonOnly(session) && (session.meeting_link || session.link_type === "bbb" || session.link_type === "BBB_MEETING" || isAiClassSession(session.link_type)) && (
                               <Button
                                 size="sm"
                                 className="bg-danger-600 hover:bg-danger-700 text-white"

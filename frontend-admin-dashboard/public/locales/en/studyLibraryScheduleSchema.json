@@ -36,6 +36,8 @@
             "emailOtp": "while the email OTP verification is on, or turn that verification off",
             "paidClass": "on a paid class — the invoice is billed and mailed to it"
         },
-        "selectAudienceList": "Select at least one audience list, or turn the toggle off."
+        "selectAudienceList": "Select at least one audience list, or turn the toggle off.",
+        "aiClassBatchRequired": "Choose the {{batch}} this AI class is for",
+        "aiClassLessonRequired": "Pick at least one prepared lesson for the AI class"
     }
 }

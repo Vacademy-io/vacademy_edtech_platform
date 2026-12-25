@@ -16,7 +16,8 @@
         "zoom": "Zoom",
         "zoho": "Zoho",
         "vacademyMeet": "Vacademy Meet",
-        "other": "Other"
+        "other": "Other",
+        "aiClass": "AI class"
     },
     "timezone": {
         "hawaii": "Hawaii (Honolulu)",

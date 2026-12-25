@@ -1,0 +1,206 @@
+import { ArrowLeft, CalendarX, ChatCircleDots, DoorOpen, EyeSlash, Info, Lightning, Presentation } from "@phosphor-icons/react";
+import { useTranslation } from "react-i18next";
+
+import { MyButton } from "@/components/design-system/button";
+import { ErrorState } from "@/components/design-system/states";
+import { TeacherAvatar } from "@/components/tutor/TeacherAvatar";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { AiClassController } from "@/lib/ai-class/controller";
+
+import { countdown } from "./format";
+import { useNumbers } from "./use-numbers";
+import { useServerClock } from "./use-server-clock";
+
+/** Refusals that staff can put right in a moment: worth asking again. */
+const MAY_CHANGE = new Set<string>(["off", "no_lesson", "credits"]);
+
+const DAY_MS = 86_400_000;
+const MINUTE_MS = 60_000;
+
+/** A page with one calm card in the middle and a way back above it. */
+const DoorPage: React.FC<{ onExit(): void; children: React.ReactNode }> = ({ onExit, children }) => {
+  const { t } = useTranslation("aiClass");
+  return (
+    <div className="flex h-full flex-col overflow-y-auto bg-canvas pt-safe pb-safe">
+      <div className="p-3 sm:p-5">
+        <MyButton type="button" buttonType="text" onClick={onExit} className="min-h-11 min-w-0 gap-2 px-2">
+          <ArrowLeft size={18} className="rtl:rotate-180" />
+          {t("back")}
+        </MyButton>
+      </div>
+      <main className="flex flex-1 items-center justify-center px-4 pb-10">
+        <div className="flex w-full max-w-lg flex-col items-center gap-6 rounded-2xl border border-border bg-card p-6 text-center shadow-md sm:p-10">
+          {children}
+        </div>
+      </main>
+    </div>
+  );
+};
+
+const Message: React.FC<{ icon: React.ReactNode; title: string; body?: string; children?: React.ReactNode }> = ({ icon, title, body, children }) => (
+  <>
+    <span className="grid size-16 place-items-center rounded-full bg-muted text-foreground">{icon}</span>
+    <div className="flex flex-col gap-2">
+      <h1 className="text-balance text-h2 text-foreground">{title}</h1>
+      {body && <p className="text-subtitle text-muted-foreground">{body}</p>}
+    </div>
+    {children && <div className="flex flex-col gap-2">{children}</div>}
+  </>
+);
+
+/** Who teaches, what, for how long. */
+const ClassIntro: React.FC<{ controller: AiClassController }> = ({ controller }) => {
+  const { t } = useTranslation("aiClass");
+  const { dateTime } = useNumbers();
+  const { details, door } = controller;
+  const startsAt = door?.startsAtMs ?? details?.startsAtMs ?? null;
+  const by = [
+    details?.teacherName ? t("door.with", { name: details.teacherName }) : null,
+    details?.minutes ? t("door.about", { count: details.minutes }) : null,
+  ].filter(Boolean);
+  return (
+    <>
+      <TeacherAvatar fileId={details?.teacherAvatarFileId} name={details?.teacherName ?? undefined} className="size-28" />
+      <div className="flex flex-col gap-2">
+        <h1 className="text-balance break-words text-h2 text-foreground sm:text-h1">{details?.title}</h1>
+        {by.length > 0 && <p className="text-subtitle text-foreground">{by.join(" · ")}</p>}
+        {startsAt !== null && <p className="text-body text-muted-foreground">{dateTime(startsAt)}</p>}
+      </div>
+    </>
+  );
+};
+
+const Expect: React.FC = () => {
+  const { t } = useTranslation("aiClass");
+  const lines = [
+    { icon: Presentation, text: t("door.expect.watch") },
+    { icon: Lightning, text: t("door.expect.answer") },
+    { icon: ChatCircleDots, text: t("door.expect.ask") },
+    { icon: EyeSlash, text: t("door.expect.private") },
+  ];
+  return (
+    <ul className="grid w-full gap-3 border-t border-border pt-6 text-start sm:grid-cols-2">
+      {lines.map(({ icon: IconCmp, text }) => (
+        <li key={text} className="flex items-start gap-2 text-body text-foreground">
+          <IconCmp size={20} weight="duotone" className="mt-0.5 shrink-0 text-primary-500" aria-hidden="true" />
+          {text}
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+const StartsIn: React.FC<{ controller: AiClassController }> = ({ controller }) => {
+  const { t } = useTranslation("aiClass");
+  const now = useServerClock(controller.serverNow);
+  const startsAt = controller.door?.startsAtMs ?? controller.details?.startsAtMs ?? null;
+  if (startsAt === null) return null;
+  const msLeft = startsAt - now;
+  if (msLeft <= 0) {
+    return <p className="text-subtitle text-foreground">{t(controller.stage === "waiting" ? "door.starting" : "door.running")}</p>;
+  }
+  return (
+    <div role="timer" className="flex flex-col items-center gap-1">
+      <p className="text-body text-muted-foreground">{t("door.startsIn")}</p>
+      <p className="text-display font-bold tabular-nums text-foreground">
+        {msLeft >= DAY_MS ? t("door.days", { count: Math.floor(msLeft / DAY_MS) }) : countdown(msLeft)}
+      </p>
+    </div>
+  );
+};
+
+/** Every moment outside the class itself: waiting for the doors, coming in, and not being able to. */
+export const DoorScreen: React.FC<{ controller: AiClassController; onExit(): void }> = ({ controller, onExit }) => {
+  const { t } = useTranslation("aiClass");
+  const { stage, door, refusal, problem } = controller;
+
+  if (stage === "loading") {
+    return (
+      <DoorPage onExit={onExit}>
+        <span role="status" className="sr-only">
+          {t("loading")}
+        </span>
+        <Skeleton className="size-28 rounded-full" />
+        <Skeleton className="h-8 w-3/4" />
+        <Skeleton className="h-5 w-1/2" />
+        <Skeleton className="h-12 w-full rounded-xl" />
+      </DoorPage>
+    );
+  }
+
+  if (stage === "error") {
+    return (
+      <DoorPage onExit={onExit}>
+        <ErrorState title={t("error.title")} message={t("error.body")} onRetry={controller.retry} className="py-0" />
+      </DoorPage>
+    );
+  }
+
+  if (stage === "refused") {
+    const reason = refusal?.reason;
+    const known = reason === "cancelled" || reason === "no_lesson" || reason === "off";
+    return (
+      <DoorPage onExit={onExit}>
+        <Message
+          icon={reason === "cancelled" ? <CalendarX size={30} /> : <Info size={30} />}
+          title={t(known ? `refused.${reason}` : "refused.title")}
+          // The server's own sentence comes first; ours are for when it sent none.
+          body={refusal?.message ?? t(known ? `refused.${reason}Body` : "refused.fallback")}
+        >
+          {reason && MAY_CHANGE.has(reason) ? (
+            <MyButton type="button" scale="large" onClick={controller.retry}>
+              {t("retry")}
+            </MyButton>
+          ) : (
+            <MyButton type="button" scale="large" onClick={onExit}>
+              {t("back")}
+            </MyButton>
+          )}
+        </Message>
+      </DoorPage>
+    );
+  }
+
+  if (stage === "left") {
+    return (
+      <DoorPage onExit={onExit}>
+        <Message icon={<DoorOpen size={30} />} title={t("left.title")} body={t("left.body")}>
+          <MyButton type="button" scale="large" onClick={() => void controller.join()}>
+            {t("left.again")}
+          </MyButton>
+          <MyButton type="button" buttonType="text" className="min-h-11" onClick={onExit}>
+            {t("back")}
+          </MyButton>
+        </Message>
+      </DoorPage>
+    );
+  }
+
+  const opensBefore = door?.opensAtMs && door.startsAtMs ? Math.round((door.startsAtMs - door.opensAtMs) / MINUTE_MS) : 0;
+  return (
+    <DoorPage onExit={onExit}>
+      <ClassIntro controller={controller} />
+      <StartsIn controller={controller} />
+      {stage === "waiting" ? (
+        opensBefore > 0 && (
+          <p className="rounded-xl bg-muted px-4 py-3 text-body text-foreground">{t("door.opens", { count: opensBefore })}</p>
+        )
+      ) : (
+        <div className="flex w-full flex-col gap-3">
+          {problem === "unreachable" && <ErrorState variant="inline" message={t("door.joinFailed")} className="text-start" />}
+          {/* The same tap that comes in lets the browser play her voice. */}
+          <MyButton
+            type="button"
+            scale="large"
+            disable={stage === "joining"}
+            onClick={() => void controller.join()}
+            className="h-14 w-full rounded-xl text-title"
+          >
+            {t(stage === "joining" ? "door.joining" : "door.join")}
+          </MyButton>
+        </div>
+      )}
+      <Expect />
+    </DoorPage>
+  );
+};

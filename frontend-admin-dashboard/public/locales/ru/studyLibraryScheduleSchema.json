@@ -36,6 +36,8 @@
             "emailOtp": "пока включена проверка по OTP по электронной почте, либо отключите эту проверку",
             "paidClass": "на платном занятии — на него выставляется и отправляется счёт"
         },
-        "selectAudienceList": "Выберите хотя бы один список аудитории или отключите переключатель."
+        "selectAudienceList": "Выберите хотя бы один список аудитории или отключите переключатель.",
+        "aiClassBatchRequired": "Choose the {{batch}} this AI class is for",
+        "aiClassLessonRequired": "Pick at least one prepared lesson for the AI class"
     }
 }

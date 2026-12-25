@@ -48,6 +48,7 @@ class UC:
     TUTOR_LIVE = "tutor_live"
     TUTOR_CHAT = "tutor_chat"
     TUTOR_SETUP = "tutor_setup"
+    TUTOR_CLASS = "tutor_class"             # V866 (tutor_class_minute): a group AI class, per teaching minute
     KB_COMPANION = "kb_companion"
     KB_QUESTION_PAPER = "kb_question_paper"
     TRANSLATION = "translation"

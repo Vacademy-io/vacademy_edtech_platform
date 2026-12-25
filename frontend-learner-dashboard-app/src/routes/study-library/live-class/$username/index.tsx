@@ -19,6 +19,7 @@ import {
 } from "./-helpers/checkSessionStatus";
 import { SessionDetails } from "../-types/types";
 import { isBbbSession, openBbbJoinForLearner } from "@/lib/live-class/bbb-join";
+import { isAiClassSession, openAiClass } from "@/lib/live-class/ai-class";
 import { SessionStreamingServiceType } from "@/routes/register/live-class/-types/enum";
 import { getLiveClassDisclaimer } from "@/services/live-class-disclaimer";
 import { DisclaimerVideoScreen } from "@/routes/study-library/live-class/-components/DisclaimerVideoScreen";
@@ -119,6 +120,13 @@ function RouteComponent() {
         }
       } catch (error) {
         console.error("Live-session payment status check failed:", error);
+      }
+
+      // AI class: no link to open. Its own screen handles every moment and
+      // marks attendance when the learner is let in.
+      if (isAiClassSession(session.link_type)) {
+        openAiClass(navigate, session);
+        return;
       }
 
       // PRE_JOINING sessions join the live class directly during the

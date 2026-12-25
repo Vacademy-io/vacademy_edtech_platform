@@ -61,6 +61,7 @@ import {
     SessionMetaRow,
     SessionTeacher,
 } from './session-card-shell';
+import { AiClassBadge } from './ai-class/AiClassBits';
 import SessionQrDialog from './session-qr-dialog';
 import {
     AlertDialog,
@@ -302,7 +303,12 @@ export default function LiveSessionCard({
                 <SessionCardHeading
                     title={session.title}
                     subtitle={session.subject || session.defaultClassName || null}
-                    badge={<AccessBadge accessLevel={session.access_level} />}
+                    badge={
+                        <>
+                            <AiClassBadge linkType={session.link_type} />
+                            <AccessBadge accessLevel={session.access_level} />
+                        </>
+                    }
                     actions={
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>

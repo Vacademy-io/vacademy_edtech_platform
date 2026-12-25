@@ -32,6 +32,7 @@ import {
     isHostWindowOpen,
 } from '../../-utils/live-sesstions';
 import { AccessBadge } from '../session-card-shell';
+import { AiClassBadge } from '../ai-class/AiClassBits';
 import { classStatus, type CalendarClass, type CalendarClassStatus } from './calendar-utils';
 
 export const STATUS_STYLE: Record<CalendarClassStatus, { chip: string; dot: string }> = {
@@ -108,6 +109,7 @@ export const CalendarClassCard = ({ entry, locale, portalUrl }: ClassCardProps) 
                     ) : null}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
+                    <AiClassBadge linkType={item.link_type} />
                     <AccessBadge accessLevel={item.access_level} />
                     <span
                         className={cn(

@@ -10,7 +10,9 @@ from .copy_check import CopyCheckJob, CopyCheckRubric, CopyCheckQuestionAnswer
 from .chat_quiz_state import ChatQuizState
 from .teaching_plan import TeachingPlan, TeachingTopic, TeachingConcept, TeachingMedia
 from .tutor_runtime import TutorLearnerState, TutorSession, TutorConceptAttempt
+from .tutor_class import TutorClass, TutorClassMember, TutorClassRound, TutorClassSetup
 
 __all__ = ["AiGenVideo", "AiApiKeys", "AiTokenUsage", "ApiProvider", "RequestType", "ChatSession", "ChatMessage", "Base", "CopyCheckRubric", "CopyCheckQuestionAnswer", "CopyCheckJob", "ChatQuizState", "TeachingPlan", "TeachingTopic", "TeachingConcept", "TeachingMedia",
-           "TutorLearnerState", "TutorSession", "TutorConceptAttempt"]
+           "TutorLearnerState", "TutorSession", "TutorConceptAttempt",
+           "TutorClass", "TutorClassMember", "TutorClassRound", "TutorClassSetup"]
 

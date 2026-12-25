@@ -1000,6 +1000,20 @@ SETTING_SPECS["learner_profile.habits_institutes"] = SettingSpec(
     default=lambda: "[]",
     max_length=6000,
 )
+# Group AI class (app/services/tutor/group, /tutor-class/v1): one AI teacher for a
+# whole batch at a scheduled time. Off everywhere until an institute is listed.
+# It also needs the class room server (LIVEKIT_* env) and the bridge environment.
+SETTING_SPECS["tutor.class.institutes"] = SettingSpec(
+    key="tutor.class.institutes",
+    group="tutor",
+    label="Group AI class: institutes (JSON)",
+    description=('JSON array of institute ids (or ["*"]) that can schedule and attend a group AI class '
+                 '(charged per class minute, see tutor_class_minute in Credits & pricing). Empty (default) = none.'),
+    type="string",
+    default=lambda: "[]",
+    max_length=6000,
+)
+
 # Read by admin_core LearnerProfileService (the staff panel), registered here so the
 # portal can set it like the other learner_profile switches.
 SETTING_SPECS["learner_profile.habits_visible_institutes"] = SettingSpec(

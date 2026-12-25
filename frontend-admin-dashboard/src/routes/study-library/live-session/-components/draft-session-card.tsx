@@ -48,6 +48,7 @@ import {
     SessionMetaRow,
     SessionTeacher,
 } from './session-card-shell';
+import { AiClassBadge } from './ai-class/AiClassBits';
 import SessionQrDialog from './session-qr-dialog';
 
 interface DraftSessionCardProps {
@@ -129,7 +130,12 @@ export default function DraftSessionCard({
             <SessionCardHeading
                 title={session.title}
                 subtitle={session.subject || null}
-                badge={<AccessBadge accessLevel={session.access_level} />}
+                badge={
+                    <>
+                        <AiClassBadge linkType={session.link_type} />
+                        <AccessBadge accessLevel={session.access_level} />
+                    </>
+                }
                 actions={
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>

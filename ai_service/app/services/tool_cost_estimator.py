@@ -584,6 +584,18 @@ DEFAULT_TOOL_PRICING: Dict[str, Dict[str, Any]] = {
         "unit_field": "audio_minutes",
         "params": {"min_credits": "0"},
     },
+    # Group AI class: one flat rate per started minute of teaching, charged to
+    # the institute whatever the number of learners (owner decision 2026-12-25:
+    # 600 credits per class hour). The voice, the model and the face inside the
+    # class are part of it. Keyed tutor_class:{class}:{minute}. Rate also lives
+    # on the ai_tool_pricing row (admin_core V866).
+    "tutor_class_minute": {
+        "request_type": "conversation",
+        "flat_base_credits": Decimal("0"),
+        "per_unit_credits": Decimal("10"),
+        "unit_field": "audio_minutes",
+        "params": {"min_credits": "0"},
+    },
     # Custom teacher assets, charged once to the institute (owner decision
     # 2026-09-07): a cloned voice when the clone is made; an animated avatar
     # when the request is fulfilled (Spatius Studio today, API later).

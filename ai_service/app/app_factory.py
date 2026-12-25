@@ -64,6 +64,7 @@ from .routers.kb_library import router as kb_library_router
 from .routers.voice_agent import router as voice_agent_router
 from .routers.tutor import router as tutor_router
 from .routers.tutor_ws import router as tutor_ws_router
+from .routers.tutor_class import router as tutor_class_router
 from .routers.tutor_studio import router as tutor_studio_router
 from .routers.input_asset import router as input_asset_router
 from .routers.reels import router as reels_router
@@ -244,6 +245,13 @@ async def _lifespan(app: FastAPI):
         start_blog_topics()
     except Exception as exc:  # noqa: BLE001
         _logger.warning("blog topics scheduler startup skipped: %s", exc)
+    # Group AI classes: picks up classes left by a server that stopped. Does nothing
+    # unless the class room server and the bridge environment are configured here.
+    try:
+        from .services.tutor.group import runner as _class_runner
+        _class_runner.start()
+    except Exception as exc:  # noqa: BLE001
+        _logger.warning("group class runner startup skipped: %s", exc)
 
     # MCP: the Streamable HTTP session manager needs a task group alive for the
     # whole app lifetime. Mounting the SDK's ASGI app bypasses its own lifespan,
@@ -253,6 +261,7 @@ async def _lifespan(app: FastAPI):
         try:
             yield
         finally:
+            await _hand_over_classes(_logger)
             await _drain_ai_video_legs(_logger)
             await _stop_course_knowledge_worker(_logger)
             await _stop_lead_agent_workers(_logger)
@@ -306,6 +315,7 @@ async def _lifespan(app: FastAPI):
         async with mcp_server.session_manager.run():
             yield
     finally:
+        await _hand_over_classes(_logger)
         await mcp_lanes.stop()
         if stats_tasks:
             await mcp_admission.stop_stats_tasks(stats_tasks)
@@ -313,6 +323,20 @@ async def _lifespan(app: FastAPI):
         await _stop_course_knowledge_worker(_logger)
         await _stop_lead_agent_workers(_logger)
         await _stop_blog_topics(_logger)
+
+
+async def _hand_over_classes(logger: logging.Logger) -> None:
+    """Shutdown: group AI classes being given from this pod step down first (they
+    have people waiting), so another pod carries each on from its last saved step.
+    Bounded; a crash here must not block shutdown."""
+    import asyncio
+
+    try:
+        from .services.tutor.group import runner as class_runner
+
+        await asyncio.wait_for(class_runner.shutdown(), timeout=class_runner.HANDOVER_SECONDS + 10)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("group class handover at shutdown skipped: %s", exc)
 
 
 async def _drain_ai_video_legs(logger: logging.Logger) -> None:
@@ -584,6 +608,8 @@ def create_app() -> FastAPI:
     app.include_router(voice_agent_router, prefix=settings.api_base_path)
     app.include_router(tutor_router, prefix=settings.api_base_path)
     app.include_router(tutor_ws_router, prefix=settings.api_base_path)
+    # Group AI class (admin_core V866): one AI teacher for a whole batch at a scheduled time.
+    app.include_router(tutor_class_router, prefix=settings.api_base_path)
     app.include_router(tutor_studio_router, prefix=settings.api_base_path)
     # Primary path: /input-asset/* — handles both video and image kinds.
     app.include_router(

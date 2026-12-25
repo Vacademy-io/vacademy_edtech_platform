@@ -1,0 +1,1559 @@
+"""The class conductor: walks one compiled lesson once, for the whole room.
+
+    lobby -> welcome
+      for each topic:
+        for each concept:  (guess) -> board + narration -> timed quiz -> reveal
+        recap -> leaderboard -> doubts
+    podium + each learner's own report
+
+What is the same for everyone (board, captions, the question, the tally, the
+leaderboard) is broadcast once. What is personal (your result, your hint,
+your rank, your report) is sent privately. The model is asked once per class
+moment (mark a batch of open answers, answer the top doubts), never once per
+learner, so the cost of a class does not grow with its size.
+
+Learners never see each other: a classmate is a first name and a score.
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+import time
+from collections import Counter
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional, Tuple
+
+from ..runtime import state as sm
+from ..runtime.speech import NAME_TOKEN, tutor_segments
+from . import doubts as doubts_mod
+from . import lines, rounds, scoring
+from .doubts import DoubtBoard
+from .ports import BrainPort, RoomPort, StorePort, VoiceDown
+from .scoring import Scoreboard, first_name
+
+logger = logging.getLogger(__name__)
+
+# Phases a learner's screen can be in.
+LOBBY, TEACHING, QUIZ, REVEAL, RECAP, DOUBTS, ENDED = "lobby", "teaching", "quiz", "reveal", "recap", "doubts", "ended"
+
+TICK_SECONDS = 0.25
+PROGRESS_EVERY_MS = 1000
+PULSE_SECONDS = 2.0
+BRAIN_TIMEOUT_SECONDS = 12.0
+OPEN_GRADE_BATCH = 50
+# Doubts wait to be looked at before the room sees them: a batch at a time,
+# not more often than this, and not for longer than this per try.
+DOUBT_CHECK_EVERY_MS = 4000
+DOUBT_CHECK_BATCH = 25
+CHECK_TIMEOUT_SECONDS = 6.0
+# With nobody in the room for this long, what costs money while it is on
+# (the face) is put down until someone is back.
+REST_AFTER_EMPTY_MS = 60_000
+# The ending could not be stored: tried again after these waits (about three
+# minutes in all) while this server keeps the class. Short waits: the sooner
+# it is stored once the database is back, the less chance another server has
+# to take a class that is in fact over.
+SAVE_FINAL_RETRY_SECONDS = (1.0,) * 5 + (2.0,) * 25 + (5.0,) * 25
+# A learner may send this many messages in the window before being ignored
+# for the rest of it (a stuck button must not flood the room).
+RATE_WINDOW_MS = 5000
+RATE_MAX = 12
+# "hello" asks for the class as it stands (a whole snapshot): one seat is
+# answered at most this often, however often it asks.
+HELLO_EVERY_MS = 1000
+# A message is timed from when it reached this server, not from when its
+# turn came; a stamp older than this is not believed.
+ARRIVAL_MAX_AGE_MS = 30_000
+REACTIONS = ("👍", "👏", "❤️", "😮", "🤔", "😂")
+HIGHLIGHT_MAX_CHARS = 120
+# With unsaved changes (a new doubt, someone joining) the class is saved at
+# most this often; it is always saved when the lesson moves on a step.
+CHECKPOINT_EVERY_MS = 15_000
+# A conductor that takes a class over numbers its events well past anything
+# the one before it can have sent after its last save.
+SEQ_JUMP = 100_000
+
+
+@dataclass
+class ClassConfig:
+    class_id: str
+    title: str = ""
+    teacher_name: str = "your teacher"
+    language: str = "en"             # the language spoken in this class
+    course_language: str = "en"      # the language the plan was compiled in
+    lobby_seconds: float = 0.0
+    # Seconds a question stays open, by kind; missing = rounds.DEFAULT_SECONDS.
+    quiz_seconds: Dict[str, int] = field(default_factory=dict)
+    reveal_pause_seconds: float = 4.0
+    leaderboard_top: int = 5
+    # Below this percent right, the teacher goes over the point once more.
+    reteach_below: int = 50
+    guesses: bool = True             # ask the compiled "predict" question as a quick guess
+    doubts_per_break: int = 3
+    floor_wait_seconds: float = 25.0
+    max_minutes: Optional[int] = None
+    # When the class is due to start (server ms). The lobby lasts until then,
+    # or for lobby_seconds, whichever is later.
+    starts_at_ms: Optional[int] = None
+    # After the bell, how long to wait for the first person before giving up.
+    wait_for_people_seconds: float = 600.0
+    # With nobody in the room the teacher stops (an empty room is not taught,
+    # and not billed); after this long with nobody, the class ends. 0 = never.
+    empty_end_seconds: float = 180.0
+    # With people already waiting, the face is brought up this long before the
+    # bell (it takes a few seconds to appear), so the teacher begins on the bell.
+    face_lead_seconds: float = 10.0
+    # Until this time (server ms) the doors are open and the rest of the batch
+    # may still come: a class that has begun does not end for being empty
+    # before it. None = no such time is known.
+    doors_close_ms: Optional[int] = None
+    # A pause nobody ends is lifted after this long. 0 = never.
+    pause_max_seconds: float = 600.0
+
+
+@dataclass
+class Member:
+    identity: str
+    name: str
+    present: bool = True
+    staff: bool = False
+    joined_ms: int = 0
+    seen_ms: int = 0                 # total time present, for attendance
+    _since_ms: int = 0
+
+
+class ClassEngine:
+    def __init__(self, plan: sm.LessonPlan, cfg: ClassConfig, room: RoomPort, *, brain: Optional[BrainPort] = None,
+                 store: Optional[StorePort] = None, resume: Optional[Dict[str, Any]] = None) -> None:
+        """`resume` = the last checkpoint of this class, when another server
+        was running it and stopped: the class carries on from that step."""
+        self.plan, self.cfg, self.room, self.brain, self.store = plan, cfg, room, brain, store
+        self.phase = LOBBY
+        self.scores = Scoreboard()
+        self.doubts = DoubtBoard()
+        self.members: Dict[str, Member] = {}
+        self.round: Optional[rounds.QuizRound] = None
+        self.last_reveal: Optional[Dict[str, Any]] = None
+        self.hands: List[str] = []
+        self.topic_i = 0
+        self.done = 0
+        self.questions = 0                 # questions asked: the number learners see ("Question 3")
+        self.marked = 0                    # of those, the ones that were marked right or wrong
+        self.started_ms: Optional[int] = None
+        self.ended = False
+        self._stop = False
+        self._paused = False
+        self._holds: set = set()           # reasons the lesson is held back, other than a staff pause
+        self._board_topic_id: Optional[str] = None
+        self._board_ops: List[Dict[str, Any]] = []
+        self._caption: Optional[str] = None
+        self._floor: Optional[str] = None
+        self._floor_text: Optional[str] = None
+        self._reactions: Counter = Counter()
+        self._rate: Dict[str, List[int]] = {}
+        self._hello_at: Dict[str, int] = {}
+        self._mcq_index: Dict[str, Optional[int]] = {}
+        self._pulse_task: Optional[asyncio.Task] = None
+        self._doubt_check: Optional["asyncio.Future"] = None
+        self._doubt_checked_ms = 0
+        self._paused_at: Optional[int] = None
+        self._standing = False             # stopped between two steps because staff paused the class
+        self._resting = False              # the face was put down for an empty room
+        # Asked just before the teacher's first words: when the bell has rung
+        # and someone is here, and when a class is carried on from another
+        # server. Whoever runs the class may end it there (it was cancelled),
+        # move the bell (it was rescheduled) or step down (the class is no
+        # longer this server's). Optional: an async callable.
+        self.before_teaching: Optional[Any] = None
+        self.final_saved = False           # the ending is stored: nothing is left to carry on
+        self._ending: Optional[str] = None  # why the class is ending, once it is
+        self._ending_summary: Optional[Dict[str, Any]] = None
+        self.carried_ending = False        # this server is finishing an ending another could not store
+        self._warm_task: Optional["asyncio.Future"] = None
+        self._people_sent = -1
+        # The next step of the lesson: (topic, concept). concept == number of
+        # concepts in the topic means "the topic's recap and doubts".
+        self._cursor: Tuple[int, int] = (0, 0)
+        self._seq = 0
+        self._dirty = False
+        self._last_save_ms = 0
+        self._suspended = False
+        self._resumed = False
+        self._coming_back = False          # carried on from another server, not teaching again yet
+        self._answers_resolved = False
+        self._reason: Optional[str] = None
+        self._empty_since: Optional[int] = None
+        self._starts_at_ms: Optional[int] = cfg.starts_at_ms
+        self._save_lock = asyncio.Lock()   # saves reach the store one at a time, newest last
+        if resume:
+            self._restore(resume)
+        self._stable = self._stable_state()
+
+    # ── people ───────────────────────────────────────────────────────────────
+
+    @property
+    def lang(self) -> str:
+        return self.cfg.language or self.plan.language or "en"
+
+    def learners_present(self) -> List[Member]:
+        return [m for m in self.members.values() if m.present and not m.staff]
+
+    def people(self) -> int:
+        return len(self.learners_present())
+
+    def audience(self) -> int:
+        """Everyone watching, staff included: a teacher trying a class out
+        alone is an audience, though not a learner to be marked."""
+        return sum(1 for m in self.members.values() if m.present)
+
+    @property
+    def between_servers(self) -> bool:
+        """Being handed to another server, or picked up from one and not
+        teaching again yet: every screen shows "one moment", and nobody is
+        being taught."""
+        return self._coming_back or self._suspended
+
+    @property
+    def standing_still(self) -> bool:
+        """Stopped between two steps of the lesson because staff paused the
+        class: nobody is being taught until it is resumed."""
+        return self._standing
+
+    def move_bell(self, starts_at_ms: int) -> None:
+        """The class was moved while people waited for it: the lobby now
+        lasts until the new time. Nothing changes once the class has begun."""
+        if self.started_ms is None and not self._stop:
+            self.cfg.starts_at_ms = int(starts_at_ms)
+
+    async def on_join(self, identity: str, name: str = "", *, staff: bool = False) -> None:
+        now = self.room.now_ms()
+        m = self.members.get(identity)
+        if m is None:
+            m = Member(identity=identity, name=name or "Learner", staff=staff, joined_ms=now, _since_ms=now)
+            self.members[identity] = m
+        else:
+            if not m.present:
+                m._since_ms = now
+            m.present = True
+            m.staff = staff
+            if name:
+                m.name = name
+        if not m.staff:
+            self.scores.ensure(identity, first_name(m.name))
+        self._dirty = True
+        await self._send(identity, self.snapshot(identity))
+
+    async def on_leave(self, identity: str) -> None:
+        m = self.members.get(identity)
+        if m is None or not m.present:
+            return
+        m.present = False
+        m.seen_ms += max(self.room.now_ms() - m._since_ms, 0)
+        self._dirty = True
+        if identity in self.hands:
+            self.hands.remove(identity)
+        if self._floor == identity:
+            self._floor_text = ""      # releases the wait
+
+    # ── inbound ──────────────────────────────────────────────────────────────
+
+    def _allowed(self, identity: str, now: int) -> bool:
+        stamps = [t for t in self._rate.get(identity, []) if now - t < RATE_WINDOW_MS]
+        if len(stamps) >= RATE_MAX:
+            self._rate[identity] = stamps
+            return False
+        stamps.append(now)
+        self._rate[identity] = stamps
+        return True
+
+    async def on_message(self, identity: str, msg: Dict[str, Any], *, at_ms: Optional[int] = None) -> None:
+        """One message from one learner's device. `at_ms` = when it reached
+        this server (an answer is timed from then, not from when its turn
+        came). Never raises: a bad message from one phone must not disturb
+        the class."""
+        try:
+            await self._on_message(identity, msg, at_ms)
+        except Exception:
+            logger.exception("class %s: message from %s failed", self.cfg.class_id, identity)
+
+    async def _on_message(self, identity: str, msg: Dict[str, Any], at_ms: Optional[int] = None) -> None:
+        if not isinstance(msg, dict):
+            return
+        now = self.room.now_ms()
+        if isinstance(at_ms, int) and not isinstance(at_ms, bool) and now - ARRIVAL_MAX_AGE_MS <= at_ms <= now:
+            now = at_ms
+        m = self.members.get(identity)
+        kind = msg.get("type")
+        if kind == "hello":
+            # Who is in the class, and under what name, is decided by the room
+            # (the join token), never by what a device says about itself.
+            # A snapshot is the whole class: one seat gets one a second at most.
+            if m is not None and self.room.now_ms() - self._hello_at.get(identity, -HELLO_EVERY_MS) >= HELLO_EVERY_MS:
+                self._hello_at[identity] = self.room.now_ms()
+                await self._send(identity, self.snapshot(identity))
+            return
+        if m is None or self.ended or not self._allowed(identity, now):
+            return
+        if m.staff:
+            if kind == "control":
+                await self.control(str(msg.get("action") or ""), doubt_id=msg.get("doubt_id"))
+            return
+        if kind == "answer":
+            await self._on_answer(identity, msg, now)
+        elif kind == "doubt":
+            d = self.doubts.add(identity, first_name(m.name), msg.get("text"), now_ms=now,
+                                spoken=bool(msg.get("spoken")), topic_index=self.topic_i)
+            if d is not None:
+                # Its author is told it arrived. The room sees it only once it
+                # has been looked at and found fit (`_check_doubts`).
+                self._dirty = True
+                await self._send(identity, {"type": "doubt_ack", "id": d.id, "state": d.state})
+                if d.checked:              # the same as one already on the list: it counted as a vote
+                    await self._emit({"type": "doubts", "items": self.doubts.public()})
+        elif kind == "upvote":
+            doubt_id = msg.get("doubt_id")
+            if isinstance(doubt_id, str) and self.doubts.upvote(identity, doubt_id) is not None:
+                self._dirty = True
+                await self._emit({"type": "doubts", "items": self.doubts.public()})
+        elif kind == "hand":
+            up = bool(msg.get("up"))
+            if up and identity not in self.hands:
+                self.hands.append(identity)
+            elif not up and identity in self.hands:
+                self.hands.remove(identity)
+            self._dirty = True
+            await self._send(identity, {"type": "hand", "up": identity in self.hands,
+                                        "position": (self.hands.index(identity) + 1) if identity in self.hands else 0})
+        elif kind == "floor_say":
+            said = msg.get("text")
+            if self._floor == identity and self._floor_text is None and isinstance(said, str):
+                self._floor_text = said.strip()[:240]
+        elif kind == "reaction":
+            emoji = str(msg.get("emoji") or "")
+            if emoji in REACTIONS:
+                self._reactions[emoji] += 1
+
+    async def _on_answer(self, identity: str, msg: Dict[str, Any], now: int) -> None:
+        rnd = self.round
+        if rnd is None or msg.get("round_id") != rnd.round_id:
+            asked = msg.get("round_id")
+            await self._send(identity, {"type": "quiz_ack", "status": "closed",
+                                        "round_id": asked if isinstance(asked, str) and len(asked) <= 80 else None})
+            return
+        status = rnd.submit(identity, now_ms=now, choice=msg.get("choice"), text_=msg.get("text"),
+                            spoken=bool(msg.get("spoken")))
+        a = rnd.answers.get(identity)
+        await self._send(identity, {"type": "quiz_ack", "round_id": rnd.round_id, "status": status,
+                                    "choice": a.choice if a else None, "text": a.text if a else None})
+
+    async def control(self, action: str, *, doubt_id: Any = None) -> None:
+        """Staff controls: pause, resume, end, and take a doubt off the
+        room's list."""
+        if action == "remove_doubt":
+            if isinstance(doubt_id, str) and self.doubts.remove(doubt_id) is not None:
+                self._dirty = True
+                await self._emit({"type": "doubts", "items": self.doubts.public()})
+            return
+        if action == "pause":
+            if not self._paused:
+                self._paused_at = self.room.now_ms()
+            self._paused = True
+        elif action == "resume":
+            self._paused, self._paused_at = False, None
+        elif action == "end":
+            await self.end("ended_by_staff")
+            return
+        else:
+            return
+        await self._emit({"type": "control", "paused": self._paused, "ending": self._stop,
+                          "handover": self._coming_back})
+
+    async def end(self, reason: str) -> None:
+        """End the class now (staff said so, or the room is gone for good):
+        the open question counts for no one, and everyone still gets their
+        report. Ending wins over a handover that is under way."""
+        if self.ended or self.phase == ENDED:
+            return                         # already over: only the goodbye is left
+        self._stop, self._paused, self._suspended = True, False, False
+        self._reason = reason
+        await self._emit({"type": "control", "paused": False, "ending": True})
+        await self._hush()
+
+    def set_hold(self, name: str, on: bool) -> None:
+        """Hold the lesson at its next step (the room is unreachable for a
+        moment), or let it go on. Unlike a staff pause, a hold is never shown
+        to learners as "paused", and one hold does not undo another."""
+        if on:
+            self._holds.add(name)
+        else:
+            self._holds.discard(name)
+
+    async def suspend(self) -> None:
+        """This server is going away (a deploy, a restart): stop here without
+        ending the class. Nothing more is marked or announced, and `run`
+        returns {"suspended": True}; the last save lets another server carry
+        on from the current step of the lesson."""
+        if self.ended or self._stop or self.phase == ENDED:
+            return                         # over and stored: there is nothing to hand over
+        self._suspended, self._stop, self._paused = True, True, False
+        await self._emit({"type": "control", "paused": False, "ending": False, "handover": True})
+        await self._hush()
+
+    # ── outbound helpers ─────────────────────────────────────────────────────
+
+    async def _emit(self, event: Dict[str, Any]) -> None:
+        """To everyone. Each event carries the server time and a running
+        number, so a device can tell a gap (ask for a snapshot) from a repeat."""
+        event.setdefault("t", self.room.now_ms())
+        self._seq += 1
+        event["seq"] = self._seq
+        try:
+            await self.room.broadcast(event)
+        except Exception:
+            logger.exception("class %s: broadcast %s failed", self.cfg.class_id, event.get("type"))
+
+    async def _send(self, identity: str, event: Dict[str, Any]) -> None:
+        event.setdefault("t", self.room.now_ms())
+        try:
+            await self.room.send(identity, event)
+        except Exception:
+            logger.warning("class %s: send %s to %s failed", self.cfg.class_id, event.get("type"), identity)
+
+    async def _say(self, text_: Optional[str], *, concept_id: Optional[str] = None) -> None:
+        """Speak a line to the room, a sentence group at a time, with the
+        caption sent just before each group is heard. `concept_id` marks a
+        concept's narration: its board elements appear at the sentence they
+        are tied to (`index`). Any other line reveals nothing."""
+        text_ = (text_ or "").replace(NAME_TOKEN, lines.say("everyone", self.lang)).strip()
+        if not text_ or self._stop:
+            return
+        segments = tutor_segments(text_)
+        # A room that can, gets the whole line first: it makes the voice for
+        # all of it and says it in one breath, and comes back when the first
+        # words are about to be heard, so each caption still lands on its words.
+        prepare = getattr(self.room, "prepare", None)
+        if prepare is not None and segments:
+            try:
+                await prepare([seg for seg, _i, _n in segments], lang=self.lang)
+            except Exception:
+                logger.exception("class %s: the line could not be made ready", self.cfg.class_id)
+        for segment, index, count in segments:
+            if self._stop:
+                return
+            self._caption = segment
+            await self._emit({"type": "say", "text": segment, "index": index, "count": count, "concept_id": concept_id})
+            try:
+                await self.room.speak(segment, lang=self.lang)
+            except Exception as exc:
+                # A voice failure must not freeze the class: the caption is
+                # on screen, so give people time to read it and carry on.
+                if isinstance(exc, VoiceDown):
+                    logger.info("class %s: a piece went out as its caption only (%s)", self.cfg.class_id, exc)
+                else:
+                    logger.exception("class %s: speak failed", self.cfg.class_id)
+                await self.room.sleep(min(max(len(segment) / 14.0, 1.5), 12.0))
+
+    def _ahead(self, text_: Optional[str]) -> None:
+        """A line that is sure to be said soon (the question after this
+        explanation, the next explanation while a question is open): have its
+        voice made now, so the teacher does not fall silent while it is made.
+        Nothing is said. The text must be exactly what `_say` will be given."""
+        make = getattr(self.room, "make_ahead", None)
+        text_ = (text_ or "").replace(NAME_TOKEN, lines.say("everyone", self.lang)).strip()
+        if make is None or not text_ or self._stop:
+            return
+        try:
+            make([seg for seg, _i, _n in tutor_segments(text_)], lang=self.lang)
+        except Exception:
+            logger.debug("class %s: a line could not be made ahead", self.cfg.class_id, exc_info=True)
+
+    async def _hush(self) -> None:
+        """The class is stopping in the middle of a line: stop the voice now,
+        not at the end of the sentence."""
+        hush = getattr(self.room, "hush", None)
+        if hush is None:
+            return
+        try:
+            await hush()
+        except Exception:
+            logger.exception("class %s: the room could not be hushed", self.cfg.class_id)
+
+    async def _set_phase(self, phase: str) -> None:
+        self.phase = phase
+        event = {"type": "phase", "phase": phase, "progress": self.progress()}
+        if phase == LOBBY:
+            event["starts_at_ms"] = self._starts_at_ms
+        await self._emit(event)
+
+    async def _board(self, *, clear: bool, ops: List[Dict[str, Any]], topic: Optional[sm.Topic],
+                     concept_id: Optional[str] = None) -> None:
+        if clear:
+            self._board_ops = []
+        self._board_topic_id = topic.id if topic else None
+        self._board_ops.extend(ops)
+        if clear or ops:
+            await self._emit({"type": "board", "clear": clear, "ops": ops, "topic_id": self._board_topic_id,
+                              "concept_id": concept_id})
+
+    async def _gate(self) -> bool:
+        """Between steps: wait out a pause, and wait while the room is empty
+        (nobody is taught, nothing is spent). False when the class should
+        stop: ended, out of time, or empty for too long after its doors
+        have closed."""
+        try:
+            while not self._stop:
+                now = self.room.now_ms()
+                if self.cfg.max_minutes and self.started_ms is not None \
+                        and now - self.started_ms >= self.cfg.max_minutes * 60_000:
+                    self._reason = self._reason or "time_limit"
+                    return False
+                if self._paused and self.cfg.pause_max_seconds and self._paused_at is not None \
+                        and now - self._paused_at >= self.cfg.pause_max_seconds * 1000:
+                    # A pause nobody ended (the laptop was closed): carry on.
+                    self._paused, self._paused_at = False, None
+                    await self._emit({"type": "control", "paused": False, "ending": False,
+                                      "handover": self._coming_back})
+                    continue
+                self._standing = self._paused
+                if self._paused or self._holds:
+                    await self.room.sleep(0.5)
+                    continue
+                if self.cfg.empty_end_seconds and self.audience() == 0:
+                    if self._empty_since is None:
+                        self._empty_since = now
+                    empty_for = now - self._empty_since
+                    # While the doors are open the rest of the batch may still
+                    # come: waiting costs nothing, ending would shut them out.
+                    if empty_for >= self.cfg.empty_end_seconds * 1000 and now >= (self.cfg.doors_close_ms or 0):
+                        self._reason = self._reason or "empty"
+                        return False
+                    if empty_for >= REST_AFTER_EMPTY_MS and not self._resting:
+                        await self._rest()
+                    await self.room.sleep(1.0)
+                    continue
+                self._empty_since = None
+                if self._resting:
+                    await self._wake()
+                return True
+            return False
+        finally:
+            self._standing = False
+
+    async def _rest(self) -> None:
+        """Nobody has been here for a while: put down what costs money while
+        it is on (the face). The class itself waits."""
+        self._resting = True
+        rest = getattr(self.room, "rest", None)
+        if rest is None:
+            return
+        try:
+            await rest()
+        except Exception:
+            logger.exception("class %s: the room could not be rested", self.cfg.class_id)
+
+    async def _wake(self) -> None:
+        """Someone is back in a room that was resting: the face comes back
+        before the lesson goes on."""
+        self._resting = False
+        await self._warm_up_now()
+
+    async def _ask_brain(self, coro: Any) -> Any:
+        try:
+            return await asyncio.wait_for(coro, timeout=BRAIN_TIMEOUT_SECONDS)
+        except Exception:
+            logger.warning("class %s: model call failed; using the fallback", self.cfg.class_id, exc_info=True)
+            return None
+
+    async def _pulse(self) -> None:
+        """Small, steady room signals: how many are here, and the reactions
+        of the last couple of seconds as one total."""
+        try:
+            while not self.ended:
+                await self.room.sleep(PULSE_SECONDS)
+                n = self.people()
+                if n != self._people_sent:
+                    self._people_sent = n
+                    await self._emit({"type": "people", "count": n})
+                if self._reactions:
+                    counts, self._reactions = dict(self._reactions), Counter()
+                    await self._emit({"type": "reactions", "counts": counts})
+                if self.room.now_ms() - self._doubt_checked_ms >= DOUBT_CHECK_EVERY_MS:
+                    self._look_at_doubts()
+                # Not before this server has begun to teach again: until then the
+                # save of the server before it stands (it may be storing an ending).
+                if self._dirty and self.phase != ENDED and not self._stop and not self._coming_back \
+                        and self.room.now_ms() - self._last_save_ms >= CHECKPOINT_EVERY_MS:
+                    await self._save_checkpoint()
+        except asyncio.CancelledError:
+            pass
+
+    def _look_at_doubts(self) -> None:
+        """Start looking at the doubts that are waiting, unless a look is
+        already under way."""
+        if self.brain is None or self._stop or self.phase == ENDED or not self.doubts.waiting(1):
+            return
+        if self._doubt_check is None or self._doubt_check.done():
+            self._doubt_check = asyncio.ensure_future(self._check_doubts())
+
+    async def _check_doubts(self) -> None:
+        """Look at the doubts that are waiting, a batch in one call: the ones
+        found fit go on the room's list, the others stay with the class
+        record for the human teacher. When the model cannot be asked, they
+        keep waiting, and the room does not see them."""
+        check = getattr(self.brain, "check_texts", None)
+        batch = self.doubts.waiting(DOUBT_CHECK_BATCH)
+        if check is None or not batch:
+            return
+        self._doubt_checked_ms = self.room.now_ms()
+        try:
+            verdicts = await asyncio.wait_for(
+                check(texts=[d.text for d in batch], kind="question",
+                      lesson_title=self.cfg.title or self.plan.slide_title, lang=self.lang),
+                timeout=CHECK_TIMEOUT_SECONDS)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.warning("class %s: doubts could not be looked at", self.cfg.class_id, exc_info=True)
+            verdicts = None
+        if not isinstance(verdicts, list) or len(verdicts) != len(batch):
+            for d in batch:
+                d.tries += 1
+            return
+        shown = False
+        for d, ok in zip(batch, verdicts):
+            if d.checked is not None or d.removed:
+                continue                   # settled while the model was thinking
+            d.checked = ok is True
+            shown = shown or d.checked
+            await self._send(d.by, {"type": "doubt_ack", "id": d.id, "state": d.state})
+        self._dirty = True
+        if shown:
+            await self._emit({"type": "doubts", "items": self.doubts.public()})
+
+    # ── what a learner's screen needs ───────────────────────────────────────
+
+    def progress(self) -> Dict[str, Any]:
+        total = self.plan.total_concepts or 1
+        topic = self.plan.topics[self.topic_i] if 0 <= self.topic_i < len(self.plan.topics) else None
+        return {"topic_index": self.topic_i, "topic_count": len(self.plan.topics),
+                "topic_title": topic.title if topic else "", "done": self.done, "total": total,
+                "percent": int(100 * min(self.done, total) / total)}
+
+    def _you(self, identity: str, ranks: Optional[Dict[str, int]] = None) -> Optional[Dict[str, Any]]:
+        st = self.scores.get(identity)
+        if st is None:
+            return None
+        rank = ranks.get(identity) if ranks is not None else self.scores.rank_of(identity)
+        return {"points": st.points, "streak": st.streak, "rank": rank, "of": len(self.scores),
+                "correct": st.correct, "answered": st.answered}
+
+    def snapshot(self, identity: str) -> Dict[str, Any]:
+        """Everything a device needs to draw the class as it is right now:
+        sent on join, so a late or reconnecting learner lands mid-class."""
+        now = self.room.now_ms()
+        rnd = self.round
+        open_round = None
+        if rnd is not None and not rnd.closed:
+            open_round = rnd.public(now)
+            mine = rnd.answers.get(identity)
+            open_round["your_choice"] = mine.choice if mine else None
+            open_round["your_text"] = mine.text if mine else None
+            open_round["locked"] = mine is not None
+        m = self.members.get(identity)
+        return {
+            "type": "snapshot", "server_ms": now, "seq": self._seq, "phase": self.phase,
+            "progress": self.progress(), "starts_at_ms": self._starts_at_ms,
+            "class": {"id": self.cfg.class_id, "title": self.cfg.title or self.plan.slide_title,
+                      "teacher_name": self.cfg.teacher_name, "language": self.lang},
+            "board": {"topic_id": self._board_topic_id, "ops": list(self._board_ops)},
+            "caption": self._caption, "round": open_round,
+            "reveal": self.last_reveal if self.phase == REVEAL else None,
+            "you": self._you(identity), "leaderboard": self.scores.top(self.cfg.leaderboard_top),
+            "doubts": self.doubts.public(), "people": self.people(),
+            # This device's own doubts that are still open, with where each stands
+            # (waiting to be looked at | shown to the room | held back).
+            "my_doubts": [{"id": d.id, "text": d.text, "state": d.state} for d in self.doubts.all()
+                          if d.by == identity and not d.answered and not d.removed][-doubts_mod.MAX_OPEN_PER_LEARNER:],
+            "hand": identity in self.hands, "staff": bool(m and m.staff), "paused": self._paused,
+            # between two servers: this one is leaving, or has not begun to teach again
+            "handover": self.between_servers,
+        }
+
+    # ── the class ────────────────────────────────────────────────────────────
+
+    async def run(self) -> Dict[str, Any]:
+        """Run the class to its end and return the summary that was stored;
+        or, after `suspend`, stop where it is and return {"suspended": True}."""
+        self._pulse_task = asyncio.ensure_future(self._pulse())
+        try:
+            if self._ending is not None:
+                return await self._finish_carried()
+            if not self._answers_resolved:
+                await self._resolve_answers()
+            if self._resumed:
+                # What is said first after the gap is made while the face comes back.
+                self._ahead(lines.say("resumed", self.lang))
+                self._ahead(self._line_after(self._cursor[0], self._cursor[1] - 1))
+                await self._warm_up()
+                go = await self._gate()
+                if go:
+                    await self._look_first()
+                    go = not self._stop
+                self._coming_back = False
+                if go:
+                    # The "one moment" on every screen ends here, just before she speaks.
+                    await self._emit({"type": "control", "paused": self._paused, "ending": False,
+                                      "handover": False})
+                    await self._set_phase(TEACHING)
+                    await self._say(lines.say("resumed", self.lang))
+                await self._walk()
+            elif await self._lobby():
+                self.started_ms = self.room.now_ms()
+                await self._advance(0, 0)
+                await self._warm_up()
+                await self._set_phase(TEACHING)
+                await self._say(self._welcome_line())
+                await self._walk()
+            if self._suspended:
+                await self._save_checkpoint()
+                return {"class_id": self.cfg.class_id, "suspended": True}
+            return await self._finish()
+        finally:
+            self.ended = True
+            if self._pulse_task is not None:
+                self._pulse_task.cancel()
+            if self._warm_task is not None:
+                self._warm_task.cancel()
+            if self._doubt_check is not None:
+                self._doubt_check.cancel()
+
+    def _welcome_line(self) -> str:
+        title = self.cfg.title or self.plan.slide_title
+        return lines.say("welcome" if title else "welcome_no_title", self.lang, teacher=self.cfg.teacher_name, title=title)
+
+    async def _lobby(self) -> bool:
+        """Wait for the bell, then for the first person. False = there is no
+        class to give (nobody came, or it was stopped before it began)."""
+        settle_until = self.room.now_ms() + int(max(self.cfg.lobby_seconds, 0) * 1000)
+
+        def bell_now() -> int:
+            return max(settle_until, int(self.cfg.starts_at_ms or 0))
+
+        self._starts_at_ms = bell_now()
+        await self._set_phase(LOBBY)
+        # The opening words are made while people gather, so the class begins on the bell.
+        self._ahead(self._welcome_line())
+        self._ahead(self._line_after(0, -1))
+        give_up: Optional[int] = None
+        while not self._stop:
+            now, bell = self.room.now_ms(), bell_now()
+            if bell != self._starts_at_ms:
+                # The class was moved while people waited: every countdown moves with it.
+                self._starts_at_ms, give_up = bell, None
+                await self._set_phase(LOBBY)
+                if self._warm_task is not None and bell - now > self.cfg.face_lead_seconds * 1000:
+                    # The face was brought up for the old time: put it down until the new one is near.
+                    task, self._warm_task = self._warm_task, None
+                    await asyncio.wait([task])
+                    await self._rest()
+                    self._resting = False
+            if now < bell:
+                left = bell - now
+                # The face costs money only while it is on: it is brought up in the
+                # last seconds before the bell, and only for people already waiting.
+                if self._warm_task is None and left <= self.cfg.face_lead_seconds * 1000 and self.audience() > 0:
+                    self._warm_task = asyncio.ensure_future(self._warm_up_now())
+                await self.room.sleep(min(max(left / 1000.0, 0.05), 1.0))
+                continue
+            if self.audience() == 0:
+                give_up = give_up if give_up is not None else now + int(self.cfg.wait_for_people_seconds * 1000)
+                if now >= give_up:
+                    self._reason = "nobody_came"
+                    return False
+                await self.room.sleep(1.0)
+                continue
+            # The bell has rung and someone is here. One last look at the
+            # schedule: a class cancelled a moment ago is not given (and not
+            # charged), one moved a moment ago waits for its new time.
+            await self._look_first()
+            if self._stop or self.room.now_ms() < bell_now():
+                continue
+            return True
+        return False
+
+    async def _look_first(self) -> None:
+        hook = self.before_teaching
+        if hook is None:
+            return
+        try:
+            await asyncio.wait_for(hook(), timeout=5.0)
+        except Exception:
+            logger.warning("class %s: the last look before teaching failed; going on", self.cfg.class_id, exc_info=True)
+
+    async def _warm_up(self) -> None:
+        """The face is up (or has been given up on) when this returns. Begun
+        in the lobby when people were waiting; otherwise begun here."""
+        task, self._warm_task = self._warm_task, None
+        if task is not None:
+            await task
+            return
+        await self._warm_up_now()
+
+    async def _warm_up_now(self) -> None:
+        warm = getattr(self.room, "warm_up", None)
+        if warm is None:
+            return
+        try:
+            await warm()
+        except Exception:
+            logger.exception("class %s: the room could not warm up", self.cfg.class_id)
+
+    async def _walk(self) -> None:
+        """Teach from the cursor to the end of the lesson, saving the class
+        at every step."""
+        first_ti, first_ci = self._cursor
+        for ti in range(first_ti, len(self.plan.topics)):
+            topic = self.plan.topics[ti]
+            start = first_ci if ti == first_ti else 0
+            if not await self._gate():
+                return
+            self.topic_i = ti
+            await self._set_phase(TEACHING)
+            # A fresh board for the topic. Carrying on mid-topic after a
+            # restart, it starts with what was already on it.
+            await self._board(clear=True, ops=self._ops_before(topic, start), topic=topic)
+            for ci in range(start, len(topic.concepts)):
+                concept = topic.concepts[ci]
+                moved_on = False           # the question's marks, once recorded, already saved this step as done
+                if not await self._gate():
+                    return
+                # A video task is skipped: a room cannot be made to watch each
+                # at their own pace; it stays a one-to-one activity.
+                if not concept.is_media_task:
+                    # What this step will say after its first line, and the first line of the step
+                    # after it, are made while the first line is being said.
+                    self._ahead(concept.narration(self.lang))
+                    if concept.has_check:
+                        self._ahead(self._quiz_line(concept)[0])
+                    self._ahead(self._line_after(ti, ci))
+                    if self._guess_line(concept):
+                        await self._guess(concept)
+                    await self._teach(topic, concept)
+                    if concept.has_check and await self._gate():
+                        moved_on = await self._quiz(concept, after=(ti, ci + 1))
+                if self._suspended:
+                    return                 # not saved as done: the next server teaches it again
+                if not moved_on:
+                    self.done += 1
+                    await self._advance(ti, ci + 1)
+                await self._emit({"type": "progress", "progress": self.progress()})
+            if not await self._gate():
+                return
+            # Made while the topic is summed up: who is in the lead, the call for
+            # questions when there are some, and the first words of the next
+            # topic (after the last topic, the goodbye).
+            last_topic = ti + 1 >= len(self.plan.topics)
+            if not last_topic:
+                self._ahead(self._leader_line())
+            if self.doubts.open_count() or self.hands:
+                self._ahead(lines.say("doubts_intro", self.lang))
+            self._ahead(self._closing_line() if last_topic else self._line_after(ti + 1, -1))
+            self._look_at_doubts()         # the ones still waiting, while the topic is summed up
+            await self._recap(topic)
+            await self._leaderboard(announce=not last_topic)
+            await self._doubt_break(topic)
+            if self._suspended:
+                return
+            await self._advance(ti + 1, 0)
+
+    def _guess_line(self, concept: sm.Concept) -> Optional[str]:
+        """The quick guess asked before a concept is taught, as it is said; None when there is none."""
+        prompt = concept.predict_text(self.lang, self.cfg.course_language) if self.cfg.guesses else None
+        if not prompt:
+            return None
+        seconds = int(self.cfg.quiz_seconds.get(rounds.POLL) or rounds.DEFAULT_SECONDS[rounds.POLL])
+        return f"{lines.say('poll_intro', self.lang, seconds=seconds)} {prompt}"
+
+    def _quiz_round(self, concept: sm.Concept) -> rounds.QuizRound:
+        chk = concept.check or {}
+        prompt = concept.check_prompt(self.lang, self.cfg.course_language) or str(chk.get("prompt") or "")
+        number = self.questions + 1
+        rnd = rounds.round_from_check(chk, round_id=f"q{number}-{concept.id}", concept_id=concept.id,
+                                      prompt=prompt, now_ms=self.room.now_ms(), number=number,
+                                      correct_index=self._mcq_index.get(concept.id))
+        override = self.cfg.quiz_seconds.get(rnd.kind)
+        if override:
+            rnd.closes_at_ms = rnd.opens_at_ms + int(override) * 1000
+        return rnd
+
+    def _quiz_line(self, concept: sm.Concept, rnd: Optional[rounds.QuizRound] = None) -> Tuple[str, rounds.QuizRound]:
+        """A concept's question as it is read out, and the round it opens."""
+        rnd = rnd or self._quiz_round(concept)
+        seconds = int(round(rnd.window_ms / 1000))
+        intro = "quiz_intro_open" if rnd.kind == rounds.OPEN else ("poll_intro" if rnd.kind == rounds.POLL else "quiz_intro")
+        return f"{lines.say(intro, self.lang, seconds=seconds)} {rnd.prompt}", rnd
+
+    def _first_line(self, concept: sm.Concept) -> str:
+        return self._guess_line(concept) or concept.narration(self.lang)
+
+    def _line_after(self, ti: int, ci: int) -> Optional[str]:
+        """The first thing said once concept `ci` of topic `ti` is done: the
+        next concept's opening, or the topic's recap. (`ci` = -1: the very
+        first line of the topic.)"""
+        if not 0 <= ti < len(self.plan.topics):
+            return None
+        topic = self.plan.topics[ti]
+        for nxt in topic.concepts[ci + 1:]:
+            if not nxt.is_media_task:
+                return self._first_line(nxt)
+        return topic.recap(self.lang, self.cfg.course_language) or lines.say("topic_done", self.lang)
+
+    def _leader_line(self) -> Optional[str]:
+        top = self.scores.top(1)
+        return lines.say("leader", self.lang, name=top[0]["name"]) if top else None
+
+    def _podium(self) -> List[Dict[str, Any]]:
+        return [{"rank": rank, "name": st.name, "points": st.points}
+                for rank, st in self.scores.ranked()[:3] if st.points > 0]
+
+    def _closing_line(self) -> str:
+        podium = self._podium()
+        return lines.say("closing", self.lang, name=podium[0]["name"]) if podium else lines.say("closing_plain", self.lang)
+
+    @staticmethod
+    def _ops_before(topic: sm.Topic, ci: int) -> List[Dict[str, Any]]:
+        return [op for c in topic.concepts[:ci] if not c.is_media_task for op in c.board_ops]
+
+    # ── saving the class, and carrying on after a restart ────────────────────
+
+    def _stable_state(self) -> Dict[str, Any]:
+        """The place in the lesson and the marks up to it. Taken only when
+        the lesson moves on a step, so a save made in the middle of a question
+        never holds half of that question's marks."""
+        return {"cursor": list(self._cursor), "done": self.done, "questions": self.questions,
+                "marked": self.marked, "scores": self.scores.dump()}
+
+    def checkpoint(self) -> Dict[str, Any]:
+        """Everything another server needs to carry this class on."""
+        now = self.room.now_ms()
+        members = [{"identity": m.identity, "name": m.name, "staff": m.staff, "joined_ms": m.joined_ms,
+                    "seen_ms": m.seen_ms + (max(now - m._since_ms, 0) if m.present else 0)}
+                   for m in self.members.values()]
+        out = {"v": 1, "plan_id": self.plan.plan_id, "plan_version": self.plan.version, **self._stable,
+               "started_ms": self.started_ms, "mcq_index": dict(self._mcq_index), "doubts": self.doubts.dump(),
+               "members": members, "hands": list(self.hands), "seq": self._seq, "saved_ms": now}
+        if self._ending is not None:
+            # Every screen was told the class is over and the ending could not
+            # be stored yet: whoever picks the class up stores it, and teaches
+            # nothing more.
+            out["ending"] = {"reason": self._ending, "summary": self._ending_summary}
+        return out
+
+    async def _advance(self, ti: int, ci: int) -> None:
+        """The lesson has moved on a step: from here another server would carry on."""
+        self._cursor = (ti, ci)
+        self._stable = self._stable_state()
+        await self._save_checkpoint()
+
+    async def _save_checkpoint(self) -> bool:
+        self._dirty = False
+        self._last_save_ms = self.room.now_ms()
+        if self.store is None:
+            return True
+        async with self._save_lock:
+            try:
+                await self.store.save_checkpoint(self.cfg.class_id, self.checkpoint())
+                return True
+            except Exception:
+                logger.exception("class %s: saving the class state failed", self.cfg.class_id)
+                return False
+
+    def _restore(self, state: Dict[str, Any]) -> None:
+        if not isinstance(state, dict) or state.get("v") != 1:
+            logger.warning("class %s: unreadable saved state; starting afresh", self.cfg.class_id)
+            return
+        same_plan = state.get("plan_id") == self.plan.plan_id and state.get("plan_version") == self.plan.version
+        self.scores = Scoreboard.restore(state.get("scores"))
+        self.doubts = DoubtBoard.restore(state.get("doubts"))
+        for row in state.get("members") or []:
+            if isinstance(row, dict) and row.get("identity"):
+                # absent until the room says they are here
+                self.members[str(row["identity"])] = Member(
+                    identity=str(row["identity"]), name=str(row.get("name") or "Learner"), present=False,
+                    staff=bool(row.get("staff")), joined_ms=_as_int(row.get("joined_ms")),
+                    seen_ms=_as_int(row.get("seen_ms")))
+        self.hands = [h for h in (state.get("hands") or []) if isinstance(h, str)]
+        self.done, self.questions = _as_int(state.get("done")), _as_int(state.get("questions"))
+        self.marked = min(_as_int(state.get("marked", self.questions)), self.questions)
+        self._seq = _as_int(state.get("seq")) + SEQ_JUMP
+        ending = state.get("ending")
+        if isinstance(ending, dict) and isinstance(ending.get("reason"), str) and ending["reason"]:
+            self._ending = ending["reason"]
+            self._ending_summary = ending["summary"] if isinstance(ending.get("summary"), dict) else None
+        if same_plan and isinstance(state.get("mcq_index"), dict):
+            self._mcq_index = {str(k): (v if isinstance(v, int) and not isinstance(v, bool) else None)
+                               for k, v in state["mcq_index"].items()}
+            self._answers_resolved = True
+        started = state.get("started_ms")
+        if not isinstance(started, int) or isinstance(started, bool):
+            return                         # it had not begun: the lobby again
+        self.started_ms, self._resumed, self._coming_back = started, True, True
+        cur = state.get("cursor")
+        ti, ci = (cur if isinstance(cur, (list, tuple)) and len(cur) == 2 else (0, 0))
+        ti = min(max(_as_int(ti), 0), len(self.plan.topics))
+        ci = min(max(_as_int(ci), 0), len(self.plan.topics[ti].concepts)) if ti < len(self.plan.topics) else 0
+        if not same_plan:
+            # Whoever starts the conductor is expected to load the very lesson
+            # the class began with. If it still differs, keep the place (asking
+            # nothing twice) rather than start the topic again.
+            logger.warning("class %s: carrying on with a different lesson version", self.cfg.class_id)
+        self._cursor = (ti, ci)
+        self.topic_i = min(ti, max(len(self.plan.topics) - 1, 0))
+        # What a device is told if it asks before she speaks again: the lesson
+        # as it stood (not the lobby), with the board of the topic so far.
+        self.phase = TEACHING
+        if ti < len(self.plan.topics):
+            topic = self.plan.topics[ti]
+            self._board_topic_id, self._board_ops = topic.id, self._ops_before(topic, ci)
+
+    async def _resolve_answers(self) -> None:
+        """Before the bell: find the right option of every multiple-choice
+        check, so marking in class is instant. The model is asked only for
+        the ones the plan leaves unclear, once per class."""
+        for topic in self.plan.topics:
+            for c in topic.concepts:
+                chk = c.check or {}
+                if not c.has_check or chk.get("type") != rounds.MCQ:
+                    continue
+                options = [str(o) for o in (chk.get("options") or []) if str(o or "").strip()]
+                idx = scoring.resolve_mcq_answer({**chk, "options": options})
+                if idx is None and self.brain is not None and len(options) >= 2:
+                    got = await self._ask_brain(self.brain.resolve_mcq(
+                        prompt=str(chk.get("prompt") or ""), options=options, expected=str(chk.get("expected") or "")))
+                    if isinstance(got, int) and not isinstance(got, bool) and 0 <= got < len(options):
+                        idx = got
+                self._mcq_index[c.id] = idx
+        self._answers_resolved = True
+
+    async def _teach(self, topic: sm.Topic, concept: sm.Concept) -> None:
+        await self._board(clear=False, ops=list(concept.board_ops), topic=topic, concept_id=concept.id)
+        await self._say(concept.narration(self.lang), concept_id=concept.id)
+
+    async def _open_round(self, rnd: rounds.QuizRound) -> bool:
+        """Start the clock (after the question has been read out, so reading
+        time is not answering time) and wait for the bell. False when the
+        class stopped before the bell: the round then counts for no one."""
+        now = self.room.now_ms()
+        window = rnd.closes_at_ms - rnd.opens_at_ms
+        rnd.opens_at_ms, rnd.closes_at_ms = now, now + window
+        self.round = rnd
+        self.last_reveal = None
+        await self._set_phase(QUIZ)
+        await self._emit({"type": "quiz_open", **rnd.public(now)})
+        last_sent, last_at = -1, now
+        cut_short = False
+        while self.room.now_ms() < rnd.closes_at_ms:
+            if self._stop:
+                cut_short = True
+                break
+            await self.room.sleep(TICK_SECONDS)
+            here = self.learners_present()
+            if here and all(m.identity in rnd.answers for m in here):
+                break                      # everyone here has answered (someone who answered and left does not count for them)
+            n, t = len(rnd.answers), self.room.now_ms()
+            if n != last_sent and t - last_at >= PROGRESS_EVERY_MS:
+                last_sent, last_at = n, t
+                await self._emit({"type": "quiz_progress", "round_id": rnd.round_id, "answered": n,
+                                  "people": max(len(here), n)})
+        if not cut_short and self.room.now_ms() >= rnd.closes_at_ms:
+            await self.room.sleep(rounds.GRACE_MS / 1000.0)    # taps already on their way
+        rnd.closed = True
+        await self._emit({"type": "quiz_close", "round_id": rnd.round_id, "void": cut_short})
+        return not cut_short
+
+    async def _guess(self, concept: sm.Concept) -> None:
+        """The compiled 'predict' question as a quick, unmarked guess."""
+        prompt = concept.predict_text(self.lang, self.cfg.course_language) or ""
+        seconds = int(self.cfg.quiz_seconds.get(rounds.POLL) or rounds.DEFAULT_SECONDS[rounds.POLL])
+        now = self.room.now_ms()
+        rnd = rounds.QuizRound(round_id=f"g-{concept.id}", kind=rounds.OPEN, prompt=prompt, options=[],
+                               concept_id=None, opens_at_ms=now, closes_at_ms=now + seconds * 1000, number=0)
+        self._ahead(lines.say("poll_done", self.lang))
+        await self._say(self._guess_line(concept) or prompt)
+        if self._stop or not await self._open_round(rnd):
+            self.round = None
+            return
+        for a in rnd.answers.values():
+            a.gained = scoring.PARTICIPATION_POINTS
+            self.scores.record(a.identity, correct=None, gained=a.gained, concept_id=None)
+        self.round = None
+        await self._emit({"type": "quiz_reveal", "round_id": rnd.round_id, "kind": "guess", "answered": len(rnd.answers),
+                          "people": self.people(), "counts": [], "correct_index": None, "correct_text": None,
+                          "percent_correct": None, "fastest": None})
+        await self._private_results(rnd, concept=None, graded=False)
+        await self._set_phase(TEACHING)
+        await self._say(lines.say("poll_done", self.lang))
+
+    async def _quiz(self, concept: sm.Concept, *, after: Optional[Tuple[int, int]] = None) -> bool:
+        """Ask a concept's question, mark it and show the result. `after` =
+        the step of the lesson that follows this concept. True when the marks
+        were recorded and the class was saved as past this concept (so a
+        server that carries the class on never asks it again once the answer
+        has been shown)."""
+        chk = concept.check or {}
+        line, rnd = self._quiz_line(concept)
+        number = rnd.number
+        await self._say(line)
+        if self._stop or not await self._open_round(rnd):
+            # The class was ended, or is moving to another server, before the
+            # bell: the question counts for no one, and nobody is marked as
+            # having missed it.
+            self.round = None
+            return False
+        self.questions = number
+
+        # mark
+        open_scores: Optional[Dict[str, float]] = None
+        readable: set = set()
+        if rnd.kind == rounds.OPEN and rnd.answers and self.brain is not None and (rnd.expected or chk.get("rubric")):
+            marks = await self._grade_open(rnd, chk)
+            if marks is not None:
+                open_scores, readable = marks
+        rnd.grade(open_scores=open_scores, pass_threshold=float(chk.get("pass_threshold") or 0.7))
+        graded = any(a.correct is not None for a in rnd.answers.values()) or (
+            rnd.kind == rounds.MCQ and rnd.correct_index is not None) or rnd.kind == rounds.NUMERIC
+
+        # points
+        for a in rnd.answers.values():
+            st = self.scores.ensure(a.identity)
+            if a.correct is None:
+                a.gained = scoring.PARTICIPATION_POINTS
+            else:
+                a.gained = scoring.points_for(correct=bool(a.correct), elapsed_ms=a.at_ms, window_ms=rnd.window_ms,
+                                              streak_before=st.streak, speed=rnd.kind != rounds.OPEN)
+            self.scores.record(a.identity, correct=a.correct, gained=a.gained, concept_id=concept.id)
+        if graded:
+            self.marked += 1
+            for m in self.learners_present():
+                if m.identity not in rnd.answers:
+                    self.scores.missed(m.identity, concept.id)
+
+        result = rnd.result(people=self.people())
+        fastest_name = None
+        if result.fastest:
+            st = self.scores.get(result.fastest["identity"])
+            fastest_name = st.name if st else None
+        self.round = None
+        # The marks are in: from here the class is past this concept. Saved
+        # now, before anyone is shown the answer; the reveal does not wait for
+        # the database.
+        saving: Optional["asyncio.Future"] = None
+        if after is not None:
+            self.done += 1
+            self._cursor = after
+            self._stable = self._stable_state()
+        saving = asyncio.ensure_future(self._save_marks(rnd, result, graded, step=after is not None))
+        self.last_reveal = {
+            "type": "quiz_reveal", "round_id": rnd.round_id, "kind": rnd.kind, "answered": result.answered,
+            "people": result.people, "counts": result.counts, "correct_index": result.correct_index,
+            "correct_text": result.correct_text, "percent_correct": result.percent_correct if graded else None,
+            "fastest": {"name": fastest_name, "ms": result.fastest["ms"]} if fastest_name else None,
+        }
+        await self._set_phase(REVEAL)
+        await self._emit(dict(self.last_reveal))
+        await self._private_results(rnd, concept=concept, graded=graded)
+        await self._emit({"type": "leaderboard", "top": self.scores.top(self.cfg.leaderboard_top), "people": self.people()})
+
+        # the teacher reacts to the room, not to a person
+        answer = result.correct_text or ""
+        if rnd.kind == rounds.POLL or not answer:
+            say = lines.say("reveal_poll", self.lang)
+        elif rnd.kind == rounds.OPEN:
+            say = lines.say("reveal_open_graded" if graded else "reveal_open", self.lang,
+                            percent=result.percent_correct, answer=answer)
+            best = self._highlight(rnd, open_scores, readable)
+            if best:
+                say = f"{_closed(lines.say('highlight', self.lang, name=best[0], text=best[1]))} {say}"
+        else:
+            key = lines.reveal_key(result.percent_correct, result.answered)
+            if key == "reveal_low" and not concept.hint_for(self.lang, self.cfg.course_language):
+                key = "reveal_mid"         # nothing compiled to go over it with: do not promise to
+            say = lines.say(key, self.lang, percent=result.percent_correct, answer=answer)
+            wrong = result.top_wrong_index
+            if wrong is not None and result.percent_correct < lines.HIGH_BAND and result.counts[wrong] >= max(2, result.answered // 4):
+                say = f"{say} {lines.say('common_wrong', self.lang, wrong=rnd.options[wrong])}"
+            if fastest_name and result.percent_correct >= lines.LOW_BAND:
+                say = f"{say} {lines.say('fastest', self.lang, name=fastest_name)}"
+        await self._say(say)
+        if graded and result.answered > 0 and result.percent_correct < self.cfg.reteach_below:
+            # Go over it once more for the room, then move on (the one-to-one
+            # tutor loops up to twice per learner; a class does it once).
+            hint = concept.hint_for(self.lang, self.cfg.course_language)
+            if hint:
+                await self._say(hint)
+        await self.room.sleep(self.cfg.reveal_pause_seconds)
+        await saving
+        await self._set_phase(TEACHING)
+        return after is not None
+
+    async def _save_marks(self, rnd: rounds.QuizRound, result: rounds.RoundResult, graded: bool, *, step: bool) -> None:
+        await self._save_round(rnd, result, graded)
+        if step:
+            await self._save_checkpoint()
+
+    async def _grade_open(self, rnd: rounds.QuizRound,
+                          chk: Dict[str, Any]) -> Optional[Tuple[Dict[str, float], set]]:
+        """Open answers go to the model in batches of the whole room's
+        answers, not one call per learner: all the batches at once, and a
+        batch that fails or comes back incomplete once more. Returns
+        (score per seat, the seats whose answer may be read out), or None
+        when any batch could not be marked: the same answer must never earn
+        full marks in one half of the room and taking-part points in the
+        other, so the whole question then stays unmarked."""
+        items = [(a.identity, a.text or "") for a in rnd.answers.values()]
+        batches = [items[i:i + OPEN_GRADE_BATCH] for i in range(0, len(items), OPEN_GRADE_BATCH)]
+
+        async def mark(batch: List[Tuple[str, str]]) -> Optional[Tuple[Dict[str, float], Optional[str]]]:
+            for _try in (1, 2):
+                got = await self._ask_brain(self.brain.grade_open(
+                    prompt=rnd.prompt, expected=rnd.expected or "", rubric=str(chk.get("rubric") or ""),
+                    answers=batch, lang=self.lang))
+                raw = got.get("scores") if isinstance(got, dict) else None
+                scores = {identity: min(max(float(raw[identity]), 0.0), 1.0) for identity, _ in batch
+                          if isinstance(raw, dict) and isinstance(raw.get(identity), (int, float))
+                          and not isinstance(raw.get(identity), bool)}
+                if len(scores) == len(batch):
+                    read = got.get("read")
+                    return scores, (read if isinstance(read, str) and read in scores else None)
+                if self._stop:
+                    break
+            return None
+
+        marked = await asyncio.gather(*(mark(b) for b in batches))
+        if not marked or any(m is None for m in marked):
+            return None
+        scores: Dict[str, float] = {}
+        readable: set = set()
+        for got, read in marked:               # type: ignore[misc]
+            scores.update(got)
+            if read is not None:
+                readable.add(read)
+        return scores, readable
+
+    def _highlight(self, rnd: rounds.QuizRound, open_scores: Optional[Dict[str, float]],
+                   readable: Optional[set] = None) -> Optional[Tuple[str, str]]:
+        """The best short open answer, to read out by first name: only one
+        the marker itself found fit to be read to the class as written."""
+        if not open_scores or not readable:
+            return None
+        best = None
+        for a in rnd.answers.values():
+            s = open_scores.get(a.identity)
+            if a.identity not in readable or doubts_mod.private_detail(a.text):
+                continue
+            if s is None or s < 0.85 or not a.text or len(a.text) > HIGHLIGHT_MAX_CHARS:
+                continue
+            if best is None or (s, -a.at_ms) > (best[0], -best[1].at_ms):
+                best = (s, a)
+        if best is None:
+            return None
+        st = self.scores.get(best[1].identity)
+        return (st.name if st else "Someone", best[1].text or "")
+
+    async def _private_results(self, rnd: rounds.QuizRound, *, concept: Optional[sm.Concept], graded: bool) -> None:
+        """Each learner's own outcome: right or wrong, points, rank, and for
+        a miss the hint compiled for that question. No model call."""
+        ranks = {st.identity: rank for rank, st in self.scores.ranked()}
+        hint = concept.hint_for(self.lang, self.cfg.course_language) if (concept is not None and graded) else None
+        for m in self.learners_present():
+            a = rnd.answers.get(m.identity)
+            missed = a is None or a.correct is False
+            await self._send(m.identity, {
+                "type": "quiz_result", "round_id": rnd.round_id, "answered": a is not None,
+                "correct": a.correct if a else None, "gained": a.gained if a else 0,
+                "hint": hint if (graded and missed) else None, "you": self._you(m.identity, ranks),
+            })
+
+    async def _recap(self, topic: sm.Topic) -> None:
+        if self._stop:
+            return
+        await self._set_phase(RECAP)
+        await self._board(clear=False, ops=list(topic.summary_ops), topic=topic)
+        await self._say(topic.recap(self.lang, self.cfg.course_language) or lines.say("topic_done", self.lang))
+
+    async def _leaderboard(self, *, announce: bool) -> None:
+        top = self.scores.top(self.cfg.leaderboard_top)
+        await self._emit({"type": "leaderboard", "top": top, "people": self.people(), "show": True})
+        if announce and top and not self._stop:
+            await self._say(self._leader_line())
+
+    async def _doubt_break(self, topic: sm.Topic) -> None:
+        """Answer the room's top doubts once, for everyone; and give the
+        floor to one raised hand. Only doubts already found fit for the room
+        are taken. The teacher says each one back in her own words, never
+        the learner's, and what she is about to say is looked at once more
+        before she says it."""
+        if self._stop:
+            return
+        check = self._doubt_check
+        if check is not None and not check.done():
+            await asyncio.wait([check])    # a look gives up by itself after CHECK_TIMEOUT_SECONDS
+        hand = next((h for h in self.hands if (m := self.members.get(h)) and m.present), None)
+        per = self.cfg.doubts_per_break
+        top = self.doubts.top(per)
+        # Doubts were sent that nobody could look at (the model is away): the
+        # room is not shown them, and she says so honestly. They are kept with
+        # the class for the human teacher.
+        unseen = self.doubts.waiting_count() > 0
+        if not top and hand is None and not unseen:
+            return
+        await self._set_phase(DOUBTS)
+        notes = " ".join(c.narration(self.lang) for c in topic.concepts)[:4000]
+        ahead: Optional["asyncio.Future"] = None
+        if top and hand is None:
+            # Thought out while the intro is said, so she does not fall silent after it.
+            ahead = asyncio.ensure_future(self._answers_for(top, topic, notes))
+        if top or hand is not None:
+            await self._say(lines.say("doubts_intro", self.lang))
+        if hand is not None:
+            await self._give_floor(hand)
+            top = self.doubts.top(per, with_floor=True)
+        if self._stop:
+            if ahead is not None:
+                ahead.cancel()
+            return
+        if not top:
+            if unseen:
+                await self._say(lines.say("doubt_noted", self.lang))
+            return
+        answers = await (ahead if ahead is not None else self._answers_for(top, topic, notes))
+        said = 0
+        for i, d in enumerate(top):
+            if self._stop:
+                break
+            ans = answers[i] if answers is not None else None
+            asked_aloud = d.checked is None        # from the floor: not looked at before now
+            if ans is None:
+                if asked_aloud:
+                    if answers is None:
+                        d.pinned = False           # nobody could look at it now: it waits with the others
+                    else:
+                        d.checked = False
+                    await self._send(d.by, {"type": "doubt_ack", "id": d.id, "state": d.state})
+                if answers is not None:
+                    # The teacher passed on this one (off the lesson, not a
+                    # question, or not fit to say): it is not read out, and
+                    # stays for the human teacher.
+                    self.doubts.mark_passed([d.id])
+                continue
+            question, answer = ans
+            d.checked = True
+            said += 1
+            await self._emit({"type": "doubt_answer", "id": d.id, "question": question, "by": d.by_name, "text": answer})
+            await self._say(f"{_closed(lines.say('doubt_asks', self.lang, name=d.by_name, text=question))} {answer}")
+            self.doubts.mark_answered([d.id])
+        self._dirty = True
+        if not said and not self._stop:
+            # No answer available: say so honestly and keep the doubts open
+            # for the human teacher (they are stored with the class).
+            await self._say(lines.say("doubt_noted", self.lang))
+        await self._emit({"type": "doubts", "items": self.doubts.public()})
+
+    async def _answers_for(self, top: List[Any], topic: sm.Topic,
+                           notes: str) -> Optional[List[Optional[Tuple[str, str]]]]:
+        """For each doubt: (the question in the teacher's words, her answer),
+        or None for one she passes on. None for the whole list when the model
+        could not be asked: nothing is said then, and nothing is passed on.
+
+        Nothing comes back from here that was not looked at twice: a doubt
+        is answered only as the model said it back (the learner's own words
+        are never used), and question and answer together are checked once
+        more before they are spoken."""
+        if self.brain is None or not top:
+            return None
+        got = await self._ask_brain(self.brain.answer_doubts(
+            doubts=[d.text for d in top], lesson_title=self.cfg.title or self.plan.slide_title,
+            topic_title=topic.title, notes=notes, lang=self.lang))
+        if not isinstance(got, list) or len(got) != len(top):
+            return None
+        out: List[Optional[Tuple[str, str]]] = [None] * len(top)
+        to_say: List[Tuple[int, str]] = []
+        for i, ans in enumerate(got):
+            question = ans.get("q") if isinstance(ans, dict) else None
+            answer = ans.get("a") if isinstance(ans, dict) else None
+            if not (isinstance(question, str) and question.strip() and isinstance(answer, str) and answer.strip()):
+                continue
+            question, answer = question.strip(), answer.strip()
+            if doubts_mod.private_detail(question) or doubts_mod.private_detail(answer):
+                continue
+            out[i] = (question, answer)
+            to_say.append((i, f"{question} {answer}"))
+        if not to_say:
+            return out
+        check, verdicts = getattr(self.brain, "check_texts", None), None
+        if check is not None:
+            try:
+                verdicts = await asyncio.wait_for(
+                    check(texts=[t for _i, t in to_say], kind="answer",
+                          lesson_title=self.cfg.title or self.plan.slide_title, lang=self.lang),
+                    timeout=CHECK_TIMEOUT_SECONDS)
+            except Exception:
+                logger.warning("class %s: the answers could not be looked at", self.cfg.class_id, exc_info=True)
+        if not isinstance(verdicts, list) or len(verdicts) != len(to_say):
+            return None                    # not looked at: not said
+        for (i, _t), ok in zip(to_say, verdicts):
+            if ok is not True:
+                out[i] = None
+        return out
+
+    async def _give_floor(self, identity: str) -> None:
+        """One learner at a time speaks to the teacher. Their device turns
+        the speech into text (`floor_say`). Classmates do not hear the
+        learner and are not shown what was said: they hear the question as
+        the teacher says it back, and her answer."""
+        m = self.members.get(identity)
+        if m is None:
+            return
+        name = first_name(m.name)
+        self._floor, self._floor_text = identity, None
+        if identity in self.hands:
+            self.hands.remove(identity)
+        await self._emit({"type": "floor", "state": "given", "name": name})
+        await self._send(identity, {"type": "floor_yours", "seconds": int(self.cfg.floor_wait_seconds)})
+        await self._say(lines.say("floor_given", self.lang, name=name))
+        deadline = self.room.now_ms() + int(self.cfg.floor_wait_seconds * 1000)
+        while self._floor_text is None and self.room.now_ms() < deadline and not self._stop:
+            await self.room.sleep(TICK_SECONDS)
+        text_, self._floor = (self._floor_text or "").strip(), None
+        self._floor_text = None
+        await self._emit({"type": "floor", "state": "done", "name": name})
+        if not text_:
+            await self._say(lines.say("floor_timeout", self.lang, name=name))
+            return
+        # pinned: the question asked aloud is answered first
+        d = self.doubts.add(identity, name, text_, now_ms=self.room.now_ms(), spoken=True, topic_index=self.topic_i,
+                            pinned=True)
+        if d is not None:
+            self._dirty = True
+            await self._send(identity, {"type": "doubt_ack", "id": d.id, "state": d.state})
+
+    async def _save_round(self, rnd: rounds.QuizRound, result: rounds.RoundResult, graded: bool) -> None:
+        if self.store is None:
+            return
+        try:
+            await self.store.save_round(self.cfg.class_id, {
+                "round_id": rnd.round_id, "number": rnd.number, "kind": rnd.kind, "concept_id": rnd.concept_id,
+                "prompt": rnd.prompt, "options": rnd.options, "correct_index": result.correct_index,
+                "correct_text": result.correct_text, "graded": graded, "people": result.people,
+                "answered": result.answered, "correct": result.correct, "counts": result.counts,
+                "opened_ms": rnd.opens_at_ms, "closed_ms": rnd.closes_at_ms,
+                "answers": [{"identity": a.identity, "at_ms": a.at_ms, "choice": a.choice, "text": a.text,
+                             "spoken": a.spoken, "correct": a.correct, "gained": a.gained}
+                            for a in rnd.answers.values()],
+            })
+        except Exception:
+            logger.exception("class %s: saving round %s failed", self.cfg.class_id, rnd.round_id)
+
+    def _concept_titles(self) -> Dict[str, str]:
+        return {c.id: c.title for t in self.plan.topics for c in t.concepts}
+
+    async def _finish(self) -> Dict[str, Any]:
+        now = self.room.now_ms()
+        titles = self._concept_titles()
+        ranked = self.scores.ranked()
+        podium = self._podium()
+        self.round = None
+        reason = self._reason or ("completed" if self.done >= self.plan.total_concepts else "stopped")
+        await self._set_phase(ENDED)
+        # `given`: whether any of it was taught. A screen says "did not take place" only when none was.
+        await self._emit({"type": "ended", "podium": podium, "people": self.people(), "questions": self.marked,
+                          "reason": reason, "given": self.started_ms is not None})
+        learners: List[Dict[str, Any]] = []
+        for rank, st in ranked:
+            m = self.members.get(st.identity)
+            seen = (m.seen_ms + (max(now - m._since_ms, 0) if m.present else 0)) if m else 0
+            report = {"identity": st.identity, "name": m.name if m else st.name, "points": st.points, "rank": rank,
+                      "of": len(ranked), "correct": st.correct, "answered": st.answered, "questions": self.marked,
+                      "best_streak": st.best_streak, "weak": [{"concept_id": cid, "title": titles.get(cid, "")} for cid in st.weak],
+                      "present_ms": seen, "joined_ms": m.joined_ms if m else None}
+            learners.append(report)
+            if m is not None and m.present:
+                await self._send(st.identity, {"type": "report", **{k: v for k, v in report.items() if k != "identity"}})
+        summary = {
+            "class_id": self.cfg.class_id, "plan_id": self.plan.plan_id, "slide_id": self.plan.slide_id,
+            "started_ms": self.started_ms, "ended_ms": now, "language": self.lang,
+            "completed": self.done >= self.plan.total_concepts, "reason": reason, "progress": self.progress(),
+            "questions": self.marked, "attended": len(learners), "podium": podium, "learners": learners,
+            # held = looked at and not shown to the room; waiting = nobody could look at it.
+            "doubts": [{"id": d.id, "text": d.text, "by": d.by, "by_name": d.by_name, "votes": d.votes,
+                        "spoken": d.spoken, "answered": d.answered, "topic_index": d.topic_index,
+                        "passed": d.passed, "removed": d.removed, "held": d.checked is False,
+                        "waiting": d.checked is None}
+                       for d in self.doubts.all()],
+        }
+        self._ending, self._ending_summary = reason, summary
+        # Stored before the goodbye is said: once a screen has been told the
+        # class is over, its report can be fetched, and a server that stops
+        # during the goodbye leaves nothing for another to finish.
+        stored = await self._store_ending(summary, waits=())
+        # Nobody to say goodbye to in an empty room. (A class that was ended,
+        # by staff or because it was called off, says nothing either: `_say`
+        # is silent once the class has been told to stop. Its screens say why.)
+        if self.audience() > 0:
+            await self._say(self._closing_line())
+        if not stored:
+            await self._store_ending(summary, waits=SAVE_FINAL_RETRY_SECONDS)
+        return summary
+
+    async def _finish_carried(self) -> Dict[str, Any]:
+        """The server that had this class told every screen it was over and
+        could not store the ending. Store it now, as that server left it,
+        and teach nothing more."""
+        self._reason, self._stop, self._coming_back, self.carried_ending = self._ending, True, False, True
+        summary = self._ending_summary
+        if summary is None:
+            return await self._finish()
+        self.round = None
+        await self._set_phase(ENDED)
+        await self._emit({"type": "ended", "podium": summary.get("podium") or [], "people": self.people(),
+                          "questions": summary.get("questions"), "reason": summary.get("reason"),
+                          "given": summary.get("started_ms") is not None})
+        await self._store_ending(summary, waits=SAVE_FINAL_RETRY_SECONDS)
+        return summary
+
+    async def _store_ending(self, summary: Dict[str, Any], *, waits: Tuple[float, ...]) -> bool:
+        """Store the ending; when that fails, try again after each of
+        `waits`. A class every screen was told is over must not stay "live":
+        another server would take it, teach on and charge. Between tries the
+        class is saved as ending, so whoever does pick it up stores the
+        ending rather than teaching."""
+        if self.store is None:
+            self.final_saved = True
+            return True
+        for wait in (0.0, *waits):
+            if wait:
+                await self._save_checkpoint()
+                await self.room.sleep(wait)
+            async with self._save_lock:
+                try:
+                    await self.store.save_final(self.cfg.class_id, summary)
+                    self.final_saved = True
+                    return True
+                except Exception:
+                    logger.exception("class %s: saving the summary failed", self.cfg.class_id)
+        return False
+
+
+def _as_int(value: Any) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) else 0
+
+
+def _closed(sentence: str) -> str:
+    """A learner's words read out inside a line: end them like a sentence, so
+    the next sentence does not run on from them."""
+    sentence = sentence.rstrip()
+    return sentence if sentence[-1:] in ".!?।" else sentence + "."
+
+
+def wall_clock_ms() -> int:
+    return int(time.time() * 1000)

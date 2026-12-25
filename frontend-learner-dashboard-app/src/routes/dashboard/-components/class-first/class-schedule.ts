@@ -4,6 +4,7 @@
  * from the schedule itself, never from the batch's code name.
  */
 import { getActiveLocale } from "@/lib/formatters";
+import { AI_CLASS_DOORS_MINUTES, isAiClassSession } from "@/lib/live-class/ai-class";
 import { convertSessionTimeToUserTimezone } from "@/utils/timezone";
 import type { SessionDetails } from "@/routes/study-library/live-class/-types/types";
 import type { LearnerHomeSummary } from "@/services/learner-home-summary";
@@ -27,8 +28,11 @@ export function sessionStart(session: Pick<SessionDetails, "meeting_date" | "sta
     : new Date(`${session.meeting_date}T${session.start_time}`);
 }
 
-/** When the dashboard's join flow starts acting: the start less the waiting-room minutes. */
+/** When the dashboard's join flow starts acting: the start less the waiting-room minutes, or when an AI class opens its doors. */
 export function joinOpensAt(session: SessionDetails): Date {
+  if (isAiClassSession(session.link_type)) {
+    return new Date(sessionStart(session).getTime() - AI_CLASS_DOORS_MINUTES * 60_000);
+  }
   return new Date(sessionStart(session).getTime() - (session.waiting_room_time || 0) * 60_000);
 }
 

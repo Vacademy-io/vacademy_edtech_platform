@@ -64,6 +64,21 @@ ENV FASTEMBED_CACHE_PATH=/opt/fastembed
 RUN python -c "from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-base-en-v1.5', cache_dir='/opt/fastembed')" \
     && chown -R 10001:10001 /opt/fastembed
 
+# Group AI class: the teacher's seat in the class room is held by a small helper
+# process (classroom_bridge/bridge.py) with its OWN Python environment. The room
+# and avatar kits need protobuf >= 5, while mediapipe holds the main environment
+# below 5, so they cannot share one. Never fatal to the build: if the kits do not
+# install or do not load, the environment is removed, the service starts as
+# usual and AI classes simply stay unavailable (group/runner.server_ready()).
+COPY classroom_bridge/requirements.txt /tmp/classroom-requirements.txt
+RUN (python -m venv /opt/classroom \
+        && /opt/classroom/bin/pip install --no-cache-dir -r /tmp/classroom-requirements.txt \
+        && /opt/classroom/bin/python -I -c "from livekit import rtc; import spatius; rtc.Room()" \
+        && chmod -R a+rX /opt/classroom) \
+    || (echo "WARNING: class room environment not built; AI classes will be unavailable" >&2; rm -rf /opt/classroom); \
+    rm -f /tmp/classroom-requirements.txt
+ENV CLASSROOM_BRIDGE_PYTHON=/opt/classroom/bin/python
+
 # The service may write next to its code (cwd-relative render scratch files),
 # so the user owns the app tree, as root effectively did before.
 COPY --chown=10001:10001 . /app/ai_service

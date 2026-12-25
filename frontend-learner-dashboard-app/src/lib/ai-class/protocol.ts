@@ -1,0 +1,609 @@
+/**
+ * The AI class (a scheduled class given by the AI teacher to a whole batch):
+ * every message that travels between a learner's device and the class.
+ *
+ * The server is `ai_service` (`app/services/tutor/group/engine.py` sends these,
+ * `app/routers/tutor_class.py` serves the HTTP calls). Keep this file in step
+ * with it: nothing here is decided by the client.
+ *
+ * How it travels
+ * - The class is a LiveKit room. The device joins it watch-only (it cannot
+ *   publish sound or video), so learners never see or hear each other.
+ * - The teacher's seat has the identity `teacher`. Class events arrive as
+ *   reliable data messages on the topic `class` (plain JSON text), or, when
+ *   one is too large for a data message, as a text stream on `class.big`.
+ * - ACCEPT EVENTS ONLY FROM THE IDENTITY `teacher`. Any seat in the room can
+ *   technically send a data message to the others; one that does not come
+ *   from the teacher must be dropped unread.
+ * - A message can also arrive with NO sender at all. This happens for a moment
+ *   right after the teacher's seat joins (the class starting, or another
+ *   server carrying it on) while the device does not know that seat yet.
+ *   Drop it like any other message that is not from the teacher: never guess
+ *   that it was the teacher. Nothing is lost, because the next message shows a
+ *   jump in `seq`, and the `hello` it triggers brings a `snapshot`.
+ * - The device sends its own messages to the teacher only
+ *   (`destinationIdentities: ['teacher']`, topic `class`, reliable).
+ * - Events for everyone carry `seq`, a running number. A jump forward means
+ *   one was missed: send `hello` and the teacher replies with a `snapshot`
+ *   (the class as it stands). The teacher also sends one `snapshot` when she
+ *   first sees the device in the room, but that one is often lost (see the
+ *   rule about messages with no sender), so never wait for it: ask.
+ * - The class can move to another server in the middle (a deploy). The
+ *   leaving server sends `control` with `handover: true`; the teacher goes
+ *   quiet for some seconds (10 to 12 when measured; up to about a minute
+ *   when the leaving server died without notice); the new server's events
+ *   start 100,000 higher in `seq`, which by the rule above makes the device
+ *   send `hello`. Every `control` and every `snapshot` says whether that "one
+ *   moment" is still on (`handover`); the new server sends `control` with
+ *   `handover: false` just before the teacher speaks again. A question that
+ *   was open at that moment is closed as void and asked again later.
+ * - The room itself also tells the device, and it must listen: when the seat
+ *   `teacher` LEAVES the room and the class has not ended, show the same "one
+ *   moment" (the notice can be lost, and a server that died sent none). When
+ *   the seat `teacher` JOINS the room, send `hello` (at most once a second):
+ *   the `snapshot` that comes back says where the class stands and whether
+ *   the "one moment" is still on.
+ * - The teacher's face is a second seat, `spatius-avatar-agent`, whose sound
+ *   and motion the avatar kit draws on the device. When THAT seat leaves the
+ *   room and the class has not ended (a handover, or the server starting a
+ *   failed face again), a new face seat joins a few seconds later, but the
+ *   avatar kit does not pick a second face up on the same room connection:
+ *   the voice carries on and the face stays frozen. The device must rebuild
+ *   its room connection, in this order (proven in the real room, about 2.5 s):
+ *   detach the avatar player; remove the audio elements; disconnect the old
+ *   room; make a new `Room`; attach the SAME avatar player to it; connect
+ *   with the same pass; send `hello`. This is a planned reconnect: the screen
+ *   must not call it a lost connection.
+ * - The pass from `join` is good until the class must be over, and ten
+ *   minutes more (never less than half an hour, never more than four hours).
+ *   A device that is refused when it connects again with it asks `join` for
+ *   a new one; a class that is over gives none (410).
+ * - Once the class is over the room is shut (about a minute and a half after
+ *   `ended`): being put out of the room after `ended` is not a lost
+ *   connection.
+ * - After `ended` nothing un-ends the class on this device: later events and
+ *   snapshots are not a class to go back into. (A class that did not take
+ *   place can be given again later; coming in again is a new `join`.)
+ * - Send `hello` once connected, and again every second until the first
+ *   `snapshot` arrives (the first message can be lost while the room settles).
+ * - An answer is resent until its `quiz_ack` arrives. The first answer the
+ *   teacher receives is final; a repeat gets `duplicate`, which is success.
+ * - The teacher ignores a device that sends more than 12 messages in 5
+ *   seconds, for the rest of those 5 seconds, and answers `hello` at most
+ *   once a second. A device that sends more than 40 in 5 seconds is not heard
+ *   at all for the rest of those 5 seconds. Throttle reactions and resends.
+ * - Nothing a learner types is shown to the room, or said by the teacher, as
+ *   it arrives. A doubt is looked at first (`doubt_ack.state`); the teacher
+ *   says a doubt back in her own words (`doubt_answer.question`), never the
+ *   learner's. Signs that cannot be seen (direction marks, zero-width
+ *   spaces) are taken out of what a learner sent.
+ * - Times are server times in milliseconds. `snapshot.server_ms` (and `t` on
+ *   every event) give the offset to the device clock; count a question down
+ *   to `closes_at_ms` on the server clock, never from the moment it arrived.
+ */
+
+import type { BoardOp } from "@/components/tutor/boardRenderer";
+
+// ── names fixed by the server ───────────────────────────────────────────────
+
+export const TEACHER_IDENTITY = "teacher";
+export const AVATAR_IDENTITY = "spatius-avatar-agent";
+export const CLASS_TOPIC = "class";
+export const CLASS_BIG_TOPIC = "class.big";
+/** `link_type` of a live session that is an AI class. */
+export const AI_CLASS_LINK_TYPE = "ai_class";
+
+export const HELLO_EVERY_MS = 1000;
+export const ANSWER_RESEND_MS = 1200;
+export const MAX_DOUBT_CHARS = 240;
+export const MAX_ANSWER_CHARS = 240;
+export const MAX_OPEN_DOUBTS_PER_LEARNER = 3;
+/** The only reactions the teacher counts. */
+export const CLASS_REACTIONS = ["👍", "👏", "❤️", "😮", "🤔", "😂"] as const;
+export type ClassReaction = (typeof CLASS_REACTIONS)[number];
+
+// ── shared shapes ───────────────────────────────────────────────────────────
+
+export type ClassPhase = "lobby" | "teaching" | "quiz" | "reveal" | "recap" | "doubts" | "ended";
+
+export interface ClassProgress {
+  topic_index: number;
+  topic_count: number;
+  topic_title: string;
+  /** Steps of the lesson done, out of `total`. */
+  done: number;
+  total: number;
+  percent: number;
+}
+
+/** `open` = a typed or spoken answer; `poll` = options with no right answer. */
+export type QuizKind = "mcq" | "numeric" | "open" | "poll";
+
+/** A question as learners are told it: never the answer. */
+export interface QuizRound {
+  round_id: string;
+  kind: QuizKind;
+  prompt: string;
+  /** Empty for `numeric` and `open`. */
+  options: string[];
+  /** 1, 2, 3… for the lesson's questions; 0 for the quick guess before a topic. */
+  number: number;
+  opens_at_ms: number;
+  closes_at_ms: number;
+  seconds: number;
+  /** Time left when the message was sent. Prefer `closes_at_ms` on the server clock. */
+  remaining_ms: number;
+}
+
+export interface LeaderRow {
+  /** Equal points share a rank: 1, 2, 2, 4. */
+  rank: number;
+  /** First name only. */
+  name: string;
+  points: number;
+  streak: number;
+}
+
+export interface DoubtItem {
+  id: string;
+  text: string;
+  /** First name of the learner who asked. */
+  by: string;
+  votes: number;
+  spoken: boolean;
+  answered: boolean;
+}
+
+/** This learner's own standing. */
+export interface ClassYou {
+  points: number;
+  /** Right answers in a row. */
+  streak: number;
+  rank: number | null;
+  /** Learners ranked. */
+  of: number;
+  /** Marked questions this learner got right. */
+  correct: number;
+  /** Marked questions this learner answered (the quick guess and polls are not counted). */
+  answered: number;
+}
+
+export interface QuizRevealBody {
+  round_id: string;
+  /** `guess` = the unmarked quick guess: nothing to show but "thanks". */
+  kind: QuizKind | "guess";
+  answered: number;
+  people: number;
+  /** Per option, for `mcq` and `poll`; empty otherwise. */
+  counts: number[];
+  correct_index: number | null;
+  correct_text: string | null;
+  /** null when the round was not marked. */
+  percent_correct: number | null;
+  fastest: { name: string; ms: number } | null;
+}
+
+// ── teacher → everyone (each carries `t` and `seq`) ─────────────────────────
+
+interface ForEveryone {
+  /** Server time the event was sent. */
+  t: number;
+  seq: number;
+}
+
+export interface PhaseEvent extends ForEveryone {
+  type: "phase";
+  phase: ClassPhase;
+  progress: ClassProgress;
+  /** Only with `lobby`: when the class begins. */
+  starts_at_ms?: number | null;
+}
+
+export interface BoardEvent extends ForEveryone {
+  type: "board";
+  /** true = wipe the board first (a new topic). */
+  clear: boolean;
+  /** Elements to add. Those of a concept appear with the sentence they belong to (see `SayEvent.index`). */
+  ops: BoardOp[];
+  topic_id: string | null;
+  concept_id: string | null;
+}
+
+/** One piece of a spoken line, sent just before it is heard: the caption. */
+export interface SayEvent extends ForEveryone {
+  type: "say";
+  text: string;
+  /** Which sentence of the line this is (0-based) and how many there are. */
+  index: number;
+  count: number;
+  /** Set when the line is a concept's explanation: reveal that concept's board elements up to `index`. */
+  concept_id: string | null;
+}
+
+export interface QuizOpenEvent extends ForEveryone, QuizRound {
+  type: "quiz_open";
+}
+
+export interface QuizProgressEvent extends ForEveryone {
+  type: "quiz_progress";
+  round_id: string;
+  answered: number;
+  people: number;
+}
+
+export interface QuizCloseEvent extends ForEveryone {
+  type: "quiz_close";
+  round_id: string;
+  /** true = the class stopped mid-question: it counts for no one, no reveal follows. */
+  void: boolean;
+}
+
+export interface QuizRevealEvent extends ForEveryone, QuizRevealBody {
+  type: "quiz_reveal";
+}
+
+export interface LeaderboardEvent extends ForEveryone {
+  type: "leaderboard";
+  top: LeaderRow[];
+  people: number;
+  /** true = the moment to show it large (end of a topic). Otherwise just keep it up to date. */
+  show?: boolean;
+}
+
+export interface DoubtsEvent extends ForEveryone {
+  type: "doubts";
+  /** The open doubts that were looked at and found fit for the room, most voted first (at most 8). */
+  items: DoubtItem[];
+}
+
+/** The teacher is answering this doubt aloud now. */
+export interface DoubtAnswerEvent extends ForEveryone {
+  type: "doubt_answer";
+  id: string;
+  /** The question as the teacher says it back, in her own words: not what the learner typed. */
+  question: string;
+  by: string;
+  text: string;
+}
+
+/** One learner has been asked to speak (`given`), or has finished (`done`). */
+export interface FloorEvent extends ForEveryone {
+  type: "floor";
+  state: "given" | "done";
+  name: string;
+}
+
+export interface PeopleEvent extends ForEveryone {
+  type: "people";
+  count: number;
+}
+
+/** Reactions of the last couple of seconds, as totals per emoji. */
+export interface ReactionsEvent extends ForEveryone {
+  type: "reactions";
+  counts: Record<string, number>;
+}
+
+export interface ProgressEvent extends ForEveryone {
+  type: "progress";
+  progress: ClassProgress;
+}
+
+export interface ControlEvent extends ForEveryone {
+  type: "control";
+  /** Staff paused the class. */
+  paused: boolean;
+  /** The class is being ended now. */
+  ending: boolean;
+  /**
+   * `true`: the teacher is moving to another server. She goes quiet for some
+   * seconds and carries on from the same step. Show "one moment", never
+   * "paused". It lasts until a `control` or a `snapshot` says `false` (absent
+   * means `false`); the new server says so just before she speaks again.
+   */
+  handover?: boolean;
+}
+
+export interface EndedEvent extends ForEveryone {
+  type: "ended";
+  podium: { rank: number; name: string; points: number }[];
+  people: number;
+  questions: number;
+  /**
+   * completed | ended_by_staff | time_limit | empty | stopped | room_down: the class was given (to its end or not).
+   * nobody_came | rescheduled | no_lesson | credits | error: it did not take place; `rescheduled` = it was
+   * moved to another time and is given then. cancelled: called off, before it began or in the middle.
+   * A learner is told that it did not take place, never why (`credits` is the institute's matter).
+   */
+  reason: string;
+  /** Whether any of it was taught. The reason alone does not say: a class can be called off in the middle. */
+  given?: boolean;
+}
+
+// ── teacher → this device only (no `seq`) ───────────────────────────────────
+
+/** The class as it stands. Replaces everything the device knows. */
+export interface SnapshotEvent {
+  type: "snapshot";
+  t: number;
+  server_ms: number;
+  /** The number of the last event for everyone that this snapshot includes. */
+  seq: number;
+  phase: ClassPhase;
+  progress: ClassProgress;
+  starts_at_ms: number | null;
+  class: { id: string; title: string; teacher_name: string; language: string };
+  board: { topic_id: string | null; ops: BoardOp[] };
+  /** The sentence being said now. */
+  caption: string | null;
+  /** The open question, with what this learner already answered. */
+  round: (QuizRound & { your_choice: number | null; your_text: string | null; locked: boolean }) | null;
+  /** The reveal on screen, only while `phase` is `reveal`. */
+  reveal: (QuizRevealBody & { type: "quiz_reveal" }) | null;
+  /** null for staff. */
+  you: ClassYou | null;
+  leaderboard: LeaderRow[];
+  doubts: DoubtItem[];
+  /**
+   * This learner's own doubts that are still open (at most 3), with where each stands. It is the only
+   * place a device learns about its own doubts again after a reload.
+   */
+  my_doubts: { id: string; text: string; state: DoubtLook }[];
+  people: number;
+  /** This learner's hand is up. */
+  hand: boolean;
+  staff: boolean;
+  paused: boolean;
+  /** The "one moment" of a move to another server is on (see `ControlEvent`). */
+  handover: boolean;
+}
+
+export interface QuizAckEvent {
+  type: "quiz_ack";
+  t: number;
+  round_id: string | null;
+  /** `ok` and `duplicate` both mean the answer is in. */
+  status: "ok" | "closed" | "late" | "duplicate" | "invalid";
+  /** What the teacher holds as this learner's answer. */
+  choice?: number | null;
+  text?: string | null;
+}
+
+/** This learner's own outcome of a question, sent with the reveal. */
+export interface QuizResultEvent {
+  type: "quiz_result";
+  t: number;
+  round_id: string;
+  answered: boolean;
+  /** null = not marked (a guess, a poll, an open answer nobody could mark). */
+  correct: boolean | null;
+  gained: number;
+  /** A pointer for a learner who missed it; null otherwise. */
+  hint: string | null;
+  you: ClassYou | null;
+}
+
+/**
+ * Where a learner's own doubt stands: `waiting` = the teacher has it and it is being looked at; `shown` = it
+ * is on the room's list; `held` = it is kept for the human teacher and is not shown or answered in class.
+ */
+export type DoubtLook = "waiting" | "shown" | "held";
+
+/**
+ * The teacher has this learner's doubt. Sent when it arrives (`waiting`; or `shown` when the same words were
+ * on the list already, which counted as a vote) and again once it has been looked at (`shown` or `held`).
+ */
+export interface DoubtAckEvent {
+  type: "doubt_ack";
+  t: number;
+  id: string;
+  state: DoubtLook;
+}
+
+export interface HandEvent {
+  type: "hand";
+  t: number;
+  up: boolean;
+  /** Place in the queue of raised hands (1 = next), 0 when down. */
+  position: number;
+}
+
+/** It is this learner's turn to speak: record, turn the speech into text, send `floor_say`. */
+export interface FloorYoursEvent {
+  type: "floor_yours";
+  t: number;
+  seconds: number;
+}
+
+/** This learner's own report, sent when the class ends. */
+export interface ReportEvent extends ClassReport {
+  type: "report";
+  t: number;
+  name: string;
+}
+
+export interface ClassReport {
+  points: number;
+  rank: number;
+  of: number;
+  /** Marked questions this learner got right. */
+  correct: number;
+  /** Marked questions this learner answered: never more than `questions`. */
+  answered: number;
+  /** Marked questions asked in the class (the quick guess and polls are not counted). */
+  questions: number;
+  best_streak: number;
+  /** Concepts to go over again. */
+  weak: { concept_id: string; title: string }[];
+  present_ms: number;
+  joined_ms: number | null;
+}
+
+export type ClassBroadcastEvent =
+  | PhaseEvent
+  | BoardEvent
+  | SayEvent
+  | QuizOpenEvent
+  | QuizProgressEvent
+  | QuizCloseEvent
+  | QuizRevealEvent
+  | LeaderboardEvent
+  | DoubtsEvent
+  | DoubtAnswerEvent
+  | FloorEvent
+  | PeopleEvent
+  | ReactionsEvent
+  | ProgressEvent
+  | ControlEvent
+  | EndedEvent;
+
+export type ClassPrivateEvent =
+  | SnapshotEvent
+  | QuizAckEvent
+  | QuizResultEvent
+  | DoubtAckEvent
+  | HandEvent
+  | FloorYoursEvent
+  | ReportEvent;
+
+export type ClassEvent = ClassBroadcastEvent | ClassPrivateEvent;
+
+// ── this device → teacher ───────────────────────────────────────────────────
+
+export type ClassOutgoing =
+  | { type: "hello" }
+  /** `choice` for mcq / poll (option index); `text` for numeric / open. `spoken` = the text came from speech. */
+  | { type: "answer"; round_id: string; choice?: number; text?: string; spoken?: boolean }
+  | { type: "doubt"; text: string; spoken?: boolean }
+  | { type: "upvote"; doubt_id: string }
+  | { type: "hand"; up: boolean }
+  /** What this learner said when given the floor. One per turn; 240 characters. */
+  | { type: "floor_say"; text: string }
+  | { type: "reaction"; emoji: ClassReaction }
+  /** Staff only; ignored from a learner. */
+  | { type: "control"; action: "pause" | "resume" | "end" | "remove_doubt"; doubt_id?: string };
+
+// ── HTTP (`${AI_SERVICE_BASE_URL}/tutor-class/v1`) ──────────────────────────
+
+/** `GET /availability` */
+export interface ClassAvailability {
+  enabled: boolean;
+  link_type: typeof AI_CLASS_LINK_TYPE;
+}
+
+export type ClassDoorState =
+  /** Too early: doors open at `opens_at_ms` (10 minutes before the class). */
+  | "not_open"
+  /** Doors are open, nobody has come in yet. */
+  | "open"
+  | "live"
+  | "ended"
+  /** The class time passed and nobody came. */
+  | "missed"
+  | "cancelled"
+  /** AI classes are off, or this one has no lesson. */
+  | "unavailable";
+
+/** `GET /classes/{schedule_id}/status` */
+export interface ClassStatus {
+  schedule_id: string;
+  title: string;
+  starts_at_ms: number | null;
+  opens_at_ms: number | null;
+  closes_at_ms: number | null;
+  server_ms: number;
+  reason: string | null;
+  state: ClassDoorState;
+  can_join: boolean;
+  role: "staff" | "learner";
+  /** Known once the class has a lesson; null or absent before that. */
+  teacher_name?: string | null;
+  teacher_avatar_file_id?: string | null;
+  /** How long the class is expected to take. */
+  minutes?: number | null;
+  language?: string | null;
+  class_id?: string;
+  end_reason?: string | null;
+  /** Whether any of it has been taught. A class called off in the middle (`cancelled` and `given`) still has its report. */
+  given?: boolean;
+}
+
+/** `POST /classes/{schedule_id}/join` */
+export interface ClassJoin {
+  state: ClassDoorState;
+  room: { url: string; token: string };
+  /** This device's seat in the room. Names are never in the room: they stay on the server. */
+  identity: string;
+  name: string;
+  role: "staff" | "learner";
+  class: {
+    id: string;
+    title: string;
+    teacher_name: string;
+    teacher_avatar_file_id: string | null;
+    language: string;
+    starts_at_ms: number | null;
+    minutes: number;
+  };
+  /** null = this class has no animated face: show the teacher's picture and play her voice. */
+  face: { provider: "spatius"; app_id: string; avatar_id: string } | null;
+  teacher_identity: typeof TEACHER_IDENTITY;
+  avatar_identity: typeof AVATAR_IDENTITY;
+  topic: typeof CLASS_TOPIC;
+  big_topic: typeof CLASS_BIG_TOPIC;
+  server_ms: number;
+}
+
+/**
+ * Why a call was refused: `error.response.data.detail.reason`.
+ * Join and status: 404 off | not_found, 403 not_yours, 409 not_open | no_lesson | credits,
+ * 402 credits (staff), 410 closed | ended | cancelled.
+ * Speech-to-text: 409 not_started (the class has not begun), 429 voice_busy (try typing now) |
+ * voice_limit (this learner's voice answers for this class are used up), 410 ended.
+ */
+export type ClassRefusal =
+  | "off"
+  | "not_found"
+  | "not_yours"
+  | "not_open"
+  | "no_lesson"
+  | "credits"
+  | "closed"
+  | "ended"
+  | "cancelled"
+  | "not_started"
+  | "voice_busy"
+  | "voice_limit";
+
+export interface ClassRefusalDetail {
+  reason: ClassRefusal;
+  /** A plain sentence for the learner. */
+  message?: string;
+  /** With `not_open`: when the doors open, and the server's clock now. */
+  opens_at_ms?: number;
+  server_ms?: number;
+}
+
+/**
+ * `POST /classes/{schedule_id}/speech-to-text` (multipart `file`; at most 30 seconds and 2 MB). Only while the
+ * class is being given; a learner has 24 recordings per class. Refusals: see `ClassRefusal`.
+ */
+export interface ClassTranscript {
+  transcript: string;
+  language: string;
+}
+
+/** `GET /classes/{schedule_id}/my-report` (404 `not_found` for someone who was not in the class) */
+export interface MyClassReport {
+  state: "live" | "ended";
+  class: ClassJoin["class"];
+  ended_at_ms: number | null;
+  end_reason: string | null;
+  /** Whether any of it was taught. */
+  given?: boolean;
+  name: string;
+  /** null until the class has ended, or when this learner was not in it. */
+  result: ClassReport | null;
+  podium: { rank: number; name: string; points: number }[];
+  questions: number | null;
+}

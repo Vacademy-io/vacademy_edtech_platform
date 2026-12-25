@@ -53,6 +53,7 @@ import {
     SessionMetaRow,
     SessionTeacher,
 } from './session-card-shell';
+import { AiClassBadge } from './ai-class/AiClassBits';
 import { AttendanceBulkActions } from './attendance-bulk-actions';
 import DeletePastSessionDialog from './delete-past-session-dialog';
 import { SendMessageDialog } from '@/routes/manage-students/students-list/-components/students-list/student-list-section/bulk-actions/send-message-dialog';
@@ -454,7 +455,12 @@ export default function PreviousSessionCard({
             <SessionCardHeading
                 title={session.title}
                 subtitle={session.subject || null}
-                badge={<AccessBadge accessLevel={session.access_level} />}
+                badge={
+                    <>
+                        <AiClassBadge linkType={session.link_type} />
+                        <AccessBadge accessLevel={session.access_level} />
+                    </>
+                }
                 actions={
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>

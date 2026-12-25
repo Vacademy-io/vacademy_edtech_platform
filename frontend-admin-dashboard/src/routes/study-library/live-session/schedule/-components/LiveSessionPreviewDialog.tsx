@@ -152,7 +152,7 @@ export function LiveSessionPreviewDialog({
         'studyLibraryLiveSessionPreviewDialog',
         'studyLibraryOptions',
     ]);
-    const STREAMING_OPTIONS = buildStreamingOptions(t);
+    const STREAMING_OPTIONS = buildStreamingOptions(t, { withAiClass: true });
     const title = titleProp ?? t('reviewAndConfirm');
     const description = descriptionProp ?? t('reviewAndConfirmDescription');
     const confirmLabel = confirmLabelProp ?? t('confirmAndCreate');

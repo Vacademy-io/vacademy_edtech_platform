@@ -186,6 +186,40 @@ jobs:
                 SPATIUS_API_KEY=${{ secrets.SPATIUS_API_KEY }} SPATIUS_APP_ID=${{ secrets.SPATIUS_APP_ID }}
             fi
 
+            # Group AI class: the class room server (LiveKit). The repo is at the
+            # 100-secret cap, so the three values come from the k8s secret
+            # `ai-classroom` (LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET).
+            # The references are OPTIONAL on purpose (`kubectl set env --from=secret`
+            # writes required ones): while the secret does not exist, or after it
+            # is taken away, pods still start and AI classes are simply unavailable.
+            # A pod reads the secret when it starts, so after making or changing it
+            # run `kubectl rollout restart deployment/ai-service` (or deploy).
+            # Never set these three by hand as plain values (`kubectl set env
+            # NAME=value`): an entry cannot hold both, and this patch would fail.
+            # With the secret in place an institute must still be listed in the
+            # platform setting `tutor.class.institutes`. That setting is the off
+            # switch: empty it and no new class starts, without a deploy.
+            kubectl patch deployment "$DEPLOYMENT_NAME" --namespace "$NAMESPACE" --type=strategic \
+              --patch '{
+                "spec": {
+                  "template": {
+                    "spec": {
+                      "containers": [{
+                        "name": "ai-service",
+                        "env": [
+                          { "name": "LIVEKIT_URL",
+                            "valueFrom": { "secretKeyRef": { "name": "ai-classroom", "key": "LIVEKIT_URL", "optional": true } } },
+                          { "name": "LIVEKIT_API_KEY",
+                            "valueFrom": { "secretKeyRef": { "name": "ai-classroom", "key": "LIVEKIT_API_KEY", "optional": true } } },
+                          { "name": "LIVEKIT_API_SECRET",
+                            "valueFrom": { "secretKeyRef": { "name": "ai-classroom", "key": "LIVEKIT_API_SECRET", "optional": true } } }
+                        ]
+                      }]
+                    }
+                  }
+                }
+              }' >/dev/null
+
             # YouTube captions proxy + Supadata. Same rule: each one only when its GitHub
             # secret is non-empty, so an unset secret never blanks the value already in
             # `vacademy-secrets` (envFrom). Values are never echoed.

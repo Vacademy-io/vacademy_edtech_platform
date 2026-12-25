@@ -36,6 +36,8 @@
             "emailOtp": "mientras la verificación por OTP de correo esté activada, o desactiva esa verificación",
             "paidClass": "en una clase de pago: la factura se emite y se envía a ese dato"
         },
-        "selectAudienceList": "Selecciona al menos una lista de audiencia o desactiva el interruptor."
+        "selectAudienceList": "Selecciona al menos una lista de audiencia o desactiva el interruptor.",
+        "aiClassBatchRequired": "Choose the {{batch}} this AI class is for",
+        "aiClassLessonRequired": "Pick at least one prepared lesson for the AI class"
     }
 }

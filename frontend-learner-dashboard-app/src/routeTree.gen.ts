@@ -96,6 +96,7 @@ import { Route as HomeworkReportsIndexRouteImport } from './routes/homework/repo
 import { Route as HomeworkListIndexRouteImport } from './routes/homework/list/index'
 import { Route as GoUsernameIndexRouteImport } from './routes/go/$username/index'
 import { Route as EngagementHistoryIndexRouteImport } from './routes/engagement/history/index'
+import { Route as DevAiClassIndexRouteImport } from './routes/dev/ai-class/index'
 import { Route as DashboardNotificationsIndexRouteImport } from './routes/dashboard/notifications/index'
 import { Route as CoursesCourseDetailsIndexRouteImport } from './routes/courses/course-details/index'
 import { Route as CompanionCompanionIdIndexRouteImport } from './routes/companion/$companionId/index'
@@ -114,6 +115,7 @@ import { Route as StudyLibraryLiveClassWaitingRoomIndexRouteImport } from './rou
 import { Route as StudyLibraryLiveClassFeedbackIndexRouteImport } from './routes/study-library/live-class/feedback/index'
 import { Route as StudyLibraryLiveClassEmbedIndexRouteImport } from './routes/study-library/live-class/embed/index'
 import { Route as StudyLibraryLiveClassClassroomIndexRouteImport } from './routes/study-library/live-class/classroom/index'
+import { Route as StudyLibraryLiveClassAiClassIndexRouteImport } from './routes/study-library/live-class/ai-class/index'
 import { Route as StudyLibraryLiveClassUsernameIndexRouteImport } from './routes/study-library/live-class/$username/index'
 import { Route as StudyLibraryCoursesCourseDetailsIndexRouteImport } from './routes/study-library/courses/course-details/index'
 import { Route as PayInvoiceInvoiceIdIndexRouteImport } from './routes/pay/invoice/$invoiceId/index'
@@ -595,6 +597,11 @@ const EngagementHistoryIndexRoute = EngagementHistoryIndexRouteImport.update({
   path: '/engagement/history/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DevAiClassIndexRoute = DevAiClassIndexRouteImport.update({
+  id: '/dev/ai-class/',
+  path: '/dev/ai-class/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardNotificationsIndexRoute =
   DashboardNotificationsIndexRouteImport.update({
     id: '/dashboard/notifications/',
@@ -693,6 +700,12 @@ const StudyLibraryLiveClassClassroomIndexRoute =
   StudyLibraryLiveClassClassroomIndexRouteImport.update({
     id: '/study-library/live-class/classroom/',
     path: '/study-library/live-class/classroom/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const StudyLibraryLiveClassAiClassIndexRoute =
+  StudyLibraryLiveClassAiClassIndexRouteImport.update({
+    id: '/study-library/live-class/ai-class/',
+    path: '/study-library/live-class/ai-class/',
     getParentRoute: () => rootRouteImport,
   } as any)
 const StudyLibraryLiveClassUsernameIndexRoute =
@@ -946,6 +959,7 @@ export interface FileRoutesByFullPath {
   '/companion/$companionId': typeof CompanionCompanionIdIndexRoute
   '/courses/course-details': typeof CoursesCourseDetailsIndexRoute
   '/dashboard/notifications': typeof DashboardNotificationsIndexRoute
+  '/dev/ai-class': typeof DevAiClassIndexRoute
   '/engagement/history': typeof EngagementHistoryIndexRoute
   '/go/$username': typeof GoUsernameIndexRoute
   '/homework/list': typeof HomeworkListIndexRoute
@@ -992,6 +1006,7 @@ export interface FileRoutesByFullPath {
   '/pay/invoice/$invoiceId': typeof PayInvoiceInvoiceIdIndexRoute
   '/study-library/courses/course-details': typeof StudyLibraryCoursesCourseDetailsIndexRoute
   '/study-library/live-class/$username': typeof StudyLibraryLiveClassUsernameIndexRoute
+  '/study-library/live-class/ai-class': typeof StudyLibraryLiveClassAiClassIndexRoute
   '/study-library/live-class/classroom': typeof StudyLibraryLiveClassClassroomIndexRoute
   '/study-library/live-class/embed': typeof StudyLibraryLiveClassEmbedIndexRoute
   '/study-library/live-class/feedback': typeof StudyLibraryLiveClassFeedbackIndexRoute
@@ -1081,6 +1096,7 @@ export interface FileRoutesByTo {
   '/companion/$companionId': typeof CompanionCompanionIdIndexRoute
   '/courses/course-details': typeof CoursesCourseDetailsIndexRoute
   '/dashboard/notifications': typeof DashboardNotificationsIndexRoute
+  '/dev/ai-class': typeof DevAiClassIndexRoute
   '/engagement/history': typeof EngagementHistoryIndexRoute
   '/go/$username': typeof GoUsernameIndexRoute
   '/homework/list': typeof HomeworkListIndexRoute
@@ -1127,6 +1143,7 @@ export interface FileRoutesByTo {
   '/pay/invoice/$invoiceId': typeof PayInvoiceInvoiceIdIndexRoute
   '/study-library/courses/course-details': typeof StudyLibraryCoursesCourseDetailsIndexRoute
   '/study-library/live-class/$username': typeof StudyLibraryLiveClassUsernameIndexRoute
+  '/study-library/live-class/ai-class': typeof StudyLibraryLiveClassAiClassIndexRoute
   '/study-library/live-class/classroom': typeof StudyLibraryLiveClassClassroomIndexRoute
   '/study-library/live-class/embed': typeof StudyLibraryLiveClassEmbedIndexRoute
   '/study-library/live-class/feedback': typeof StudyLibraryLiveClassFeedbackIndexRoute
@@ -1219,6 +1236,7 @@ export interface FileRoutesById {
   '/companion/$companionId/': typeof CompanionCompanionIdIndexRoute
   '/courses/course-details/': typeof CoursesCourseDetailsIndexRoute
   '/dashboard/notifications/': typeof DashboardNotificationsIndexRoute
+  '/dev/ai-class/': typeof DevAiClassIndexRoute
   '/engagement/history/': typeof EngagementHistoryIndexRoute
   '/go/$username/': typeof GoUsernameIndexRoute
   '/homework/list/': typeof HomeworkListIndexRoute
@@ -1265,6 +1283,7 @@ export interface FileRoutesById {
   '/pay/invoice/$invoiceId/': typeof PayInvoiceInvoiceIdIndexRoute
   '/study-library/courses/course-details/': typeof StudyLibraryCoursesCourseDetailsIndexRoute
   '/study-library/live-class/$username/': typeof StudyLibraryLiveClassUsernameIndexRoute
+  '/study-library/live-class/ai-class/': typeof StudyLibraryLiveClassAiClassIndexRoute
   '/study-library/live-class/classroom/': typeof StudyLibraryLiveClassClassroomIndexRoute
   '/study-library/live-class/embed/': typeof StudyLibraryLiveClassEmbedIndexRoute
   '/study-library/live-class/feedback/': typeof StudyLibraryLiveClassFeedbackIndexRoute
@@ -1358,6 +1377,7 @@ export interface FileRouteTypes {
     | '/companion/$companionId'
     | '/courses/course-details'
     | '/dashboard/notifications'
+    | '/dev/ai-class'
     | '/engagement/history'
     | '/go/$username'
     | '/homework/list'
@@ -1404,6 +1424,7 @@ export interface FileRouteTypes {
     | '/pay/invoice/$invoiceId'
     | '/study-library/courses/course-details'
     | '/study-library/live-class/$username'
+    | '/study-library/live-class/ai-class'
     | '/study-library/live-class/classroom'
     | '/study-library/live-class/embed'
     | '/study-library/live-class/feedback'
@@ -1493,6 +1514,7 @@ export interface FileRouteTypes {
     | '/companion/$companionId'
     | '/courses/course-details'
     | '/dashboard/notifications'
+    | '/dev/ai-class'
     | '/engagement/history'
     | '/go/$username'
     | '/homework/list'
@@ -1539,6 +1561,7 @@ export interface FileRouteTypes {
     | '/pay/invoice/$invoiceId'
     | '/study-library/courses/course-details'
     | '/study-library/live-class/$username'
+    | '/study-library/live-class/ai-class'
     | '/study-library/live-class/classroom'
     | '/study-library/live-class/embed'
     | '/study-library/live-class/feedback'
@@ -1630,6 +1653,7 @@ export interface FileRouteTypes {
     | '/companion/$companionId/'
     | '/courses/course-details/'
     | '/dashboard/notifications/'
+    | '/dev/ai-class/'
     | '/engagement/history/'
     | '/go/$username/'
     | '/homework/list/'
@@ -1676,6 +1700,7 @@ export interface FileRouteTypes {
     | '/pay/invoice/$invoiceId/'
     | '/study-library/courses/course-details/'
     | '/study-library/live-class/$username/'
+    | '/study-library/live-class/ai-class/'
     | '/study-library/live-class/classroom/'
     | '/study-library/live-class/embed/'
     | '/study-library/live-class/feedback/'
@@ -1768,6 +1793,7 @@ export interface RootRouteChildren {
   CompanionCompanionIdIndexRoute: typeof CompanionCompanionIdIndexRoute
   CoursesCourseDetailsIndexRoute: typeof CoursesCourseDetailsIndexRoute
   DashboardNotificationsIndexRoute: typeof DashboardNotificationsIndexRoute
+  DevAiClassIndexRoute: typeof DevAiClassIndexRoute
   EngagementHistoryIndexRoute: typeof EngagementHistoryIndexRoute
   GoUsernameIndexRoute: typeof GoUsernameIndexRoute
   HomeworkListIndexRoute: typeof HomeworkListIndexRoute
@@ -1812,6 +1838,7 @@ export interface RootRouteChildren {
   PayInvoiceInvoiceIdIndexRoute: typeof PayInvoiceInvoiceIdIndexRoute
   StudyLibraryCoursesCourseDetailsIndexRoute: typeof StudyLibraryCoursesCourseDetailsIndexRoute
   StudyLibraryLiveClassUsernameIndexRoute: typeof StudyLibraryLiveClassUsernameIndexRoute
+  StudyLibraryLiveClassAiClassIndexRoute: typeof StudyLibraryLiveClassAiClassIndexRoute
   StudyLibraryLiveClassClassroomIndexRoute: typeof StudyLibraryLiveClassClassroomIndexRoute
   StudyLibraryLiveClassEmbedIndexRoute: typeof StudyLibraryLiveClassEmbedIndexRoute
   StudyLibraryLiveClassFeedbackIndexRoute: typeof StudyLibraryLiveClassFeedbackIndexRoute
@@ -2438,6 +2465,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EngagementHistoryIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dev/ai-class/': {
+      id: '/dev/ai-class/'
+      path: '/dev/ai-class'
+      fullPath: '/dev/ai-class'
+      preLoaderRoute: typeof DevAiClassIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboard/notifications/': {
       id: '/dashboard/notifications/'
       path: '/dashboard/notifications'
@@ -2562,6 +2596,13 @@ declare module '@tanstack/react-router' {
       path: '/study-library/live-class/classroom'
       fullPath: '/study-library/live-class/classroom'
       preLoaderRoute: typeof StudyLibraryLiveClassClassroomIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/study-library/live-class/ai-class/': {
+      id: '/study-library/live-class/ai-class/'
+      path: '/study-library/live-class/ai-class'
+      fullPath: '/study-library/live-class/ai-class'
+      preLoaderRoute: typeof StudyLibraryLiveClassAiClassIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/study-library/live-class/$username/': {
@@ -2892,6 +2933,7 @@ const rootRouteChildren: RootRouteChildren = {
   CompanionCompanionIdIndexRoute: CompanionCompanionIdIndexRoute,
   CoursesCourseDetailsIndexRoute: CoursesCourseDetailsIndexRoute,
   DashboardNotificationsIndexRoute: DashboardNotificationsIndexRoute,
+  DevAiClassIndexRoute: DevAiClassIndexRoute,
   EngagementHistoryIndexRoute: EngagementHistoryIndexRoute,
   GoUsernameIndexRoute: GoUsernameIndexRoute,
   HomeworkListIndexRoute: HomeworkListIndexRoute,
@@ -2943,6 +2985,8 @@ const rootRouteChildren: RootRouteChildren = {
     StudyLibraryCoursesCourseDetailsIndexRoute,
   StudyLibraryLiveClassUsernameIndexRoute:
     StudyLibraryLiveClassUsernameIndexRoute,
+  StudyLibraryLiveClassAiClassIndexRoute:
+    StudyLibraryLiveClassAiClassIndexRoute,
   StudyLibraryLiveClassClassroomIndexRoute:
     StudyLibraryLiveClassClassroomIndexRoute,
   StudyLibraryLiveClassEmbedIndexRoute: StudyLibraryLiveClassEmbedIndexRoute,

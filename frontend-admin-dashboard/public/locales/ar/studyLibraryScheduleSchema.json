@@ -36,6 +36,8 @@
             "emailOtp": "طالما أن التحقق عبر رمز البريد الإلكتروني مفعّل، أو أوقف ذلك التحقق",
             "paidClass": "في حصة مدفوعة — يتم إصدار الفاتورة وإرسالها إلى هذا البريد الإلكتروني"
         },
-        "selectAudienceList": "اختر قائمة جمهور واحدة على الأقل، أو أوقف هذا الخيار."
+        "selectAudienceList": "اختر قائمة جمهور واحدة على الأقل، أو أوقف هذا الخيار.",
+        "aiClassBatchRequired": "Choose the {{batch}} this AI class is for",
+        "aiClassLessonRequired": "Pick at least one prepared lesson for the AI class"
     }
 }

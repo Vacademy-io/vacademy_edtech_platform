@@ -1,0 +1,95 @@
+import { ArrowClockwise, CircleNotch, DeviceMobile, Info, Pause, SpeakerSlash, WifiSlash } from "@phosphor-icons/react";
+import { useTranslation } from "react-i18next";
+
+import { MyButton } from "@/components/design-system/button";
+import type { AiClassController } from "@/lib/ai-class/controller";
+
+import { pauseWaits } from "./moment";
+
+const Strip: React.FC<{ icon: React.ReactNode; children: React.ReactNode; action?: React.ReactNode }> = ({ icon, children, action }) => (
+  <div
+    role="status"
+    className="flex min-h-11 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-warning-200 bg-warning-50 px-4 py-1.5 text-body font-semibold text-foreground motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-2"
+  >
+    <span className="flex items-center gap-2">
+      {icon}
+      {children}
+    </span>
+    {action}
+  </div>
+);
+
+/**
+ * Small things worth a line above the class. The board and the points stay
+ * behind them: nothing is lost, and nobody is told the class was "paused" when
+ * it only moves to another server.
+ */
+export const NoticeStrips: React.FC<{ controller: AiClassController }> = ({ controller }) => {
+  const { t } = useTranslation("aiClass");
+  const { connection, state, soundBlocked, stage } = controller;
+  const inClass = stage === "in";
+  return (
+    <>
+      {inClass && state.snapshotSeen && connection === "reconnecting" ? (
+        <Strip icon={<CircleNotch size={18} className="animate-spin text-warning-600" />}>{t("notice.reconnecting")}</Strip>
+      ) : (
+        inClass && state.oneMoment && connection !== "lost" && (
+          <Strip icon={<CircleNotch size={18} className="animate-spin text-warning-600" />}>{t("notice.moment")}</Strip>
+        )
+      )}
+      {state.paused && !state.oneMoment && connection !== "lost" && pauseWaits(state) && (
+        <Strip icon={<Pause size={18} weight="fill" className="text-warning-600" />}>{t("notice.pausedSoon")}</Strip>
+      )}
+      {soundBlocked && (
+        <Strip
+          icon={<SpeakerSlash size={18} weight="fill" className="text-warning-600" />}
+          action={
+            <MyButton type="button" onClick={() => void controller.unblockSound()} className="min-h-11">
+              {t("notice.soundAction")}
+            </MyButton>
+          }
+        >
+          {t("notice.sound")}
+        </Strip>
+      )}
+      {state.voided && <Strip icon={<Info size={18} weight="fill" className="text-warning-600" />}>{t("question.voided")}</Strip>}
+    </>
+  );
+};
+
+const Cover: React.FC<{ icon: React.ReactNode; title: string; body: string; action?: React.ReactNode }> = ({ icon, title, body, action }) => (
+  <div className="absolute inset-0 z-30 grid place-items-center bg-background/80 p-4 backdrop-blur-sm motion-safe:animate-in motion-safe:fade-in-0">
+    <div role="status" className="flex max-w-md flex-col items-center gap-3 rounded-2xl border border-border bg-card p-6 text-center shadow-md">
+      <span className="grid size-14 place-items-center rounded-full bg-muted text-foreground">{icon}</span>
+      <h2 className="text-h3 font-semibold text-foreground">{title}</h2>
+      <p className="text-body text-muted-foreground">{body}</p>
+      {action}
+    </div>
+  </div>
+);
+
+/** Things that stop the class for this learner: paused by staff, or no line to it. */
+export const StageCover: React.FC<{ controller: AiClassController }> = ({ controller }) => {
+  const { t } = useTranslation("aiClass");
+  const { connection, problem, state } = controller;
+  if (connection === "lost") {
+    const elsewhere = problem === "elsewhere";
+    return (
+      <Cover
+        icon={elsewhere ? <DeviceMobile size={28} /> : <WifiSlash size={28} />}
+        title={t(elsewhere ? "notice.elsewhere" : "notice.lost")}
+        body={t(elsewhere ? "notice.elsewhereBody" : "notice.lostBody")}
+        action={
+          <MyButton type="button" scale="large" onClick={controller.retry} className="mt-2 gap-2">
+            <ArrowClockwise size={18} />
+            {t(elsewhere ? "notice.useHere" : "retry")}
+          </MyButton>
+        }
+      />
+    );
+  }
+  if (state.paused && !state.oneMoment && !pauseWaits(state)) {
+    return <Cover icon={<Pause size={28} weight="fill" />} title={t("notice.paused")} body={t("notice.pausedBody")} />;
+  }
+  return null;
+};

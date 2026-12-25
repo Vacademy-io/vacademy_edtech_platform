@@ -23,6 +23,7 @@ import { isNative } from '@/native/platform';
 import { openInAppMeeting } from '@/native/vacademyMeet';
 import { watchHostedClassTab } from '@/components/live-class-feedback/hostedClassWatch';
 import { StreamingPlatform } from '../-constants/enums';
+import { isAiClassLinkType } from '../-utils/ai-class';
 
 /** What the resolver needs to know about a session. Deliberately structural so
  *  both the list card (flat search row) and the detail page (schedule object)
@@ -250,6 +251,8 @@ export function useHostJoin() {
     const resolveHostAction = useCallback(
         (target: HostJoinTarget): HostAction | null => {
             const { sessionId, scheduleId, linkType, meetingLink, defaultClassLink } = target;
+            // The AI teacher runs this class: there is nothing for staff to host or open.
+            if (isAiClassLinkType(linkType)) return null;
             const externalLink = meetingLink || defaultClassLink;
 
             if (scheduleId) {

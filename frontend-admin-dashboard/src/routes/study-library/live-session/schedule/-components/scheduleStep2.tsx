@@ -71,6 +71,7 @@ import { getTerminology } from '@/components/common/layout-container/sidebar/uti
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { LiveSessionParticipantsTab } from './LiveSessionParticipantsTab';
 import { SectionCard } from './SectionCard';
+import { AiClassSavedNotice } from './AiClassSavedNotice';
 import { InstructorPicker } from '../../-components/InstructorPicker';
 import { ClashNotice } from '../../-components/classes/ClashNotice';
 import { CLASH_KINDS, clashPolicyOf } from '@/services/live-session-settings';
@@ -166,6 +167,7 @@ const parseFieldOptions = (config?: string | null): { label: string; name: strin
 
 export default function ScheduleStep2() {
     const { t: tHelper } = useTranslation('homeworkCreationCreateAssessmentHelper');
+    const { t: tAiClass } = useTranslation('studyLibraryAiClass');
     const { clearSessionId, clearStep1Data, clearBulkSessionIds, clearDeepLink } =
         useLiveSessionStore();
     const preselectedBatchIds = useLiveSessionStore((state) => state.preselectedBatchIds);
@@ -180,6 +182,7 @@ export default function ScheduleStep2() {
     const [previewOpen, setPreviewOpen] = useState<boolean>(false);
     const { sessionId, step1Data } = useLiveSessionStore();
     const isEditState = useLiveSessionStore((state) => state.isEdit);
+    const isAiClass = !isBulkFlow && step1Data?.sessionPlatform === StreamingPlatform.AI_CLASS;
     const { sessionDetails } = useSessionDetailsStore();
     const { settings: liveSessionSettings } = useLiveSessionSettings();
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -547,7 +550,10 @@ export default function ScheduleStep2() {
     useEffect(() => {
         if (hasSeededPreselect.current) return;
         if (isEditState || sessionDetails) return;
-        if (!preselectedBatchIds || preselectedBatchIds.length === 0) return;
+        // An AI class starts with the batch whose lessons it teaches.
+        const aiClassBatchId = isAiClass ? step1Data?.aiClass?.packageSessionId : undefined;
+        const seedBatchIds = aiClassBatchId ? [aiClassBatchId] : preselectedBatchIds;
+        if (!seedBatchIds || seedBatchIds.length === 0) return;
         if (!instituteDetails) return;
         const existing = form.getValues('selectedLevels') || [];
         if (existing.length > 0) {
@@ -556,7 +562,7 @@ export default function ScheduleStep2() {
         }
 
         const selectedLevels: { courseId: string; sessionId: string; levelId: string }[] = [];
-        preselectedBatchIds.forEach((packageSessionId) => {
+        seedBatchIds.forEach((packageSessionId) => {
             const matchingBatch = instituteDetails.batches_for_sessions.find(
                 (batch) => batch.id === packageSessionId
             );
@@ -580,7 +586,16 @@ export default function ScheduleStep2() {
             }
             hasSeededPreselect.current = true;
         }
-    }, [isEditState, sessionDetails, preselectedBatchIds, instituteDetails, sessionList, form]);
+    }, [
+        isEditState,
+        sessionDetails,
+        preselectedBatchIds,
+        isAiClass,
+        step1Data,
+        instituteDetails,
+        sessionList,
+        form,
+    ]);
 
     const addCustomFieldform = useForm<z.infer<typeof addCustomFiledSchema>>({
         resolver: zodResolver(addCustomFiledSchema),
@@ -661,6 +676,12 @@ export default function ScheduleStep2() {
     });
 
     const accessType = watch('accessType');
+    // An AI class is only for signed-in learners: there is no public link to it.
+    useEffect(() => {
+        if (isAiClass && accessType !== AccessType.PRIVATE) {
+            form.setValue('accessType', AccessType.PRIVATE);
+        }
+    }, [isAiClass, accessType, form]);
     const batchSelectionType = watch('batchSelectionType');
     const watchedSelectedLevels = watch('selectedLevels');
     const recordingAutoLink = watch('recordingAutoLink');
@@ -1502,6 +1523,8 @@ export default function ScheduleStep2() {
                         </div>
                     )}
 
+                    {isAiClass && <AiClassSavedNotice liveSessionId={sessionId} />}
+
                     <SectionCard
                         icon={<Chalkboard size={18} />}
                         title="Instructors"
@@ -1540,46 +1563,50 @@ export default function ScheduleStep2() {
                         description="Who can join this class — restricted to selected learners or open via a shared link."
                     >
                         <div className="flex flex-col gap-4 font-medium">
-                            <FormField
-                                control={control}
-                                name="accessType"
-                                render={({ field }) => (
-                                    <MyRadioButton
-                                        name="meetingType"
-                                        value={field.value ?? ''}
-                                        onChange={field.onChange}
-                                        options={[
-                                            {
-                                                label: (
-                                                    <div className="flex flex-row gap-1">
-                                                        <div className="font-bold">
-                                                            Private Class:
+                            {isAiClass ? (
+                                <p className="text-body text-neutral-600">{tAiClass('access')}</p>
+                            ) : (
+                                <FormField
+                                    control={control}
+                                    name="accessType"
+                                    render={({ field }) => (
+                                        <MyRadioButton
+                                            name="meetingType"
+                                            value={field.value ?? ''}
+                                            onChange={field.onChange}
+                                            options={[
+                                                {
+                                                    label: (
+                                                        <div className="flex flex-row gap-1">
+                                                            <div className="font-bold">
+                                                                Private Class:
+                                                            </div>
+                                                            Restrict the class to specific
+                                                            participants by assigning it to
+                                                            institute batches or selecting
+                                                            individual learners.
                                                         </div>
-                                                        Restrict the class to specific
-                                                        participants by assigning it to
-                                                        institute batches or selecting
-                                                        individual learners.
-                                                    </div>
-                                                ),
-                                                value: AccessType.PRIVATE,
-                                            },
-                                            {
-                                                label: (
-                                                    <div className="flex flex-row gap-1">
-                                                        <div className="font-bold">
-                                                            Public Class:
+                                                    ),
+                                                    value: AccessType.PRIVATE,
+                                                },
+                                                {
+                                                    label: (
+                                                        <div className="flex flex-row gap-1">
+                                                            <div className="font-bold">
+                                                                Public Class:
+                                                            </div>
+                                                            Allow anyone to join this class via a
+                                                            shared link.
                                                         </div>
-                                                        Allow anyone to join this class via a
-                                                        shared link.
-                                                    </div>
-                                                ),
-                                                value: AccessType.PUBLIC,
-                                            },
-                                        ]}
-                                        className="flex flex-col gap-4"
-                                    />
-                                )}
-                            />
+                                                    ),
+                                                    value: AccessType.PUBLIC,
+                                                },
+                                            ]}
+                                            className="flex flex-col gap-4"
+                                        />
+                                    )}
+                                />
+                            )}
                             {/* Same opt-in a course has ("Publish to Course Catalogue"): a public
                                 class ticked here is listed on the institute's website catalogue
                                 and in the Catalogue API. Private classes are never listed. */}
@@ -2525,7 +2552,7 @@ export default function ScheduleStep2() {
                         allowRewind: step1Data?.allowRewind,
                         allowPause: step1Data?.allowPause,
                         enableFeedback: step1Data?.feedbackEnabled,
-                        recordSession: step1Data?.bbbRecord,
+                        recordSession: !isAiClass && step1Data?.bbbRecord,
                     }}
                     notifications={{
                         notifyBy: watch('notifyBy'),

@@ -948,7 +948,11 @@ const RootComponent = () => {
   const isSiteAssistantEmbed = pathname.startsWith("/site-assistant-embed");
   const suppressAppChrome = (isLiveTestActive && hideLiveTestChrome) || isSiteAssistantEmbed;
   // The in-app live class fills the screen; the bubble would sit on BBB's own buttons.
-  const isInAppLiveClass = pathname.startsWith("/study-library/live-class/classroom");
+  // So does an AI class, whose own bar sits where the bubble would (and its development preview).
+  const isInAppLiveClass =
+    pathname.startsWith("/study-library/live-class/classroom") ||
+    pathname.startsWith("/study-library/live-class/ai-class") ||
+    (import.meta.env.DEV && pathname.startsWith("/dev/ai-class"));
   const hideChatbot =
     pathname.startsWith("/admission") || isLiveTestActive || isSiteAssistantEmbed || isInAppLiveClass;
 

@@ -636,6 +636,7 @@ TOOL_LABELS = {
     "tutor_live_minute": "Live AI Tutor: one minute of a voice lesson",
     "tutor_voice_prepare": "Live AI Tutor: prepare the teacher's voice for one slide (per language, one-time)",
     "tutor_avatar_minute": "Live AI Tutor: teacher avatar (premium), per lesson minute on top of the live minute",
+    "tutor_class_minute": "Group AI class: one minute of teaching, for the whole class (voice, model and face included)",
     "tutor_voice_clone": "Live AI Tutor: clone a teacher's voice (one-time, per voice)",
     "tutor_avatar_create": "Live AI Tutor: create a custom teacher avatar (one-time, per avatar)",
     "copy_check_evaluation": "AI evaluation — dashboard (per page)",

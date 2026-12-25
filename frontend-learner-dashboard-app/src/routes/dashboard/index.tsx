@@ -58,6 +58,7 @@ import {
 } from "@phosphor-icons/react";
 import { SessionDetails } from "../study-library/live-class/-types/types";
 import { isBbbSession, openBbbJoinForLearner } from "@/lib/live-class/bbb-join";
+import { aiClassDoorsOpen, isAiClassSession, openAiClass } from "@/lib/live-class/ai-class";
 import { useMarkAttendance } from "../study-library/live-class/-hooks/useMarkAttendance";
 import { SessionStreamingServiceType } from "../register/live-class/-types/enum";
 import { toast } from "sonner";
@@ -349,6 +350,7 @@ function sessionJoinOpen(session: SessionDetails, nowMs = Date.now()): boolean {
     const start = session.timezone
       ? convertSessionTimeToUserTimezone(session.meeting_date, session.start_time, session.timezone)
       : new Date(`${session.meeting_date}T${session.start_time}`);
+    if (isAiClassSession(session.link_type)) return aiClassDoorsOpen(start, new Date(nowMs));
     const opensAt = start.getTime() - (session.waiting_room_time || 0) * 60_000;
     return Number.isFinite(opensAt) && nowMs >= opensAt;
   } catch {
@@ -1099,6 +1101,13 @@ function DashboardComponent() {
       meetingDate: session.meeting_date,
       startTime: session.start_time,
     });
+
+    // AI class: its own screen handles every moment (too early, open, over)
+    // and marks attendance when the learner is let in.
+    if (isAiClassSession(session.link_type)) {
+      openAiClass(navigate, session);
+      return;
+    }
 
     const now = new Date();
     const sessionDate = new Date(

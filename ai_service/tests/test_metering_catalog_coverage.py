@@ -89,6 +89,7 @@ SEEDED_LATER: Dict[str, Tuple[str, Tuple[str, ...]]] = {
     "demo_guide": ("V742__Demo_guide.sql", ("demo_guide_turn",)),
     "read_aloud": ("V844__Read_aloud.sql", ("read_aloud_natural", "read_aloud_premium")),
     "document_read": ("V821__Onboarding_documents.sql", ()),
+    "tutor_class": ("V866__Tutor_group_class.sql", ("tutor_class_minute",)),
 }
 SEEDED_LATER_TOOL_KEYS = {k for _m, keys in SEEDED_LATER.values() for k in keys}
 

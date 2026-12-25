@@ -22,6 +22,8 @@ import {
     fetchSessionDetails,
     SessionDetailsResponse,
 } from '@/routes/study-library/live-session/-hooks/useSessionDetails';
+import { AiClassBadge } from '@/routes/study-library/live-session/-components/ai-class/AiClassBits';
+import { isAiClassLinkType } from '@/routes/study-library/live-session/-utils/ai-class';
 import { useLiveSessionReport } from '@/routes/study-library/live-session/-hooks/useLiveSessionReport';
 import {
     buildRegistrationColumns,
@@ -385,22 +387,28 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
                                     </span>
                                 </div>
 
-                                {/* Link input row */}
-                                <div className="flex items-center gap-1 sm:gap-2">
-                                    <input
-                                        className="min-w-0 flex-1 rounded border bg-gray-50 px-2 py-1 text-xs sm:text-sm"
-                                        value={session.meeting_link}
-                                        readOnly
-                                    />
-                                    {canEditSessions && (
-                                        <button
-                                            onClick={() => handleEdit(session)}
-                                            className="shrink-0 text-neutral-500 hover:text-neutral-700"
-                                        >
-                                            <PencilSimpleLine size={14} className="sm:size-4" />
-                                        </button>
-                                    )}
-                                </div>
+                                {/* Link input row. An AI class has no link to show or change. */}
+                                {isAiClassLinkType(session.link_type) ? (
+                                    <div>
+                                        <AiClassBadge linkType={session.link_type} />
+                                    </div>
+                                ) : (
+                                    <div className="flex items-center gap-1 sm:gap-2">
+                                        <input
+                                            className="min-w-0 flex-1 rounded border bg-gray-50 px-2 py-1 text-xs sm:text-sm"
+                                            value={session.meeting_link}
+                                            readOnly
+                                        />
+                                        {canEditSessions && (
+                                            <button
+                                                onClick={() => handleEdit(session)}
+                                                className="shrink-0 text-neutral-500 hover:text-neutral-700"
+                                            >
+                                                <PencilSimpleLine size={14} className="sm:size-4" />
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                         );
                     })}

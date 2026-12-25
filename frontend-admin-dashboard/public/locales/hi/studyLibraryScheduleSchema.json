@@ -36,6 +36,8 @@
             "emailOtp": "जब तक ईमेल OTP सत्यापन चालू है, या उस सत्यापन को बंद करें",
             "paidClass": "पेड क्लास पर — चालान शिक्षार्थी के ईमेल पर बिल किया और भेजा जाता है"
         },
-        "selectAudienceList": "कम से कम एक ऑडियंस सूची चुनें, या टॉगल बंद करें।"
+        "selectAudienceList": "कम से कम एक ऑडियंस सूची चुनें, या टॉगल बंद करें।",
+        "aiClassBatchRequired": "Choose the {{batch}} this AI class is for",
+        "aiClassLessonRequired": "Pick at least one prepared lesson for the AI class"
     }
 }
