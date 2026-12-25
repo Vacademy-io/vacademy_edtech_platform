@@ -662,6 +662,12 @@ export const SlideMaterial = ({
     // deep-link the slide — even when it's opened from a different chapter.
     const { modulesWithChaptersData } = useModulesWithChaptersStore();
     const { studyLibraryData } = useStudyLibraryStore();
+    // A teacher's editable copy of a published course shares its files with the live course
+    // until approval: a replaced PDF / video / audio would reach learners before review, and a
+    // replaced SCORM package would be dropped by the merge. So "Replace file" is not offered there.
+    const isEditableCopyOfLiveCourse = Boolean(
+        studyLibraryData?.find((c) => c.course.id === courseId)?.course?.originalCourseId
+    );
     const buildDraftContext = useCallback(
         (slideId: string): SlideDraftContext => {
             const contentState = useContentStore.getState();
@@ -4778,7 +4784,8 @@ export const SlideMaterial = ({
                                     file in place, keeping the slide, its place and its history. */}
                                 {!lectureReadOnly &&
                                     !courseReadOnly &&
-                                    !isLearnerView && (
+                                    !isLearnerView &&
+                                    !isEditableCopyOfLiveCourse && (
                                         <ReplaceSlideFileButton
                                             slide={activeItem}
                                             savers={{
