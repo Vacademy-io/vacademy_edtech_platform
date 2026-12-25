@@ -596,6 +596,46 @@ class GameShowContractTest {
     // ---- 1.6 / 1.7 / 1.8 results, reconnect, podium ----
 
     @Test
+    void phonesGetNoRightOrWrongWhenTheHostHidesResults() throws Exception {
+        Session s = session(GAME + ",\"phone_show_result\":false}");
+        assertThat(s.created.get("phone_show_result").asBoolean()).isFalse();
+        String a = token(join(s, "asha@example.com", null, null));
+        String b = token(join(s, "bina@example.com", null, null));
+        String c = token(join(s, "chetan", null, null));
+        MvcResult streamA = stream(s, "asha@example.com", a);
+        MvcResult streamB = stream(s, "bina@example.com", b);
+        MvcResult streamC = stream(s, "chetan", c);
+        start(s);
+        move(s, 1);
+        respond(s, "g1", "asha@example.com", a, "{\"selected_option_ids\":[\"o1\"]}").andExpect(status().isOk());
+        respond(s, "g1", "bina@example.com", b, "{\"selected_option_ids\":[\"o2\"]}").andExpect(status().isOk());
+        JsonNode presenter = reveal(s);
+        // The big screen still has the full reveal
+        assertThat(presenter.get("correct_option_ids").toString()).isEqualTo("[\"o1\"]");
+        assertThat(presenter.get("correct_count").asInt()).isEqualTo(1);
+
+        for (MvcResult stream : List.of(streamA, streamB)) {
+            JsonNode mine = result(stream, "g1");
+            assertThat(mine.get("results_hidden").asBoolean()).isTrue();
+            assertThat(mine.get("result").asText()).isEqualTo("ANSWERED");
+            assertThat(mine.get("correct_option_ids").size()).isZero();
+            assertThat(mine.get("points").asInt()).isZero();
+            assertThat(mine.get("total_score").isNull()).isTrue();
+            assertThat(mine.get("rank").isNull()).isTrue();
+        }
+        assertThat(result(streamC, "g1").get("result").asText()).isEqualTo("NO_ANSWER");
+
+        // An unscored (typed) question: an answer still comes back as saved
+        move(s, 5);
+        respond(s, "g5", "asha@example.com", a, "{\"text_answer\":\"long thoughts\"}").andExpect(status().isOk());
+        reveal(s);
+        assertThat(result(streamA, "g5").get("result").asText()).isEqualTo("ANSWERED");
+        assertThat(result(streamB, "g5").get("result").asText()).isEqualTo("UNSCORED");
+        // Default stays on: phones see their result
+        assertThat(session(GAME + "}").created.get("phone_show_result").asBoolean()).isTrue();
+    }
+
+    @Test
     void revealSendsEachLearnerTheirResultAndThePodiumFinishesTheGame() throws Exception {
         Session s = session(GAME + "}");
         String a = token(join(s, "asha@example.com", null, "peacock.sun"));

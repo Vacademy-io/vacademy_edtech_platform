@@ -33,5 +33,6 @@ public class CreateSessionDto {
     private Integer leaderboardAutoSeconds;
     private Boolean phoneSounds;
     private Boolean phoneButtonsOnly;
+    private Boolean phoneShowResult;
     private Boolean allowCustomAvatars;
 }
