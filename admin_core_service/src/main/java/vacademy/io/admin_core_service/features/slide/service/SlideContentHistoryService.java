@@ -24,6 +24,7 @@ import vacademy.io.admin_core_service.features.slide.repository.DocumentSlideRep
 import vacademy.io.admin_core_service.features.slide.repository.SlideContentHistoryRepository;
 import vacademy.io.admin_core_service.features.slide.repository.SlideRepository;
 import vacademy.io.admin_core_service.features.slide.repository.VideoSlideRepository;
+import vacademy.io.admin_core_service.features.slide_simulation.SimulationSlideGuard;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
 
@@ -47,6 +48,7 @@ public class SlideContentHistoryService {
     private final AudioSlideRepository audioSlideRepository;
     private final ChapterToSlidesRepository chapterToSlidesRepository;
     private final ContentScopeGuard contentScopeGuard;
+    private final SimulationSlideGuard simulationSlideGuard;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -72,6 +74,9 @@ public class SlideContentHistoryService {
      * trigger snapshots the pre-restore state first, so a restore is itself
      * undoable. A PUBLISHED slide flips to UNSYNC — live content is untouched
      * until the author explicitly re-publishes.
+     *
+     * A Simulation slide takes back only a version that is a simulation, and
+     * stores its own checked copy of it (see SimulationSlideGuard).
      *
      * Course knowledge: deliberately not wired to ContentIndexMarker. A restore
      * changes only the draft; the later publish is what gets re-indexed.
@@ -100,7 +105,7 @@ public class SlideContentHistoryService {
                     .getSingleResult();
         }
 
-        writeDraftValue(slide, value);
+        String restored = writeDraftValue(slide, value);
 
         if (SlideStatus.PUBLISHED.name().equalsIgnoreCase(slide.getStatus())) {
             slide.setStatus(SlideStatus.UNSYNC.name());
@@ -115,18 +120,21 @@ public class SlideContentHistoryService {
         }
 
         return SlideContentRestoreResponseDTO.builder()
-                .restoredValue(value)
+                .restoredValue(restored)
                 .slideStatus(slide.getStatus())
                 .build();
     }
 
-    private void writeDraftValue(Slide slide, String value) {
+    /** @return the value as it was written */
+    private String writeDraftValue(Slide slide, String value) {
         String sourceType = slide.getSourceType();
         if (SlideTypeEnum.DOCUMENT.name().equalsIgnoreCase(sourceType)) {
             DocumentSlide documentSlide = documentSlideRepository.findById(slide.getSourceId())
                     .orElseThrow(() -> new VacademyException("Document slide not found"));
-            documentSlide.setData(value);
+            String draft = simulationSlideGuard.restoredDraft(documentSlide, value);
+            documentSlide.setData(draft);
             documentSlideRepository.save(documentSlide);
+            return draft;
         } else if (SlideTypeEnum.VIDEO.name().equalsIgnoreCase(sourceType)) {
             VideoSlide videoSlide = videoSlideRepository.findById(slide.getSourceId())
                     .orElseThrow(() -> new VacademyException("Video slide not found"));
@@ -141,6 +149,7 @@ public class SlideContentHistoryService {
             throw new VacademyException(HttpStatus.BAD_REQUEST,
                     "Content history is not tracked for slide type: " + sourceType);
         }
+        return value;
     }
 
     private Slide getSlide(String slideId) {

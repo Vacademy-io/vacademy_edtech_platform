@@ -27,6 +27,7 @@ import vacademy.io.admin_core_service.features.slide.enums.QuestionStatusEnum;
 import vacademy.io.admin_core_service.features.slide.enums.SlideStatus;
 import vacademy.io.admin_core_service.features.slide.enums.SlideTypeEnum;
 import vacademy.io.admin_core_service.features.slide.repository.*;
+import vacademy.io.admin_core_service.features.slide_simulation.SimulationSlideGuard;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
 
@@ -72,6 +73,7 @@ public class SlideService {
     private final OfflineManifestVersionService offlineManifestVersionService;
     private final ContentIndexMarker contentIndexMarker;
     private final ContentScopeGuard contentScopeGuard;
+    private final SimulationSlideGuard simulationSlideGuard;
 
     @Transactional
     public String addOrUpdateDocumentSlide(AddDocumentSlideDTO addDocumentSlideDTO,
@@ -91,12 +93,15 @@ public class SlideService {
         } else {
             chapterToSlidesRepository.findByChapterIdAndSlideId(chapterId, addDocumentSlideDTO.getId())
                     .map(chapterToSlides -> {
+                        // The simulation rules ask whether learners could see the slide before this save.
+                        String slideStatusBefore = chapterToSlides.getSlide().getStatus();
                         updateChapterToSlides(addDocumentSlideDTO.getSlideOrder(), addDocumentSlideDTO.getStatus(),
                                 chapterToSlides);
                         updateSlide(addDocumentSlideDTO.getDescription(), addDocumentSlideDTO.getTitle(),
                                 addDocumentSlideDTO.getImageFileId(), addDocumentSlideDTO.getStatus(),
                                 chapterToSlides.getSlide());
-                        updateDocument(addDocumentSlideDTO.getDocumentSlide(), addDocumentSlideDTO.getStatus());
+                        updateDocument(addDocumentSlideDTO.getDocumentSlide(), addDocumentSlideDTO.getStatus(),
+                                slideStatusBefore);
                         notifyIfPublished(addDocumentSlideDTO.getStatus(), addDocumentSlideDTO.isNotify(), instituteId,
                                 chapterToSlides);
                         return "Slide updated successfully";
@@ -187,10 +192,12 @@ public class SlideService {
         slideRepository.save(slide);
     }
 
-    private void updateDocument(DocumentSlideDTO documentSlideDTO, String status) {
+    private void updateDocument(DocumentSlideDTO documentSlideDTO, String status, String slideStatusBefore) {
         DocumentSlide documentSlide = documentSlideRepository.findById(documentSlideDTO.getId())
                 .orElseThrow(() -> new VacademyException("Document slide not found"));
 
+        // Before the request's kind is copied onto the row: a simulation keeps its kind and its own content rules.
+        simulationSlideGuard.beforeUpdate(documentSlide, documentSlideDTO, status, slideStatusBefore);
         Optional.ofNullable(documentSlideDTO.getType()).filter(t -> !t.isEmpty()).ifPresent(documentSlide::setType);
         Optional.ofNullable(documentSlideDTO.getTitle()).filter(t -> !t.isEmpty()).ifPresent(documentSlide::setTitle);
         Optional.ofNullable(documentSlideDTO.getCoverFileId()).filter(c -> !c.isEmpty())
@@ -203,12 +210,15 @@ public class SlideService {
         } else {
             handleUnsyncDocumentSlide(documentSlide, documentSlideDTO);
         }
+        simulationSlideGuard.beforeSave(documentSlide);
         documentSlideRepository.save(documentSlide);
     }
 
     public String addDocumentSlide(AddDocumentSlideDTO addDocumentSlideDTO, String chapterId, String instituteId) {
         Chapter chapter = chapterRepository.findById(chapterId)
                 .orElseThrow(() -> new VacademyException("Chapter not found"));
+        // The rows are built from the ids in the request: an id in use must not overwrite a simulation.
+        simulationSlideGuard.beforeAdd(addDocumentSlideDTO);
         DocumentSlide documentSlide = documentSlideRepository
                 .save(new DocumentSlide(addDocumentSlideDTO.getDocumentSlide(), addDocumentSlideDTO.getStatus()));
         Slide slide = slideRepository.save(new Slide(addDocumentSlideDTO, documentSlide.getId(),

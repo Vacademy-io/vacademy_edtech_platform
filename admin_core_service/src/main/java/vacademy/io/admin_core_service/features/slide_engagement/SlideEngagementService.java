@@ -28,10 +28,11 @@ import java.util.Set;
  * <p>Daily engagement tasks live in a time window and disappear after it. Course slides
  * do not: an institute whose learners cannot keep a schedule (parents, working adults)
  * puts the activity inside the course instead, and wants it to earn points and badges
- * like a daily task. A teacher marks a Question, Quiz, HTML, Flashcards, Poll or Game
- * slide as an engagement; every enrolled learner who completes it earns the slide's
- * points ONCE, into points_ledger as {@code COURSE_ACTIVITY}. From there they reach the
- * points pill, the leaderboard, the streak and the points badges like any other award.
+ * like a daily task. A teacher marks a Question, Quiz, HTML, Flashcards, Poll, Game or
+ * Simulation slide as an engagement; every enrolled learner who completes it earns the
+ * slide's points ONCE, into points_ledger as {@code COURSE_ACTIVITY}. From there they
+ * reach the points pill, the leaderboard, the streak and the points badges like any
+ * other award.
  *
  * <p>Points are paid only for a completion the server can see (learner_operation: the
  * slide's completion percentage or the manual tick), never on the client's word. The
@@ -54,7 +55,7 @@ public class SlideEngagementService {
     static final double COMPLETE_AT_PERCENT = 80.0;
 
     static final Set<String> ELIGIBLE_SOURCE_TYPES = Set.of("QUESTION", "QUIZ");
-    static final Set<String> ELIGIBLE_DOCUMENT_TYPES = Set.of("HTML", "FLASHCARDS", "POLL", "GAME");
+    static final Set<String> ELIGIBLE_DOCUMENT_TYPES = Set.of("HTML", "FLASHCARDS", "POLL", "GAME", "SIMULATION");
 
     private final SlideEngagementRepository repository;
     private final LearnerQuizAttemptRepository membershipRepository;
@@ -91,7 +92,8 @@ public class SlideEngagementService {
         SlideKindRow slide = requireStaffSlide(user, instituteId, slideId);
         if (!isEligible(slide.getSourceType(), slide.getDocumentType())) {
             throw new VacademyException(
-                    "Only Question, Quiz, HTML, Flashcards, Poll and Game slides can count as an engagement");
+                    "Only Question, Quiz, HTML, Flashcards, Poll, Game and Simulation slides can count as an "
+                            + "engagement");
         }
         SlideEngagement row = repository.findById(slideId).orElseGet(() -> {
             SlideEngagement r = new SlideEngagement();

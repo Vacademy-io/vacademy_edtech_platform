@@ -115,6 +115,7 @@ class SlideEngagementServiceTest {
         assertTrue(SlideEngagementService.isEligible("DOCUMENT", "FLASHCARDS"));
         assertTrue(SlideEngagementService.isEligible("DOCUMENT", "POLL"));
         assertTrue(SlideEngagementService.isEligible("DOCUMENT", "GAME"));
+        assertTrue(SlideEngagementService.isEligible("DOCUMENT", "SIMULATION"));
         assertFalse(SlideEngagementService.isEligible("DOCUMENT", "PDF"));
         assertFalse(SlideEngagementService.isEligible("VIDEO", null));
         assertFalse(SlideEngagementService.isEligible(null, "HTML"));

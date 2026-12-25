@@ -60,6 +60,11 @@ public class OfflineAssetExtractor {
                 if (d == null || !StringUtils.hasText(d.getPublishedData())) {
                     return notDownloadable();
                 }
+                // A simulation is a hosted page that reports each step to the server
+                // as the learner plays, so it works online only.
+                if ("SIMULATION".equals(d.getType())) {
+                    return notDownloadable();
+                }
                 // published_data is a media file id ONLY for PDF documents.
                 // DOC/HTML (and PPT_ANIM etc.) store inline content there —
                 // emitting it as an asset creates a phantom "file" the client
