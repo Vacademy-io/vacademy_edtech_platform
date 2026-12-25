@@ -96,6 +96,21 @@ LOCALE_NAMES = {
     "kk": "Kazakh",
 }
 
+# What a course job translates. FULL = slide titles/descriptions, HTML document
+# slides and every question/quiz/assignment text (v1). QUIZ = only the texts a
+# learner reads in a course quiz (description, questions, passages, options and
+# explanations), for the side-by-side quiz translation: a course full of HTML
+# pages is not translated (and billed) when only its quizzes need a translation.
+COURSE_SCOPES = ("FULL", "QUIZ")
+
+
+def normalize_course_scope(scope: Optional[str]) -> str:
+    """FULL (the default) or QUIZ; ValueError for anything else."""
+    value = (scope or "FULL").strip().upper()
+    if value not in COURSE_SCOPES:
+        raise ValueError(f"scope must be one of {', '.join(COURSE_SCOPES)}")
+    return value
+
 
 def sha256_text(value: str) -> str:
     """sha256 hex of the source text — the TM key and the sidecar source_hash
@@ -501,10 +516,16 @@ def _usable(value: Optional[str]) -> bool:
     return bool(value) and bool(value.strip()) and len(value) <= MAX_ITEM_CHARS
 
 
-def extract_items(db: Session, package_session_id: str) -> List[Dict[str, Any]]:
+# The quiz-slide queries of _RICH_TEXT_SQLS: what scope QUIZ extracts.
+_QUIZ_RICH_TEXT_SQLS = [sql for sql in _RICH_TEXT_SQLS if "JOIN quiz_slide qs ON" in sql]
+
+
+def extract_items(db: Session, package_session_id: str, scope: str = "FULL") -> List[Dict[str, Any]]:
     """Build the v1 item manifest for one package session. Read-only, bounded
     (MAX_ITEMS_PER_JOB / MAX_ITEM_CHARS). Each item carries the source text +
-    its sha256 so TRANSLATE and WRITE_BACK never re-read the source rows."""
+    its sha256 so TRANSLATE and WRITE_BACK never re-read the source rows.
+    scope QUIZ keeps only the course quizzes' texts (see COURSE_SCOPES)."""
+    quiz_only = normalize_course_scope(scope) == "QUIZ"
     items: List[Dict[str, Any]] = []
     seen: Set[str] = set()
 
@@ -518,7 +539,8 @@ def extract_items(db: Session, package_session_id: str) -> List[Dict[str, Any]]:
         items.append(item)
 
     params = {"psid": package_session_id, "lim": MAX_ITEMS_PER_JOB}
-    for row in db.execute(text(_SLIDES_SQL), params).fetchall():
+    slide_rows = [] if quiz_only else db.execute(text(_SLIDES_SQL), params).fetchall()
+    for row in slide_rows:
         if _usable(row.title):
             _add(f"EF:SLIDE:{row.slide_id}:title", {
                 "target_type": "ENTITY_FIELD", "entity_type": "SLIDE",
@@ -536,7 +558,7 @@ def extract_items(db: Session, package_session_id: str) -> List[Dict[str, Any]]:
                 "text": row.published_data,
             })
 
-    for sql in _RICH_TEXT_SQLS:
+    for sql in (_QUIZ_RICH_TEXT_SQLS if quiz_only else _RICH_TEXT_SQLS):
         for row in db.execute(text(sql), {"psid": package_session_id}).fetchall():
             if _usable(row.content):
                 _add(f"RT:{row.rich_text_id}", {
@@ -643,7 +665,7 @@ async def _run_stages(job_id: str, start_stage: str) -> None:
     if start_idx <= STAGE_ORDER.index("EXTRACT"):
         def _extract() -> List[Dict[str, Any]]:
             with db_session() as db:
-                return extract_items(db, job["package_session_id"])
+                return extract_items(db, job["package_session_id"], job.get("scope") or "FULL")
 
         items = await asyncio.to_thread(_extract)
         artifacts["manifest"] = items
@@ -1084,14 +1106,14 @@ def estimate_translation(
     questions = counts.get("questions")
     items_found: Optional[int] = None
 
+    scope_upper = (scope or "FULL").upper()
     if chars is None and package_session_id:
-        items = extract_items(db, package_session_id)
+        items = extract_items(db, package_session_id, "QUIZ" if scope_upper == "QUIZ" else "FULL")
         chars = sum(item["chars"] for item in items)
         items_found = len(items)
 
     breakdown: List[Dict[str, Any]] = []
     total = Decimal("0")
-    scope_upper = (scope or "FULL").upper()
 
     if scope_upper == "STRINGS":
         est = estimator.estimate(
@@ -1108,7 +1130,7 @@ def estimate_translation(
             "detail": f"{q} question(s) × {per_q}",
             "credits": float(per_q * q),
         })
-    else:  # FULL course
+    else:  # FULL course, or QUIZ (the same pricing over the quiz texts only)
         base = estimator.estimate("translate_course", {})
         total += Decimal(str(base["estimated_credits"]))
         breakdown.extend(base["breakdown"])

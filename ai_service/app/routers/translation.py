@@ -69,7 +69,7 @@ def _require_locale(locale: str, field: str) -> str:
 # ---------------------------------------------------------------------------
 
 class EstimateRequest(BaseModel):
-    scope: str = Field("FULL", description="FULL | STRINGS | QUESTIONS")
+    scope: str = Field("FULL", description="FULL | QUIZ | STRINGS | QUESTIONS")
     package_session_id: Optional[str] = Field(
         None, description="When set (and item_counts absent), a bounded read-only "
                           "content-tree walk supplies the char counts.")
@@ -82,7 +82,7 @@ class EstimateRequest(BaseModel):
 
 class CourseTranslationRequest(BaseModel):
     target_locale: str
-    scope: str = Field("FULL", description="v1 supports FULL only.")
+    scope: str = Field("FULL", description="FULL (whole course) | QUIZ (course quizzes only).")
     mode: str = Field("DRAFT", description="DRAFT (park at REVIEW) | AUTO_PUBLISH")
     source_locale: str = Field("en", description="v1 source is the canonical (English) content.")
     institute_id: Optional[str] = Field(
@@ -152,8 +152,10 @@ async def translate_course(
     _require_locale(request.source_locale, "source_locale")
     if request.target_locale == request.source_locale:
         raise HTTPException(status_code=400, detail="target_locale must differ from source_locale")
-    if (request.scope or "FULL").upper() != "FULL":
-        raise HTTPException(status_code=400, detail="v1 supports scope 'FULL' only")
+    try:
+        scope = translation_service.normalize_course_scope(request.scope)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
     mode = (request.mode or "DRAFT").upper()
     if mode not in (TranslationJobMode.DRAFT.value, TranslationJobMode.AUTO_PUBLISH.value):
         raise HTTPException(status_code=400, detail="mode must be DRAFT or AUTO_PUBLISH")
@@ -176,7 +178,7 @@ async def translate_course(
         package_session_id=package_session_id,
         source_locale=request.source_locale,
         target_locale=request.target_locale,
-        scope="FULL",
+        scope=scope,
         mode=mode,
         status=TranslationJobStatus.PENDING.value,
         current_stage=TranslationJobStage.PENDING.value,
@@ -191,9 +193,9 @@ async def translate_course(
 
     translation_service.schedule_job(job.id, start_stage="EXTRACT")
     logger.info(
-        "[translation] [%s] job %s scheduled (ps=%s, %s→%s, mode=%s)",
+        "[translation] [%s] job %s scheduled (ps=%s, %s→%s, scope=%s, mode=%s)",
         institute_id, job.id, package_session_id,
-        request.source_locale, request.target_locale, mode,
+        request.source_locale, request.target_locale, scope, mode,
     )
     return {
         "job_id": job.id,
