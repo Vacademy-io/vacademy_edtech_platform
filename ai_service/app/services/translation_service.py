@@ -86,6 +86,14 @@ LOCALE_NAMES = {
     "te": "Telugu", "bn": "Bengali", "mr": "Marathi", "gu": "Gujarati",
     "kn": "Kannada", "ml": "Malayalam", "pa": "Punjabi", "or": "Odia",
     "as": "Assamese", "es": "Spanish", "fr": "French",
+    # The other languages the platform supports (report languages, admin-core
+    # InstituteReportLanguageService.LANGUAGES). They are not UI languages: a course
+    # quiz shows them next to the original question (side-by-side quiz translation).
+    # admin-core ContentTranslationLocales accepts exactly the UI + report languages,
+    # so a language added there needs its English name here too.
+    "sa": "Sanskrit", "ne": "Nepali", "de": "German", "pt": "Portuguese",
+    "it": "Italian", "id": "Indonesian", "tr": "Turkish", "ru": "Russian",
+    "kk": "Kazakh",
 }
 
 
