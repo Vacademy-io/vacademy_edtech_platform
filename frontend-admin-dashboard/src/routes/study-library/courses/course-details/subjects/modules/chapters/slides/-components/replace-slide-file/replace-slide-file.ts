@@ -114,9 +114,10 @@ export const buildPdfReplacePayload = (
 };
 
 /**
- * The server publishes `url` when `published_url` is empty, taking the length from this payload;
- * a non-empty `published_url` would keep the OLD published length. So the published url is left
- * empty on purpose.
+ * Saved by VideoSlideService. On a published slide an empty `published_url` makes it publish
+ * `url` with `video_length_in_millis` (and the draft follows the new published video); on a draft
+ * or unpublished change only the draft url and length change. That service overwrites
+ * `embedded_type` / `embedded_data` on every save, so they are passed through unchanged.
  */
 export const buildVideoReplacePayload = (
     slide: Slide,
@@ -143,6 +144,8 @@ export const buildVideoReplacePayload = (
             published_url: '',
             published_video_length_in_millis: lengthMillis,
             source_type: 'FILE_ID',
+            embedded_type: video.embedded_type,
+            embedded_data: video.embedded_data,
         },
     } as unknown as VideoSlidePayload;
 };
