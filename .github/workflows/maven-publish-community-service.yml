@@ -101,7 +101,7 @@ jobs:
       - name: Connect to Hetzner k3s kubernetes cluster
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         id: connect-to-k8s-cluster
-        uses: Azure/k8s-set-context@v4.0.0
+        uses: Azure/k8s-set-context@v5.0.2
         with:
           method: kubeconfig
           kubeconfig: ${{ secrets.VACADEMY_PROD_KUBECONFIG}}
