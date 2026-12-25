@@ -60,7 +60,9 @@
         "newSlideTop": "Top of the chapter",
         "newSlidePositionDescription": "Where a slide added to a chapter appears: after the existing slides, or before them. Applies to the Add Slide menu and Quick Add. You can still drag slides to reorder them.",
         "showContentDescriptions": "Show Module & Chapter Descriptions",
-        "showContentDescriptionsHint": "Display the description entered for a module or chapter under its title on the content cards — in Course Details and in the learner app. Turn off to keep those cards title-only."
+        "showContentDescriptionsHint": "Display the description entered for a module or chapter under its title on the content cards — in Course Details and in the learner app. Turn off to keep those cards title-only.",
+        "quizTranslation": "Side-by-side quiz translation",
+        "quizTranslationHint": "Show a quiz's translation next to its questions, in a language you choose per course. Adds the “Quiz translation” button on courses and the “Show translation” switch in each quiz. Off: learners see no translations."
     },
     "permissions": {
         "heading": "User Permissions & Access Control",

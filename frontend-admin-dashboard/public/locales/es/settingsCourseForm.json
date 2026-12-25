@@ -61,7 +61,9 @@
         "newSlideTop": "Al inicio del capítulo",
         "newSlidePositionDescription": "Dónde aparece una diapositiva añadida a un capítulo: después de las existentes o antes de ellas. Se aplica al menú Añadir diapositiva y a Añadido rápido. Puedes seguir arrastrando las diapositivas para reordenarlas.",
         "showContentDescriptions": "Mostrar descripciones de módulos y capítulos",
-        "showContentDescriptionsHint": "Muestra la descripción introducida para un módulo o capítulo bajo su título en las tarjetas de contenido, tanto en los detalles del curso como en la app del estudiante. Desactívalo para que esas tarjetas muestren solo el título."
+        "showContentDescriptionsHint": "Muestra la descripción introducida para un módulo o capítulo bajo su título en las tarjetas de contenido, tanto en los detalles del curso como en la app del estudiante. Desactívalo para que esas tarjetas muestren solo el título.",
+        "quizTranslation": "Traducción de cuestionarios lado a lado",
+        "quizTranslationHint": "Muestra la traducción de un cuestionario junto a sus preguntas, en un idioma elegido para cada curso. Añade el botón «Traducción de cuestionarios» en los cursos y la opción «Mostrar traducción» en cada cuestionario. Desactivado: los estudiantes no ven traducciones."
     },
     "permissions": {
         "heading": "Permisos de usuario y control de acceso",

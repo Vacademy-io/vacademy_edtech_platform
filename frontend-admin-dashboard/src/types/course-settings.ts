@@ -280,6 +280,13 @@ export interface CourseSettingsData {
      * Optional + defaults to BOTTOM so existing institutes are unaffected.
      */
     newSlidePosition?: NewSlidePosition;
+    /**
+     * Side-by-side quiz translation for this institute: the course "Quiz translation" button,
+     * the quiz "Show translation" switch, every language in Translate and its "Only quiz
+     * questions" option. The backend also shows learners nothing while it is off.
+     * Optional + defaults to false so existing institutes are unaffected.
+     */
+    quizTranslationEnabled?: boolean;
 }
 
 export interface CourseSettings {
@@ -361,4 +368,5 @@ export const DEFAULT_COURSE_SETTINGS: CourseSettingsData = {
     },
     copiedSlideStatus: 'KEEP_DRAFT',
     newSlidePosition: 'BOTTOM',
+    quizTranslationEnabled: false,
 };
