@@ -167,6 +167,12 @@ const resumeBand = cn(
   "[.ui-corporate_&]:border [.ui-corporate_&]:border-border [.ui-corporate_&]:bg-card [.ui-corporate_&]:shadow-xs",
 );
 
+/** The text column of the band's three states (a lesson, the courses, the
+ *  loading shapes). They share one minimum height, so whichever replaces the
+ *  loading shapes moves nothing: three lines of text come to 76px at most, and
+ *  the two-line courses band sits centred in the same room. */
+const bandText = "flex min-h-20 min-w-0 flex-1 flex-col justify-center";
+
 /** First-run band: a soft tenant-primary gradient with real presence (the
  *  onboarding moment is the fold), still tasteful in default. */
 const firstRunBand = cn(
@@ -288,7 +294,7 @@ export function DashboardHero({
       <section data-resume-band aria-label={t("continueLearning.title")} className={resumeBand}>
         {liveBanner}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-8">
-          <div className="min-w-0 flex-1 space-y-1">
+          <div className={cn(bandText, "gap-1")}>
             <p className="text-caption font-medium text-muted-foreground">
               {resume.updatedAt ? t("hero.pickUpWhereLeftOff") : t("continueLearning.title")}
             </p>
@@ -321,23 +327,35 @@ export function DashboardHero({
   // A learner known to be new gets the checklist below, whatever the slot held.
   const isFirstRun = studyLibraryLoaded && !hasAnyProgress && showGettingStarted;
 
-  // 3. COURSES BAND — the same shape as (2), for a slot that was held and got no lesson.
+  // 3. COURSES BAND — the same shape and height as (2), for a slot that was
+  // held and got no lesson: closing it now would move the page under a finger,
+  // so it stays, as a shortcut to the courses. It names itself and carries no
+  // "Continue learning" line of its own: the list right under the hero has
+  // that title, and two cards saying it read as one thing shown twice.
   if (coursesBand && !isFirstRun) {
     const coursesLabel = t("hero.goToCourses", { courses: coursesPlural.toLocaleLowerCase() });
+    const coursesTitle = t("dashboardHero.coursesBandTitle", { courses: coursesPlural });
     return (
-      <section data-courses-band aria-label={t("continueLearning.title")} className={resumeBand}>
+      <section data-courses-band aria-label={coursesTitle} className={resumeBand}>
         {liveBanner}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-8">
-          <div className="min-w-0 flex-1 space-y-1">
-            <p className="text-caption font-medium text-muted-foreground">
-              {t("continueLearning.title")}
-            </p>
-            <h2 className="truncate text-h3 font-semibold tracking-tight text-foreground sm:text-h2 [.ui-corporate_&]:sm:text-h3">
-              {t("dashboardHero.coursesBandTitle", { courses: coursesPlural })}
-            </h2>
-            <p className="truncate text-caption text-muted-foreground">
-              {t("dashboardHero.coursesBandHint")}
-            </p>
+          <div className={cn(bandText, "flex-row items-center justify-start gap-4")}>
+            {/* The icon tile the cards under the hero open with (Corporate's
+                cards have none, and a phone needs the width for the words). */}
+            <span
+              aria-hidden="true"
+              className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary sm:flex [.ui-vibrant_&]:bg-primary-100 [.ui-vibrant_&]:text-primary-500 [.ui-corporate_&]:hidden"
+            >
+              <BookOpen size={22} weight="duotone" />
+            </span>
+            <div className="min-w-0 flex-1 space-y-1">
+              <h2 className="truncate text-h3 font-semibold tracking-tight text-foreground sm:text-h2 [.ui-corporate_&]:sm:text-h3">
+                {coursesTitle}
+              </h2>
+              <p className="truncate text-caption text-muted-foreground">
+                {t("dashboardHero.coursesBandHint")}
+              </p>
+            </div>
           </div>
           <Button
             size="lg"
@@ -361,7 +379,7 @@ export function DashboardHero({
       <section aria-busy="true" aria-label={t("dashboardHero.loadingAria")} className={resumeBand}>
         {liveBanner}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-8">
-          <div className="min-w-0 flex-1 space-y-2">
+          <div className={cn(bandText, "gap-2")}>
             <Skeleton className="h-3 w-32" />
             <Skeleton className="h-8 w-full max-w-md sm:h-9 [.ui-corporate_&]:sm:h-8" />
             <Skeleton className="h-3 w-56" />

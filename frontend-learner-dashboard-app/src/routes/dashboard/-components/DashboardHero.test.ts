@@ -55,6 +55,37 @@ describe("DashboardHero", () => {
     expect(html).not.toContain("dashboardHero.getStartedTitle");
   });
 
+  it("does not repeat the Continue Learning title in the courses band", () => {
+    // The list right under the hero is titled Continue Learning; the band that
+    // held the slot names the courses and nothing else.
+    const html = render({ coursesBand: true });
+    expect(html).toContain("dashboardHero.coursesBandTitle");
+    expect(html).toContain("dashboardHero.coursesBandHint");
+    expect(html).not.toContain("continueLearning.title");
+  });
+
+  it("gives the lesson, the courses and the loading shapes one text column height", () => {
+    // Whatever replaces the loading shapes must not move the page: the three
+    // share a minimum height, and what is shorter is centred in it (a column
+    // of lines by justify-center, the courses band's icon-and-lines row by
+    // items-center).
+    const textColumn = (html: string) => {
+      const at = html.indexOf("min-h-20");
+      expect(at).toBeGreaterThan(-1);
+      return html.slice(html.lastIndexOf("<div", at), html.indexOf(">", at));
+    };
+    const lesson = textColumn(render({ resume: RESUME }));
+    const courses = textColumn(render({ coursesBand: true }));
+    const loading = textColumn(render({ resumeResolving: true }));
+    for (const column of [lesson, courses, loading]) {
+      expect(column).toContain("min-h-20");
+      expect(column).toContain("flex-1");
+    }
+    expect(lesson).toContain("flex-col justify-center");
+    expect(loading).toContain("flex-col justify-center");
+    expect(courses).toContain("flex-row items-center");
+  });
+
   it("shows no first-run copy while the first-run question is open", () => {
     const html = render({ studyLibraryLoaded: false, hasAnyProgress: false });
     expect(html).not.toContain("dashboardHero.getStartedTitle");
