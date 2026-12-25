@@ -109,7 +109,10 @@
         "toast": {
             "submitSuccess": "Devoir soumis avec succès !",
             "submitFailed": "Échec de la soumission du devoir",
-            "needsInternet": "Une connexion Internet est nécessaire pour soumettre ce devoir. Veuillez vous reconnecter et réessayer."
+            "needsInternet": "Une connexion Internet est nécessaire pour soumettre ce devoir. Veuillez vous reconnecter et réessayer.",
+            "fileUploaded": "{{name}} téléversé",
+            "uploadFailed": "Fichier non téléversé. Vérifiez votre connexion Internet et réessayez.",
+            "fileAlreadyAdded": "{{name}} est déjà ajouté."
         },
         "placeholder": {
             "oneWord": "Saisissez votre réponse en un mot",

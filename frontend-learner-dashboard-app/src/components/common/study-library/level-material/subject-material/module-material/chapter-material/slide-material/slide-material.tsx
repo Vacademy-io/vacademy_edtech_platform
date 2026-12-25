@@ -13,6 +13,7 @@ import EmptySlideMaterial from "@/assets/svgs/empty-slide-material.svg";
 import YouTubePlayerWrapper from "./youtube-player";
 import VimeoPlayerWrapper from "./vimeo-player";
 import { useFileUpload } from "@/hooks/use-file-upload";
+import { Progress } from "@/components/ui/progress";
 import { extractVideoId } from "@/utils/study-library/tracking/extractVideoId";
 import {
   resolveVideoSourceType,
@@ -194,6 +195,7 @@ export const SlideMaterial = ({
   const [loadedContent, setLoadedContent] = useState<LoadedSlideContent<JSX.Element | null> | null>(null);
   const content = contentForSlide(loadedContent, activeItem?.id ?? null);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { uploadFile, getPublicUrl } = useFileUpload();
@@ -479,9 +481,11 @@ export const SlideMaterial = ({
   const handleAssignmentUpload = async (file: File) => {
     try {
       setIsUploading(true);
+      setUploadProgress(0);
       const fileId = await uploadFile({
         file,
         setIsUploading,
+        onUploadProgress: setUploadProgress,
         userId: "your-user-id",
         source: "ASSIGNMENT",
         sourceId: activeItem?.source_id || "",
@@ -1949,6 +1953,18 @@ export const SlideMaterial = ({
               </h3>
               <p className="text-sm text-neutral-500">
                 {t("slideState.uploadingWait")}
+              </p>
+              <Progress
+                value={uploadProgress}
+                aria-label={t("slideState.uploadingContent")}
+                className="mt-4 h-2"
+              />
+              <p
+                className="mt-2 text-body font-semibold tabular-nums text-primary-500"
+                role="status"
+                aria-live="polite"
+              >
+                {uploadProgress}%
               </p>
             </div>
           </div>

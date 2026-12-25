@@ -812,12 +812,15 @@ interface AssignmentSlideProps {
     file: File
   ) => Promise<{ success: boolean; fileId?: string; error?: string }>;
   isUploading: boolean;
+  /** 0–100 while a file is uploading. */
+  uploadProgress?: number;
 }
 
 const AssignmentSlide = ({
   assignmentData,
   onUpload,
   isUploading,
+  uploadProgress,
 }: AssignmentSlideProps) => {
   const { t } = useTranslation("libraryCommonA");
   const { activeItem } = useContentStore();
@@ -1028,16 +1031,30 @@ const AssignmentSlide = ({
 
   // Handle file upload
   const handleFileUpload = async (file: File) => {
+    // Picking the same file again would hand the teacher two copies of it.
+    const alreadyAdded = uploadedFiles.some(
+      (f) =>
+        f.name === file.name &&
+        f.size === file.size &&
+        f.lastModified === file.lastModified
+    );
+    if (alreadyAdded) {
+      toast.info(t("assignmentSlide.toast.fileAlreadyAdded", { name: file.name }));
+      return false;
+    }
     try {
       const result = await onUpload(file);
       if (result.success && result.fileId) {
         setUploadedFiles((prev) => [...prev, file]);
         setUploadedFileIds((prev) => [...prev, result.fileId!]);
+        toast.success(t("assignmentSlide.toast.fileUploaded", { name: file.name }));
         return true;
       }
+      toast.error(t("assignmentSlide.toast.uploadFailed"));
       return false;
     } catch (error) {
       console.error("Error uploading file:", error);
+      toast.error(t("assignmentSlide.toast.uploadFailed"));
       return false;
     }
   };
@@ -1787,6 +1804,7 @@ const AssignmentSlide = ({
               <FileUploader
                 onUpload={handleFileUpload}
                 isUploading={isUploading}
+                uploadProgress={uploadProgress}
                 uploadedFiles={uploadedFiles}
                 allowedFileTypes={parseAllowedFileTypes(
                   assignmentData.comma_separated_media_ids

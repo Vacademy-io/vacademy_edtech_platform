@@ -18,7 +18,8 @@
         "uploading": "Загрузка...",
         "selectFile": "Выбрать файл",
         "uploadedFiles": "Загруженные файлы",
-        "onlyTypesAllowed": "Для этого задания разрешены только файлы: {{types}}."
+        "onlyTypesAllowed": "Для этого задания разрешены только файлы: {{types}}.",
+        "uploadingPercent": "Загрузка… {{percent}}%"
     },
     "htmlSlideIframe": {
         "documentTitle": "Документ"

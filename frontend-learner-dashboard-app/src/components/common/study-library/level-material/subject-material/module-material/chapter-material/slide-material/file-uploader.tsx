@@ -5,7 +5,8 @@ import type React from "react"
 import { useState, useRef } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
-import { UploadSimple, X, FileText } from "@phosphor-icons/react"
+import { Progress } from "@/components/ui/progress"
+import { UploadSimple, X, FileText, SpinnerGap } from "@phosphor-icons/react"
 
 export type AllowedFileType = "pdf" | "image" | "doc" | "video" | "audio"
 
@@ -102,6 +103,8 @@ const buildHintLabel = (
 interface FileUploaderProps {
   onUpload: (file: File) => Promise<boolean>
   isUploading: boolean
+  /** 0–100 while a file is uploading; omit when the caller cannot report it. */
+  uploadProgress?: number
   uploadedFiles: File[]
   onRemove: (index: number) => void
   allowedFileTypes?: AllowedFileType[]
@@ -111,6 +114,7 @@ interface FileUploaderProps {
 export const FileUploader = ({
   onUpload,
   isUploading,
+  uploadProgress,
   uploadedFiles,
   onRemove,
   allowedFileTypes,
@@ -158,6 +162,8 @@ export const FileUploader = ({
     e.preventDefault()
     e.stopPropagation()
     setDragActive(false)
+    // One file at a time: a drop mid-upload would start a second one.
+    if (isUploading) return
 
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       await guardedUpload(e.dataTransfer.files[0])
@@ -214,8 +220,24 @@ export const FileUploader = ({
             onClick={() => inputRef.current?.click()}
             disabled={isUploading}
           >
-            {isUploading ? t("fileUploader.uploading") : t("fileUploader.selectFile")}
+            {isUploading ? (
+              <>
+                <SpinnerGap className="size-4 animate-spin" aria-hidden="true" />
+                {uploadProgress !== undefined
+                  ? t("fileUploader.uploadingPercent", { percent: uploadProgress })
+                  : t("fileUploader.uploading")}
+              </>
+            ) : (
+              t("fileUploader.selectFile")
+            )}
           </Button>
+          {isUploading && uploadProgress !== undefined && (
+            <Progress
+              value={uploadProgress}
+              aria-label={t("fileUploader.uploading")}
+              className="h-1.5 w-full max-w-xs"
+            />
+          )}
         </div>
       </div>
 

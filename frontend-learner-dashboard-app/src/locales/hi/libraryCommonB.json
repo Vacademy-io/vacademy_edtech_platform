@@ -18,7 +18,8 @@
     "uploading": "अपलोड हो रहा है...",
     "selectFile": "फ़ाइल चुनें",
     "uploadedFiles": "अपलोड की गई फ़ाइलें",
-    "onlyTypesAllowed": "इस असाइनमेंट के लिए केवल {{types}} फ़ाइलों की अनुमति है।"
+    "onlyTypesAllowed": "इस असाइनमेंट के लिए केवल {{types}} फ़ाइलों की अनुमति है।",
+    "uploadingPercent": "अपलोड हो रहा है… {{percent}}%"
   },
   "htmlSlideIframe": {
     "documentTitle": "दस्तावेज़"

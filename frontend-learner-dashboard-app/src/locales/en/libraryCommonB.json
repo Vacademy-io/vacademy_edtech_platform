@@ -18,7 +18,8 @@
     "uploading": "Uploading...",
     "selectFile": "Select File",
     "uploadedFiles": "Uploaded Files",
-    "onlyTypesAllowed": "Only {{types}} files are allowed for this assignment."
+    "onlyTypesAllowed": "Only {{types}} files are allowed for this assignment.",
+    "uploadingPercent": "Uploading… {{percent}}%"
   },
   "htmlSlideIframe": {
     "documentTitle": "Document"
