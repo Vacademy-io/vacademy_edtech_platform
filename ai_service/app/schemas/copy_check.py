@@ -79,6 +79,11 @@ class ExamContext(BaseModel):
     subject: Optional[str] = None
     instructions: Optional[str] = None
     answer_language: Optional[str] = None
+    # The language the remarks are written in when the caller picks it: the
+    # institute's report language on an admin-core assignment check ("fr",
+    # "sa", ...; prompt_builder.feedback_language_block lists what is honoured).
+    # Absent = decided from the copy's language, as before.
+    feedback_language: Optional[str] = None
     # The examination board ("CBSE", "ICSE", "Maharashtra State Board" ...) and the
     # institute's own wording rules for remarks. Either picks how remarks on the
     # checked copy are worded (copy_check/board_guidelines.py).
