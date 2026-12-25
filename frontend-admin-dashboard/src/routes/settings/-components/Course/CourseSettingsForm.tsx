@@ -194,6 +194,13 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
         }));
     };
 
+    const updateQuizTranslationEnabled = (value: boolean) => {
+        setFormData((prev) => ({
+            ...prev,
+            quizTranslationEnabled: value,
+        }));
+    };
+
     const updatePermissions = (
         key: keyof typeof formData.permissions,
         value: boolean | 'PARENTS_ONLY' | 'CHILDREN_ONLY' | null
@@ -787,6 +794,22 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
                                 onCheckedChange={(value) =>
                                     updateCourseViewSettings('showContentDescriptions', value)
                                 }
+                            />
+                        </div>
+
+                        <div className="flex items-center justify-between gap-4">
+                            <div className="space-y-1">
+                                <Label htmlFor="quiz-translation-enabled">
+                                    {t('viewSettings.quizTranslation')}
+                                </Label>
+                                <p className="text-caption text-neutral-500">
+                                    {t('viewSettings.quizTranslationHint')}
+                                </p>
+                            </div>
+                            <Switch
+                                id="quiz-translation-enabled"
+                                checked={formData.quizTranslationEnabled === true}
+                                onCheckedChange={updateQuizTranslationEnabled}
                             />
                         </div>
                     </CardContent>

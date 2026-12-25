@@ -1319,6 +1319,7 @@ public class SlideService {
             newQuizSlide.setPartialMarking(Boolean.TRUE.equals(quizSlide.getPartialMarking()));
             newQuizSlide.setReAttemptCount(quizSlide.getReAttemptCount());
             newQuizSlide.setShowAnswerAfterEachQuestion(Boolean.TRUE.equals(quizSlide.getShowAnswerAfterEachQuestion()));
+            newQuizSlide.setShowTranslation(Boolean.TRUE.equals(quizSlide.getShowTranslation()));
             if (quizSlide.getDescriptionRichText() != null) {
                 newQuizSlide.setDescriptionRichText(copyRichText(quizSlide.getDescriptionRichText()));
             }

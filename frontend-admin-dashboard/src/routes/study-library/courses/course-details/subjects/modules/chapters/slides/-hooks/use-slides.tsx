@@ -154,6 +154,8 @@ export interface QuizSlide {
     pass_percentage?: number | null;
     /** Study mode: the learner checks each answer and sees the key before moving on. */
     show_answer_after_each_question?: boolean | null;
+    /** Side-by-side translation: the course's quiz translation next to each question. */
+    show_translation?: boolean | null;
 }
 
 // Audio slide interface

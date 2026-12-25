@@ -9,6 +9,7 @@ import { joinPlace } from "./result-facts";
 import { useFootPin } from "./foot-pin";
 import { FunQuizClose } from "./FunQuizClose";
 import { useOwnLessonScreen } from "../lesson-screen-context";
+import { translationDir } from "../quiz-translation";
 
 export type FunAnswer = string | number | string[] | undefined;
 
@@ -16,6 +17,16 @@ export interface FunQuizOption {
   id: string;
   /** Already rendered (math and all) by the quiz viewer. */
   html: string;
+  /** Side-by-side translation of the option, already rendered; null when none. */
+  translationHtml?: string | null;
+}
+
+/** Side-by-side quiz translation, already rendered by the quiz viewer. */
+export interface FunQuizTranslation {
+  locale: string | null;
+  label: string | null;
+  questionHtml: string | null;
+  passageHtml: string | null;
 }
 
 export interface FunQuizQuestionProps {
@@ -47,6 +58,10 @@ export interface FunQuizQuestionProps {
   feedback?: React.ReactNode;
   /** Study-mode quizzes: the primary button's label while the question is still to be checked. */
   nextLabel?: string;
+  /** Side-by-side translation of this question; absent when the quiz shows none (or it is hidden). */
+  translation?: FunQuizTranslation;
+  /** The show / hide translation button, when the quiz has a translation. */
+  translationToggle?: React.ReactNode;
 }
 
 const PASSAGE_LIMIT = 200;
@@ -93,6 +108,8 @@ export function FunQuizQuestion(props: FunQuizQuestionProps) {
     timer,
     feedback,
     nextLabel,
+    translation,
+    translationToggle,
   } = props;
   const { t } = useTranslation("funQuiz");
   const { t: tq } = useTranslation("libraryCommonB");
@@ -147,6 +164,7 @@ export function FunQuizQuestion(props: FunQuizQuestionProps) {
       <div className="fun-quiz__main">
         <div className="fun-quiz__meta">
           <p className="fun-quiz__count">{tq("quizViewer.questionOf", { current: current + 1, total })}</p>
+          {translationToggle}
           {marks != null && marks > 0 && (
             <span className="fun-quiz__marks">{t("marks", { count: marks, value: formatNumber(marks) })}</span>
           )}
@@ -156,7 +174,12 @@ export function FunQuizQuestion(props: FunQuizQuestionProps) {
           <section className="fun-quiz__passage" aria-label={t("passage")}>
             <p className="fun-quiz__passage-label">{t("passage")}</p>
             {fullPassage || !passageLong ? (
-              <div className="fun-quiz__passage-text rich-text-content" dangerouslySetInnerHTML={{ __html: passageHtml }} />
+              <>
+                <div className="fun-quiz__passage-text rich-text-content" dangerouslySetInnerHTML={{ __html: passageHtml }} />
+                {translation?.passageHtml && (
+                  <FunTranslation html={translation.passageHtml} translation={translation} />
+                )}
+              </>
             ) : (
               <p className="fun-quiz__passage-text">{passagePlain.slice(0, PASSAGE_LIMIT)}…</p>
             )}
@@ -182,6 +205,7 @@ export function FunQuizQuestion(props: FunQuizQuestionProps) {
           className="fun-quiz__question rich-text-content"
           dangerouslySetInnerHTML={{ __html: questionHtml || tq("quizViewer.questionTextUnavailable") }}
         />
+        {translation?.questionHtml && <FunTranslation html={translation.questionHtml} translation={translation} />}
 
         {multi && (
           <p className="fun-quiz__note">
@@ -195,6 +219,7 @@ export function FunQuizQuestion(props: FunQuizQuestionProps) {
             key={questionId}
             labelledBy={textId}
             options={options}
+            translationLocale={translation?.locale ?? null}
             multi={multi}
             answer={answer}
             onSelect={onSelect}
@@ -307,9 +332,27 @@ export function FunQuizTimer({ secondsLeft, warning }: { secondsLeft: number; wa
   );
 }
 
+/** A translated question or passage, under the original. */
+function FunTranslation({ html, translation }: { html: string; translation: FunQuizTranslation }) {
+  return (
+    <div
+      className="mt-2 rounded-md border border-primary-100 bg-primary-50 p-3"
+      lang={translation.locale ?? undefined}
+      dir={translationDir(translation.locale)}
+      data-testid="quiz-translation"
+    >
+      {translation.label && (
+        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary-500">{translation.label}</p>
+      )}
+      <div className="rich-text-content text-sm leading-relaxed" dangerouslySetInnerHTML={{ __html: html }} />
+    </div>
+  );
+}
+
 function OptionList({
   labelledBy,
   options,
+  translationLocale,
   multi,
   answer,
   onSelect,
@@ -317,6 +360,7 @@ function OptionList({
 }: {
   labelledBy: string;
   options: FunQuizOption[];
+  translationLocale: string | null;
   multi: boolean;
   answer: FunAnswer;
   onSelect: (id: string) => void;
@@ -361,7 +405,20 @@ function OptionList({
             <span aria-hidden="true" className="fun-quiz__letter">
               {String.fromCharCode(65 + index)}
             </span>
-            <span className="fun-quiz__option-text rich-text-content" dangerouslySetInnerHTML={{ __html: option.html }} />
+            {option.translationHtml ? (
+              <span className="fun-quiz__option-text">
+                <span className="rich-text-content block" dangerouslySetInnerHTML={{ __html: option.html }} />
+                <span
+                  className="rich-text-content mt-1 block text-xs opacity-75"
+                  lang={translationLocale ?? undefined}
+                  dir={translationDir(translationLocale)}
+                  data-testid="quiz-option-translation"
+                  dangerouslySetInnerHTML={{ __html: option.translationHtml }}
+                />
+              </span>
+            ) : (
+              <span className="fun-quiz__option-text rich-text-content" dangerouslySetInnerHTML={{ __html: option.html }} />
+            )}
             {multi && (
               <span aria-hidden="true" className="fun-quiz__check">
                 {on && <Check weight="bold" />}

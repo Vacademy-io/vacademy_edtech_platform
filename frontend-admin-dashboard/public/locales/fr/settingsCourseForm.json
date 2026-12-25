@@ -61,7 +61,9 @@
         "newSlideTop": "En haut du chapitre",
         "newSlidePositionDescription": "Où apparaît une diapositive ajoutée à un chapitre : après les diapositives existantes ou avant elles. S'applique au menu Ajouter une diapositive et à l'Ajout rapide. Vous pouvez toujours faire glisser les diapositives pour les réorganiser.",
         "showContentDescriptions": "Afficher les descriptions de module et de chapitre",
-        "showContentDescriptionsHint": "Afficher la description saisie pour un module ou un chapitre sous son titre sur les cartes de contenu — dans les détails du cours et dans l'application apprenant. Désactivez pour garder ces cartes uniquement avec un titre."
+        "showContentDescriptionsHint": "Afficher la description saisie pour un module ou un chapitre sous son titre sur les cartes de contenu — dans les détails du cours et dans l'application apprenant. Désactivez pour garder ces cartes uniquement avec un titre.",
+        "quizTranslation": "Traduction des quiz côte à côte",
+        "quizTranslationHint": "Afficher la traduction d’un quiz à côté de ses questions, dans une langue choisie pour chaque cours. Ajoute le bouton « Traduction des quiz » aux cours et l’option « Afficher la traduction » dans chaque quiz. Désactivé : les apprenants ne voient aucune traduction."
     },
     "permissions": {
         "heading": "Autorisations utilisateur et contrôle d'accès",

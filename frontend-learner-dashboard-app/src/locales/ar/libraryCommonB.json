@@ -202,6 +202,10 @@
     "answered": "تمت الإجابة",
     "notAnswered": "لم تتم الإجابة",
     "incorrectTryAgain": "غير صحيح. حاول مرة أخرى.",
+    "translation": {
+      "show": "إظهار الترجمة ({{language}})",
+      "hide": "إخفاء الترجمة ({{language}})"
+    },
     "instantFeedback": {
       "checkAnswer": "تحقق من الإجابة",
       "checking": "جارٍ التحقق…",

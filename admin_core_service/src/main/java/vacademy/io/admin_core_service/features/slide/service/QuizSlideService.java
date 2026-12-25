@@ -183,6 +183,10 @@ public class QuizSlideService {
         if (dto.getShowAnswerAfterEachQuestion() != null) {
             quizSlide.setShowAnswerAfterEachQuestion(dto.getShowAnswerAfterEachQuestion());
         }
+        // Same rule: null keeps the stored side-by-side translation switch.
+        if (dto.getShowTranslation() != null) {
+            quizSlide.setShowTranslation(dto.getShowTranslation());
+        }
         // The title column is otherwise write-once. A "Document + Quiz" slide keeps its
         // document reference there, so accept a new marker (the admin replaced the
         // document). Plain titles are still ignored, exactly as before.
@@ -402,6 +406,7 @@ public class QuizSlideService {
         newQuizSlide.setPartialMarking(Boolean.TRUE.equals(originalQuizSlide.getPartialMarking()));
         newQuizSlide.setReAttemptCount(originalQuizSlide.getReAttemptCount());
         newQuizSlide.setShowAnswerAfterEachQuestion(Boolean.TRUE.equals(originalQuizSlide.getShowAnswerAfterEachQuestion()));
+        newQuizSlide.setShowTranslation(Boolean.TRUE.equals(originalQuizSlide.getShowTranslation()));
 
         // Copy description RichTextData if it exists
         if (originalQuizSlide.getDescriptionRichText() != null) {

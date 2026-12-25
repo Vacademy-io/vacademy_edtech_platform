@@ -190,6 +190,10 @@
     "answered": "उत्तर दिया गया",
     "notAnswered": "उत्तर नहीं दिया गया",
     "incorrectTryAgain": "गलत। फिर से प्रयास करें।",
+    "translation": {
+      "show": "{{language}} अनुवाद दिखाएँ",
+      "hide": "{{language}} अनुवाद छिपाएँ"
+    },
     "instantFeedback": {
       "checkAnswer": "उत्तर जाँचें",
       "checking": "जाँच हो रही है…",

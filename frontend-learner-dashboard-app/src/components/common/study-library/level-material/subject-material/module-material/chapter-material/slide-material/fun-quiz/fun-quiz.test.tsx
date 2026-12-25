@@ -481,3 +481,32 @@ describe("the lesson viewer's bars", () => {
     expect(el.querySelector(".fun-quiz__nav")).not.toBeNull();
   });
 });
+
+describe("FunQuizQuestion — side-by-side translation", () => {
+  it("shows the translation under the question and each option, with its language", async () => {
+    const el = await render(
+      <FunQuizQuestion
+        {...qbase}
+        options={qbase.options.map((o, i) => ({ ...o, translationHtml: i === 0 ? "Seçenek a" : null }))}
+        translation={{ locale: "tr", label: "Türkçe", questionHtml: "<p>Görüntü nerede oluşur?</p>", passageHtml: null }}
+        translationToggle={<button type="button">toggle</button>}
+      />
+    );
+    const question = el.querySelector('[data-testid="quiz-translation"]')!;
+    expect(question.getAttribute("lang")).toBe("tr");
+    expect(question.textContent).toContain("Türkçe");
+    expect(question.textContent).toContain("Görüntü nerede oluşur?");
+    const options = el.querySelectorAll('[data-testid="quiz-option-translation"]');
+    expect(options).toHaveLength(1);
+    expect(options[0]!.textContent).toBe("Seçenek a");
+    expect(el.textContent).toContain("toggle");
+    // Still one radio per option: the translation sits inside the option, not beside it.
+    expect(el.querySelectorAll('[role="radio"]')).toHaveLength(4);
+  });
+
+  it("draws nothing extra without a translation", async () => {
+    const el = await render(<FunQuizQuestion {...qbase} />);
+    expect(el.querySelector('[data-testid="quiz-translation"]')).toBeNull();
+    expect(el.querySelector('[data-testid="quiz-option-translation"]')).toBeNull();
+  });
+});

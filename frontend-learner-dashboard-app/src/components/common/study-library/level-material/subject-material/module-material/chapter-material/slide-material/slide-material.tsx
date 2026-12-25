@@ -1050,6 +1050,7 @@ export const SlideMaterial = ({
                 negative_marking?: number;
                 partial_marking?: boolean | null;
                 show_answer_after_each_question?: boolean | null;
+                show_translation?: boolean | null;
               }
             | undefined;
           const questions = Array.isArray(quizSlide?.questions)
@@ -1066,7 +1067,7 @@ export const SlideMaterial = ({
                 content?: string;
               };
               text?: { id?: string; type?: string; content?: string };
-              options?: Array<{ id?: string; text?: { content?: string } }>;
+              options?: Array<{ id?: string; text?: { id?: string; content?: string } }>;
               question_type?: string;
               auto_evaluation_json?: string;
               explanation_text?: {
@@ -1086,7 +1087,8 @@ export const SlideMaterial = ({
                 Array.isArray(question.options) && question.options.length > 0
                   ? question.options.map((opt, idx) => ({
                     id: opt.id || String(idx),
-                    text: { content: opt.text?.content || "Option" },
+                    // The rich text id finds the option's side-by-side translation.
+                    text: { id: opt.text?.id, content: opt.text?.content || "Option" },
                   }))
                   : [
                     // If no options, provide a default for numeric/text input
@@ -1113,6 +1115,7 @@ export const SlideMaterial = ({
               passPercentage={(quizSlide as any)?.pass_percentage ?? null}
               reAttemptCount={(quizSlide as any)?.re_attempt_count ?? null}
               showAnswerAfterEachQuestion={quizSlide?.show_answer_after_each_question === true}
+              showTranslation={quizSlide?.show_translation === true}
               onAnswer={async (_questionId, selectedOptionId) => {
                 // Send/save answer data here if needed
                 await handleQuestionSubmit(String(selectedOptionId));

@@ -44,9 +44,12 @@ import {
 } from '@/routes/assessment/question-papers/-utils/cbe-question';
 import { CbeSlideSecretContext } from '@/routes/assessment/question-papers/-components/QuestionPaperTemplatesTypes/CbeResponse/cbe-slide-secret-context';
 import { fetchQuizQuestionCbeSecret } from '../-services/cbe-evaluation-secret';
+import { useCourseSettings } from '@/hooks/useCourseSettings';
 
 const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
     const { t } = useTranslation('studyLibraryQuizPreview');
+    // "Show translation" is offered only when the institute has quiz translation on.
+    const quizTranslationEnabled = useCourseSettings().settings.quizTranslationEnabled === true;
     // Get route parameters for API calls
     const { chapterId, moduleId, subjectId, sessionId } = routeParams || {};
 
@@ -110,6 +113,7 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
         reAttemptCountEnabled: false,
         reAttemptCount: 3,
         showAnswerAfterEachQuestion: false,
+        showTranslation: false,
     });
     const [isSavingSettings, setIsSavingSettings] = useState(false);
 
@@ -212,6 +216,7 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
                 reAttemptCountEnabled: (qs as any).re_attempt_count != null,
                 reAttemptCount: (qs as any).re_attempt_count ?? 3,
                 showAnswerAfterEachQuestion: qs.show_answer_after_each_question === true,
+                showTranslation: qs.show_translation === true,
             });
         }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -275,6 +280,7 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
                 pass_percentage: quizSettings.passPercentageEnabled ? quizSettings.passPercentage : null,
                 re_attempt_count: quizSettings.reAttemptCountEnabled ? quizSettings.reAttemptCount : undefined,
                 show_answer_after_each_question: quizSettings.showAnswerAfterEachQuestion,
+                show_translation: quizSettings.showTranslation,
                 questions: currentQuestions,
             },
         });
@@ -346,6 +352,7 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
         passPercentage: s.passPercentageEnabled ? s.passPercentage : null,
         reAttemptCount: s.reAttemptCountEnabled ? s.reAttemptCount : null,
         showAnswerAfterEachQuestion: s.showAnswerAfterEachQuestion,
+        showTranslation: s.showTranslation,
     });
 
     const handleSaveSettings = async () => {
@@ -674,6 +681,7 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
                     onChange={setQuizSettings}
                     onSave={handleSaveSettings}
                     isSaving={isSavingSettings}
+                    showTranslationOption={quizTranslationEnabled}
                 />
 
                 {/* Question List */}

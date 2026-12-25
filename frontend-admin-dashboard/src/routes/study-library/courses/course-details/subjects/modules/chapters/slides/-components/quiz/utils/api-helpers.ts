@@ -360,6 +360,7 @@ export interface QuizSettings {
     passPercentage?: number | null;
     reAttemptCount?: number | null;
     showAnswerAfterEachQuestion?: boolean;
+    showTranslation?: boolean;
 }
 
 // Helper function to create quiz slide payload for API
@@ -421,6 +422,11 @@ export const createQuizSlidePayload = (
                 settings?.showAnswerAfterEachQuestion !== undefined
                     ? settings.showAnswerAfterEachQuestion
                     : activeItem.quiz_slide?.show_answer_after_each_question ?? null,
+            // Same rule: null = "unchanged", the server keeps the stored switch
+            show_translation:
+                settings?.showTranslation !== undefined
+                    ? settings.showTranslation
+                    : activeItem.quiz_slide?.show_translation ?? null,
             questions: transformedQuestions,
         },
         is_loaded: true,

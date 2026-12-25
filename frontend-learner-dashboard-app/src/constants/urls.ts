@@ -324,6 +324,8 @@ export const FEEDBACK_URL = `${BASE_URL}/admin-core-service/rating`;
 export const SUBMIT_QUIZ_SLIDE_ACTIVITY_LOG = `${BASE_URL}/admin-core-service/learner-tracking/activity-log/quiz-slide/add-or-update-quiz-slide-activity-log`;
 // One quiz answer checked without recording anything (study-mode quizzes return the key and explanation).
 export const QUIZ_CHECK_ANSWER = `${BASE_URL}/admin-core-service/learner-tracking/quiz-attempt/v1/check-answer`;
+/** Side-by-side translation of a course quiz (the course's quiz translation language). */
+export const QUIZ_TRANSLATION = `${BASE_URL}/admin-core-service/learner-tracking/quiz-attempt/v1/translation`;
 // Spreadsheet & Written Response questions in a quiz: AI check of a submitted attempt, and its read-back.
 export const QUIZ_CBE_GRADE = `${BASE_URL}/admin-core-service/learner-tracking/activity-log/quiz-slide/cbe/grade`;
 export const QUIZ_CBE_RESULTS = `${BASE_URL}/admin-core-service/learner-tracking/activity-log/quiz-slide/cbe/results`;

@@ -723,6 +723,7 @@ public interface SlideRepository extends JpaRepository<Slide, String> {
                                     'pass_percentage', qs.pass_percentage,
                                     'partial_marking', qs.partial_marking,
                                     'show_answer_after_each_question', qs.show_answer_after_each_question,
+                                    'show_translation', qs.show_translation,
                                     're_attempt_count', qs.re_attempt_count,
                                     'questions', COALESCE((
                                         SELECT json_agg(
@@ -1264,6 +1265,7 @@ public interface SlideRepository extends JpaRepository<Slide, String> {
                             'pass_percentage', qs.pass_percentage,
                             'partial_marking', qs.partial_marking,
                             'show_answer_after_each_question', qs.show_answer_after_each_question,
+                            'show_translation', qs.show_translation,
                             're_attempt_count', qs.re_attempt_count,
                             'questions', COALESCE((
                                                 SELECT json_agg(
@@ -1845,6 +1847,7 @@ public interface SlideRepository extends JpaRepository<Slide, String> {
                             'pass_percentage', qs.pass_percentage,
                             'partial_marking', qs.partial_marking,
                             'show_answer_after_each_question', qs.show_answer_after_each_question,
+                            'show_translation', qs.show_translation,
                             're_attempt_count', qs.re_attempt_count,
                             'questions', COALESCE((
                                                 SELECT json_agg(
@@ -2609,6 +2612,7 @@ public interface SlideRepository extends JpaRepository<Slide, String> {
                                 'pass_percentage', qs.pass_percentage,
                                 'partial_marking', qs.partial_marking,
                                 'show_answer_after_each_question', qs.show_answer_after_each_question,
+                                'show_translation', qs.show_translation,
                                 're_attempt_count', qs.re_attempt_count,
                                 'questions', COALESCE((
                                     SELECT json_agg(
@@ -3172,6 +3176,7 @@ public interface SlideRepository extends JpaRepository<Slide, String> {
                             'pass_percentage', qs.pass_percentage,
                             'partial_marking', qs.partial_marking,
                             'show_answer_after_each_question', qs.show_answer_after_each_question,
+                            'show_translation', qs.show_translation,
                             're_attempt_count', qs.re_attempt_count,
                             'questions', COALESCE((
                                 SELECT json_agg(

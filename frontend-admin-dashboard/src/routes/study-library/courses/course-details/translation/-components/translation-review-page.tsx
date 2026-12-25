@@ -28,7 +28,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { LOCALE_LABELS, isSupportedLocale } from '@/i18n/locales';
+import { translationLanguageLabel } from '@/services/translation/translation-languages';
 import {
     useApproveTranslationJobMutation,
     useTranslationItemsQuery,
@@ -101,7 +101,7 @@ export function TranslationReviewPage() {
     const updateState = useUpdateTranslationItemStateMutation();
     const approveJob = useApproveTranslationJobMutation();
 
-    const localeLabel = locale && isSupportedLocale(locale) ? LOCALE_LABELS[locale] : locale ?? '';
+    const localeLabel = translationLanguageLabel(locale);
     // Only the target column is written in the target language.
     const targetDir = locale === 'ar' ? 'rtl' : 'ltr';
 

@@ -196,6 +196,10 @@
         "answered": "Отвечено",
         "notAnswered": "Без ответа",
         "incorrectTryAgain": "Неверно. Попробуйте ещё раз.",
+        "translation": {
+            "show": "Показать перевод ({{language}})",
+            "hide": "Скрыть перевод ({{language}})"
+        },
         "instantFeedback": {
             "checkAnswer": "Проверить ответ",
             "checking": "Проверка…",
