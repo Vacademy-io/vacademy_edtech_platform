@@ -63,10 +63,22 @@ import {
 import { cbeQuizResponseJson, cbeStateWantsGrading, isCbeQuizQuestion, parseCbeRow } from "./quiz-cbe";
 import { QuizCbeQuestion, type QuizCbeQuestionHandle } from "./quiz-cbe-question";
 import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
+import { fetchQuizTranslation } from "@/services/study-library/tracking-api/get-quiz-translation";
+import {
+  NO_QUIZ_TRANSLATION,
+  hasQuizTranslation,
+  originalFor,
+  readQuizTranslationVisible,
+  translationFor,
+  writeQuizTranslationVisible,
+  type QuizTranslation,
+} from "./quiz-translation";
+import { QuizOptionTranslation, QuizSideBySide, QuizTranslationToggle } from "./quiz-translation-view";
 
 interface Option {
   id: string;
-  text: { content: string };
+  /** id = the option's rich text id, used to find its side-by-side translation. */
+  text: { id?: string; content: string };
 }
 
 interface Question {
@@ -131,6 +143,11 @@ interface QuizViewerProps {
    * sees right or wrong, the correct answer and the explanation; the answer then locks.
    */
   showAnswerAfterEachQuestion?: boolean;
+  /**
+   * Side-by-side translation: the author turned on "Show translation" for this quiz, so the
+   * course's quiz translation (if any) is shown next to each question, passage and option.
+   */
+  showTranslation?: boolean;
 }
 
 const getBaseQuestionTypeDescriptions = (t: TFunction): Record<string, string> => ({
@@ -290,6 +307,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
   passPercentage,
   reAttemptCount,
   showAnswerAfterEachQuestion = false,
+  showTranslation = false,
 }) => {
   const { t } = useTranslation("libraryCommonB");
   // The Fun skin draws its own question screen and result; every other skin is unchanged.
@@ -387,6 +405,36 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
   const submitQuizMutation = useSubmitQuizSlideActivityLog();
   const queryClient = useQueryClient();
   const { selectedSession } = useSelectedSessionStore();
+
+  // Side-by-side translation, asked for only when the quiz has it switched on.
+  const [quizTranslation, setQuizTranslation] = useState<QuizTranslation>(NO_QUIZ_TRANSLATION);
+  const [translationVisible, setTranslationVisible] = useState<boolean>(readQuizTranslationVisible);
+  useEffect(() => {
+    setQuizTranslation(NO_QUIZ_TRANSLATION);
+    if (!showTranslation) return;
+    let active = true;
+    const params = new URLSearchParams(window.location.search);
+    const packageSessionId =
+      (params.get("sessionId") || "").trim() || params.get("courseId") || selectedSession?.id || "";
+    fetchQuizTranslation(slideId, packageSessionId)
+      .then((translation) => {
+        if (active) setQuizTranslation(translation);
+      })
+      .catch(() => {
+        // No translation is shown; the quiz itself works as before.
+      });
+    return () => {
+      active = false;
+    };
+    // selectedSession is only a fallback for the batch; a change of it alone does not refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showTranslation, slideId]);
+  const toggleTranslation = () => {
+    setTranslationVisible((visible) => {
+      writeQuizTranslationVisible(!visible);
+      return !visible;
+    });
+  };
 
   // Resolve userId for attempt tracking query
   useEffect(() => {
@@ -1751,6 +1799,43 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
     return "";
   };
 
+  // Side-by-side translation of one rich text, rendered like the original; null when none.
+  const hasTranslation = hasQuizTranslation(quizTranslation);
+  const translationOn = hasTranslation && translationVisible;
+  const translatedHtml = (richTextId: string | null | undefined): string | null => {
+    if (!translationOn) return null;
+    const html = translationFor(quizTranslation, richTextId);
+    return html ? renderHtmlWithMath(html) || null : null;
+  };
+  const questionTextId =
+    currentQuestion.text && typeof currentQuestion.text === "object"
+      ? currentQuestion.text.id
+      : currentQuestion.text_data?.id;
+  const translationToggle = hasTranslation ? (
+    <QuizTranslationToggle
+      label={quizTranslation.label ?? quizTranslation.locale ?? ""}
+      visible={translationVisible}
+      onToggle={toggleTranslation}
+    />
+  ) : null;
+  // While the translation shows, the original side is the ORIGINAL text: the slide list may
+  // already show a learner whose app language is the translation language that translation.
+  const originalOr = (richTextId: string | null | undefined, fallback: string): string =>
+    (translationOn ? originalFor(quizTranslation, richTextId) : null) ?? fallback;
+  // An option's text, with its translation under it when there is one.
+  const renderOptionText = (option: Option) => {
+    const translated = translatedHtml(option.text.id);
+    if (!translated) {
+      return <div className="rich-text-content min-w-0 flex-1" dangerouslySetInnerHTML={{ __html: renderHtmlWithMath(option.text.content) }} />;
+    }
+    return (
+      <div className="min-w-0 flex-1">
+        <div className="rich-text-content" dangerouslySetInnerHTML={{ __html: renderHtmlWithMath(originalOr(option.text.id, option.text.content)) }} />
+        <QuizOptionTranslation html={translated} locale={quizTranslation.locale} />
+      </div>
+    );
+  };
+
   // Helper function to safely get passage content
   const getPassageText = () => {
     if (currentQuestion.parent_rich_text?.content) {
@@ -1765,8 +1850,9 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
     return div.textContent || div.innerText || "";
   };
 
-  // Passage logic
-  const passageHtml = getPassageText();
+  // Passage logic (the original while the side-by-side translation shows)
+  const passageHtml = originalOr(currentQuestion.parent_rich_text?.id, getPassageText());
+  const questionHtml = originalOr(questionTextId, getQuestionText());
   const passagePlain = getPlainText(passageHtml);
   const PASSAGE_LIMIT = 200;
   const isPassageLong = passagePlain.length > PASSAGE_LIMIT;
@@ -1883,7 +1969,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
                     className={`flex items-center text-sm ${selected ? "font-medium text-primary-700" : "text-neutral-700"}`}
                   >
                     <span className="font-medium me-2">{String.fromCharCode(97 + index)}.</span>
-                    <div className="rich-text-content min-w-0 flex-1" dangerouslySetInnerHTML={{ __html: renderHtmlWithMath(option.text.content) }} />
+                    {renderOptionText(option)}
                   </label>
                 </div>
               );
@@ -1924,11 +2010,11 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
                     className={`flex items-center text-sm ${selected ? "font-medium text-primary-700" : "text-neutral-700"}`}
                   >
                     {questionType === "TRUE_FALSE" ? (
-                      <div className="rich-text-content min-w-0 flex-1" dangerouslySetInnerHTML={{ __html: renderHtmlWithMath(option.text.content) }} />
+                      renderOptionText(option)
                     ) : (
                       <>
                         <span className="font-medium me-2">{String.fromCharCode(97 + index)}.</span>
-                        <div className="rich-text-content min-w-0 flex-1" dangerouslySetInnerHTML={{ __html: renderHtmlWithMath(option.text.content) }} />
+                        {renderOptionText(option)}
                       </>
                     )}
                   </label>
@@ -2008,12 +2094,24 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
           total={total}
           questionId={currentQuestion.id}
           questionType={questionType}
-          questionHtml={renderHtmlWithMath(getQuestionText())}
+          questionHtml={renderHtmlWithMath(questionHtml)}
           passageHtml={hasPassage ? renderHtmlWithMath(passageHtml) : undefined}
+          translation={
+            translationOn
+              ? {
+                  locale: quizTranslation.locale,
+                  label: quizTranslation.label,
+                  questionHtml: translatedHtml(questionTextId),
+                  passageHtml: hasPassage ? translatedHtml(currentQuestion.parent_rich_text?.id) : null,
+                }
+              : undefined
+          }
+          translationToggle={translationToggle ?? undefined}
           marks={currentQuestion.marks != null ? currentQuestion.marks : marksPerQuestion}
           options={currentQuestion.options.map((option) => ({
             id: option.id,
-            html: renderHtmlWithMath(option.text.content),
+            html: renderHtmlWithMath(translatedHtml(option.text.id) ? originalOr(option.text.id, option.text.content) : option.text.content),
+            translationHtml: translatedHtml(option.text.id),
           }))}
           answer={
             isNumericQuestion(questionType)
@@ -2057,7 +2155,14 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
       {/* Question X of Y and Progress bar */}
       <div className="mb-8 space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-sm text-gray-700 font-medium">{t("quizViewer.questionOf", { current: current + 1, total })}</span>
+          {translationToggle && !isCbeCurrent ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-gray-700 font-medium">{t("quizViewer.questionOf", { current: current + 1, total })}</span>
+              {translationToggle}
+            </div>
+          ) : (
+            <span className="text-sm text-gray-700 font-medium">{t("quizViewer.questionOf", { current: current + 1, total })}</span>
+          )}
           <div className="ms-auto flex items-center gap-3">
             {session && timeLimitSeconds > 0 && (
               <QuizTimer
@@ -2088,7 +2193,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
             key={currentQuestion.id}
             ref={cbeQuestionRef}
             scenarioHtml={passageHtml}
-            requirementHtml={getQuestionText()}
+            requirementHtml={questionHtml}
             autoEvaluationJson={currentQuestion.auto_evaluation_json}
             value={answers[currentQuestion.id]}
             onChange={(value) => {
@@ -2111,9 +2216,13 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
         {hasPassage ? (
           <div className="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
             <h3 className="text-sm font-semibold text-gray-700 mb-2">{t("quizViewer.passageLabel")}</h3>
-            <div
-              className="text-sm text-gray-800 leading-relaxed rich-text-content"
-              dangerouslySetInnerHTML={{ __html: showFullPassage || !isPassageLong ? renderHtmlWithMath(passageHtml) : renderHtmlWithMath(passageToShow) }}
+            <QuizSideBySide
+              originalHtml={showFullPassage || !isPassageLong ? renderHtmlWithMath(passageHtml) : renderHtmlWithMath(passageToShow)}
+              // A shortened passage is shown alone; its translation comes with "Show more".
+              translationHtml={showFullPassage || !isPassageLong ? translatedHtml(currentQuestion.parent_rich_text?.id) : null}
+              locale={quizTranslation.locale}
+              label={quizTranslation.label}
+              originalClassName="text-sm text-gray-800 leading-relaxed"
             />
             {isPassageLong && (
               <button
@@ -2127,9 +2236,12 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
             {/* Question text inside the same box */}
             <div className="mt-4 space-y-2">
               <h3 className="text-sm font-semibold text-gray-700">{t("quizViewer.questionLabel")}</h3>
-              <div
-                className="text-sm font-medium text-gray-900 leading-relaxed rich-text-content"
-                dangerouslySetInnerHTML={{ __html: renderHtmlWithMath(getQuestionText() || t("quizViewer.questionTextUnavailable")) }}
+              <QuizSideBySide
+                originalHtml={renderHtmlWithMath(questionHtml || t("quizViewer.questionTextUnavailable"))}
+                translationHtml={translatedHtml(questionTextId)}
+                locale={quizTranslation.locale}
+                label={quizTranslation.label}
+                originalClassName="text-sm font-medium text-gray-900 leading-relaxed"
               />
             </div>
           </div>
@@ -2137,9 +2249,12 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
           // No passage, just show question text as before
           <div className="mb-6 space-y-2">
             <h3 className="text-sm font-semibold text-gray-700">{t("quizViewer.questionLabel")}</h3>
-            <div
-              className="text-sm font-medium text-gray-900 leading-relaxed rich-text-content"
-              dangerouslySetInnerHTML={{ __html: renderHtmlWithMath(getQuestionText() || t("quizViewer.questionTextUnavailable")) }}
+            <QuizSideBySide
+              originalHtml={renderHtmlWithMath(questionHtml || t("quizViewer.questionTextUnavailable"))}
+              translationHtml={translatedHtml(questionTextId)}
+              locale={quizTranslation.locale}
+              label={quizTranslation.label}
+              originalClassName="text-sm font-medium text-gray-900 leading-relaxed"
             />
           </div>
         )}

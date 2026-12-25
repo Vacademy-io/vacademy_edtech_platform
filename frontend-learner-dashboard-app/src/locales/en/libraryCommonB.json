@@ -190,6 +190,10 @@
     "answered": "Answered",
     "notAnswered": "Not answered",
     "incorrectTryAgain": "Incorrect. Try again.",
+    "translation": {
+      "show": "Show {{language}} translation",
+      "hide": "Hide {{language}} translation"
+    },
     "instantFeedback": {
       "checkAnswer": "Check answer",
       "checking": "Checking…",

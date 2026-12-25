@@ -190,6 +190,10 @@
         "answered": "Жауап берілді",
         "notAnswered": "Жауап берілмеді",
         "incorrectTryAgain": "Қате. Қайталап көріңіз.",
+        "translation": {
+            "show": "Аударманы көрсету ({{language}})",
+            "hide": "Аударманы жасыру ({{language}})"
+        },
         "instantFeedback": {
             "checkAnswer": "Жауапты тексеру",
             "checking": "Тексерілуде…",

@@ -193,6 +193,10 @@
         "answered": "Répondu",
         "notAnswered": "Sans réponse",
         "incorrectTryAgain": "Incorrect. Réessayez.",
+        "translation": {
+            "show": "Afficher la traduction ({{language}})",
+            "hide": "Masquer la traduction ({{language}})"
+        },
         "instantFeedback": {
             "checkAnswer": "Vérifier la réponse",
             "checking": "Vérification…",
