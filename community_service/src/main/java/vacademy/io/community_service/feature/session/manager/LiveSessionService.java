@@ -2555,6 +2555,9 @@ public class LiveSessionService {
             row.put("points", o != null ? o.points() : 0);
             row.put("rank_change", rankChange.get(p.getUsername()));
             row.put("streak", o != null ? o.streak() : p.getStreak());
+            // How fast this player answered this question, right or wrong; null = no answer / unscored
+            row.put("time_ms", o != null ? o.timeMs() : null);
+            row.put("result", o != null ? o.result() : null);
             top.add(row);
         }
         presenter.put("top", top);

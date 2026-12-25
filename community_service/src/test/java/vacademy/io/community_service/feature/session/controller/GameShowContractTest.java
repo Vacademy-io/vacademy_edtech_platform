@@ -604,8 +604,15 @@ class GameShowContractTest {
         assertThat(r1.get("fastest_correct").toString())
                 .isEqualTo("{\"name\":\"asha@example.com\",\"avatar\":\"peacock.sun\",\"time_ms\":400}");
         assertThat(r1.get("top").get(0).toString()).isEqualTo("{\"rank\":1,\"name\":\"asha@example.com\","
-                + "\"avatar\":\"peacock.sun\",\"score\":1000,\"points\":1000,\"rank_change\":0,\"streak\":1}");
+                + "\"avatar\":\"peacock.sun\",\"score\":1000,\"points\":1000,\"rank_change\":0,\"streak\":1,"
+                + "\"time_ms\":400,\"result\":\"CORRECT\"}");
         assertThat(r1.get("top").get(1).get("points").asInt()).isEqualTo(750);
+        assertThat(r1.get("top").get(1).get("time_ms").asLong()).isEqualTo(10_250);
+        // A wrong answer still shows how fast it came in
+        JsonNode wrongRow = r1.get("top").get(2);
+        assertThat(wrongRow.get("name").asText()).isEqualTo("bina@example.com");
+        assertThat(wrongRow.get("result").asText()).isEqualTo("WRONG");
+        assertThat(wrongRow.get("time_ms").isNumber()).isTrue();
         assertThat(r1.get("biggest_climb").isNull()).isTrue(); // first question: no change yet
         assertThat(r1.get("streak_3_plus_count").asInt()).isZero();
         assertThat(result(streamC, "g1").get("rank_change").asInt()).isZero();
