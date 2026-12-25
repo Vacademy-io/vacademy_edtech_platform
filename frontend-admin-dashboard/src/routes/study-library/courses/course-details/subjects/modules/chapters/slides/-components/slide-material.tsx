@@ -88,14 +88,17 @@ import { SPREADSHEET_DOC_TYPE } from './spreadsheet/spreadsheet-slide-data';
 import {
     FLASHCARDS_DOC_TYPE,
     POLL_DOC_TYPE,
+    SIMULATION_DOC_TYPE,
     activityTypeName,
     isActivityDocType,
     isEngagementEligibleSlide,
+    refusalMessage,
 } from './activity/activity-types';
 import { EngagementToggle } from './activity/engagement-toggle';
 import { FlashcardsSlideEditor } from './activity/flashcards-slide-editor';
 import { PollSlideEditor } from './activity/poll-slide-editor';
 import { GameSlideEditor } from './activity/game-slide-editor';
+import { SimulationSlideEditor } from './activity/simulation-slide-editor';
 import { AiSessionSlideEditor } from './ai-session/ai-session-slide-editor';
 import {
     AI_SESSION_TYPE_NAME,
@@ -2749,8 +2752,22 @@ export const SlideMaterial = ({
             }
 
             if (isActivityDocType(documentType)) {
-                // Flashcards / Poll / Game: JSON in document_slide.data, edited in place;
+                // Flashcards / Poll / Game / Simulation: JSON in document_slide.data, edited in place;
                 // the header Save Draft / Publish persist it (same contract as Discussion).
+                if (documentType === SIMULATION_DOC_TYPE) {
+                    // Recording a sign-off saves the slide by itself, so in a course that is
+                    // locked for this teacher the editor is shut. Giving an attempt back is
+                    // not an edit of the course and stays open.
+                    setContent(
+                        <SimulationSlideEditor
+                            key={`activity-${activeItem.id}-${historyRestoreKeyRef.current}`}
+                            slide={activeItem}
+                            isEditable={!viewOnly && !courseReadOnly}
+                            canGiveBack={!viewOnly}
+                        />
+                    );
+                    return;
+                }
                 const Editor =
                     documentType === FLASHCARDS_DOC_TYPE
                         ? FlashcardsSlideEditor
@@ -3849,7 +3866,15 @@ export const SlideMaterial = ({
                     lastSaveDraftOutcomeRef.current = 'success';
                 } catch (error) {
                     console.error(`Error saving ${activeItem.document_slide.type} slide:`, error);
-                    toast.error(t('slideEditor:slide.typeSaveError', { type: activeItem.document_slide.type.toLowerCase() }));
+                    // The server checks a simulation on save and says what is wrong with it.
+                    const refusal =
+                        activeItem.document_slide.type === SIMULATION_DOC_TYPE
+                            ? refusalMessage(error)
+                            : null;
+                    toast.error(
+                        refusal ??
+                            t('slideEditor:slide.typeSaveError', { type: activeItem.document_slide.type.toLowerCase() })
+                    );
                 }
                 return;
             }

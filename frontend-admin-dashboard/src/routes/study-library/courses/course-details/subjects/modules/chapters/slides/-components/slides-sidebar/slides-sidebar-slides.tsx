@@ -16,6 +16,7 @@ import {
     Cards,
     ChartBar,
     ChalkboardTeacher,
+    Strategy,
 } from '@phosphor-icons/react';
 import { Video, Sparkle } from '@phosphor-icons/react';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
@@ -157,6 +158,8 @@ export const getIcon = (
             return <ChartBar className={`${iconClass} text-primary-500`} />;
         case 'GAME':
             return <GameController className={`${iconClass} text-primary-500`} />;
+        case 'SIMULATION':
+            return <Strategy className={`${iconClass} text-primary-500`} />;
         case 'AI_SESSION':
             return <ChalkboardTeacher className={`${iconClass} text-primary-500`} />;
         case 'PRESENTATION':

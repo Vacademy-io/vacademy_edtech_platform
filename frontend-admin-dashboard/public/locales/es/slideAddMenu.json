@@ -38,6 +38,7 @@
         "flashcards": { "label": "Tarjetas de estudio", "description": "Un mazo para estudiar: voltea y elige Lo sé o Sigo aprendiendo" },
         "poll": { "label": "Encuesta", "description": "Una pregunta, pocas opciones; los estudiantes ven las respuestas de la clase" },
         "game": { "label": "Juego", "description": "Un juego HTML interactivo; se guarda la mejor puntuación" },
+        "simulation": { "label": "Simulación", "description": "Practica situaciones reales paso a paso en una página subida" },
         "aiSession": { "label": "Sesión con IA", "description": "Un tutor de IA enseña, evalúa, entrevista o hace juegos de rol con cada estudiante" },
         "spreadsheet": { "label": "Hoja de cálculo (Excel)", "description": "Sube un .xlsx; los estudiantes ven una cuadrícula de solo lectura" },
         "quiz": { "label": "Cuestionario", "description": "Diapositiva de cuestionario con tiempo" },

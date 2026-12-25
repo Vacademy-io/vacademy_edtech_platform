@@ -89,7 +89,8 @@
         "gamificationOff": "Los puntos están desactivados en tu instituto, así que nadie los gana todavía. Activa Ajustes → Insignias y recompensas.",
         "toastOn": "Los estudiantes ahora ganan {{points}} puntos por terminar esta diapositiva",
         "toastOff": "Esta diapositiva ya no otorga puntos",
-        "toastFailed": "No se pudo guardar. Inténtalo de nuevo."
+        "toastFailed": "No se pudo guardar. Inténtalo de nuevo.",
+        "hintSimulation": "Se completa al terminar cada parte una vez. Una vista previa no cuenta."
     },
     "sim": {
         "title": "Qué hicieron los estudiantes",
@@ -143,6 +144,99 @@
             "late": "Tarde",
             "missed": "Omitido",
             "info": "Nota"
+        },
+        "tag": {
+            "preview": "Vista previa",
+            "assessment": "Evaluación",
+            "notCounted": "No cuenta"
+        },
+        "countedHint": "Este intento cuenta para el límite del estudiante.",
+        "notCountedHint": "Este intento no cuenta. El estudiante lo ha recuperado.",
+        "doNotCount": "No contar este intento",
+        "countAgain": "Volver a contarlo",
+        "countFailed": "No se pudo guardar. Inténtalo de nuevo."
+    },
+    "simulation": {
+        "title": "Simulación",
+        "problems": {
+            "package": "Sube la página de la simulación antes de publicar.",
+            "noSteps": "Esta página no informa de los pasos. No se puede registrar ningún intento y los estudiantes no pueden completar la diapositiva."
+        },
+        "package": {
+            "heading": "Página de la simulación",
+            "empty": "Aún no se ha subido ninguna página.",
+            "hint": "Un solo archivo .html con todo dentro, de hasta 20 MB.",
+            "choose": "Elegir una página",
+            "replace": "Reemplazar página",
+            "uploading": "Subiendo…",
+            "uploadFailed": "No se pudo subir la página. Inténtalo de nuevo.",
+            "leftDuringUpload": "La página terminó de subirse después de que saliste de la diapositiva, así que no se adjuntó. Abre la diapositiva y elige el archivo de nuevo.",
+            "notHtml": "Elige un archivo .html.",
+            "tooBig": "Ese archivo supera los 20 MB. Usa una página más pequeña.",
+            "slow": "Esta página supera los 5 MB. Se abre despacio en los teléfonos.",
+            "version": "Versión {{version}}",
+            "size": "{{n}} MB",
+            "minutes": "Minutos: {{n}}",
+            "parts": "Partes: {{n}}",
+            "noParts": "La página no indica partes, así que toda la simulación cuenta como una sola.",
+            "reports": "Informa de los pasos",
+            "silent": "No informa de los pasos",
+            "description": {
+                "none": "La página no tiene bloque de descripción, así que su nombre es el del archivo.",
+                "bad": "No se pudo leer el bloque de descripción de la página, así que su nombre es el del archivo."
+            },
+            "skipped": "Partes omitidas: {{n}}. Cada una necesita su propio id y una página puede indicar hasta 50.",
+            "noCharset": "La página no indica su codificación de texto, así que algunas letras pueden verse mal. Pide a su autor que añada <meta charset=\"utf-8\"> al principio."
+        },
+        "use": {
+            "heading": "Cómo la usan los estudiantes",
+            "mode": {
+                "PRACTICE": "Práctica",
+                "ASSESSMENT": "Evaluación"
+            },
+            "modeHint": {
+                "PRACTICE": "Los estudiantes pueden jugar tantas veces como quieran.",
+                "ASSESSMENT": "Cada inicio se registra como un intento. Puedes limitar los intentos."
+            },
+            "attemptsPerPart": "Intentos por estudiante, por parte",
+            "attemptsWhole": "Intentos por estudiante, para toda la simulación",
+            "noLimit": "Sin límite",
+            "browserNote": "Una simulación se ejecuta en el navegador del estudiante. El límite cuenta los intentos registrados a través de Vacademy; no es un examen seguro.",
+            "startNote": "Empezar cuenta como un intento aunque el estudiante salga antes. Puedes devolver uno en Resultados."
+        },
+        "review": {
+            "heading": "Aprobación de un experto",
+            "hint": "Indica el experto que revisó esta simulación. Sin una aprobación, los estudiantes ven que ningún experto la ha revisado todavía.",
+            "name": "Nombre del experto",
+            "role": "Cargo",
+            "rolePlaceholder": "Por ejemplo: especialista en cuidados intensivos",
+            "date": "Fecha de la revisión",
+            "show": "Mostrar el nombre a los estudiantes",
+            "record": "Registrar la aprobación de la versión {{version}}",
+            "recordHint": "Esto también guarda tus otros cambios como borrador. Los estudiantes ven la aprobación después de que publiques.",
+            "saving": "Guardando…",
+            "saved": "Aprobación registrada.",
+            "failed": "No se pudo registrar la aprobación. Inténtalo de nuevo.",
+            "recorded": "Aprobación registrada para la versión {{version}}. Registrada por {{by}}, {{when}}.",
+            "staff": "un miembro del personal",
+            "stale": "La página cambió después de aprobar la versión {{version}}. Necesita una nueva aprobación.",
+            "none": "No hay ninguna aprobación registrada."
+        },
+        "preview": {
+            "open": "Vista previa",
+            "title": "Vista previa de la simulación",
+            "note": "Vista previa. Nada de lo que hagas aquí se registra.",
+            "steps": "Pasos informados: {{n}}",
+            "close": "Cerrar",
+            "loading": "Abriendo la simulación…",
+            "failed": "No se pudo abrir esta simulación."
+        },
+        "guide": {
+            "heading": "Cómo informa una página de los pasos",
+            "hint": "Da este texto a un desarrollador o a una herramienta de IA para crear una página.",
+            "copy": "Copiar",
+            "copied": "Copiado.",
+            "copyFailed": "No se pudo copiar. Selecciona el texto y cópialo."
         }
     }
 }

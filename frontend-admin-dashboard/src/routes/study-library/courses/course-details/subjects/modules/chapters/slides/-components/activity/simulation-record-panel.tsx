@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { ArrowClockwise, Footprints } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
@@ -11,6 +12,7 @@ import { cn } from '@/lib/utils';
 import {
     fetchSimAttempt,
     fetchSimRecord,
+    setSimAttemptCounted,
     type SimAttemptRow,
     type SimEvent,
     type SimPart,
@@ -94,12 +96,21 @@ const when = (iso: string | null): string => {
 
 /**
  * What learners did in a simulation page, for staff: every attempt step by step, and what
- * the class did as a whole. Shown on an HTML slide whose page reports its steps
- * (`vacademy:sim`); the page, not the app, decides what a step is.
+ * the class did as a whole. Shown on a Simulation slide, and on an HTML slide whose page
+ * reports its steps (`vacademy:sim`); the page, not the app, decides what a step is.
  */
-export function SimulationRecordPanel({ slideId }: { slideId: string }) {
+export function SimulationRecordPanel({
+    slideId,
+    defaultOpen = false,
+    canGiveBack = false,
+}: {
+    slideId: string;
+    defaultOpen?: boolean;
+    /** Staff may stop an assessment attempt from counting, or count it again. */
+    canGiveBack?: boolean;
+}) {
     const { t } = useTranslation('slideActivity');
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(defaultOpen);
     const [batch, setBatch] = useState(ALL_BATCHES);
     const [shown, setShown] = useState(PAGE);
     const [attempt, setAttempt] = useState<SimAttemptRow | null>(null);
@@ -111,6 +122,9 @@ export function SimulationRecordPanel({ slideId }: { slideId: string }) {
     });
     const data = query.data;
     const attempts = data?.attempts ?? [];
+    // The total leaves previews out, but a preview is still a row to look at.
+    const hasRecord = !!data && (data.totalAttempts > 0 || attempts.length > 0);
+    const listed = attempts.filter((a) => !a.preview).length;
 
     return (
         <section className="rounded-lg border border-neutral-200 bg-white p-3">
@@ -127,7 +141,7 @@ export function SimulationRecordPanel({ slideId }: { slideId: string }) {
                             ? t('sim.loading')
                             : query.isError
                               ? t('sim.error')
-                              : data && data.totalAttempts > 0
+                              : data && hasRecord
                                 ? `${t('sim.learners', { n: data.learners })} · ${t('sim.attempts', { n: data.totalAttempts })}`
                                 : t('sim.empty')}
                     </p>
@@ -142,8 +156,7 @@ export function SimulationRecordPanel({ slideId }: { slideId: string }) {
                         {t('sim.retry')}
                     </MyButton>
                 ) : (
-                    data &&
-                    data.totalAttempts > 0 && (
+                    hasRecord && (
                         <MyButton
                             type="button"
                             buttonType="secondary"
@@ -157,11 +170,11 @@ export function SimulationRecordPanel({ slideId }: { slideId: string }) {
                 )}
             </div>
 
-            {!query.isPending && !query.isError && data && data.totalAttempts === 0 && (
+            {!query.isPending && !query.isError && !hasRecord && (
                 <p className="mt-2 text-caption text-neutral-500">{t('sim.emptyHint')}</p>
             )}
 
-            {open && data && data.totalAttempts > 0 && (
+            {open && data && hasRecord && (
                 <div className="mt-4 space-y-3">
                     <Tabs defaultValue="attempts">
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -208,10 +221,10 @@ export function SimulationRecordPanel({ slideId }: { slideId: string }) {
                                     {t('sim.showMore')}
                                 </MyButton>
                             )}
-                            {data.totalAttempts > attempts.length && attempts.length <= shown && (
+                            {data.totalAttempts > listed && attempts.length <= shown && (
                                 <p className="text-caption text-neutral-500">
                                     {t('sim.newestOnly', {
-                                        shown: attempts.length,
+                                        shown: listed,
                                         total: data.totalAttempts,
                                     })}
                                 </p>
@@ -225,8 +238,29 @@ export function SimulationRecordPanel({ slideId }: { slideId: string }) {
                 </div>
             )}
 
-            {attempt && <AttemptDialog attempt={attempt} onClose={() => setAttempt(null)} />}
+            {attempt && (
+                <AttemptDialog
+                    slideId={slideId}
+                    attempt={attempt}
+                    canGiveBack={canGiveBack}
+                    onClose={() => setAttempt(null)}
+                />
+            )}
         </section>
+    );
+}
+
+/** What sets an attempt apart: a preview, an assessment, or one that was given back. */
+function AttemptTags({ attempt }: { attempt: SimAttemptRow }) {
+    const { t } = useTranslation('slideActivity');
+    return (
+        <>
+            {attempt.preview && <Chip>{t('sim.tag.preview')}</Chip>}
+            {!attempt.preview && attempt.mode === 'ASSESSMENT' && (
+                <Chip>{t('sim.tag.assessment')}</Chip>
+            )}
+            {attempt.counted === false && <Chip tone="warning">{t('sim.tag.notCounted')}</Chip>}
+        </>
     );
 }
 
@@ -257,6 +291,7 @@ function AttemptButton({ attempt, onSelect }: { attempt: SimAttemptRow; onSelect
                 {attempt.flagged > 0 && (
                     <Chip tone="warning">{t('sim.flagged', { n: attempt.flagged })}</Chip>
                 )}
+                <AttemptTags attempt={attempt} />
             </span>
             <span className="text-caption text-neutral-500">
                 {[
@@ -354,15 +389,39 @@ function ClassSteps({ parts, steps }: { parts: SimPart[]; steps: SimStep[] }) {
     );
 }
 
-function AttemptDialog({ attempt, onClose }: { attempt: SimAttemptRow; onClose: () => void }) {
+function AttemptDialog({
+    slideId,
+    attempt,
+    canGiveBack,
+    onClose,
+}: {
+    slideId: string;
+    attempt: SimAttemptRow;
+    canGiveBack: boolean;
+    onClose: () => void;
+}) {
     const { t } = useTranslation('slideActivity');
+    const queryClient = useQueryClient();
     const query = useQuery({
         queryKey: ['slide-sim-attempt', attempt.attemptId],
         queryFn: () => fetchSimAttempt(attempt.attemptId),
         staleTime: 15_000,
         retry: false,
     });
+    const setCounted = useMutation({
+        mutationFn: (counted: boolean) => setSimAttemptCounted(attempt.attemptId, counted),
+        // Keep the button busy until the row on screen is the one the server now holds.
+        onSuccess: () =>
+            Promise.all([
+                queryClient.invalidateQueries({
+                    queryKey: ['slide-sim-attempt', attempt.attemptId],
+                }),
+                queryClient.invalidateQueries({ queryKey: ['slide-sim-record', slideId] }),
+            ]),
+        onError: () => toast.error(t('sim.countFailed')),
+    });
     const row = query.data?.attempt ?? attempt;
+    const counted = row.counted !== false;
     const clock = simClock(row.activeMs);
     const finished = row.status === 'FINISHED';
     const name = row.name || t('sim.learner');
@@ -386,6 +445,7 @@ function AttemptDialog({ attempt, onClose }: { attempt: SimAttemptRow; onClose: 
                     {row.flagged > 0 && (
                         <Chip tone="warning">{t('sim.flagged', { n: row.flagged })}</Chip>
                     )}
+                    <AttemptTags attempt={row} />
                     <span className="text-caption text-neutral-500">
                         {[
                             when(row.startedAt),
@@ -396,6 +456,22 @@ function AttemptDialog({ attempt, onClose }: { attempt: SimAttemptRow; onClose: 
                             .join(' · ')}
                     </span>
                 </div>
+                {canGiveBack && !row.preview && row.mode === 'ASSESSMENT' && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-neutral-200 bg-neutral-50 p-3">
+                        <p className="min-w-0 flex-1 text-caption text-neutral-600">
+                            {counted ? t('sim.countedHint') : t('sim.notCountedHint')}
+                        </p>
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="small"
+                            disabled={setCounted.isPending}
+                            onClick={() => setCounted.mutate(!counted)}
+                        >
+                            {counted ? t('sim.doNotCount') : t('sim.countAgain')}
+                        </MyButton>
+                    </div>
+                )}
                 {query.isPending ? (
                     <div className="space-y-2" role="status" aria-label={t('sim.loading')}>
                         <Skeleton className="h-10 rounded-lg" />

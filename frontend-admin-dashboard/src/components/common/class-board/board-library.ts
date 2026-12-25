@@ -155,6 +155,7 @@ const DOC_CARD_TYPES: Record<string, LibraryItemType> = {
     FLASHCARDS: 'activity',
     POLL: 'activity',
     GAME: 'activity',
+    SIMULATION: 'activity',
     PDF: 'pdf',
     PPT_ANIM: 'deck',
     DOC: 'doc',

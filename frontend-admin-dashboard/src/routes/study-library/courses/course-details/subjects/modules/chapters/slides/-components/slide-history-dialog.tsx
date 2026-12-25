@@ -20,6 +20,7 @@ import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { cn } from '@/lib/utils';
 import { Slide } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-hooks/use-slides';
+import { noteVersionRestore } from './activity/use-sync-activity-draft';
 
 /* API payloads use snake_case (backend convention). */
 interface SlideContentHistoryItem {
@@ -140,6 +141,8 @@ export const SlideHistoryDialog = ({
         },
         onSuccess: async (data) => {
             toast.success(t('toast.restoreSuccess'));
+            // The open editor must not put its own edits back over the restored version.
+            noteVersionRestore(slideId);
             await queryClient.invalidateQueries({ queryKey: ['slides'] });
             queryClient.invalidateQueries({ queryKey: ['slide-content-history', slideId] });
             onRestored(data.restored_value, data.slide_status);

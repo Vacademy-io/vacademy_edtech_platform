@@ -4,6 +4,7 @@ import { useRouter } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import {
     ChalkboardTeacher,
+    Strategy,
     Clock,
     Code,
     Copy,
@@ -312,6 +313,11 @@ const getSlideTypeInfo = (sourceType: string | null | undefined) => {
             return {
                 icon: <GameController size={14} className="shrink-0 text-gray-500" />,
                 name: tSlideType('game'),
+            };
+        case 'SIMULATION':
+            return {
+                icon: <Strategy size={14} className="shrink-0 text-gray-500" />,
+                name: tSlideType('simulation'),
             };
         case 'AI_SESSION':
             return {

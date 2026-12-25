@@ -12,6 +12,10 @@ import {
     converDataToVideoFormat,
 } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-helper/helper';
 import { createQuizSlidePayload } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-components/quiz/utils/api-helpers';
+import {
+    SIMULATION_DOC_TYPE,
+    refusalMessage,
+} from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-components/activity/activity-types';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
 import { convertHtmlToPdf } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-helper/helper';
@@ -194,7 +198,8 @@ export function useNonAdminSlides(chapterId: string) {
                         docType === 'JUPYTER' ||
                         docType === 'SCRATCH' ||
                         // Spreadsheet JSON lives in slide state; the doc editor is empty.
-                        docType === 'SPREADSHEET'
+                        docType === 'SPREADSHEET' ||
+                        docType === SIMULATION_DOC_TYPE
                     ) {
                         // For interactive slides, always persist JSON from slide state, not HTML
                         currentData = slide.document_slide?.data || '';
@@ -276,7 +281,12 @@ export function useNonAdminSlides(chapterId: string) {
                 return true;
             } catch (error) {
                 console.error('❌ Error saving slide as published:', error);
-                toast.error(t('toasts.saveFailed'));
+                // The server checks a simulation on save and says what is wrong with it.
+                const refusal =
+                    slide?.document_slide?.type === SIMULATION_DOC_TYPE
+                        ? refusalMessage(error)
+                        : null;
+                toast.error(refusal ?? t('toasts.saveFailed'));
                 return false;
             }
         },

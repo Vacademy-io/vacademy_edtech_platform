@@ -48,16 +48,20 @@ import {
     Cards,
     ChartBar,
     ChalkboardTeacher,
+    Strategy,
 } from '@phosphor-icons/react';
 import {
     FLASHCARDS_DOC_TYPE,
     GAME_DOC_TYPE,
     POLL_DOC_TYPE,
+    SIMULATION_DOC_TYPE,
     createDefaultFlashcardsDataJson,
     createDefaultGameData,
     createDefaultPollData,
+    createDefaultSimulation,
     serializeGameData,
     serializePollData,
+    serializeSimulation,
 } from '../activity/activity-types';
 import {
     AI_SESSION_DOC_TYPE,
@@ -336,6 +340,12 @@ export const ChapterSidebarAddButton = () => {
                 value: 'game',
                 icon: <GameController className="size-4 text-primary-500" />,
                 description: t('menu.game.description'),
+            },
+            {
+                label: t('menu.simulation.label'),
+                value: 'simulation',
+                icon: <Strategy className="size-4 text-primary-500" />,
+                description: t('menu.simulation.description'),
             },
             {
                 label: t('menu.aiSession.label'),
@@ -934,10 +944,12 @@ export const ChapterSidebarAddButton = () => {
             case 'flashcards':
             case 'poll':
             case 'game':
+            case 'simulation':
             case 'ai-session': {
                 // Flashcards / Poll / Game: a DOCUMENT slide whose data is the deck, the
                 // poll or the game page as JSON (see activity/activity-types.ts). Created
                 // as a draft-ready slide; the teacher fills it in, then saves or publishes.
+                // Simulation: the JSON is a manifest that names the uploaded page.
                 // AI session: same storage, the JSON is the session config
                 // (see ai-session/ai-session-types.ts).
                 const docType =
@@ -947,7 +959,9 @@ export const ChapterSidebarAddButton = () => {
                           ? POLL_DOC_TYPE
                           : value === 'ai-session'
                             ? AI_SESSION_DOC_TYPE
-                            : GAME_DOC_TYPE;
+                            : value === 'simulation'
+                              ? SIMULATION_DOC_TYPE
+                              : GAME_DOC_TYPE;
                 const data =
                     docType === FLASHCARDS_DOC_TYPE
                         ? createDefaultFlashcardsDataJson()
@@ -955,11 +969,13 @@ export const ChapterSidebarAddButton = () => {
                           ? serializePollData(createDefaultPollData())
                           : docType === AI_SESSION_DOC_TYPE
                             ? serializeAiSessionConfig(createDefaultAiSessionConfig())
-                            : serializeGameData(createDefaultGameData());
+                            : docType === SIMULATION_DOC_TYPE
+                              ? serializeSimulation(createDefaultSimulation())
+                              : serializeGameData(createDefaultGameData());
                 try {
                     const slideId = crypto.randomUUID();
                     const uniqueTitle = generateUniqueDocumentSlideTitle(items || [], docType);
-                    // An empty deck, poll or game must never go live by itself: always a draft.
+                    // An empty deck, poll, game or simulation must never go live by itself: always a draft.
                     const response = await addUpdateDocumentSlide({
                         id: slideId,
                         title: uniqueTitle,

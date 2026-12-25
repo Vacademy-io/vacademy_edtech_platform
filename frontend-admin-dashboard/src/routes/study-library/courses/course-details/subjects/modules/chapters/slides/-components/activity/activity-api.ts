@@ -85,6 +85,12 @@ export interface SimAttemptRow {
     startedAt: string | null;
     lastEventAt: string | null;
     finishedAt: string | null;
+    /** PRACTICE | ASSESSMENT, as the slide was set when the attempt started. */
+    mode?: string;
+    /** Played by staff, or before the slide was published. Left out of the class numbers. */
+    preview?: boolean;
+    /** False once staff gave the attempt back. */
+    counted?: boolean;
 }
 
 export interface SimPart {
@@ -114,6 +120,7 @@ export interface SimRecord {
     parts: SimPart[];
     steps: SimStep[];
     batches: ActivityBatch[];
+    /** Class numbers: previews are left out of both, though `attempts` lists them. */
     learners: number;
     totalAttempts: number;
 }
@@ -163,6 +170,15 @@ export async function fetchSimAttempt(attemptId: string): Promise<SimAttemptDeta
         params: { attemptId, instituteId: getCurrentInstituteId() },
     });
     return data;
+}
+
+/** Give an attempt back to the learner, or count it again. */
+export async function setSimAttemptCounted(attemptId: string, counted: boolean): Promise<void> {
+    await authenticatedAxiosInstance.post(`${ROOT}/sim/attempt/counted`, {
+        attemptId,
+        instituteId: getCurrentInstituteId(),
+        counted,
+    });
 }
 
 // ── "Count as engagement" ────────────────────────────────────────────────────

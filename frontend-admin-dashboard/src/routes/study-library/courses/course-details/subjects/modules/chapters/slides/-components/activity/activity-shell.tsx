@@ -17,8 +17,8 @@ export const ALL_BATCHES = '__all__';
 
 /**
  * Header (icon, title, live / draft / unsaved state) and the Setup / Results tabs shared
- * by the Poll and Game slide editors. Results are staff-only and need a saved slide, so
- * the tabs appear only while editing.
+ * by the Poll, Game and Simulation slide editors. Results are staff-only and need a saved
+ * slide, so the tabs appear only while editing, unless `resultsInView` asks for them.
  */
 export function ActivityShell({
     slideId,
@@ -30,6 +30,7 @@ export function ActivityShell({
     setup,
     results,
     resultsLabel,
+    resultsInView = false,
 }: {
     slideId: string;
     icon: ReactNode;
@@ -40,6 +41,8 @@ export function ActivityShell({
     setup: ReactNode;
     results: ReactNode;
     resultsLabel: string;
+    /** Show Results to staff who can look at the slide but not edit it. */
+    resultsInView?: boolean;
 }) {
     const { t } = useTranslation('slideActivity');
     const status = useContentStore((s) => s.items.find((i) => i.id === slideId)?.status);
@@ -75,7 +78,7 @@ export function ActivityShell({
                     </span>
                 </div>
             </div>
-            {isEditable ? (
+            {isEditable || resultsInView ? (
                 <Tabs defaultValue="setup">
                     <TabsList>
                         <TabsTrigger value="setup">{t('tabs.setup')}</TabsTrigger>

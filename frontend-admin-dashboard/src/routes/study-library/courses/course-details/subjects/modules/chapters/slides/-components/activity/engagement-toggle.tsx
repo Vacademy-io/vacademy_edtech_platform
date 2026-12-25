@@ -15,7 +15,7 @@ const MAX_POINTS = 100;
 
 /**
  * "Count as engagement" for one course slide (Question, Quiz, HTML, Flashcards, Poll,
- * Game). When on, every learner who finishes the slide earns its points once, into the
+ * Game, Simulation). When on, every learner who finishes the slide earns its points once, into the
  * same points as daily engagement: points pill, leaderboard, streak and points badges.
  * No time window — the slide stays in the course. The server decides who earns.
  */
@@ -97,7 +97,11 @@ export function EngagementToggle({
                   ? t('engagement.hintFlashcards', {
                         defaultValue: 'Going through the deck once completes it.',
                     })
-                  : t('engagement.hintQuestion', { defaultValue: 'Submitting an answer completes it.' });
+                  : documentType === 'SIMULATION'
+                    ? t('engagement.hintSimulation')
+                    : t('engagement.hintQuestion', {
+                          defaultValue: 'Submitting an answer completes it.',
+                      });
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
