@@ -20,6 +20,7 @@ import vacademy.io.admin_core_service.features.assignment_ai_evaluation.service.
 import vacademy.io.admin_core_service.features.assignment_ai_evaluation.service.AssignmentCopyPdfBuilder;
 import vacademy.io.admin_core_service.features.common.entity.RichTextData;
 import vacademy.io.admin_core_service.features.credits.client.CreditClient;
+import vacademy.io.admin_core_service.features.institute.service.InstituteReportLanguageService;
 import vacademy.io.admin_core_service.features.learner_tracking.dto.AssignmentQuestionAnswerDTO;
 import vacademy.io.admin_core_service.features.learner_tracking.dto.AssignmentSlideActivityLogDTO;
 import vacademy.io.admin_core_service.features.learner_tracking.entity.ActivityLog;
@@ -68,6 +69,7 @@ class AssignmentAiEvaluationServiceTest {
     private AssignmentAiEvaluationNotifier notifier;
     private AssignmentAiEvaluationBatchRepository batchRepository;
     private AssignmentAiEvaluationService service;
+    private InstituteReportLanguageService reportLanguage;
     private CustomUserDetails teacher;
     private final Map<String, AssignmentAiEvaluation> rows = new HashMap<>();
 
@@ -84,9 +86,11 @@ class AssignmentAiEvaluationServiceTest {
         copyCheckClient = mock(AssignmentCopyCheckClient.class);
         notifier = mock(AssignmentAiEvaluationNotifier.class);
         batchRepository = mock(AssignmentAiEvaluationBatchRepository.class);
+        reportLanguage = mock(InstituteReportLanguageService.class);
         service = new AssignmentAiEvaluationService(evaluationRepository, batchRepository, trackedRepository,
                 slideRepository, assignmentSlideRepository, mediaService, creditClient, accessValidator, pdfBuilder,
-                copyCheckClient, new ObjectMapper(), notifier, mock(PlatformTransactionManager.class));
+                copyCheckClient, new ObjectMapper(), notifier, mock(PlatformTransactionManager.class),
+                reportLanguage);
         when(batchRepository.findLatest(any(), any(), any())).thenReturn(Optional.empty());
         // Queue reads served from the in-memory table.
         when(evaluationRepository.countByStatus(anyString())).thenAnswer(inv -> rows.values().stream()
@@ -185,6 +189,34 @@ class AssignmentAiEvaluationServiceTest {
         verifyNoInteractions(pdfBuilder);
         verify(evaluationRepository).setAiJobId(result.getId(), "job-1");
         assertEquals(AssignmentAiEvaluation.STATUS_PROCESSING, result.getStatus());
+    }
+
+    @Test
+    void theInstitutesReportLanguageGoesAsTheFeedbackLanguage() {
+        when(reportLanguage.getCode(INSTITUTE)).thenReturn("fr");
+
+        service.trigger(TRACKED, INSTITUTE, teacher);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> request = ArgumentCaptor.forClass(Map.class);
+        verify(copyCheckClient).submitGrade(request.capture());
+        @SuppressWarnings("unchecked")
+        Map<String, Object> examContext = (Map<String, Object>) request.getValue().get("exam_context");
+        assertEquals("fr", examContext.get("feedback_language"));
+    }
+
+    @Test
+    void anEnglishInstituteSendsNoFeedbackLanguage() {
+        when(reportLanguage.getCode(INSTITUTE)).thenReturn("en");
+
+        service.trigger(TRACKED, INSTITUTE, teacher);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> request = ArgumentCaptor.forClass(Map.class);
+        verify(copyCheckClient).submitGrade(request.capture());
+        @SuppressWarnings("unchecked")
+        Map<String, Object> examContext = (Map<String, Object>) request.getValue().get("exam_context");
+        assertFalse(examContext.containsKey("feedback_language"), "the request stays as it was");
     }
 
     @Test
