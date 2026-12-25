@@ -110,6 +110,35 @@ const endsWithPlaceholder = (trimmed: string): boolean => {
 
 const startsWithPlaceholder = (trimmed: string): boolean => /^\{\{\s*\d+\s*\}\}/.test(trimmed);
 
+/**
+ * Meta rejects a body with "more than two consecutive newline characters", which means more than
+ * one empty line between paragraphs. A line that holds only spaces looks empty to the admin, so
+ * it counts as empty here too. `[^\S\n]` is any whitespace except a newline, so `\r\n` is covered.
+ */
+const TOO_MANY_BLANK_LINES = /\n[^\S\n]*\n[^\S\n]*\n/;
+const SNIPPET_MAX = 40;
+
+/**
+ * The text line next to the first run of empty lines, so the admin can find the spot in a
+ * textarea that shows no line numbers. Prefers the line above the gap; a gap at the very top
+ * has none, so it falls back to the line below. Null when the body has no such run.
+ */
+export const tooManyBlankLinesNear = (body: string): string | null => {
+    const match = TOO_MANY_BLANK_LINES.exec(body);
+    if (!match) return null;
+    const above = body.slice(0, match.index).split('\n').pop()?.trim() ?? '';
+    if (above) {
+        return above.length > SNIPPET_MAX ? `…${above.slice(-SNIPPET_MAX)}` : above;
+    }
+    const below =
+        body
+            .slice(match.index + match[0].length)
+            .split('\n')
+            .find((line) => line.trim())
+            ?.trim() ?? '';
+    return below.length > SNIPPET_MAX ? `${below.slice(0, SNIPPET_MAX)}…` : below;
+};
+
 /** Everything that must hold before a draft can be saved. Deliberately permissive. */
 export const validateDraft = (
     t: TFunction,
@@ -180,6 +209,13 @@ export const validateForSubmit = (
             problems.push({
                 field: 'bodyText',
                 message: t('bodyTooLong', { length: body.length, max: BODY_MAX }),
+            });
+        }
+        const blankRunNear = tooManyBlankLinesNear(body);
+        if (blankRunNear !== null) {
+            problems.push({
+                field: 'bodyText',
+                message: t('bodyTooManyBlankLines', { near: blankRunNear }),
             });
         }
         const indexes = placeholderIndexes(body);

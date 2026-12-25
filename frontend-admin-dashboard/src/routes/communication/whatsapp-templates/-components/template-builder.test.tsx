@@ -57,7 +57,11 @@ vi.mock('../-services/template-api', () => ({
 }));
 
 import { TemplateBuilder } from './template-builder';
-import { looksLikeSignedUrl, safeSampleFileName } from '../-utils/template-validation';
+import {
+    looksLikeSignedUrl,
+    safeSampleFileName,
+    tooManyBlankLinesNear,
+} from '../-utils/template-validation';
 
 const PUBLIC_URL = 'https://cdn.example.com/WHATSAPP_TEMPLATE_MEDIA/inst-1/2f1c9c7e-banner.png';
 
@@ -208,6 +212,30 @@ describe('TemplateBuilder — header sample upload', () => {
         expect(urlInput.getAttribute('aria-invalid')).toBe('true');
     });
 
+    it('blocks submit on two empty lines in a row and points at the spot before Meta rejects it', () => {
+        render(<TemplateBuilder template={null} onClose={() => {}} />);
+        fireEvent.change(screen.getByPlaceholderText('order_confirmation'), {
+            target: { value: 'new_y_offer' },
+        });
+        // The body Meta rejected on 12-25 with "can't have more than two consecutive newline
+        // characters": two empty lines sat between the webinar line and the link line.
+        const body = screen.getByPlaceholderText(/Hello \{\{1\}\}/);
+        fireEvent.change(body, {
+            target: {
+                value: 'Join us for a free webinar tomorrow at 1 PM to explore how to use these AI tools.\n\n\n*Join the Free Webinar:* https://example.com/live\n\nSee you there!',
+            },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Submit for Approval' }));
+
+        expect(
+            screen.getByText(
+                /more than one empty line in a row near "…PM to explore how to use these AI tools\."/
+            )
+        ).toBeTruthy();
+        expect(screen.queryByText('bodyTooManyBlankLines')).toBeNull();
+        expect(body.getAttribute('aria-invalid')).toBe('true');
+    });
+
     it('renders every local validation problem from its own catalog, not as a raw key', () => {
         render(<TemplateBuilder template={null} onClose={() => {}} />);
         fireEvent.click(screen.getByRole('button', { name: 'Submit for Approval' }));
@@ -237,6 +265,27 @@ describe('looksLikeSignedUrl', () => {
         expect(
             looksLikeSignedUrl('https://res.cloudinary.com/x/image/upload/f_auto,q_auto/img')
         ).toBe(false);
+    });
+});
+
+describe('tooManyBlankLinesNear', () => {
+    it('lets one empty line between paragraphs through', () => {
+        expect(tooManyBlankLinesNear('Hello\n\nWorld')).toBeNull();
+        expect(tooManyBlankLinesNear('Hello\r\n\r\nWorld')).toBeNull();
+        expect(tooManyBlankLinesNear('Hello\nWorld')).toBeNull();
+    });
+
+    it('flags two empty lines in a row, including lines holding only spaces and Windows line ends', () => {
+        expect(tooManyBlankLinesNear('Hello\n\n\nWorld')).toBe('Hello');
+        expect(tooManyBlankLinesNear('Hello\n  \n\t\nWorld')).toBe('Hello');
+        expect(tooManyBlankLinesNear('Hello\r\n\r\n\r\nWorld')).toBe('Hello');
+    });
+
+    it('names the line below when the gap is at the very top, and shortens long lines', () => {
+        expect(tooManyBlankLinesNear('\n\n\nWorld')).toBe('World');
+        const long = 'a'.repeat(50);
+        expect(tooManyBlankLinesNear(`${long}\n\n\nWorld`)).toBe(`…${'a'.repeat(40)}`);
+        expect(tooManyBlankLinesNear(`\n\n\n${long}`)).toBe(`${'a'.repeat(40)}…`);
     });
 });
 
