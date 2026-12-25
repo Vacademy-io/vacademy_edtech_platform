@@ -19,8 +19,15 @@ public interface ScormLearnerProgressRepository extends JpaRepository<ScormLearn
 
     List<ScormLearnerProgress> findByUserIdAndSlideIdOrderByAttemptNumberDesc(String userId, String slideId);
 
+    List<ScormLearnerProgress> findBySlideId(String slideId);
+
     /** updated_at is not written by the entity, so commits stamp it here with the database clock. */
     @Modifying
     @Query(value = "UPDATE scorm_learner_progress SET updated_at = CURRENT_TIMESTAMP WHERE id = :id", nativeQuery = true)
     int touchUpdatedAt(@Param("id") String id);
+
+    /** A new attempt opened by "Replace file" keeps the learner's last-active time: they have not done anything yet. */
+    @Modifying
+    @Query(value = "UPDATE scorm_learner_progress SET updated_at = :lastActive WHERE id = :id", nativeQuery = true)
+    int setUpdatedAt(@Param("id") String id, @Param("lastActive") java.sql.Timestamp lastActive);
 }
