@@ -35,6 +35,8 @@ export interface GameShowSessionSettings {
     phone_sounds: boolean;
     /** Phones show only the answer buttons on choice questions (question + options on the big screen). */
     phone_buttons_only: boolean;
+    /** After each reveal phones show right / wrong and points. Off (tests, surveys): only "answer saved"; the end summary is unchanged. */
+    phone_show_result: boolean;
     allow_custom_avatars: boolean;
 }
 

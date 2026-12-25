@@ -25,6 +25,7 @@ export const DEFAULT_GAME_SHOW_SETTINGS: GameShowSessionSettings = {
     classic_scoreboard_each_question: false,
     phone_sounds: false,
     phone_buttons_only: false,
+    phone_show_result: true,
     allow_custom_avatars: true,
 };
 
@@ -76,6 +77,7 @@ export function normaliseGameShowSettings(raw?: Partial<GameShowSessionSettings>
         classic_scoreboard_each_question: bool(r.classic_scoreboard_each_question, d.classic_scoreboard_each_question),
         phone_sounds: bool(r.phone_sounds, d.phone_sounds),
         phone_buttons_only: bool(r.phone_buttons_only, d.phone_buttons_only),
+        phone_show_result: bool(r.phone_show_result, d.phone_show_result),
         allow_custom_avatars: bool(r.allow_custom_avatars, d.allow_custom_avatars),
     };
 }

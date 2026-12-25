@@ -9,6 +9,7 @@
  */
 import {
     Camera,
+    CheckCircle,
     DeviceMobile,
     Fire,
     Lightning,
@@ -346,6 +347,19 @@ export function GameShowOptionsFields({
                         hint="For a classroom with a projector: the question and options stay on the big screen, phones show just the coloured buttons. Leave off for remote classes."
                         checked={value.phone_buttons_only}
                         onChange={(c) => set('phone_buttons_only', c)}
+                        disabled={disabled}
+                    />
+                    <SwitchRow
+                        id="game_phone_show_result"
+                        icon={<CheckCircle className="size-4 text-primary-500" />}
+                        title="Phones show right / wrong after each question"
+                        hint={
+                            value.phone_show_result
+                                ? 'On: after each reveal, every phone shows if its answer was right, with its points.'
+                                : 'Off: after each question phones only show that the answer was saved (good for tests and surveys). The summary at the end follows "Leaderboard at the end".'
+                        }
+                        checked={value.phone_show_result}
+                        onChange={(c) => set('phone_show_result', c)}
                         disabled={disabled}
                     />
                     <SwitchRow
