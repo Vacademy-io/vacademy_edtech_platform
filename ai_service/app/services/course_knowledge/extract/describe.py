@@ -144,7 +144,7 @@ def _document(ref: SlideRef, row: Optional[tuple]) -> None:
         ref.pointer_kind = "inline"
         ref.inline_segments = documents.discussion_segments(body)
         ref.extras["text_kind"] = "document"
-    elif dtype in ("FLASHCARDS", "POLL", "GAME"):
+    elif dtype in ("FLASHCARDS", "POLL", "GAME", "SIMULATION"):
         ref.pointer_kind = "inline"
         ref.inline_segments = documents.activity_segments(body, dtype)
         ref.extras["text_kind"] = "lesson"

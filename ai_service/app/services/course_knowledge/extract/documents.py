@@ -88,13 +88,33 @@ def discussion_segments(raw: Optional[str]) -> List[Segment]:
 
 
 def activity_segments(raw: Optional[str], doc_type: str) -> List[Segment]:
-    """FLASHCARDS / POLL / GAME slides store JSON. Index only the lesson text.
+    """FLASHCARDS / POLL / GAME / SIMULATION slides store JSON. Index only the lesson text.
 
     FLASHCARDS: each card's front and back. POLL: the question and its choices
     (votes live in slide_activity_response and are never indexed). GAME: the
-    teacher's instructions only, never the page's HTML or script.
+    teacher's instructions only, never the page's HTML or script. SIMULATION:
+    what a learner reads before starting (name, summary, the stories inside
+    and whether it is practice or an assessment), never the package pointer,
+    the sign-off or what learners did in it.
     """
     data = _json_obj(raw) or {}
+    if doc_type == "SIMULATION":
+        name = str(data.get("name") or "").strip()
+        summary = str(data.get("summary") or "").strip()
+        parts = [
+            str(p.get("label") or "").strip()
+            for p in data.get("parts") or []
+            if isinstance(p, dict) and str(p.get("label") or "").strip()
+        ]
+        if not (name or summary or parts):
+            return []
+        use = "assessment" if str(data.get("mode") or "").strip().upper() == "ASSESSMENT" else "practice"
+        lines = [f"Simulation ({use}): {name}" if name else f"Simulation ({use})"]
+        if summary:
+            lines.append(summary)
+        if parts:
+            lines.append("Parts:\n" + "\n".join(f"- {p}" for p in parts))
+        return [Segment(text="\n".join(lines)[:10_000], label="Simulation")]
     if doc_type == "FLASHCARDS":
         lines = []
         for card in data.get("cards") or []:
