@@ -42,7 +42,7 @@ import { WarningCircle } from '@phosphor-icons/react';
 // Backend returns a Vacademy exception body ({ ex, responseCode, ... }) rather
 // than a generic message, so surface that instead of a one-size-fits-all
 // "upload failed" toast the admin then has to dig out of devtools.
-const getScormUploadErrorMessage = (err: unknown, t: TFunction): string => {
+export const getScormUploadErrorMessage = (err: unknown, t: TFunction): string => {
     if (axios.isAxiosError(err)) {
         const data = err.response?.data as
             | { ex?: string; responseCode?: string; detail?: string }
