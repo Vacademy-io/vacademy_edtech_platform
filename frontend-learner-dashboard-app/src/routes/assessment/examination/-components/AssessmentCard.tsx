@@ -40,6 +40,8 @@ import {
 } from "@phosphor-icons/react";
 import {
   canShowLatestAttemptReport,
+  hasSubmittedManualTest,
+  isResultHeld,
   surveyCardState,
 } from "../-utils/survey-card-state";
 import { summarizeAttempts } from "../-utils/attempt-limit";
@@ -90,6 +92,7 @@ export const AssessmentCard = ({
   const [openingReport, setOpeningReport] = useState(false);
   const [showSurveyConfirmDialog, setShowSurveyConfirmDialog] = useState(false);
   const [isRestarting, setIsRestarting] = useState(false);
+  const [showReattemptConfirm, setShowReattemptConfirm] = useState(false);
 
   // Helper to safely close dialogs
   const handleClosePopup = () => setShowPopup(false);
@@ -118,7 +121,7 @@ export const AssessmentCard = ({
     setShowSurveyConfirmDialog(false);
   };
 
-  const handleAction = async () => {
+  const handleAction = async (reattemptConfirmed = false) => {
     // If attempting to resume. A PREVIEW attempt was never actually started
     // (start was never called), so the backend's restart endpoint rejects it —
     // only a LIVE attempt is resumable.
@@ -140,6 +143,15 @@ export const AssessmentCard = ({
       const usedAttempts = assessmentInfo.created_attempts ?? 0;
 
       if (maxAttempts > usedAttempts) {
+        // The paper is already with the teacher: ask before a fresh attempt,
+        // which would need everything answered and uploaded all over again.
+        if (
+          !reattemptConfirmed &&
+          hasSubmittedManualTest(assessmentInfo, usedAttempts)
+        ) {
+          setShowReattemptConfirm(true);
+          return;
+        }
         // Await the write so InstructionID_and_AboutID is persisted before the
         // InstructionPage mounts and reads it — otherwise the first load reads
         // a null key and crashes (works only after a refresh).
@@ -216,6 +228,11 @@ export const AssessmentCard = ({
   const getButtonLabel = () => {
     if (isResume) return t("card.button.resume");
     if (attemptsExhausted) return t("card.button.ended");
+    if (
+      hasSubmittedManualTest(assessmentInfo, assessmentInfo.created_attempts ?? 0)
+    ) {
+      return t("card.button.attemptAgain");
+    }
     if (assessmentInfo.play_mode === "SURVEY") return t("card.button.startSurvey");
     if (["PRACTICE", "MOCK"].includes(assessmentInfo.play_mode)) return t("card.button.start");
     return t("card.button.joinNow");
@@ -253,6 +270,20 @@ export const AssessmentCard = ({
     assessmentInfo.user_attempts !== null && assessmentInfo.user_attempts !== 0
       ? assessmentInfo.user_attempts
       : (assessmentInfo.assessment_attempts ?? 0);
+
+  // A teacher-checked test the learner has already sent in: say so on the
+  // card, so a learner who is unsure does not start over just to upload again.
+  const manualSubmitted =
+    isLive && hasSubmittedManualTest(assessmentInfo, usedAttempts);
+  const beingChecked = manualSubmitted && isResultHeld(assessmentInfo);
+  const reattemptSummary = summarizeAttempts(usedAttempts, maxAttempts);
+  const reattemptDescription =
+    reattemptSummary?.kind === "used"
+      ? t("card.dialog.reattemptSubmitted.descriptionCounted", {
+          next: reattemptSummary.used + 1,
+          max: reattemptSummary.max,
+        })
+      : t("card.dialog.reattemptSubmitted.description");
 
   const showPlayModeChip = assessment_types === "ASSESSMENT";
   // A survey is filled once, like a form: no "attempts used" or "not attempted".
@@ -459,6 +490,14 @@ export const AssessmentCard = ({
                   {metaParts.join(" · ")}
                 </p>
               )}
+              {manualSubmitted && (
+                <span className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full border border-success-200 bg-success-50 px-2.5 py-1 text-caption font-medium text-success-700">
+                  <CheckCircle size={14} weight="fill" aria-hidden="true" />
+                  {beingChecked
+                    ? t("card.meta.submittedBeingChecked")
+                    : t("card.meta.submitted")}
+                </span>
+              )}
             </div>
 
             {isLive && (
@@ -542,6 +581,39 @@ export const AssessmentCard = ({
             </Button>
             <Button onClick={handleRestartAssessment} disabled={isRestarting}>
               {isRestarting ? t("card.dialog.resume.resuming") : t("card.button.resume")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* New attempt on a teacher-checked test already submitted */}
+      <AlertDialog
+        open={showReattemptConfirm}
+        onOpenChange={setShowReattemptConfirm}
+      >
+        <AlertDialogContent className="max-w-sm rounded-lg p-6">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-title">
+              {t("card.dialog.reattemptSubmitted.title")}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-muted-foreground">
+              {reattemptDescription}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="mt-4 gap-3 sm:gap-2">
+            <Button
+              variant="ghost"
+              onClick={() => setShowReattemptConfirm(false)}
+            >
+              {t("card.dialog.reattemptSubmitted.keep")}
+            </Button>
+            <Button
+              onClick={() => {
+                setShowReattemptConfirm(false);
+                void handleAction(true);
+              }}
+            >
+              {t("card.dialog.reattemptSubmitted.start")}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

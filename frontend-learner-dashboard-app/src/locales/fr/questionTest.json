@@ -74,7 +74,8 @@
             "submitSuccess": "Test soumis avec succès !",
             "retrying": "Échec de la soumission. Nouvelle tentative ({{attempt}}/{{max}})...",
             "submitFailed": "Impossible de soumettre votre test. Veuillez vérifier votre connexion et réessayer.",
-            "copyUploaded": "Copie téléversée. Vérifiez-la, puis appuyez sur Soumettre."
+            "copyUploaded": "Copie téléversée. Vérifiez-la, puis appuyez sur Soumettre.",
+            "copySubmitted": "Copie soumise ! Votre enseignant va la corriger."
         }
     },
     "networkStatus": {

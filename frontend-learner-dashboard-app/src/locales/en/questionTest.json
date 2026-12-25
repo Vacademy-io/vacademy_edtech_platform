@@ -98,7 +98,8 @@
             "submitSuccess": "Assessment submitted successfully!",
             "retrying": "Submission failed. Retrying ({{attempt}}/{{max}})...",
             "submitFailed": "Failed to submit your assessment. Please check your connection and try again.",
-            "copyUploaded": "Answer copy uploaded. Check it, then press Submit."
+            "copyUploaded": "Answer copy uploaded. Check it, then press Submit.",
+            "copySubmitted": "Answer copy submitted! Your teacher will check it."
         }
     },
     "networkStatus": {
