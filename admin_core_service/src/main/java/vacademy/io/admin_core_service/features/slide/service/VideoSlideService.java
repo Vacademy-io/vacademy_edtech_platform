@@ -439,12 +439,24 @@ public class VideoSlideService {
 
         switch (slideStatus) {
             case PUBLISHED -> {
+                String previousPublishedUrl = videoSlide.getPublishedUrl();
                 if (StringUtils.hasText(dto.getPublishedUrl())) {
                     videoSlide.setPublishedUrl(dto.getPublishedUrl());
                     videoSlide.setPublishedVideoLengthInMillis(dto.getPublishedVideoLengthInMillis());
                 } else {
                     videoSlide.setPublishedUrl(dto.getUrl());
                     videoSlide.setPublishedVideoLengthInMillis(dto.getVideoLengthInMillis());
+                }
+                // A different video went live (Replace file, Edit Link): the draft follows it.
+                // Left behind, the old draft url is what the editor's next save (video
+                // questions, Publish) sends as the published url, putting the old video back.
+                String nowPublishedUrl = videoSlide.getPublishedUrl();
+                if (StringUtils.hasText(nowPublishedUrl) && !nowPublishedUrl.equals(previousPublishedUrl)) {
+                    videoSlide.setUrl(nowPublishedUrl);
+                    Long publishedLength = videoSlide.getPublishedVideoLengthInMillis();
+                    if (publishedLength != null && publishedLength > 0) {
+                        videoSlide.setVideoLengthInMillis(publishedLength);
+                    }
                 }
             }
             case DRAFT, UNSYNC -> {

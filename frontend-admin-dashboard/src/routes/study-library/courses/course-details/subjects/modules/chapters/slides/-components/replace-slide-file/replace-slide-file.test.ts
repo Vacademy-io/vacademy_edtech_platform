@@ -167,6 +167,23 @@ describe('payloads', () => {
         });
     });
 
+    it('video: passes embedded fields through, since the server overwrites them on every save', () => {
+        const p = buildVideoReplacePayload(
+            slide({
+                source_type: 'VIDEO',
+                video_slide: {
+                    id: 'v1',
+                    title: 'Clip',
+                    source_type: 'FILE_ID',
+                    embedded_type: 'SCRATCH',
+                } as Slide['video_slide'],
+            }),
+            'new-video',
+            61000
+        );
+        expect(p.video_slide).toMatchObject({ embedded_type: 'SCRATCH' });
+    });
+
     it('audio: keeps thumbnail and transcript, sets the new file and length', () => {
         const p = buildAudioReplacePayload(
             slide({
