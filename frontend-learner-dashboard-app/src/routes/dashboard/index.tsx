@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { openInBrowser } from "@/lib/open-in-browser";
+import { createLatestRunGate } from "@/lib/latest-run-gate";
 import { formatDate } from "@/lib/formatters";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { LayoutContainer } from "@/components/common/layout-container/layout-container";
@@ -418,6 +419,8 @@ function DashboardComponent() {
   // Where the Fun greeting row is drawn (full width above the columns).
   const [funHeaderSlot, setFunHeaderSlot] = useState<HTMLDivElement | null>(null);
   const { setData: setGamificationData } = usePlayGamificationStore();
+  // Orders the overlapping runs of the gamification effect below.
+  const gamificationRuns = useRef(createLatestRunGate());
   const { instituteId } = useInstituteFeatureStore();
   const queryClient = useQueryClient();
   // Today module slot (D3/D4): lg and up = the rail, chosen from the screen
@@ -909,6 +912,9 @@ function DashboardComponent() {
   useEffect(() => {
     if (!data || !instituteId || !showGamification) return;
 
+    // This effect runs again as each input lands (attendance, the course tree),
+    // and its runs finish in any order.
+    const run = gamificationRuns.current.start();
     const refreshGamification = async () => {
       try {
         // Fetch 30 days of activity for streak calculation
@@ -996,6 +1002,12 @@ function DashboardComponent() {
         // agree with a leaderboard; overlay the server's totals, level,
         // breakdown and streak when it answered (D2).
         const gamificationData = applyServerPoints(computed, serverPoints);
+
+        // A run that started earlier worked from less (no attendance yet means
+        // no points for live classes). If a later run has already been shown,
+        // this one must not put its figures back over it: that made the points
+        // breakdown differ from one visit to the next.
+        if (!gamificationRuns.current.claim(run)) return;
 
         // Cache the FINAL figures (after the server overlay) for pages that read
         // the cache on a fresh load; compute no longer writes it (D2).
