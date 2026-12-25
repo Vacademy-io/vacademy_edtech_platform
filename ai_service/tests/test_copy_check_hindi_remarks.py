@@ -114,6 +114,26 @@ def test_the_request_schema_keeps_the_feedback_language():
     assert ExamContext().model_dump()["feedback_language"] is None
 
 
+def test_the_institutes_english_remarks_choice_reaches_the_run():
+    from app.schemas.copy_check import CopyCheckGradeRequest
+
+    # What assessment-service sends for an institute that keeps every remark in English.
+    req = CopyCheckGradeRequest(
+        process_id="p", attempt_id="a", assessment_id="x", institute_id="i",
+        pdf_url="http://copy.pdf", questions=[], callback_base_url="http://cb",
+        exam_context={"answer_language": "hi", "remarks_language": "ENGLISH"},
+    )
+    ctx = req.model_dump()["exam_context"]
+    assert ctx["remarks_language"] == "ENGLISH"
+    assert not prompt_builder.remarks_in_copy_language(ctx)
+    # Not sent (AUTO) -> remarks in the copy's language, as before.
+    auto = CopyCheckGradeRequest(
+        process_id="p", attempt_id="a", assessment_id="x", institute_id="i",
+        pdf_url="http://copy.pdf", questions=[], callback_base_url="http://cb", exam_context={"answer_language": "hi"},
+    ).model_dump()["exam_context"]
+    assert prompt_builder.remarks_in_copy_language(auto)
+
+
 def test_remarks_language_setting():
     assert prompt_builder.remarks_in_copy_language(None)
     assert prompt_builder.remarks_in_copy_language({})

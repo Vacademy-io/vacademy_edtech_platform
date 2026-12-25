@@ -84,6 +84,12 @@ class ExamContext(BaseModel):
     # "sa", ...; prompt_builder.feedback_language_block lists what is honoured).
     # Absent = decided from the copy's language, as before.
     feedback_language: Optional[str] = None
+    # The institute's "Remarks language" (Evaluation settings), sent by
+    # assessment-service: ENGLISH keeps every copy's remarks in English; absent
+    # or AUTO = a Hindi/Indian-language copy gets remarks in its own language
+    # (prompt_builder.remarks_in_copy_language). Without this field pydantic
+    # dropped it and the ENGLISH choice never reached the run.
+    remarks_language: Optional[str] = None
     # The examination board ("CBSE", "ICSE", "Maharashtra State Board" ...) and the
     # institute's own wording rules for remarks. Either picks how remarks on the
     # checked copy are worded (copy_check/board_guidelines.py).
