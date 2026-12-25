@@ -15,6 +15,8 @@ export interface QuizSettings {
     reAttemptCount: number;
     /** Study mode: learners check each answer and see the key before moving on. Off by default. */
     showAnswerAfterEachQuestion: boolean;
+    /** Side by side: learners see the course's quiz translation next to each question. Off by default. */
+    showTranslation: boolean;
 }
 
 interface QuizSettingsPanelProps {
@@ -22,9 +24,17 @@ interface QuizSettingsPanelProps {
     onChange: (settings: QuizSettings) => void;
     onSave: () => void;
     isSaving: boolean;
+    /** The institute has side-by-side quiz translation on: offer "Show translation". Off by default. */
+    showTranslationOption?: boolean;
 }
 
-const QuizSettingsPanel = ({ settings, onChange, onSave, isSaving }: QuizSettingsPanelProps) => {
+const QuizSettingsPanel = ({
+    settings,
+    onChange,
+    onSave,
+    isSaving,
+    showTranslationOption = false,
+}: QuizSettingsPanelProps) => {
     const { t } = useTranslation('studyLibraryQuizSettingsPanel');
     const update = (patch: Partial<QuizSettings>) => onChange({ ...settings, ...patch });
 
@@ -192,6 +202,29 @@ const QuizSettingsPanel = ({ settings, onChange, onSave, isSaving }: QuizSetting
                     {t('showAnswerAfterEachQuestion')}
                 </label>
             </div>
+
+            {showTranslationOption && (
+                <>
+                    <div className="h-4 w-px bg-neutral-300" />
+
+                    {/* Side-by-side translation — the course's quiz translation language next to each question */}
+                    <div className="flex items-center gap-2" title={t('showTranslationHint')}>
+                        <input
+                            type="checkbox"
+                            id="qs-show-translation"
+                            className="accent-primary-500"
+                            checked={settings.showTranslation}
+                            onChange={(e) => update({ showTranslation: e.target.checked })}
+                        />
+                        <label
+                            htmlFor="qs-show-translation"
+                            className="cursor-pointer select-none font-medium text-neutral-700"
+                        >
+                            {t('showTranslation')}
+                        </label>
+                    </div>
+                </>
+            )}
 
             <div className="ml-auto">
                 <MyButton

@@ -100,6 +100,7 @@ export interface Slide {
         negative_marking?: number;
         partial_marking?: boolean | null;
         show_answer_after_each_question?: boolean | null;
+        show_translation?: boolean | null;
         questions?: BackendQuestion[];
     } | null;
     is_loaded: boolean;

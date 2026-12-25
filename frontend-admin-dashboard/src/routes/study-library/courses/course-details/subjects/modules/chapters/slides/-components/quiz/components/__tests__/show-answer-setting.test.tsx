@@ -19,6 +19,7 @@ const baseSettings: QuizSettings = {
     reAttemptCountEnabled: false,
     reAttemptCount: 3,
     showAnswerAfterEachQuestion: false,
+    showTranslation: false,
 };
 
 const slide = (quizSlide: Record<string, unknown> | null) =>
