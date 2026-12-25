@@ -64,7 +64,7 @@ function SurveyRow({ survey }: { survey: AvailableSurvey }) {
   const done = survey.submitted && !survey.allow_multiple;
   const closes = survey.ends_at ? new Date(survey.ends_at) : null;
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4 md:flex-row md:items-center">
+    <div data-dflt-card="" className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4 md:flex-row md:items-center">
       <div className="min-w-0 flex-1">
         <h2 className="text-subtitle font-semibold text-neutral-900">{survey.title}</h2>
         {survey.description?.trim() ? (

@@ -62,7 +62,7 @@ export const CertificateRequirementsCard = ({
     : Math.min(100, (passed * 100) / Math.max(1, required));
 
   return (
-    <div className="mb-4 flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-800">
+    <div data-dflt-card="" className="mb-4 flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-800">
       <div className="flex items-start gap-3">
         <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-500">
           <Certificate size={20} />

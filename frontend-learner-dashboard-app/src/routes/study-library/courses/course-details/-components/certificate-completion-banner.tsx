@@ -86,7 +86,7 @@ export const CertificateCompletionBanner = ({
 
     return (
         <>
-            <div className={cn(
+            <div data-dflt-card="" className={cn(
                 "mb-4 p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm animate-fade-in-up",
                 // Vibrant — semantic success surface (completion status)
                 "[.ui-vibrant_&]:bg-success-50 dark:[.ui-vibrant_&]:bg-success-500/10",

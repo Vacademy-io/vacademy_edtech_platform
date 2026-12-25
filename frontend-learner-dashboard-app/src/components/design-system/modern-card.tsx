@@ -56,6 +56,10 @@ const ModernCard = forwardRef<HTMLDivElement, ModernCardProps>(
     return (
       <div
         ref={ref}
+        // The white variants are cards to the default look, which floats them
+        // (styles/default-theme.css). The attribute does nothing on a skin or
+        // outside the signed-in shell.
+        data-dflt-card={variant === "default" || variant === "elevated" ? "" : undefined}
         className={cn(
           modernCardVariants.base,
           modernCardVariants.variant[variant],

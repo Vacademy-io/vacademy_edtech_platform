@@ -471,9 +471,10 @@ export default function ProfilePage() {
                   mascot in the corner); vibrant gets the primary-50 wash +
                   top rail. Default rendering is unchanged. */}
               <div
+                data-dflt-card=""
                 data-tone="brand"
                 className={cn(
-                  "bg-card rounded-xl border shadow overflow-hidden relative corp:shadow-xs dflt:shadow-xs",
+                  "bg-card rounded-xl border shadow overflow-hidden relative corp:shadow-xs",
                   "[.ui-play_&]:rounded-play-card [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:shadow-play-card",
                   // Play proper: the identity card is tinted with the institute's colour
                   VIVID_CARD,
@@ -559,7 +560,7 @@ export default function ProfilePage() {
                   as a paid subscription to App Review (Apple 3.1.1). */}
               {displaySettings?.profile?.showMembershipStatus &&
                 !shouldHidePaidPurchaseUI() && (
-                <div className="bg-card rounded-xl border shadow p-6 corp:shadow-xs dflt:shadow-xs [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card">
+                <div data-dflt-card="" className="bg-card rounded-xl border shadow p-6 corp:shadow-xs [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card">
                   <h3 className="text-sm font-semibold text-foreground mb-4">
                     Membership Status
                   </h3>
@@ -575,7 +576,7 @@ export default function ProfilePage() {
                   Options are the institute's enabled locales (English plus
                   the current selection until an institute enables more). */}
               {!profileCards.hideLanguage && (
-                <div className="bg-card rounded-xl border shadow p-6 corp:shadow-xs dflt:shadow-xs [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card">
+                <div data-dflt-card="" className="bg-card rounded-xl border shadow p-6 corp:shadow-xs [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card">
                   <h3 className="text-sm font-semibold text-foreground mb-1">
                     {t("profile.language", "Language")}
                   </h3>
@@ -610,7 +611,7 @@ export default function ProfilePage() {
             >
               {/* Academic Journey Card */}
               {showAcademicSection && !profileCards.hideAcademicJourney && (
-                <div data-tone="sky" className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section corp:shadow-xs dflt:shadow-xs corp:md:p-6 dflt:md:p-6 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card vivid:border-play-tone-line vivid:shadow-play-lip-tone">
+                <div data-dflt-card="" data-tone="sky" className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section corp:shadow-xs corp:md:p-6 dflt:md:p-6 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card vivid:border-play-tone-line vivid:shadow-play-lip-tone">
                   <h3 className="text-lg font-semibold text-foreground flex items-center gap-2 corp:text-base">
                     <span className="w-1 h-6 bg-primary-500 rounded-full corp:hidden [.ui-play_&]:bg-play-brand vivid:bg-play-tone"></span>
                     Academic Journey
@@ -687,7 +688,7 @@ export default function ProfilePage() {
 
               {/* Contact & Location Card */}
               {showContactSection && !profileCards.hideContactLocation && (
-                <div data-tone="tangerine" className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section corp:shadow-xs dflt:shadow-xs corp:md:p-6 dflt:md:p-6 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card vivid:border-play-tone-line vivid:shadow-play-lip-tone">
+                <div data-dflt-card="" data-tone="tangerine" className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section corp:shadow-xs corp:md:p-6 dflt:md:p-6 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card vivid:border-play-tone-line vivid:shadow-play-lip-tone">
                   <h3 className="text-lg font-semibold text-foreground flex items-center gap-2 corp:text-base">
                     <span className="w-1 h-6 bg-secondary-500 rounded-full corp:hidden dflt:bg-primary-500 [.ui-play_&]:bg-play-brand vivid:bg-play-tone"></span>
                     Contact & Location
@@ -790,7 +791,7 @@ export default function ProfilePage() {
                   autopay surface is exactly the paid-subscription content Apple
                   flags under Guideline 3.1.1 (App Review 2026-07-19). */}
               {studentData?.institute_id && hasAutopaySubscription && !shouldHidePaidPurchaseUI() && (
-                <div data-tone="grape" className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section corp:shadow-xs dflt:shadow-xs corp:md:p-6 dflt:md:p-6 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card vivid:border-play-tone-line vivid:shadow-play-lip-tone">
+                <div data-dflt-card="" data-tone="grape" className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section corp:shadow-xs corp:md:p-6 dflt:md:p-6 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card vivid:border-play-tone-line vivid:shadow-play-lip-tone">
                   <h3 className="text-lg font-semibold text-foreground flex items-center gap-2 corp:text-base">
                     <span className="w-1 h-6 bg-primary-500 rounded-full corp:hidden [.ui-play_&]:bg-play-brand vivid:bg-play-tone"></span>
                     Subscriptions &amp; Autopay
@@ -803,7 +804,7 @@ export default function ProfilePage() {
 
               {/* Guardian Info Card — hidden entirely when every guardian field is toggled off or empty */}
               {showGuardianSection && !profileCards.hideGuardianInfo && (
-                <div data-tone="mint" className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section corp:shadow-xs dflt:shadow-xs corp:md:p-6 dflt:md:p-6 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card vivid:border-play-tone-line vivid:shadow-play-lip-tone">
+                <div data-dflt-card="" data-tone="mint" className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section corp:shadow-xs corp:md:p-6 dflt:md:p-6 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card vivid:border-play-tone-line vivid:shadow-play-lip-tone">
                   <h3 className="text-lg font-semibold text-foreground flex items-center gap-2 corp:text-base">
                     <span className="w-1 h-6 bg-tertiary-500 rounded-full corp:hidden dflt:bg-primary-500 [.ui-play_&]:bg-play-brand vivid:bg-play-tone"></span>
                     Guardian Details
@@ -862,7 +863,7 @@ export default function ProfilePage() {
 
               {/* Terms & Conditions Card — only shown when TnC is enabled for the institute */}
               {(tncAccepted || tncFileUrl) && !profileCards.hideTermsCard && (
-                <div data-tone="sun" className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section corp:shadow-xs dflt:shadow-xs corp:md:p-6 dflt:md:p-6 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card vivid:border-play-tone-line vivid:shadow-play-lip-tone">
+                <div data-dflt-card="" data-tone="sun" className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section corp:shadow-xs corp:md:p-6 dflt:md:p-6 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card vivid:border-play-tone-line vivid:shadow-play-lip-tone">
                   <h3 className="text-lg font-semibold text-foreground flex items-center gap-2 corp:text-base">
                     <span className="w-1 h-6 bg-teal-500 rounded-full corp:hidden dflt:bg-primary-500 [.ui-play_&]:bg-play-brand vivid:bg-play-tone"></span>
                     <FileText className="size-5 text-teal-600" />

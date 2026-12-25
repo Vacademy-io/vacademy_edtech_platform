@@ -309,9 +309,9 @@ export function Navbar() {
               <TooltipTrigger asChild>
                 <button
                   onClick={handleGoBack}
-                  className="group flex items-center justify-center w-7 h-7 md:w-8 md:h-8 rounded-md border border-primary-200/50 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-primary-50 dark:hover:bg-neutral-700 hover:border-primary-300 dark:hover:border-neutral-600 transition-all duration-200 [.ui-play_&]:rounded-full [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:hover:border-play-line [.ui-play_&]:hover:bg-play-brand-soft"
+                  className="group flex items-center justify-center w-7 h-7 md:w-8 md:h-8 rounded-md border border-primary-200/50 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-primary-50 dark:hover:bg-neutral-700 hover:border-primary-300 dark:hover:border-neutral-600 transition-all duration-200 dflt:rounded-lg dflt:border-transparent dflt:bg-transparent dflt:hover:border-transparent dflt:hover:bg-foreground/5 [.ui-play_&]:rounded-full [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:hover:border-play-line [.ui-play_&]:hover:bg-play-brand-soft"
                 >
-                  <ArrowLeft className="w-4 h-4 text-primary-600 dark:text-primary-400 group-hover:text-primary-700 dark:group-hover:text-primary-300 transition-colors duration-200" />
+                  <ArrowLeft className="w-4 h-4 text-primary-600 dark:text-primary-400 group-hover:text-primary-700 dark:group-hover:text-primary-300 transition-colors duration-200 dflt:text-muted-foreground dflt:group-hover:text-foreground" />
                 </button>
               </TooltipTrigger>
               <TooltipContent
@@ -327,9 +327,9 @@ export function Navbar() {
               <TooltipTrigger asChild>
                 <button
                   onClick={handleGoHome}
-                  className="group flex items-center justify-center w-7 h-7 md:w-8 md:h-8 rounded-md border border-primary-200/50 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-primary-50 dark:hover:bg-neutral-700 hover:border-primary-300 dark:hover:border-neutral-600 transition-all duration-200 [.ui-play_&]:rounded-full [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:hover:border-play-line [.ui-play_&]:hover:bg-play-brand-soft"
+                  className="group flex items-center justify-center w-7 h-7 md:w-8 md:h-8 rounded-md border border-primary-200/50 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-primary-50 dark:hover:bg-neutral-700 hover:border-primary-300 dark:hover:border-neutral-600 transition-all duration-200 dflt:rounded-lg dflt:border-transparent dflt:bg-transparent dflt:hover:border-transparent dflt:hover:bg-foreground/5 [.ui-play_&]:rounded-full [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:hover:border-play-line [.ui-play_&]:hover:bg-play-brand-soft"
                 >
-                  <House className="w-4 h-4 text-primary-600 dark:text-primary-400 group-hover:text-primary-700 dark:group-hover:text-primary-300 transition-colors duration-200" />
+                  <House className="w-4 h-4 text-primary-600 dark:text-primary-400 group-hover:text-primary-700 dark:group-hover:text-primary-300 transition-colors duration-200 dflt:text-muted-foreground dflt:group-hover:text-foreground" />
                 </button>
               </TooltipTrigger>
               <TooltipContent
@@ -344,9 +344,9 @@ export function Navbar() {
             <SidebarTrigger>
               <div
                 onClick={() => {}}
-                className="group flex items-center justify-center w-7 h-7 md:w-8 md:h-8 rounded-md border border-primary-200/50 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-primary-50 dark:hover:bg-neutral-700 hover:border-primary-300 dark:hover:border-neutral-600 transition-all duration-200 [.ui-play_&]:rounded-full [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:hover:border-play-line [.ui-play_&]:hover:bg-play-brand-soft"
+                className="group flex items-center justify-center w-7 h-7 md:w-8 md:h-8 rounded-md border border-primary-200/50 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-primary-50 dark:hover:bg-neutral-700 hover:border-primary-300 dark:hover:border-neutral-600 transition-all duration-200 dflt:rounded-lg dflt:border-transparent dflt:bg-transparent dflt:hover:border-transparent dflt:hover:bg-foreground/5 [.ui-play_&]:rounded-full [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:hover:border-play-line [.ui-play_&]:hover:bg-play-brand-soft"
               >
-                <Sidebar className="w-4 h-4 text-primary-600 dark:text-primary-400 group-hover:text-primary-700 dark:group-hover:text-primary-300 transition-colors duration-200" />
+                <Sidebar className="w-4 h-4 text-primary-600 dark:text-primary-400 group-hover:text-primary-700 dark:group-hover:text-primary-300 transition-colors duration-200 dflt:text-muted-foreground dflt:group-hover:text-foreground" />
               </div>
             </SidebarTrigger>
           )}
@@ -448,7 +448,7 @@ export function Navbar() {
           )}
 
           {/* Always-on page title */}
-          <h1 className="min-w-0 truncate text-sm md:text-base font-semibold text-primary-900 dark:text-primary-100 [.ui-play_&]:font-bold">
+          <h1 className="min-w-0 truncate text-sm md:text-base font-semibold text-primary-900 dark:text-primary-100 dflt:text-foreground [.ui-play_&]:font-bold">
             {navHeading || t("sidebar.tabs.dashboard")}
           </h1>
         </div>
@@ -474,9 +474,9 @@ export function Navbar() {
           <SidebarTrigger>
             <div
               onClick={() => {}}
-              className="group flex items-center justify-center w-7 h-7 md:w-8 md:h-8 rounded-md border border-primary-200/50 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-primary-50 dark:hover:bg-neutral-700 hover:border-primary-300 dark:hover:border-neutral-600 transition-all duration-200 [.ui-play_&]:rounded-full [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:hover:border-play-line [.ui-play_&]:hover:bg-play-brand-soft"
+              className="group flex items-center justify-center w-7 h-7 md:w-8 md:h-8 rounded-md border border-primary-200/50 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-primary-50 dark:hover:bg-neutral-700 hover:border-primary-300 dark:hover:border-neutral-600 transition-all duration-200 dflt:rounded-lg dflt:border-transparent dflt:bg-transparent dflt:hover:border-transparent dflt:hover:bg-foreground/5 [.ui-play_&]:rounded-full [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:hover:border-play-line [.ui-play_&]:hover:bg-play-brand-soft"
             >
-              <Sidebar className="w-4 h-4 text-primary-600 dark:text-neutral-300 group-hover:text-primary-700 dark:group-hover:text-neutral-200 transition-colors duration-200" />
+              <Sidebar className="w-4 h-4 text-primary-600 dark:text-neutral-300 group-hover:text-primary-700 dark:group-hover:text-neutral-200 transition-colors duration-200 dflt:text-muted-foreground dflt:group-hover:text-foreground" />
             </div>
           </SidebarTrigger>
         )}
@@ -485,9 +485,9 @@ export function Navbar() {
             <TooltipTrigger asChild>
               <button
                 onClick={handleGoBack}
-                className="group flex items-center justify-center w-7 h-7 md:w-8 md:h-8 rounded-md border border-primary-200/50 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-primary-50 dark:hover:bg-neutral-700 hover:border-primary-300 dark:hover:border-neutral-600 transition-all duration-200 [.ui-play_&]:rounded-full [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:hover:border-play-line [.ui-play_&]:hover:bg-play-brand-soft"
+                className="group flex items-center justify-center w-7 h-7 md:w-8 md:h-8 rounded-md border border-primary-200/50 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-primary-50 dark:hover:bg-neutral-700 hover:border-primary-300 dark:hover:border-neutral-600 transition-all duration-200 dflt:rounded-lg dflt:border-transparent dflt:bg-transparent dflt:hover:border-transparent dflt:hover:bg-foreground/5 [.ui-play_&]:rounded-full [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:hover:border-play-line [.ui-play_&]:hover:bg-play-brand-soft"
               >
-                <ArrowLeft className="w-4 h-4 text-primary-600 dark:text-neutral-300 group-hover:text-primary-700 dark:group-hover:text-neutral-200 transition-colors duration-200" />
+                <ArrowLeft className="w-4 h-4 text-primary-600 dark:text-neutral-300 group-hover:text-primary-700 dark:group-hover:text-neutral-200 transition-colors duration-200 dflt:text-muted-foreground dflt:group-hover:text-foreground" />
               </button>
             </TooltipTrigger>
             <TooltipContent className="bg-primary-400 text-white" side="bottom">
@@ -500,9 +500,9 @@ export function Navbar() {
             <TooltipTrigger asChild>
               <button
                 onClick={handleGoHome}
-                className="group flex items-center justify-center w-7 h-7 md:w-8 md:h-8 rounded-md border border-primary-200/50 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-primary-50 dark:hover:bg-neutral-700 hover:border-primary-300 dark:hover:border-neutral-600 transition-all duration-200 [.ui-play_&]:rounded-full [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:hover:border-play-line [.ui-play_&]:hover:bg-play-brand-soft"
+                className="group flex items-center justify-center w-7 h-7 md:w-8 md:h-8 rounded-md border border-primary-200/50 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-primary-50 dark:hover:bg-neutral-700 hover:border-primary-300 dark:hover:border-neutral-600 transition-all duration-200 dflt:rounded-lg dflt:border-transparent dflt:bg-transparent dflt:hover:border-transparent dflt:hover:bg-foreground/5 [.ui-play_&]:rounded-full [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:hover:border-play-line [.ui-play_&]:hover:bg-play-brand-soft"
               >
-                <House className="w-4 h-4 text-primary-600 dark:text-neutral-300 group-hover:text-primary-700 dark:group-hover:text-neutral-200 transition-colors duration-200" />
+                <House className="w-4 h-4 text-primary-600 dark:text-neutral-300 group-hover:text-primary-700 dark:group-hover:text-neutral-200 transition-colors duration-200 dflt:text-muted-foreground dflt:group-hover:text-foreground" />
               </button>
             </TooltipTrigger>
             <TooltipContent className="bg-primary-400 text-white" side="bottom">

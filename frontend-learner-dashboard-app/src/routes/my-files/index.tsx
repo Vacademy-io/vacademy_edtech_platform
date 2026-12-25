@@ -91,6 +91,8 @@ function RouteComponent() {
             type="button"
             onClick={() => handleFolderClick(folder.name)}
             aria-label={`Open folder ${folder.name}`}
+            data-dflt-card=""
+            data-lift=""
             className={cn(
               "group flex min-h-11 items-center gap-3 rounded-lg border border-neutral-200 bg-white p-4 text-start transition-colors",
               "hover:border-primary-300 hover:bg-primary-50/40",

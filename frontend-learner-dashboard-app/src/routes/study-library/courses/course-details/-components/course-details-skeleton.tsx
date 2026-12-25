@@ -34,7 +34,8 @@ export const ContentOnlyCourseDetailsSkeleton = () => {
     {/* The Content Structure card */}
     <div className="relative z-10 w-full px-2 sm:px-0 py-2 lg:py-3">
       <div className="flex size-full flex-col gap-stack rounded-lg bg-card pt-0 pb-3">
-        <div className="rounded-lg border border-neutral-200/60 bg-white p-3 md:p-4">
+        {/* data-dflt-card: the same floating card the loaded page draws here. */}
+        <div data-dflt-card="" className="rounded-lg border border-neutral-200/60 bg-white p-3 md:p-4 dflt:md:p-5">
           {/* Card header: icon + "Content Structure" */}
           <div className="flex items-center gap-3 border-b border-neutral-200 pb-4">
             <Skeleton className="size-6 rounded" />
@@ -97,7 +98,7 @@ export const CourseDetailsSkeleton = () => {
       <div className="relative z-10 w-full px-2 sm:px-0 py-2 lg:py-3">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
           <div className="lg:col-span-2">
-            <div className="rounded-lg border border-neutral-200/60 bg-white p-3 md:p-4">
+            <div data-dflt-card="" className="rounded-lg border border-neutral-200/60 bg-white p-3 md:p-4 dflt:md:p-5">
               <div className="flex items-center gap-3 border-b border-neutral-200 pb-4">
                 <Skeleton className="size-6 rounded" />
                 <Skeleton className="h-5 w-40" />

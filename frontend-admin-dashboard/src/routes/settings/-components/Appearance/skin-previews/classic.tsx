@@ -18,10 +18,12 @@ import { bg, edge, fg, merge, type BrandPalette } from './palette';
 import type { ModelCopy } from './types';
 
 /*
- * The screens Default, Vibrant and Corporate draw, and the lesson and quiz
- * result that Play and Cleaner Play share with them. In the learner app these
- * skins differ in surfaces and chrome, not in layout, so one layout takes a
- * "look" that carries each skin's surfaces.
+ * The home screen Vibrant and Corporate draw, and the lesson and quiz result
+ * they share with Default, Play and Cleaner Play. In the learner app these
+ * screens differ by skin in surfaces and chrome, not in layout, so one layout
+ * takes a "look" that carries each skin's surfaces. Default has a home of its
+ * own (DefaultModel.tsx) and takes only the lesson and the result from here,
+ * as Play and Cleaner Play do.
  */
 
 export interface Surface {
@@ -34,18 +36,20 @@ export interface ClassicLook {
     canvas?: string;
     /** With a canvas: put the content on a white panel instead of straight on the page. */
     panel?: boolean;
-    /** The first "continue" card on home. */
+    /** Home only: the first "continue" card. */
     hero: Surface;
-    /** Every other card. */
+    /** Home only: every other card. */
     card: Surface;
-    /** The primary button's fill. */
+    /** Home only: the primary button's fill. */
     button: CSSProperties;
-    /** Default and Vibrant greet with a letter avatar; Corporate does not. */
+    /** Home only: Vibrant greets with a letter avatar; Corporate does not. */
     avatar: boolean;
     /** Vibrant tints the top bar's icons with the brand. */
     toolColor?: string;
     /** Play draws the bell and avatar as raised circles. */
     raisedTools?: boolean;
+    /** Lesson and result: Default draws the top bar as part of the page. */
+    flatBar?: boolean;
     /** Play and Cleaner Play put the slide controls on top and add the tab bar. */
     tabs?: ReactNode;
 }
@@ -233,6 +237,7 @@ export function ClassicLesson({ brand, copy, look }: ClassicProps) {
                 inner
                 toolColor={look.toolColor}
                 raisedTools={look.raisedTools}
+                flat={look.flatBar}
             />
             <span className={cn('block px-6 py-3', look.canvas && 'mx-3 bg-white')}>
                 <Bar className="h-2.5 w-56 bg-neutral-800" />
@@ -292,6 +297,7 @@ export function ClassicResult({
                 inner
                 toolColor={look.toolColor}
                 raisedTools={look.raisedTools}
+                flat={look.flatBar}
             />
             {navTop ? (
                 <span className="mx-6 flex items-center gap-2 border-b border-neutral-100 py-2">

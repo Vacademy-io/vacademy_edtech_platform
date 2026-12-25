@@ -191,9 +191,15 @@ export const DashboardLoader = ({
   return (
     <ErrorBoundary>
       <div
+        // data-inline-loader: inside a signed-in page of the default look the
+        // loader sits on the page's own tint (or on the white card it is in),
+        // not on a white panel of its own (styles/default-theme.css). Anywhere
+        // else it keeps the panel: the sign-in pages, a dialog, and the black
+        // joining screen of a Zoom class, where the logo needs it.
+        data-inline-loader={fullscreen ? undefined : ""}
         className={`${
-          fullscreen ? "fixed inset-0" : "w-full"
-        } flex items-center justify-center bg-background`}
+          fullscreen ? "fixed inset-0 bg-background" : "w-full bg-background"
+        } flex items-center justify-center`}
         style={{ minHeight: containerMinHeight }}
       >
         <div className="flex flex-col items-center justify-center gap-4 px-4">

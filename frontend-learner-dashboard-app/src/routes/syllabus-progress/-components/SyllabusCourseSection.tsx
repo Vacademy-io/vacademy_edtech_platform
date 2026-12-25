@@ -104,7 +104,7 @@ export function SyllabusCourseSection({ course }: { course: SyllabusCourse }) {
 
     return (
         <section className="flex flex-col gap-4">
-            <div className="rounded-2xl border border-border bg-card p-card shadow-sm sm:p-card-lg">
+            <div data-dflt-card="" className="rounded-2xl border border-border bg-card p-card shadow-sm sm:p-card-lg">
                 <SyllabusCourseSummary course={course} />
             </div>
             {groups.length === 0 ? (

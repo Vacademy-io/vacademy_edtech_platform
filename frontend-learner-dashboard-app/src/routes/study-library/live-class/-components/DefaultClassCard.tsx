@@ -20,7 +20,7 @@ export const DefaultClassCard = ({
     const displayTitle = defaultClassName || t("liveClass.defaultClassCard.defaultTitle", { session });
 
     return (
-        <div className="p-4 border rounded-xl bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 shadow-sm w-full corp:px-5 dflt:px-5 corp:shadow-xs dflt:shadow-xs">
+        <div data-dflt-card="" className="p-4 border rounded-xl bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 shadow-sm w-full corp:px-5 dflt:px-5 corp:shadow-xs">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div className="flex-1 w-full sm:w-auto space-y-2">
                     <div className="flex flex-wrap items-center gap-2">

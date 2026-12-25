@@ -94,8 +94,8 @@ function XpCard({ data }: { data: PlayGamificationData | null }) {
     <Card className="h-full">
       <CardContent className="flex h-full flex-col gap-stack p-card corp:p-5 dflt:p-5">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-50 corp:size-9 dflt:size-9 corp:rounded-lg dflt:rounded-lg corp:bg-muted dflt:bg-muted">
-            <Star weight="fill" size={20} className="text-primary-500 corp:size-4 dflt:size-4" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-50 corp:size-9 dflt:size-10 corp:rounded-lg dflt:rounded-xl corp:bg-muted">
+            <Star weight="fill" size={20} className="text-primary-500 corp:size-4" />
           </div>
           <div>
             <div className="flex items-baseline gap-1">
@@ -111,7 +111,7 @@ function XpCard({ data }: { data: PlayGamificationData | null }) {
         </div>
 
         {breakdown.length > 0 && (
-          <div className="space-y-1 rounded-lg bg-neutral-50 p-2 corp:space-y-1.5 dflt:space-y-1.5 corp:rounded-none dflt:rounded-none corp:border-t dflt:border-t corp:border-border dflt:border-border corp:bg-transparent dflt:bg-transparent corp:px-0 dflt:px-0 corp:pb-0 dflt:pb-0 corp:pt-3 dflt:pt-3">
+          <div className="space-y-1 rounded-lg bg-neutral-50 p-2 corp:space-y-1.5 dflt:space-y-1.5 corp:rounded-none dflt:rounded-none corp:border-t dflt:border-t corp:border-border dflt:border-border corp:bg-transparent dflt:bg-transparent corp:px-0 dflt:px-0 corp:pb-0 dflt:pb-0 corp:pt-3 dflt:pt-3 dflt:order-3">
             <p className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground corp:text-caption corp:font-medium corp:normal-case corp:tracking-normal">
               {t("xp.howYouEarnPoints")}
             </p>
@@ -125,8 +125,10 @@ function XpCard({ data }: { data: PlayGamificationData | null }) {
         )}
 
         {hasXp ? (
-          <div className="mt-auto space-y-1">
-            <div className="h-2 overflow-hidden rounded-full bg-primary-100 corp:h-1.5 dflt:h-1.5 corp:bg-muted dflt:bg-muted">
+          // Default look: the bar to the next level sits right under the
+          // figure it measures; how the points were earned follows it.
+          <div className="mt-auto space-y-1 dflt:order-2 dflt:mt-0 dflt:space-y-1.5">
+            <div className="h-2 overflow-hidden rounded-full bg-primary-100 corp:h-1.5 dflt:h-2 corp:bg-muted dflt:bg-muted">
               <div
                 className="h-full rounded-full bg-primary-500 transition-all duration-700"
                 style={{ width: `${progress}%` }} // design-lint-ignore: dynamic XP progress within the current level
@@ -215,7 +217,7 @@ function StreakCard() {
     <Card className="h-full">
       <CardContent className="flex h-full flex-col gap-stack p-card corp:p-5 dflt:p-5">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-warning-50 corp:size-9 dflt:size-9 corp:rounded-lg dflt:rounded-lg">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-warning-50 corp:size-9 dflt:size-10 corp:rounded-lg dflt:rounded-xl">
             <Fire
               weight={flameWeight}
               size={20}

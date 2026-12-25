@@ -209,7 +209,7 @@ function RouteComponent() {
       <div className="flex flex-col gap-4">
         {/* Summary Stats */}
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <div className="rounded-lg border border-neutral-200 bg-white p-3 text-center corp:flex dflt:flex corp:flex-col-reverse dflt:flex-col-reverse corp:justify-end dflt:justify-end corp:gap-1 dflt:gap-1 corp:rounded-xl dflt:rounded-xl corp:p-4 dflt:p-4 corp:text-start dflt:text-start corp:shadow-xs dflt:shadow-xs">
+          <div data-dflt-card="" className="rounded-lg border border-neutral-200 bg-white p-3 text-center corp:flex dflt:flex corp:flex-col-reverse dflt:flex-col-reverse corp:justify-end dflt:justify-end corp:gap-1 dflt:gap-1 corp:rounded-xl corp:p-4 dflt:p-4 corp:text-start dflt:text-start corp:shadow-xs">
             {isLoading ? (
               <div className="mx-auto h-8 w-12 animate-pulse rounded bg-neutral-100 corp:mx-0 dflt:mx-0" />
             ) : (
@@ -228,7 +228,7 @@ function RouteComponent() {
             )}
             <div className="mt-1 text-xs text-neutral-500 corp:mt-0 dflt:mt-0 corp:text-sm corp:text-muted-foreground dflt:text-muted-foreground">{t("learningCentreAttendance.stats.overallPercent")}</div>
           </div>
-          <div className="rounded-lg border border-neutral-200 bg-white p-3 text-center corp:flex dflt:flex corp:flex-col-reverse dflt:flex-col-reverse corp:justify-end dflt:justify-end corp:gap-1 dflt:gap-1 corp:rounded-xl dflt:rounded-xl corp:p-4 dflt:p-4 corp:text-start dflt:text-start corp:shadow-xs dflt:shadow-xs">
+          <div data-dflt-card="" className="rounded-lg border border-neutral-200 bg-white p-3 text-center corp:flex dflt:flex corp:flex-col-reverse dflt:flex-col-reverse corp:justify-end dflt:justify-end corp:gap-1 dflt:gap-1 corp:rounded-xl corp:p-4 dflt:p-4 corp:text-start dflt:text-start corp:shadow-xs">
             {isLoading ? (
               <div className="mx-auto h-8 w-12 animate-pulse rounded bg-neutral-100 corp:mx-0 dflt:mx-0" />
             ) : (
@@ -248,7 +248,7 @@ function RouteComponent() {
             )}
             <div className="mt-1 text-xs text-neutral-500 corp:mt-0 dflt:mt-0 corp:text-sm corp:text-muted-foreground dflt:text-muted-foreground">{t("learningCentreAttendance.stats.dayStreak")}</div>
           </div>
-          <div className="rounded-lg border border-neutral-200 bg-white p-3 text-center corp:flex dflt:flex corp:flex-col-reverse dflt:flex-col-reverse corp:justify-end dflt:justify-end corp:gap-1 dflt:gap-1 corp:rounded-xl dflt:rounded-xl corp:p-4 dflt:p-4 corp:text-start dflt:text-start corp:shadow-xs dflt:shadow-xs">
+          <div data-dflt-card="" className="rounded-lg border border-neutral-200 bg-white p-3 text-center corp:flex dflt:flex corp:flex-col-reverse dflt:flex-col-reverse corp:justify-end dflt:justify-end corp:gap-1 dflt:gap-1 corp:rounded-xl corp:p-4 dflt:p-4 corp:text-start dflt:text-start corp:shadow-xs">
             {isLoading ? (
               <div className="mx-auto h-8 w-12 animate-pulse rounded bg-neutral-100 corp:mx-0 dflt:mx-0" />
             ) : (
@@ -258,7 +258,7 @@ function RouteComponent() {
             )}
             <div className="mt-1 text-xs text-neutral-500 corp:mt-0 dflt:mt-0 corp:text-sm corp:text-muted-foreground dflt:text-muted-foreground">{t("learningCentreAttendance.stats.daysPresent")}</div>
           </div>
-          <div className="rounded-lg border border-neutral-200 bg-white p-3 text-center corp:flex dflt:flex corp:flex-col-reverse dflt:flex-col-reverse corp:justify-end dflt:justify-end corp:gap-1 dflt:gap-1 corp:rounded-xl dflt:rounded-xl corp:p-4 dflt:p-4 corp:text-start dflt:text-start corp:shadow-xs dflt:shadow-xs">
+          <div data-dflt-card="" className="rounded-lg border border-neutral-200 bg-white p-3 text-center corp:flex dflt:flex corp:flex-col-reverse dflt:flex-col-reverse corp:justify-end dflt:justify-end corp:gap-1 dflt:gap-1 corp:rounded-xl corp:p-4 dflt:p-4 corp:text-start dflt:text-start corp:shadow-xs">
             {isLoading ? (
               <div className="mx-auto h-8 w-12 animate-pulse rounded bg-neutral-100 corp:mx-0 dflt:mx-0" />
             ) : (
@@ -271,7 +271,7 @@ function RouteComponent() {
         </div>
 
         {/* Filters card */}
-        <div className="rounded-lg border border-neutral-200 bg-white p-4 corp:rounded-xl dflt:rounded-xl corp:shadow-xs dflt:shadow-xs">
+        <div data-dflt-card="" className="rounded-lg border border-neutral-200 bg-white p-4 corp:rounded-xl corp:shadow-xs">
           <div className="grid grid-cols-1 gap-stack md:grid-cols-2">
             {/* Date Range */}
             <RangeDateFilter range={dateRange} onChange={setDateRange} />
@@ -313,7 +313,7 @@ function RouteComponent() {
               {paginatedData?.map((cls, idx) => (
                 <div
                   key={idx}
-                  className="rounded-lg border border-neutral-200 bg-white p-3 space-y-2 corp:rounded-xl dflt:rounded-xl corp:p-4 dflt:p-4 corp:shadow-xs dflt:shadow-xs"
+                  data-dflt-card="" className="rounded-lg border border-neutral-200 bg-white p-3 space-y-2 corp:rounded-xl corp:p-4 dflt:p-4 corp:shadow-xs"
                 >
                   <div className="text-sm font-semibold text-neutral-800">
                     {cls.sessionTitle}
@@ -359,13 +359,15 @@ function RouteComponent() {
               title={t("learningCentreAttendance.empty.title", { liveClasses })}
               description={t("learningCentreAttendance.empty.description", { liveClasses })}
               action={{ label: t("learningCentreAttendance.empty.clearFilters"), onClick: clearFilters }}
-              className="rounded-lg border border-neutral-200 bg-white"
+              // dflt-card: one of the default look's floating cards (the class,
+              // as EmptyState takes classes and not attributes).
+              className="dflt-card rounded-lg border border-neutral-200 bg-white"
             />
           )}
         </div>
 
         {/* Table (visible on md and larger) */}
-        <div className="hidden overflow-hidden rounded-lg border border-neutral-200 md:block corp:rounded-xl dflt:rounded-xl corp:border-border dflt:border-border corp:bg-card dflt:bg-card corp:shadow-xs dflt:shadow-xs">
+        <div data-dflt-card="" className="hidden overflow-hidden rounded-lg border border-neutral-200 md:block corp:rounded-xl corp:border-border corp:bg-card dflt:bg-card corp:shadow-xs">
           <div className="w-full overflow-x-auto">
             <table className="w-full min-w-table-wide table-auto border-collapse">
               <thead>

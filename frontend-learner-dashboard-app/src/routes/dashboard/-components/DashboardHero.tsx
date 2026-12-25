@@ -147,11 +147,14 @@ function resolveBannerSession(
 
 // ── Band shell (shared visual language across all hero states) ──────────────
 
-/** Quiet borderless band on default; tenant-primary wash + 4px top rail on
- *  vibrant (primary tokens only — never fixed pastels). Used by the slim
- *  states (loading, live-only). */
+/** Quiet borderless band; tenant-primary wash + 4px top rail on vibrant
+ *  (primary tokens only — never fixed pastels). Used by the slim states
+ *  (loading, live-only). In the default look the page behind it is the soft
+ *  canvas, so the band is a white card there (`dflt-card`, see
+ *  styles/default-theme.css). */
 const bandClassName = cn(
   "relative w-full overflow-hidden rounded-2xl bg-muted/40 p-5 sm:p-8",
+  "dflt-card dflt:bg-card",
   "[.ui-vibrant_&]:bg-primary-50 dark:[.ui-vibrant_&]:bg-primary-500/10",
   "[.ui-vibrant_&]:border-t-4 [.ui-vibrant_&]:border-t-primary-300",
 );
@@ -174,6 +177,9 @@ const firstRunBand = cn(
   // dashboards earn attention with hierarchy, not colour; the earlier
   // brand-wash version still read as a consumer onboarding banner.
   "[.ui-corporate_&]:bg-none [.ui-corporate_&]:bg-card [.ui-corporate_&]:border-border [.ui-corporate_&]:shadow-xs [.ui-corporate_&]:p-5 [.ui-corporate_&]:sm:p-6",
+  // Default look: the greeting band above it carries the colour wash, so this
+  // one is a plain white card under it.
+  "dflt-card dflt:bg-none dflt:bg-card",
 );
 
 // ── Component ────────────────────────────────────────────────────────────────
@@ -223,6 +229,8 @@ export function DashboardHero({
       className={cn(
         "mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-background/80 px-3 py-2.5",
         "[.ui-vibrant_&]:bg-background/70",
+        // Default look: the band is white, so the class row is the tinted strip.
+        "dflt:bg-muted",
       )}
     >
       {banner.isLive ? (
@@ -400,7 +408,7 @@ export function DashboardHero({
         {/* Signature decorative mesh — tenant-primary, tasteful. */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -end-16 -top-20 size-52 rounded-full bg-primary/10 blur-3xl [.ui-corporate_&]:hidden"
+          className="pointer-events-none absolute -end-16 -top-20 size-52 rounded-full bg-primary/10 blur-3xl [.ui-corporate_&]:hidden dflt:hidden"
         />
         <div className="relative">
           {liveBanner}

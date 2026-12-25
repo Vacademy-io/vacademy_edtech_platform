@@ -157,11 +157,14 @@ export const StatCard = ({
     return (
         <Card
             onClick={onClick}
+            // data-lift: in the default look a card that is a link rises a
+            // little under the pointer (styles/default-theme.css).
+            data-lift=""
             className={cn(
                 "group relative overflow-hidden cursor-pointer transition-all duration-base ease-out-soft hover:shadow-md hover:border-primary/20 h-full",
                 // Corporate: a figure tile. The label reads first, the figure
                 // under it, the icon small and neutral in the corner.
-                "corp:hover:border-primary/30 dflt:hover:border-primary/30 corp:hover:shadow-sm dflt:hover:shadow-sm",
+                "corp:hover:border-primary/30 dflt:hover:border-primary/30 corp:hover:shadow-sm",
                 // Vibrant: card stays white unless the caller passes the
                 // primary-50 wash + top-rail via className (tenant grammar)
                 // Play Mode Styles — the Dashboard's quiet card-sm chrome

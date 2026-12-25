@@ -183,7 +183,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
 
     if (isLoading) {
         return (
-            <div className="bg-card border rounded-lg p-4 shadow-sm space-y-4">
+            <div data-dflt-card="" className="bg-card border rounded-lg p-4 shadow-sm space-y-4">
                 <div className="flex items-center gap-2">
                     <div className="w-5 h-5 bg-muted rounded animate-pulse"></div>
                     <div className="h-4 bg-muted rounded w-16 animate-pulse"></div>
@@ -206,7 +206,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
     }
 
     const filterContent = (
-        <div className={cn(
+        <div data-dflt-card="" className={cn(
             "bg-card border rounded-lg shadow-sm",
             // Vibrant — white panel with a tenant top-rail
             "[.ui-vibrant_&]:border-t-4 [.ui-vibrant_&]:border-t-primary-300",

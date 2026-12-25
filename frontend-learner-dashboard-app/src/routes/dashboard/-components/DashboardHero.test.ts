@@ -81,6 +81,24 @@ describe("DashboardHero", () => {
     expect(render({})).toBe("");
   });
 
+  it("marks every band as a card for the default look", () => {
+    // The default look's page is a soft canvas: a band with only its quiet tint
+    // would have no edge there, so each one is a white card (dflt-card, floated
+    // by styles/default-theme.css; the class does nothing under any skin).
+    const bands = [
+      render({ resume: RESUME }),
+      render({ coursesBand: true }),
+      render({ resumeResolving: true }),
+      render({ hasAnyProgress: false }),
+    ];
+    for (const html of bands) {
+      const section = html.slice(0, html.indexOf(">"));
+      expect(section).toContain("<section");
+      expect(section).toContain("dflt-card");
+      expect(section).toContain("dflt:bg-card");
+    }
+  });
+
   it("names the room instead of offering Join for a class held only there", () => {
     const start = new Date(Date.now() - 5 * 60_000);
     const pad = (n: number) => String(n).padStart(2, "0");

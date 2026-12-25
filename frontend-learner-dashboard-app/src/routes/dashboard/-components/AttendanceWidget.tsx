@@ -507,8 +507,10 @@ export function AttendanceWidget() {
 
   return (
     <Card
+      // data-lift: the default look's hover for a card that is a link.
+      data-lift=""
       className={cn(
-        "attendance-widget-card group relative overflow-hidden cursor-pointer transition-all duration-300 hover:shadow-md hover:border-primary/20 h-full corp:hover:border-primary/30 dflt:hover:border-primary/30 corp:hover:shadow-sm dflt:hover:shadow-sm",
+        "attendance-widget-card group relative overflow-hidden cursor-pointer transition-all duration-300 hover:shadow-md hover:border-primary/20 h-full corp:hover:border-primary/30 dflt:hover:border-primary/30 corp:hover:shadow-sm",
         // Vibrant: tenant-primary wash + top rail; success/danger stay
         // reserved for the actual attendance statuses inside
         "[.ui-vibrant_&]:bg-primary-50/50 [.ui-vibrant_&]:border-primary-100",

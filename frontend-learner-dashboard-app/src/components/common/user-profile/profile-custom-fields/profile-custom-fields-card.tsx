@@ -23,7 +23,7 @@ export function ProfileCustomFieldsCard({ instituteId }: ProfileCustomFieldsCard
   if (filled.length === 0) return null;
 
   return (
-    <div className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card">
+    <div data-dflt-card="" className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section dflt:md:p-6 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card">
       <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
         <span className="w-1 h-6 bg-primary-500 rounded-full [.ui-play_&]:bg-play-brand"></span>
         {t("profileCustomFields.title")}

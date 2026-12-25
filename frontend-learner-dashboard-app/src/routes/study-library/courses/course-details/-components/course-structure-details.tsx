@@ -4786,12 +4786,13 @@ export const CourseStructureDetails = ({
             <TabsContent
               key={activeStructureTab}
               value={activeStructureTab}
+              data-dflt-card=""
               className={
                 isFun
                   ? "fun-tab-panel"
                   : `${
                       renderTabs.length > 1 ? "mt-3" : ""
-                    } rounded-lg bg-white border border-neutral-200/60 p-3 md:p-4 corp:rounded-xl dflt:rounded-xl corp:shadow-xs dflt:shadow-xs corp:md:p-5 dflt:md:p-5 [.ui-play_&]:rounded-play-card [.ui-play_&]:shadow-play-card`
+                    } rounded-lg bg-white border border-neutral-200/60 p-3 md:p-4 corp:rounded-xl corp:shadow-xs corp:md:p-5 dflt:md:p-5 [.ui-play_&]:rounded-play-card [.ui-play_&]:shadow-play-card`
               }
             >
               {tabContent[activeStructureTab as TabType]}

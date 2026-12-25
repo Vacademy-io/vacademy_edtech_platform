@@ -60,6 +60,7 @@ export const CollapsibleItem = ({ icon, title, subItems, onClick, tone }: Sideba
                         {isChildActive && (
                             <span
                                 aria-hidden
+                                data-nav-bar=""
                                 className="absolute inset-y-2 start-0 w-1 rounded-full bg-nav-active-text [.ui-play_&]:inset-y-2.5 [.ui-play_&]:bg-play-brand vivid:hidden"
                             />
                         )}

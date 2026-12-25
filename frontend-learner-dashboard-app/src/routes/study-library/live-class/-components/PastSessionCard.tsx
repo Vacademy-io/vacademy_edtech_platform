@@ -255,7 +255,7 @@ export const PastSessionCard = ({ session }: PastSessionCardProps) => {
   );
 
   return (
-    <div className="p-4 border rounded-xl bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 hover:shadow-sm transition-all duration-200 w-full corp:px-5 dflt:px-5 corp:shadow-xs dflt:shadow-xs">
+    <div data-dflt-card="" className="p-4 border rounded-xl bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 hover:shadow-sm transition-all duration-200 w-full corp:px-5 dflt:px-5 corp:shadow-xs">
       {cardBody}
       <RecordingPlayerDialog
         recording={activeRecording}

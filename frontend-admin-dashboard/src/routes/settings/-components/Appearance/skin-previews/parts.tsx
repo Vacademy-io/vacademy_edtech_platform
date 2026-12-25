@@ -58,15 +58,24 @@ interface TopBarProps {
     toolColor?: string;
     /** Play draws the bell and avatar as raised circles. */
     raisedTools?: boolean;
+    /** Default: the bar is part of the page (no white strip, no rule) and its tools are bare icons. */
+    flat?: boolean;
 }
 
 /** The learner app's top bar on a phone. */
-export function TopBar({ brand, letter, inner, toolColor, raisedTools }: TopBarProps) {
-    const tool =
-        'flex size-9 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-white';
+export function TopBar({ brand, letter, inner, toolColor, raisedTools, flat }: TopBarProps) {
+    const tool = cn(
+        'flex size-9 shrink-0 items-center justify-center rounded-lg',
+        flat ? 'text-neutral-500' : 'border border-neutral-200 bg-white'
+    );
     const iconStyle = toolColor ? fg(toolColor) : undefined;
     return (
-        <span className="flex h-12 shrink-0 items-center gap-2 border-b border-neutral-200 bg-white px-2">
+        <span
+            className={cn(
+                'flex h-12 shrink-0 items-center gap-2 px-2',
+                !flat && 'border-b border-neutral-200 bg-white'
+            )}
+        >
             <span className={tool} style={iconStyle}>
                 <SidebarSimple size={18} />
             </span>
@@ -87,6 +96,7 @@ export function TopBar({ brand, letter, inner, toolColor, raisedTools }: TopBarP
             <span
                 className={cn(
                     'flex size-9 items-center justify-center',
+                    flat && 'text-neutral-500',
                     raisedTools && 'rounded-full border border-neutral-200 bg-neutral-50 shadow-sm'
                 )}
                 style={iconStyle}

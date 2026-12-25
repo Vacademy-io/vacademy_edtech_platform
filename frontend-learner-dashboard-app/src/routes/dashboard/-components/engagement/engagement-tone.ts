@@ -145,8 +145,9 @@ const TONE_CLASSES: Record<EngagementTone, Record<EngagementTonePart, string>> =
 
 const SKIN_CLASSES: Record<EngagementSkinPart, string> = {
   /** The module / page card. Default: hairline Card. `cp-card` is inert outside
-   *  cleanerPlay and corporate, whose stylesheets style it. */
-  card: "cp-card rounded-lg border border-border bg-card [.ui-vibrant_&]:border-t-4 [.ui-vibrant_&]:border-t-primary-300 [.ui-vibrant_&]:bg-primary-50/50 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:shadow-play-soft-card",
+   *  cleanerPlay and corporate, whose stylesheets style it; `dflt-card` is
+   *  inert outside the default look, whose stylesheet floats it like a Card. */
+  card: "cp-card dflt-card rounded-lg border border-border bg-card [.ui-vibrant_&]:border-t-4 [.ui-vibrant_&]:border-t-primary-300 [.ui-vibrant_&]:bg-primary-50/50 [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:shadow-play-soft-card",
   /** An empty progress segment. 4 px by default, 8 px in play. */
   segmentTrack: "h-1 rounded-full bg-muted [.ui-play_&]:h-2 [.ui-play_&]:bg-play-surface [.ui-cleaner-play_&]:bg-cp-bg-deep",
   segment: SEGMENT,

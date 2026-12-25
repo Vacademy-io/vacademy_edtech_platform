@@ -8,8 +8,9 @@
    on <html> while a themed exam screen holds the skin off).
 
    Where it sits against the other skins:
-     default      white cards on a soft canvas, the institute's colour as the
-                  accent (tabs, icon tiles, bars, the active menu row)
+     default      one soft canvas for menu, top bar and page; white cards
+                  that float on it with no drawn outline; the institute's
+                  colour as the accent (hero wash, icons, bars, buttons)
      corporate    the same screens, quieter: ink labels, underlined tabs
      vibrant / play / fun   their own sheets
 
@@ -30,36 +31,260 @@
    canvas tint down).
    ===================================================================== */
 
-/* Canvas: a soft neutral behind white cards, so a card reads as a surface
-   and not as an outline on white. Set on the shell, where bg-canvas is
-   painted. Not in dark mode, and not when the institute chose a background. */
+/* Canvas: one soft neutral field for the whole signed-in screen. The side
+   menu and the top bar sit ON it (no white panel, no divider line) and the
+   content floats above it in white cards. The value lives on <html> so the
+   shell, the side menu (a sibling of the shell) and the phone's menu sheet
+   (portalled to <body>) can all read it. Not in dark mode. */
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held):not(.dark) {
+  --dflt-canvas: 220 24% 96.5%;
+}
+
+/* What the card rules further down read. Declared with the same chained
+   :not() those rules use, so a browser that takes the card rules always has
+   these too (a card with no outline must never be left without its shadow).
+   The lift: a hairline ring in place of a drawn border, a contact shadow and
+   a wide soft one. The corner is expressed against the institute's corner
+   axis (--radius: sharp 2px, rounded 8px, pill 16px) so it follows that
+   choice: 4 / 16 / 24px for a card on the canvas, 3 / 12 / 20px for a panel
+   inside one. */
+html:not(.ui-vibrant):not(.ui-play):not(.ui-corporate):not(.ui-fun):not(.ui-skin-held) {
+  --dflt-card-shadow: 0 0 0 1px rgb(16 24 40 / 0.045), 0 1px 2px 0 rgb(16 24 40 / 0.04),
+    0 10px 24px -12px rgb(16 24 40 / 0.1);
+  --dflt-card-shadow-hover: 0 0 0 1px rgb(16 24 40 / 0.06), 0 2px 4px 0 rgb(16 24 40 / 0.04),
+    0 18px 32px -14px rgb(16 24 40 / 0.16);
+  --dflt-card-radius: min(calc(var(--radius) * 2), calc(var(--radius) + 8px));
+  --dflt-card-radius-inner: min(calc(var(--radius) * 1.5), calc(var(--radius) + 4px));
+}
+
+/* Not when the institute chose its own page background. */
 html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held):not(.dark):not([data-ui-page-bg])
   [data-app-shell] {
-  --canvas: 220 20% 97.5%;
+  --canvas: var(--dflt-canvas);
 }
 
 html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held):not(.dark) [data-app-shell] {
-  /* The shadow carries a card's lift now, so its edge can be quieter than the
-     stock 210 18% 84%. Muted is a step darker than the canvas so a muted
-     track or chip still shows on it. */
-  --border: 220 15% 90%;
+  /* The shadow carries a card's lift now, so an inner edge can be quieter
+     than the stock 210 18% 84%. Muted is a step darker than the canvas so a
+     muted track or chip still shows on it. The grey of secondary text is a
+     step darker than the stock 46.9% for the same reason: the stock grey is
+     readable on white (4.8:1) but falls under 4.5:1 on the canvas and on a
+     muted chip; this one clears it on all three. */
+  --border: 220 16% 90%;
   --input: 220 14% 86%;
-  --muted: 220 16% 95%;
-  --accent: 220 16% 95%;
+  --muted: 220 18% 94.5%;
+  --muted-foreground: 215 16% 43%;
+  --accent: 220 18% 94.5%;
 
-  --shadow-xs: 0 1px 2px 0 rgb(16 24 40 / 0.05);
-  --shadow-sm: 0 1px 3px 0 rgb(16 24 40 / 0.07), 0 1px 2px -1px rgb(16 24 40 / 0.05);
-  --shadow-md: 0 6px 14px -4px rgb(16 24 40 / 0.1), 0 2px 4px -2px rgb(16 24 40 / 0.05);
+  --shadow-xs: 0 1px 2px 0 rgb(16 24 40 / 0.06);
+  --shadow-sm: 0 1px 3px 0 rgb(16 24 40 / 0.08), 0 1px 2px -1px rgb(16 24 40 / 0.05);
+  --shadow-md: 0 10px 20px -8px rgb(16 24 40 / 0.12), 0 2px 6px -2px rgb(16 24 40 / 0.05);
 }
 
-/* Every shadcn <Card> (it carries data-card): one corner, one quiet edge, one
-   contact shadow. The corner follows the institute's corner axis. Specificity
-   (0,3,1): beats the card's own rounded-*, shadow-* and border utilities; a
-   `dflt:` class on the card still beats it. */
-html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held) [data-app-shell] [data-card] {
-  border-radius: calc(var(--radius) + 4px);
-  border-color: hsl(var(--border));
-  box-shadow: var(--shadow-xs);
+/* The frame behind the menu and the shell takes the canvas too, so nothing
+   white shows past the end of the fixed menu. */
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held):not(.dark):not([data-ui-nav]):not([data-ui-page-bg])
+  :has(> [data-app-shell]) {
+  background-color: hsl(var(--dflt-canvas));
+}
+
+/* ---- Top bar: part of the canvas ------------------------------------
+   No white strip and no rule under it; it blurs what scrolls beneath. */
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held):not(.dark) [data-app-shell] .navbar {
+  background-color: hsl(var(--canvas) / 0.82);
+  border-bottom-color: transparent;
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  backdrop-filter: saturate(1.4) blur(14px);
+}
+
+/* On a phone the pinned top bar is made opaque by layout-container (with
+   !important, so text never shows through it). It stays opaque here, in the
+   canvas colour; the !important only answers that one. */
+@media (max-width: 767px) {
+  html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held):not(.dark) [data-app-shell] > .navbar {
+    background-color: hsl(var(--canvas)) !important;
+  }
+}
+
+/* ---- Side menu: part of the canvas -----------------------------------
+   Only the learner's own navigation menu, which mySidebar.tsx marks (the
+   panel with .nav-on-canvas, its content with data-nav-main): another menu
+   built on the same <Sidebar> (the parent portal, the lesson list) is not
+   touched. And only while the institute has not authored its own menu
+   colours (data-ui-nav, set by theme-provider) or page background. The open
+   row is a white pill with the label in ink and the icon in the institute's
+   colour, so a pale brand colour never has to carry text. theme-provider
+   writes the --nav-* roles inline on <html>; declaring them on the menu
+   itself, a descendant, is what lets a stylesheet answer them without
+   !important. */
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held):not(.dark):not([data-ui-nav]):not([data-ui-page-bg])
+  .nav-on-canvas
+  > [data-sidebar="sidebar"] {
+  --nav-surface: var(--dflt-canvas);
+  --sidebar-background: var(--dflt-canvas);
+  --nav-surface-hover: 220 18% 89%;
+  --nav-active: 0 0% 100%;
+  --nav-active-text: var(--foreground);
+  --border: 220 16% 88%;
+  /* The menu is outside the shell, so it gets the shell's darker secondary
+     grey here: the stock one is too faint on the canvas for the small
+     "Powered by" line under a sub-organisation's name. */
+  --muted-foreground: 215 16% 43%;
+}
+/* The same on a phone, where the menu is a sheet portalled to <body> and so
+   has no .nav-on-canvas parent: the sheet that holds the navigation menu.
+   The values stay on the sheet (not on the marked content) because the foot
+   of the menu, a sibling of that content, reads them too. Kept as its own
+   rule: a browser without :has() drops this one and leaves the phone's menu
+   white. */
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held):not(.dark):not([data-ui-nav]):not([data-ui-page-bg])
+  [data-sidebar="sidebar"][data-mobile="true"]:has([data-nav-main]) {
+  --nav-surface: var(--dflt-canvas);
+  --sidebar-background: var(--dflt-canvas);
+  --nav-surface-hover: 220 18% 89%;
+  --nav-active: 0 0% 100%;
+  --nav-active-text: var(--foreground);
+  --border: 220 16% 88%;
+  --muted-foreground: 215 16% 43%;
+}
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held):not(.dark):not([data-ui-nav]):not([data-ui-page-bg])
+  .nav-on-canvas {
+  border-inline-end-color: transparent;
+}
+/* The pill's hairline and contact shadow are written the way Tailwind
+   writes a shadow (--tw-shadow, behind the ring variables), so the row's
+   keyboard focus ring (focus-visible:ring-2) still draws on the open row. */
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held):not(.dark):not([data-ui-nav]):not([data-ui-page-bg])
+  [data-nav-main]
+  :is([data-sidebar="menu-button"], [data-sidebar="menu-sub-button"])[data-active="true"] {
+  --tw-shadow: 0 0 0 1px rgb(16 24 40 / 0.05), 0 1px 2px 0 rgb(16 24 40 / 0.07);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+  font-weight: 600;
+}
+/* The row's own icon, not the caret that closes a group's row (the caret is
+   the row's last child, and its first svg when the icon is a letter tile). */
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held):not(.dark):not([data-ui-nav]):not([data-ui-page-bg])
+  [data-nav-main]
+  [data-sidebar="menu-button"][data-active="true"]
+  > svg:first-of-type:not(:last-child) {
+  color: hsl(var(--primary-500));
+}
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held):not(.dark):not([data-ui-nav]):not([data-ui-page-bg])
+  [data-nav-main]
+  [data-nav-bar] {
+  display: none;
+}
+/* The institute's logo keeps its white plate (most logos are drawn for a
+   white page); a hairline makes the plate read as one on the canvas. */
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held):not(.dark):not([data-ui-nav]):not([data-ui-page-bg])
+  [data-nav-main]
+  [data-sidebar="header"]
+  img {
+  box-shadow: 0 0 0 1px rgb(16 24 40 / 0.06);
+}
+/* An open group with the open page inside it: the page's own row is the
+   pill, the group heading only goes bold with its icon in colour. Not in the
+   collapsed icon rail, where the rows of a group are hidden and its heading
+   is the only place left to show where the learner is. */
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held):not(.dark):not([data-ui-nav]):not([data-ui-page-bg])
+  [data-nav-main]:not([data-collapsible="icon"] *)
+  button[data-sidebar="menu-button"][data-active="true"][data-state="open"] {
+  --tw-shadow: 0 0 #0000;
+  background-color: transparent;
+}
+/* The learner's own row at the foot of the menu: a small white card. */
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held):not(.dark):not([data-ui-nav]):not([data-ui-page-bg])
+  [data-sidebar="sidebar"]
+  [data-nav-user] {
+  background-color: hsl(var(--card));
+  border-radius: var(--dflt-card-radius-inner);
+  box-shadow: 0 0 0 1px rgb(16 24 40 / 0.05), 0 1px 2px 0 rgb(16 24 40 / 0.06);
+  padding: 0.25rem;
+}
+
+/* ---- Cards -------------------------------------------------------------
+   Every shadcn <Card> (it carries data-card) and every hand-built card shell
+   marked data-dflt-card (or, where the shell is a shared class string, the
+   class dflt-card): one generous corner, no drawn outline, a soft lift. The
+   corner follows the institute's corner axis.
+
+   THE CORNER AND THE LIFT are forced. The selector spells out one :not() per
+   skin on purpose: at (0,8,1) it sits above a `dflt:` utility (0,6,1), so a
+   card cannot fall back to an older rounded-* / shadow-* class left on it.
+   The lift is written the way Tailwind writes a shadow (--tw-shadow, behind
+   the ring variables), so a ring a card asks for (ring-2 on the chosen plan,
+   focus-visible:ring-2 on a card that takes focus) still draws. A card that
+   is used as a plain wrapper says so with `dflt:shadow-none` and is left
+   alone.
+
+   THE EDGE is only a default; see "The edge" below. Dark mode keeps the
+   drawn edge. */
+html:not(.ui-vibrant):not(.ui-play):not(.ui-corporate):not(.ui-fun):not(.ui-skin-held)
+  [data-app-shell]
+  :is([data-card], [data-dflt-card], .dflt-card):not([class~="dflt:shadow-none"]) {
+  --tw-shadow: var(--shadow-xs);
+  border-radius: var(--dflt-card-radius);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+html:not(.ui-vibrant):not(.ui-play):not(.ui-corporate):not(.ui-fun):not(.ui-skin-held):not(.dark)
+  [data-app-shell]
+  :is([data-card], [data-dflt-card], .dflt-card):not([class~="dflt:shadow-none"]) {
+  --tw-shadow: var(--dflt-card-shadow);
+}
+/* A card that is itself a link lifts a little under the pointer. The colours
+   are in the list because this replaces the card's own transition-colors. */
+html:not(.ui-vibrant):not(.ui-play):not(.ui-corporate):not(.ui-fun):not(.ui-skin-held):not(.dark)
+  [data-app-shell]
+  :is([data-card], [data-dflt-card], .dflt-card)[data-lift] {
+  transition: box-shadow 200ms ease, transform 200ms ease, background-color 200ms ease, border-color 200ms ease;
+}
+html:not(.ui-vibrant):not(.ui-play):not(.ui-corporate):not(.ui-fun):not(.ui-skin-held):not(.dark)
+  [data-app-shell]
+  :is([data-card], [data-dflt-card], .dflt-card)[data-lift]:hover {
+  --tw-shadow: var(--dflt-card-shadow-hover);
+  transform: translateY(-2px);
+}
+/* A card inside a card is a panel of it, not a second floating sheet: a
+   smaller corner, no lift, and the hairline it would have anywhere else. */
+html:not(.ui-vibrant):not(.ui-play):not(.ui-corporate):not(.ui-fun):not(.ui-skin-held):not(.dark)
+  [data-app-shell]
+  :is([data-card], [data-dflt-card], .dflt-card)
+  :is([data-card], [data-dflt-card], .dflt-card):not([class~="dflt:shadow-none"]) {
+  --tw-shadow: 0 0 #0000;
+  border-radius: var(--dflt-card-radius-inner);
+}
+/* The whole-card button laid over a card that is a link takes the card's
+   corner, so its focus ring follows the card. */
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held)
+  [data-app-shell]
+  [data-dflt-card]
+  > button.absolute.inset-0 {
+  border-radius: inherit;
+}
+
+/* The edge. A floating card has no drawn outline; the hairline ring in its
+   shadow is the edge. That is a default and not an override, so these two
+   rules are kept weak on purpose. Everything inside :where() counts for
+   nothing, which leaves the first at one element (0,0,1): above the stock
+   `* { border-color }`, below every class. A card that names an edge colour
+   of its own therefore keeps it: the red edge on overdue fees, the blue
+   stripe on an unread alert, a colour on hover. A card inside another card
+   is left out, so a panel keeps its hairline. */
+html:where(:not(.ui-vibrant):not(.ui-play):not(.ui-corporate):not(.ui-fun):not(.ui-skin-held):not(.dark))
+  :where([data-app-shell])
+  :where(:is([data-card], [data-dflt-card], .dflt-card):not([class~="dflt:shadow-none"])):where(:not(:is([data-card], [data-dflt-card], .dflt-card) *)) {
+  border-color: transparent;
+}
+/* The plain greys a card shell was given as its stock edge are that default
+   too: border-border, border-input and the neutral families at any shade or
+   strength (border-gray-200, border-border/60), and the card-base recipe.
+   Each family is matched as a whole class name, first in the list or after a
+   space, so `hover:border-gray-300` is not one of them. One class above a
+   bare utility (0,1,1): the card's own hover or focus colour still wins. */
+html:where(:not(.ui-vibrant):not(.ui-play):not(.ui-corporate):not(.ui-fun):not(.ui-skin-held):not(.dark))
+  :where([data-app-shell])
+  :where(:is([data-card], [data-dflt-card], .dflt-card):not([class~="dflt:shadow-none"])):where(:not(:is([data-card], [data-dflt-card], .dflt-card) *)):is([class~="card-base"], [class^="border-border"], [class*=" border-border"], [class^="border-input"], [class*=" border-input"], [class^="border-gray-"], [class*=" border-gray-"], [class^="border-neutral-"], [class*=" border-neutral-"], [class^="border-slate-"], [class*=" border-slate-"], [class^="border-zinc-"], [class*=" border-zinc-"], [class^="border-stone-"], [class*=" border-stone-"]) {
+  border-color: transparent;
 }
 
 /* index.css thickens the edge of every white, bordered, rounded box to 1.5px
@@ -79,6 +304,32 @@ html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held)
   [data-app-shell]
   .bg-white.border[class~="dflt:border-0"] {
   border-width: 0 !important;
+}
+/* ...and a box that asks for an unseen edge (dflt:border-transparent: the top
+   bar's icon buttons) gets one, in every state. */
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held)
+  [data-app-shell]
+  .bg-white.border[class~="dflt:border-transparent"] {
+  border-color: transparent !important;
+}
+/* A white bordered box that is a floating card has no drawn edge either
+   (the !important answers the rule above). As a panel inside another card
+   it keeps the hairline that rule gives it. */
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held):not(.dark)
+  [data-app-shell]
+  .bg-white.border:is([data-card], [data-dflt-card], .dflt-card):not([class~="dflt:shadow-none"]):not(:is([data-card], [data-dflt-card], .dflt-card) *) {
+  border-color: transparent !important;
+}
+
+/* A loader inside a page (dashboard-loader marks it) sits on the page's own
+   tint, or on the white card it is in, and not on a white panel of its own.
+   Keyed on the shell like everything else here, so the loader keeps its panel
+   on the sign-in pages, in a dialog and on the black joining screen of a Zoom
+   class, where a dark logo would vanish without it. */
+html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held):not(.dark)
+  [data-app-shell]
+  [data-inline-loader] {
+  background-color: transparent;
 }
 
 html:not(.ui-vibrant, .ui-play, .ui-corporate, .ui-fun, .ui-skin-held) [data-app-shell] ::selection {

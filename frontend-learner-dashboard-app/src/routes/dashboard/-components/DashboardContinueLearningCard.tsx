@@ -416,10 +416,7 @@ export const ContinueLearningCard = ({
             "continue-learning-card h-full flex flex-col shadow-sm hover:shadow-md transition-all duration-300 group relative overflow-hidden corp:hover:shadow-xs dflt:hover:shadow-xs",
             // Vibrant: tenant-primary wash + top rail (no fixed hues)
             "[.ui-vibrant_&]:bg-primary-50 [.ui-vibrant_&]:border-primary-100",
-            "[.ui-vibrant_&]:border-t-4 [.ui-vibrant_&]:border-t-primary-300",
-            // Default look: the card to pick up from is the one the eye should
-            // land on, so it alone carries a soft wash of the institute's colour.
-            "dflt:border-primary-100 dflt:bg-gradient-to-br dflt:from-primary-50 dflt:to-card dflt:to-60%"
+            "[.ui-vibrant_&]:border-t-4 [.ui-vibrant_&]:border-t-primary-300"
         )}>
             <div>
             <CardHeader className="pb-3 px-4 sm:px-6 flex flex-row items-center justify-between space-y-0 corp:min-h-16 dflt:min-h-16 corp:px-5 dflt:px-5 corp:py-4 dflt:py-4 corp:pe-40 dflt:pe-40 corp:sm:px-5 dflt:sm:px-5 corp:sm:pe-44 dflt:sm:pe-44">

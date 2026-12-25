@@ -563,7 +563,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
     return (
       <div
         key={session.schedule_id}
-        className="group p-4 border rounded-xl bg-white dark:bg-neutral-900 hover:bg-primary-50/30 dark:hover:bg-primary-900/20 border-neutral-200 dark:border-neutral-800 hover:border-primary-200/60 dark:hover:border-primary-700/60 hover:shadow-sm transition-all duration-200 w-full corp:px-5 dflt:px-5 corp:hover:border-border dflt:hover:border-border corp:hover:bg-card dflt:hover:bg-card corp:shadow-xs dflt:shadow-xs"
+        data-dflt-card="" className="group p-4 border rounded-xl bg-white dark:bg-neutral-900 hover:bg-primary-50/30 dark:hover:bg-primary-900/20 border-neutral-200 dark:border-neutral-800 hover:border-primary-200/60 dark:hover:border-primary-700/60 hover:shadow-sm transition-all duration-200 w-full corp:px-5 dflt:px-5 corp:hover:border-border corp:hover:bg-card dflt:hover:bg-card corp:shadow-xs"
       >
         {/* Desktop Layout: Button on the right */}
         <div className="hidden sm:flex justify-between items-start gap-4 corp:items-center dflt:items-center">
@@ -1244,7 +1244,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
     }
 
     return (
-      <div className="bg-white dark:bg-neutral-900 rounded-lg border border-neutral-200 dark:border-neutral-800 p-4 corp:rounded-xl dflt:rounded-xl corp:p-5 dflt:p-5 corp:shadow-xs dflt:shadow-xs">
+      <div data-dflt-card="" className="bg-white dark:bg-neutral-900 rounded-lg border border-neutral-200 dark:border-neutral-800 p-4 corp:rounded-xl corp:p-5 dflt:p-5 corp:shadow-xs">
         {/* Calendar Header */}
         <div className="flex items-center justify-between mb-6">
           <h3 className="text-xl font-semibold text-neutral-800 dark:text-neutral-100 corp:text-base corp:text-foreground dflt:text-foreground">

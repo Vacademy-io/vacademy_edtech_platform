@@ -447,7 +447,7 @@ export function CourseDetailsRatingsComponent({
     // if (isRatingLoading || !packageSessionId) return <DashboardLoader />;
 
     return (
-        <div className={cn(
+        <div data-dflt-card="" className={cn(
             "relative bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-md shadow-sm hover:shadow-md transition-all duration-200 p-3 group overflow-hidden",
             // Vibrant — white card with a tenant top-rail
             "[.ui-vibrant_&]:border-t-4 [.ui-vibrant_&]:border-t-primary-300",

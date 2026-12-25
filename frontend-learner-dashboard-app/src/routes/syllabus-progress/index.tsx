@@ -30,7 +30,7 @@ function SyllabusProgressRoute() {
 function SyllabusSkeleton() {
     return (
         <div className="flex flex-col gap-4" role="status" aria-live="polite">
-            <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-card sm:p-card-lg">
+            <div data-dflt-card="" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-card sm:p-card-lg">
                 <Skeleton className="h-5 w-48" />
                 <Skeleton className="h-3 w-32" />
                 <Skeleton className="h-2 w-full rounded-full" />

@@ -17,6 +17,7 @@ import { getInstituteId } from "@/constants/helper";
 import { usePlayTheme } from "@/hooks/use-play-theme";
 import { useCleanerPlayTheme } from "@/hooks/use-cleaner-play-theme";
 import { useCorporateTheme } from "@/hooks/use-corporate-theme";
+import { useDefaultTheme } from "@/hooks/use-default-theme";
 import { getPublicUrlWithoutLogin } from "@/services/upload_file";
 import {
   fetchEnrolledCourses,
@@ -234,25 +235,18 @@ const SKINS: Record<Skin, SkinTokens> = {
   default: {
     // The shadcn <Card> class list, inlined: keeping the chrome on the shell
     // (rather than wrapping in <Card>) means the hover lift moves the card.
-    // The `dflt:` classes are the default look's own finish (no skin picked);
-    // Vibrant shares this entry and does not take them. The card takes the
-    // shared card corner and contact shadow, the name is in ink, and the
-    // action is a soft button in the institute's colour with an ink label.
-    // Below xl (a phone, a tablet, a laptop with the menu open) the cover sits
-    // beside the name and the bar and the action share one line under them, so
-    // the name is never squeezed between the cover and a fixed rail. On a
-    // phone that also means four courses fit a screen and a half, where four
-    // full-width banners took five.
-    shell:
-      "rounded-xl border bg-card text-card-foreground shadow p-4 dflt:rounded-2xl dflt:border-border dflt:shadow-xs dflt:hover:shadow-md max-xl:dflt:flex-row max-xl:dflt:flex-wrap max-xl:dflt:items-center",
+    // These rows are what Vibrant draws. The default look (no skin picked)
+    // shares the entry for its palette only: its courses are the cover cards
+    // of renderDefaultCard below, in every state.
+    shell: "rounded-xl border bg-card text-card-foreground shadow p-4",
     tintShell: false,
-    name: "line-clamp-2 break-words text-base font-semibold leading-snug text-neutral-700 dflt:text-foreground",
-    chip: "inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-500 dflt:bg-muted dflt:text-muted-foreground",
-    divider: "border-neutral-100 dflt:border-border max-xl:dflt:w-full max-xl:dflt:flex-row max-xl:dflt:items-center max-xl:dflt:gap-3 max-xl:dflt:border-l-0 max-xl:dflt:border-t max-xl:dflt:pl-0 max-xl:dflt:pt-3 xl:dflt:w-48",
-    track: "h-2 overflow-hidden rounded-full bg-neutral-100 dflt:bg-muted",
-    percent: "text-sm font-semibold tabular-nums dflt:text-foreground",
-    cta: "inline-flex items-center justify-center gap-1.5 text-xs font-medium dflt:h-8 dflt:rounded-lg dflt:bg-primary-50 dflt:px-3 dflt:font-semibold dflt:text-foreground dflt:hover:bg-primary-100 dflt:[&>svg:first-child]:text-primary-500",
-    cover: "rounded-lg max-sm:dflt:w-28 sm:dflt:w-36",
+    name: "line-clamp-2 break-words text-base font-semibold leading-snug text-neutral-700",
+    chip: "inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-500",
+    divider: "border-neutral-100",
+    track: "h-2 overflow-hidden rounded-full bg-neutral-100",
+    percent: "text-sm font-semibold tabular-nums",
+    cta: "inline-flex items-center justify-center gap-1.5 text-xs font-medium",
+    cover: "rounded-lg",
     coverText: "text-h1",
     emptyText: "text-caption text-neutral-500",
     viewAll:
@@ -323,6 +317,11 @@ function useCourseThumbnails(courses: EnrolledCourse[]) {
  */
 export const EnrolledCoursesWidget: React.FC<{
   className?: string;
+  /**
+   * The widget sits in a narrow side column (a builder home that places it in
+   * the rail). Default look only: its cover cards go one to a row there.
+   */
+  narrow?: boolean;
   /** Fun skin only: the lessons the dashboard lists in progress (FunCourseTiles). */
   funServerSlides?: readonly DashboardSlide[];
   /** Fun skin only: what the hero card is decided from (FunCourseTiles). */
@@ -332,8 +331,9 @@ export const EnrolledCoursesWidget: React.FC<{
   // skin keeps this widget exactly as it was.
   useFunTheme() ? <FunCourseTiles serverSlides={funServerSlides} hero={funHero} /> : <ClassicEnrolledCoursesWidget {...props} />;
 
-const ClassicEnrolledCoursesWidget: React.FC<{ className?: string }> = ({
+const ClassicEnrolledCoursesWidget: React.FC<{ className?: string; narrow?: boolean }> = ({
   className,
+  narrow = false,
 }) => {
   const { t } = useTranslation("dashboard");
   const navigate = useNavigate();
@@ -341,6 +341,9 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string }> = ({
   const isPlay = usePlayTheme();
   const isCleanerPlay = useCleanerPlayTheme();
   const isCorporate = useCorporateTheme();
+  // No skin picked: the courses are a grid of cover cards under one heading.
+  // Vibrant shares the "default" tokens below but keeps the row layout.
+  const isDefaultLook = useDefaultTheme();
   const skin: Skin = isPlay
     ? "play"
     : isCleanerPlay
@@ -545,7 +548,7 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string }> = ({
             s.divider,
           )}
         >
-          <span className={cn("flex items-center gap-2 sm:pw-compact:flex-1", skin === "corporate" && "min-w-0 flex-1", skin === "default" && "max-xl:dflt:min-w-0 max-xl:dflt:flex-1")}>
+          <span className={cn("flex items-center gap-2 sm:pw-compact:flex-1", skin === "corporate" && "min-w-0 flex-1")}>
             <span className={cn("flex-1", s.track)}>
               <span
                 className={cn("block h-full rounded-full", tint.fill)}
@@ -620,6 +623,125 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string }> = ({
   // Nothing loaded and nothing to say — stay off the page entirely.
   if (failed && courses.length === 0) return null;
 
+  /**
+   * Default look: one course = one cover card. From `sm` up the cover leads
+   * and the cards sit two to a row; on a phone the cover sits beside the name
+   * so four courses still fit a screen and a half. Every label is in ink; the
+   * institute's colour is on the bar, the icon and the soft button.
+   */
+  const renderDefaultCard = (course: EnrolledCourse) => {
+    const done = course.state === "COMPLETED";
+    const url = thumbnails[course.previewImageId];
+    const ctaLabel = done
+      ? t("enrolledCourses.cta.review")
+      : course.state === "IN_PROGRESS"
+        ? t("enrolledCourses.cta.continue")
+        : t("enrolledCourses.cta.start");
+    const CtaIcon = done ? CheckCircle : course.state === "NOT_STARTED" ? Sparkle : Play;
+    return (
+      <div
+        key={course.packageSessionId || course.id}
+        data-dflt-card=""
+        data-lift=""
+        className="relative flex gap-3 bg-card p-3 text-start sm:flex-col sm:gap-0 sm:p-2.5"
+      >
+        <button
+          type="button"
+          onClick={() => openCourseDetails(course)}
+          aria-label={t("enrolledCourses.cardAria", {
+            course: course.name,
+            percent: course.percentComplete,
+            action: t("enrolledCourses.viewDetails"),
+          })}
+          className="absolute inset-0 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
+        {url ? (
+          <img
+            src={url}
+            alt=""
+            aria-hidden="true"
+            className="aspect-video w-28 shrink-0 self-start rounded-xl bg-white object-contain ring-1 ring-border sm:w-full"
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="flex aspect-video w-28 shrink-0 items-center justify-center self-start rounded-xl bg-gradient-to-br from-primary-100 to-primary-50 text-h2 font-semibold uppercase text-primary-500 sm:w-full sm:text-h1"
+          >
+            {course.name.trim().charAt(0) || "?"}
+          </span>
+        )}
+        <span className="flex min-w-0 flex-1 flex-col gap-2 sm:px-1.5 sm:pb-1.5 sm:pt-3">
+          <span className="line-clamp-2 break-words text-base font-semibold leading-snug text-foreground sm:min-h-11">
+            {course.name}
+          </span>
+          {/* A phone keeps the level (two enrolments of one course differ
+              only by it) and drops the reading time. */}
+          {(course.levelName || course.readTimeInMinutes > 0) && (
+            <span className={cn("flex flex-wrap items-center gap-1.5", !course.levelName && "max-sm:hidden")}>
+              {course.levelName && (
+                <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
+                  <GraduationCap size={12} weight="bold" className="shrink-0" />
+                  <span className="truncate">{course.levelName}</span>
+                </span>
+              )}
+              {course.readTimeInMinutes > 0 && (
+                <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground max-sm:hidden">
+                  <Clock size={12} weight="bold" className="shrink-0" />
+                  <span className="truncate">{formatMinutesHuman(course.readTimeInMinutes)}</span>
+                </span>
+              )}
+            </span>
+          )}
+          <span className="mt-auto flex items-center gap-3 sm:pt-1">
+            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+              <span
+                className={cn("block h-full rounded-full", done ? "bg-success-500" : "bg-primary-500")}
+                style={{ width: `${course.percentComplete}%` }} /* design-lint-ignore: dynamic progress percentage */
+              />
+            </span>
+            <span className="text-sm font-semibold tabular-nums text-foreground">
+              {course.percentComplete}%
+            </span>
+          </span>
+          {/* Above the card's own button, so this one resumes while a tap
+              anywhere else on the card opens the course page. */}
+          <button
+            type="button"
+            onClick={() => openCourse(course)}
+            aria-label={t("enrolledCourses.ctaAria", { action: ctaLabel, course: course.name })}
+            className="relative z-10 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-primary-50 px-3 text-sm font-semibold text-foreground transition-colors hover:bg-primary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9"
+          >
+            <CtaIcon size={14} weight="fill" className={done ? "text-success-600" : "text-primary-500"} />
+            {ctaLabel}
+            <ArrowRight size={14} weight="bold" className="rtl:-scale-x-100" />
+          </button>
+        </span>
+      </div>
+    );
+  };
+
+  // `cards`: the cover cards, laid two to a row from `sm` (one to a row in a
+  // narrow side column). `single`: one full-width box instead (no courses yet).
+  const defaultFrame = (cards: React.ReactNode, single = false) => (
+    <section className={cn("flex flex-col gap-3", className)}>
+      <header className="flex items-end justify-between gap-3 px-1">
+        <h2 className="text-title font-semibold tracking-tight text-foreground">{coursesLabel}</h2>
+        {courses.length > visible.length && (
+          <button
+            type="button"
+            onClick={viewAll}
+            className="inline-flex items-center gap-1 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {t("enrolledCourses.viewAll", { courses: coursesLabel.toLocaleLowerCase() })}
+            <CaretRight size={12} weight="bold" className="rtl:-scale-x-100" />
+          </button>
+        )}
+      </header>
+      {single ? cards : <div className={cn("grid grid-cols-1 gap-4", !narrow && "sm:grid-cols-2")}>{cards}</div>}
+    </section>
+  );
+  const defaultGrid = skin === "default" && isDefaultLook;
+
   // Corporate: the courses are rows of one titled card, not a card each.
   const corporateFrame = (rows: React.ReactNode) => (
     <section
@@ -679,6 +801,19 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string }> = ({
       </>
     );
     if (skin === "corporate") return corporateFrame(skeletonRows);
+    if (defaultGrid)
+      return defaultFrame(
+        Array.from({ length: 2 }, (_, i) => (
+          <div key={i} data-dflt-card="" className="flex gap-3 bg-card p-3 sm:flex-col sm:p-2.5">
+            <div className="aspect-video w-28 shrink-0 animate-pulse rounded-xl bg-muted sm:w-full" />
+            <div className="flex min-w-0 flex-1 flex-col gap-2 sm:px-1.5 sm:pb-1.5">
+              <div className="h-5 w-2/3 animate-pulse rounded-full bg-muted" />
+              <div className="h-2 w-full animate-pulse rounded-full bg-muted" />
+              <div className="h-8 w-full animate-pulse rounded-lg bg-muted" />
+            </div>
+          </div>
+        )),
+      );
     return <div className={cn(COLUMN_RHYTHM, className)}>{skeletonRows}</div>;
   }
 
@@ -720,10 +855,19 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string }> = ({
     );
 
     if (skin === "corporate") return corporateFrame(<div className="px-5 py-6">{empty}</div>);
+    // Default look: the same heading as the loaded state, over one floating card.
+    if (defaultGrid)
+      return defaultFrame(
+        <div data-dflt-card="" className="bg-card px-5 py-6">
+          {empty}
+        </div>,
+        true,
+      );
     return <section className={cn(s.shell, className)}>{empty}</section>;
   }
 
   if (skin === "corporate") return corporateFrame(visible.map(renderCourseWidget));
+  if (defaultGrid) return defaultFrame(visible.map(renderDefaultCard));
 
   return (
     <div className={cn(COLUMN_RHYTHM, className)}>

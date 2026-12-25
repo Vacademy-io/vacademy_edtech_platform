@@ -32,6 +32,8 @@ export const RaiseQueryCard = () => {
     return (
         <Card
             data-tone="sky"
+            // data-lift: the default look's hover for a card that is a link.
+            data-lift=""
             onClick={() => open(hasOpen ? 'my-queries' : 'raise')}
             className={cn(
                 'cursor-pointer transition-shadow hover:shadow-md',

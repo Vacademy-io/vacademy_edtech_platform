@@ -602,6 +602,7 @@ export const SubjectMaterial = () => {
           <TabsContent
             key={selectedTab}
             value={selectedTab}
+            data-dflt-card=""
             className="mt-4 rounded-lg bg-white border border-neutral-200/60 p-4"
           >
             {tabContent[selectedTab as TabType]}

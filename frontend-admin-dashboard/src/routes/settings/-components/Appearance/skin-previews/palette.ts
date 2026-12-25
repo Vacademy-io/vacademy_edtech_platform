@@ -322,9 +322,22 @@ export function playLook(brand: BrandPalette): PlayLook {
 
 /** styles/default-theme.css (the learner's default look) */
 export const DEFAULT_LOOK = {
-    canvas: '#F7F8FA', // design-lint-ignore: learner default-look token --canvas
-    line: '#E3E6EC', // design-lint-ignore: learner default-look token --border
+    canvas: '#F4F5F8', // design-lint-ignore: learner default-look token --dflt-canvas
+    /** A card's lift there: a hairline ring in place of a drawn edge, and a soft shadow. */
+    lift: '0 0 0 1px rgb(16 24 40 / 0.045), 0 1px 2px 0 rgb(16 24 40 / 0.04), 0 10px 24px -12px rgb(16 24 40 / 0.1)',
 } as const;
+
+/**
+ * The ink the learner theme puts on the brand colour (--primary-foreground in
+ * theme-provider.tsx): dark once the brand is lighter than 60%, so a letter on
+ * a pale brand still reads.
+ */
+export const inkOnBrand = (hex: string) => {
+    const [r, g, b] = toRgb(hex);
+    // A whole-number percentage, as the learner app's colour conversion gives it.
+    const lightness = Math.round((Math.max(r, g, b) + Math.min(r, g, b)) / 5.1);
+    return lightness > 60 ? '#0F172A' : '#F8FAFC'; // design-lint-ignore: learner --primary-foreground, dark and light
+};
 
 /** styles/corporate-theme.css */
 export const CORPORATE = {
@@ -541,6 +554,8 @@ export const edge = (color: string): CSSProperties => ({ borderColor: color });
 export const lip = (color: string, px = 4): CSSProperties => ({
     boxShadow: `0 ${px}px 0 ${color}`,
 });
+/** The default look's floating card: no drawn edge, a ring and a soft shadow. */
+export const lift = (): CSSProperties => ({ boxShadow: DEFAULT_LOOK.lift });
 export const merge = (...styles: CSSProperties[]): CSSProperties => Object.assign({}, ...styles);
 
 /** Night navy the learner Clinic skin mixes the brand into for its deep panels. */

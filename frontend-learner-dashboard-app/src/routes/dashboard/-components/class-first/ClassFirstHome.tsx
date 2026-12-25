@@ -207,11 +207,7 @@ function NextClassCard(props: ClassFirstHomeProps & { onWatchLast: () => void })
   };
 
   return (
-    <Card
-      // Default look: the next class is the one card the eye should land on, so
-      // it alone carries a soft wash of the institute's colour.
-      className="h-full border-primary-100 dflt:border-primary-100 dflt:bg-gradient-to-br dflt:from-primary-50 dflt:to-card dflt:to-60%"
-    >
+    <Card className="h-full border-primary-100">
       <CardContent className="flex flex-col gap-3 p-card sm:p-card-lg">
         <CardEyebrow icon={<VideoCamera size={16} weight="bold" aria-hidden />}>
           {t("classFirst.nextClass")} · {when(start, now)}

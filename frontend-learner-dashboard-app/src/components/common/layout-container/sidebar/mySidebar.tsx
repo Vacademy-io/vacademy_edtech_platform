@@ -707,6 +707,12 @@ export const MySidebar = ({
     <Sidebar
       side="left"
       collapsible={sidebarComponent ? "offcanvas" : "icon"}
+      // The default look draws the navigation menu on the page canvas
+      // (styles/default-theme.css). A custom panel (the lesson list) stays a
+      // white panel, so only the menu carries the two markers: this class on
+      // the desktop panel and data-nav-main on the content below (the phone's
+      // menu is a sheet outside this panel, so its rows are found by that).
+      className={sidebarComponent ? undefined : "nav-on-canvas"}
       // Custom sidebars (the slides-viewer course tree) carry long slide
       // titles and a breadcrumb trail; give them a wider rail than the
       // standard nav sidebar.
@@ -719,7 +725,7 @@ export const MySidebar = ({
       {isIOS && (
         <div aria-hidden className={cn("h-10 shrink-0", !isFunTheme && "bg-nav-surface dark:bg-neutral-900")} />
       )}
-      <SidebarContent className={`sidebar-content flex flex-col bg-nav-surface dark:bg-neutral-900 py-1 transition-all  duration-200 ease-in-out max-w-full w-full overflow-x-hidden${isFunTheme && !sidebarComponent ? " fun-sidebar" : ""}`}>
+      <SidebarContent data-nav-main={sidebarComponent ? undefined : ""} className={`sidebar-content flex flex-col bg-nav-surface dark:bg-neutral-900 py-1 transition-all  duration-200 ease-in-out max-w-full w-full overflow-x-hidden${isFunTheme && !sidebarComponent ? " fun-sidebar" : ""}`}>
         {/* A custom sidebar that carries its own identity block (the slides
             viewer puts institute and course on one compact line) suppresses
             this one — two stacked headers, each with its own copy of the
@@ -735,7 +741,7 @@ export const MySidebar = ({
                 isAndroid
                 ? "p-0 pt-16"
                 : "p-0"
-              : "border-b border-border pb-2"
+              : "border-b border-border pb-2 dflt:border-b-0"
           }
         >
           {isAndroid && (
@@ -911,12 +917,12 @@ export const MySidebar = ({
           <SidebarFooter
             // Same surface as the panel above: without it the footer keeps the
             // plain sidebar background (white) under a themed navigation.
-            className={cn("border-t border-border", !isFunTheme && "bg-nav-surface text-nav-text dark:bg-neutral-900")}
+            className={cn("border-t border-border dflt:border-t-0 dflt:gap-3 dflt:px-3 dflt:pb-3", !isFunTheme && "bg-nav-surface text-nav-text dark:bg-neutral-900")}
           >
             {hasAppLinks &&
             ((state === "expanded" || isMobile) ? (
-              <div className="flex flex-col gap-2 px-2">
-                <span className="text-caption font-semibold uppercase text-nav-text opacity-70 tracking-wider ps-1 corp:font-medium corp:normal-case corp:tracking-normal [.ui-play_&]:text-3xs [.ui-play_&]:font-black [.ui-play_&]:tracking-widest">
+              <div className="flex flex-col gap-2 px-2 dflt:px-1">
+                <span className="text-caption font-semibold uppercase text-nav-text opacity-70 tracking-wider ps-1 dflt:text-xs dflt:opacity-60 corp:font-medium corp:normal-case corp:tracking-normal [.ui-play_&]:text-3xs [.ui-play_&]:font-black [.ui-play_&]:tracking-widest">
                   {t("sidebar.appsAndPortals")}
                 </span>
                 <div className="flex flex-wrap gap-1">
@@ -1055,7 +1061,9 @@ export const MySidebar = ({
             ))}
             {studentData &&
               (state === "expanded" || isMobile ? (
-                <div className="flex items-center gap-1">
+                // data-nav-user: the default look draws this row as a small
+                // white card (styles/default-theme.css).
+                <div data-nav-user="" className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() => {

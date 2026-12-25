@@ -87,6 +87,11 @@ const applyNavRoles = (h: number, s: number, l: number) => {
     nav = undefined;
   }
 
+  // Tells a skin stylesheet whether the menu colours are the institute's own
+  // (styles/default-theme.css restyles the menu only when they are not).
+  if (nav) document.documentElement.setAttribute("data-ui-nav", "");
+  else document.documentElement.removeAttribute("data-ui-nav");
+
   if (nav) {
     const setFromHex = (cssVar: string, hex: string) => {
       try {

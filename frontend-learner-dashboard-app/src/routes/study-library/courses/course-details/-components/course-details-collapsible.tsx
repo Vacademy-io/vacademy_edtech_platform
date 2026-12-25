@@ -41,6 +41,7 @@ export const CourseDetailsCollapsible = ({
 
   return (
     <section
+      data-dflt-card=""
       className="rounded-lg border border-border/60 bg-card shadow-sm overflow-hidden animate-fade-in-up [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:shadow-play-card"
       style={{ animationDelay: "0.15s" }}
     >

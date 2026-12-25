@@ -112,6 +112,8 @@ export const AssessmentFolderGrid = ({
             key={card.id}
             type="button"
             onClick={() => onOpen(card.id)}
+            data-dflt-card=""
+            data-lift=""
             className={cn(
               "group flex w-full items-start gap-3 rounded-xl border bg-card p-3 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300",
               card.liveCount > 0

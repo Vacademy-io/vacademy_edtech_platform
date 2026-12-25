@@ -111,7 +111,7 @@ const ProgressStats = ({ userId }: { userId: string }) => {
 
   if (loading) {
     return (
-      <div data-tone="sky" className="bg-card rounded-xl border shadow p-6 space-y-4 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card vivid:border-play-tone-line vivid:shadow-play-lip-tone">
+      <div data-dflt-card="" data-tone="sky" className="bg-card rounded-xl border shadow p-6 space-y-4 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card vivid:border-play-tone-line vivid:shadow-play-lip-tone">
         <h3 className="text-sm font-semibold text-foreground">
           {t("progressStats.title")}
         </h3>
@@ -121,7 +121,7 @@ const ProgressStats = ({ userId }: { userId: string }) => {
   }
 
   return (
-    <div data-tone="sky" className="bg-card rounded-xl border shadow p-6 space-y-4 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card vivid:border-play-tone-line vivid:shadow-play-lip-tone">
+    <div data-dflt-card="" data-tone="sky" className="bg-card rounded-xl border shadow p-6 space-y-4 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card vivid:border-play-tone-line vivid:shadow-play-lip-tone">
       <h3 className="text-sm font-semibold text-foreground">
         {t("progressStats.title")}
       </h3>

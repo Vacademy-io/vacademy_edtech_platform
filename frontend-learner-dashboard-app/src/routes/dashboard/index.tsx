@@ -84,6 +84,7 @@ import {
   formatSessionTimeInUserTimezone,
 } from "@/utils/timezone";
 import { StatCard } from "./-components/DashboardStatCard";
+import { DashboardDefaultHero } from "./-components/DashboardDefaultHero";
 import type { StatCardLayout } from "./-components/DashboardStatCard";
 import { ContinueLearningCard } from "./-components/DashboardContinueLearningCard";
 import { RESUME_WAIT_MS, useDashboardResume } from "./-hooks/use-dashboard-resume";
@@ -422,6 +423,7 @@ function DashboardComponent() {
   // the main column does not reflow when the feed lands. `use-mobile` breaks
   // at 768, which is the wrong line here.
   const isLgScreen = useMediaQuery("(min-width: 1024px)");
+  const isXlScreen = useMediaQuery("(min-width: 1280px)");
 
   // ── Learner home builder ────────────────────────────────────────────────────
   // An institute that published a home gets mode BUILDER and the block list;
@@ -814,7 +816,13 @@ function DashboardComponent() {
   const railHasOtherWidgets = (
     ["upcomingLiveClasses", "thisWeekAttendance", "myMentors", "getApp"] as const
   ).some((id) => isWidgetVisible(id));
-  const todayInRail = showTodayTasks && isLgScreen && (railHasOtherWidgets || rememberedPlan);
+  // The module goes to the rail only where the rail stands BESIDE the main
+  // column. That is lg for every skin but the default look, whose side column
+  // waits for a 1280px window (max-xl:dflt:grid-cols-1 below): under that it
+  // is stacked after the whole main column, and the day's tasks would be the
+  // last thing on the page.
+  const railBeside = isDefaultLook ? isXlScreen : isLgScreen;
+  const todayInRail = showTodayTasks && railBeside && (railHasOtherWidgets || rememberedPlan);
   // Mount the module (and so its skeleton / error card) only for a learner who
   // has, or last had, a plan. Most institutes run none: without this gate every
   // dashboard load flashed a skeleton that then collapsed, which below lg
@@ -1420,6 +1428,26 @@ function DashboardComponent() {
   const todayNode = (slot: "main" | "rail") => (
     <TodayModule slot={slot} showGamification={showGamification} keepGoing={keepGoing} />
   );
+  // `narrow`: placed in the side column of a builder home (one third of the
+  // page from lg), where the default look's cover cards go one to a row.
+  const enrolledCoursesNode = (narrow: boolean) => (
+    <EnrolledCoursesWidget
+      narrow={narrow}
+      funServerSlides={isFunTheme ? data?.slides : undefined}
+      funHero={
+        isFunTheme
+          ? {
+              hasResume: Boolean(resumeTarget),
+              resumeResolving,
+              firstRunKnown: studyLibraryLoaded,
+              hasAnyProgress,
+              dashboardLoading: isLoading,
+              dashboardAnswered: Boolean(data),
+            }
+          : undefined
+      }
+    />
+  );
   const builtinFragments: Record<BuiltinWidget, ReactNode> = {
     // The Fun hero is drawn inside the main column; its greeting row is placed
     // full width through the header slot (see the layouts).
@@ -1473,23 +1501,7 @@ function DashboardComponent() {
         heroSlideId={isFunTheme ? (resumeTarget?.slideId ?? null) : undefined}
       />
     ),
-    ENROLLED_COURSES: (
-      <EnrolledCoursesWidget
-        funServerSlides={isFunTheme ? data?.slides : undefined}
-        funHero={
-          isFunTheme
-            ? {
-                hasResume: Boolean(resumeTarget),
-                resumeResolving,
-                firstRunKnown: studyLibraryLoaded,
-                hasAnyProgress,
-                dashboardLoading: isLoading,
-                dashboardAnswered: Boolean(data),
-              }
-            : undefined
-        }
-      />
-    ),
+    ENROLLED_COURSES: enrolledCoursesNode(false),
     STATS_ROW: (
       <div
         className={cn(
@@ -1776,6 +1788,8 @@ function DashboardComponent() {
         return isFunTheme && !isLgScreen && builderBuiltins.has("HERO") ? null : builtinFragments.PINS;
       case "TODAY_TASKS":
         return todayMounted ? todayNode(placement === "RAIL" && isLgScreen ? "rail" : "main") : null;
+      case "ENROLLED_COURSES":
+        return enrolledCoursesNode(placement === "RAIL" && isLgScreen);
       case "STATS_ROW":
         return statCards.length > 0 ? builtinFragments.STATS_ROW : null;
       case "MY_MEMBERSHIP":
@@ -1836,7 +1850,22 @@ function DashboardComponent() {
   // cleaner-play and Fun heroes carry their own greeting.
   const showHeaderRow =
     !isPlayTheme && !isCleanerPlayTheme && !(isFunTheme && !showForInstitutes([HOLISTIC_INSTITUTE_ID]));
-  const headerRow = (
+  const headerRow = isDefaultLook ? (
+    // Default look: the greeting is a hero band and the day's review rows sit
+    // inside it. A builder home places those rows itself.
+    <DashboardDefaultHero
+      initials={userInitials}
+      greeting={isLoading ? <Skeleton className="h-8 w-48" /> : <span>{greetingText}</span>}
+      fact={
+        showForInstitutes([HOLISTIC_INSTITUTE_ID]) ? t("dashboardPage.yogaGreeting") : headerFact
+      }
+      dateText={formatDate(new Date(), { weekday: "long", month: "long", day: "numeric" })}
+    >
+      {!builderHome && !showForInstitutes([HOLISTIC_INSTITUTE_ID])
+        ? builtinFragments.NOTEBOOK_REVIEW
+        : null}
+    </DashboardDefaultHero>
+  ) : (
     <div
       className={
         phoneLayoutFixed
@@ -1984,7 +2013,7 @@ function DashboardComponent() {
               </>
             )}
 
-            {!isFunTheme && !(isCorporateTheme && !classFirstNode) && builtinFragments.NOTEBOOK_REVIEW}
+            {!isFunTheme && !isDefaultLook && !(isCorporateTheme && !classFirstNode) && builtinFragments.NOTEBOOK_REVIEW}
 
             {/* Main 2/3 + 1/3 layout. The rail's third is only reserved when
                 the institute actually left rail widgets on — otherwise the
@@ -2002,11 +2031,14 @@ function DashboardComponent() {
             {/* Play: the side column only stands beside the main one when the
                 page itself has the room (pw-lg, see usePlayContentBand). A
                 1024px window with the side menu open does not, and a third of
-                what is left squeezed every card in the rail. */}
+                what is left squeezed every card in the rail.
+                Default look: for the same reason the side column waits for a
+                1280px window (max-xl:dflt:*); under that it follows the main
+                column, its cards two across from 1024px. */}
             <div
               className={cn(
                 "grid grid-cols-1 gap-4 lg:gap-6 items-start corp:gap-5 dflt:gap-5 corp:lg:gap-5 dflt:lg:gap-5",
-                showRail && "lg:grid-cols-3 pw-compact:grid-cols-1 pw-md-only:grid-cols-1 pw-lg:grid-cols-3"
+                showRail && "lg:grid-cols-3 max-xl:dflt:grid-cols-1 pw-compact:grid-cols-1 pw-md-only:grid-cols-1 pw-lg:grid-cols-3"
               )}
             >
               <div
@@ -2014,7 +2046,7 @@ function DashboardComponent() {
                   "space-y-4 lg:space-y-6",
                   // Corporate: a gap, so a block that draws nothing leaves no space.
                   "corp:flex dflt:flex corp:flex-col dflt:flex-col corp:gap-5 dflt:gap-5 corp:space-y-0 dflt:space-y-0 corp:lg:space-y-0 dflt:lg:space-y-0",
-                  showRail && "lg:col-span-2 pw-compact:col-span-1 pw-md-only:col-span-1 pw-lg:col-span-2"
+                  showRail && "lg:col-span-2 max-xl:dflt:col-span-1 pw-compact:col-span-1 pw-md-only:col-span-1 pw-lg:col-span-2"
                 )}
               >
                 {isCorporateTheme && !classFirstNode && (
@@ -2073,7 +2105,7 @@ function DashboardComponent() {
                           // rule gives every other column), so that under the main
                           // column, with room for two cards, they can pair up.
                           "flex flex-col gap-5 pw-md-only:grid pw-md-only:grid-cols-2 pw-md-only:items-start"
-                        : "space-y-4 lg:space-y-6 corp:flex dflt:flex corp:flex-col dflt:flex-col corp:gap-5 dflt:gap-5 corp:space-y-0 dflt:space-y-0 corp:lg:space-y-0 dflt:lg:space-y-0"
+                        : "space-y-4 lg:space-y-6 corp:flex dflt:flex corp:flex-col dflt:flex-col corp:gap-5 dflt:gap-5 corp:space-y-0 dflt:space-y-0 corp:lg:space-y-0 dflt:lg:space-y-0 lg:max-xl:dflt:grid lg:max-xl:dflt:grid-cols-2 lg:max-xl:dflt:items-start"
                   )}
                 >
                   {railWidgets.map((w) => (

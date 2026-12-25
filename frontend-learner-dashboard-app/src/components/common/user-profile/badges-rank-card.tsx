@@ -83,7 +83,7 @@ export const BadgesRankCard: React.FC = () => {
   const canOpen = Boolean(gamData?.badges?.length);
 
   return (
-    <div data-tone="grape" className="rounded-xl border bg-card p-5 shadow-sm [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card [.ui-play_&]:p-6 vivid:border-play-tone-line vivid:shadow-play-lip-tone">
+    <div data-dflt-card="" data-tone="grape" className="rounded-xl border bg-card p-5 shadow-sm [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card [.ui-play_&]:p-6 vivid:border-play-tone-line vivid:shadow-play-lip-tone">
       <div className="mb-4 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Trophy weight="fill" className="h-5 w-5 text-warning-500 [.ui-play_&]:text-play-warn" />

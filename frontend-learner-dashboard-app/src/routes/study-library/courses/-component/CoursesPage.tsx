@@ -331,7 +331,7 @@ const CoursesPage: React.FC<CoursesPageProps> = ({
                     />
 
                     {listView === "loading" ? (
-                        <div className={cn(
+                        <div data-dflt-card="" className={cn(
                             "bg-card border rounded-md shadow-sm p-5 sm:p-6",
                             // Vibrant Styles
                             "[.ui-vibrant_&]:shadow-sm [.ui-vibrant_&]:border-primary/20",
@@ -358,7 +358,7 @@ const CoursesPage: React.FC<CoursesPageProps> = ({
                             </div>
                         </div>
                     ) : listView === "error" ? (
-                        <div className={cn(
+                        <div data-dflt-card="" className={cn(
                             "bg-card border rounded-lg shadow-sm px-6",
                             "[.ui-vibrant_&]:shadow-sm [.ui-vibrant_&]:border-primary/20",
                             "[.ui-play_&]:!bg-primary-50 [.ui-play_&]:rounded-2xl"
@@ -369,7 +369,7 @@ const CoursesPage: React.FC<CoursesPageProps> = ({
                             />
                         </div>
                     ) : listView === "empty" ? (
-                        <div className={cn(
+                        <div data-dflt-card="" className={cn(
                             "relative overflow-hidden bg-card border rounded-lg shadow-sm px-6 py-12 sm:py-16 text-center",
                             "[.ui-vibrant_&]:shadow-sm [.ui-vibrant_&]:border-primary/20",
                             "[.ui-vibrant_&]:bg-gradient-to-br [.ui-vibrant_&]:from-card [.ui-vibrant_&]:to-primary/5",
