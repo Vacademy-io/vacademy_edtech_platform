@@ -84,8 +84,8 @@ public class InstituteReportLanguageService {
     }
 
     private static Map<String, String> languages() {
-        // Only languages every output can show: the web report, the report PDF (DejaVu Sans for
-        // Latin and Cyrillic, shaped Devanagari - StudentReportPdfService) and the checked copy.
+        // Only languages every report output can show: the web report and the report PDF
+        // (DejaVu Sans for Latin and Cyrillic, shaped Devanagari - StudentReportPdfService).
         // Other Indian scripts, Arabic/Urdu and CJK need PDF fonts and shaping first.
         Map<String, String> m = new LinkedHashMap<>();
         m.put("en", "English");
