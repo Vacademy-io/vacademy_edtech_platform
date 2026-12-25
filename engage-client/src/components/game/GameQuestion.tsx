@@ -325,9 +325,11 @@ export const GameQuestion: React.FC<GameQuestionProps> = ({ sessionState, slide,
                     <span className="gt-chip">{questionLabel}</span>
                 </div>
                 <p className="gt-heading gs-subtitle">{copy.getReady}</p>
-                <span className="gt-count-big gs-count" key={snap.count} aria-hidden="true">
-                    {snap.count}
-                </span>
+                <div className="gs-count-wrap">
+                    <span className="gt-count-big gs-count" key={snap.count} aria-hidden="true">
+                        {snap.count}
+                    </span>
+                </div>
                 <p className="gs-small gt-muted">Answers open in a moment. Eyes on the big screen!</p>
             </>
         );
@@ -571,7 +573,11 @@ export const GameQuestion: React.FC<GameQuestionProps> = ({ sessionState, slide,
 
     const centered = view === 'getready' || view === 'timeup' || view === 'result';
     return (
-        <div className={`gs-screen${centered ? ' is-center' : ''}`} data-view={view}>
+        <div
+            className={`gs-screen${centered ? ' is-center' : ''}`}
+            data-view={view}
+            data-result={view === 'result' && result ? result.result : undefined}
+        >
             <React.Fragment key={view}>{content}</React.Fragment>
             {cloud}
         </div>

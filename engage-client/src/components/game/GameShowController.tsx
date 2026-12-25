@@ -11,10 +11,13 @@ import {
     EMPTY_GAME_STATE,
     currentVisitKey,
     displayName,
+    formatPoints,
     getLastBuiltInAvatar,
     getSessionAvatar,
     loadFinal,
+    loadTotal,
     saveFinal,
+    saveTotal,
     storeSessionAvatar,
 } from '@/lib/gameShow';
 import { GameShowContext, type GameShowContextValue } from './GameShowContext';
@@ -140,6 +143,25 @@ export const GameShowController: React.FC<{ sessionState: UserSession }> = ({ se
     }, [game.final, sessionId]);
     const finalNow = game.final && !ended && game.final.visitKey === visitKey ? game.final : null;
 
+    // ----- Block Party: running total in a bottom score bar (kept between questions and refreshes) -----
+    const scoreBar = theme.id === 'block_party';
+    const [total, setTotal] = useState<number>(() => loadTotal(sessionId, username));
+    // Each new result / podium updates it, newest event wins (scoring can go on after a mid-deck podium)
+    const keepTotal = useCallback(
+        (value: number | null | undefined) => {
+            if (typeof value !== 'number' || !Number.isFinite(value)) return;
+            setTotal(value);
+            saveTotal(sessionId, username, value);
+        },
+        [sessionId, username]
+    );
+    useEffect(() => {
+        keepTotal(game.result?.total_score);
+    }, [game.result, keepTotal]);
+    useEffect(() => {
+        keepTotal(game.final?.score);
+    }, [game.final, keepTotal]);
+
     const ctx = useMemo<GameShowContextValue>(
         () => ({ theme, phoneSounds, play, celebrate, setAnswering, imageUrl, announce }),
         [theme, phoneSounds, play, celebrate, setAnswering, imageUrl, announce]
@@ -202,7 +224,7 @@ export const GameShowController: React.FC<{ sessionState: UserSession }> = ({ se
 
     return (
         <GameShowContext.Provider value={ctx}>
-            <GameThemeRoot themeId={theme.id} className="gs-shell">
+            <GameThemeRoot themeId={theme.id} className={scoreBar ? 'gs-shell gs-has-scorebar' : 'gs-shell'}>
                 <GameBackground themeId={theme.id} variant="phone" />
                 <div className="gs-confetti-layer" aria-hidden="true">
                     <GameConfetti themeId={theme.id} fire={confetti} />
@@ -210,6 +232,7 @@ export const GameShowController: React.FC<{ sessionState: UserSession }> = ({ se
 
                 <header className="gs-header">
                     <div className="gs-header-inner">
+                        {scoreBar ? <span className="gs-head-title">{data.slides?.title || 'Live session'}</span> : null}
                         <button
                             type="button"
                             className="gs-me"
@@ -239,6 +262,26 @@ export const GameShowController: React.FC<{ sessionState: UserSession }> = ({ se
                     ) : null}
                     {content}
                 </main>
+
+                {scoreBar ? (
+                    <footer className="gs-scorebar">
+                        <div className="gs-scorebar-inner">
+                            <button
+                                type="button"
+                                className="gs-scorebar-me"
+                                onClick={openPicker}
+                                disabled={!canChangeAvatar}
+                                aria-label={canChangeAvatar ? `Change your avatar. Joined as ${name}` : `Joined as ${name}`}
+                            >
+                                <GameAvatarView avatar={avatar} size="md" imageUrl={imageUrl} />
+                                <span className="gs-scorebar-name">{name}</span>
+                            </button>
+                            <span className="gs-scorebar-score gt-num" aria-label={`Score ${total}`}>
+                                {formatPoints(total)}
+                            </span>
+                        </div>
+                    </footer>
+                ) : null}
 
                 <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
                     {announcement}

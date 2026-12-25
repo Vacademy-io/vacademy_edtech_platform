@@ -252,6 +252,14 @@ export const saveLockedAnswer = (sessionId: string, visitKey: string, value: Loc
 
 const finalKey = (sessionId: string) => `vgame_final:${sessionId}`;
 
+/** Last known total score on this phone (Block Party score bar), kept across refreshes of the tab. */
+const totalKey = (sessionId: string, username: string) => `vgame_total:${sessionId}:${username.toLowerCase()}`;
+export const loadTotal = (sessionId: string, username: string): number => {
+    const v = readSession<number>(totalKey(sessionId, username));
+    return typeof v === 'number' && Number.isFinite(v) ? v : 0;
+};
+export const saveTotal = (sessionId: string, username: string, value: number) => writeSession(totalKey(sessionId, username), value);
+
 export const loadFinal = (sessionId: string) => readSession<NonNullable<GameLearnerState['final']>>(finalKey(sessionId));
 export const saveFinal = (sessionId: string, value: NonNullable<GameLearnerState['final']>) => writeSession(finalKey(sessionId), value);
 
