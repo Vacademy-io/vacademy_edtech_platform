@@ -18,6 +18,7 @@ import { assessmentTypes } from "@/types/assessment";
 import { safeJsonParse } from "@/utils/safe-json-parse";
 import { Student } from "@/types/user/user-detail";
 import { getDataFromPreferences } from "@/utils/storage";
+import { asUserActivity } from "./user-activity";
 
 export const fetchUserData = async () => {
   const studentData = await Preferences.get({ key: "StudentDetails" });
@@ -156,7 +157,8 @@ export const fetchLast7DaysProgress = async ({
         end_date: end_date,
       },
     });
-    return response.data;
+    // Never the raw body: every reader walks this as a list (see asUserActivity).
+    return asUserActivity(response.data);
   } catch (error) {
     console.error("Error fetching last 7 days progress:", error);
     return [];
