@@ -6,6 +6,7 @@
     "bodyRequired": "Add the message body — this is what your learners will read.",
     "languageRequired": "Pick a language.",
     "bodyTooLong": "Body text is {{length}} characters; Meta allows at most {{max}}.",
+    "bodyTooManyBlankLines": "Body has more than one empty line in a row near \"{{near}}\". Meta allows at most one empty line between paragraphs — delete the extra one.",
     "fieldName": {
         "body": "Body",
         "header": "Header"

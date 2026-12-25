@@ -6,6 +6,7 @@
     "bodyRequired": "Ajoutez le corps du message — c'est ce que vos apprenants liront.",
     "languageRequired": "Choisissez une langue.",
     "bodyTooLong": "Le corps du texte contient {{length}} caractères ; Meta en autorise au maximum {{max}}.",
+    "bodyTooManyBlankLines": "Le corps du texte contient plus d'une ligne vide d'affilée près de « {{near}} ». Meta autorise au maximum une ligne vide entre les paragraphes — supprimez la ligne en trop.",
     "fieldName": {
         "body": "Le corps",
         "header": "L'en-tête"

@@ -6,6 +6,7 @@
     "bodyRequired": "Agregue el cuerpo del mensaje: es lo que leerán sus estudiantes.",
     "languageRequired": "Seleccione un idioma.",
     "bodyTooLong": "El texto del cuerpo tiene {{length}} caracteres; Meta permite un máximo de {{max}}.",
+    "bodyTooManyBlankLines": "El texto del cuerpo tiene más de una línea vacía seguida cerca de \"{{near}}\". Meta permite como máximo una línea vacía entre párrafos: elimine la sobrante.",
     "fieldName": {
         "body": "Cuerpo",
         "header": "Encabezado"
