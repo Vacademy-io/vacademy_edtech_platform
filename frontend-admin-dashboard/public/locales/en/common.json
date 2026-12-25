@@ -99,7 +99,11 @@
             "started": "Translation started",
             "viewProgress": "View progress",
             "estimateFailed": "Could not estimate the translation cost. Please try again.",
-            "startFailed": "Could not start the translation. Please try again."
+            "startFailed": "Could not start the translation. Please try again.",
+            "costWarning": "About {{value}} credits will be deducted from your institute's AI credits for this translation.",
+            "costWarningFree": "{{value}} text(s) were translated into this language before. They are free.",
+            "costWarningActual": "The final amount follows what the AI actually uses, so it can differ a little.",
+            "confirmCost": "I understand that about {{value}} credits will be deducted."
         },
         "review": {
             "heading": "Translation review",

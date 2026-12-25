@@ -99,7 +99,11 @@
             "started": "Traduction lancée",
             "viewProgress": "Voir la progression",
             "estimateFailed": "Impossible d'estimer le coût de la traduction. Veuillez réessayer.",
-            "startFailed": "Impossible de lancer la traduction. Veuillez réessayer."
+            "startFailed": "Impossible de lancer la traduction. Veuillez réessayer.",
+            "costWarning": "Environ {{value}} crédits seront déduits des crédits IA de votre établissement pour cette traduction.",
+            "costWarningFree": "{{value}} texte(s) ont déjà été traduits dans cette langue. Ils sont gratuits.",
+            "costWarningActual": "Le montant final dépend de l’usage réel de l’IA ; il peut donc varier légèrement.",
+            "confirmCost": "Je comprends qu’environ {{value}} crédits seront déduits."
         },
         "review": {
             "heading": "Relecture des traductions",

@@ -58,6 +58,11 @@ export interface TranslationEstimate {
     breakdown: TranslationEstimateBreakdownRow[];
     chars_considered: number;
     items_found: number;
+    /** Course jobs: texts the AI will translate (charged) and texts translation memory already has (free). */
+    items_to_translate?: number | null;
+    items_free?: number | null;
+    /** Course jobs: the balance needed to start a job; not charged. */
+    minimum_balance?: number | null;
     /** null when the institute has no credit balance row yet. */
     current_balance: number | null;
     balance_after: number | null;
@@ -139,6 +144,8 @@ export const translationKeys = {
 export async function fetchTranslationEstimate(params: {
     packageSessionId: string;
     targetLocale: string;
+    /** The content language: texts translated before into the target language are free. */
+    sourceLocale?: string;
 }): Promise<TranslationEstimate> {
     const response = await authenticatedAxiosInstance.post<TranslationEstimate>(
         TRANSLATION_ESTIMATE_URL,
@@ -146,6 +153,7 @@ export async function fetchTranslationEstimate(params: {
             scope: 'FULL',
             package_session_id: params.packageSessionId,
             target_locale: params.targetLocale,
+            source_locale: params.sourceLocale,
         }
     );
     return response.data;
