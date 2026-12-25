@@ -53,6 +53,11 @@ public class QuizSlide {
     @Column(name = "show_answer_after_each_question")
     private Boolean showAnswerAfterEachQuestion = false;
 
+    /** Show the course's quiz translation next to each question (side by side). Off by default. */
+    @Builder.Default
+    @Column(name = "show_translation")
+    private Boolean showTranslation = false;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
@@ -72,6 +77,7 @@ public class QuizSlide {
         this.partialMarking = Boolean.TRUE.equals(quizSlideDTO.getPartialMarking());
         this.reAttemptCount = quizSlideDTO.getReAttemptCount();
         this.showAnswerAfterEachQuestion = Boolean.TRUE.equals(quizSlideDTO.getShowAnswerAfterEachQuestion());
+        this.showTranslation = Boolean.TRUE.equals(quizSlideDTO.getShowTranslation());
         if (quizSlideDTO.getDescription() != null) {
             this.descriptionRichText = new RichTextData(quizSlideDTO.getDescription());
         }
