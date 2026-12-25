@@ -207,6 +207,28 @@ class GameShowContractTest {
     }
 
     @Test
+    void joinPageCanReadOnlyTheLookOfAGameShowSession() throws Exception {
+        Session game = session("{\"game_mode\":\"GAME_SHOW\",\"theme_id\":\"block_party\"}");
+        JsonNode look = tree(mvc.perform(get(LEARNER + "/session-look/" + game.inviteCode.toLowerCase()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(look.toString()).isEqualTo("{\"game_mode\":\"GAME_SHOW\",\"theme_id\":\"block_party\"}");
+
+        Session classic = session("{}");
+        JsonNode plain = tree(mvc.perform(get(LEARNER + "/session-look/" + classic.inviteCode))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(plain.toString()).isEqualTo("{\"game_mode\":\"CLASSIC\",\"theme_id\":null}");
+
+        JsonNode unknown = tree(mvc.perform(get(LEARNER + "/session-look/NOPE99"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(unknown.get("game_mode").asText()).isEqualTo("CLASSIC");
+
+        finish(game);
+        JsonNode finished = tree(mvc.perform(get(LEARNER + "/session-look/" + game.inviteCode))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(finished.get("game_mode").asText()).isEqualTo("CLASSIC");
+    }
+
+    @Test
     void learnersGetTheirSettingsButNotThePresenterOnes() throws Exception {
         Session s = session(GAME + ",\"phone_sounds\":true,\"phone_buttons_only\":true}");
         JsonNode joined = tree(join(s, "a", null, null).andExpect(status().isOk()).andReturn().getResponse()

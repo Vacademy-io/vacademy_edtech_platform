@@ -48,6 +48,12 @@ public class ParticipantSessionController {
         return ResponseEntity.ok(liveSessionService.getDetailsSession(inviteCode, participantDto));
     }
 
+    /** Before joining: {game_mode, theme_id} only, so the join page can match the session's theme. */
+    @GetMapping("/session-look/{inviteCode}")
+    public ResponseEntity<Map<String, Object>> sessionLook(@PathVariable String inviteCode) {
+        return ResponseEntity.ok(liveSessionService.sessionLook(inviteCode));
+    }
+
     /** Learner view (no answer keys); {session_id, session_status: FINISHED} once it has ended. */
     @GetMapping("/get-updated-details/{sessionId}")
     public ResponseEntity<JsonNode> getUpdatedSession(@PathVariable String sessionId) {

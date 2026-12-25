@@ -1541,6 +1541,28 @@ public class LiveSessionService {
     // ---- learner session reads ----
 
     /**
+     * Before joining: only how the session looks (game mode + theme), so the join page can use
+     * the same theme. Nothing else is shared (no title, no players). An unknown or finished code
+     * looks CLASSIC.
+     */
+    public Map<String, Object> sessionLook(String inviteCode) {
+        Map<String, Object> look = new LinkedHashMap<>();
+        look.put("game_mode", GameShowSettings.CLASSIC);
+        look.put("theme_id", null);
+        if (!StringUtils.hasText(inviteCode)) {
+            return look;
+        }
+        String sessionId = inviteCodeToSessionId.get(inviteCode.trim().toUpperCase(Locale.ROOT));
+        LiveSessionDto session = sessionId != null ? sessions.get(sessionId) : null;
+        if (session == null || "FINISHED".equals(session.getSessionStatus()) || !session.isGameShow()) {
+            return look;
+        }
+        look.put("game_mode", GameShowSettings.GAME_SHOW);
+        look.put("theme_id", session.getThemeId());
+        return look;
+    }
+
+    /**
      * get-updated-details. A FINISHED session, or one gone from memory but known in the DB,
      * answers {session_id, session_status: FINISHED} (plus slides while still in memory).
      */
