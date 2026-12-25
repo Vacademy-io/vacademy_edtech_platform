@@ -56,7 +56,7 @@ export function ChapterMasteryPanel({ courseId }: { courseId: string }) {
         : t("reviewQueue.levelRevise", "Revise");
 
   return (
-    <section className="mb-4 rounded-xl border border-neutral-200 bg-white p-4 sm:p-5">
+    <section data-dflt-card="" className="mb-4 rounded-xl border border-neutral-200 bg-white p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Target size={20} weight="duotone" className="text-primary-500" aria-hidden />

@@ -1332,7 +1332,7 @@ function ReportSection({
   className?: string;
 }) {
   return (
-    <section className={cn("rounded-md border bg-card p-4 sm:p-5", className)}>
+    <section data-dflt-card="" className={cn("rounded-md border bg-card p-4 sm:p-5", className)}>
       <div className="mb-4 flex items-baseline justify-between gap-3 border-b border-border pb-2.5">
         <h2 className="text-caption font-semibold uppercase tracking-widest text-neutral-600">
           {title}
@@ -1354,7 +1354,7 @@ function StatTile({
   detail?: string;
 }) {
   return (
-    <div className="rounded-md border border-t-2 border-t-primary-300 bg-card px-4 py-3">
+    <div data-dflt-card="" className="rounded-md border border-t-2 border-t-primary-300 bg-card px-4 py-3">
       <div className="text-3xs font-semibold uppercase tracking-widest text-muted-foreground">
         {label}
       </div>

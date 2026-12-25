@@ -151,6 +151,7 @@ function RunList({ instances }: { instances: OnboardingInstanceDTO[] }) {
           {over.map((instance) => (
             <details
               key={instance.id}
+              data-dflt-card=""
               className="rounded-lg border border-neutral-200 bg-white [&[open]>summary]:border-b [&[open]>summary]:border-neutral-200"
             >
               <summary className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm">

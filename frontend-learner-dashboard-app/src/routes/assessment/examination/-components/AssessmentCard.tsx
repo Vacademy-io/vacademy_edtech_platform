@@ -364,6 +364,9 @@ export const AssessmentCard = ({
           isLoudLive
             ? cn(
                 "border-danger-200 shadow-sm hover:shadow-md",
+                // Default look: every card floats without a drawn edge, a live
+                // test included; its "Live now" pill is what says it is live.
+                "dflt:border-transparent",
                 "[.ui-play_&]:border-play-danger",
                 "[.ui-vibrant_&]:border-t-4 [.ui-vibrant_&]:border-t-primary-300",
               )

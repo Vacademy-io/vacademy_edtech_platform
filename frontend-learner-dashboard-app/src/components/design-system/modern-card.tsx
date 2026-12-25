@@ -16,7 +16,9 @@ const modernCardVariants = {
     default: "card-hover",
     elevated: "shadow-lg hover:shadow-xl",
     glass: "bg-white/80 backdrop-blur-sm border border-white/20 shadow-lg hover:shadow-xl hover:bg-white/90",
-    outlined: "bg-transparent border border-border hover:bg-accent/5",
+    // Default look: a see-through box on the soft canvas reads as a grey box,
+    // so there it is a white card like the others (the mark is set below).
+    outlined: "bg-transparent border border-border hover:bg-accent/5 dflt:bg-card",
     subtle: "bg-accent/30 border border-accent hover:bg-accent/50",
   },
   
@@ -56,10 +58,13 @@ const ModernCard = forwardRef<HTMLDivElement, ModernCardProps>(
     return (
       <div
         ref={ref}
-        // The white variants are cards to the default look, which floats them
+        // The white variants, and the outlined one (white in the default look,
+        // see above), are cards to the default look, which floats them
         // (styles/default-theme.css). The attribute does nothing on a skin or
         // outside the signed-in shell.
-        data-dflt-card={variant === "default" || variant === "elevated" ? "" : undefined}
+        data-dflt-card={
+          variant === "default" || variant === "elevated" || variant === "outlined" ? "" : undefined
+        }
         className={cn(
           modernCardVariants.base,
           modernCardVariants.variant[variant],

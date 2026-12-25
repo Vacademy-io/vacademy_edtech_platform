@@ -123,13 +123,13 @@ export default function AIReportDetailsPage({
         {/* Score Overview (from comparison data) */}
         {comparisonData && (
           <div className="grid grid-cols-3 gap-3">
-            <div className="text-center p-4 bg-white border rounded-xl">
+            <div data-dflt-card="" className="text-center p-4 bg-white border rounded-xl">
               <div className="text-2xl font-bold text-emerald-600 font-mono">
                 {comparisonData.student_marks ?? 0}/{comparisonData.total_marks ?? 0}
               </div>
               <div className="text-3xs text-muted-foreground uppercase tracking-wide mt-1">{t("aiReportDetails.scoreOverview.marksObtained")}</div>
             </div>
-            <div className="text-center p-4 bg-white border rounded-xl">
+            <div data-dflt-card="" className="text-center p-4 bg-white border rounded-xl">
               <div className="text-2xl font-bold text-violet-600 font-mono">
                 #{comparisonData.student_rank ?? "-"}
               </div>
@@ -137,7 +137,7 @@ export default function AIReportDetailsPage({
                 {t("aiReportDetails.scoreOverview.rankOf", { total: comparisonData.total_participants ?? "-" })}
               </div>
             </div>
-            <div className="text-center p-4 bg-white border rounded-xl">
+            <div data-dflt-card="" className="text-center p-4 bg-white border rounded-xl">
               <div className="text-2xl font-bold text-cyan-600 font-mono">
                 {comparisonData.student_percentile ?? 0}%
               </div>

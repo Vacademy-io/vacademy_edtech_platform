@@ -143,7 +143,7 @@ function McqCard({ card, onDone }: { card: ReviewCard; onDone: (remembered: bool
   const options = card.options ?? [];
   const right = picked !== null && picked === card.correct_index;
   return (
-    <div className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6">
+    <div data-dflt-card="" className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6">
       <Html html={card.front} className="text-subtitle font-semibold text-neutral-900" />
       <ul className="space-y-2">
         {options.map((o, i) => {
@@ -203,7 +203,7 @@ function FlashCard({ card, onDone }: { card: ReviewCard; onDone: (remembered: bo
   const { t } = useTranslation("notebook");
   const [shown, setShown] = useState(false);
   return (
-    <div className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6">
+    <div data-dflt-card="" className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6">
       <Html html={card.front} className="text-center text-h3 font-semibold text-neutral-900" />
       {shown ? (
         <>

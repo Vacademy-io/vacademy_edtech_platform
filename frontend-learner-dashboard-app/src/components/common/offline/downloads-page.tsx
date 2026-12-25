@@ -405,6 +405,9 @@ export const DownloadsPage = () => {
     0
   );
 
+  // Default look: every box on this page is a white card on the soft canvas
+  // (data-dflt-card, styles/default-theme.css). The boxes name no background
+  // of their own, so the white is named beside the mark (dflt:bg-card).
   return (
     <div className="flex w-full max-w-2xl flex-col gap-4 p-4">
       <div className="flex flex-col gap-1">
@@ -452,7 +455,7 @@ export const DownloadsPage = () => {
           {/* Storage: what downloads take, and what the device has left — the
               second half is what tells a learner whether another download will
               even fit. */}
-          <div className="flex flex-col gap-stack rounded-lg border border-neutral-200 p-4">
+          <div data-dflt-card="" className="flex flex-col gap-stack rounded-lg border border-neutral-200 p-4 dflt:bg-card">
             <div className="flex items-center gap-2">
               <HardDrives size={18} className="text-neutral-500" />
               <span className="text-body font-medium text-neutral-700">{t("offline.downloadsPage.storage.title")}</span>
@@ -477,7 +480,7 @@ export const DownloadsPage = () => {
           </div>
 
           {/* Offline validity */}
-          <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-4">
+          <div data-dflt-card="" className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-4 dflt:bg-card">
             <div className="flex items-center gap-2">
               <CloudCheck size={18} className="text-neutral-500" />
               <span className="text-body font-medium text-neutral-700">{t("offline.downloadsPage.offlineAccess.title")}</span>
@@ -486,7 +489,7 @@ export const DownloadsPage = () => {
           </div>
 
           {/* Download settings */}
-          <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-4">
+          <div data-dflt-card="" className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-4 dflt:bg-card">
             <span className="text-body font-medium text-neutral-700">{t("offline.downloadsPage.downloadSettings.title")}</span>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -522,7 +525,7 @@ export const DownloadsPage = () => {
             </div>
           </div>
 
-          <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-4">
+          <div data-dflt-card="" className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-4 dflt:bg-card">
         <div className="flex items-center gap-2">
           <DeviceMobile size={18} />
           <span className="text-body font-medium text-neutral-700">{t("offline.downloadsPage.devices.title")}</span>
@@ -567,7 +570,7 @@ export const DownloadsPage = () => {
 
         <TabsContent value="content" className="flex flex-col gap-stack">
         {visibleManifests.length === 0 && (
-          <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-200 px-4 py-10 text-center">
+          <div data-dflt-card="" className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-200 px-4 py-10 text-center dflt:border-solid dflt:bg-card">
             <CloudSlash size={28} className="text-neutral-300" />
             <p className="text-body font-medium text-neutral-600">{t("offline.downloadsPage.content.emptyTitle")}</p>
             <p className="text-caption text-neutral-400">
@@ -576,7 +579,7 @@ export const DownloadsPage = () => {
           </div>
         )}
         {visibleManifests.map(({ manifest, subjects }) => (
-          <div key={manifest.package_session_id} className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-4">
+          <div key={manifest.package_session_id} data-dflt-card="" className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-4 dflt:bg-card">
             {updatable.includes(manifest.package_session_id) && (
               <div className="flex items-center justify-between gap-2 rounded-md border border-primary-200 bg-primary-50 px-3 py-2">
                 <div className="flex items-center gap-2">

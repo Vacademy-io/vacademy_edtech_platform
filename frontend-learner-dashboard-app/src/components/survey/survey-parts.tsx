@@ -18,6 +18,7 @@ export function FormCard({
 }) {
   return (
     <section
+      data-dflt-card=""
       className={cn(
         "overflow-hidden rounded-lg border bg-white",
         invalid ? "border-danger-500" : "border-neutral-200",

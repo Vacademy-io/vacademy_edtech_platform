@@ -90,7 +90,11 @@ function SurveyFillPage() {
 
   return (
     <LayoutContainer>
-      <div className="bg-primary-50 px-3 py-4 md:px-6 md:py-6">{body}</div>
+      {/* The default look has its own page canvas: no tinted slab there, the
+          form's cards sit on the canvas like every other page's. */}
+      <div className="bg-primary-50 px-3 py-4 dflt:bg-transparent dflt:p-0 md:px-6 md:py-6">
+        {body}
+      </div>
     </LayoutContainer>
   );
 }

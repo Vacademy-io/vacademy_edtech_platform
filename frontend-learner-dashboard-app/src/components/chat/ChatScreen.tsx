@@ -12,6 +12,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { DFLT_EMPTY_ICON } from "@/components/design-system/default-look/recipes";
 import { CourseLeaderboard } from "@/routes/study-library/courses/course-details/-components/CourseLeaderboard";
 import { toast } from "sonner";
 import { getChatUser } from "@/services/chat/getChatUser";
@@ -719,24 +720,40 @@ export function ChatScreen({
     return (
       <div
         className={cn(
-          "flex w-full flex-col items-center justify-center gap-3 bg-background p-6 text-center",
+          "flex w-full flex-col items-center justify-center bg-background p-6 text-center",
           // Fills the fillViewport column LayoutContainer gives the /chat route.
           "min-h-0 flex-1",
+          // Default look: the notice is one card on the canvas, not a blank
+          // white screen with a line of text in the middle.
+          "dflt:bg-transparent",
         )}
       >
-        <ChatSlash size={40} weight="duotone" className="text-muted-foreground" />
-        <p className="text-body font-medium text-foreground">
-          {t("screen.chatDisabledTitle")}
-        </p>
-        <p className="max-w-xs text-caption text-muted-foreground">
-          {t("screen.chatDisabledDescription")}
-        </p>
+        <div
+          data-dflt-card=""
+          className="flex flex-col items-center gap-3 dflt:w-full dflt:max-w-md dflt:bg-card dflt:px-6 dflt:py-12"
+        >
+          <ChatSlash
+            size={40}
+            weight="duotone"
+            className={cn("text-muted-foreground", DFLT_EMPTY_ICON)}
+          />
+          <p className="text-body font-medium text-foreground">
+            {t("screen.chatDisabledTitle")}
+          </p>
+          <p className="max-w-xs text-caption text-muted-foreground">
+            {t("screen.chatDisabledDescription")}
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
     <div
+      // Default look: the whole chat is one floating card on the canvas; the
+      // list and the thread are its two halves (overflow-hidden clips them to
+      // the card's corner).
+      data-dflt-card=""
       className={cn(
         "flex w-full overflow-hidden",
         // Fills the fillViewport column LayoutContainer gives the /chat route.
@@ -793,7 +810,11 @@ export function ChatScreen({
       >
         {!selectedConv ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-stack p-6 text-center">
-            <Megaphone size={40} weight="duotone" className="text-muted-foreground" />
+            <Megaphone
+              size={40}
+              weight="duotone"
+              className={cn("text-muted-foreground", DFLT_EMPTY_ICON)}
+            />
             <p className="text-body font-medium text-foreground">
               {t("screen.emptySelection.title")}
             </p>

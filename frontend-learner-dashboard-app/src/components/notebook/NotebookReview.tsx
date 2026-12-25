@@ -68,7 +68,7 @@ export function NotebookReview({ instituteId, onDone }: { instituteId: string; o
       <p className="text-caption text-neutral-500 tabular-nums">
         {t("review.progress", { current: index + 1, total: notes.length })}
       </p>
-      <div className="space-y-3 rounded-xl border border-neutral-200 bg-white p-5">
+      <div data-dflt-card="" className="space-y-3 rounded-xl border border-neutral-200 bg-white p-5">
         <div className="flex items-center gap-2 text-primary-500">
           <Brain size={20} weight="duotone" />
           <span className="text-caption font-medium text-neutral-500">

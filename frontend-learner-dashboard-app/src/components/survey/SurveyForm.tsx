@@ -177,7 +177,10 @@ export function SurveyForm({ survey, onSubmit, honeypot, afterSubmit }: SurveyFo
   if (thanks) {
     return (
       <div ref={topRef} className={shell}>
-        <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white px-6 py-10 text-center shadow-sm md:px-10">
+        <div
+          data-dflt-card=""
+          className="overflow-hidden rounded-2xl border border-neutral-200 bg-white px-6 py-10 text-center shadow-sm md:px-10"
+        >
           <span className="mx-auto grid size-16 place-items-center rounded-full bg-success-50">
             <CheckCircle size={40} weight="fill" className="text-success-600" />
           </span>
@@ -195,7 +198,7 @@ export function SurveyForm({ survey, onSubmit, honeypot, afterSubmit }: SurveyFo
   if (!section) {
     return (
       <div ref={topRef} className={shell}>
-        <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
+        <div data-dflt-card="" className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
           <h1 className="text-h2 font-semibold text-neutral-900">{survey.title}</h1>
           <p className="mt-3 text-body text-neutral-500">{t("form.empty")}</p>
         </div>
@@ -206,7 +209,10 @@ export function SurveyForm({ survey, onSubmit, honeypot, afterSubmit }: SurveyFo
   if (!started) {
     return (
       <div ref={topRef} className={shell}>
-        <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+        <div
+          data-dflt-card=""
+          className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
+        >
           <div className="bg-primary-50 px-6 py-8 md:px-10 md:py-10">
             <span className="grid size-12 place-items-center rounded-2xl bg-white text-primary-500 shadow-sm">
               <ClipboardText size={26} weight="duotone" />
@@ -292,7 +298,10 @@ export function SurveyForm({ survey, onSubmit, honeypot, afterSubmit }: SurveyFo
         </div>
       </div>
 
-      <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+      <section
+        data-dflt-card=""
+        className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
+      >
         {sections.length > 1 || section.title.trim() ? (
           <div className="border-b border-primary-100 bg-primary-50 px-5 py-4 md:px-6">
             {sections.length > 1 ? (
@@ -344,7 +353,13 @@ export function SurveyForm({ survey, onSubmit, honeypot, afterSubmit }: SurveyFo
       ) : null}
       {error ? <ErrorState variant="inline" message={error} /> : null}
 
-      <div className="sticky bottom-0 z-10 -mx-4 flex items-center gap-3 border-t border-neutral-200 bg-white px-4 py-3 md:mx-0 md:rounded-2xl md:border md:px-5 md:shadow-sm">
+      {/* On the public link this bar runs edge to edge on a phone and stays in
+          view. Inside the signed-in app, in the default look, it is one more
+          card of the page (the card rules only reach the app shell). */}
+      <div
+        data-dflt-card=""
+        className="sticky bottom-0 z-10 -mx-4 flex items-center gap-3 border-t border-neutral-200 bg-white px-4 py-3 dflt:[[data-app-shell]_&]:mx-0 md:mx-0 md:rounded-2xl md:border md:px-5 md:shadow-sm"
+      >
         {!isFirst && (
           <Button
             type="button"

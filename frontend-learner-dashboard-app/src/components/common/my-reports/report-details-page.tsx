@@ -255,7 +255,7 @@ export default function ReportDetailsPage({ report }: ReportDetailsPageProps) {
               isNavCollapsed ? "w-12" : "w-64"
             } flex-shrink-0`}
           >
-            <div className="sticky top-24 start-0 bg-white rounded-lg border shadow-sm overflow-hidden">
+            <div data-dflt-card="" className="sticky top-24 start-0 bg-white rounded-lg border shadow-sm overflow-hidden">
               {isNavCollapsed ? (
                 <div className="p-2 flex justify-center">
                   <Button

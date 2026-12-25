@@ -55,6 +55,7 @@ export function SyllabusBlockRow({
         <Collapsible
             open={open}
             onOpenChange={setOpen}
+            data-dflt-card=""
             className={cn(
                 "rounded-xl border bg-card transition-colors",
                 isCurrent ? "border-primary-300 bg-primary-50 shadow-sm" : "border-border"

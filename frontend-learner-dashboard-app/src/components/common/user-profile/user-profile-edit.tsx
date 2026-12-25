@@ -407,8 +407,8 @@ export default function EditProfile() {
 
   return (
     <FormProvider {...methods}>
-      <div className="min-h-screen bg-gray-50/50 p-4 md:p-8 pb-20 md:pb-8">
-        <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+      <div className="min-h-screen bg-gray-50/50 p-4 md:p-8 pb-20 md:pb-8 dflt:bg-transparent">
+        <div data-dflt-card="" className="max-w-4xl mx-auto bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
           {/* Header */}
           <div className="p-6 border-b border-gray-100 flex items-center justify-between sticky top-0 bg-white z-10">
             <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">

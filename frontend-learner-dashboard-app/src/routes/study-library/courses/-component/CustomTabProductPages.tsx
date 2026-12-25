@@ -60,7 +60,7 @@ const ProductPageCard = ({
     });
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md">
+    <div data-dflt-card="" className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md">
       <button type="button" onClick={open} className="aspect-video w-full bg-muted">
         {imageUrl ? (
           <img src={imageUrl} alt="" className="h-full w-full object-cover" />

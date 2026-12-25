@@ -45,6 +45,11 @@ export function StudyCompanionsShelf() {
       <div
         className={cn(
           "flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2",
+          // Default look, phone: the cards float, so the row leaves room for
+          // their soft shadow instead of cutting it off at its own edge. The
+          // margins give the room back, so nothing around the row moves
+          // (mt-2 + pt-1 is the section's own space-y-3).
+          "max-sm:dflt:-mx-1 max-sm:dflt:-mb-3 max-sm:dflt:mt-2 max-sm:dflt:scroll-px-1 max-sm:dflt:px-1 max-sm:dflt:pb-5 max-sm:dflt:pt-1",
           "sm:grid sm:snap-none sm:overflow-visible sm:pb-0",
           companions.length > 1 ? "sm:grid-cols-2" : "sm:grid-cols-1",
         )}
@@ -92,6 +97,8 @@ export function CompanionShelfCard({
 
   return (
     <article
+      data-dflt-card=""
+      data-lift=""
       className={cn(
         "group relative flex shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900",
         single ? "w-full" : "w-72 sm:w-auto",

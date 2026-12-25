@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { DFLT_EMPTY_ICON } from "@/components/design-system/default-look/recipes";
 import type { ChatConversationResponse } from "@/services/chat/chatApi";
 import { timeLabel, initialsOf } from "./chatUtils";
 import { getTerminology } from "@/components/common/layout-container/sidebar/utils";
@@ -58,7 +59,7 @@ export function ConversationList({
   if (conversations.length === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
-        <ChatCircle size={32} className="text-muted-foreground" />
+        <ChatCircle size={32} className={cn("text-muted-foreground", DFLT_EMPTY_ICON)} />
         <p className="text-body font-medium text-foreground">
           {t("conversationList.empty.title")}
         </p>
@@ -75,19 +76,22 @@ export function ConversationList({
     // than the pane and pushed the time and the unread count out of sight.
     // As a block the wrapper keeps the pane's width and the preview truncates.
     <ScrollArea className="h-full [&>[data-radix-scroll-area-viewport]>div]:!block">
-      <ul className="flex flex-col py-1">
+      <ul className="flex flex-col py-1 dflt:gap-0.5 dflt:py-2">
         {conversations.map((conv) => {
           const { Icon, fallbackTitle } = typeMeta(conv, t);
           const title = conv.title?.trim() || fallbackTitle;
           const isSelected = conv.id === selectedId;
           return (
-            <li key={conv.id}>
+            // Default look: a row is a rounded pill set in from the pane's
+            // edge (the two paddings add up to the header's own inset).
+            <li key={conv.id} className="dflt:px-2">
               <button
                 type="button"
                 onClick={() => onSelect(conv)}
                 className={cn(
                   "flex w-full items-center gap-3 px-3 py-2.5 text-start transition-colors",
                   "hover:bg-muted/60 focus-visible:outline-none focus-visible:bg-muted/60",
+                  "dflt:rounded-xl dflt:px-2",
                   isSelected && "bg-muted",
                 )}
               >

@@ -17,6 +17,8 @@ const SessionCard = ({ session, onOpen }: { session: CatalogueLiveSession; onOpe
     <button
       type="button"
       onClick={onOpen}
+      data-dflt-card=""
+      data-lift=""
       className="group flex w-full flex-col overflow-hidden rounded-xl border border-border bg-card text-start shadow-sm transition-shadow hover:shadow-md"
     >
       <div className="relative aspect-[16/8] w-full bg-muted">
@@ -27,7 +29,7 @@ const SessionCard = ({ session, onOpen }: { session: CatalogueLiveSession; onOpe
             <Broadcast size={32} weight="duotone" />
           </span>
         )}
-        <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+        <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-red-600 px-2 py-0.5 text-3xs font-bold uppercase leading-normal tracking-wide text-white">
           <span className="size-1.5 rounded-full bg-white" />
           {t("catalog.liveSessions.badge", { defaultValue: "Live class" })}
         </span>

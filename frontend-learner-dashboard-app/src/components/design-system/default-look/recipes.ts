@@ -24,3 +24,13 @@ export const DFLT_TAB =
 /** The small count beside a tab label. */
 export const DFLT_TAB_COUNT =
   "dflt:h-5 dflt:min-w-5 dflt:rounded-full dflt:bg-primary-50 dflt:px-1.5 dflt:text-xs dflt:font-semibold dflt:tabular-nums dflt:text-foreground";
+
+/**
+ * The icon of an empty or unavailable state that a screen draws by hand (not
+ * through the shared EmptyState): the same tinted disc EmptyState uses, put on
+ * the icon itself, so the other skins get no extra wrapper. An <svg> takes a
+ * background and padding like any box, and a CSS size beats the width/height
+ * attributes Phosphor writes from its `size` prop.
+ */
+export const DFLT_EMPTY_ICON =
+  "dflt:size-14 dflt:rounded-full dflt:bg-primary-50 dflt:p-3.5 dflt:text-primary-500";

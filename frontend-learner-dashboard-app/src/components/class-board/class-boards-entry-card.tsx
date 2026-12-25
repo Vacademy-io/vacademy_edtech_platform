@@ -37,6 +37,7 @@ export function ClassBoardsEntryCard({ packageSessionId, courseId, selectedTab }
   return (
     <section
       aria-label={t("entry.title")}
+      data-dflt-card=""
       className="mb-4 rounded-2xl border border-neutral-200 bg-white p-4"
     >
       <div className="flex items-center gap-3">

@@ -415,6 +415,7 @@ function MyRequestsTab({
             {requests.map((r) => (
                 <div
                     key={r.id}
+                    data-dflt-card=""
                     className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-neutral-200 bg-white p-4"
                 >
                     <div className="flex min-w-0 items-start gap-3">

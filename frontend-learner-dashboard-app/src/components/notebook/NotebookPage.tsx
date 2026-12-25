@@ -74,7 +74,7 @@ function NotebookRow({
   const quote = note.quote_text?.trim();
   const fallback = note.kind === "BOOKMARK" ? t("kind.bookmark") : note.kind === "AREA" ? t("kind.area") : null;
   return (
-    <li className="flex items-stretch gap-2 rounded-lg border border-neutral-200 bg-white" data-notebook-row>
+    <li data-dflt-card="" className="flex items-stretch gap-2 rounded-lg border border-neutral-200 bg-white" data-notebook-row>
       <span aria-hidden className={cn("my-2 ms-2 w-1 shrink-0 rounded-full", NOTE_BAND[noteColorOf(note.color)])} />
       <button
         type="button"

@@ -221,7 +221,7 @@ function CompanionStudyRoom() {
     <LayoutContainer>
       <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4 sm:py-6 lg:space-y-6">
         {/* Header */}
-        <header className="relative overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
+        <header data-dflt-card="" className="relative overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
           <div
             aria-hidden
             className={cn("absolute inset-0", !accent && "bg-app-gradient opacity-50")}
@@ -308,7 +308,7 @@ function CompanionStudyRoom() {
           {/* Topic map — desktop column */}
           <aside className="hidden space-y-4 lg:sticky lg:top-4 lg:block lg:w-80 lg:shrink-0">
             {activeMode !== "ask" && <ContinueCard topics={topics} resume={resume} onContinue={continueLearning} compact />}
-            <div className="max-h-screen overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-2 dark:border-neutral-800 dark:bg-neutral-900">
+            <div data-dflt-card="" className="max-h-screen overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-2 dark:border-neutral-800 dark:bg-neutral-900">
               <p className="px-2 pb-2 pt-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">
                 {t("map.title")}
               </p>
@@ -319,7 +319,7 @@ function CompanionStudyRoom() {
           {/* Main */}
           <main ref={mainRef} className="min-w-0 flex-1 scroll-mt-16 md:scroll-mt-20">
             {activeMode === "ask" ? (
-              <section className="rounded-2xl border border-neutral-200 bg-white p-card shadow-sm sm:p-card-lg dark:border-neutral-800 dark:bg-neutral-900">
+              <section data-dflt-card="" className="rounded-2xl border border-neutral-200 bg-white p-card shadow-sm sm:p-card-lg dark:border-neutral-800 dark:bg-neutral-900">
                 <AskPanel
                   companionId={companionId}
                   companion={companion}
@@ -331,7 +331,7 @@ function CompanionStudyRoom() {
                 />
               </section>
             ) : active && activeMode ? (
-              <section className="rounded-2xl border border-neutral-200 bg-white p-card shadow-sm sm:p-card-lg dark:border-neutral-800 dark:bg-neutral-900">
+              <section data-dflt-card="" className="rounded-2xl border border-neutral-200 bg-white p-card shadow-sm sm:p-card-lg dark:border-neutral-800 dark:bg-neutral-900">
                 {/* Where am I */}
                 <div className="mb-4 flex items-center gap-2">
                   <nav aria-label={t("room.breadcrumb")} className="flex min-w-0 flex-1 items-center gap-1 text-sm">
@@ -388,7 +388,7 @@ function CompanionStudyRoom() {
               </section>
             ) : (
               <div className="space-y-4">
-                <section className="rounded-2xl border border-neutral-200 bg-white p-card shadow-sm sm:p-card-lg dark:border-neutral-800 dark:bg-neutral-900">
+                <section data-dflt-card="" className="rounded-2xl border border-neutral-200 bg-white p-card shadow-sm sm:p-card-lg dark:border-neutral-800 dark:bg-neutral-900">
                   <p className="text-2xl font-bold text-neutral-900 dark:text-neutral-50">
                     {data.learner_name
                       ? t("room.greeting", { name: data.learner_name.split(" ")[0] })
@@ -406,13 +406,16 @@ function CompanionStudyRoom() {
                   )}
                 </section>
                 {/* On small screens the map lives here as well as in the sheet. */}
-                <section className="rounded-2xl border border-neutral-200 bg-white p-2 lg:hidden dark:border-neutral-800 dark:bg-neutral-900">
+                <section data-dflt-card="" className="rounded-2xl border border-neutral-200 bg-white p-2 lg:hidden dark:border-neutral-800 dark:bg-neutral-900">
                   <p className="px-2 pb-2 pt-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">
                     {t("map.title")}
                   </p>
                   {topicMap}
                 </section>
-                <section className="hidden rounded-2xl border border-dashed border-neutral-200 px-6 py-12 text-center lg:block dark:border-neutral-700">
+                <section
+                  data-dflt-card=""
+                  className="hidden rounded-2xl border border-dashed border-neutral-200 px-6 py-12 text-center dflt:border-solid dflt:bg-card lg:block dark:border-neutral-700"
+                >
                   <p className="text-4xl" aria-hidden>
                     👈
                   </p>
