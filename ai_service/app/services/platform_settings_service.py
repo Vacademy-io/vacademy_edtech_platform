@@ -643,6 +643,21 @@ SETTING_SPECS["external_apis.alert_repeat_hours"] = SettingSpec(
     max_value=168,
 )
 
+SETTING_SPECS["external_apis.alert_credit_quiet_minutes"] = SettingSpec(
+    key="external_apis.alert_credit_quiet_minutes",
+    group="external_apis",
+    label="External API alerts: quiet minutes that end an out-of-credits alert",
+    description=(
+        "Only for calls logged without a key, where a top-up cannot be seen. After this long with no new "
+        "refusal the alert closes without a message, and the next refusal is announced as new."
+    ),
+    type="number",
+    default=lambda: 120,
+    # Under an hour, a refusal could end as "out of credits" and still be counted as "failing".
+    min_value=60,
+    max_value=1440,
+)
+
 SETTING_SPECS["metering.history_v2_institutes"] = SettingSpec(
     key="metering.history_v2_institutes",
     group="rollout",

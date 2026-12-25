@@ -241,7 +241,8 @@ def api_alerts(
         return response
     details = keys.parse_details(get_platform_setting(keys.DETAILS_SETTING, default="{}", db=db))
     rows = db.execute(text("""
-        SELECT vendor, key_hint, kind, is_open, muted, opened_at, resolved_at, last_failed_at, last_notified_at,
+        SELECT vendor, key_hint, kind, is_open, muted, opened_at, resolved_at, last_failed_at,
+               NULLIF(last_notified_at, to_timestamp(0)) AS last_notified_at,  -- see NEVER_TOLD_KIND
                consecutive_failures, last_http_status, last_error
         FROM external_api_alert
         WHERE is_open OR muted OR resolved_at > now() - interval '7 days'

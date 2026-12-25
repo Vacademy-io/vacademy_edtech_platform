@@ -6,23 +6,28 @@ Every few minutes one replica reads the newest external_api_call_log rows of eac
   * FAILING: the last `alert_consecutive_failures` calls all failed, with no success between.
 
 An alert emails once, again every `alert_repeat_hours` while it lasts, and once more when a call
-succeeds. A key can be muted from the portal. Emails carry the last four characters of a key at
-most, and every problem in a pass shares one email, so an outage does not send one per API.
+succeeds. One that goes from failing to out of credits is announced again at once. A key can be
+muted from the portal. Messages carry the last four characters of a key at most, and quote a vendor
+with keys, phone numbers and addresses hidden. Every problem in a pass shares one email, so an
+outage does not send one per API.
 
 WhatsApp goes to the numbers set on the portal, one message per pass, straight to Meta from the
 Vidyayatan account exactly as community_service's server health check pages (same env vars, same
 already-approved UTILITY template: status, host, ip, details, time), so it needs no new approval.
 
 Covers what reaches external_api_call_log: calls with a key through httpx (httpx_capture) and
-Serper. Java services and the voice bot do not write there yet.
+Serper, and the failures of admin_core and the voice bot. Those two log no key and no successes, so
+their out-of-credits alert is over after `alert_credit_quiet_minutes` without another refusal.
 """
 from __future__ import annotations
 
 import asyncio
 import html
+import json
 import logging
 import os
 import re
+import unicodedata
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
@@ -35,15 +40,21 @@ EMAILS_SETTING = "external_apis.alert_emails"
 PHONES_SETTING = "external_apis.alert_whatsapp_phones"
 THRESHOLD_SETTING = "external_apis.alert_consecutive_failures"
 REPEAT_SETTING = "external_apis.alert_repeat_hours"
+CREDIT_QUIET_SETTING = "external_apis.alert_credit_quiet_minutes"
 
 SWEEP_SECONDS = 300
-# No calls for this long and a run of failures is no longer news. An empty balance stays open
-# for the whole lookback: it is still empty at 8am though nobody called overnight.
+# No calls for this long and a run of failures is no longer news. An empty balance on a known key
+# stays open for the whole lookback: it is still empty at 8am though nobody called overnight.
 FAILING_WINDOW = timedelta(hours=1)
 # An account running low refuses big requests (402 "can only afford N tokens") while small ones
 # still go through. A refusal this recent keeps an out-of-credits alert open whatever succeeded
 # since, so it does not flap between "out of credits" and "working again".
 CREDITS_SETTLE = timedelta(minutes=30)
+# Without a key there is never a success to say the account was topped up, so no refusal for this
+# long is taken as over. The next refusal is announced as new. CREDIT_QUIET_SETTING overrides it.
+# So an empty account called less often than this is announced at every refusal. Accepted: a few
+# extra true messages cost less than a missed second outage.
+CREDITS_QUIET = timedelta(minutes=120)
 # Must match httpx_capture.FREE_MODEL_MARK. Free models answer with no credits on the account.
 FREE_MODEL_MARK = " (free model)"
 LOOKBACK_HOURS = 24
@@ -51,6 +62,9 @@ LOOKBACK_HOURS = 24
 MAX_ROWS_PER_KEY = 100
 MAX_RECIPIENTS = 20
 MAX_ERROR_LENGTH = 300
+# How much of the vendor's answer is read. Its message can sit behind a list of details, and a cut
+# between "quota exceeded" and "per minute" would turn a rate limit into an empty account.
+MAX_ANSWER_LENGTH = 2000
 MAX_PHONES = 10
 # Meta caps a template body at 1024 characters; the template's own words take some of it.
 WHATSAPP_FIELD_LIMIT = 250
@@ -63,11 +77,107 @@ CREDITS = "CREDITS"
 FAILING = "FAILING"
 
 _EMAIL = re.compile(r"^[^@\s,]+@[^@\s,]+\.[^@\s,]+$")
+# After "0 credits": the price of a call, not a balance.
+_CHARGED = r"(?![ _](?:(?:have|has|had)[ _]been[ _]|(?:will|would)[ _]be[ _])?(?:charged|deducted|used|consumed|billed|were|was)\b)"
+# The same, said before "0 credits".
+_COST = "".join(f"(?<!{word} )" for word in (
+    "used", "used:", "charged", "cost", "cost:", "costs", "consumed", "deducted", "billed"))
+# After "402": a size or a count, not a status.
+_NOT_A_COUNT = (
+    r"(?!\.\d)(?![ _-]*(?:bytes?|[kmg]i?b|ms|(?:milli)?sec(?:ond)?s?|s|min(?:ute)?s?|hours?|rows?|tokens?|chars?"
+    r"|characters?|items?|records?|requests?|lines?|words?)\b)"
+)
+# A new wording here must also match credit_like in _RECENT_CALLS; a test holds the two together.
 _OUT_OF_CREDITS = re.compile(
-    r"insufficient[ _](credit|fund|balance|quota)|not enough credit|out of credit|credit balance"
-    r"|exceeded your current quota|quota exceeded|payment required",
+    r"insufficient[ _](?:(?:account|wallet|prepaid|available)[ _])?(?:credit|fund|balance|quota)"
+    r"|(?:not|n't)(?: have)? enough credit|credit balance"
+    r"|payment[ _]required(?![\"' :=]*(?:(?:false|null|none|0)\b|no\s*(?:[\"',;}\])]|$)))"
+    # Not "Key refused: invalid, revoked or out of credit": the voice bot says that of any bad key.
+    r"|(?<!revoked or )out of credit|requires more credits"
+    r"|credits? (?:is |are |has been |have been )?(?:exhausted|depleted)|credits? (?:has |have )?run out"
+    r"|used (?:up )?all (?:of )?your credits|credits? limit (?:is |was |has been )?(?:reached|exceeded)"
+    r"|no (?:remaining )?credits? (?:available|left|remaining)"
+    rf"|no remaining credits?|{_COST}(?:(?<![\d.,])0|(?<!non)(?<!non-)zero) credits{_CHARGED}"
+    r"|exhausted balance|\bbalance (?:is |has been )?(?:exhausted|depleted|insufficient|too low)"
+    r"|due to (?:an? )?negative balance|account is not active, please check your billing|seat[ _]budget[ _]exhausted"
+    r"|billing[ _]hard[ _]limit"
+    # ElevenLabs refuses one big request while a few credits are left.
+    r"|exceeds your quota[\s\S]{0,200}?credits? remaining"
+    rf"|\b(?:HTTP(?:/[\d.]+)?|(?:error|status)[ _]?code|status|response)[\"' :=]*402\b{_NOT_A_COUNT}",
     re.IGNORECASE,
 )
+# "Quota" and "usage limit" are also what some vendors call a rate limit. Those clear by themselves.
+_QUOTA_GONE = re.compile(
+    r"exceeded your current quota|quota exceeded|reached your (?:specified )?(?:API )?usage limit", re.IGNORECASE)
+_RATE_QUOTA = re.compile(
+    r"per[ _-]?(?:\d+[ _-]?)?(?:second|minute|hour|day)|per[ _-]?(?:\d+[ _-]?)?(?:secs?|mins?|hrs?)\b"
+    r"|per \d+ ?[smh]\b|/ ?min(?:ute)?\b|\b\d+ ?[a-z]* ?/ ?(?:s|sec|second|h|hr|hour|d|day)\b"
+    r"|(?<![a-z])[rt]p[smhd]\b|for this (?:second|minute|hour)"
+    r"|concurren(?:t|cy)|simultaneous|slow down|rate[ _-]?limit|retry[ _-](?:in|after)[\"' :=]*\d"
+    r"|(?:try again|retry) later|throttl|\bburst|\bparallel|daily (?:[a-z]+ )?(?:limit|quota)"
+    r"|\b(?:an?|each|every) (?:second|minute|hour|day)\b"
+    r"|(?:try again|resets?) (?:in|after) (?:\d[\d.]*|an?|a few) ?(?:ms|s|m|h|(?:milli)?sec(?:ond)?s?|min(?:ute)?s?|hrs?|hours?)(?![a-z])"
+    # Not the HTTP phrase: every 429 carries it, also the ones that say the money is gone.
+    r"|(?<!\"reason\": \")(?<!429: )(?<!429 )too many requests"
+    # Google names the metric or service that hit its limit; its limits are all rates.
+    r"|quota exceeded for [^\n]{0,200}?googleapis\.com",
+    re.IGNORECASE,
+)
+# A payment gateway's "insufficient balance" and 402 are about the customer who was paying, whose
+# card or account was declined. We hold no prepaid balance with a gateway, so it can never be out of
+# credits; it can still be failing. Every writer names an HTTP vendor by its host, so these are
+# domains, matched with their subdomains (api., sandbox., api-m., pay.).
+PAYMENT_GATEWAY_DOMAINS = (
+    "razorpay.com", "cashfree.com", "easebuzz.in", "stripe.com", "phonepe.com", "paypal.com",
+    "ewaypayments.com", "payu.in", "payu.com",
+)
+
+HIDDEN = "<hidden>"
+_UNREADABLE = "The error text could not be shown safely"
+_PERSONAL = re.compile(
+    r"eyJ[\w-]+(?:\.[\w-]+)+"  # a JWT, whose parts can each be short
+    # An email address or a UPI id.
+    r"|(?<![^\s@<>\"'(),;:=\[\]])[^\s@<>\"'(),;:=\[\]]+(?:@|%40)(?:[\w-]+(?:\.[\w-]+)+|[a-z][\w-]+)",
+    re.IGNORECASE,
+)
+_CREDENTIAL = re.compile(
+    r"((?P<word>keys?|tokens?|secrets?|passwords?|passwd|pwd|passphrase|bearer|authorization|auth|credentials?"
+    r"|signatures?)(?![a-z])[\s:=\"'`(\[]+"
+    # "key provided: X", "Authorization: Basic X", and "key=<hidden> X" where the writer's own
+    # redaction hid the word before the key instead of the key.
+    r"(?:[a-z]+\s*[:=][\s\"'`]*|(?:basic|bearer|is|was)\s+|<hidden>\s+(?=\S*\d))?)"
+    r"(?![a-z]+\s*[:=]\s*<hidden>)(?P<value>[^\s,;\"'`&<>()\[\]]{7,}[^\s,;\"'`&<>()\[\]:=.])",
+    re.IGNORECASE,
+)
+# After these, a lower-case word is what is wrong with the key: "API key disabled",
+# "Signature verification failed", "Invalid credentials provided".
+_SAYS_WHAT_IS_WRONG = re.compile(r"keys?|tokens?|bearer|authorization|auth|credentials?|signatures?", re.IGNORECASE)
+_LONG_RUN = re.compile(r"[A-Za-z0-9_-]{20,}")
+# Long runs that are names: insufficient_quota_error, RESOURCE_EXHAUSTED, SocketTimeoutException.
+# For a call that got no answer the exception's name is the only diagnosis there is.
+_NAME = re.compile(
+    r"[a-z]+(?:_+[a-z]+)+|[A-Z]+(?:_[A-Z]+)+"
+    r"|(?=.{1,60}$)(?=.*(?:Exception|Error|Timeout|Failure|Fault|Refused)$)(?:[A-Z]+[a-z]+){2,}")
+# With an upper-case letter, a lower-case letter and a digit, this is a key: words have no such mix.
+_MIXED_RUN = re.compile(r"[A-Za-z0-9_+/=-]{12,}")
+# Text cut short: what is left of a key, number or address is too short for the rules above.
+_CUT_NUMBER = re.compile(r"(?<!\d)\+?\(?(?:\d[\s().\u2010-\u2015/_|*-]{0,4}){1,7}(?=…)")
+_CUT_WORD = re.compile(r"(?<![\w@.+%-])(?:[\w@.+%-]|<hidden>)+(?=…)")
+# The voice bot cuts its texts at these lengths and leaves no mark.
+CUT_LENGTHS = (300, 500)
+_INVISIBLE = re.compile("[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]")
+_DATE = re.compile(
+    r"((?<![\d.+-])(?:(?:19|20)\d\d[-/](?:0[1-9]|1[0-2])[-/](?:0[1-9]|[12]\d|3[01])"
+    r"|(?:0[1-9]|[12]\d|3[01])[-./](?:0[1-9]|1[0-2])[-./](?:19|20)\d\d)"
+    r"(?:[T ]\d\d:\d\d(?::\d\d(?:\.\d{1,6})?)?)?(?![-.]?\d))"
+)
+# Digit groups up to four separators apart. "10000. 500" is two sentences, not a number.
+_PHONE = re.compile(r"\+?\d(?:(?!\.\s)[\s().\u2010-\u2015/_|*-]{0,4}\d){7,}")
+# Where vendors put their own words, in the order worth quoting. `reason` is the HTTP phrase.
+_ANSWER_FIELDS = ("message", "error_description", "detail", "description", "error", "text", "reason")
+# last_notified_at of an open alert whose people know it was failing but not yet that it is out of
+# credits. The portal's list shows it as not notified.
+NEVER_TOLD_KIND = datetime.fromtimestamp(0, timezone.utc)
 _LOCK_KEY = "external_api_alerts"
 _TRY_LOCK = text("SELECT pg_try_advisory_xact_lock(hashtext(:key))")
 
@@ -76,18 +186,56 @@ _TRY_LOCK = text("SELECT pg_try_advisory_xact_lock(hashtext(:key))")
 # with no key stay out: those are sites fetched without credentials, not API accounts.
 NO_KEY = "none"
 
-_RECENT_CALLS = text("""
-    SELECT vendor, key_hint, operation, status, http_status, error_message, occurred_at
+# The newest rows of each key, plus the newest of each outcome however old in the lookback: a refusal
+# for credits must not drop out of sight behind a hundred newer failures of another kind, nor the
+# success that came after it. For an HTTP error the vendor's words are only in response_summary.
+# credit_like groups the rows by wording, so that a key adds a handful of them at most. It must match
+# every wording looks_out_of_credits() accepts, and as little else as possible: an ordinary failure
+# that matches takes the place of an older refusal. classify() decides. "Quota exceeded" is
+# apart because rate limits say it too, and must not hide an older refusal in plainer words.
+_RECENT_CALLS = text(r"""
+    SELECT vendor, key_hint, operation, status, http_status, error_message, response_text, occurred_at
     FROM (
         SELECT vendor, COALESCE(key_hint, :no_key) AS key_hint, operation, status, http_status,
-               error_message, occurred_at,
+               error_message, response_text, occurred_at,
                row_number() OVER (PARTITION BY vendor, COALESCE(key_hint, :no_key)
-                                  ORDER BY occurred_at DESC) AS newest_first
+                                  ORDER BY occurred_at DESC) AS newest_first,
+               row_number() OVER (PARTITION BY vendor, COALESCE(key_hint, :no_key), status, credit_like,
+                                               operation LIKE :free_calls
+                                  ORDER BY occurred_at DESC) AS newest_of_outcome
         FROM external_api_call_log
+        CROSS JOIN LATERAL (
+            SELECT CASE WHEN status = 'FAILED' THEN left(CAST(response_summary AS text), :max_answer) END
+                   AS response_text
+        ) answer
+        CROSS JOIN LATERAL (
+            -- The voice bot's words for any bad key. Taken out here: a lookbehind in the pattern
+            -- made the whole query ten times slower.
+            SELECT replace(concat_ws(' ', error_message, response_text), 'revoked or out of credit', 'credit') AS words
+        ) said
+        CROSS JOIN LATERAL (
+            SELECT CASE WHEN http_status = 402 THEN 3
+                        -- Every pattern below holds one of these. One quick look settles most failures.
+                        WHEN words !~* 'credit|quota|balance|fund|payment|402|budget|billing|usage limit' THEN 0
+                        WHEN words ~* 'insufficient[ _]((account|wallet|prepaid|available)[ _])?(credit|fund|balance|quota)|(not|n''t)( have)? enough credit|credit balance|out of credit|requires more credits|credits? ((is|are|has been|have been) )?(exhausted|depleted)|credits? ((has|have) )?run out|used (up )?all (of )?your credits|credits? limit ((is|was|has been) )?(reached|exceeded)|no (remaining )?credits? (available|left|remaining)|no remaining credit|exhausted balance|\mbalance ((is|has been) )?(exhausted|depleted|insufficient|too low)|due to (an? )?negative balance|account is not active, please check your billing|seat[ _]budget[ _]exhausted|billing[ _]hard[ _]limit|exceeds your quota.*credits? remaining'
+                             THEN 2
+                        WHEN words ~* 'payment[ _]required'
+                             AND words ~* 'payment[ _]required(?!["'' :=]*((false|null|none|0)\M|no\s*(["'',;}\]\)]|$)))'
+                             THEN 2
+                        WHEN words ~ '402'
+                             AND words ~* '\m(http(/[0-9.]+)?|(error|status)[ _]?code|status|response)["'' :=]*402\M(?!\.[0-9])(?![ _-]*(bytes?|[kmg]i?b|ms|(milli)?sec(ond)?s?|s|min(ute)?s?|hours?|rows?|tokens?|chars?|characters?|items?|records?|requests?|lines?|words?)\M)'
+                             THEN 2
+                        WHEN words ~* '(0|zero) credits'
+                             AND regexp_replace(words, '(used:?|charged|cost[s:]?|consumed|deducted|billed) (0|zero) credits', '', 'gi')
+                                 ~* '((^|[^0-9.,])0|zero) credits(?![ _](((have|has|had)[ _]been|(will|would)[ _]be)[ _])?(charged|deducted|used|consumed|billed|were|was)\M)'
+                             THEN 2
+                        WHEN words ~* 'exceeded your current quota|quota exceeded|reached your (specified )?(api )?usage limit' THEN 1
+                        ELSE 0 END AS credit_like
+        ) wording
         WHERE (key_hint IS NOT NULL OR COALESCE(source_service, 'ai') <> 'ai')
           AND occurred_at > now() - make_interval(hours => CAST(:lookback AS int))
     ) ranked
-    WHERE newest_first <= :max_rows
+    WHERE newest_first <= :max_rows OR newest_of_outcome = 1
     ORDER BY vendor, key_hint, occurred_at DESC
 """)
 
@@ -102,7 +250,11 @@ _UPSERT = text("""
         last_http_status = EXCLUDED.last_http_status,
         last_error = EXCLUDED.last_error,
         opened_at = CASE WHEN external_api_alert.is_open THEN external_api_alert.opened_at ELSE EXCLUDED.opened_at END,
-        last_notified_at = CASE WHEN external_api_alert.is_open THEN external_api_alert.last_notified_at END,
+        -- Failing that turns out to be out of credits is announced again: NEVER_TOLD_KIND when people
+        -- heard it was failing, so that they still hear when it recovers.
+        last_notified_at = CASE WHEN external_api_alert.is_open AND external_api_alert.last_notified_at IS NOT NULL
+                                THEN CASE WHEN external_api_alert.kind = 'FAILING' AND EXCLUDED.kind = 'CREDITS'
+                                          THEN to_timestamp(0) ELSE external_api_alert.last_notified_at END END,
         is_open = TRUE,
         resolved_at = NULL
 """)
@@ -127,6 +279,7 @@ class Notice:
     http_status: Optional[int] = None
     error: Optional[str] = None
     previous_notified_at: Optional[datetime] = None
+    claimed_at: Optional[datetime] = None  # the last_notified_at this claim wrote
     account: Optional[str] = None
 
 
@@ -165,7 +318,89 @@ def invalid_phones(raw: str) -> List[str]:
 
 
 def looks_out_of_credits(http_status: Optional[int], error: Optional[str]) -> bool:
-    return http_status == 402 or bool(error and _OUT_OF_CREDITS.search(error))
+    if http_status == 402:
+        return True
+    if not error:
+        return False
+    return bool(_OUT_OF_CREDITS.search(error)
+                or (_QUOTA_GONE.search(error) and not _RATE_QUOTA.search(error)))
+
+
+def is_payment_gateway(vendor: Optional[str]) -> bool:
+    host = "." + str(vendor or "").strip().lower().rstrip(".")
+    return host.endswith(tuple("." + domain for domain in PAYMENT_GATEWAY_DOMAINS))
+
+
+def _refused_for_credits(row: Mapping[str, Any]) -> bool:
+    if is_payment_gateway(row.get("vendor")):
+        return False
+    said = "\n".join(filter(None, (row["error_message"], row.get("response_text"))))
+    return row["status"] == "FAILED" and looks_out_of_credits(row["http_status"], said)
+
+
+def _hide_credential(match: "re.Match[str]") -> str:
+    before, value = match[1], match["value"]
+    if (_SAYS_WHAT_IS_WRONG.fullmatch(match["word"]) and not re.search("[:=]", before)
+            and re.fullmatch("[a-z]+", value)):
+        return match[0]
+    return before + HIDDEN
+
+
+def _hide_mixed(match: "re.Match[str]") -> str:
+    return HIDDEN if all(re.search(kind, match[0]) for kind in ("[A-Z]", "[a-z]", r"\d")) else match[0]
+
+
+def _plain(words: str) -> str:
+    """The same text with nothing dressed up: no HTML entities, full-width or invisible characters."""
+    # NFKC would turn the mark of a cut into three dots.
+    parts = _INVISIBLE.sub("", html.unescape(words)).split("…")
+    return "…".join(unicodedata.normalize("NFKC", part) for part in parts)
+
+
+def mask_private(words: str) -> str:
+    """`words` with keys, phone numbers and email addresses hidden, for text that leaves by email
+    and WhatsApp. Error codes and names, short numbers and dates stay readable. Never raises."""
+    try:
+        cut = len(words) in CUT_LENGTHS
+        words = _plain(words) + ("…" if cut else "")
+        words = _PERSONAL.sub(HIDDEN, words)
+        words = _CREDENTIAL.sub(_hide_credential, words)
+        words = _LONG_RUN.sub(lambda m: m[0] if _NAME.fullmatch(m[0]) else HIDDEN, words)
+        words = _MIXED_RUN.sub(_hide_mixed, words)
+        # split() with a group returns the dates at the odd places.
+        words = "".join(part if i % 2 else _PHONE.sub(HIDDEN, part) for i, part in enumerate(_DATE.split(words)))
+        words = _CUT_NUMBER.sub(HIDDEN, words)
+        words = _CUT_WORD.sub(lambda m: HIDDEN if re.search(r"[A-Z\d@]|<hidden>", m[0]) else m[0], words)
+        return words.removesuffix("…") if cut else words
+    except Exception:  # noqa: BLE001 - never the raw text instead
+        return _UNREADABLE
+
+
+def _vendor_words(answer: Optional[str]) -> Optional[str]:
+    """The vendor's message out of a response_summary, which may be cut short and so not parse."""
+    if not answer:
+        return None
+    if '"truncated_json"' in answer:
+        answer = answer.replace('\\"', '"')
+    for name in _ANSWER_FIELDS:
+        for raw, closed in re.findall(rf'"{name}": ?"((?:[^"\\]|\\.)*)("?)', answer):
+            try:
+                words = json.loads(f'"{raw}"')
+            except ValueError:  # cut inside an escape
+                words = raw
+            whole = closed and len(words) not in CUT_LENGTHS
+            words = " ".join(words.split())
+            # Not a hidden value, an HTML page or JSON inside the JSON.
+            if words and words[0] not in "<{[":
+                return words if whole else mask_private(words + "…").removesuffix("…")
+    return None
+
+
+def _last_error(row: Mapping[str, Any]) -> Optional[str]:
+    """The short text people are shown for a failure. The only way a vendor's words get into
+    last_error and the messages, so they are masked here, before the cut can split a key."""
+    words = row["error_message"] or _vendor_words(row.get("response_text"))
+    return mask_private(words)[:MAX_ERROR_LENGTH] if words else None
 
 
 def is_free_call(row: Mapping[str, Any]) -> bool:
@@ -177,22 +412,24 @@ def paid_calls(rows: Sequence[Mapping[str, Any]]) -> List[Mapping[str, Any]]:
     return [r for r in rows if not is_free_call(r)]
 
 
-def classify(rows: Sequence[Mapping[str, Any]], threshold: int, now: datetime) -> Optional[Problem]:
+def classify(rows: Sequence[Mapping[str, Any]], threshold: int, now: datetime,
+             credits_quiet: timedelta = CREDITS_QUIET) -> Optional[Problem]:
     """What is wrong with one API and key, from its calls, newest first. None when nothing is.
 
     Free-model calls are left out. Out of credits holds while the newest refusal for credits has
     no paid success after it, or is under CREDITS_SETTLE old: a small paid call getting through
-    on a nearly empty account is not a recovery."""
+    on a nearly empty account is not a recovery. Without a key no success is ever logged, so there
+    it holds until `credits_quiet` has passed since that refusal."""
     paid = paid_calls(rows)
+    keyless = bool(paid) and paid[0].get("key_hint") == NO_KEY
     streak = []
     for row in paid:
         if row["status"] != "FAILED":
             break
         streak.append(row)
 
-    refusal = next((r for r in paid if r["status"] == "FAILED"
-                    and looks_out_of_credits(r["http_status"], r["error_message"])), None)
-    if refusal is not None:
+    refusal = next((r for r in paid if _refused_for_credits(r)), None)
+    if refusal is not None and not (keyless and now - refusal["occurred_at"] > credits_quiet):
         success_since = any(r["status"] == "SUCCESS" and r["occurred_at"] > refusal["occurred_at"] for r in paid)
         if not success_since or now - refusal["occurred_at"] <= CREDITS_SETTLE:
             return Problem(
@@ -200,13 +437,13 @@ def classify(rows: Sequence[Mapping[str, Any]], threshold: int, now: datetime) -
                 consecutive=len(streak),
                 last_failed_at=refusal["occurred_at"],
                 http_status=refusal["http_status"],
-                error=(refusal["error_message"] or "")[:MAX_ERROR_LENGTH] or None,
+                error=_last_error(refusal),
             )
 
     if not streak:
         return None
     latest = streak[0]
-    if paid and paid[0].get("key_hint") == NO_KEY:
+    if keyless:
         # admin_core and the voice bot log failures only, so every row is a failure and a run means
         # nothing. Failing is this many failures within the last FAILING_WINDOW.
         recent = [r for r in streak if now - r["occurred_at"] <= FAILING_WINDOW]
@@ -219,7 +456,7 @@ def classify(rows: Sequence[Mapping[str, Any]], threshold: int, now: datetime) -
             consecutive=len(streak),
             last_failed_at=latest["occurred_at"],
             http_status=latest["http_status"],
-            error=(latest["error_message"] or "")[:MAX_ERROR_LENGTH] or None,
+            error=_last_error(latest),
         )
     return None
 
@@ -254,13 +491,31 @@ def _recipients(db: Any) -> Recipients:
     )
 
 
-def _settings(db: Any) -> Tuple[Recipients, int, float]:
-    from .platform_settings_service import get_platform_setting
+def _number_setting(db: Any, key: str) -> float:
+    """A numeric setting, or its default when what is stored is not a number it allows. One bad
+    value must not stop every alert."""
+    from .platform_settings_service import SETTING_SPECS, get_platform_setting
 
+    spec = SETTING_SPECS[key]
+    stored = get_platform_setting(key, db=db)
+    try:
+        number = float(stored)
+        if spec.min_value <= number <= spec.max_value:
+            return number
+    except (TypeError, ValueError, OverflowError):
+        pass
+    default = float(spec.default())
+    logger.warning("external API alerts: %s is %.40r, not a number from %g to %g; using %g",
+                   key, stored, spec.min_value, spec.max_value, default)
+    return default
+
+
+def _settings(db: Any) -> Tuple[Recipients, int, float, timedelta]:
     return (
         _recipients(db),
-        int(get_platform_setting(THRESHOLD_SETTING, db=db)),
-        float(get_platform_setting(REPEAT_SETTING, db=db)),
+        int(_number_setting(db, THRESHOLD_SETTING)),
+        _number_setting(db, REPEAT_SETTING),
+        timedelta(minutes=_number_setting(db, CREDIT_QUIET_SETTING)),
     )
 
 
@@ -283,13 +538,16 @@ def evaluate(db: Any, now: Optional[datetime] = None) -> Optional[List[Notice]]:
     # Created by admin_core's Flyway, which may deploy after this service.
     if not db.execute(text("SELECT to_regclass('external_api_alert') IS NOT NULL")).scalar():
         return []
-    recipients, threshold, repeat_hours = _settings(db)
+    recipients, threshold, repeat_hours, credits_quiet = _settings(db)
 
     calls: Dict[Tuple[str, str], List[Mapping[str, Any]]] = {}
-    for row in db.execute(_RECENT_CALLS, {"lookback": LOOKBACK_HOURS, "max_rows": MAX_ROWS_PER_KEY, "no_key": NO_KEY}).mappings():
+    for row in db.execute(_RECENT_CALLS, {
+        "lookback": LOOKBACK_HOURS, "max_rows": MAX_ROWS_PER_KEY, "max_answer": MAX_ANSWER_LENGTH,
+        "no_key": NO_KEY, "free_calls": f"%{FREE_MODEL_MARK}",
+    }).mappings():
         calls.setdefault((row["vendor"], row["key_hint"]), []).append(row)
 
-    problems = {pair: p for pair, rows in calls.items() if (p := classify(rows, threshold, now))}
+    problems = {pair: p for pair, rows in calls.items() if (p := classify(rows, threshold, now, credits_quiet))}
     for (vendor, hint), p in problems.items():
         db.execute(_UPSERT, {
             "vendor": vendor, "key_hint": hint, "kind": p.kind, "now": now, "last_failed_at": p.last_failed_at,
@@ -348,23 +606,25 @@ def _claim_due(db: Any, repeat_hours: float, now: datetime) -> List[Notice]:
             {"now": now, "vendor": row["vendor"], "key_hint": row["key_hint"]},
         )
         notices.append(Notice(
-            event="reminder" if previous else "opened",
+            event="reminder" if previous and previous != NEVER_TOLD_KIND else "opened",
             vendor=row["vendor"], key_hint=row["key_hint"], kind=row["kind"],
             consecutive=row["consecutive_failures"], http_status=row["last_http_status"],
-            error=row["last_error"], previous_notified_at=previous,
+            error=row["last_error"], previous_notified_at=previous, claimed_at=now,
         ))
     return notices
 
 
 def release(db: Any, notices: Iterable[Notice]) -> None:
-    """The email did not go: unclaim, so the next pass tries again."""
+    """The email did not go: unclaim, so the next pass tries again. Only our own claim: another
+    replica may have announced something newer about the same key while we were sending."""
     for notice in notices:
         if notice.event == "recovered":
             continue
         db.execute(
             text("UPDATE external_api_alert SET last_notified_at = :previous "
-                 "WHERE vendor = :vendor AND key_hint = :key_hint"),
-            {"previous": notice.previous_notified_at, "vendor": notice.vendor, "key_hint": notice.key_hint},
+                 "WHERE vendor = :vendor AND key_hint = :key_hint AND last_notified_at = :claimed_at"),
+            {"previous": notice.previous_notified_at, "claimed_at": notice.claimed_at,
+             "vendor": notice.vendor, "key_hint": notice.key_hint},
         )
     db.commit()
 
@@ -608,6 +868,7 @@ def start_external_api_alerts() -> None:
 
 __all__ = [
     "CREDITS",
+    "CREDIT_QUIET_SETTING",
     "EMAILS_SETTING",
     "FAILING",
     "REPEAT_SETTING",
