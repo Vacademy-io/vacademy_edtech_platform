@@ -21,6 +21,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { SlideMaterial } from "@/components/common/study-library/level-material/subject-material/module-material/chapter-material/slide-material/slide-material";
+import { SimulationPlayerHost } from "@/components/common/study-library/level-material/subject-material/module-material/chapter-material/slide-material/activity/simulation-player";
 import {
   ChapterSidebarSlides,
   calculateOverallCompletion,
@@ -2175,6 +2176,10 @@ function Slides() {
           </SidebarProvider>
         </ModulesWithChaptersProvider>
       </InitStudyLibraryProvider>
+      {/* The full-screen simulation player. Drawn here, not inside the slide, so that
+          nothing the slide list does (a refresh, the feedback slide opening when the
+          chapter reaches 100%) can close a simulation in the middle of an attempt. */}
+      <SimulationPlayerHost />
       {/* Exit handle for focus mode — floats bottom-left (the sidebar it
           replaced lived on the left; bottom-right belongs to the chatbot
           button and the doubt sidebar). Rendered only while focused, so it

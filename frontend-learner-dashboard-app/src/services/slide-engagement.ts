@@ -3,7 +3,7 @@ import { BASE_URL } from "@/constants/urls";
 
 /**
  * Course slides a teacher marked "Count as engagement" (Question, Quiz, HTML,
- * Flashcards, Poll, Game). The learner earns the slide's points once, the first time
+ * Flashcards, Poll, Game, Simulation). The learner earns the slide's points once, the first time
  * they finish it; there is no time window. The server pays only for a completion it
  * can see, so the app simply asks after every completion (and when the slide opens).
  */
@@ -47,7 +47,8 @@ export function isEngagementSlideType(
     (documentType === "HTML" ||
       documentType === "FLASHCARDS" ||
       documentType === "POLL" ||
-      documentType === "GAME")
+      documentType === "GAME" ||
+      documentType === "SIMULATION")
   );
 }
 

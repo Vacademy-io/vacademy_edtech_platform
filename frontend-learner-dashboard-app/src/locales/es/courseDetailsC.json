@@ -76,6 +76,7 @@
         "discussion": "Diapositivas de debate",
         "quiz": "Diapositivas de cuestionario",
         "codeEditor": "Diapositivas de editor de código",
+        "simulation": "Diapositivas de simulación",
         "genericFallback": "Diapositivas de {{type}}"
     },
     "common": {

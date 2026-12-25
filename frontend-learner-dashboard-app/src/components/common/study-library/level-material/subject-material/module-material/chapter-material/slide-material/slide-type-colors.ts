@@ -28,6 +28,7 @@ import {
   PlayCircle,
   PresentationChart,
   Question,
+  Strategy,
 } from "@phosphor-icons/react";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { Slide } from "@/hooks/study-library/use-slides";
@@ -145,8 +146,8 @@ export const getSlideTypeColors = (
       // "voice" hue with the feedback slide.
       if (slide.document_slide?.type?.toUpperCase() === "DISCUSSION")
         return PALETTE.pink!;
-      // Flashcards, polls and games are activities, not readings.
-      if (["FLASHCARDS", "POLL", "GAME", "AI_SESSION"].includes(slide.document_slide?.type?.toUpperCase() ?? ""))
+      // Flashcards, polls, games and simulations are activities, not readings.
+      if (["FLASHCARDS", "POLL", "GAME", "AI_SESSION", "SIMULATION"].includes(slide.document_slide?.type?.toUpperCase() ?? ""))
         return PALETTE.purple!;
       return PALETTE.amber!;
     case "QUESTION":
@@ -184,6 +185,7 @@ export function getSlideTypeIcon(slide: Slide): PhosphorIcon {
       if (slide.document_slide?.type?.toUpperCase() === "POLL") return ChartBar;
       if (slide.document_slide?.type?.toUpperCase() === "GAME") return GameIcon;
       if (slide.document_slide?.type?.toUpperCase() === "AI_SESSION") return ChalkboardTeacher;
+      if (slide.document_slide?.type?.toUpperCase() === "SIMULATION") return Strategy;
       // Guess PDF vs DOC by available fields; fall back to FileDoc.
       if (slide.document_slide?.type?.toLowerCase().includes("pdf"))
         return FilePdf;

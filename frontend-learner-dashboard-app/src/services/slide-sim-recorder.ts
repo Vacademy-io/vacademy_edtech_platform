@@ -33,6 +33,10 @@ import { BASE_URL } from "@/constants/urls";
  * Events are sent in small batches a few seconds apart; the server keeps each numbered
  * event once, so a batch sent twice does no harm. Recording never gets in the learner's
  * way: when it cannot save, it gives up quietly.
+ *
+ * The simulation player (a SIMULATION slide) needs to know more than an HTML slide does:
+ * whether the server took an attempt, refused it, or cannot be reached. It passes a
+ * watcher, and for a counted attempt asks the recorder to keep trying.
  */
 
 export const SIM_MSG = "vacademy:sim";
@@ -48,6 +52,8 @@ const MAX_ATTEMPTS_HELD = 20;
 const MAX_JSON_CHARS = 2000;
 const MAX_FAILURES = 5;
 const RETRY_MS = [5000, 15000, 45000, 90000];
+/** A connection that has gone dead without closing must fail, so that the batch is tried again. */
+const SEND_TIMEOUT_MS = 20000;
 
 export interface SimPlace {
   slideId: string;
@@ -91,7 +97,7 @@ export type SimSender = (batch: SimBatch) => Promise<SimSaved>;
 
 export const postSimEvents: SimSender = async (batch) => {
   try {
-    const { data } = await authenticatedAxiosInstance.post<SimSaved>(EVENTS_URL, batch);
+    const { data } = await authenticatedAxiosInstance.post<SimSaved>(EVENTS_URL, batch, { timeout: SEND_TIMEOUT_MS });
     return data;
   } catch (e) {
     const status = (e as { response?: { status?: number } })?.response?.status;
@@ -112,6 +118,10 @@ interface Held {
   /** Something new to tell the server even with no events (the end). */
   endPending: boolean;
   stopped: boolean;
+  /** The server holds this attempt. */
+  accepted: boolean;
+  /** The attempt holds all the steps it may (EVENT_LIMIT): only its end is still sent. */
+  full: boolean;
 }
 
 const str = (v: unknown, max: number): string | undefined => {
@@ -156,13 +166,61 @@ export function cleanSimEvent(raw: unknown): SimEventOut | null {
   return out;
 }
 
+/** What the recorder tells its owner. Each is optional and is called at most as described. */
+export interface SimWatcher {
+  /** The server holds this attempt: something of it was saved. Once per attempt. */
+  onAccepted?: (attempt: string) => void;
+  /**
+   * The server did not take this attempt and never will. `reason` is the server's word
+   * (ATTEMPTS_USED, UNKNOWN_PART, ATTEMPT_LIMIT, DAILY_LIMIT) or REFUSED. Once per attempt.
+   */
+  onRefused?: (attempt: string, reason: string) => void;
+  /** The end of this attempt has reached the server. */
+  onEndSaved?: (attempt: string) => void;
+  /** A batch of this attempt has reached the server. After onAccepted and onEndSaved, when those apply. */
+  onSaved?: (attempt: string) => void;
+  /**
+   * A batch of this attempt could not be sent. `failures` counts the tries in a row;
+   * `gaveUp` says the recorder has stopped trying for this attempt.
+   */
+  onTrouble?: (attempt: string, failures: number, gaveUp: boolean) => void;
+  /** A batch went through after trouble. */
+  onRecovered?: () => void;
+}
+
+export interface SimRecorderOptions {
+  watch?: SimWatcher;
+  /**
+   * While this answers true the recorder does not give up on a server it cannot reach: it
+   * keeps what it holds and tries again every 90 seconds. For a counted attempt, whose end
+   * must not be lost. Not asked after dispose(): from then on it tries five more times.
+   */
+  keepTrying?: () => boolean;
+}
+
+/** `reason` when the server refused with an error and no word of its own. */
+export const SIM_REFUSED = "REFUSED";
+
 export interface SimRecorder {
-  /** A `vacademy:sim` message from the slide page. Anything else is ignored. */
-  push(message: unknown): void;
+  /**
+   * A `vacademy:sim` message from the slide page. Anything else is ignored.
+   * @param atOnce send now instead of waiting for the batch to fill
+   * @returns false when the message was not taken in: not a simulation message, or an
+   *          attempt the recorder has stopped sending
+   */
+  push(message: unknown, atOnce?: boolean): boolean;
   /** Send what is waiting now. */
   flush(): void;
-  /** Send what is waiting and stop. */
+  /** Send what is waiting and stop taking in more. */
   dispose(): void;
+  /**
+   * Stop, and let no attempt begin that the server does not hold yet: what is waiting for
+   * such an attempt is dropped. For leaving a door the learner was told is shut, so that
+   * attempt cannot start after they have gone. Everything else is still sent, as in
+   * dispose(): the steps and the end of an attempt the server holds, and an attempt whose
+   * end the page has already reported (it was played to the end before the door).
+   */
+  abandon(): void;
 }
 
 /**
@@ -171,7 +229,11 @@ export interface SimRecorder {
  *              slide it came from.
  * @param send  how a batch reaches the server
  */
-export function createSimRecorder(place: () => SimPlace, send: SimSender = postSimEvents): SimRecorder {
+export function createSimRecorder(
+  place: () => SimPlace,
+  send: SimSender = postSimEvents,
+  options: SimRecorderOptions = {}
+): SimRecorder {
   const held = new Map<string, Held>();
   let timer: ReturnType<typeof setTimeout> | null = null;
   let sending = false;
@@ -180,6 +242,22 @@ export function createSimRecorder(place: () => SimPlace, send: SimSender = postS
   let where: SimPlace | null = null;
 
   const waiting = (h: Held) => !h.stopped && (h.events.length > 0 || h.endPending);
+
+  /** The owner's code must never break the recording. */
+  const tell = (call: (w: SimWatcher) => void) => {
+    if (!options.watch) return;
+    try {
+      call(options.watch);
+    } catch {
+      // ignored on purpose
+    }
+  };
+
+  const stop = (h: Held) => {
+    h.stopped = true;
+    h.events = [];
+    h.endPending = false;
+  };
 
   const schedule = (ms: number) => {
     if (timer !== null) clearTimeout(timer);
@@ -210,29 +288,44 @@ export function createSimRecorder(place: () => SimPlace, send: SimSender = postS
         events,
         ...(sendsEnd && h.end ? { end: h.end } : {}),
       });
+      const hadTrouble = failures > 0;
       failures = 0;
       h.events.splice(0, events.length);
       if (sendsEnd) h.endPending = false;
-      if (saved?.stop) {
-        h.stopped = true;
-        h.events = [];
-        h.endPending = false;
+      if (hadTrouble) tell((w) => w.onRecovered?.());
+      // A stop that names no attempt means the server never started one.
+      const exists = !saved?.stop || !!saved.attemptId || h.accepted;
+      if (!exists) {
+        stop(h);
+        tell((w) => w.onRefused?.(key, saved?.reason || SIM_REFUSED));
+      } else {
+        if (!h.accepted) {
+          h.accepted = true;
+          tell((w) => w.onAccepted?.(key));
+        }
+        if (saved?.stop) {
+          // The attempt is full: no more steps, but its end must still get through.
+          h.full = true;
+          h.events = [];
+        }
+        if (sendsEnd) tell((w) => w.onEndSaved?.(key));
+        tell((w) => w.onSaved?.(key));
       }
     } catch (e) {
       if (e instanceof SimRefused) {
-        h.stopped = true;
-        h.events = [];
-        h.endPending = false;
+        const wasAccepted = h.accepted;
+        stop(h);
+        if (wasAccepted) tell((w) => w.onTrouble?.(key, failures + 1, true));
+        else tell((w) => w.onRefused?.(key, SIM_REFUSED));
       } else {
         failures += 1;
-        if (failures >= MAX_FAILURES) {
+        const hold = !disposed && options.keepTrying?.() === true;
+        const gaveUp = failures >= MAX_FAILURES && !hold;
+        if (gaveUp) {
           // The server cannot be reached: stop trying for this slide, keep the learner playing.
-          for (const x of held.values()) {
-            x.stopped = true;
-            x.events = [];
-            x.endPending = false;
-          }
+          for (const x of held.values()) stop(x);
         }
+        tell((w) => w.onTrouble?.(key, failures, gaveUp));
       }
     } finally {
       sending = false;
@@ -242,25 +335,39 @@ export function createSimRecorder(place: () => SimPlace, send: SimSender = postS
     }
   };
 
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    // The tries made while the owner was there do not count against the tries on the way out.
+    failures = 0;
+    if ([...held.values()].some(waiting)) schedule(0);
+  };
+
   return {
-    push(message) {
-      if (disposed || !message || typeof message !== "object") return;
+    push(message, atOnce = false) {
+      if (disposed || !message || typeof message !== "object") return false;
       const m = message as Record<string, unknown>;
-      if (m.type !== SIM_MSG || typeof m.attempt !== "string" || !ATTEMPT_KEY.test(m.attempt)) return;
+      if (m.type !== SIM_MSG || typeof m.attempt !== "string" || !ATTEMPT_KEY.test(m.attempt)) return false;
       const now = place();
-      if (!now.slideId) return;
+      if (!now.slideId) return false;
       where = { slideId: now.slideId, packageSessionId: now.packageSessionId, chapterId: now.chapterId };
       let h = held.get(m.attempt);
       if (!h) {
-        if (held.size >= MAX_ATTEMPTS_HELD) return;
-        h = { events: [], seen: new Set(), endPending: false, stopped: false };
+        if (held.size >= MAX_ATTEMPTS_HELD) {
+          // Make room: forget the oldest attempt with nothing left to send (the server has
+          // it; if its page reports again it is simply taken in afresh).
+          const idle = [...held.entries()].find(([, x]) => !x.stopped && !waiting(x));
+          if (!idle) return false;
+          held.delete(idle[0]);
+        }
+        h = { events: [], seen: new Set(), endPending: false, stopped: false, accepted: false, full: false };
         held.set(m.attempt, h);
       }
-      if (h.stopped) return;
+      if (h.stopped) return false;
       if (!h.version) h.version = str(m.version, 60);
       if (!h.part) h.part = str(m.part, 80);
       if (!h.partLabel) h.partLabel = str(m.partLabel, 200);
-      if (Array.isArray(m.events)) {
+      if (Array.isArray(m.events) && !h.full) {
         for (const raw of m.events) {
           if (h.events.length >= MAX_BUFFERED_PER_ATTEMPT) break;
           const ev = cleanSimEvent(raw);
@@ -269,24 +376,28 @@ export function createSimRecorder(place: () => SimPlace, send: SimSender = postS
           h.events.push(ev);
         }
       }
-      let urgent = h.events.length >= FLUSH_AT_EVENTS;
+      let urgent = atOnce;
       if (m.end && typeof m.end === "object") {
         const end = m.end as Record<string, unknown>;
         h.end = { outcome: str(end.outcome, 80), label: str(end.label, 300) };
         h.endPending = true;
         urgent = true;
       }
-      if (!waiting(h)) return;
-      if (urgent) schedule(0);
+      if (!waiting(h)) return true;
+      // While the server cannot be reached the next try waits its turn: a long attempt must
+      // not send on every step. An end, and the owner asking, still go at once.
+      const waitingToRetry = failures > 0 && timer !== null;
+      if (urgent || (h.events.length >= FLUSH_AT_EVENTS && !waitingToRetry)) schedule(0);
       else if (timer === null && !sending) schedule(FLUSH_AFTER_MS);
+      return true;
     },
     flush() {
       if ([...held.values()].some(waiting)) schedule(0);
     },
-    dispose() {
-      if (disposed) return;
-      disposed = true;
-      if ([...held.values()].some(waiting)) schedule(0);
+    dispose,
+    abandon() {
+      for (const h of held.values()) if (!h.accepted && !h.endPending) stop(h);
+      dispose();
     },
   };
 }

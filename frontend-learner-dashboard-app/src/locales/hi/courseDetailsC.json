@@ -75,6 +75,7 @@
     "discussion": "चर्चा स्लाइड्स",
     "quiz": "क्विज़ स्लाइड",
     "codeEditor": "कोड एडिटर स्लाइड",
+    "simulation": "सिमुलेशन स्लाइड",
     "genericFallback": "{{type}} स्लाइड"
   },
   "common": {

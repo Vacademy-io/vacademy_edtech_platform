@@ -1,3 +1,4 @@
+import { simulationTutorText } from "./simulation-manifest";
 import type { EngagementFlashcardsPayload } from "@/services/engagement";
 
 /**
@@ -7,8 +8,9 @@ import type { EngagementFlashcardsPayload } from "@/services/engagement";
  * - FLASHCARDS: the `flashcards/v1` payload of a daily-engagement Flashcards task.
  * - POLL: `{question, options: [{id, text}], settings: {results, allowChange}}`.
  * - GAME: `{html, maxScore, instructions}`.
+ * - SIMULATION: a manifest that points at an uploaded page (see simulation-manifest.ts).
  */
-export const ACTIVITY_DOC_TYPES = new Set(["FLASHCARDS", "POLL", "GAME"]);
+export const ACTIVITY_DOC_TYPES = new Set(["FLASHCARDS", "POLL", "GAME", "SIMULATION"]);
 
 /**
  * The deck, read as the daily-task runner reads it (services/engagement parseFlashcards):
@@ -86,8 +88,12 @@ export function gameReportsResult(html: string): boolean {
   return html.includes("vacademy:complete");
 }
 
-/** Plain text for the AI tutor: the cards, the poll question, or the game's instructions. */
+/**
+ * Plain text for the AI tutor: the cards, the poll question, the game's instructions, or a
+ * simulation's name and summary (never its page, rules or marking guide).
+ */
 export function activityTutorText(type: string, json: string | null | undefined): string {
+  if (type === "SIMULATION") return simulationTutorText(json);
   if (type === "FLASHCARDS") {
     const deck = parseFlashcardsSlide(json);
     return deck ? deck.cards.map((c) => `${c.front} — ${c.back}`).join("\n").slice(0, 8000) : "";

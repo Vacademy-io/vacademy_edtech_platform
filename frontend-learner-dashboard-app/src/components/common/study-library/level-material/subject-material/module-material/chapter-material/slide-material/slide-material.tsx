@@ -44,6 +44,7 @@ import { FlashcardsSlide } from "./activity/flashcards-slide";
 import { PollSlide } from "./activity/poll-slide";
 import { AiSessionSlide } from "./ai-session/ai-session-slide";
 import { GameSlide } from "./activity/game-slide";
+import { SimulationSlide } from "./activity/simulation-slide";
 import { EngagementBanner } from "./activity/engagement-banner";
 import { announceSlideCompleted } from "@/services/slide-engagement";
 import { SplitScreenVideoSlide } from "./split-screen-video-slide";
@@ -1450,6 +1451,14 @@ export const SlideMaterial = ({
                 <GameSlide key={activeItem.id} slide={activeItem} />
               </div>
             );
+          } else if (activeItem.document_slide?.type === "SIMULATION") {
+            // A simulation: this card says what it is and starts it; the simulation
+            // itself opens full screen in the player the slides page draws.
+            setContent(
+              <div className="h-full w-full animate-in fade-in duration-100 motion-reduce:animate-none">
+                <SimulationSlide key={activeItem.id} slide={activeItem} />
+              </div>
+            );
           } else if (activeItem.document_slide?.type === "SPREADSHEET") {
             // Read-only workbook grid (all tabs) + download of the original file.
             setContent(
@@ -1712,9 +1721,11 @@ export const SlideMaterial = ({
                   activeItem.source_type || ""
                 ) &&
                 // A discussion completes by posting a reply, a poll by voting,
-                // an AI session by finishing (or passing) it: not by hand.
+                // an AI session by finishing (or passing) it, a simulation by
+                // finishing its parts: not by hand.
                 activeItem.document_slide?.type !== "DISCUSSION" &&
                 activeItem.document_slide?.type !== "AI_SESSION" &&
+                activeItem.document_slide?.type !== "SIMULATION" &&
                 activeItem.document_slide?.type !== "POLL" && (
                   <MarkCompleteButton
                     slideId={activeItem.id}
@@ -1775,9 +1786,11 @@ export const SlideMaterial = ({
               activeItem.source_type || ""
             ) &&
             // A discussion completes by posting a reply, a poll by voting,
-            // an AI session by finishing (or passing) it: not by hand.
+            // an AI session by finishing (or passing) it, a simulation by
+            // finishing its parts: not by hand.
             activeItem.document_slide?.type !== "DISCUSSION" &&
             activeItem.document_slide?.type !== "AI_SESSION" &&
+            activeItem.document_slide?.type !== "SIMULATION" &&
             activeItem.document_slide?.type !== "POLL" && (
               <MarkCompleteButton
                 slideId={activeItem.id}

@@ -340,9 +340,11 @@ export const useChatbot = () => {
           } else if (
             activeSlide.document_slide?.type === "FLASHCARDS" ||
             activeSlide.document_slide?.type === "POLL" ||
-            activeSlide.document_slide?.type === "GAME"
+            activeSlide.document_slide?.type === "GAME" ||
+            activeSlide.document_slide?.type === "SIMULATION"
           ) {
-            // JSON slides: the tutor gets the cards, the question, or the game's instructions.
+            // JSON slides: the tutor gets the cards, the question, the game's instructions,
+            // or a simulation's name and summary (never its manifest).
             slideContent = activityTutorText(
               activeSlide.document_slide.type,
               activeSlide.document_slide.published_data

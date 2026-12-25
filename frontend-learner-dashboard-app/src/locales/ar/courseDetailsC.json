@@ -79,6 +79,7 @@
     "discussion": "شرائح النقاش",
     "quiz": "شرائح اختبار قصير",
     "codeEditor": "شرائح محرر الكود",
+    "simulation": "شرائح المحاكاة",
     "genericFallback": "شرائح {{type}}"
   },
   "common": {

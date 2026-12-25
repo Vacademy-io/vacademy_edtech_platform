@@ -35,7 +35,8 @@
         "flashcards": "Cartes mémoire",
         "poll": "Sondage",
         "game": "Jeu",
-        "aiSession": "Séance IA"
+        "aiSession": "Séance IA",
+        "simulation": "Simulation"
     },
     "slideDetails": {
         "pageCount_one": "{{count}} page",
@@ -544,6 +545,84 @@
             "scored": "Votre score : {{score}}.",
             "saving": "Enregistrement de votre score…",
             "saveFailed": "Votre score n'a pas pu être enregistré. Rejouez pour réessayer."
+        }
+    },
+    "simulation": {
+        "label": "Simulation",
+        "mode": {
+            "practice": "Entraînement",
+            "assessment": "Évaluation"
+        },
+        "loadFailed": "Impossible de charger cette simulation",
+        "notReady": "Cette simulation n'est pas encore prête.",
+        "stat": {
+            "time": "Durée",
+            "minutes_one": "Environ {{count}} minute",
+            "minutes_many": "Environ {{count}} minutes",
+            "minutes_other": "Environ {{count}} minutes",
+            "attempts": "Tentatives",
+            "unlimited": "Illimitées",
+            "perPart": "{{max}} par partie",
+            "left": "{{left}} sur {{max}} restantes",
+            "progress": "Progression",
+            "partsDone": "{{done}} sur {{total}} terminées"
+        },
+        "parts": {
+            "heading": "Parties",
+            "done": "Terminée",
+            "notDone": "Pas encore terminée",
+            "left_one": "{{count}} tentative restante",
+            "left_many": "{{count}} tentatives restantes",
+            "left_other": "{{count}} tentatives restantes",
+            "noneLeft": "Aucune tentative restante"
+        },
+        "practiceNote": "Entraînement : recommencez autant de fois que vous le souhaitez. Votre enseignant peut voir les étapes que vous suivez.",
+        "assessmentNotice": "Cette simulation compte comme une évaluation. Chaque démarrage utilise une tentative, même si vous quittez ou si l'application se ferme avant la fin. Votre enseignant peut vous rendre une tentative.",
+        "assessmentNoticeNoLimit": "Cette simulation compte comme une évaluation. Chaque tentative est enregistrée et votre enseignant voit chacune de vos étapes.",
+        "previewNote": "Vous prévisualisez cette simulation. Rien de ce que vous faites ici ne compte et aucune limite ne s'applique.",
+        "start": "Démarrer",
+        "startAgain": "Recommencer",
+        "usedAll": "Vous avez utilisé toutes vos tentatives.",
+        "review": {
+            "named": "Relu par {{name}}",
+            "anonymous": "Relu par un expert",
+            "none": "Pas encore relu par un expert"
+        },
+        "attempts": {
+            "heading": "Vos tentatives",
+            "none": "Vous n'avez pas encore essayé.",
+            "finished": "Terminée",
+            "unfinished": "Non terminée",
+            "notCounted": "Non comptée par votre enseignant",
+            "steps_one": "{{count}} étape",
+            "steps_many": "{{count}} étapes",
+            "steps_other": "{{count}} étapes"
+        },
+        "closed": {
+            "attemptsUsed": "Vous avez utilisé toutes vos tentatives : cette tentative n'a donc pas démarré.",
+            "unknownPart": "Cette partie ne fait plus partie de la simulation : la tentative n'a donc pas démarré. Prévenez votre enseignant.",
+            "notStarted": "Votre tentative n'a pas pu démarrer. Réessayez plus tard."
+        },
+        "player": {
+            "frameTitle": "Simulation : {{name}}",
+            "exit": "Quitter",
+            "opening": "Ouverture de la simulation…",
+            "openFailed": "Impossible d'ouvrir cette simulation",
+            "openFailedHint": "Vérifiez votre connexion et réessayez.",
+            "tryAgain": "Réessayer",
+            "starting": "Démarrage de votre tentative…",
+            "unreachableTitle": "Votre tentative n'a pas démarré",
+            "unreachable": "Nous n'avons pas pu joindre le serveur. Vérifiez votre connexion et réessayez.",
+            "savingFails": "Vos étapes ne sont pas enregistrées pour le moment. Vérifiez votre connexion.",
+            "notRecorded": "Cette tentative n'est pas enregistrée.",
+            "preview": "Aperçu : rien ne compte ici",
+            "exitTitle": "Quitter cette tentative ?",
+            "exitBody": "Cette tentative compte quand même. Si vous quittez maintenant, vous ne pourrez pas la reprendre.",
+            "exitStay": "Continuer",
+            "exitLeave": "Quitter",
+            "unsavedTitle": "Votre résultat n'est pas encore enregistré",
+            "unsavedBody": "Nous n'avons pas pu joindre le serveur : la fin de votre tentative n'a pas été enregistrée. Si vous quittez maintenant, elle risque d'être perdue.",
+            "unsavedStay": "Rester"
         }
     },
     "readAloud": {

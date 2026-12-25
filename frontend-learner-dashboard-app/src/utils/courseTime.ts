@@ -42,6 +42,8 @@ const DEFAULT_MINUTES_PER_SLIDE: Record<string, number> = {
   POLL: 2,
   AI_SESSION: 15,
   GAME: 10,
+  // One go at one part; the teacher's own estimate lives in the slide, not in these counts.
+  SIMULATION: 15,
   VIDEO: 15,
   DOCUMENT: 30,
   DOC: 30,

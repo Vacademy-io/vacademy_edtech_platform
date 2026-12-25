@@ -24,6 +24,7 @@ const DISPLAY_NAMES: Record<string, string> = {
   DISCUSSION: "Discussion slides",
   QUIZ: "Quiz slides",
   CODE_EDITOR: "Code Editor slides",
+  SIMULATION: "Simulation slides",
 };
 
 // courseDetailsC catalog keys mirroring DISPLAY_NAMES above.
@@ -42,6 +43,7 @@ const DISPLAY_NAME_KEYS: Record<string, string> = {
   DISCUSSION: "slideCounts.discussion",
   QUIZ: "slideCounts.quiz",
   CODE_EDITOR: "slideCounts.codeEditor",
+  SIMULATION: "slideCounts.simulation",
 };
 
 // Collapses the raw per-source counts into display rows. DOCUMENT is a

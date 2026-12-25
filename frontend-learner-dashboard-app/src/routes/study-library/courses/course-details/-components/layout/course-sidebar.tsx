@@ -17,7 +17,7 @@ import {
     Terminal,
     File,
 } from "@phosphor-icons/react";
-import { Steps } from "@phosphor-icons/react";
+import { Steps, Strategy } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { MyButton } from "@/components/design-system/button";
 import {
@@ -162,6 +162,14 @@ const getSlideTypeIcon = (sourceType: string) => {
                 <GameController
                     size={16}
                     className="text-pink-600 group-hover/item:scale-110 transition-transform duration-300"
+                    weight="duotone"
+                />
+            );
+        case "simulation":
+            return (
+                <Strategy
+                    size={16}
+                    className="text-primary-500 group-hover/item:scale-110 transition-transform duration-300"
                     weight="duotone"
                 />
             );

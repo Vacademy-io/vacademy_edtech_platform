@@ -48,6 +48,8 @@ export function isOnlineOnlySlide(slide: Pick<Slide, "source_type" | "video_slid
       // Votes and scores are kept on the server.
       docType === "POLL" ||
       docType === "GAME" ||
+      // Every step of a simulation is saved on the server as it happens.
+      docType === "SIMULATION" ||
       // A live session with the AI teacher over a socket.
       docType === "AI_SESSION"
     );

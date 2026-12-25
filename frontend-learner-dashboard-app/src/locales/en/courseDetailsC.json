@@ -75,6 +75,7 @@
     "discussion": "Discussion slides",
     "quiz": "Quiz slides",
     "codeEditor": "Code Editor slides",
+    "simulation": "Simulation slides",
     "genericFallback": "{{type}} slides"
   },
   "common": {

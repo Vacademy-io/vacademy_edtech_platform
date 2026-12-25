@@ -36,7 +36,8 @@
         "flashcards": "Flashcards",
         "poll": "Poll",
         "game": "Game",
-        "aiSession": "AI session"
+        "aiSession": "AI session",
+        "simulation": "Simulation"
     },
     "spreadsheet": {
         "readOnly": "Read-only",
@@ -556,6 +557,81 @@
             "scored": "You scored {{score}}.",
             "saving": "Saving your score…",
             "saveFailed": "Your score couldn't be saved. Play again to retry."
+        }
+    },
+    "simulation": {
+        "label": "Simulation",
+        "mode": {
+            "practice": "Practice",
+            "assessment": "Assessment"
+        },
+        "loadFailed": "Couldn't load this simulation",
+        "notReady": "This simulation isn't ready yet.",
+        "stat": {
+            "time": "Time",
+            "minutes_one": "About {{count}} minute",
+            "minutes_other": "About {{count}} minutes",
+            "attempts": "Attempts",
+            "unlimited": "Unlimited",
+            "perPart": "{{max}} for each part",
+            "left": "{{left}} of {{max}} left",
+            "progress": "Progress",
+            "partsDone": "{{done}} of {{total}} done"
+        },
+        "parts": {
+            "heading": "Parts",
+            "done": "Done",
+            "notDone": "Not done yet",
+            "left_one": "{{count}} attempt left",
+            "left_other": "{{count}} attempts left",
+            "noneLeft": "No attempts left"
+        },
+        "practiceNote": "Practice: try it as often as you like. Your teacher can see the steps you take.",
+        "assessmentNotice": "This counts as an assessment. Each start uses one attempt, even if you leave or the app closes before the end. Your teacher can give an attempt back.",
+        "assessmentNoticeNoLimit": "This counts as an assessment. Every attempt is on record, and your teacher sees each step you take.",
+        "previewNote": "You are previewing this simulation. Nothing you do here counts, and no limit applies.",
+        "start": "Start",
+        "startAgain": "Start again",
+        "usedAll": "You have used all your attempts.",
+        "review": {
+            "named": "Reviewed by {{name}}",
+            "anonymous": "Reviewed by an expert",
+            "none": "Not reviewed by an expert yet"
+        },
+        "attempts": {
+            "heading": "Your attempts",
+            "none": "You haven't tried this yet.",
+            "finished": "Finished",
+            "unfinished": "Not finished",
+            "notCounted": "Not counted by your teacher",
+            "steps_one": "{{count}} step",
+            "steps_other": "{{count}} steps"
+        },
+        "closed": {
+            "attemptsUsed": "You have used all your attempts, so that attempt did not start.",
+            "unknownPart": "That part is no longer in this simulation, so the attempt did not start. Please tell your teacher.",
+            "notStarted": "Your attempt could not be started. Please try again later."
+        },
+        "player": {
+            "frameTitle": "Simulation: {{name}}",
+            "exit": "Exit",
+            "opening": "Opening the simulation…",
+            "openFailed": "This simulation could not be opened",
+            "openFailedHint": "Check your connection and try again.",
+            "tryAgain": "Try again",
+            "starting": "Starting your attempt…",
+            "unreachableTitle": "Your attempt has not started",
+            "unreachable": "We couldn't reach the server. Check your connection and try again.",
+            "savingFails": "Your steps are not being saved right now. Check your connection.",
+            "notRecorded": "This attempt is not being recorded.",
+            "preview": "Preview: nothing here counts",
+            "exitTitle": "Leave this attempt?",
+            "exitBody": "This attempt still counts. If you leave now, you cannot carry on with it.",
+            "exitStay": "Keep going",
+            "exitLeave": "Leave",
+            "unsavedTitle": "Your result is not saved yet",
+            "unsavedBody": "We couldn't reach the server, so the end of your attempt has not been saved. If you leave now, it may be lost.",
+            "unsavedStay": "Stay"
         }
     },
     "slideEngagement": {
