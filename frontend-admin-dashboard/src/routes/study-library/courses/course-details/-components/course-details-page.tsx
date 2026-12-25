@@ -116,6 +116,7 @@ import type { PackageSessionDTO } from '@/routes/admin-package-management/-types
 import { fetchCourseBatches } from '@/routes/admin-package-management/-services/package-service';
 import { EnrollmentWorkflowStatus } from '@/components/shared/workflow/enrollment-workflow-status';
 import { useOfflineAccessEnabled } from '@/routes/settings/-hooks/use-offline-access-enabled';
+import { useCourseSettings } from '@/hooks/useCourseSettings';
 import { extractYouTubeVideoId } from '@/utils/youtube';
 
 /** Session search: every typed word must appear somewhere in the name, so "madya tu9" finds
@@ -452,6 +453,8 @@ export const CourseDetailsPage = () => {
     const courseId = searchParams.courseId ?? '';
     // "Translate course" action (Phase 1 i18n) — scoped to the selected batch.
     const [isTranslateDialogOpen, setIsTranslateDialogOpen] = useState(false);
+    // Off unless the institute turns it on (Settings → Course → Side-by-side quiz translation).
+    const quizTranslationEnabled = useCourseSettings().settings.quizTranslationEnabled === true;
     // Course-wide offline-download settings dialog (header button). The button
     // follows the institute OFFLINE_ACCESS_SETTING master switch — with offline
     // access off the resolver denies every node regardless of the course default,
@@ -1655,6 +1658,7 @@ export const CourseDetailsPage = () => {
                                                     onOpenChange={setIsTranslateDialogOpen}
                                                     packageSessionId={packageSessionIds}
                                                     courseId={effectiveCourseId}
+                                                    quizTranslationEnabled={quizTranslationEnabled}
                                                 />
                                             </>
                                         )}

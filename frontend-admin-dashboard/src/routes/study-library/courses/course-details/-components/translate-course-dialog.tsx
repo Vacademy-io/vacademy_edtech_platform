@@ -28,14 +28,19 @@ import SelectField from '@/components/design-system/select-field';
 import { Form } from '@/components/ui/form';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { TopUpModal } from '@/components/common/ai-credits/TopUpModal';
-import { getEnabledLocales, getLanguageSetting } from '@/services/language-settings';
-import { LOCALE_LABELS, normalizeLocale, type SupportedLocale } from '@/i18n/locales';
+import { getLanguageSetting } from '@/services/language-settings';
+import { normalizeLocale, type SupportedLocale } from '@/i18n/locales';
 import {
     fetchTranslationEstimate,
     startCourseTranslation,
     type TranslationEstimate,
     type TranslationMode,
+    type TranslationScope,
 } from '@/services/translation/translation-services';
+import {
+    getEnabledTranslationTargetOptions,
+    getTranslationTargetOptions,
+} from '@/services/translation/translation-languages';
 
 const formSchema = z.object({
     targetLocale: z.string().min(1),
@@ -48,6 +53,11 @@ interface TranslateCourseDialogProps {
     onOpenChange: (open: boolean) => void;
     packageSessionId: string;
     courseId: string;
+    /**
+     * The institute has side-by-side quiz translation on: every supported language and the
+     * "Only quiz questions" choice. Off: the enabled languages and the whole course, as before.
+     */
+    quizTranslationEnabled?: boolean;
 }
 
 export function TranslateCourseDialog({
@@ -55,6 +65,7 @@ export function TranslateCourseDialog({
     onOpenChange,
     packageSessionId,
     courseId,
+    quizTranslationEnabled = false,
 }: TranslateCourseDialogProps) {
     const { t } = useTranslation();
     const navigate = useNavigate();
@@ -64,19 +75,19 @@ export function TranslateCourseDialog({
         getLanguageSetting()?.content_source_locale
     );
 
+    // With quiz translation on: every language the platform supports (UI + report languages),
+    // since a language learners cannot pick as their UI language is shown beside quiz questions.
+    // Off: the institute's enabled languages, as before.
     const targetOptions = useMemo(
         () =>
-            getEnabledLocales()
-                .filter((locale) => locale !== sourceLocale)
-                .map((locale) => ({
-                    _id: locale,
-                    value: locale,
-                    label: LOCALE_LABELS[locale],
-                })),
-        [sourceLocale]
+            quizTranslationEnabled
+                ? getTranslationTargetOptions(sourceLocale)
+                : getEnabledTranslationTargetOptions(sourceLocale),
+        [quizTranslationEnabled, sourceLocale]
     );
 
     const [mode, setMode] = useState<TranslationMode>('DRAFT');
+    const [scope, setScope] = useState<TranslationScope>('FULL');
     // The teacher confirms the credits before the job starts (AI translation is charged).
     const [costConfirmed, setCostConfirmed] = useState(false);
     const [estimate, setEstimate] = useState<TranslationEstimate | null>(null);
@@ -97,6 +108,7 @@ export function TranslateCourseDialog({
             setEstimate(null);
             setOutOfCredits(false);
             setMode('DRAFT');
+            setScope('FULL');
             setCostConfirmed(false);
         }
         onOpenChange(nextOpen);
@@ -111,6 +123,7 @@ export function TranslateCourseDialog({
             const result = await fetchTranslationEstimate({
                 packageSessionId,
                 targetLocale,
+                scope,
                 sourceLocale,
             });
             setEstimate(result);
@@ -129,6 +142,7 @@ export function TranslateCourseDialog({
                 targetLocale,
                 sourceLocale,
                 mode,
+                scope,
             });
             resetAndClose(false);
             toast.success(t('translation.dialog.started'), {
@@ -237,6 +251,36 @@ export function TranslateCourseDialog({
                                     />
                                 </form>
                             </Form>
+
+                            {quizTranslationEnabled && (
+                                <div className="flex flex-col gap-2">
+                                    <p className="text-subtitle font-medium text-neutral-700">
+                                        {t('translation.dialog.scope')}
+                                    </p>
+                                    <MyRadioButton
+                                        name="translation-scope"
+                                        value={scope}
+                                        onChange={(value) => setScope(value as TranslationScope)}
+                                        disabled={estimate !== null}
+                                        className="flex flex-col gap-2"
+                                        options={[
+                                            {
+                                                value: 'FULL',
+                                                label: t('translation.dialog.scopeFull'),
+                                            },
+                                            {
+                                                value: 'QUIZ',
+                                                label: t('translation.dialog.scopeQuiz'),
+                                            },
+                                        ]}
+                                    />
+                                    <p className="text-caption text-neutral-500">
+                                        {scope === 'FULL'
+                                            ? t('translation.dialog.scopeFullHint')
+                                            : t('translation.dialog.scopeQuizHint')}
+                                    </p>
+                                </div>
+                            )}
 
                             <div className="flex flex-col gap-2">
                                 <p className="text-subtitle font-medium text-neutral-700">
