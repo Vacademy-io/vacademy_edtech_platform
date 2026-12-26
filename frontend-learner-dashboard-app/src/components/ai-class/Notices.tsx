@@ -74,11 +74,11 @@ export const NoticeStrips: React.FC<{ controller: AiClassController }> = ({ cont
           icon={<Microphone size={18} weight="fill" className="text-warning-600" />}
           action={
             <MyButton type="button" buttonType="secondary" onClick={controller.assist.giveBack} className="min-h-11">
-              {t("notice.floorGiveBack")}
+              {t(state.led ? "assist.lead.micOff" : "notice.floorGiveBack")}
             </MyButton>
           }
         >
-          {t("notice.floorMine")}
+          {t(state.led ? "notice.floorMineLed" : "notice.floorMine")}
         </Strip>
       )}
       {inClass && connection !== "lost" && <TurnStrip controller={controller} />}

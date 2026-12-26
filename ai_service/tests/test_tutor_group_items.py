@@ -321,6 +321,20 @@ def test_a_class_is_saved_with_a_mixed_agenda_and_teaches_it_in_that_order(world
             assert setup["options"]["agenda"][0] == {"kind": "topic", "item_id": topic["id"], "rev": 1}
         assert plan["config"]["slide_ids"] == saved["slide_ids"]
         assert (plan["config"]["assistants"], plan["config"]["wait_for_assistant"]) == (["teacher-2"], True)
+        assert saved["lead"] == "ai" and plan["config"]["led"] is False
+
+        # One of the assistants leads it instead: it waits for them, and may run as long as any class.
+        led = world.staff().put(f"/tutor-class/v1/setup/{ls}", json={
+            "agenda": agenda, "assistants": ["teacher-2"], "lead": "person"}).json()
+        assert led["lead"] == "person"
+        with world.scratch() as db:
+            plan = runner.plan_class(db, institute_id=INSTITUTE, live_session_id=ls, setup=store.get_setup(db, ls))
+        assert plan["config"]["led"] is True and plan["config"]["max_minutes"] == runner.MAX_CLASS_MINUTES
+        cfg = runner.class_config({"id": "c", "title": "", "language": "en", "starts_at": None, "config": plan["config"]})
+        assert cfg.led is True and cfg.start_wait_seconds == runner.ASSISTANT_WAIT_SECONDS
+        # Nobody to lead it: the AI teacher does.
+        alone = world.staff().put(f"/tutor-class/v1/setup/{ls}", json={"agenda": agenda, "lead": "person"}).json()
+        assert alone["lead"] == "ai"
 
         # A topic changed after the class was saved is prepared again; until it is ready the class leaves it out
         # whole (never half a topic), and teaches the rest.

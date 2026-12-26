@@ -293,6 +293,7 @@ describe('scheduling a new AI class', () => {
             agenda: [{ kind: 'quiz', item_id: 'q1' }],
             assistants: [],
             wait_for_assistant: false,
+            lead: 'ai',
             language: 'en',
             face: true,
         });
@@ -366,7 +367,12 @@ describe('scheduling a new AI class', () => {
         expect(form.getValues('aiClass')).toMatchObject({
             assistants: ['u1'],
             waitForAssistant: true,
+            lead: 'ai',
         });
+        // One of them may lead it instead: it then always waits for them.
+        fireEvent.click(screen.getByRole('radio', { name: english.assistants.lead.person }));
+        expect(form.getValues('aiClass')).toMatchObject({ lead: 'person' });
+        expect(screen.queryByRole('switch', { name: english.assistants.wait })).toBeNull();
     });
 
     it('explains a course with nothing prepared, and a list that fails, with a way on', async () => {

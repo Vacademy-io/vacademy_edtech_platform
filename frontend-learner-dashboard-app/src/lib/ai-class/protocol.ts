@@ -315,6 +315,18 @@ export interface ClassGuest {
   on: boolean;
 }
 
+export type ClassCallKind = "step" | "topic" | "quiz" | "questions" | "rest";
+
+/** What the person who leads the class called the AI teacher for. */
+export interface ClassCall {
+  /** step = explain one; topic = give it whole; quiz = a step's question; questions = the class's own; rest = go on with the lesson. */
+  what: ClassCallKind;
+  /** The step or topic; empty when it is about none. */
+  title: string;
+  /** false: she is getting ready, and whoever is speaking goes on. true: she has the room. */
+  on: boolean;
+}
+
 export interface ControlEvent extends ForEveryone {
   type: "control";
   /** Staff paused the class. */
@@ -325,6 +337,10 @@ export interface ControlEvent extends ForEveryone {
   speaker?: ClassSpeaker | null;
   /** Who has a turn to speak aloud; null or absent = nobody. */
   guest?: ClassGuest | null;
+  /** A person leads the class: the AI teacher is quiet until she is called (absent means `false`). */
+  led?: boolean;
+  /** null or absent = she is not called. */
+  call?: ClassCall | null;
   /** The class is being ended now. */
   ending: boolean;
   /**
@@ -394,6 +410,8 @@ export interface SnapshotEvent {
   waiting?: boolean;
   speaker?: ClassSpeaker | null;
   guest?: ClassGuest | null;
+  led?: boolean;
+  call?: ClassCall | null;
 }
 
 export interface QuizAckEvent {
@@ -509,6 +527,31 @@ export interface DeskEvent {
   topic_index?: number;
   /** The topic an assistant sent the lesson to, until the AI teacher gets there. */
   going_to?: number | null;
+  /** [topic, step] being taught, or the last one that was (all of these: absent from an older server). */
+  at?: [number, number] | null;
+  /** [topic, step] an assistant sent the lesson to. */
+  going_to_step?: [number, number] | null;
+  /** The class has questions or raised hands the AI teacher could be called for. */
+  can_answer?: boolean;
+  /** Something of the lesson is left for her to go on with. */
+  more_to_teach?: boolean;
+}
+
+export interface OutlineStep {
+  /** Its place in the topic, as the teacher counts: name the step by this, not by its place in this list. */
+  i: number;
+  title: string;
+  /** It has a question to put to the class. */
+  quiz: boolean;
+  /** The AI teacher has given it. */
+  done: boolean;
+}
+
+/** Assistants only: the lesson step by step. Sent when it changes. */
+export interface OutlineEvent {
+  type: "outline";
+  t: number;
+  topics: { title: string; steps: OutlineStep[] }[];
 }
 
 export interface RosterPerson {
@@ -578,6 +621,7 @@ export type ClassPrivateEvent =
   | ReportEvent
   | DeskEvent
   | RosterEvent
+  | OutlineEvent
   | ControlRefusedEvent
   | ControlDoneEvent;
 
@@ -600,8 +644,12 @@ export type ClassOutgoing =
   /** From an assistant only; ignored from anyone else. */
   | { type: "control"; action: "pause" | "resume" | "end" | "start" | "give_back" | "skip" | "repeat" }
   | { type: "control"; action: "remove_doubt" | "answer_doubt"; doubt_id: string }
-  /** The lesson goes on from this topic (an index into the desk's `outline`). */
-  | { type: "control"; action: "goto"; topic: number }
+  /** The lesson goes on from this topic (an index into the desk's `outline`), or from this step of it. */
+  | { type: "control"; action: "goto"; topic: number; step?: number }
+  /** This person leads the class from here: the AI teacher stops, and only comes when called. */
+  | { type: "control"; action: "lead" | "call_stop" }
+  /** Call her, in a class a person leads (`topic` and `step` as in `goto`). */
+  | { type: "control"; action: "call"; what: ClassCallKind; topic?: number; step?: number }
   /** While speaking to the room: give this learner a turn to speak aloud, or end the turn that is on. */
   | { type: "control"; action: "let_speak"; identity: string }
   | { type: "control"; action: "stop_speak" }

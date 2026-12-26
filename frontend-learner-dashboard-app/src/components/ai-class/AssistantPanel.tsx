@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowCounterClockwise, ChatCircleDots, Check, EyeSlash, HandPalm, Info, ListNumbers, Microphone, MicrophoneSlash, Pause, Play, PlayCircle, Question, Screencast,
+  ArrowCounterClockwise, ChalkboardTeacher, ChatCircleDots, Check, EyeSlash, HandPalm, Info, ListNumbers, Microphone, MicrophoneSlash, Pause, Play, PlayCircle, Question, Screencast,
   SkipForward, Stop, Trash, UsersThree, VideoCamera, VideoCameraSlash, WarningCircle,
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
@@ -10,12 +10,17 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
   AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import type { AiClassController } from "@/lib/ai-class/controller";
 import type { DeskDoubt, RosterEvent, RosterPerson } from "@/lib/ai-class/protocol";
 import { cn } from "@/lib/utils";
 
+import { goLive, startClass } from "./go-live";
+import { LeadCard } from "./LeadCard";
+import { lessonTopics, placeTitle } from "./lesson-topics";
+import { LessonSteps } from "./LessonSteps";
 import { QuickQuestionDialog } from "./QuickQuestionDialog";
 import { useSpeakerName } from "./SpeakerTile";
 import { useNumbers } from "./use-numbers";
@@ -23,7 +28,7 @@ import type { OwnCamera } from "./use-own-camera";
 
 /** Why the teacher did not do what was asked, in words; anything new gets the general line. */
 const REFUSALS = new Set(["someone_is_speaking", "not_in_class", "no_question", "bad_options", "too_many_waiting", "bad_topic", "not_live", "guest_left",
-  "guest_declined", "guest_no_answer", "guest_failed"]);
+  "guest_declined", "guest_no_answer", "guest_failed", "not_led", "busy", "no_questions", "nothing_left"]);
 
 const Line: React.FC<{ tone: "problem" | "note"; children: React.ReactNode }> = ({ tone, children }) => (
   <p
@@ -51,67 +56,6 @@ const ControlNote: React.FC<{ controller: AiClassController }> = ({ controller }
     return <Line tone="problem">{t(REFUSALS.has(note.reason) ? `assist.refused.${note.reason}` : "assist.refused.fallback")}</Line>;
   }
   return note.action === "ask_now" ? <Line tone="note">{t("assist.ask.taken")}</Line> : null;
-};
-
-/**
- * The lesson topic by topic: where the AI teacher is, and a way to send her to
- * another one. She goes there at once when she is teaching, and when this
- * person hands the class back if they are the one speaking.
- */
-const Outline: React.FC<{ controller: AiClassController; lobby: boolean }> = ({ controller, lobby }) => {
-  const { t } = useTranslation("aiClass");
-  const { number } = useNumbers();
-  const { assist, state } = controller;
-  const outline = state.desk?.outline ?? [];
-  if (outline.length === 0) return null;
-  const going = state.desk?.going_to ?? null;
-  const now = lobby ? -1 : (state.desk?.topic_index ?? -1);
-  return (
-    <div className="flex flex-col gap-2">
-      <p className="text-caption text-muted-foreground">{t("assist.outline.hint")}</p>
-      <ol className="flex flex-col gap-1">
-        {outline.map((topic, i) => {
-          const chosen = i === going;
-          const current = i === now && going === null;
-          const status = chosen
-            ? t("assist.outline.next")
-            : current
-              ? t("assist.outline.now")
-              : i < now
-                ? t("assist.outline.done")
-                : null;
-          return (
-            <li
-              // A lesson's topics have no ids here and never move: their place is their key.
-              key={i}
-              className={cn(
-                "flex items-center gap-2 rounded-xl border border-border p-2",
-                chosen ? "bg-warning-50" : current ? "bg-primary-50" : "bg-card",
-              )}
-            >
-              <span className="w-5 shrink-0 text-center text-caption text-muted-foreground">{number(i + 1)}</span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-body text-foreground">{topic.title || t("assist.outline.untitled", { number: number(i + 1) })}</p>
-                {status && <p className="text-caption text-muted-foreground">{status}</p>}
-              </div>
-              {!chosen && (
-                <MyButton
-                  type="button"
-                  buttonType="secondary"
-                  scale="small"
-                  disable={state.phase === "ended"}
-                  onClick={() => assist.goTo(i)}
-                  className="min-h-11 shrink-0"
-                >
-                  {t(current ? "assist.outline.again" : "assist.outline.go")}
-                </MyButton>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-    </div>
-  );
 };
 
 /** Give one learner a turn to speak aloud. Only somebody who is live can: the learner talks with them. */
@@ -225,6 +169,45 @@ const Preview: React.FC<{ camera: OwnCamera }> = ({ camera }) => {
   );
 };
 
+/** The class goes back to the AI teacher: where she stopped, or at another step picked first. */
+const HandBack: React.FC<{ controller: AiClassController }> = ({ controller }) => {
+  const { t } = useTranslation("aiClass");
+  const { assist } = controller;
+  const [picking, setPicking] = useState(false);
+  const title = placeTitle(controller);
+  return (
+    <>
+      <MyButton type="button" scale="large" onClick={assist.giveBack} className="min-h-12 w-full gap-2">
+        <PlayCircle size={20} weight="fill" />
+        {t("assist.speak.giveBack")}
+      </MyButton>
+      {title && <p className="break-words text-caption text-foreground">{t("assist.speak.carriesOn", { title })}</p>}
+      {lessonTopics(controller).length > 0 && (
+        <MyButton type="button" buttonType="secondary" onClick={() => setPicking(true)} className="min-h-11 w-full gap-2">
+          <ListNumbers size={18} />
+          {t("assist.speak.elsewhere")}
+        </MyButton>
+      )}
+      <Dialog open={picking} onOpenChange={setPicking}>
+        <DialogContent aria-describedby={undefined} className="max-h-screen-80 overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{t("assist.speak.elsewhereTitle")}</DialogTitle>
+          </DialogHeader>
+          <LessonSteps
+            controller={controller}
+            lobby={false}
+            onPick={(topic, step) => {
+              setPicking(false);
+              assist.goTo(topic, step);
+              assist.giveBack();
+            }}
+          />
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+};
+
 /**
  * Taking the class over from the AI teacher and giving it back. Before going
  * live the camera is only a preview; live, this person's picture is in the
@@ -233,7 +216,8 @@ const Preview: React.FC<{ camera: OwnCamera }> = ({ camera }) => {
 const Speak: React.FC<{ controller: AiClassController; camera: OwnCamera }> = ({ controller, camera }) => {
   const { t } = useTranslation("aiClass");
   const { assist, state } = controller;
-  const { floor, publishing } = assist;
+  const { floor, publishing, comesBack } = assist;
+  const { led } = state;
   const speakerName = useSpeakerName(controller);
   const other = floor === "none" ? speakerName : null;
   // Taking over a second time is one press: the camera choice is as they left it when they handed back.
@@ -245,10 +229,11 @@ const Speak: React.FC<{ controller: AiClassController; camera: OwnCamera }> = ({
   const over = state.phase === "ended";
   const { turnOn } = camera;
   useEffect(() => {
-    if (floor !== "none" || !cameraAgain.current) return;
+    // Live again in a moment by themselves: a preview now would hold the camera they need.
+    if (floor !== "none" || !cameraAgain.current || comesBack) return;
     cameraAgain.current = false;
     if (!over) turnOn();
-  }, [floor, over, turnOn]);
+  }, [floor, over, turnOn, comesBack]);
 
   if (floor === "mine") {
     return (
@@ -269,10 +254,14 @@ const Speak: React.FC<{ controller: AiClassController; camera: OwnCamera }> = ({
           </div>
         )}
         {publishing.problem === "camera" && <Line tone="problem">{t("assist.speak.noCamera")}</Line>}
-        <MyButton type="button" scale="large" onClick={assist.giveBack} className="min-h-12 w-full gap-2">
-          <PlayCircle size={20} weight="fill" />
-          {t("assist.speak.giveBack")}
-        </MyButton>
+        {led ? (
+          <MyButton type="button" buttonType="secondary" onClick={assist.giveBack} className="min-h-11 w-full gap-2">
+            <MicrophoneSlash size={18} />
+            {t("assist.lead.micOff")}
+          </MyButton>
+        ) : (
+          <HandBack controller={controller} />
+        )}
         <MyButton
           type="button"
           buttonType="secondary"
@@ -303,8 +292,8 @@ const Speak: React.FC<{ controller: AiClassController; camera: OwnCamera }> = ({
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted p-3">
       <div className="flex flex-col gap-1">
-        <h3 className="text-body font-semibold text-foreground">{t("assist.speak.title")}</h3>
-        <p className="text-caption text-muted-foreground">{t("assist.speak.body")}</p>
+        <h3 className="text-body font-semibold text-foreground">{t(led ? "assist.lead.speakTitle" : "assist.speak.title")}</h3>
+        <p className="text-caption text-muted-foreground">{t(led ? "assist.lead.speakBody" : "assist.speak.body")}</p>
       </div>
       {withCamera && !asking && <Preview camera={camera} />}
       {camera.supported && (
@@ -322,10 +311,8 @@ const Speak: React.FC<{ controller: AiClassController; camera: OwnCamera }> = ({
         scale="large"
         disable={asking || other !== null || state.phase === "ended"}
         onClick={() => {
-          // The preview lets the camera go first: the class is sent a picture of its own.
           cameraAgain.current = withCamera;
-          camera.turnOff();
-          void assist.takeFloor(withCamera);
+          goLive(controller, camera);
         }}
         className="min-h-12 w-full gap-2"
       >
@@ -410,6 +397,13 @@ export const AssistantPanel: React.FC<{ controller: AiClassController; camera: O
   const [ending, setEnding] = useState(false);
   const lobby = state.phase === "lobby";
   const speaking = assist.floor !== "none" || state.speaker !== null;
+  const { led } = state;
+  const over = state.phase === "ended";
+  const lesson = lessonTopics(controller).length > 0 && (
+    <Part icon={<ListNumbers size={18} aria-hidden="true" />} title={t("assist.outline.title")}>
+      <LessonSteps controller={controller} lobby={lobby} />
+    </Part>
+  );
   const canJump = desk?.step.can_jump === true && !speaking && !state.paused;
 
   if (!state.snapshotSeen) {
@@ -437,15 +431,26 @@ export const AssistantPanel: React.FC<{ controller: AiClassController; camera: O
 
       {lobby && (
         <div className="flex flex-col gap-2">
-          <MyButton type="button" scale="large" onClick={assist.start} className="min-h-12 w-full gap-2">
+          <MyButton type="button" scale="large" onClick={() => startClass(controller, camera)} className="min-h-12 w-full gap-2">
             <Play size={18} weight="fill" />
-            {t("assist.start")}
+            {t(led ? "assist.lead.start" : "assist.start")}
           </MyButton>
-          <p className="text-caption text-muted-foreground">{t(state.waiting ? "assist.startWaiting" : "assist.startHint")}</p>
+          <p className="text-caption text-muted-foreground">
+            {t(led ? "assist.lead.startHint" : state.waiting ? "assist.startWaiting" : "assist.startHint")}
+          </p>
         </div>
       )}
 
-      <Speak controller={controller} camera={camera} />
+      {/* While she is at work for whoever leads, they are live again by themselves: stopping her is the way to speak sooner. */}
+      {!(led && state.call?.on && assist.comesBack && assist.floor === "none") && <Speak controller={controller} camera={camera} />}
+
+      {led && !lobby && (
+        <Part icon={<ChalkboardTeacher size={18} aria-hidden="true" />} title={t("assist.lead.title")}>
+          <LeadCard controller={controller} />
+        </Part>
+      )}
+
+      {led && lesson}
 
       {!lobby && (
         <Part icon={<PlayCircle size={18} aria-hidden="true" />} title={t("assist.lesson")}>
@@ -455,15 +460,18 @@ export const AssistantPanel: React.FC<{ controller: AiClassController; camera: O
             </p>
           )}
           <div className="grid grid-cols-2 gap-2">
-            <MyButton
-              type="button"
-              buttonType="secondary"
-              onClick={state.paused ? assist.resume : assist.pause}
-              className="min-h-11 min-w-0 gap-2"
-            >
-              {state.paused ? <Play size={18} weight="fill" /> : <Pause size={18} weight="fill" />}
-              {t(state.paused ? "assist.resume" : "assist.pause")}
-            </MyButton>
+            {/* Where a person leads there is nothing to pause: she stops when she is told to. */}
+            {!led && (
+              <MyButton
+                type="button"
+                buttonType="secondary"
+                onClick={state.paused ? assist.resume : assist.pause}
+                className="min-h-11 min-w-0 gap-2"
+              >
+                {state.paused ? <Play size={18} weight="fill" /> : <Pause size={18} weight="fill" />}
+                {t(state.paused ? "assist.resume" : "assist.pause")}
+              </MyButton>
+            )}
             <MyButton type="button" buttonType="secondary" onClick={() => setAsking(true)} className="min-h-11 min-w-0 gap-2">
               <Question size={18} />
               {t("assist.ask.open")}
@@ -483,6 +491,16 @@ export const AssistantPanel: React.FC<{ controller: AiClassController; camera: O
               {t("assist.ask.waiting", { count: desk.questions_waiting, formattedCount: number(desk.questions_waiting) })}
             </p>
           )}
+          {/* A server that sends the steps also knows how to be led. */}
+          {!led && state.outline && (
+            <>
+              <MyButton type="button" buttonType="secondary" disable={over} onClick={assist.lead} className="min-h-11 w-full gap-2">
+                <ChalkboardTeacher size={18} />
+                {t("assist.lead.take")}
+              </MyButton>
+              <p className="text-caption text-muted-foreground">{t("assist.lead.takeHint")}</p>
+            </>
+          )}
         </Part>
       )}
 
@@ -492,11 +510,7 @@ export const AssistantPanel: React.FC<{ controller: AiClassController; camera: O
         </Part>
       )}
 
-      {(state.desk?.outline?.length ?? 0) > 0 && (
-        <Part icon={<ListNumbers size={18} aria-hidden="true" />} title={t("assist.outline.title")}>
-          <Outline controller={controller} lobby={lobby} />
-        </Part>
-      )}
+      {!led && lesson}
 
       <Part
         icon={<ChatCircleDots size={18} aria-hidden="true" />}

@@ -48,6 +48,7 @@ const NOTHING_PICKED: AiClassPicks = {
     face: true,
     assistants: [],
     waitForAssistant: false,
+    lead: 'ai',
 };
 const DEFAULT_MAX_AGENDA = 12;
 const DEFAULT_MAX_ASSISTANTS = 10;
@@ -251,6 +252,7 @@ export function AiClassFields({
             <AiClassAssistants
                 assistants={picks.assistants}
                 waitForAssistant={picks.waitForAssistant}
+                lead={picks.lead}
                 max={availability.data?.max_assistants ?? DEFAULT_MAX_ASSISTANTS}
                 onChange={update}
             />

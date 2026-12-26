@@ -128,6 +128,7 @@ describe('the saved setup', () => {
             agenda: saved.slide_ids.map((slide_id) => ({ kind: 'lesson', slide_id })),
             assistants: [],
             wait_for_assistant: false,
+            lead: 'ai',
             package_session_id: saved.package_session_id,
             language: saved.language,
             face: saved.face,
@@ -195,6 +196,9 @@ describe('the saved setup', () => {
         const picks = { ...picksFromSetup(saved), lessons, waitForAssistant: true };
         expect(setupRequest(picks).agenda).toEqual([]);
         expect(setupRequest(picks).wait_for_assistant).toBe(false);
+        // Nor can a person lead a class nobody is assigned to.
+        expect(setupRequest({ ...picks, lead: 'person' }).lead).toBe('ai');
+        expect(setupRequest({ ...picks, lead: 'person', assistants: ['u1'] }).lead).toBe('person');
         const ready = upsertItem(lessons, item('t1'));
         expect(ready).toHaveLength(1);
         expect(ready[0]?.unprepared).toBe(false);

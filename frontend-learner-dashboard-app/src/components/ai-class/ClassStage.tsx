@@ -42,13 +42,13 @@ const Thanks: React.FC = () => {
 };
 
 /** What sits over the board; nothing while the board itself has the stage. */
-const Act: React.FC<{ controller: AiClassController; teacherName: string; camera: OwnCamera | null }> = ({ controller, teacherName, camera }) => {
+const Act: React.FC<Pick<ClassStageProps, "controller" | "teacherName" | "camera" | "runCamera">> = ({ controller, teacherName, camera, runCamera }) => {
   const { state } = controller;
   switch (stageMoment(state)) {
     case "settling":
       return <Settling />;
     case "lobby":
-      return <LobbyCard controller={controller} camera={camera} />;
+      return <LobbyCard controller={controller} camera={camera} runCamera={runCamera} />;
     case "my_turn":
       return state.floor.mine && <MyTurnPanel controller={controller} turn={state.floor.mine} teacherName={teacherName} />;
     case "question":
@@ -80,6 +80,8 @@ interface ClassStageProps {
   teacherName: string;
   /** Offered in the lobby where there is no side column for it. */
   camera: OwnCamera | null;
+  /** The camera of whoever runs the class: starting a class they lead makes them live at once. */
+  runCamera?: OwnCamera | null;
   /** The stage fills the window from edge to edge (a phone): no corners, and the board keeps its own margin. */
   edgeToEdge?: boolean;
 }
@@ -89,14 +91,14 @@ interface ClassStageProps {
  * on it is never drawn twice) and steps back while something else needs the room:
  * a question, the scores, or the screen that whoever is speaking shares.
  */
-export const ClassStage: React.FC<ClassStageProps> = ({ controller, teacherName, camera, edgeToEdge }) => {
+export const ClassStage: React.FC<ClassStageProps> = ({ controller, teacherName, camera, runCamera, edgeToEdge }) => {
   const { t } = useTranslation("aiClass");
   const { state } = controller;
   const moment = stageMoment(state);
   const onBoard = moment === "board";
   // A shared screen takes the board's place, except while a question or a learner's turn needs every bit of the stage.
   const shared = moment === "question" || moment === "my_turn" || moment === "settling" ? null : screenShared(controller);
-  const act = <Act controller={controller} teacherName={teacherName} camera={camera} />;
+  const act = <Act controller={controller} teacherName={teacherName} camera={camera} runCamera={runCamera} />;
   const blank = state.board.ops.length === 0;
   return (
     <div className="relative min-h-0 flex-1">

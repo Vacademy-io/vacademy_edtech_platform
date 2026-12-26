@@ -67,8 +67,10 @@ const Caption: React.FC<{ controller: AiClassController; teacherName: string; cl
   const text = speakerName !== null
     ? t("speaker.speaking", { name: speakerName })
     : state.phase === "lobby" && state.snapshotSeen
-      ? t(state.waiting ? "lobby.captionWaiting" : "lobby.caption", { name: teacherName })
-      : (state.caption?.text ?? "");
+      ? t(state.waiting || state.led ? "lobby.captionWaiting" : "lobby.caption", { name: teacherName })
+      : state.led && !state.call?.on && !state.question
+        ? t(state.assistant ? "speaker.leadingYou" : "speaker.leading") // between two people speaking: not her last words
+        : (state.caption?.text ?? "");
   const box = useFollowSpeech(text);
   return (
     <div ref={box} aria-label={t("caption")} role="region" tabIndex={0} className={cn("overflow-y-auto text-foreground", className)}>
@@ -116,7 +118,7 @@ export const LiveClass: React.FC<{ controller: AiClassController; onLeave(): voi
         <NoticeStrips controller={controller} />
         <div className="flex min-h-0 flex-1 gap-5 p-5">
           <main className="flex min-w-0 flex-1 flex-col gap-4">
-            <ClassStage controller={controller} teacherName={teacherName} camera={null} />
+            <ClassStage controller={controller} teacherName={teacherName} camera={null} runCamera={runs ? camera : null} />
             <Caption
               controller={controller}
               teacherName={teacherName}
@@ -182,7 +184,7 @@ export const LiveClass: React.FC<{ controller: AiClassController; onLeave(): voi
         )}
       </div>
       <main className="relative flex min-h-0 flex-1 flex-col">
-        <ClassStage controller={controller} teacherName={teacherName} camera={runs ? null : camera} edgeToEdge />
+        <ClassStage controller={controller} teacherName={teacherName} camera={runs ? null : camera} runCamera={runs ? camera : null} edgeToEdge />
         {floating && (
           <SpeakerTile
             controller={controller}

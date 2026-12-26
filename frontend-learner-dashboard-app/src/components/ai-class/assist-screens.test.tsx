@@ -113,7 +113,7 @@ describe("what staff who run a class are shown", () => {
   it("lists the topics, with where the AI teacher is and a way to send her to another one", () => {
     const outline = { outline: [{ title: "Force" }, { title: "Examples" }, { title: "" }], topic_index: 1, going_to: null };
     const html = renderToStaticMarkup(<AssistantPanel controller={controller(state(staff, { ...desk, ...outline }))} camera={camera()} />);
-    expect(html).toContain("Topics");
+    expect(html).toContain("Lesson steps");
     expect(html).toContain("Force");
     expect(html).toContain("Topic 3");
     // Done, teaching now (start it again), and not yet taught (teach it next).
@@ -130,6 +130,55 @@ describe("what staff who run a class are shown", () => {
     expect(sent.match(/Teach this next/g)).toHaveLength(2);
     // A server that sends no list: the panel is as it was.
     expect(renderToStaticMarkup(<AssistantPanel controller={controller(state(staff, desk))} camera={camera()} />)).not.toContain("Teach this next");
+  });
+
+  const steps = {
+    type: "outline", t: 6_000,
+    topics: [
+      { title: "Force", steps: [{ i: 0, title: "Push and pull", quiz: true, done: true }, { i: 2, title: "Units", quiz: false, done: false }] },
+      { title: "Examples", steps: [{ i: 0, title: "Kicking a ball", quiz: true, done: false }] },
+    ],
+  };
+  const panel = (s: ClassState, assist: Partial<ClassAssist> = {}) =>
+    renderToStaticMarkup(<AssistantPanel controller={controller(s, assist)} camera={camera()} />);
+
+  it("lists the steps of a topic, with where the class is, and offers to go on from any of them", () => {
+    const html = panel(state(staff, { ...desk, at: [0, 2], going_to_step: null }, steps));
+    for (const text of ["Push and pull", "Units", "Examples", "Teaching now", "Carry on from Push and pull", "I will lead from here"]) {
+      expect(html).toContain(text);
+    }
+    // The other topic stays folded; nobody is called in a class the AI teacher leads.
+    expect(html).not.toContain("Kicking a ball");
+    expect(html).not.toContain("Teach the whole topic");
+    // Whoever is live is told where she carries on, and can pick another place while handing back.
+    const live = { type: "control", t: 1, seq: 11, paused: false, ending: false, speaker: RAVI };
+    const mine = panel(state(staff, { ...desk, at: [0, 2], going_to_step: null }, steps, live), { floor: "mine" });
+    expect(mine).toContain("She carries on from: Units");
+    expect(mine).toContain("Hand back at another step");
+    expect(mine).toContain("You were here");
+    expect(panel(state(staff, { ...desk, at: [0, 2], going_to_step: [1, 0] }, steps, live), { floor: "mine" })).toContain("She carries on from: Kicking a ball");
+  });
+
+  it("where a person leads, offers to call the AI teacher, says what she is doing, and stops her", () => {
+    const led = (over: object = {}) => ({ type: "control", t: 1, seq: 11, paused: false, ending: false, led: true, ...over });
+    const lesson = [{ ...desk, at: [0, 0], going_to_step: null, can_answer: true, more_to_teach: true }, steps];
+    const idle = panel(state(staff, ...lesson, led()));
+    for (const text of ["Have the AI teacher explain Units", "Have the AI teacher ask the question on Push and pull", "Teach the whole topic",
+      "Answer learners&#x27; questions", "Teach the rest of the lesson", "Speak to the class"]) expect(idle).toContain(text);
+    // A step without a question offers none; and there is nothing to pause, or to hand back.
+    expect(idle).not.toContain("ask the question on Units");
+    expect(idle).not.toContain(">Pause<");
+    expect(idle).not.toContain("I will lead from here");
+    const live = panel(state(staff, ...lesson, led({ speaker: RAVI, call: { what: "step", title: "Units", on: false } })), { floor: "mine", comesBack: true });
+    expect(live).toContain("Keep talking until she starts.");
+    expect(live).toContain("Turn my microphone off");
+    expect(live).not.toContain("Hand back");
+    const busy = panel(state(staff, ...lesson, led({ call: { what: "step", title: "Units", on: true } })), { comesBack: true });
+    expect(busy).toContain("The AI teacher is explaining: Units");
+    expect(busy).toContain("Stop the AI teacher");
+    expect(busy).not.toContain("Go live with my voice");
+    // Before the bell: one press starts the class and makes them live.
+    expect(panel(state({ ...staff, phase: "lobby", led: true }))).toContain("Start the class and go live");
   });
 
   it("puts a shared screen in the board's place, and tells whoever shares it that it is on", () => {

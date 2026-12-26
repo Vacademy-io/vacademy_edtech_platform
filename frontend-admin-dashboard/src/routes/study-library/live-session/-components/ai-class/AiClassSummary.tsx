@@ -22,7 +22,11 @@ export function AiClassSummary({ setup }: { setup: AiClassSetup }) {
             {assistants > 0 ? (
                 <p className="text-body text-neutral-600">
                     {t('assistants.count', { count: assistants })}
-                    {setup.wait_for_assistant ? ` ${t('assistants.waits')}` : null}
+                    {setup.lead === 'person'
+                        ? ` ${t('assistants.lead.summary')}`
+                        : setup.wait_for_assistant
+                          ? ` ${t('assistants.waits')}`
+                          : null}
                 </p>
             ) : null}
         </>

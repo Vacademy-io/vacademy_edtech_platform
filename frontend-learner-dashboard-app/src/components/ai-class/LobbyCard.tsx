@@ -7,13 +7,19 @@ import type { AiClassController } from "@/lib/ai-class/controller";
 
 import { playChime } from "./chime";
 import { countdown } from "./format";
+import { startClass } from "./go-live";
 import { OwnCameraTile } from "./OwnCameraTile";
 import { useNumbers } from "./use-numbers";
 import type { OwnCamera } from "./use-own-camera";
 import { useServerClock } from "./use-server-clock";
 
 /** In the class, before the bell: how long still, who is here, and time to try the sound. */
-export const LobbyCard: React.FC<{ controller: AiClassController; camera: OwnCamera | null }> = ({ controller, camera }) => {
+export const LobbyCard: React.FC<{
+  controller: AiClassController;
+  camera: OwnCamera | null;
+  /** The camera of whoever runs the class, as their panel has it. */
+  runCamera?: OwnCamera | null;
+}> = ({ controller, camera, runCamera = null }) => {
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
   const { state, details, serverNow } = controller;
@@ -42,9 +48,9 @@ export const LobbyCard: React.FC<{ controller: AiClassController; camera: OwnCam
       </p>
       <div className="flex w-full max-w-xs flex-col gap-3">
         {state.assistant && (
-          <MyButton type="button" scale="large" onClick={controller.assist.start} className="min-h-12 w-full gap-2">
+          <MyButton type="button" scale="large" onClick={() => startClass(controller, runCamera)} className="min-h-12 w-full gap-2">
             <Play size={18} weight="fill" />
-            {t("assist.start")}
+            {t(state.led ? "assist.lead.start" : "assist.start")}
           </MyButton>
         )}
         <MyButton

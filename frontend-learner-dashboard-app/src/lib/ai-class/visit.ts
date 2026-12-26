@@ -9,7 +9,7 @@ import { classReducer, initialClassState, msUntil, serverNow, type ClassAction, 
 import type { AiClassController, ClassAssist, ClassDoor, ClassFaceStatus, ClassOwnTurn, ReportStatus } from "./controller";
 import {
   MAX_ANSWER_CHARS, MAX_DOUBT_CHARS, type ClassJoin, type ClassOutgoing, type ClassReaction, type ClassStatus,
-  type QuestionNow,
+  type ClassCallKind, type QuestionNow,
 } from "./protocol";
 import type { ClassRoom, ClassRoomEvents, Publishing, RoomFacePlayer } from "./room";
 import { Outbox } from "./wire";
@@ -68,13 +68,13 @@ type Shown = Omit<
   | "unblockSound" | "leave" | "speakerView" | "assist" | "ownTurn"
 > & {
   faceStatus: ClassFaceStatus; speakerVideo: boolean; speakerScreen: boolean; floor: ClassAssist["floor"]; publishing: Publishing;
-  floorProblem: ClassAssist["problem"]; turn: ClassOwnTurn["status"]; turnProblem: boolean;
+  comesBack: boolean; floorProblem: ClassAssist["problem"]; turn: ClassOwnTurn["status"]; turnProblem: boolean;
 };
 
 const NOTHING_YET = (): Shown => ({
   stage: "loading", connection: "idle", problem: null, refusal: null, door: null, details: null, role: null, myName: null,
   state: initialClassState(), reportStatus: "none", summary: null, summaryStatus: "none", soundBlocked: false, voiceLeft: true, teacherSpeaking: false,
-  faceStatus: "none", speakerVideo: false, speakerScreen: false, floor: "none", publishing: NOT_PUBLISHING, floorProblem: null,
+  faceStatus: "none", speakerVideo: false, speakerScreen: false, floor: "none", publishing: NOT_PUBLISHING, comesBack: false, floorProblem: null,
   turn: "none", turnProblem: false,
 });
 
@@ -105,6 +105,8 @@ export class ClassVisit {
   private reactedAt = 0;
   /** This device's seat in the room: its own voice is never played back to it. */
   private myIdentity: string | null = null;
+  /** Whether this assistant was last live with their camera. */
+  private liveCamera = false;
 
   constructor(private readonly options: VisitOptions) {
     this.controller = this.build();
@@ -645,7 +647,19 @@ export class ClassVisit {
       this.letFloorGo();
     } else if (floor === "asking" && state.controlNote?.action === "take_floor" && state.controlNote.reason) {
       this.letFloorGo();
+      this.show({ comesBack: false });
     }
+  }
+
+  /**
+   * In a class this person leads they are live until they say otherwise: when the AI teacher is done with
+   * what she was called for, or the class moved to another server, their microphone comes back on.
+   */
+  private comeBackLive(): void {
+    const { state, floor, comesBack } = this.shown;
+    if (!comesBack || floor !== "none" || !state.led || state.speaker || state.call || state.oneMoment || state.ending) return;
+    if (state.phase === "lobby" || this.isOver() || !this.room?.connected) return;
+    void this.takeFloor(this.liveCamera);
   }
 
   /** Which learner this device plays, and whether this learner's own turn is on or over. */
@@ -694,7 +708,8 @@ export class ClassVisit {
 
   private letFloorGo(): void {
     this.cancel("floor");
-    this.show({ floor: "none" });
+    // Where the AI teacher leads, whoever hands back (or was away too long) stays off.
+    this.show({ floor: "none", ...(this.shown.state.led ? {} : { comesBack: false }) });
     void this.room?.publish?.({ mic: false, camera: false });
   }
 
@@ -702,21 +717,22 @@ export class ClassVisit {
     const { room } = this;
     if (!room?.publish || this.isOver() || !this.shown.state.assistant || this.shown.floor !== "none") return;
     if (this.shown.state.speaker && this.shown.state.speaker.identity !== this.myIdentity) return;
-    this.show({ floor: "asking", floorProblem: null });
+    this.liveCamera = camera;
+    this.show({ floor: "asking", floorProblem: null, comesBack: true });
     const sending = await room.publish({ mic: true, camera });
     if (this.room !== room || this.floorNow() !== "asking") return;
     if (!sending.mic) {
       // No microphone: nobody would hear them, so the AI teacher keeps the room. Why is kept apart from
       // what is being sent: switching the camera off again reports "nothing sent, no problem" a moment later.
       this.letFloorGo();
-      this.show({ floorProblem: "mic" });
+      this.show({ floorProblem: "mic", comesBack: false });
       return;
     }
     this.control({ type: "control", action: "take_floor", camera: sending.camera });
     this.later("floor", FLOOR_ASK_MS, () => {
       if (this.shown.floor !== "asking") return;
       this.letFloorGo();
-      this.show({ floorProblem: "no_answer" });
+      this.show({ floorProblem: "no_answer", comesBack: false });
     });
   };
 
@@ -725,6 +741,7 @@ export class ClassVisit {
     if (!room?.publish || this.shown.floor !== "mine") return;
     const sending = await room.publish({ mic: true, camera: on });
     if (this.room === room && this.shown.floor === "mine") {
+      this.liveCamera = sending.camera;
       this.control({ type: "control", action: "take_floor", camera: sending.camera });
     }
   };
@@ -739,6 +756,7 @@ export class ClassVisit {
     if (this.shown.floor === "none") return;
     this.control({ type: "control", action: "give_back" });
     this.letFloorGo();
+    this.show({ comesBack: false });
   };
 
   private askNow = (question: QuestionNow): void => {
@@ -784,7 +802,21 @@ export class ClassVisit {
     repeat: () => this.control({ type: "control", action: "repeat" }),
     letSpeak: (identity: string) => this.control({ type: "control", action: "let_speak", identity }),
     stopSpeak: () => this.control({ type: "control", action: "stop_speak" }),
-    goTo: (topic: number) => this.control({ type: "control", action: "goto", topic }),
+    goTo: (topic: number, step?: number) =>
+      this.control({ type: "control", action: "goto", topic, ...(step === undefined ? {} : { step }) }),
+    lead: () => this.control({ type: "control", action: "lead" }),
+    call: (what: ClassCallKind, topic?: number, step?: number) => {
+      // Given the rest of the lesson she leads again: nobody is waited for.
+      if (what === "rest") this.show({ comesBack: false });
+      this.control({
+        type: "control", action: "call", what, ...(topic === undefined ? {} : { topic }), ...(step === undefined ? {} : { step }),
+      });
+    },
+    stopCall: () => this.control({ type: "control", action: "call_stop" }),
+    setComesBack: (comesBack: boolean) => {
+      this.show({ comesBack });
+      this.comeBackLive();
+    },
     answerDoubt: (doubtId: string) => this.control({ type: "control", action: "answer_doubt", doubt_id: doubtId }),
     removeDoubt: (doubtId: string) => this.control({ type: "control", action: "remove_doubt", doubt_id: doubtId }),
     askNow: this.askNow,
@@ -868,6 +900,7 @@ export class ClassVisit {
     this.show({ state: next });
     if (next.speaker !== before.speaker || next.controlNote !== before.controlNote) this.followSpeaker();
     if (next.guest !== before.guest) this.followGuest();
+    this.comeBackLive();
     return true;
   }
 
@@ -890,12 +923,12 @@ export class ClassVisit {
   private now = (): number => serverNow(this.shown.state, Date.now());
 
   private build(): AiClassController {
-    const { faceStatus, speakerVideo, speakerScreen, floor, publishing, floorProblem, turn, turnProblem, ...rest } = this.shown;
+    const { faceStatus, speakerVideo, speakerScreen, floor, publishing, comesBack, floorProblem, turn, turnProblem, ...rest } = this.shown;
     return {
       ...rest,
       face: { status: faceStatus, mount: this.mountFace },
       speakerView: { video: speakerVideo, mount: this.mountSpeaker, screen: speakerScreen, mountScreen: this.mountScreen },
-      assist: { floor, publishing, problem: floorProblem, ...this.assistActions },
+      assist: { floor, publishing, comesBack, problem: floorProblem, ...this.assistActions },
       ownTurn: { status: turn, problem: turnProblem, accept: this.acceptTurn, finish: this.finishTurn },
       serverNow: this.now,
       join: this.join,
@@ -947,7 +980,7 @@ export class ClassVisit {
     this.lostTimes = 0;
     if (face) this.show({ faceStatus: "none" });
     this.cancel("floor");
-    this.show({ speakerVideo: false, speakerScreen: false, floor: "none", publishing: NOT_PUBLISHING, floorProblem: null, turn: "none", turnProblem: false });
+    this.show({ speakerVideo: false, speakerScreen: false, floor: "none", publishing: NOT_PUBLISHING, comesBack: false, floorProblem: null, turn: "none", turnProblem: false });
     void Promise.resolve(room?.leave())
       .catch(() => undefined)
       .then(() => face?.dispose());

@@ -237,6 +237,8 @@ class SetupRequest(BaseModel):
     assistants: Optional[List[str]] = Field(default=None, max_length=50)
     # The class waits for one of them to start it (for a while), instead of beginning on the bell.
     wait_for_assistant: bool = False
+    # Who leads: the AI teacher, or one of the assistants (who starts it, and calls the AI teacher when needed).
+    lead: str = Field(default="ai", pattern=r"^(ai|person)$")
     package_session_id: Optional[str] = Field(default=None, max_length=255)
     language: Optional[str] = Field(default=None, pattern=r"^(en|hi|bn|kn)$")
     face: bool = True
@@ -271,6 +273,7 @@ def _setup_view(db: Session, institute_id: str, setup: Dict[str, Any]) -> Dict[s
         "live_session_id": setup["live_session_id"], "slide_ids": list(setup["slide_ids"]),
         "agenda": _agenda_view(db, institute_id, setup),
         "assistants": runner.assistants_of(setup), "wait_for_assistant": bool(options.get("wait_for_assistant")),
+        "lead": "person" if runner.led_by_person(setup) else "ai",
         "package_session_id": setup.get("package_session_id"), "language": setup.get("language"),
         "face": options.get("face", True) is not False, "quiz_seconds": options.get("quiz_seconds") or {},
         "ready": False, "lessons": [], "not_ready": list(setup["slide_ids"]), "estimate": None, "teacher": None,
@@ -376,6 +379,8 @@ def save_setup(live_session_id: str, body: SetupRequest, caller: Caller = Depend
         options["assistants"] = assistants
         if body.wait_for_assistant:
             options["wait_for_assistant"] = True
+        if body.lead == "person":
+            options["lead"] = "person"
     quiz_seconds = runner.clean_quiz_seconds(body.quiz_seconds)
     if quiz_seconds:
         options["quiz_seconds"] = quiz_seconds

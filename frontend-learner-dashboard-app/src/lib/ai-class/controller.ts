@@ -8,7 +8,7 @@
  * sense) and keeps its identity between renders.
  */
 import type { ClassState } from "./class-state";
-import type { ClassDoorState, ClassReaction, ClassRefusalDetail, ClassRole, QuestionNow, ClassSummary } from "./protocol";
+import type { ClassCallKind, ClassDoorState, ClassReaction, ClassRefusalDetail, ClassRole, QuestionNow, ClassSummary } from "./protocol";
 import type { Publishing } from "./room";
 
 /** Where this visit stands. */
@@ -138,8 +138,23 @@ export interface ClassAssist {
   skip(): void;
   /** Have the explanation being given said once more. */
   repeat(): void;
-  /** The lesson goes on from this topic (its place in `state.desk.outline`): at once, or when this person hands back. */
-  goTo(topic: number): void;
+  /**
+   * The lesson goes on from this topic (its place in the outline), or from this step of it (its `i`):
+   * at once, or when this person hands back.
+   */
+  goTo(topic: number, step?: number): void;
+  /** This person leads the class from here (`state.led`): the AI teacher stops, and only comes when called. */
+  lead(): void;
+  /**
+   * Call the AI teacher, in a class a person leads. Whoever is live goes on until she is ready, is off
+   * while she does it, and live again when she is done (`comesBack`).
+   */
+  call(what: ClassCallKind, topic?: number, step?: number): void;
+  /** Stop what she was called for. */
+  stopCall(): void;
+  /** This person was live and goes live again by themselves once the AI teacher is done (only in a class a person leads). */
+  comesBack: boolean;
+  setComesBack(on: boolean): void;
   /** While speaking to the class: give this learner (`state.roster`, `state.desk.hands`) a turn to speak aloud. */
   letSpeak(identity: string): void;
   /** End the turn that is on (`state.guest`). */
@@ -174,7 +189,8 @@ export const NO_SPEAKER_VIEW: ClassSpeakerView = { video: false, mount: nothing,
 export const NO_ASSIST: ClassAssist = {
   floor: "none", publishing: { mic: false, camera: false, screen: false, problem: null }, problem: null,
   start: nothing, pause: nothing, resume: nothing, end: nothing, takeFloor: async () => undefined,
-  setCamera: async () => undefined, setScreen: async () => undefined, giveBack: nothing, skip: nothing, repeat: nothing, goTo: nothing, letSpeak: nothing, stopSpeak: nothing, answerDoubt: nothing,
+  setCamera: async () => undefined, setScreen: async () => undefined, giveBack: nothing, skip: nothing, repeat: nothing, goTo: nothing, lead: nothing, call: nothing, stopCall: nothing,
+  comesBack: false, setComesBack: nothing, letSpeak: nothing, stopSpeak: nothing, answerDoubt: nothing,
   removeDoubt: nothing, askNow: nothing, mountOwn: nothing,
 };
 

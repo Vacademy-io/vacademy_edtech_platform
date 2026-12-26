@@ -405,4 +405,81 @@ describe("a member of staff running the class", () => {
       }
     });
   });
+
+  describe("in a class this person leads", () => {
+    const take = async (camera = false) => {
+      await now().assist.takeFloor(camera);
+      control({ led: true, speaker: me(camera) });
+      await wait();
+      sent.length = 0;
+    };
+    const call = (on: boolean) => ({ call: { what: "step", title: "Units", on } });
+
+    it("goes on speaking until the AI teacher is ready, is off while she works, and is live again after", async () => {
+      await comeIn({ led: true });
+      await take(true);
+      now().assist.call("step", 0, 2);
+      await wait();
+      expect(controls()).toEqual([{ action: "call", what: "step", topic: 0, step: 2 }]);
+      control({ led: true, speaker: me(true), ...call(false) });
+      await wait();
+      expect(now().assist).toMatchObject({ floor: "mine", comesBack: true });
+      control({ led: true, speaker: null, ...call(true) });
+      await wait();
+      expect(now().assist.floor).toBe("none");
+      expect(room.publish).toHaveBeenLastCalledWith({ mic: false, camera: false });
+      control({ led: true, speaker: null, call: null });
+      await wait();
+      expect(room.publish).toHaveBeenLastCalledWith({ mic: true, camera: true });
+      expect(controls().at(-1)).toEqual({ action: "take_floor", camera: true });
+      control({ led: true, speaker: me(true) });
+      await wait();
+      expect(now().assist.floor).toBe("mine");
+    });
+
+    it("stays off when they switched their microphone off, chose to, or gave her the rest of the lesson", async () => {
+      await comeIn({ led: true });
+      await take();
+      now().assist.giveBack();
+      control({ led: true, speaker: null });
+      await wait(20_000);
+      expect(now().assist).toMatchObject({ floor: "none", comesBack: false });
+
+      await take();
+      control({ led: true, speaker: null, ...call(true) });
+      now().assist.setComesBack(false);
+      control({ led: true, speaker: null, call: null });
+      await wait(20_000);
+      expect(now().assist.floor).toBe("none");
+
+      await take();
+      now().assist.call("rest");
+      control({ led: false, speaker: null, call: null });
+      await wait(20_000);
+      expect(now().assist).toMatchObject({ floor: "none", comesBack: false });
+    });
+
+    it("does not turn a refused microphone on again and again", async () => {
+      await comeIn({ led: true });
+      gives = { mic: false, camera: false, screen: false, problem: "mic" };
+      await now().assist.takeFloor(false);
+      await wait(20_000);
+      expect(room.publish.mock.calls.filter(([want]) => want.mic)).toHaveLength(1);
+      expect(now().assist).toMatchObject({ floor: "none", problem: "mic", comesBack: false });
+    });
+
+    it("never goes live by itself in a class the AI teacher leads", async () => {
+      await comeIn();
+      await now().assist.takeFloor(false);
+      control({ speaker: me() });
+      await wait();
+      control({ speaker: null });
+      await wait();
+      expect(now().assist).toMatchObject({ floor: "none", comesBack: false });
+      // Taking the lead later does not open their microphone either.
+      control({ led: true, speaker: null });
+      await wait(20_000);
+      expect(now().assist.floor).toBe("none");
+    });
+  });
 });

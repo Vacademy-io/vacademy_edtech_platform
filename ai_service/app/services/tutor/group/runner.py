@@ -213,6 +213,12 @@ def assistants_of(setup: Dict[str, Any]) -> List[str]:
     return [u for u in got if isinstance(u, str) and u][:MAX_ASSISTANTS] if isinstance(got, list) else []
 
 
+def led_by_person(setup: Dict[str, Any]) -> bool:
+    """A person leads this class (there has to be one who can)."""
+    options = setup.get("options") if isinstance(setup.get("options"), dict) else {}
+    return options.get("lead") == "person" and bool(assistants_of(setup))
+
+
 def plan_class(db: Session, *, institute_id: str, live_session_id: str, setup: Dict[str, Any]) -> Dict[str, Any]:
     """Everything decided about a class before it is given: the lesson
     versions, the teacher (name, voice, face), the language and how long it
@@ -258,8 +264,10 @@ def plan_class(db: Session, *, institute_id: str, live_session_id: str, setup: D
         "quiz_seconds": quiz_seconds, "est_minutes": minutes,
         # Staff who run this class from their own login, and whether it waits for one of them to start it.
         "assistants": assistants_of(setup), "wait_for_assistant": bool(options.get("wait_for_assistant")),
+        # One of them leads it, and the AI teacher only comes when called.
+        "led": led_by_person(setup),
         # A class that overruns badly (a pause nobody ended) stops by itself.
-        "max_minutes": min(MAX_CLASS_MINUTES, max(minutes * 2 + 20, 45)),
+        "max_minutes": MAX_CLASS_MINUTES if led_by_person(setup) else min(MAX_CLASS_MINUTES, max(minutes * 2 + 20, 45)),
     }
     titles = lessons.slide_titles(db, slide_ids)
     return {"plan_ids": plan_ids, "config": config, "language": language, "minutes": minutes,
@@ -351,7 +359,9 @@ def class_config(row: Dict[str, Any]) -> ClassConfig:
         class_id=row["id"], title=row["title"] or "", teacher_name=str(c.get("teacher_name") or "your teacher"),
         language=str(row["language"] or c.get("language") or "en"), course_language=str(c.get("course_language") or "en"),
         lobby_seconds=LOBBY_SECONDS, quiz_seconds=clean_quiz_seconds(c.get("quiz_seconds")),
-        start_wait_seconds=ASSISTANT_WAIT_SECONDS if c.get("wait_for_assistant") and c.get("assistants") else 0.0,
+        start_wait_seconds=ASSISTANT_WAIT_SECONDS
+        if (c.get("wait_for_assistant") or c.get("led")) and c.get("assistants") else 0.0,
+        led=bool(c.get("led") and c.get("assistants")), led_max_minutes=MAX_CLASS_MINUTES,
         max_minutes=int(cap) if isinstance(cap, (int, float)) and not isinstance(cap, bool) and cap > 0 else MAX_CLASS_MINUTES,
         starts_at_ms=ms(row["starts_at"]))
 
@@ -905,6 +915,6 @@ async def shutdown() -> None:
 __all__ = [
     "ASSISTANT_WAIT_SECONDS", "CannotGive", "ClassRun", "MAX_AGENDA", "MAX_ASSISTANTS", "POD_ID", "SETTING_INSTITUTES",
     "agenda_of", "agenda_slide_ids", "assistants_of", "class_config", "class_for_entry",
-    "clean_quiz_seconds", "db_now", "doors", "enabled_for", "ensure_running", "face_config", "max_classes", "ms",
+    "clean_quiz_seconds", "db_now", "doors", "enabled_for", "ensure_running", "face_config", "led_by_person", "max_classes", "ms",
     "pass_seconds", "plan_class", "running", "server_ready", "settle_owed", "shutdown", "start",
 ]

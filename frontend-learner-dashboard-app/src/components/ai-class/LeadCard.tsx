@@ -1,0 +1,62 @@
+import { ChatCircleDots, ChalkboardTeacher, FastForward, Stop } from "@phosphor-icons/react";
+import { useTranslation } from "react-i18next";
+
+import { MyButton } from "@/components/design-system/button";
+import { Switch } from "@/components/ui/switch";
+import type { AiClassController } from "@/lib/ai-class/controller";
+
+/** In a class a person leads: what the AI teacher is doing for them, and what she can be called for besides the steps of the lesson. */
+export const LeadCard: React.FC<{ controller: AiClassController }> = ({ controller }) => {
+  const { t } = useTranslation("aiClass");
+  const { assist, state } = controller;
+  const { call, desk } = state;
+  if (call) {
+    const doing = {
+      step: t("assist.lead.step", { title: call.title }),
+      topic: t("assist.lead.topic", { title: call.title }),
+      quiz: t("assist.lead.quiz", { title: call.title }),
+      questions: t("assist.lead.questions"),
+      rest: t("assist.lead.rest"),
+    }[call.what];
+    return (
+      <div className="flex flex-col gap-3 rounded-xl border border-primary-200 bg-primary-50 p-3">
+        <p role="status" className="flex items-start gap-2 text-body font-semibold text-foreground">
+          <ChalkboardTeacher size={20} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 break-words">{call.on ? doing : t(assist.floor === "mine" ? "assist.lead.readyLive" : "assist.lead.ready")}</span>
+        </p>
+        <MyButton type="button" scale="large" onClick={assist.stopCall} className="min-h-12 w-full gap-2">
+          <Stop size={18} weight="fill" />
+          {t(call.on ? "assist.lead.stop" : "assist.lead.cancel")}
+        </MyButton>
+        {call.what !== "rest" && (
+          <label className="flex min-h-11 items-center justify-between gap-3 text-body text-foreground">
+            {t("assist.lead.back")}
+            <Switch checked={assist.comesBack} onCheckedChange={assist.setComesBack} />
+          </label>
+        )}
+      </div>
+    );
+  }
+  const busy = state.phase === "ended" || (assist.floor === "none" && state.speaker !== null);
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-caption text-muted-foreground">{t("assist.lead.idle")}</p>
+      <MyButton
+        type="button" buttonType="secondary" disable={busy || desk?.can_answer !== true}
+        onClick={() => assist.call("questions")} className="min-h-11 w-full gap-2"
+      >
+        <ChatCircleDots size={18} />
+        {t("assist.lead.askQuestions")}
+      </MyButton>
+      {desk?.can_answer !== true && <p className="text-caption text-muted-foreground">{t("assist.lead.noQuestions")}</p>}
+      <MyButton
+        type="button" buttonType="secondary" disable={busy || desk?.more_to_teach !== true}
+        onClick={() => assist.call("rest")} className="min-h-11 w-full gap-2"
+      >
+        <FastForward size={18} />
+        {t("assist.lead.askRest")}
+      </MyButton>
+      <p className="text-caption text-muted-foreground">{t("assist.lead.restHint")}</p>
+    </div>
+  );
+};

@@ -22,6 +22,8 @@ import type { BoardOp } from "@/components/tutor/boardRenderer";
 import {
   MAX_OPEN_DOUBTS_PER_LEARNER,
   type ClassEvent,
+  type ClassCall,
+  type ClassCallKind,
   type ClassGuest,
   type ClassPhase,
   type ClassProgress,
@@ -29,6 +31,7 @@ import {
   type ClassSpeaker,
   type ClassYou,
   type DeskEvent,
+  type OutlineEvent,
   type RosterEvent,
   type DoubtAckEvent,
   type DoubtLook,
@@ -229,6 +232,12 @@ export interface ClassState {
   desk: DeskEvent | null;
   /** Assistants only: who came. Null until it arrives (or for good, from an older server). */
   roster: RosterEvent | null;
+  /** Assistants only: the lesson step by step. Null until it arrives (or for good, from an older server). */
+  outline: OutlineEvent | null;
+  /** A person leads the class: the AI teacher is quiet until she is called. */
+  led: boolean;
+  /** What she was called for; null when she is not. */
+  call: ClassCall | null;
   /** Assistants only: the last thing the teacher said about what they asked for. Goes away by itself. */
   controlNote: { action: string; reason: string | null; at: number } | null;
   /** The class is moving to another server: "one moment", never "paused". */
@@ -323,6 +332,9 @@ export function initialClassState(): ClassState {
     guest: null,
     desk: null,
     roster: null,
+    outline: null,
+    led: false,
+    call: null,
     controlNote: null,
     oneMoment: false,
     oneMomentSince: null,
@@ -502,6 +514,8 @@ function fromSnapshot(state: ClassState, snap: SnapshotEvent, at: number): Class
     waiting: snap.waiting === true && !over,
     speaker: over ? null : sameSpeaker(state.speaker, readSpeaker(snap.speaker)),
     guest: over ? null : sameGuest(state.guest, readGuest(snap.guest)),
+    led: snap.led === true,
+    call: over ? null : sameCall(state.call, readCall(snap.call)),
     oneMoment: snap.handover === true && !over,
     oneMomentSince: snap.handover === true && !over ? (state.oneMomentSince ?? at) : null,
     ending: over ? false : state.ending,
@@ -751,6 +765,8 @@ function applyOne(state: ClassState, event: Exclude<ClassEvent, SnapshotEvent>, 
       return state.assistant ? { ...state, desk: event } : state;
     case "roster":
       return state.assistant ? { ...state, roster: event } : state;
+    case "outline":
+      return state.assistant ? { ...state, outline: event } : state;
     case "control_refused":
       return { ...state, controlNote: { action: event.action, reason: event.reason, at } };
     case "control_done":
@@ -764,6 +780,8 @@ function applyOne(state: ClassState, event: Exclude<ClassEvent, SnapshotEvent>, 
         waiting: event.waiting === true && !event.ending,
         speaker: event.ending ? null : sameSpeaker(state.speaker, readSpeaker(event.speaker)),
         guest: event.ending ? null : sameGuest(state.guest, readGuest(event.guest)),
+        led: event.led === true,
+        call: event.ending ? null : sameCall(state.call, readCall(event.call)),
         oneMoment,
         oneMomentSince: oneMoment ? (state.oneMomentSince ?? at) : null,
       };
@@ -876,6 +894,16 @@ function readGuest(guest: ClassGuest | null | undefined): ClassGuest | null {
 
 const sameGuest = (before: ClassGuest | null, now: ClassGuest | null): ClassGuest | null =>
   before && now && before.identity === now.identity && before.name === now.name && before.on === now.on ? before : now;
+
+const CALLS: readonly string[] = ["step", "topic", "quiz", "questions", "rest"] satisfies ClassCallKind[];
+
+function readCall(call: ClassCall | null | undefined): ClassCall | null {
+  if (!call || !CALLS.includes(call.what)) return null;
+  return { what: call.what, title: typeof call.title === "string" ? call.title : "", on: call.on === true };
+}
+
+const sameCall = (before: ClassCall | null, now: ClassCall | null): ClassCall | null =>
+  before && now && before.what === now.what && before.title === now.title && before.on === now.on ? before : now;
 
 // ── time passing ────────────────────────────────────────────────────────────
 

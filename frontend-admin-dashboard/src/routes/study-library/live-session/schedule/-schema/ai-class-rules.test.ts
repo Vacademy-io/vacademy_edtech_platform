@@ -8,6 +8,7 @@ const picked = (over: Record<string, unknown> = {}) => ({
     face: false,
     assistants: [],
     waitForAssistant: false,
+    lead: 'ai',
     ...over,
 });
 

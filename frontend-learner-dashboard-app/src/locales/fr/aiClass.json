@@ -231,7 +231,8 @@
         "sound": "Your browser is holding back the sound.",
         "soundAction": "Tap to hear the class",
         "floorMine": "You are live. The AI teacher is waiting.",
-        "floorGiveBack": "Hand back"
+        "floorGiveBack": "Hand back",
+        "floorMineLed": "You are live."
     },
     "announce": {
         "question": "Question: {{prompt}} You have {{count}} seconds.",
@@ -241,7 +242,9 @@
         "speaking": "{{name}} is speaking to the class",
         "label": "Speaking to the class",
         "fallbackName": "Your teacher",
-        "youLive": "You are live"
+        "youLive": "You are live",
+        "leading": "Your teacher is leading the class.",
+        "leadingYou": "You lead the class. Your microphone is off."
     },
     "assist": {
         "title": "Run the class",
@@ -278,7 +281,10 @@
             "cameraFailed": "We could not open your camera. You can still go live with your voice.",
             "screenOn": "Share my screen",
             "screenOff": "Stop sharing my screen",
-            "noScreen": "Your screen is not being shared. Choose a screen or a window when your browser asks, then try again."
+            "noScreen": "Your screen is not being shared. Choose a screen or a window when your browser asks, then try again.",
+            "carriesOn": "She carries on from: {{title}}",
+            "elsewhere": "Hand back at another step",
+            "elsewhereTitle": "Where should the AI teacher carry on?"
         },
         "ask": {
             "open": "Ask a question",
@@ -336,12 +342,16 @@
             "bad_options": "Give two to six choices, or none.",
             "too_many_waiting": "Three questions are already waiting. Ask again after one has been put to the class.",
             "fallback": "The AI teacher could not do that just now.",
-            "bad_topic": "That topic is not in this lesson.",
+            "bad_topic": "That part is not in this lesson.",
             "not_live": "Go live first. Then you can let a learner speak.",
             "guest_left": "That learner is no longer in the class.",
             "guest_declined": "The learner did not want to speak right now.",
             "guest_no_answer": "The learner did not turn on the microphone in time.",
-            "guest_failed": "We could not open that learner's microphone. Try again."
+            "guest_failed": "We could not open that learner's microphone. Try again.",
+            "not_led": "Choose to lead the class first. Then you can call the AI teacher.",
+            "busy": "The AI teacher is still busy with the last thing. Stop her first.",
+            "no_questions": "There are no questions from learners right now.",
+            "nothing_left": "Nothing is left in the lesson. Pick a step to go through it again."
         },
         "link": {
             "title": "This link does not open a class",
@@ -352,14 +362,29 @@
             "body": "You can close this tab. To come back, open the class again from your admin screen."
         },
         "outline": {
-            "title": "Topics",
+            "title": "Lesson steps",
             "hint": "Choose where the AI teacher carries on. She goes there right away when she is teaching, or when you hand back if you are live. A question that is already open finishes first.",
             "now": "Teaching now",
             "done": "Done",
             "next": "Up next",
             "go": "Teach this next",
             "again": "Start again",
-            "untitled": "Topic {{number}}"
+            "untitled": "Topic {{number}}",
+            "wasHere": "You were here",
+            "someDone": "{{done}} of {{total}} steps done",
+            "step": "Step {{number}}",
+            "show": "Show the steps of {{title}}",
+            "hide": "Hide the steps of {{title}}",
+            "fromHere": "From here",
+            "fromHereName": "Carry on from {{title}}",
+            "pickHint": "Pick a step. You are off, and the AI teacher starts there.",
+            "callHint": "Call the AI teacher for one step. She explains it or asks its question, then the class is yours again.",
+            "explain": "Explain",
+            "explainName": "Have the AI teacher explain {{title}}",
+            "quiz": "Quiz",
+            "quizName": "Have the AI teacher ask the question on {{title}}",
+            "whole": "Teach the whole topic",
+            "wholeName": "Have the AI teacher teach all of {{title}}"
         },
         "roster": {
             "title": "People",
@@ -380,6 +405,31 @@
             "speaking": "{{name}} is speaking. Everyone hears them.",
             "stop": "End their turn",
             "hint": "Go live first. Then you can let a learner speak to the class."
+        },
+        "lead": {
+            "title": "The AI teacher",
+            "idle": "She is quiet until you call her. Pick a step below, or:",
+            "ready": "The AI teacher is getting ready.",
+            "readyLive": "The AI teacher is getting ready. Keep talking until she starts.",
+            "step": "The AI teacher is explaining: {{title}}",
+            "topic": "The AI teacher is teaching: {{title}}",
+            "quiz": "The AI teacher is asking the question on: {{title}}",
+            "questions": "The AI teacher is answering learners' questions",
+            "rest": "The AI teacher is taking over the lesson",
+            "stop": "Stop the AI teacher",
+            "cancel": "Do not call her",
+            "back": "I go live again when she finishes",
+            "askQuestions": "Answer learners' questions",
+            "noQuestions": "No questions to answer yet.",
+            "askRest": "Teach the rest of the lesson",
+            "restHint": "She then leads the class to its end. You can take the lead back at any time.",
+            "take": "I will lead from here",
+            "takeHint": "The AI teacher stops and only speaks when you call her.",
+            "start": "Start the class and go live",
+            "startHint": "You lead this class. The AI teacher stays quiet until you call her.",
+            "micOff": "Turn my microphone off",
+            "speakTitle": "Speak to the class",
+            "speakBody": "Everyone hears you, and sees you when your camera is on."
         }
     },
     "end": {

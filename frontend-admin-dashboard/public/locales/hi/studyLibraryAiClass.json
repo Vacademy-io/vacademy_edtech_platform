@@ -131,7 +131,9 @@
             "cancelled": "The class was cancelled.",
             "rescheduled": "The class was moved to another time.",
             "credits": "The institute did not have enough credits, so the class did not start.",
-            "unknown": "The class is over."
+            "unknown": "The class is over.",
+            "ended_by_leader": "The person leading the class ended it.",
+            "leader_left": "The person leading the class was gone for 10 minutes, so the class ended."
         },
         "podium": "Podium",
         "podiumNone": "No one scored in this class.",
@@ -257,7 +259,15 @@
         "waitHint": "If nobody starts it within 10 minutes of the class time, it begins by itself.",
         "count_one": "{{count}} assistant runs the class with the AI teacher.",
         "count_other": "{{count}} assistants run the class with the AI teacher.",
-        "waits": "The class waits for an assistant to start it."
+        "waits": "The class waits for an assistant to start it.",
+        "lead": {
+            "label": "Who leads the class",
+            "ai": "The AI teacher leads",
+            "aiHint": "She teaches the whole lesson. An assistant can take over and hand back.",
+            "person": "An assistant leads, and calls the AI teacher when needed",
+            "personHint": "The assistant starts the class and teaches it. The AI teacher stays quiet until they call her to explain a step, ask a quiz or answer questions. Only the minutes she teaches are charged, so the class usually costs less than the estimate. If nobody starts it within 10 minutes of the class time, she teaches the class herself. If no assistant is in the class for 10 minutes, it ends.",
+            "summary": "An assistant leads, and calls the AI teacher when needed."
+        }
     },
     "run": {
         "action": "Run this class",
