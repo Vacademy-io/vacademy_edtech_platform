@@ -35,6 +35,8 @@ export interface SecondStepStatus {
     email_confirmed: boolean;
     /** The same for the phone number (a WhatsApp code). */
     phone_confirmed: boolean;
+    /** False when the server knows that mail to the address does not go out. */
+    email_takes_mail: boolean;
     /** Whether this server says if an address is confirmed; without it no notice shows. */
     reports_confirmation: boolean;
 }
@@ -64,8 +66,7 @@ export interface SecondStepProof {
 
 const MODES: readonly SecondStepMode[] = ['OFF', 'LOG', 'ENFORCE'];
 
-const text = (value: unknown): string | null =>
-    typeof value === 'string' && value ? value : null;
+const text = (value: unknown): string | null => (typeof value === 'string' && value ? value : null);
 
 const instant = (value: unknown): string | null =>
     typeof value === 'string' && !Number.isNaN(Date.parse(value)) ? value : null;
@@ -73,7 +74,9 @@ const instant = (value: unknown): string | null =>
 /** Reads the status answer; anything unexpected reads as OFF, so nothing shows. */
 export function readSecondStepStatus(data: unknown): SecondStepStatus {
     const body = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
-    const mode = MODES.includes(body.mode as SecondStepMode) ? (body.mode as SecondStepMode) : 'OFF';
+    const mode = MODES.includes(body.mode as SecondStepMode)
+        ? (body.mode as SecondStepMode)
+        : 'OFF';
     const methods = Array.isArray(body.methods)
         ? (body.methods.filter((m) =>
               (SECOND_STEP_METHODS as readonly unknown[]).includes(m)
@@ -91,6 +94,7 @@ export function readSecondStepStatus(data: unknown): SecondStepStatus {
         enforce_from: instant(body.enforce_from),
         email_confirmed: body.email_confirmed === true,
         phone_confirmed: body.phone_confirmed === true,
+        email_takes_mail: body.email_takes_mail !== false,
         reports_confirmation:
             typeof body.email_confirmed === 'boolean' || typeof body.phone_confirmed === 'boolean',
     };
@@ -260,7 +264,10 @@ export const pauseInstituteSecondStep = async (
         `${STAFF_BASE}/institutes/${encodeURIComponent(instituteId)}/second-step-pause`,
         { until: until.toISOString(), reason }
     );
-    return { institute_id: String(data?.institute_id ?? instituteId), paused_until: text(data?.paused_until) };
+    return {
+        institute_id: String(data?.institute_id ?? instituteId),
+        paused_until: text(data?.paused_until),
+    };
 };
 
 export interface SecondStepPauseState {
@@ -293,7 +300,10 @@ export const endInstituteSecondStepPause = async (
         `${STAFF_BASE}/institutes/${encodeURIComponent(instituteId)}/second-step-pause`,
         { data: reason.trim() ? { reason } : {} }
     );
-    return { institute_id: String(data?.institute_id ?? instituteId), was_paused: data?.was_paused === true };
+    return {
+        institute_id: String(data?.institute_id ?? instituteId),
+        was_paused: data?.was_paused === true,
+    };
 };
 
 /** The latest allowed end of a pause, from now. */

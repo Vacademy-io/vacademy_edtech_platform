@@ -13,11 +13,7 @@ import { toast } from 'sonner';
 import { ShieldCheck } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
-import {
-    clearDeviceTrust,
-    SignInStepError,
-    type SecondStepMethod,
-} from '@/lib/auth/sign-in-step';
+import { clearDeviceTrust, SignInStepError, type SecondStepMethod } from '@/lib/auth/sign-in-step';
 import {
     confirmTotp,
     forgetAllDevices,
@@ -54,13 +50,17 @@ export const SIGN_IN_SECURITY_TEXT = {
     noWay: 'There is no way to confirm this change on your account. Add an email or phone number first.',
     sendCode: 'Send code',
     sendAgain: 'Send again',
-    sentEmail: (hint: string | null) => (hint ? `Code sent to ${hint}.` : 'Code sent to your email.'),
+    sentEmail: (hint: string | null) =>
+        hint ? `Code sent to ${hint}.` : 'Code sent to your email.',
     sentWhatsApp: (hint: string | null) =>
         hint ? `Code sent to ${hint} on WhatsApp.` : 'Code sent to your WhatsApp.',
     wrongCode: "That code didn't work. Please try again.",
     held: 'Too many wrong codes. Please wait a few minutes and try again.',
     tooSoon: 'Please wait a little before asking for another code.',
     unavailable: 'That way of getting a code is not available right now.',
+    cannotDeliver:
+        "We cannot send a code there. Choose another way, or ask your institute's administrator to correct your email address.",
+    notSent: 'We could not send the code. Please try again.',
     failed: 'Something went wrong. Please try again.',
     methodLabel: {
         TOTP: 'Authenticator app',
@@ -83,6 +83,10 @@ export const messageOf = (failure: unknown): string => {
             return SIGN_IN_SECURITY_TEXT.tooSoon;
         case 'METHOD_UNAVAILABLE':
             return SIGN_IN_SECURITY_TEXT.unavailable;
+        case 'CANNOT_DELIVER':
+            return SIGN_IN_SECURITY_TEXT.cannotDeliver;
+        case 'NOT_SENT':
+            return SIGN_IN_SECURITY_TEXT.notSent;
         default:
             return SIGN_IN_SECURITY_TEXT.failed;
     }

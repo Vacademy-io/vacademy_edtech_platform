@@ -62,6 +62,14 @@ export const SECOND_STEP_TEXT = {
     noConnection: "No connection. Check your internet and try again.",
     failed: "Something went wrong. Please try again.",
     notSent: "We could not send the code. Please try again.",
+    noCodeYet: "No code has been sent.",
+    cannotEmail: (hint?: string | null) =>
+        hint ? `We cannot send email to ${hint}.` : "We cannot send email to your address.",
+    cannotWhatsApp: "WhatsApp codes are not available at your institute.",
+    otherWay: "Choose another way below, or ask",
+    noOtherWay: "Please ask",
+    correctAddress:
+        "your institute's administrator to put a working email address on your account.",
 };
 
 const isChannel = (method: SecondStepMethod): method is SecondStepChannel =>
@@ -118,6 +126,8 @@ export function SecondStepForm({
     // The sign-in cannot go on (ended, held, too many devices): only "sign in again" is left.
     const [ended, setEnded] = useState(false);
     const [sent, setSent] = useState<Partial<Record<SecondStepChannel, true>>>({});
+    // The last try to send there failed: the form must not go on saying a code is on its way.
+    const [unsent, setUnsent] = useState<Partial<Record<SecondStepChannel, boolean>>>({});
     const [hints, setHints] = useState({
         email: challenge.email_hint ?? null,
         phone: challenge.phone_hint ?? null,
@@ -181,6 +191,9 @@ export function SecondStepForm({
                 case "NETWORK":
                     setError(SECOND_STEP_TEXT.noConnection);
                     break;
+                case "NOT_SENT":
+                    setError(SECOND_STEP_TEXT.notSent);
+                    break;
                 default:
                     setError(SECOND_STEP_TEXT.failed);
             }
@@ -188,8 +201,19 @@ export function SecondStepForm({
         [onSessionLimit]
     );
 
+    const cannotReach = (channel: SecondStepChannel): string => {
+        const why =
+            channel === "EMAIL"
+                ? SECOND_STEP_TEXT.cannotEmail(hints.email)
+                : SECOND_STEP_TEXT.cannotWhatsApp;
+        const next =
+            methods.length > 1 ? SECOND_STEP_TEXT.otherWay : SECOND_STEP_TEXT.noOtherWay;
+        return `${why} ${next} ${SECOND_STEP_TEXT.correctAddress}`;
+    };
+
     const sendCode = async (channel: SecondStepChannel) => {
         setError(null);
+        setUnsent((before) => ({ ...before, [channel]: false }));
         setBusy(true);
         try {
             const answer = await api.send(challenge.challenge, channel, baseUrl);
@@ -200,7 +224,10 @@ export function SecondStepForm({
             }));
             setResendIn(Math.ceil(answer?.resendAfter ?? RESEND_WAIT_SECONDS));
         } catch (failure) {
-            if (failure instanceof SignInStepError && failure.kind !== "NETWORK") {
+            setUnsent((before) => ({ ...before, [channel]: true }));
+            if (failure instanceof SignInStepError && failure.kind === "CANNOT_DELIVER") {
+                setError(cannotReach(channel));
+            } else if (failure instanceof SignInStepError && failure.kind !== "NETWORK") {
                 showFailure(failure);
             } else {
                 setError(SECOND_STEP_TEXT.notSent);
@@ -271,6 +298,9 @@ export function SecondStepForm({
     };
 
     const prompt = (() => {
+        if (isChannel(method) && !sent[method] && unsent[method]) {
+            return SECOND_STEP_TEXT.noCodeYet;
+        }
         switch (method) {
             case "EMAIL":
                 return sent.EMAIL

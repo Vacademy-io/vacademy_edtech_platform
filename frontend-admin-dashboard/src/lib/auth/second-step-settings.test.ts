@@ -68,8 +68,22 @@ describe('status', () => {
             enforce_from: null,
             email_confirmed: false,
             phone_confirmed: false,
+            email_takes_mail: true,
             reports_confirmation: false,
         });
+    });
+
+    it('takes only a literal false as an address that takes no mail', () => {
+        const read = (email_takes_mail: unknown) =>
+            readSecondStepStatus({ ...serverStatus, email_takes_mail }).email_takes_mail;
+        expect(read(false)).toBe(false);
+        expect([read(true), read(undefined), read(null), read('false'), read(0)]).toEqual([
+            true,
+            true,
+            true,
+            true,
+            true,
+        ]);
     });
 
     it('reads the start and the confirmed addresses', () => {

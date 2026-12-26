@@ -236,6 +236,55 @@ describe('sign-in notice', () => {
         expect(screen.getAllByRole('button')).toEqual([button(TEXT.later)]);
     });
 
+    it('warns when mail to the address does not go out', async () => {
+        answer = { ...answer, email_takes_mail: false };
+        const view = await show();
+        const day = new Date('2026-12-31T12:00:00Z').toLocaleDateString(undefined, {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+        });
+        expect(screen.getByRole('region', { name: TEXT.title })).toBeInTheDocument();
+        expect(screen.getByText(TEXT.refused(day, HINT))).toBeInTheDocument();
+        expect(screen.getByText(/^Please correct it: open the profile menu/)).toBeInTheDocument();
+        // No test code is offered: it could not arrive.
+        expect(screen.getAllByRole('button')).toEqual([button(TEXT.later)]);
+        view.unmount();
+
+        role.canEdit = false;
+        answer = { ...answer, mode: 'ENFORCE' };
+        client.clear();
+        await show();
+        expect(screen.getByText(TEXT.refused(null, HINT))).toBeInTheDocument();
+        expect(
+            screen.getByText(/^Please ask your institute's administrator to correct it/)
+        ).toBeInTheDocument();
+    });
+
+    it('turns into the warning when the test code cannot be sent', async () => {
+        axiosMock.post.mockRejectedValueOnce(refusal(400, 'SIGN_IN_STEP_CANNOT_DELIVER'));
+        await show();
+        answer = { ...answer, email_takes_mail: false };
+        await click(TEXT.sendTest);
+        await pass(1);
+        expect(screen.getByText(/We cannot send email to/)).toBeInTheDocument();
+        expect(screen.queryByLabelText(TEXT.codeLabel)).toBeNull();
+    });
+
+    it('goes back to the test code once the address is corrected', async () => {
+        answer = { ...answer, email_takes_mail: false };
+        client.setQueryData(['GET_ADMIN_DETAILS', 'user-1'], { email: 'old@example.com' });
+        await show();
+        expect(screen.queryByRole('button', { name: TEXT.sendTest })).toBeNull();
+        answer = { ...answer, email_takes_mail: undefined, email_hint: 'ne***@e***.com' };
+        act(() => {
+            client.setQueryData(['GET_ADMIN_DETAILS', 'user-1'], { email: 'new@example.com' });
+        });
+        await pass(1);
+        await pass(1);
+        expect(button(TEXT.sendTest)).toBeInTheDocument();
+    });
+
     it('points to the place where this person can correct the address', async () => {
         const view = await show();
         await click(TEXT.sendTest);

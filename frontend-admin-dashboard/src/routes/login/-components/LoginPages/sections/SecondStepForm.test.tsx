@@ -210,4 +210,72 @@ describe('SecondStepForm', () => {
         expect(screen.getByRole('alert')).toHaveTextContent(SECOND_STEP_TEXT.tooSoon);
         expect(screen.getByRole('button', { name: SECOND_STEP_TEXT.resendIn(12) })).toBeDisabled();
     });
+
+    it('says when no code can reach the address, and leaves the other ways open', async () => {
+        const { api } = setup({ methods: ['TOTP', 'EMAIL', 'WHATSAPP'] });
+        api.send.mockRejectedValueOnce(new SignInStepError('CANNOT_DELIVER'));
+        fireEvent.click(screen.getByRole('button', { name: SECOND_STEP_TEXT.useEmail }));
+        await flush();
+        expect(screen.getByRole('alert')).toHaveTextContent(
+            "We cannot send email to a•••@x.com. Choose another way below, or ask your institute's administrator to put a working email address on your account."
+        );
+        // It no longer says that a code is on its way.
+        expect(screen.getByTestId('second-step-prompt')).toHaveTextContent(
+            SECOND_STEP_TEXT.noCodeYet
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: SECOND_STEP_TEXT.useWhatsApp }));
+        await flush();
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(screen.getByTestId('second-step-prompt')).toHaveTextContent('on WhatsApp');
+    });
+
+    it('sends the person to the administrator when email is the only way', async () => {
+        const only = {
+            send: vi.fn(async () => {
+                throw new SignInStepError('CANNOT_DELIVER');
+            }),
+            verify: vi.fn(),
+        };
+        render(
+            <SecondStepForm
+                challenge={challenge({ methods: ['EMAIL'] })}
+                api={only}
+                onSignedIn={vi.fn()}
+                onBack={vi.fn()}
+            />
+        );
+        await flush();
+        expect(screen.getByRole('alert')).toHaveTextContent(
+            "We cannot send email to a•••@x.com. Please ask your institute's administrator to put a working email address on your account."
+        );
+    });
+
+    it('says when WhatsApp codes are not available', async () => {
+        const { api } = setup({ methods: ['TOTP', 'WHATSAPP'] });
+        api.send.mockRejectedValueOnce(new SignInStepError('CANNOT_DELIVER'));
+        fireEvent.click(screen.getByRole('button', { name: SECOND_STEP_TEXT.useWhatsApp }));
+        await flush();
+        expect(screen.getByRole('alert')).toHaveTextContent(SECOND_STEP_TEXT.cannotWhatsApp);
+    });
+
+    it.each(['NOT_SENT', 'NETWORK'] as const)(
+        'lets a failed send (%s) be tried again',
+        async (kind) => {
+            const { api } = setup({ methods: ['TOTP', 'EMAIL'] });
+            api.send.mockRejectedValueOnce(new SignInStepError(kind));
+            fireEvent.click(screen.getByRole('button', { name: SECOND_STEP_TEXT.useEmail }));
+            await flush();
+            expect(screen.getByRole('alert')).toHaveTextContent(SECOND_STEP_TEXT.notSent);
+            expect(screen.getByTestId('second-step-prompt')).toHaveTextContent(
+                SECOND_STEP_TEXT.noCodeYet
+            );
+            fireEvent.click(screen.getByRole('button', { name: SECOND_STEP_TEXT.send }));
+            await flush();
+            expect(screen.queryByRole('alert')).toBeNull();
+            expect(screen.getByTestId('second-step-prompt')).toHaveTextContent(
+                'We sent a code to a•••@x.com'
+            );
+        }
+    );
 });

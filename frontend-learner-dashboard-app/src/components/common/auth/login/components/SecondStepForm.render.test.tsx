@@ -71,6 +71,25 @@ describe("SecondStepForm (learner app)", () => {
     onSessionLimit.mockClear();
   });
 
+  it("says when no code can reach the address", async () => {
+    api.send.mockRejectedValueOnce(new SignInStepError("CANNOT_DELIVER"));
+    await open({ methods: ["EMAIL"] });
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe(
+      "We cannot send email to s•••@x.com. Please ask your institute's administrator to put a working email address on your account.",
+    );
+    expect(host.textContent).toContain(SECOND_STEP_TEXT.noCodeYet);
+    expect(host.textContent).not.toContain("Sending a code");
+  });
+
+  it("lets a failed send be tried again", async () => {
+    api.send.mockRejectedValueOnce(new SignInStepError("NOT_SENT"));
+    await open();
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe(SECOND_STEP_TEXT.notSent);
+    await act(async () => button(host, SECOND_STEP_TEXT.send)!.click());
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    expect(host.textContent).toContain("We sent a code to s•••@x.com");
+  });
+
   afterEach(async () => {
     await act(async () => root.unmount());
     host.remove();

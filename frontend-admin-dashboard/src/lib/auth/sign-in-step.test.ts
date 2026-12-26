@@ -200,7 +200,12 @@ describe('sign-in step requests', () => {
 
     it('sends no device label when the device is not remembered', async () => {
         fetchMock.mockResolvedValue(json(200, { accessToken: 'a', refreshToken: 'r' }));
-        await verifySignInStep({ challenge: 'c', method: 'TOTP', code: '1', rememberDevice: false });
+        await verifySignInStep({
+            challenge: 'c',
+            method: 'TOTP',
+            code: '1',
+            rememberDevice: false,
+        });
         expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toEqual({
             challenge: 'c',
             method: 'TOTP',
@@ -248,7 +253,12 @@ describe('sign-in step requests', () => {
 
     it('reads where the code went and when another may be asked for', async () => {
         fetchMock.mockResolvedValue(
-            json(200, { sent: true, channel: 'WHATSAPP', resend_after: 30, phone_hint: '******1234' })
+            json(200, {
+                sent: true,
+                channel: 'WHATSAPP',
+                resend_after: 30,
+                phone_hint: '******1234',
+            })
         );
         const sent = await sendSignInCode('c', 'WHATSAPP');
         expect(sent).toEqual({
@@ -270,5 +280,15 @@ describe('sign-in step requests', () => {
         const failure = await sendSignInCode('c', 'EMAIL').catch((e) => e);
         expect(failure.kind).toBe('TOO_SOON');
         expect(failure.retryAfter).toBe(17);
+    });
+
+    it.each([
+        [400, 'SIGN_IN_STEP_CANNOT_DELIVER', 'CANNOT_DELIVER'],
+        [503, 'SIGN_IN_STEP_NOT_SENT', 'NOT_SENT'],
+        [503, undefined, 'FAILED'],
+    ])('reads a code that did not go out (%s %s)', async (status, code, kind) => {
+        fetchMock.mockResolvedValue(json(status, { code }));
+        const failure = await sendSignInCode('c', 'EMAIL').catch((e) => e);
+        expect(failure.kind).toBe(kind);
     });
 });

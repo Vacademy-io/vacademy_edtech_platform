@@ -6,7 +6,7 @@
  */
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ShieldCheck } from '@phosphor-icons/react';
+import { ShieldCheck, WarningCircle } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { getDefaultAdminDisplaySettings } from '@/constants/display-settings/admin-defaults';
@@ -37,6 +37,7 @@ import {
 } from '@/routes/dashboard/-components/SignInSecuritySection';
 import { getDisplaySettingsFromCache } from '@/services/display-settings';
 import { handleGetAdminDetails } from '@/services/student-list-section/getAdminDetails';
+import { cn } from '@/lib/utils';
 import { getUserId } from '@/utils/userDetails';
 
 type Channel = SecondStepChannel;
@@ -49,6 +50,9 @@ export const SECOND_STEP_NOTICE_TEXT = {
         `From ${date}, signing in asks for a code after your password. If you do nothing, the code is sent to ${where(channel, hint)}. Check now that this ${channel === 'EMAIL' ? 'address' : 'number'} is yours and that the code arrives.`,
     started: (channel: Channel, hint: string) =>
         `Signing in now asks for a code after your password. Your code is sent to ${where(channel, hint)}. Check that it arrives.`,
+    refused: (date: string | null, hint: string) =>
+        `${date ? `From ${date}, signing in asks` : 'Signing in now asks'} for a code after your password. We cannot send email to ${hint}, so your code would not reach you.`,
+    please: 'Please ',
     noAddress:
         "Your account has no email address. Ask your institute's administrator to add it, so sign-in codes can reach you.",
     sendTest: 'Send me a test code',
@@ -106,15 +110,28 @@ function canEditOwnProfile(): boolean {
     );
 }
 
-function Strip({ children }: { children: (titleId: string) => ReactNode }) {
+function Strip({
+    children,
+    warning = false,
+}: {
+    children: (titleId: string) => ReactNode;
+    warning?: boolean;
+}) {
     const titleId = useId();
+    const Icon = warning ? WarningCircle : ShieldCheck;
     return (
         <section
             aria-labelledby={titleId}
             data-section="second-step-notice"
-            className="flex items-start gap-3 border-b border-info-200 bg-info-50 px-4 py-3 md:px-8 print:hidden"
+            className={cn(
+                'flex items-start gap-3 border-b px-4 py-3 md:px-8 print:hidden',
+                warning ? 'border-warning-200 bg-warning-50' : 'border-info-200 bg-info-50'
+            )}
         >
-            <ShieldCheck className="size-5 shrink-0 text-info-600" aria-hidden />
+            <Icon
+                className={cn('size-5 shrink-0', warning ? 'text-warning-600' : 'text-info-600')}
+                aria-hidden
+            />
             <div className="flex min-w-0 flex-1 flex-col gap-2 text-body text-neutral-700">
                 {children(titleId)}
             </div>
@@ -138,15 +155,55 @@ function LaterButton({ onLater }: { onLater: () => void }) {
     );
 }
 
+/** Mail to the address does not go out: it has to be corrected before a code can arrive. */
+function AddressRefused({
+    content,
+    onLater,
+}: {
+    content: Extract<SecondStepNoticeContent, { kind: 'ADDRESS_REFUSED' }>;
+    onLater: () => void;
+}) {
+    const { hint, startsAt } = content;
+    return (
+        <Strip warning>
+            {(titleId) => (
+                <>
+                    <div>
+                        <Title id={titleId} />
+                        <p>
+                            {SECOND_STEP_NOTICE_TEXT.refused(
+                                startsAt ? formatDay(startsAt) : null,
+                                hint
+                            )}
+                        </p>
+                        <p>
+                            {SECOND_STEP_NOTICE_TEXT.please}
+                            {canEditOwnProfile()
+                                ? SECOND_STEP_NOTICE_TEXT.correctInProfile
+                                : SECOND_STEP_NOTICE_TEXT.correctByAdmin}
+                        </p>
+                    </div>
+                    <div>
+                        <LaterButton onLater={onLater} />
+                    </div>
+                </>
+            )}
+        </Strip>
+    );
+}
+
 /** Send a code, enter it, confirm. */
 function CheckAddress({
     content,
     onConfirmed,
+    onRefused,
     onUseApp,
     onLater,
 }: {
     content: Extract<SecondStepNoticeContent, { kind: 'CHECK_ADDRESS' }>;
     onConfirmed: () => void;
+    /** The server says no code can reach this address. */
+    onRefused: () => void;
     onUseApp: () => void;
     onLater: () => void;
 }) {
@@ -196,6 +253,9 @@ function CheckAddress({
                 // A code went out a moment ago (e.g. before a page change): let it be entered.
                 setEntering(true);
                 startWait();
+            }
+            if (failure instanceof SignInStepError && failure.kind === 'CANNOT_DELIVER') {
+                onRefused();
             }
         },
     });
@@ -384,7 +444,9 @@ export function SecondStepNotice() {
         strip = <Confirmed text={confirmed} onClose={() => setConfirmed(null)} />;
     } else if (content && !hidden) {
         strip =
-            content.kind === 'NO_ADDRESS' ? (
+            content.kind === 'ADDRESS_REFUSED' ? (
+                <AddressRefused content={content} onLater={onLater} />
+            ) : content.kind === 'NO_ADDRESS' ? (
                 <Strip>
                     {(titleId) => (
                         <>
@@ -405,6 +467,9 @@ export function SecondStepNotice() {
                     key={`${content.channel}:${content.hint}:${contactChanges}`}
                     content={content}
                     onConfirmed={() => onConfirmed(content.channel, content.hint)}
+                    onRefused={() =>
+                        void queryClient.invalidateQueries({ queryKey: SECOND_STEP_STATUS_KEY })
+                    }
                     onUseApp={() => setSecurityOpen(true)}
                     onLater={onLater}
                 />

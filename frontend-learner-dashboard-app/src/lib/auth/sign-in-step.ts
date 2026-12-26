@@ -139,6 +139,8 @@ export const SIGN_IN_STEP_CODES = {
     TOO_MANY_SENDS: "SIGN_IN_STEP_TOO_MANY_SENDS",
     HELD: "SIGN_IN_STEP_HELD",
     METHOD_UNAVAILABLE: "SIGN_IN_STEP_METHOD_UNAVAILABLE",
+    CANNOT_DELIVER: "SIGN_IN_STEP_CANNOT_DELIVER",
+    NOT_SENT: "SIGN_IN_STEP_NOT_SENT",
     FRESH_CODE_REQUIRED: "SIGN_IN_STEP_FRESH_CODE_REQUIRED",
     UNSUPPORTED_CLIENT: "SIGN_IN_STEP_UNSUPPORTED_CLIENT",
     SUPPORT_DETAILS: "SIGN_IN_STEP_SUPPORT_DETAILS",
@@ -160,6 +162,10 @@ export type SignInStepErrorKind =
     | "HELD"
     /** That way is not available, or (email / WhatsApp) no code was sent for it yet. */
     | "METHOD_UNAVAILABLE"
+    /** No code can reach the person that way: the address does not take mail, or WhatsApp is not set up. */
+    | "CANNOT_DELIVER"
+    /** The code did not go out this time; asking again may work. */
+    | "NOT_SENT"
     /** A settings change needs a fresh code, and the one given was not right. */
     | "FRESH_CODE_REQUIRED"
     | "UNSUPPORTED_CLIENT"
@@ -232,6 +238,10 @@ export function kindOfRefusal(code: unknown, status: number): SignInStepErrorKin
             return "HELD";
         case SIGN_IN_STEP_CODES.METHOD_UNAVAILABLE:
             return "METHOD_UNAVAILABLE";
+        case SIGN_IN_STEP_CODES.CANNOT_DELIVER:
+            return "CANNOT_DELIVER";
+        case SIGN_IN_STEP_CODES.NOT_SENT:
+            return "NOT_SENT";
         case SIGN_IN_STEP_CODES.FRESH_CODE_REQUIRED:
             return "FRESH_CODE_REQUIRED";
         case SIGN_IN_STEP_CODES.UNSUPPORTED_CLIENT:

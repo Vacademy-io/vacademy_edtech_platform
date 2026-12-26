@@ -12,6 +12,12 @@ export type SecondStepNoticeContent =
           /** The day the step starts, or null once it has started. */
           startsAt: Date | null;
       }
+    | {
+          /** Mail to the address on the account does not go out, so no code would arrive. */
+          kind: 'ADDRESS_REFUSED';
+          hint: string;
+          startsAt: Date | null;
+      }
     | { kind: 'NO_ADDRESS' };
 
 /** Decides what to show. Pure: the status and the time are all it reads. */
@@ -27,9 +33,11 @@ export function secondStepNotice(
     const startsAt = status.mode !== 'ENFORCE' && start && start > now ? start : null;
 
     if (status.email_hint) {
-        return status.email_confirmed
-            ? null
-            : { kind: 'CHECK_ADDRESS', channel: 'EMAIL', hint: status.email_hint, startsAt };
+        if (status.email_confirmed) return null;
+        if (!status.email_takes_mail) {
+            return { kind: 'ADDRESS_REFUSED', hint: status.email_hint, startsAt };
+        }
+        return { kind: 'CHECK_ADDRESS', channel: 'EMAIL', hint: status.email_hint, startsAt };
     }
     if (status.phone_hint) {
         return status.phone_confirmed
