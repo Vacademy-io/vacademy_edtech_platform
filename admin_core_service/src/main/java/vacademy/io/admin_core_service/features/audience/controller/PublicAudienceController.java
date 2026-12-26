@@ -18,6 +18,7 @@ import vacademy.io.admin_core_service.features.audience.dto.SubmitLeadWithEnquir
 import vacademy.io.admin_core_service.features.audience.dto.UpdateLeadWithEnquiryRequestDTO;
 import vacademy.io.admin_core_service.features.audience.dto.UpdateLeadWithEnquiryResponseDTO;
 import vacademy.io.admin_core_service.features.audience.service.AudienceService;
+import vacademy.io.admin_core_service.features.audience.service.FormUploadAccessGranter;
 import vacademy.io.admin_core_service.features.audience.service.PublicLeadRateLimiter;
 import vacademy.io.admin_core_service.features.audience.util.CampaignCounsellorIds;
 import vacademy.io.admin_core_service.features.common.service.InstituteCustomFiledService;
@@ -51,10 +52,24 @@ public class PublicAudienceController {
     @Autowired
     private OpenLeadUpdateGuard leadUpdateGuard;
 
+    @Autowired(required = false)
+    private FormUploadAccessGranter formUploadAccessGranter;
+
     /** Files in the answers must have been uploaded for this audience's form. */
     private void checkUploads(String route, String audienceId, java.util.Map<String, String> answers) {
         if (openUploadFormCheck != null && answers != null) {
             openUploadFormCheck.check(route, audienceId, answers.values());
+        }
+    }
+
+    /** After a submission is saved: the form's institute staff may open the files it carries. */
+    private void grantUploads(String audienceId, java.util.Map<String, String> answers) {
+        if (formUploadAccessGranter == null || answers == null) {
+            return;
+        }
+        java.util.List<String> uploads = OpenUploadFormCheck.uploadsIssuedFor(audienceId, answers.values());
+        if (!uploads.isEmpty()) {
+            formUploadAccessGranter.grantLeadFormUploads(audienceId, uploads);
         }
     }
 
@@ -86,6 +101,9 @@ public class PublicAudienceController {
             checkUploads("/open/v1/audience/lead/submit", requestDTO.getAudienceId(), requestDTO.getCustomFieldValues());
         }
         String responseId = audienceService.submitLead(requestDTO);
+        if (requestDTO != null) {
+            grantUploads(requestDTO.getAudienceId(), requestDTO.getCustomFieldValues());
+        }
         return ResponseEntity.ok(responseId);
     }
 
@@ -106,6 +124,9 @@ public class PublicAudienceController {
                     requestDTO.getCustomFieldValues());
         }
         String responseId = audienceService.submitLeadV2(requestDTO);
+        if (requestDTO != null) {
+            grantUploads(requestDTO.getAudienceId(), requestDTO.getCustomFieldValues());
+        }
         return ResponseEntity.ok(responseId);
     }
 
@@ -136,6 +157,7 @@ public class PublicAudienceController {
         checkUploads("/open/v1/audience/lead/submit-with-enquiry", requestDTO.getAudienceId(),
                 requestDTO.getCustomFieldValues());
         SubmitLeadWithEnquiryResponseDTO response = audienceService.submitLeadWithEnquiry(requestDTO);
+        grantUploads(requestDTO.getAudienceId(), requestDTO.getCustomFieldValues());
         return ResponseEntity.ok(response);
     }
 

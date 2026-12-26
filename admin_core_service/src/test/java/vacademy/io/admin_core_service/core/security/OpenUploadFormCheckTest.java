@@ -101,4 +101,21 @@ class OpenUploadFormCheckTest {
         check.check(ROUTE, "aud1", List.of(upload("aud2", "cv.pdf")));
         assertEquals(1, lines().size());
     }
+
+    @Test
+    void uploadsIssuedForKeepsOnlyThisFormsFiles() {
+        String mine = upload("aud1", "birth.pdf");
+        String mineUpper = upload("AUD1", "photo.png");
+        List<String> uploads = OpenUploadFormCheck.uploadsIssuedFor("aud1", Arrays.asList(
+                mine, mineUpper, upload("aud2", "other.pdf"), upload(null, "no_form.pdf"),
+                "plain answer", "", null));
+        assertEquals(List.of(mine, mineUpper), uploads);
+    }
+
+    @Test
+    void uploadsIssuedForWithoutFormOrAnswersIsEmpty() {
+        assertTrue(OpenUploadFormCheck.uploadsIssuedFor(null, List.of(upload("aud1", "a.pdf"))).isEmpty());
+        assertTrue(OpenUploadFormCheck.uploadsIssuedFor(" ", List.of(upload("aud1", "a.pdf"))).isEmpty());
+        assertTrue(OpenUploadFormCheck.uploadsIssuedFor("aud1", null).isEmpty());
+    }
 }
