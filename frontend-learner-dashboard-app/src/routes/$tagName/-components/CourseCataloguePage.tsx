@@ -100,7 +100,7 @@ export const CourseCataloguePage: React.FC<CourseCataloguePageProps> = ({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showLeadCollection, setShowLeadCollection] = useState(false);
-  const [audienceForm, setAudienceForm] = useState<{ audienceId: string; title?: string; unlockUrl?: string; unlockLabel?: string; unlockTitle?: string } | null>(null);
+  const [audienceForm, setAudienceForm] = useState<{ audienceId: string; title?: string; unlockUrl?: string; unlockLabel?: string; unlockTitle?: string; initialMessage?: string } | null>(null);
 
   // Preview mode: bidirectional communication with admin editor iframe.
   // A property of the document the editor loaded, read once: a navigation in
@@ -543,6 +543,7 @@ export const CourseCataloguePage: React.FC<CourseCataloguePageProps> = ({
           unlockUrl: detail.unlockUrl,
           unlockLabel: detail.unlockLabel,
           unlockTitle: detail.unlockTitle,
+          initialMessage: detail.initialMessage,
         });
       }
     };
@@ -977,6 +978,7 @@ export const CourseCataloguePage: React.FC<CourseCataloguePageProps> = ({
           unlockUrl={audienceForm.unlockUrl}
           unlockLabel={audienceForm.unlockLabel}
           unlockTitle={audienceForm.unlockTitle}
+          initialMessage={audienceForm.initialMessage}
           isPreviewMode={isPreviewMode}
         />
       )}

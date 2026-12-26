@@ -81,6 +81,38 @@ describe('SitePlanPage', () => {
         );
     });
 
+    it('sets one rate on every picked plot, and leaves differing rates alone until typed', async () => {
+        const two = plan('AVAILABLE');
+        api.get.mockResolvedValue({ ...two, units: [{ ...two.units[0], rate_per_sqft: 1400 }, two.units[1]] });
+        await show();
+        fireEvent.click(screen.getByRole('checkbox', { name: /B-1/ }));
+        fireEvent.click(screen.getByRole('checkbox', { name: /B-2/ }));
+        const saveRate = screen.getByRole('button', { name: 'Save rate' }) as HTMLButtonElement;
+        expect(saveRate.disabled).toBe(true);
+        fireEvent.change(screen.getByLabelText('Rate per sq ft (₹)'), { target: { value: '1450' } });
+        fireEvent.click(saveRate);
+        await waitFor(() =>
+            expect(api.update).toHaveBeenCalledWith('inst', 'p', [
+                { code: 'B-1', rate_per_sqft: 1450 },
+                { code: 'B-2', rate_per_sqft: 1450 },
+            ])
+        );
+    });
+
+    it('reads and writes the two sides of a corner plot', async () => {
+        const one = plan('AVAILABLE');
+        api.get.mockResolvedValue({ ...one, units: [{ ...one.units[0], roads: 'W:9' }, one.units[1]] });
+        await show();
+        fireEvent.click(screen.getByRole('checkbox', { name: /B-1/ }));
+        expect((screen.getByLabelText('Faces (front road)') as HTMLSelectElement).value).toBe('W');
+        fireEvent.change(screen.getByLabelText('Second road, if a corner plot'), { target: { value: 'S' } });
+        fireEvent.change(screen.getAllByLabelText('Width in m')[1]!, { target: { value: '12' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Save facing' }));
+        await waitFor(() =>
+            expect(api.update).toHaveBeenCalledWith('inst', 'p', [{ code: 'B-1', roads: 'W:9,S:12' }])
+        );
+    });
+
     it('finds a plot however its number is typed', () => {
         expect(['b12', 'B 12', 'B-12'].map(plotKey)).toEqual(['B12', 'B12', 'B12']);
     });

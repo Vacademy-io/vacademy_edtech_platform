@@ -83,6 +83,8 @@ interface LeadFormProps {
   onSubmitted?: (identity?: { email: string; mobileNumber: string }) => void;
   instituteId?: string;
   isPreviewMode?: boolean;
+  /** Starts the form's first message box with this text (e.g. the plot asked about). */
+  initialMessage?: string;
 }
 
 interface FormFieldDef {
@@ -110,6 +112,7 @@ export const LeadFormComponent: React.FC<LeadFormProps> = ({
   instituteId,
   isPreviewMode = false,
   onSubmitted,
+  initialMessage,
 }) => {
   const { t } = useTranslation("coursePlayerB");
   // Field labels come live from the CRM campaign, so they are translated at
@@ -175,6 +178,11 @@ export const LeadFormComponent: React.FC<LeadFormProps> = ({
         mandatory: !!(f.is_mandatory ?? f.custom_field.isMandatory),
       }));
   }, [campaign]);
+
+  useEffect(() => {
+    const box = initialMessage && fields.find((f) => getFieldRenderType(f.key, f.type) === FieldRenderType.TEXTAREA);
+    if (box) setValues((prev) => (prev[box.key] ? prev : { ...prev, [box.key]: initialMessage }));
+  }, [fields, initialMessage]);
 
   // The list's own OTP setting (setting_json.contactVerification) on its first
   // Email / Phone field. A field that already carries its own per-field

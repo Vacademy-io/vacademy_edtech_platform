@@ -23,6 +23,8 @@ public class SitePlanUnitDto {
     private String dimensions;
     private BigDecimal areaSqft;
     private String status;
+    private String roads;
+    private BigDecimal ratePerSqft;
     private String note;
     private Timestamp updatedAt;
 }

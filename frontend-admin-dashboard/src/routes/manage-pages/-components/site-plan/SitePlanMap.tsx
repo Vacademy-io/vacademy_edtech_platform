@@ -3,6 +3,7 @@ import type { PlotStatus, SitePlan, SitePlanPlot } from '../../-services/site-pl
 
 export const STATUS_FILL: Record<PlotStatus, string> = {
     AVAILABLE: 'fill-success-100 stroke-success-600',
+    HOLD: 'fill-info-100 stroke-info-500',
     ON_REQUEST: 'fill-warning-100 stroke-warning-500',
     BOOKED: 'fill-neutral-300 stroke-neutral-500',
 };

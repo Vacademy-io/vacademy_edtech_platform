@@ -2,6 +2,7 @@
     "title": "Plans de lotissement",
     "status": {
         "AVAILABLE": "Disponible",
+        "HOLD": "Option posée",
         "ON_REQUEST": "Nous consulter",
         "BOOKED": "Réservée"
     },
@@ -22,6 +23,27 @@
     "savedNote": "Note enregistrée pour {{plots}}",
     "saveFailed": "Non enregistré. Vérifiez votre connexion et réessayez.",
     "sqft": "{{area}} pi²",
+    "facing": "Orientation (route principale)",
+    "secondRoad": "Deuxième route, si parcelle d'angle",
+    "notSet": "Non défini",
+    "notCorner": "Pas une parcelle d'angle",
+    "roadWidth": "Largeur (m)",
+    "saveRoads": "Enregistrer l'orientation",
+    "rate": "Prix par pi² (₹)",
+    "ratesDiffer": "Prix différents",
+    "rateHint": "Affiché sur le site dès l'enregistrement. Laissez vide pour afficher « Appelez pour connaître le prix ».",
+    "saveRate": "Enregistrer le prix",
+    "savedDetails": "Enregistré pour {{plots}}",
+    "dir": {
+        "N": "Nord",
+        "NE": "Nord-est",
+        "E": "Est",
+        "SE": "Sud-est",
+        "S": "Sud",
+        "SW": "Sud-ouest",
+        "W": "Ouest",
+        "NW": "Nord-ouest"
+    },
     "editor": {
         "planId": "Plan",
         "choose": "Choisir un plan",
@@ -34,6 +56,9 @@
         "whatsappMessage": "Message WhatsApp",
         "messageHint": "{plot}, {size} et {area} sont remplacés par la parcelle choisie.",
         "note": "Petite note sous le plan",
-        "showAvailableList": "Lister les parcelles disponibles sous le plan"
+        "showAvailableList": "Lister les parcelles disponibles sous le plan",
+        "audienceId": "Liste de prospects pour « Être rappelé »",
+        "audienceHint": "Le numéro de parcelle va dans la zone de message du formulaire : la liste doit avoir un champ de texte long. Ne choisissez rien pour masquer le bouton.",
+        "directionsUrl": "Lien Google Maps pour l'itinéraire"
     }
 }

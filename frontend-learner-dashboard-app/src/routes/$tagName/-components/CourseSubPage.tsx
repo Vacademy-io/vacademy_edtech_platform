@@ -127,7 +127,7 @@ const CourseSubPageContent: React.FC<CourseSubPageProps> = ({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showLeadCollection, setShowLeadCollection] = useState(false);
-  const [audienceForm, setAudienceForm] = useState<{ audienceId: string; title?: string; unlockUrl?: string; unlockLabel?: string; unlockTitle?: string } | null>(null);
+  const [audienceForm, setAudienceForm] = useState<{ audienceId: string; title?: string; unlockUrl?: string; unlockLabel?: string; unlockTitle?: string; initialMessage?: string } | null>(null);
 
   // Site-configured GA4 / Meta Pixel / GTM (Global Settings → Tracking) +
   // first-touch UTM capture for lead attribution.
@@ -311,6 +311,7 @@ const CourseSubPageContent: React.FC<CourseSubPageProps> = ({
           unlockUrl: detail.unlockUrl,
           unlockLabel: detail.unlockLabel,
           unlockTitle: detail.unlockTitle,
+          initialMessage: detail.initialMessage,
         });
       }
     };
@@ -583,6 +584,7 @@ const CourseSubPageContent: React.FC<CourseSubPageProps> = ({
           unlockUrl={audienceForm.unlockUrl}
           unlockLabel={audienceForm.unlockLabel}
           unlockTitle={audienceForm.unlockTitle}
+          initialMessage={audienceForm.initialMessage}
         />
       )}
       {showLeadCollection && catalogueData && catalogueData.globalSettings.leadCollection.enabled && (!showIntroPage || introCompleted) && (

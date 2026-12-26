@@ -16,7 +16,15 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 import { SitePlanComponent } from "./SitePlanComponent";
-import { matchesFilter, telHref, whatsappHref } from "../../-utils/site-plan";
+import {
+  irregularSides,
+  matchesFilter,
+  parseRoads,
+  plotFromSearch,
+  safeLink,
+  telHref,
+  whatsappHref,
+} from "../../-utils/site-plan";
 
 const unit = (code: string, x: number) => ({ code, d: `M${x} 0L${x + 9} 0L${x + 9} 20L${x} 20Z`, x: x + 4, y: 10 });
 const PLAN = {
@@ -59,6 +67,70 @@ describe("sitePlan section", () => {
     expect(box.textContent).toContain("This plot is booked");
     await pick("A-3");
     expect(links()[1]).toBe("tel:+918878358630");
+  });
+
+  it("compares at most three plots and keeps price out until one is set", async () => {
+    const more = ["A-4", "A-5"].map((code, i) => ({ code, status: "AVAILABLE", area_sqft: 900 + i }));
+    api.get.mockResolvedValue({
+      ...PLAN,
+      drawing: { ...PLAN.drawing, units: [...PLAN.drawing.units, unit("A-4", 30), unit("A-5", 40)] },
+      units: [{ ...PLAN.units[0], roads: "W:9,S:12" }, ...PLAN.units.slice(1), ...more],
+    });
+    await show({ planId: "p" });
+    const press = (label: string) =>
+      act(async () => [...box.querySelectorAll("button")].find((b) => b.textContent!.trim() === label)!.click());
+    for (const code of ["A-1", "A-3", "A-4"]) {
+      await pick(code);
+      await press("Compare");
+    }
+    await pick("A-5");
+    expect([...box.querySelectorAll("button")].find((b) => b.textContent!.trim() === "Compare")!.disabled).toBe(true);
+    const table = box.querySelector("table")!.textContent!;
+    expect(table).toContain("West and South");
+    expect(table).toContain("9 m (30 ft), 12 m (39 ft)");
+    expect(table).not.toContain("Price");
+  });
+
+  it("asks for a call back with the plot filled in, only when a lead list is set and the plot is free", async () => {
+    api.get.mockResolvedValue(PLAN);
+    const asked: unknown[] = [];
+    const listen = (e: Event) => asked.push((e as CustomEvent).detail);
+    window.addEventListener("openAudienceForm", listen);
+    await show({ planId: "p", audienceId: "list" });
+    const button = () => [...box.querySelectorAll("button")].find((b) => b.textContent!.includes("Request a call back"));
+    await pick("A-1");
+    await act(async () => button()!.click());
+    expect(asked).toEqual([
+      { audienceId: "list", title: "Plot A-1: request a call back", initialMessage: "Plot A-1" },
+    ]);
+    await pick("A-2");
+    expect(button()).toBeUndefined();
+    window.removeEventListener("openAudienceForm", listen);
+  });
+
+  it("opens a shared link on its plot", async () => {
+    api.get.mockResolvedValue(PLAN);
+    window.history.replaceState(null, "", "/plot-map?plot=a1");
+    await show({ planId: "p" });
+    expect(box.textContent).toContain("Call for the price");
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("reads roads and links safely, and measures only plots that are not rectangles", () => {
+    expect(parseRoads("W:9,S,up:3")).toEqual([{ dir: "W", metres: 9 }, { dir: "S", metres: undefined }]);
+    expect(plotFromSearch("?plot=Z-9", [{ code: "A-1", status: "BOOKED" }])).toBeNull();
+    expect(safeLink("javascript:alert(1)")).toBe("");
+    const slanted = {
+      ...PLAN,
+      drawing: { ...PLAN.drawing, units: [unit("A-1", 0), unit("A-2", 10), { code: "A-3", d: "M20 0L30 0L40 20L20 20Z", x: 25, y: 9 }] },
+      units: [
+        { code: "A-1", status: "AVAILABLE" as const, area_sqft: 180 },
+        { code: "A-2", status: "AVAILABLE" as const, area_sqft: 180 },
+        { code: "A-3", status: "AVAILABLE" as const, area_sqft: 300 },
+      ],
+    };
+    expect(irregularSides(slanted, "A-1")).toEqual([]);
+    expect(irregularSides(slanted, "A-3")).toEqual([10, 22, 20, 20]);
   });
 
   it("lists only available plots", async () => {

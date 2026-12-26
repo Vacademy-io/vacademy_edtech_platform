@@ -40,6 +40,8 @@ export interface AudienceFormModalProps {
   unlockTitle?: string;
   /** Editor preview: the form shows but never submits. */
   isPreviewMode?: boolean;
+  /** Text the form's message box starts with. */
+  initialMessage?: string;
 }
 
 export const AudienceFormModal: React.FC<AudienceFormModalProps> = ({
@@ -52,6 +54,7 @@ export const AudienceFormModal: React.FC<AudienceFormModalProps> = ({
   unlockLabel,
   unlockTitle,
   isPreviewMode = false,
+  initialMessage,
 }) => {
   const { t } = useTranslation("coursePlayerA");
   const [unlocked, setUnlocked] = useState(false);
@@ -125,6 +128,7 @@ export const AudienceFormModal: React.FC<AudienceFormModalProps> = ({
           variant="embedded"
           layout="bare"
           isPreviewMode={isPreviewMode}
+          initialMessage={initialMessage}
           onSubmitted={
             unlockUrl
               ? (identity) => {

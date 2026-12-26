@@ -17,6 +17,7 @@ import vacademy.io.admin_core_service.features.site_plan.repository.SitePlanUnit
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -56,7 +57,7 @@ class SitePlanServiceTest {
     }
 
     private static SitePlanUnitsUpdateRequest update(String code, String status, String note) {
-        return new SitePlanUnitsUpdateRequest(List.of(new Change(code, status, note)));
+        return new SitePlanUnitsUpdateRequest(List.of(new Change(code, status, note, null, null)));
     }
 
     @Test
@@ -108,6 +109,29 @@ class SitePlanServiceTest {
         verify(units).saveAll(rows.capture());
         assertThat(rows.getValue()).extracting(SitePlanUnit::getCode).containsExactly("A-1", "A-2");
         assertThat(rows.getValue()).extracting(SitePlanUnit::getStatus).containsExactly("BOOKED", "ON_REQUEST");
+    }
+
+    @Test
+    void roadsAndRateAreCheckedKeptWhenNotSentAndClearable() {
+        when(units.findBySitePlanIdAndCodeIn(eq("p"), anyCollection())).thenReturn(List.of(a1));
+        service.updateUnits(user, "i", "p", change("HOLD", "W:9,S:12", new BigDecimal("1450")));
+        service.updateUnits(user, "i", "p", update("A-1", "AVAILABLE", null));
+        assertThat(service.publicGet("p").orElseThrow().getUnits().get(0))
+                .extracting(SitePlanUnitDto::getRoads, SitePlanUnitDto::getRatePerSqft)
+                .containsExactly("W:9,S:12", new BigDecimal("1450"));
+        for (String bad : List.of("West", "W:9;S:12", "W:9,", "W:123", "W:9,W:9,W:9,W:9,W:9")) {
+            assertThatThrownBy(() -> service.updateUnits(user, "i", "p", change(null, bad, null)))
+                    .isInstanceOf(VacademyException.class);
+        }
+        assertThatThrownBy(() -> service.updateUnits(user, "i", "p", change(null, null, new BigDecimal("-1"))))
+                .isInstanceOf(VacademyException.class);
+        service.updateUnits(user, "i", "p", change(null, "", BigDecimal.ZERO));
+        assertThat(a1.getRoads()).isNull();
+        assertThat(a1.getRatePerSqft()).isNull();
+    }
+
+    private static SitePlanUnitsUpdateRequest change(String status, String roads, BigDecimal rate) {
+        return new SitePlanUnitsUpdateRequest(List.of(new Change("A-1", status, null, roads, rate)));
     }
 
     @Test

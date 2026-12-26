@@ -19,10 +19,12 @@ import {
     type PlotStatus,
     type SitePlanPlot,
 } from '../../-services/site-plan-service';
+import { PlotDetailsForm } from './PlotDetailsForm';
 import { SitePlanMap } from './SitePlanMap';
 
 const SWATCH: Record<PlotStatus, string> = {
     AVAILABLE: 'border-success-600 bg-success-100',
+    HOLD: 'border-info-500 bg-info-100',
     ON_REQUEST: 'border-warning-500 bg-warning-100',
     BOOKED: 'border-neutral-500 bg-neutral-300',
 };
@@ -70,7 +72,9 @@ export const SitePlanPage = ({ planId }: { planId?: string }) => {
             const status = changes[0]?.status;
             const list = changes.map((c) => c.code).join(', ');
             toast({
-                title: status ? t('savedStatus', { plots: list, status: t(`status.${status}`) }) : t('savedNote', { plots: list }),
+                title: status
+                    ? t('savedStatus', { plots: list, status: t(`status.${status}`) })
+                    : t(changes[0]?.note !== undefined ? 'savedNote' : 'savedDetails', { plots: list }),
             });
         },
         onError: () => toast({ title: t('saveFailed'), variant: 'destructive' }),
@@ -173,7 +177,7 @@ export const SitePlanPage = ({ planId }: { planId?: string }) => {
                         describe={describe}
                     />
                 </div>
-                <div className="sticky bottom-2 h-fit rounded-lg border border-neutral-200 bg-white p-4 shadow-md lg:top-20 lg:shadow-none">
+                <div className="sticky bottom-2 h-fit max-h-96 overflow-y-auto rounded-lg border border-neutral-200 bg-white p-4 shadow-md lg:top-20 lg:max-h-none lg:shadow-none">
                     {selected.size === 0 ? (
                         <p className="text-body text-neutral-600">{t('pickHint')}</p>
                     ) : (
@@ -211,8 +215,13 @@ export const SitePlanPage = ({ planId }: { planId?: string }) => {
                                     {t(`status.${s}`)}
                                 </Button>
                             ))}
+                            <PlotDetailsForm
+                                plots={[...selected].flatMap((code) => plots.get(code) ?? [])}
+                                saving={save.isPending}
+                                onSave={(changes) => save.mutate(changes)}
+                            />
                             {single && (
-                                <div className="flex flex-col gap-2">
+                                <div className="flex flex-col gap-2 border-t border-neutral-200 pt-3">
                                     <Label htmlFor="plot-note">{t('note')}</Label>
                                     <Textarea
                                         id="plot-note"

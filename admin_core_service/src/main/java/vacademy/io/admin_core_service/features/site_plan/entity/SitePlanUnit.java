@@ -43,7 +43,15 @@ public class SitePlanUnit {
     @Column(name = "area_sqft", precision = 12, scale = 2)
     private BigDecimal areaSqft;
 
-    /** AVAILABLE | BOOKED | ON_REQUEST. */
+    /** Sides on a road, front first: "W:9,S:12" (direction : width in metres). Two sides = corner. */
+    @Column(name = "roads", length = 64)
+    private String roads;
+
+    /** Rupees; null = no price is shown. */
+    @Column(name = "rate_per_sqft", precision = 10, scale = 2)
+    private BigDecimal ratePerSqft;
+
+    /** AVAILABLE | HOLD | BOOKED | ON_REQUEST. */
     @Column(name = "status", nullable = false, length = 16)
     private String status;
 

@@ -2,6 +2,7 @@
     "title": "Plot layouts",
     "status": {
         "AVAILABLE": "Available",
+        "HOLD": "On hold",
         "ON_REQUEST": "Ask us",
         "BOOKED": "Booked"
     },
@@ -22,6 +23,27 @@
     "savedNote": "Note saved for {{plots}}",
     "saveFailed": "Not saved. Check your connection and try again.",
     "sqft": "{{area}} sq ft",
+    "facing": "Faces (front road)",
+    "secondRoad": "Second road, if a corner plot",
+    "notSet": "Not set",
+    "notCorner": "Not a corner plot",
+    "roadWidth": "Width in m",
+    "saveRoads": "Save facing",
+    "rate": "Rate per sq ft (₹)",
+    "ratesDiffer": "Different rates",
+    "rateHint": "Shown on the website as soon as you save. Leave empty to show \"Call for the price\".",
+    "saveRate": "Save rate",
+    "savedDetails": "Saved for {{plots}}",
+    "dir": {
+        "N": "North",
+        "NE": "North-east",
+        "E": "East",
+        "SE": "South-east",
+        "S": "South",
+        "SW": "South-west",
+        "W": "West",
+        "NW": "North-west"
+    },
     "editor": {
         "planId": "Layout",
         "choose": "Choose a layout",
@@ -34,6 +56,9 @@
         "whatsappMessage": "WhatsApp message",
         "messageHint": "{plot}, {size} and {area} are filled in for the plot the visitor picked.",
         "note": "Small print under the map",
-        "showAvailableList": "List available plots under the map"
+        "showAvailableList": "List available plots under the map",
+        "audienceId": "Lead list for \"Request a call back\"",
+        "audienceHint": "The plot number goes into the form's message box, so the list needs a long-text field. Choose none to hide the button.",
+        "directionsUrl": "Google Maps link for directions"
     }
 }

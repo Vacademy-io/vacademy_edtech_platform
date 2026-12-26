@@ -6,9 +6,10 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.util.List;
 
-/** status null leaves the status; note null leaves the note, "" clears it. */
+/** A field left null is not changed. note "", roads "" and rate_per_sqft 0 clear theirs. */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -25,5 +26,7 @@ public class SitePlanUnitsUpdateRequest {
         private String code;
         private String status;
         private String note;
+        private String roads;
+        private BigDecimal ratePerSqft;
     }
 }

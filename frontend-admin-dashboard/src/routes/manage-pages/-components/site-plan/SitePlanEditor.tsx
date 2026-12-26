@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { CampaignPicker } from '../CampaignPicker';
 import { useSitePlans } from '../../-hooks/use-site-plans';
 
 interface SitePlanEditorProps {
@@ -70,6 +71,19 @@ export const SitePlanEditor = ({ component, pageId, updateComponent }: SitePlanE
                 />
                 <p className="text-caption text-neutral-500">{t('editor.messageHint')}</p>
             </div>
+            <div className="space-y-1">
+                <CampaignPicker
+                    label={t('editor.audienceId')}
+                    value={props.audienceId || ''}
+                    onChange={(id, name) =>
+                        updateComponent(pageId, component.id, {
+                            props: { ...props, audienceId: id, audienceName: name },
+                        })
+                    }
+                />
+                <p className="text-caption text-neutral-500">{t('editor.audienceHint')}</p>
+            </div>
+            {field('directionsUrl')}
             {field('note')}
             <div className="flex items-center justify-between">
                 <Label htmlFor="sp-list">{t('editor.showAvailableList')}</Label>

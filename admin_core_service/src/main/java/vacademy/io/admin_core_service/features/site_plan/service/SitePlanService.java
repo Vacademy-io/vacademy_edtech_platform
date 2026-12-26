@@ -19,6 +19,8 @@ import vacademy.io.admin_core_service.features.site_plan.repository.SitePlanUnit
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
 
+import java.math.BigDecimal;
+import java.util.regex.Pattern;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -36,7 +38,10 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class SitePlanService {
 
-    static final Set<String> STATUSES = Set.of("AVAILABLE", "BOOKED", "ON_REQUEST");
+    static final Set<String> STATUSES = Set.of("AVAILABLE", "HOLD", "BOOKED", "ON_REQUEST");
+    private static final String ROAD = "(N|NE|E|SE|S|SW|W|NW)(:\\d{1,2}(\\.\\d)?)?";
+    private static final Pattern ROADS = Pattern.compile(ROAD + "(," + ROAD + "){0,3}");
+    private static final BigDecimal MAX_RATE = new BigDecimal("1000000");
     private static final int MAX_NOTE = 500;
     private static final int MAX_PLANS = 20;
 
@@ -83,6 +88,7 @@ public class SitePlanService {
             rows.add(SitePlanUnit.builder().sitePlanId(plan.getId()).code(code).sortOrder(rows.size())
                     .dimensions(dto.getDimensions()).areaSqft(dto.getAreaSqft())
                     .status(dto.getStatus() == null ? "ON_REQUEST" : requireStatus(dto.getStatus()))
+                    .roads(cleanRoads(dto.getRoads())).ratePerSqft(cleanRate(dto.getRatePerSqft()))
                     .note(cleanNote(dto.getNote()))
                     .updatedBy(user.getUserId()).updatedAt(now()).build());
         }
@@ -105,6 +111,8 @@ public class SitePlanService {
             SitePlanUnitsUpdateRequest.Change change = changes.get(row.getCode());
             if (change.getStatus() != null) row.setStatus(requireStatus(change.getStatus()));
             if (change.getNote() != null) row.setNote(cleanNote(change.getNote()));
+            if (change.getRoads() != null) row.setRoads(cleanRoads(change.getRoads()));
+            if (change.getRatePerSqft() != null) row.setRatePerSqft(cleanRate(change.getRatePerSqft()));
             row.setUpdatedBy(user.getUserId());
             row.setUpdatedAt(now());
         }
@@ -125,7 +133,7 @@ public class SitePlanService {
         return SitePlanResponse.builder().id(plan.getId()).name(plan.getName()).drawing(parse(plan.getDrawing()))
                 .units(rows.stream().map(u -> SitePlanUnitDto.builder()
                         .code(u.getCode()).dimensions(u.getDimensions()).areaSqft(u.getAreaSqft())
-                        .status(u.getStatus())
+                        .status(u.getStatus()).roads(u.getRoads()).ratePerSqft(u.getRatePerSqft())
                         .note(staff ? u.getNote() : null)
                         .updatedAt(staff ? u.getUpdatedAt() : null)
                         .build()).toList())
@@ -141,8 +149,21 @@ public class SitePlanService {
     }
 
     private static String requireStatus(String status) {
-        if (!STATUSES.contains(status)) throw bad("status must be AVAILABLE, BOOKED or ON_REQUEST");
+        if (!STATUSES.contains(status)) throw bad("status must be AVAILABLE, HOLD, BOOKED or ON_REQUEST");
         return status;
+    }
+
+    private static String cleanRoads(String roads) {
+        if (roads == null || roads.isBlank()) return null;
+        String value = roads.trim();
+        if (!ROADS.matcher(value).matches()) throw bad("roads must look like W:9 or W:9,S:12");
+        return value;
+    }
+
+    private static BigDecimal cleanRate(BigDecimal rate) {
+        if (rate == null || rate.signum() == 0) return null;
+        if (rate.signum() < 0 || rate.compareTo(MAX_RATE) > 0) throw bad("rate_per_sqft is out of range");
+        return rate;
     }
 
     private static String cleanNote(String note) {

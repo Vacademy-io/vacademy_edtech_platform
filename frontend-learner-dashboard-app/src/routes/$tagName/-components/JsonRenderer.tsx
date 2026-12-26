@@ -555,7 +555,7 @@ export const JsonRenderer: React.FC<JsonRendererProps> = ({
       case "sitePlan":
         // A colony's plot layout: drawing and plot status are rows staff
         // change in Manage Pages → Plot layouts, read live here.
-        return <SitePlanComponent key={id} {...props} isPreviewMode={isPreviewMode} />;
+        return <SitePlanComponent key={id} {...props} isPreviewMode={isPreviewMode} canEnquire={!!instituteId} />;
 
       case "leadForm":
         // An Audience campaign's form rendered inline — the form definition

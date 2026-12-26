@@ -9,7 +9,7 @@ import { BASE_URL } from "@/constants/urls";
 
 const publicAxios = axios.create({ withCredentials: false });
 
-export type PlotStatus = "AVAILABLE" | "BOOKED" | "ON_REQUEST";
+export type PlotStatus = "AVAILABLE" | "HOLD" | "BOOKED" | "ON_REQUEST";
 
 export interface SitePlanShape {
   kind: "ground" | "park" | "road";
@@ -44,6 +44,10 @@ export interface SitePlanPlot {
   dimensions?: string | null;
   area_sqft?: number | null;
   status: PlotStatus;
+  /** Sides on a road, front first: "W:9,S:12" (direction : width in metres). */
+  roads?: string | null;
+  /** Rupees; absent = the visitor is asked to call for the price. */
+  rate_per_sqft?: number | null;
 }
 
 export interface SitePlan {

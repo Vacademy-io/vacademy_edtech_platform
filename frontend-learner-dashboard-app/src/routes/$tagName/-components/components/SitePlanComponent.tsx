@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { MagnifyingGlassMinus, MagnifyingGlassPlus, Phone, WhatsappLogo, X } from "@phosphor-icons/react";
+import { MagnifyingGlassMinus, MagnifyingGlassPlus } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import {
   getSitePlan,
@@ -9,22 +9,26 @@ import {
   type SitePlanPlot,
 } from "../../-services/site-plan-service";
 import {
+  MAX_COMPARE,
   PLOT_STATUSES,
   SIZE_RANGES,
   countByStatus,
   matchesFilter,
+  plotFromSearch,
   telHref,
-  whatsappHref,
   type SizeRangeId,
 } from "../../-utils/site-plan";
+import { SitePlanCompare } from "./SitePlanCompare";
+import { SitePlanPlotCard } from "./SitePlanPlotCard";
+import { PLOT_CLASS, SWATCH_CLASS, usePlotText } from "./site-plan-look";
 
 /**
  * Plot layout: a colony's plan as a map a buyer can tap.
  *
  * The drawing and each plot's status are rows staff change in Manage Pages →
  * Plot layouts, read live here, so marking a plot booked never means
- * republishing the site. Status is shown by colour AND by a cross (booked) or
- * a dashed edge (not confirmed), so it does not depend on colour alone. The
+ * republishing the site. Status is shown by colour AND by a cross (booked), a
+ * single stroke (on hold) or a dashed edge (not confirmed), so it does not depend on colour alone. The
  * available plots are also listed as text under the map.
  */
 
@@ -39,19 +43,15 @@ export interface SitePlanComponentProps {
   showAvailableList?: boolean;
   /** Small print under the map. */
   note?: string;
+  /** Lead list whose form "Request a call back" opens, with the plot filled in. */
+  audienceId?: string;
+  /** Google Maps link to the site. */
+  directionsUrl?: string;
+  /** False where no institute is known, so a form could not be sent. */
+  canEnquire?: boolean;
   isPreviewMode?: boolean;
 }
 
-const PLOT_CLASS: Record<PlotStatus, string> = {
-  AVAILABLE: "fill-success-100 stroke-success-600",
-  ON_REQUEST: "fill-warning-50 stroke-warning-500",
-  BOOKED: "fill-neutral-200 stroke-neutral-400",
-};
-const SWATCH_CLASS: Record<PlotStatus, string> = {
-  AVAILABLE: "border-success-600 bg-success-100",
-  ON_REQUEST: "border-dashed border-warning-500 bg-warning-50",
-  BOOKED: "border-neutral-400 bg-neutral-200",
-};
 const SHAPE_CLASS: Record<string, string> = {
   ground: "fill-neutral-50 stroke-neutral-300",
   park: "fill-success-200",
@@ -79,6 +79,9 @@ export const SitePlanComponent: React.FC<SitePlanComponentProps> = ({
   whatsappMessage,
   showAvailableList = true,
   note,
+  audienceId,
+  directionsUrl,
+  canEnquire = true,
   isPreviewMode = false,
 }) => {
   const { t } = useTranslation("coursePlayerB");
@@ -88,6 +91,9 @@ export const SitePlanComponent: React.FC<SitePlanComponentProps> = ({
   const [size, setSize] = useState<SizeRangeId | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [zoom, setZoom] = useState(0);
+  const [compared, setCompared] = useState<string[]>([]);
+  const compareRef = useRef<HTMLDivElement>(null);
+  const text = usePlotText();
   const mapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -95,7 +101,15 @@ export const SitePlanComponent: React.FC<SitePlanComponentProps> = ({
     let live = true;
     setFailed(false);
     getSitePlan(planId)
-      .then((p) => live && setPlan(p))
+      .then((p) => {
+        if (!live) return;
+        setPlan(p);
+        // A shared link (?plot=B-12) opens on its plot.
+        const asked = plotFromSearch(window.location.search, p.units);
+        if (!asked) return;
+        setSelected(asked);
+        requestAnimationFrame(() => mapRef.current?.scrollIntoView?.({ block: "start" }));
+      })
       .catch(() => live && setFailed(true));
     return () => {
       live = false;
@@ -115,13 +129,31 @@ export const SitePlanComponent: React.FC<SitePlanComponentProps> = ({
     ) : null;
   }
 
-  const statusLabel = (s: PlotStatus) => t(`sitePlan.status.${s}`);
-  const area = (p: SitePlanPlot) =>
-    p.area_sqft ? t("sitePlan.sqft", { area: Math.round(p.area_sqft).toLocaleString("en-IN") }) : "";
   const describe = (p: SitePlanPlot) =>
-    [t("sitePlan.plot", { code: p.code }), p.dimensions, area(p), statusLabel(p.status)].filter(Boolean).join(", ");
+    [t("sitePlan.plot", { code: p.code }), p.dimensions, text.area(p), text.status(p.status)].filter(Boolean).join(", ");
   const current = selected ? plots.get(selected) : undefined;
-  const message = whatsappMessage || t("sitePlan.whatsappMessage");
+  const comparedPlots = compared.flatMap((code) => plots.get(code) || []);
+
+  const toggleCompare = (code: string) =>
+    setCompared((prev) =>
+      prev.includes(code) ? prev.filter((c) => c !== code) : prev.length < MAX_COMPARE ? [...prev, code] : prev
+    );
+  const seeOnMap = (code: string) => {
+    setSelected(code);
+    // The plot and its contact card are up at the map.
+    mapRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  };
+  // The page shell owns the form dialog (see AudienceFormModal).
+  const enquire = (code: string) =>
+    window.dispatchEvent(
+      new CustomEvent("openAudienceForm", {
+        detail: {
+          audienceId,
+          title: t("sitePlan.enquiryTitle", { code }),
+          initialMessage: t("sitePlan.enquiryMessage", { code }),
+        },
+      })
+    );
 
   const chip = (active: boolean) =>
     cn(
@@ -130,29 +162,6 @@ export const SitePlanComponent: React.FC<SitePlanComponentProps> = ({
         ? "border-primary-500 bg-primary-500 text-white"
         : "border-catalogue-border bg-catalogue-bg-elevated text-catalogue-text-primary hover:border-primary-300"
     );
-
-  const contactButtons = (p: SitePlanPlot) => (
-    <div className="flex flex-wrap gap-2">
-      {whatsappHref(whatsapp || phone, message, p) && (
-        <a
-          href={whatsappHref(whatsapp || phone, message, p)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-success-600 px-4 text-sm font-semibold text-white"
-        >
-          <WhatsappLogo className="size-5" weight="fill" /> {t("sitePlan.askOnWhatsapp")}
-        </a>
-      )}
-      {telHref(phone) && (
-        <a
-          href={telHref(phone)}
-          className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-primary-500 px-4 text-sm font-semibold text-primary-500"
-        >
-          <Phone className="size-5" weight="fill" /> {t("sitePlan.call")}
-        </a>
-      )}
-    </div>
-  );
 
   return (
     <section className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8" data-site-plan>
@@ -191,7 +200,7 @@ export const SitePlanComponent: React.FC<SitePlanComponentProps> = ({
                 className={chip(status === s)}
               >
                 <span className={cn("size-4 rounded border-2", SWATCH_CLASS[s])} aria-hidden />
-                {statusLabel(s)} <span className="tabular-nums">{counts[s]}</span>
+                {text.status(s)} <span className="tabular-nums">{counts[s]}</span>
               </button>
             ))}
           </div>
@@ -284,11 +293,13 @@ export const SitePlanComponent: React.FC<SitePlanComponentProps> = ({
                           strokeDasharray={p.status === "ON_REQUEST" && selected !== u.code ? "4 3" : undefined}
                           className={cn(PLOT_CLASS[p.status], selected === u.code && "stroke-primary-500")}
                         />
-                        {p.status === "BOOKED" && (
+                        {(p.status === "BOOKED" || p.status === "HOLD") && (
                           <path
-                            d={`M${b.x0 + 3} ${b.y0 + 3}L${b.x1 - 3} ${b.y1 - 3}M${b.x1 - 3} ${b.y0 + 3}L${b.x0 + 3} ${b.y1 - 3}`}
+                            d={`M${b.x1 - 3} ${b.y0 + 3}L${b.x0 + 3} ${b.y1 - 3}${
+                              p.status === "BOOKED" ? `M${b.x0 + 3} ${b.y0 + 3}L${b.x1 - 3} ${b.y1 - 3}` : ""
+                            }`}
                             strokeWidth={0.8}
-                            className="stroke-neutral-400"
+                            className={p.status === "BOOKED" ? "stroke-neutral-400" : "stroke-info-500"}
                           />
                         )}
                         <text
@@ -302,7 +313,9 @@ export const SitePlanComponent: React.FC<SitePlanComponentProps> = ({
                           className={
                             p.status === "BOOKED"
                               ? "fill-neutral-600 stroke-neutral-200"
-                              : "fill-neutral-900 stroke-transparent font-semibold"
+                              : p.status === "HOLD"
+                                ? "fill-neutral-900 stroke-info-100 font-semibold"
+                                : "fill-neutral-900 stroke-transparent font-semibold"
                           }
                         >
                           {u.code}
@@ -321,41 +334,38 @@ export const SitePlanComponent: React.FC<SitePlanComponentProps> = ({
                 aria-live="polite"
               >
                 {current ? (
-                  <>
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="text-xl font-bold text-catalogue-text-primary">
-                          {t("sitePlan.plot", { code: current.code })}
-                        </p>
-                        <p className="mt-1 text-base text-catalogue-text-secondary">
-                          {[current.dimensions, area(current)].filter(Boolean).join(" · ")}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        aria-label={t("sitePlan.close")}
-                        onClick={() => setSelected(null)}
-                        className="-mr-2 -mt-2 flex size-11 shrink-0 items-center justify-center text-catalogue-text-muted"
-                      >
-                        <X className="size-5" />
-                      </button>
-                    </div>
-                    <p className="my-4 flex items-center gap-2 text-base font-semibold text-catalogue-text-primary">
-                      <span className={cn("size-4 rounded border-2", SWATCH_CLASS[current.status])} aria-hidden />
-                      {statusLabel(current.status)}
-                    </p>
-                    {current.status === "BOOKED" ? (
-                      <p className="text-sm text-catalogue-text-secondary">{t("sitePlan.bookedHint")}</p>
-                    ) : (
-                      contactButtons(current)
-                    )}
-                  </>
+                  <SitePlanPlotCard
+                    // A new plot starts with its details closed and nothing "copied".
+                    key={current.code}
+                    plan={plan}
+                    plot={current}
+                    phone={phone}
+                    whatsapp={whatsapp}
+                    whatsappMessage={whatsappMessage}
+                    directionsUrl={directionsUrl}
+                    onEnquire={audienceId && canEnquire ? () => enquire(current.code) : undefined}
+                    compared={compared}
+                    onToggleCompare={() => toggleCompare(current.code)}
+                    onSeeCompare={() => compareRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" })}
+                    onClose={() => setSelected(null)}
+                  />
                 ) : (
                   <p className="text-base text-catalogue-text-secondary">{t("sitePlan.tapHint")}</p>
                 )}
               </div>
             </div>
           </div>
+
+          {comparedPlots.length > 0 && (
+            <div ref={compareRef} className="mt-8 scroll-mt-24">
+              <SitePlanCompare
+                plots={comparedPlots}
+                onRemove={toggleCompare}
+                onSee={seeOnMap}
+                onClear={() => setCompared([])}
+              />
+            </div>
+          )}
 
           {showAvailableList && (
             <div className="mt-8">
@@ -370,11 +380,7 @@ export const SitePlanComponent: React.FC<SitePlanComponentProps> = ({
                     <li key={p.code}>
                       <button
                         type="button"
-                        onClick={() => {
-                          setSelected(p.code);
-                          // The plot and its contact card are up at the map.
-                          mapRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
-                        }}
+                        onClick={() => seeOnMap(p.code)}
                         aria-pressed={selected === p.code}
                         className={cn(
                           "w-full rounded-lg border px-3 py-2 text-left",
@@ -385,7 +391,7 @@ export const SitePlanComponent: React.FC<SitePlanComponentProps> = ({
                       >
                         <span className="block font-semibold text-catalogue-text-primary">{p.code}</span>
                         <span className="block text-sm text-catalogue-text-secondary">{p.dimensions}</span>
-                        <span className="block text-sm text-catalogue-text-secondary">{area(p)}</span>
+                        <span className="block text-sm text-catalogue-text-secondary">{text.area(p)}</span>
                       </button>
                     </li>
                   ))}

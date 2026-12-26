@@ -599,6 +599,8 @@ export const buildComponentTemplates = (t: TFunction): Record<string, Omit<Compo
             phone: '',
             whatsapp: '',
             whatsappMessage: '',
+            audienceId: '',
+            directionsUrl: '',
             note: '',
             showAvailableList: true,
         },
