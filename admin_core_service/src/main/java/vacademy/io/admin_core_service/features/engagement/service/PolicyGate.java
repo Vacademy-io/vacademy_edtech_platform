@@ -53,6 +53,19 @@ public class PolicyGate {
     @Value("${engagement.quiet.timezone:Asia/Kolkata}")
     private String quietTimezone;
 
+    /**
+     * R7: minutes after the floor's quiet start (21:00) in which a fresh enquiry may still get one
+     * email or WhatsApp acknowledgement. 0 turns it off.
+     */
+    @Value("${engagement.quiet.ack-grace-minutes:90}")
+    private int ackGraceMinutes;
+
+    /**
+     * R7: how fresh the enquiry must be. The plan says 15 minutes; a lead is first looked at up to 15
+     * minutes after it lands and the sweep adds a few, so a form filled at 21:10 still qualifies.
+     */
+    public static final Duration ACK_FRESH = Duration.ofMinutes(30);
+
     public enum Verdict { PROCEED, SKIP_OPTED_OUT, SKIP_CAPPED }
 
     /** Batch consent check for a cohort — one query. */
@@ -189,6 +202,44 @@ public class PolicyGate {
             t = schedule.startOfNextAllowedDay(t);
         }
         return clampToAllowedWindow(engine, t);
+    }
+
+    /**
+     * R7: whether a first-touch acknowledgement of a fresh enquiry may go out at {@code t} although
+     * the institute floor is quiet: only in the first {@code ackGraceMinutes} after the floor starts
+     * (21:00 to 22:30 by default), never in the engine's own quiet hours and only on its sending days.
+     * The caller decides it is an acknowledgement (email or WhatsApp, never a call, a fresh inbound lead).
+     */
+    public boolean acknowledgementAllowedAt(EngagementEngine engine, Instant t) {
+        if (ackGraceMinutes <= 0 || t == null) return false;
+        ZoneId floorZone = ZoneId.of(quietTimezone);
+        int floorStart = quietStartHour * 60;
+        int graceEnd = (floorStart + Math.min(ackGraceMinutes, 180)) % 1440;
+        ZonedDateTime local = t.atZone(floorZone);
+        if (!inInterval(local.getHour() * 60 + local.getMinute(), floorStart, graceEnd)) return false;
+        try {
+            JsonNode qh = objectMapper.readTree(engine.getQuietHours());
+            if (qh.hasNonNull("startHour") && qh.hasNonNull("endHour")) {
+                int es = qh.get("startHour").asInt() * 60;
+                int ee = qh.get("endHour").asInt() * 60;
+                ZoneId engineZone = floorZone;
+                if (qh.hasNonNull("timezone")) {
+                    try {
+                        engineZone = ZoneId.of(qh.get("timezone").asText());
+                    } catch (Exception badZone) {
+                        // unknown zone id: the floor's zone
+                    }
+                }
+                ZonedDateTime eng = t.atZone(engineZone);
+                if (es != ee && es >= 0 && es < 1440 && ee >= 0 && ee < 1440
+                        && inInterval(eng.getHour() * 60 + eng.getMinute(), es, ee)) {
+                    return false;
+                }
+            }
+        } catch (Exception ignored) {
+            // unreadable engine quiet hours: the floor alone decides, as in clampToAllowedWindow
+        }
+        return EngagementSendSchedule.of(engine.getQuietHours(), objectMapper).allowsDay(t);
     }
 
     /**

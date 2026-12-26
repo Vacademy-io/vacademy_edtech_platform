@@ -67,6 +67,8 @@ public class EngagementDispatcher {
     public static final String VAR_EMAIL_TEMPLATE = "_emailTemplateId";
     /** The admin's time-boxed update this message shares: once it ends, this must not go out. */
     public static final String VAR_UPDATE_ID = "_updateId";
+    /** R7: a first-touch acknowledgement of a fresh enquiry, allowed in the evening grace window. */
+    public static final String VAR_ACKNOWLEDGEMENT = "_ack";
     /** An email answer: the sender node of the address the person wrote to, when not the engine's own. */
     public static final String VAR_REPLY_EMAIL_TYPE = "_replyEmailType";
     /** An email answer: the Message-ID of the person's email, so ours joins their thread. */

@@ -133,7 +133,9 @@ public interface EngagementActionRepository extends JpaRepository<EngagementActi
     // with no human step, so leaving it out would let the brain queue past the cap. SIMULATED is
     // never counted (a DRY_RUN never consumes the real cap). A row counts while either its draft or
     // its send time is in the window, so a draft sent days after it was written still counts for a
-    // full window after it went out. NULL subject
+    // full window after it went out. B6: a FAILED row known NOT to have landed does not count: WhatsApp
+    // reported it undeliverable (markDeliveryFailed, error text starting Not delivered:) or its charge
+    // was refunded because the provider refused it. A FAILED row of unknown outcome still counts. NULL subject
     // params are CAST so Postgres can infer the type (an un-cast null bind → "could not determine
     // data type of parameter" at runtime — a compile-clean, run-fatal trap on this hot path).
     @Query(value = """
@@ -141,7 +143,9 @@ public interface EngagementActionRepository extends JpaRepository<EngagementActi
             JOIN engagement_member m ON m.id = a.member_id
             WHERE a.institute_id = :instituteId
               AND a.kind IN ('TASK', 'SEND', 'REPLY')
-              AND (a.status IN ('SENT', 'DISPATCHING', 'FAILED', 'DONE')
+              AND (a.status IN ('SENT', 'DISPATCHING', 'DONE')
+                   OR (a.status = 'FAILED' AND a.credits_refunded_at IS NULL
+                       AND COALESCE(a.error_message, '') NOT LIKE 'Not delivered:%')
                    OR (a.kind = 'SEND' AND a.status = 'OPEN'))
               AND (a.created_at >= :since OR a.dispatched_at >= :since)
               AND ((CAST(:userId AS varchar) IS NOT NULL AND m.user_id = CAST(:userId AS varchar))
@@ -380,10 +384,16 @@ public interface EngagementActionRepository extends JpaRepository<EngagementActi
      * With allow_negative deducts, a row stays unbilled ONLY when /deduct is unreachable, so a standing
      * count is exactly the "keep autonomy off until the charge path is fixed" signal we want.
      */
+    //
+    // B6: AI calls are left out. AI calling bills them when they are placed, so the engine never sets
+    // credits_billed_at on them and reconciliation (findUnbilledSent) never picks them up: each
+    // autonomous AI-call SEND stayed unbilled for ever, and 25 of them paused an institute's auto-send
+    // for good. Counted exactly as reconciliation selects, so every row counted can be cleared.
     @Query(value = """
             SELECT count(*) FROM engagement_action
              WHERE institute_id = :instituteId AND kind = 'SEND' AND status = 'SENT'
                AND credits_billed_at IS NULL
+               AND COALESCE(channel, '') <> 'AI_CALL'
             """, nativeQuery = true)
     long countUnbilledSentForInstitute(@Param("instituteId") String instituteId);
 
@@ -464,6 +474,18 @@ public interface EngagementActionRepository extends JpaRepository<EngagementActi
             """, nativeQuery = true)
     int rescheduleDueSend(@Param("id") String id, @Param("scheduledFor") Instant scheduledFor,
                           @Param("now") Instant now);
+
+    /**
+     * B1: AI calls proposed for this member that expired without anyone placing them. An expired call
+     * is not a touch (TOUCH_PREDICATE), so without this the first-touch rule proposed the same call
+     * again at every decision and the lead never got a message: after one, the engine picks another channel.
+     */
+    @Query(value = """
+            SELECT count(*) FROM engagement_action
+             WHERE member_id = :memberId AND kind = 'TASK' AND action_type = 'SCHEDULE_AI_CALL'
+               AND status = 'EXPIRED'
+            """, nativeQuery = true)
+    long countExpiredAiCalls(@Param("memberId") String memberId);
 
     /** Touches of one member (TOUCH_PREDICATE). Zero means the next thing it does is the first touch. */
     @Query(value = "SELECT count(*) FROM engagement_action WHERE member_id = :memberId AND " + TOUCH_PREDICATE,

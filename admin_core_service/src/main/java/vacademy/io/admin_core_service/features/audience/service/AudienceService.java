@@ -275,6 +275,9 @@ public class AudienceService {
     @Autowired
     private vacademy.io.admin_core_service.features.timeline.service.TimelineEventService timelineEventService;
 
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.timeline.repository.TimelineEventRepository timelineEventRepository;
+
     @Autowired
     private vacademy.io.admin_core_service.features.audience.repository.LeadScoreRepository leadScoreRepository;
 
@@ -933,6 +936,8 @@ public class AudienceService {
             // Their lead may have been soft-deleted — revive it rather than leaving them
             // permanently invisible. Return either way: this is still a duplicate submission.
             reactivateSoftDeletedLeads(audience.getId(), userId);
+            logRepeatSubmission(audience.getId(), userId,
+                    StringUtils.hasText(dto.getSourceType()) ? dto.getSourceType() : "COURSE_CATALOGUE", false);
             return "You have already submitted your response for this campaign";
         }
 
@@ -1736,6 +1741,8 @@ public class AudienceService {
                     // Revive a soft-deleted lead instead of blackholing the resubmission.
                     reactivateSoftDeletedLeads(requestDTO.getAudienceId(), userId);
                     recordRepeatInterest(latestActiveLeadInList(requestDTO.getAudienceId(), userId), requestDTO);
+                    logRepeatSubmission(requestDTO.getAudienceId(), userId, requestDTO.getSourceType(),
+                            StringUtils.hasText(requestDTO.getCreatedByUserId()));
                     return "You have already submitted your response for this campaign";
                 }
 
@@ -2629,6 +2636,49 @@ public class AudienceService {
                 .orElse(null);
     }
 
+    /** Repeats of one form within this window are one re-enquiry: webhook retries, a double click. */
+    static final java.time.Duration RE_ENQUIRY_DEBOUNCE = java.time.Duration.ofMinutes(10);
+
+    /**
+     * R1: the same person filled the same list's form again (same email, so no new lead row). Until
+     * 2026-12-24 this only returned "already submitted": no timeline event, so the engine's re-enquiry
+     * wake never fired and nobody saw that they came back. Logs RE_ENQUIRY on their lead row, at most
+     * once per {@link #RE_ENQUIRY_DEBOUNCE}. Best effort: never fails the submission.
+     *
+     * <p>Only the person coming back counts: a row staff submit again (a CSV re-upload, Add lead) or a
+     * Lead Agent delivery is not an enquiry, and would wake cold leads as if they had asked again.
+     */
+    void logRepeatSubmission(String audienceId, String userId, String sourceType, boolean addedByStaff) {
+        if (timelineEventService == null || !StringUtils.hasText(audienceId) || !StringUtils.hasText(userId)) {
+            return;
+        }
+        if (addedByStaff || LeadSourceFamily.of(sourceType, false) == LeadSourceFamily.COLD_PROSPECT) {
+            return;
+        }
+        try {
+            AudienceResponse lead = latestActiveLeadInList(audienceId, userId);
+            if (lead == null) return;
+            if (timelineEventRepository != null
+                    && timelineEventRepository.existsByTypeAndTypeIdAndActionTypeAndCreatedAtAfter(
+                            "AUDIENCE_RESPONSE", lead.getId(), LeadJourneyActionType.RE_ENQUIRY.name(),
+                            Timestamp.from(java.time.Instant.now().minus(RE_ENQUIRY_DEBOUNCE)))) {
+                return;
+            }
+            Map<String, Object> metadata = new HashMap<>();
+            metadata.put("response_id", lead.getId());
+            metadata.put("audience_id", audienceId);
+            metadata.put("source_type", sourceType != null ? sourceType : "");
+            String leadUserId = lead.getUserId() != null ? lead.getUserId() : lead.getStudentUserId();
+            timelineEventService.logJourneyEvent("AUDIENCE_RESPONSE", lead.getId(),
+                    LeadJourneyActionType.RE_ENQUIRY, "SYSTEM", null, "Lead form",
+                    "Enquired again",
+                    "Filled the same form again" + (StringUtils.hasText(sourceType) ? " (" + sourceType + ")" : ""),
+                    metadata, leadUserId);
+        } catch (Exception e) {
+            logger.warn("Repeat submission to list {} not logged as a re-enquiry: {}", audienceId, e.getMessage());
+        }
+    }
+
     /** "Reattempt" on the existing lead's journey for a same-list repeat. Best-effort. */
     private void logSameListReattempt(AudienceResponse existing, AudienceResponse enquiry, String campaignName) {
         AudienceResponseRepository.PrimaryLeadRow lead = new AudienceResponseRepository.PrimaryLeadRow() {
@@ -3219,6 +3269,8 @@ public class AudienceService {
                     // Revive a soft-deleted lead instead of blackholing the resubmission.
                     reactivateSoftDeletedLeads(requestDTO.getAudienceId(), userId);
                     recordRepeatInterest(latestActiveLeadInList(requestDTO.getAudienceId(), userId), requestDTO);
+                    logRepeatSubmission(requestDTO.getAudienceId(), userId, requestDTO.getSourceType(),
+                            StringUtils.hasText(requestDTO.getCreatedByUserId()));
                     return "You have already submitted your response for this campaign";
                 }
 
@@ -7002,6 +7054,10 @@ public class AudienceService {
             // an admin has since deleted.
             reactivateSoftDeletedLeads(audienceId, userId);
             recordWebhookCampaignTouch(webhookUtm, instituteId, userId, processedData, audienceId);
+            // A Meta lead id seen before is Meta delivering the same form fill again, not a person.
+            if (metaLeadId == null || isNewMetaEnquiry(metaLeadId, audienceId, userId)) {
+                logRepeatSubmission(audienceId, userId, formProvider, false);
+            }
             return "You have already submitted your response for this campaign";
         }
 
