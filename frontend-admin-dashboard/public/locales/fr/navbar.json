@@ -1,6 +1,12 @@
 {
     "poweredBy": "Propulsé par",
     "logout": "Déconnexion",
+    "loadFailed": {
+        "message": "Impossible de charger les informations de votre compte. Vérifiez votre connexion internet.",
+        "retry": "Réessayer",
+        "retrying": "Nouvelle tentative…",
+        "pageWaiting": "Cette page s'ouvrira dès que les informations de votre compte seront chargées."
+    },
     "aria": {
         "goBack": "Retour",
         "openMenu": "Ouvrir le menu",

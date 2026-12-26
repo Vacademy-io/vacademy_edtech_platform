@@ -3,7 +3,7 @@ import { useSidebar } from '@/components/ui/sidebar';
 import { Navbar } from './top-navbar.tsx/navbar';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { InternalSideBar } from './internal-sidebar/internalSideBar';
 import { StudentSidebarProvider } from '@/routes/manage-students/students-list/-providers/student-sidebar-provider';
 import { InternalSidebarComponent } from './internal-sidebar/internalSidebarComponent';
@@ -32,6 +32,12 @@ import { isEvalezyMode } from '@/lib/evalezy-mode';
 import { EvalezyPageShell } from '@/routes/evalezy/-components/EvalezyPageShell';
 import { PendingClassFeedbackHost } from '@/components/live-class-feedback/PendingClassFeedbackHost';
 import { IncomingWhatsAppCallHost } from '@/components/whatsapp-calls/IncomingWhatsAppCallHost';
+import {
+    LayoutDataBoundary,
+    LayoutLoadBanner,
+    LayoutLoadWaiting,
+    useShellDataMissing,
+} from './layout-data-boundary';
 
 /**
  * New sidebar dimensions (Gmail-style two-bar):
@@ -99,6 +105,15 @@ export const LayoutContainer = ({
             : 0;
     const allowListOnly = useNavSnapshotStore((s) => s.snapshot?.allowListOnly === true);
 
+    // The navbar and sidebar load the institute and admin details. If that load gets no answer,
+    // they are replaced by a banner with Retry instead of a full-screen error; one Retry reloads
+    // both. The page itself waits: the institute store and the route guard's view of the
+    // sidebar (locked pages) come from this data, so the page must not open without it.
+    const [shellRetryKey, setShellRetryKey] = useState(0);
+    const retryShell = useCallback(() => setShellRetryKey((key) => key + 1), []);
+    const noSidebar = useCallback(() => null, []);
+    const shellDataMissing = useShellDataMissing();
+
     // Drawers that slide in from the right (shared Sheet and Sidebar) open beside the assistant's
     // panel instead of under it, so what the assistant opens stays in view (index.css reads this).
     useEffect(() => {
@@ -151,16 +166,20 @@ export const LayoutContainer = ({
             <IncomingWhatsAppCallHost />
             {/* Main Sidebar — the <Sidebar> component handles its own spacer div */}
             {showMainSidebar && !isMobile && (
-                <MySidebar sidebarComponent={sidebarComponent} />
+                <LayoutDataBoundary retryKey={shellRetryKey} fallback={noSidebar}>
+                    <MySidebar sidebarComponent={sidebarComponent} />
+                </LayoutDataBoundary>
             )}
 
             {/* Mobile Sidebar — rendered as Sheet/Drawer */}
             {showMainSidebar && isMobile && (
-                <MySidebar sidebarComponent={sidebarComponent} />
+                <LayoutDataBoundary retryKey={shellRetryKey} fallback={noSidebar}>
+                    <MySidebar sidebarComponent={sidebarComponent} />
+                </LayoutDataBoundary>
             )}
 
-            {/* Internal Sidebar */}
-            {(hasInternalSidebarComponent || internalSideBar) && (
+            {/* Internal Sidebar (part of the page, so it waits with it) */}
+            {!shellDataMissing && (hasInternalSidebarComponent || internalSideBar) && (
                 <div
                     className={cn(
                         isMobile || isTablet
@@ -195,7 +214,14 @@ export const LayoutContainer = ({
                 )}
                 style={assistantRoom ? { paddingInlineEnd: assistantRoom } : undefined} // design-lint-ignore: user-chosen panel width
             >
-                <Navbar showMobileBackButton={showMobileBackButton} />
+                <LayoutDataBoundary
+                    retryKey={shellRetryKey}
+                    fallback={({ retrying }) => (
+                        <LayoutLoadBanner retrying={retrying} onRetry={retryShell} />
+                    )}
+                >
+                    <Navbar showMobileBackButton={showMobileBackButton} />
+                </LayoutDataBoundary>
                 {/* Product sign-ups shown the four-page dashboard (Telleo): the platform trial
                     banner, asked only for them. Upgrade opens Telleo's plan page. */}
                 <TrialBanner
@@ -231,7 +257,11 @@ export const LayoutContainer = ({
                         )}
                     >
                         {/* Plan (MANAGED only) + locked-for-role guard for deep links. */}
-                        <RouteAccessGuard>{children}</RouteAccessGuard>
+                        {shellDataMissing ? (
+                            <LayoutLoadWaiting />
+                        ) : (
+                            <RouteAccessGuard>{children}</RouteAccessGuard>
+                        )}
                     </div>
                 </StudentSidebarProvider>
             </div>
