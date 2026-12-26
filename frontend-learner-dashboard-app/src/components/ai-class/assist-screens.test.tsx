@@ -90,6 +90,28 @@ describe("what staff who run a class are shown", () => {
     expect(html).toContain("Skip and say it again work while the AI teacher is explaining something.");
   });
 
+  it("lists the topics, with where the AI teacher is and a way to send her to another one", () => {
+    const outline = { outline: [{ title: "Force" }, { title: "Examples" }, { title: "" }], topic_index: 1, going_to: null };
+    const html = renderToStaticMarkup(<AssistantPanel controller={controller(state(staff, { ...desk, ...outline }))} camera={camera()} />);
+    expect(html).toContain("Topics");
+    expect(html).toContain("Force");
+    expect(html).toContain("Topic 3");
+    // Done, teaching now (start it again), and not yet taught (teach it next).
+    expect(html.match(/Done/g)).toHaveLength(1);
+    expect(html.match(/Teaching now/g)).toHaveLength(1);
+    expect(html.match(/Start again/g)).toHaveLength(1);
+    expect(html.match(/Teach this next/g)).toHaveLength(2);
+    // Once a topic is picked, it says so until she gets there, and nothing is "now".
+    const sent = renderToStaticMarkup(
+      <AssistantPanel controller={controller(state(staff, { ...desk, ...outline, going_to: 0 }))} camera={camera()} />,
+    );
+    expect(sent).toContain("Up next");
+    expect(sent).not.toContain("Teaching now");
+    expect(sent.match(/Teach this next/g)).toHaveLength(2);
+    // A server that sends no list: the panel is as it was.
+    expect(renderToStaticMarkup(<AssistantPanel controller={controller(state(staff, desk))} camera={camera()} />)).not.toContain("Teach this next");
+  });
+
   it("puts a shared screen in the board's place, and tells whoever shares it that it is on", () => {
     const speaking = { type: "control", t: 1, seq: 11, paused: false, ending: false, speaker: RAVI };
     const watching = { ...controller(state({}, speaking)), speakerView: { ...NO_SPEAKER_VIEW, screen: true } } as AiClassController;

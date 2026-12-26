@@ -138,6 +138,8 @@ export interface ClassAssist {
   skip(): void;
   /** Have the explanation being given said once more. */
   repeat(): void;
+  /** The lesson goes on from this topic (its place in `state.desk.outline`): at once, or when this person hands back. */
+  goTo(topic: number): void;
   /** This doubt was answered aloud by the assistant. */
   answerDoubt(doubtId: string): void;
   /** Take a doubt off the room's list. */
@@ -155,7 +157,7 @@ export const NO_SPEAKER_VIEW: ClassSpeakerView = { video: false, mount: nothing,
 export const NO_ASSIST: ClassAssist = {
   floor: "none", publishing: { mic: false, camera: false, screen: false, problem: null }, problem: null,
   start: nothing, pause: nothing, resume: nothing, end: nothing, takeFloor: async () => undefined,
-  setCamera: async () => undefined, setScreen: async () => undefined, giveBack: nothing, skip: nothing, repeat: nothing, answerDoubt: nothing,
+  setCamera: async () => undefined, setScreen: async () => undefined, giveBack: nothing, skip: nothing, repeat: nothing, goTo: nothing, answerDoubt: nothing,
   removeDoubt: nothing, askNow: nothing, mountOwn: nothing,
 };
 

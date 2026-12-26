@@ -335,7 +335,8 @@
             "no_question": "Write the question first.",
             "bad_options": "Give two to six choices, or none.",
             "too_many_waiting": "Three questions are already waiting. Ask again after one has been put to the class.",
-            "fallback": "The AI teacher could not do that just now."
+            "fallback": "The AI teacher could not do that just now.",
+            "bad_topic": "That topic is not in this lesson."
         },
         "link": {
             "title": "This link does not open a class",
@@ -344,6 +345,16 @@
         "closed": {
             "title": "You have left the class",
             "body": "You can close this tab. To come back, open the class again from your admin screen."
+        },
+        "outline": {
+            "title": "Topics",
+            "hint": "Choose where the AI teacher carries on. She goes there right away when she is teaching, or when you hand back if you are live. A question that is already open finishes first.",
+            "now": "Teaching now",
+            "done": "Done",
+            "next": "Up next",
+            "go": "Teach this next",
+            "again": "Start again",
+            "untitled": "Topic {{number}}"
         }
     },
     "end": {

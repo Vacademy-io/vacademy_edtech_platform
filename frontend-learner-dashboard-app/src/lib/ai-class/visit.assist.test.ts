@@ -107,10 +107,11 @@ describe("a member of staff running the class", () => {
     assist.repeat();
     assist.answerDoubt("d1");
     assist.removeDoubt("d2");
-    await wait(2_000);
+    assist.goTo(2);
+    await wait(8_000); // more than the room lets one device send at once: the last one waits its turn
     expect(controls()).toEqual([
       { action: "start" }, { action: "pause" }, { action: "resume" }, { action: "skip" }, { action: "repeat" },
-      { action: "answer_doubt", doubt_id: "d1" }, { action: "remove_doubt", doubt_id: "d2" },
+      { action: "answer_doubt", doubt_id: "d1" }, { action: "remove_doubt", doubt_id: "d2" }, { action: "goto", topic: 2 },
     ]);
   });
 

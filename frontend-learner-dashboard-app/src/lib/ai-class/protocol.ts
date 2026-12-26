@@ -489,6 +489,12 @@ export interface DeskEvent {
   questions_waiting: number;
   /** `can_jump`: an explanation is being given now, so it can be skipped or said again. */
   step: { can_jump: boolean };
+  /** The lesson, topic by topic (absent from an older server). */
+  outline?: { title: string }[];
+  /** The topic being taught (an index into `outline`). */
+  topic_index?: number;
+  /** The topic an assistant sent the lesson to, until the AI teacher gets there. */
+  going_to?: number | null;
 }
 
 /** The teacher did not do what an assistant asked, and why. */
@@ -496,7 +502,7 @@ export interface ControlRefusedEvent {
   type: "control_refused";
   t: number;
   action: string;
-  /** someone_is_speaking | not_in_class | no_question | bad_options | too_many_waiting */
+  /** someone_is_speaking | not_in_class | no_question | bad_options | too_many_waiting | bad_topic */
   reason: string;
 }
 
@@ -554,6 +560,8 @@ export type ClassOutgoing =
   /** From an assistant only; ignored from anyone else. */
   | { type: "control"; action: "pause" | "resume" | "end" | "start" | "give_back" | "skip" | "repeat" }
   | { type: "control"; action: "remove_doubt" | "answer_doubt"; doubt_id: string }
+  /** The lesson goes on from this topic (an index into the desk's `outline`). */
+  | { type: "control"; action: "goto"; topic: number }
   /** Speak to the room in place of the AI teacher (`camera`: be seen too). Sent again to switch the camera. */
   | { type: "control"; action: "take_floor"; camera: boolean }
   /** A question put to the room on the spot: 2 to 6 options (with or without a right one), or none for a typed answer. */

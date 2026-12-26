@@ -68,6 +68,7 @@ ASKED_NOW_SECONDS = (5, 120)
 # What an assistant's desk shows of the room: this many doubts and raised hands.
 DESK_DOUBTS = 20
 DESK_HANDS = 20
+DESK_TOPICS = 40
 # "hello" asks for the class as it stands (a whole snapshot): one seat is
 # answered at most this often, however often it asks.
 HELLO_EVERY_MS = 1000
@@ -215,7 +216,9 @@ class ClassEngine:
         self._cuts = 0                     # times the teacher's voice was cut off for the assistant
         self._held_for_speaker = False     # the lesson is standing still while the assistant speaks
         self._jump: Optional[str] = None   # "skip" | "repeat": asked for the step being taught
+        self._goto: Optional[int] = None   # the topic an assistant chose for the lesson to go on from
         self._in_step = False              # a step's explanation is being given (skip/repeat apply)
+        self._walking = False              # the lesson itself is being taught (not the lobby, not the goodbye)
         self._asked_now: List[Dict[str, Any]] = []   # questions an assistant asked on the spot, waiting
         self._asked_now_n = 0
         self._asking_now = False
@@ -429,6 +432,25 @@ class ClassEngine:
         if action == "ask_now":
             await self._take_question(by, data)
             return
+        if action == "goto":
+            # Where the lesson goes on from: the topic the assistant picked. What is being explained
+            # now is left there; a question that is open is finished first.
+            topic = data.get("topic")
+            if isinstance(topic, bool) or not isinstance(topic, int) or not 0 <= topic < len(self.plan.topics):
+                if by:
+                    await self._send(by, {"type": "control_refused", "action": action, "reason": "bad_topic"})
+                return
+            if self._stop or self.phase == ENDED:
+                return
+            self._goto = topic
+            if self._in_step and self._jump is None:
+                self._jump = "skip"
+            if self._walking and self.round is None and self._speaker is None:
+                # Whatever she is saying stops here (an explanation, a summing up, a question
+                # being read out). Only a question that is already open runs to its bell.
+                await self._hush()
+            await self._send_desks()
+            return
         if action in ("skip", "repeat"):
             # Only the explanation being given now can be skipped or said again.
             if self._in_step and self._jump is None and not self._stop:
@@ -578,13 +600,13 @@ class ClassEngine:
         prepare = getattr(self.room, "prepare", None)
         i, ready = 0, False
         while i < len(segments):
-            if self._stop or self._jump is not None:
+            if self._stop or self._jump is not None or self._leaving():
                 return
             # An assistant is speaking to the room, or has asked a question
             # on the spot: that comes first, and her words wait for it.
             if not await self._clear_to_speak():
                 return
-            if self._stop or self._jump is not None:
+            if self._stop or self._jump is not None or self._leaving():
                 return
             if not ready:
                 # A room that can, gets the whole line first: it makes the voice for
@@ -611,12 +633,17 @@ class ClassEngine:
                     logger.exception("class %s: speak failed", self.cfg.class_id)
                 if cuts == self._cuts:
                     await self.room.sleep(min(max(len(segment) / 14.0, 1.5), 12.0))
-            if cuts != self._cuts and not self._stop and self._jump is None:
+            if cuts != self._cuts and not self._stop and self._jump is None and not self._leaving():
                 # Cut off in the middle of this piece: it is said again, whole,
                 # once the room is hers again.
                 ready = False
                 continue
             i += 1
+
+    def _leaving(self) -> bool:
+        """An assistant picked the topic to teach next: nothing more is said
+        of where the lesson is now."""
+        return self._walking and self._goto is not None
 
     async def _clear_to_speak(self) -> bool:
         """Wait while an assistant is speaking to the room, and put any
@@ -884,6 +911,10 @@ class ClassEngine:
             "staff": sum(1 for m in self.members.values() if m.present and m.staff),
             "questions_waiting": len(self._asked_now),
             "step": {"can_jump": self._in_step and self._jump is None},
+            # The lesson, topic by topic: where it is, and where the assistant sent it next (if anywhere).
+            "outline": [{"title": (t.title or "")[:120]} for t in self.plan.topics[:DESK_TOPICS]],
+            "topic_index": self.topic_i,
+            "going_to": self._goto,
         }
 
     async def _send_desks(self) -> None:
@@ -1153,12 +1184,22 @@ class ClassEngine:
     async def _walk(self) -> None:
         """Teach from the cursor to the end of the lesson, saving the class
         at every step."""
-        first_ti, first_ci = self._cursor
-        for ti in range(first_ti, len(self.plan.topics)):
-            topic = self.plan.topics[ti]
-            start = first_ci if ti == first_ti else 0
+        self._walking = True
+        try:
+            await self._walk_on()
+        finally:
+            self._walking = False
+
+    async def _walk_on(self) -> None:
+        ti, start = self._cursor
+        while ti < len(self.plan.topics):
             if not await self._gate():
                 return
+            if self._goto is not None:
+                # An assistant chose where the lesson goes on from (also before anything was taught).
+                ti, start = await self._take_goto(), 0
+                continue
+            topic = self.plan.topics[ti]
             self.topic_i = ti
             await self._set_phase(TEACHING)
             # A fresh board for the topic. Carrying on mid-topic after a
@@ -1169,6 +1210,8 @@ class ClassEngine:
                 moved_on = False           # the question's marks, once recorded, already saved this step as done
                 if not await self._gate():
                     return
+                if self._goto is not None:
+                    break
                 # A video task is skipped: a room cannot be made to watch each
                 # at their own pace; it stays a one-to-one activity.
                 if not concept.is_media_task:
@@ -1180,6 +1223,8 @@ class ClassEngine:
                     self._ahead(self._line_after(ti, ci))
                     if self._guess_line(concept):
                         await self._guess(concept)
+                        if self._goto is not None:
+                            break
                     # An assistant may have this explanation said again, or skipped
                     # (its question is then skipped with it).
                     self._jump, self._in_step = None, True
@@ -1192,16 +1237,22 @@ class ClassEngine:
                     finally:
                         self._in_step = False
                     skipped, self._jump = self._jump == "skip", None
-                    if concept.has_check and not skipped and await self._gate():
+                    if concept.has_check and not skipped and self._goto is None and await self._gate():
                         moved_on = await self._quiz(concept, after=(ti, ci + 1))
                 if self._suspended:
                     return                 # not saved as done: the next server teaches it again
+                if self._goto is not None:
+                    break                  # the lesson leaves this topic here
                 if not moved_on:
                     self.done += 1
                     await self._advance(ti, ci + 1)
                 await self._emit({"type": "progress", "progress": self.progress()})
+            if self._goto is not None:
+                continue                   # no summing up of a topic that was left: the top of the loop goes there
             if not await self._gate():
                 return
+            if self._goto is not None:
+                continue
             # Made while the topic is summed up: who is in the lead, the call for
             # questions when there are some, and the first words of the next
             # topic (after the last topic, the goodbye).
@@ -1213,11 +1264,29 @@ class ClassEngine:
             self._ahead(self._closing_line() if last_topic else self._line_after(ti + 1, -1))
             self._look_at_doubts()         # the ones still waiting, while the topic is summed up
             await self._recap(topic)
-            await self._leaderboard(announce=not last_topic)
-            await self._doubt_break(topic)
+            if self._goto is None:
+                await self._leaderboard(announce=not last_topic)
+            if self._goto is None:
+                await self._doubt_break(topic)
             if self._suspended:
                 return
-            await self._advance(ti + 1, 0)
+            if self._goto is not None:
+                continue
+            ti, start = ti + 1, 0
+            await self._advance(ti, 0)
+
+    async def _take_goto(self) -> int:
+        """Move the lesson to the topic an assistant picked, and say so. A
+        topic taught a second time asks its questions again, as new ones."""
+        target, self._goto, self._jump = int(self._goto or 0), None, None
+        self.topic_i = target
+        self.done = sum(len(t.concepts) for t in self.plan.topics[:target])
+        await self._advance(target, 0)
+        await self._emit({"type": "progress", "progress": self.progress()})
+        await self._send_desks()
+        self._ahead(self._line_after(target, -1))
+        await self._say(lines.say("go_to", self.lang, title=self.plan.topics[target].title))
+        return target
 
     def _guess_line(self, concept: sm.Concept) -> Optional[str]:
         """The quick guess asked before a concept is taught, as it is said; None when there is none."""
@@ -1437,7 +1506,7 @@ class ClassEngine:
                                concept_id=None, opens_at_ms=now, closes_at_ms=now + seconds * 1000, number=0)
         self._ahead(lines.say("poll_done", self.lang))
         await self._say(self._guess_line(concept) or prompt)
-        if self._stop or not await self._open_round(rnd):
+        if self._stop or self._leaving() or not await self._open_round(rnd):
             self.round = None
             return
         for a in rnd.answers.values():
@@ -1461,7 +1530,7 @@ class ClassEngine:
         line, rnd = self._quiz_line(concept)
         number = rnd.number
         await self._say(line)
-        if self._stop or not await self._open_round(rnd):
+        if self._stop or self._leaving() or not await self._open_round(rnd):
             # The class was ended, or is moving to another server, before the
             # bell: the question counts for no one, and nobody is marked as
             # having missed it.
@@ -1675,7 +1744,7 @@ class ClassEngine:
         if hand is not None:
             await self._give_floor(hand)
             top = self.doubts.top(per, with_floor=True)
-        if self._stop:
+        if self._stop or self._leaving():
             if ahead is not None:
                 ahead.cancel()
             return
@@ -1686,7 +1755,7 @@ class ClassEngine:
         answers = await (ahead if ahead is not None else self._answers_for(top, topic, notes))
         said = 0
         for i, d in enumerate(top):
-            if self._stop:
+            if self._stop or self._leaving():
                 break
             ans = answers[i] if answers is not None else None
             asked_aloud = d.checked is None        # from the floor: not looked at before now
@@ -1710,7 +1779,7 @@ class ClassEngine:
             await self._say(f"{_closed(lines.say('doubt_asks', self.lang, name=d.by_name, text=question))} {answer}")
             self.doubts.mark_answered([d.id])
         self._dirty = True
-        if not said and not self._stop:
+        if not said and not self._stop and not self._leaving():
             # No answer available: say so honestly and keep the doubts open
             # for the human teacher (they are stored with the class).
             await self._say(lines.say("doubt_noted", self.lang))

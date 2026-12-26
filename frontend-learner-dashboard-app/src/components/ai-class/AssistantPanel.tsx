@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowCounterClockwise, ChatCircleDots, Check, EyeSlash, HandPalm, Info, Microphone, Pause, Play, PlayCircle, Question, Screencast,
+  ArrowCounterClockwise, ChatCircleDots, Check, EyeSlash, HandPalm, Info, ListNumbers, Microphone, Pause, Play, PlayCircle, Question, Screencast,
   SkipForward, Stop, Trash, VideoCamera, VideoCameraSlash, WarningCircle,
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
@@ -22,7 +22,7 @@ import { useNumbers } from "./use-numbers";
 import type { OwnCamera } from "./use-own-camera";
 
 /** Why the teacher did not do what was asked, in words; anything new gets the general line. */
-const REFUSALS = new Set(["someone_is_speaking", "not_in_class", "no_question", "bad_options", "too_many_waiting"]);
+const REFUSALS = new Set(["someone_is_speaking", "not_in_class", "no_question", "bad_options", "too_many_waiting", "bad_topic"]);
 
 const Line: React.FC<{ tone: "problem" | "note"; children: React.ReactNode }> = ({ tone, children }) => (
   <p
@@ -50,6 +50,67 @@ const ControlNote: React.FC<{ controller: AiClassController }> = ({ controller }
     return <Line tone="problem">{t(REFUSALS.has(note.reason) ? `assist.refused.${note.reason}` : "assist.refused.fallback")}</Line>;
   }
   return note.action === "ask_now" ? <Line tone="note">{t("assist.ask.taken")}</Line> : null;
+};
+
+/**
+ * The lesson topic by topic: where the AI teacher is, and a way to send her to
+ * another one. She goes there at once when she is teaching, and when this
+ * person hands the class back if they are the one speaking.
+ */
+const Outline: React.FC<{ controller: AiClassController; lobby: boolean }> = ({ controller, lobby }) => {
+  const { t } = useTranslation("aiClass");
+  const { number } = useNumbers();
+  const { assist, state } = controller;
+  const outline = state.desk?.outline ?? [];
+  if (outline.length === 0) return null;
+  const going = state.desk?.going_to ?? null;
+  const now = lobby ? -1 : (state.desk?.topic_index ?? -1);
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-caption text-muted-foreground">{t("assist.outline.hint")}</p>
+      <ol className="flex flex-col gap-1">
+        {outline.map((topic, i) => {
+          const chosen = i === going;
+          const current = i === now && going === null;
+          const status = chosen
+            ? t("assist.outline.next")
+            : current
+              ? t("assist.outline.now")
+              : i < now
+                ? t("assist.outline.done")
+                : null;
+          return (
+            <li
+              // A lesson's topics have no ids here and never move: their place is their key.
+              key={i}
+              className={cn(
+                "flex items-center gap-2 rounded-xl border border-border p-2",
+                chosen ? "bg-warning-50" : current ? "bg-primary-50" : "bg-card",
+              )}
+            >
+              <span className="w-5 shrink-0 text-center text-caption text-muted-foreground">{number(i + 1)}</span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-body text-foreground">{topic.title || t("assist.outline.untitled", { number: number(i + 1) })}</p>
+                {status && <p className="text-caption text-muted-foreground">{status}</p>}
+              </div>
+              {!chosen && (
+                <MyButton
+                  type="button"
+                  buttonType="secondary"
+                  scale="small"
+                  disable={state.phase === "ended"}
+                  onClick={() => assist.goTo(i)}
+                  className="min-h-11 shrink-0"
+                >
+                  {t(current ? "assist.outline.again" : "assist.outline.go")}
+                </MyButton>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
 };
 
 /** A phone's browser cannot share its screen: the button is left out there. */
@@ -324,6 +385,12 @@ export const AssistantPanel: React.FC<{ controller: AiClassController; camera: O
               {t("assist.ask.waiting", { count: desk.questions_waiting, formattedCount: number(desk.questions_waiting) })}
             </p>
           )}
+        </Part>
+      )}
+
+      {(state.desk?.outline?.length ?? 0) > 0 && (
+        <Part icon={<ListNumbers size={18} aria-hidden="true" />} title={t("assist.outline.title")}>
+          <Outline controller={controller} lobby={lobby} />
         </Part>
       )}
 

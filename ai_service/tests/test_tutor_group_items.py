@@ -383,7 +383,7 @@ def test_assigned_assistants_run_the_class_others_look_in_and_a_ticket_opens_it_
         seat = r.json()
         assert (seat["role"], seat["name"]) == ("assistant", "Asha Rao")
         grant = jwt.decode(seat["room"]["token"], SECRET, algorithms=["HS256"])["video"]
-        assert grant["canPublish"] is True and grant["canPublishSources"] == ["camera", "microphone"]
+        assert grant["canPublish"] is True and grant["canPublishSources"] == ["camera", "microphone", "screen_share"]
         with world.scratch() as db:
             row = store.class_by_schedule(db, ss)
             assert store.seat_of(row["id"], seat["identity"]) == ("Asha Rao", True, True)

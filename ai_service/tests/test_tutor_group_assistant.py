@@ -323,6 +323,157 @@ async def test_a_step_can_be_skipped_with_its_question_or_said_again():
     assert len([b for b in room.all("board") if b.get("concept_id") == "t1c2"]) == 1   # drawn once
 
 
+# ── choosing where the lesson goes on from ───────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_the_assistant_can_send_the_lesson_ahead_to_a_topic_they_pick():
+    room, _store, e = _class()
+    await _join(e, 2)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+
+    async def go():
+        await e.on_message("s-run", {"type": "control", "action": "goto", "topic": 1})
+    room.on_broadcast = _chain(_everyone_answers(room, e), _when_said(FIRST, lambda: room.at(300, go)))
+    summary = await _run(e, room)
+    assert summary["completed"] is True
+    # What was being explained is left there, with the rest of that topic: its questions, and its summing up.
+    assert SECOND not in room.begun and "Gravity pulls at 9.8." not in room.begun
+    assert "So a force is a push or a pull." not in room.begun
+    opened = [r["round_id"] for r in room.all("quiz_open")]
+    assert opened == ["q1-t2c2"]
+    # She says where she is going, and teaches it.
+    assert room.spoken.index(lines.say("go_to", "en", title="Examples")) < room.spoken.index("Kicking a ball is a push.")
+    # The assistant's list of topics: where the lesson is, and where it was sent.
+    desks = room.to("s-run", "desk")
+    assert desks[-1]["outline"] == [{"title": "Force"}, {"title": "Examples"}]
+    assert any(d["going_to"] == 1 for d in desks) and desks[-1]["going_to"] is None and desks[-1]["topic_index"] == 1
+    assert room.all("progress")[-1]["progress"]["percent"] == 100
+
+
+@pytest.mark.asyncio
+async def test_a_topic_can_be_taught_again_and_a_topic_that_is_not_there_is_refused():
+    room, _store, e = _class()
+    await _join(e, 2)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+
+    async def back():
+        await e.on_message("s-run", {"type": "control", "action": "goto", "topic": 7})
+        await e.on_message("s-run", {"type": "control", "action": "goto", "topic": True})
+        await e.on_message("u0", {"type": "control", "action": "goto", "topic": 0})      # a learner: not heard
+        assert e._goto is None
+        await e.on_message("s-run", {"type": "control", "action": "goto", "topic": 0})
+    room.on_broadcast = _chain(_everyone_answers(room, e), _when_said("Kicking a ball is a push.", lambda: room.at(300, back)))
+    summary = await _run(e, room)
+    assert summary["completed"] is True
+    assert [r["reason"] for r in room.to("s-run", "control_refused")] == ["bad_topic", "bad_topic"]
+    # The first topic was taught twice, and its questions were asked again as new questions.
+    assert room.spoken.count(lines.say("go_to", "en", title="Force")) == 1
+    assert room.begun.count("Gravity pulls at 9.8.") == 2
+    opened = [r["round_id"] for r in room.all("quiz_open")]
+    assert opened[:2] == ["q1-t1c1", "q2-t1c2"] and opened[2:4] == ["q3-t1c1", "q4-t1c2"]
+    assert len(opened) == len(set(opened)) == 5 and opened[4].endswith("-t2c2")
+    # Then the lesson went on to its end from there.
+    assert room.begun.count("Kicking a ball is a push.") == 2
+
+
+@pytest.mark.asyncio
+async def test_a_topic_picked_while_the_assistant_speaks_is_where_the_ai_teacher_carries_on():
+    room, _store, e = _class()
+    await _join(e, 2)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+
+    async def take():
+        await e.on_message("s-run", {"type": "control", "action": "take_floor", "camera": False})
+        await e.on_message("s-run", {"type": "control", "action": "goto", "topic": 1})
+
+    async def give():
+        await e.on_message("s-run", {"type": "control", "action": "give_back"})
+    room.on_broadcast = _chain(_everyone_answers(room, e), _when_said(FIRST, lambda: (room.at(300, take), room.at(30_000, give))))
+    summary = await _run(e, room)
+    assert summary["completed"] is True
+    # Nothing of the lesson was said while the assistant had the room, and the left topic was not taken up again.
+    assert room.begun.count(FIRST) == 1 and SECOND not in room.begun and "Gravity pulls at 9.8." not in room.begun
+    assert [r["round_id"] for r in room.all("quiz_open")] == ["q1-t2c2"]
+    assert lines.say("go_to", "en", title="Examples") in room.spoken
+
+
+def _when(match, then):
+    """Call `then()` the first time an event matches."""
+    seen = []
+
+    def hook(event):
+        if not seen and match(event):
+            seen.append(1)
+            then()
+    return hook
+
+
+@pytest.mark.asyncio
+async def test_a_topic_picked_during_the_quick_guess_is_gone_to_without_the_explanation_after_it():
+    """Seen in a real room: picked while the guess was being put, the whole
+    explanation and its question were still given before the lesson moved."""
+    room = CuttableRoom()
+    e = eng.ClassEngine(_lesson(), _cfg(guesses=True), room, brain=FakeBrain(), store=FakeStore())
+    await _join(e, 2)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+
+    async def go():
+        await e.on_message("s-run", {"type": "control", "action": "goto", "topic": 1})
+    room.on_broadcast = _chain(
+        _everyone_answers(room, e),
+        _when(lambda ev: ev["type"] == "say" and ev["text"].startswith("Before I show you"), lambda: room.at(200, go)))
+    summary = await _run(e, room)
+    assert summary["completed"] is True
+    assert room.hushed_at                                                      # she stopped in the middle of putting it
+    assert FIRST not in room.begun and "Gravity pulls at 9.8." not in room.begun
+    assert [r["round_id"] for r in room.all("quiz_open")] == ["q1-t2c2"]       # the guess was never opened
+    assert lines.say("poll_done", "en") not in room.begun
+    assert room.spoken.index(lines.say("go_to", "en", title="Examples")) < room.spoken.index("Kicking a ball is a push.")
+
+
+@pytest.mark.asyncio
+async def test_a_question_that_is_open_runs_to_its_bell_before_the_lesson_goes_to_the_picked_topic():
+    room, _store, e = _class()
+    await _join(e, 2)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+
+    async def go():
+        await e.on_message("s-run", {"type": "control", "action": "goto", "topic": 1})
+    room.on_broadcast = _chain(
+        _everyone_answers(room, e),
+        _when(lambda ev: ev["type"] == "quiz_open" and ev["round_id"] == "q1-t1c1", lambda: room.at(300, go)))
+    hushes = len(room.hushed_at)
+    summary = await _run(e, room)
+    assert summary["completed"] is True
+    closed = [c for c in room.all("quiz_close") if c["round_id"] == "q1-t1c1"]
+    assert closed and closed[0]["void"] is False                               # answered and marked as usual
+    assert [r["round_id"] for r in room.all("quiz_reveal")][0] == "q1-t1c1"
+    assert len(room.hushed_at) == hushes                                       # nothing was cut: she was not speaking
+    # Then straight to the picked topic: no second step of the first topic, and no summing up of it.
+    assert "Gravity pulls at 9.8." not in room.begun and "So a force is a push or a pull." not in room.begun
+    assert [r["round_id"] for r in room.all("quiz_open")] == ["q1-t1c1", "q2-t2c2"]
+    assert lines.say("go_to", "en", title="Examples") in room.spoken
+
+
+@pytest.mark.asyncio
+async def test_a_topic_picked_during_the_summing_up_cuts_it_short():
+    room, _store, e = _class()
+    await _join(e, 2)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+    recap = "So a force is a push or a pull."
+
+    async def back():
+        await e.on_message("s-run", {"type": "control", "action": "goto", "topic": 0})
+    room.on_broadcast = _chain(_everyone_answers(room, e), _when_said(recap, lambda: room.at(200, back)))
+    summary = await _run(e, room)
+    assert summary["completed"] is True
+    # Cut off the first time; the second time round it is said whole, and the lesson goes on to its end.
+    assert room.begun.count(recap) == 2 and room.spoken.count(recap) == 1
+    said = room.begun
+    assert said.index(lines.say("go_to", "en", title="Force")) == said.index(recap) + 1     # nothing said in between
+    assert room.begun.count(FIRST) == 2 and "Kicking a ball is a push." in room.spoken
+
+
 # ── a question asked on the spot ─────────────────────────────────────────────
 
 @pytest.mark.asyncio

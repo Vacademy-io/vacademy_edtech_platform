@@ -702,6 +702,7 @@ export class ClassVisit {
     giveBack: this.giveBack,
     skip: () => this.control({ type: "control", action: "skip" }),
     repeat: () => this.control({ type: "control", action: "repeat" }),
+    goTo: (topic: number) => this.control({ type: "control", action: "goto", topic }),
     answerDoubt: (doubtId: string) => this.control({ type: "control", action: "answer_doubt", doubt_id: doubtId }),
     removeDoubt: (doubtId: string) => this.control({ type: "control", action: "remove_doubt", doubt_id: doubtId }),
     askNow: this.askNow,
