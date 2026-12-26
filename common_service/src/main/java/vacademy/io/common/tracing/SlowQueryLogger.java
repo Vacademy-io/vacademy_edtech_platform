@@ -66,6 +66,25 @@ public class SlowQueryLogger {
     private static final Pattern SENSITIVE_FIELD = Pattern.compile(
             "(?i)(?<!\\w)" + SENSITIVE_NAME + "\"?\\s*[=:]\\s*");
 
+    /**
+     * Names of what a person wrote: a chat reply, a mail body, a caption, a note ({@code text}, {@code messageBody},
+     * {@code reply_text}). {@code messageId}, {@code contentType} or {@code context} are not such names, and the text of
+     * an error prints as before.
+     */
+    private static final String WRITTEN_NAME = "(?!error|failure|rejection)(?:"
+            + "(?:\\w*_)?(?:text|body|html|caption|content|message|notes?|comments?|remarks?|feedback|reply|transcript|prompt|answers?)"
+            + "|\\w+(?:Text|Body|Html|Caption|Content|Message|Notes?|Comments?|Remarks?|Feedback|Reply|Transcript|Prompt|Answers?))";
+
+    /** A parameter with such a name: only the length of its text is printed. */
+    private static final Pattern WRITTEN_PARAM = Pattern.compile(WRITTEN_NAME);
+
+    /** A field with such a name inside an argument's own text. */
+    private static final Pattern WRITTEN_FIELD = Pattern.compile("(?<!\\w)" + WRITTEN_NAME + "\"?\\s*[=:]\\s*");
+
+    /** The word itself in a sentence, with what follows it: "your password is ...", "Pwd - ...", "*Password*: ...". */
+    private static final Pattern PASSWORD_IN_WORDS = Pattern.compile(
+            "(?i)(?<![a-z0-9])(?:pass ?word|passwd|pwd)(?![a-z0-9])[*_~]*(?:\\s*[:=]|\\s)[\\s*_~]*(?=[^\\s*_~])");
+
     /** The same inside an error text, where a plain colon is part of a sentence ("Could not send the OTP: ..."). */
     private static final Pattern SECRET_IN_ERROR = Pattern.compile(
             "(?i)(?<!\\w)(?:" + SECRET_NAME + ")(?:\"\\s*:|\\s*=)\\s*");
@@ -238,7 +257,8 @@ public class SlowQueryLogger {
 
     /**
      * Format method arguments for logging (truncated to avoid huge logs). An argument whose
-     * parameter name is sensitive is shown as "***"; an object is cut at its first sensitive field.
+     * parameter name is sensitive is shown as "***", a text somebody wrote by its length; an object
+     * is cut at its first field of either kind.
      */
     String formatArgs(Object[] args, String[] names) {
         if (args == null || args.length == 0) {
@@ -249,9 +269,14 @@ public class SlowQueryLogger {
         for (int i = 0; i < args.length; i++) {
             if (i > 0)
                 sb.append(", ");
-            boolean sensitive = names != null && i < names.length && names[i] != null
-                    && SENSITIVE_PARAM.matcher(names[i]).matches();
-            sb.append(sensitive ? "\"***\"" : formatArg(args[i]));
+            String name = names != null && i < names.length && names[i] != null ? names[i] : "";
+            if (SENSITIVE_PARAM.matcher(name).matches()) {
+                sb.append("\"***\"");
+            } else if (args[i] instanceof CharSequence text && WRITTEN_PARAM.matcher(name).matches()) {
+                sb.append("(").append(text.length()).append(" characters)");
+            } else {
+                sb.append(formatArg(args[i]));
+            }
 
             // Limit total length
             if (sb.length() > 200) {
@@ -299,7 +324,8 @@ public class SlowQueryLogger {
         }
 
         // Truncate long values
-        return cutAt(SENSITIVE_FIELD, str.length() > 50 ? str.substring(0, 47) + "..." : str);
+        str = str.length() > 50 ? str.substring(0, 47) + "..." : str;
+        return cutAt(PASSWORD_IN_WORDS, cutAt(WRITTEN_FIELD, cutAt(SENSITIVE_FIELD, str)));
     }
 
     /**
