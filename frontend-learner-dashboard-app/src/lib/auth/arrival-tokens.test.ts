@@ -357,12 +357,17 @@ describe.each(ENTRIES)("the inline script in %s", (file: string) => {
 });
 
 describe("the page structure", () => {
-  it("puts the script straight after the charset, ahead of every other script", () => {
+  it("puts the script at the top, ahead of everything that loads something", () => {
     for (const file of ENTRIES) {
       const { html, script } = inlineScript(file);
-      const firstScript = html.indexOf("<script");
-      expect(html.indexOf(script)).toBe(firstScript + "<script>".length);
-      expect(html.slice(0, firstScript).trim()).toMatch(/<meta charset="UTF-8"\s*\/?>$/);
+      const before = html.slice(0, html.indexOf(script) - "<script>".length);
+      // Only the live-class exit may come first: it does nothing without its own marker.
+      const others = before.replace(
+        /<script>[^<]*?s\.get\("vxBbbExit"\) !== "1"\) return;[\s\S]*?<\/script>/,
+        ""
+      );
+      expect(others.trim()).toMatch(/<meta charset="UTF-8"\s*\/?>$/);
+      expect(others).not.toMatch(/<(script|link|img|iframe)\b/);
     }
   });
 
