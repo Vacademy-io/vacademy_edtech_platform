@@ -36,4 +36,19 @@ public class AssessmentPublishController {
                 "published assessment " + assessmentId, data);
         return response;
     }
+
+    /** Hide a published test from learners ({@code hidden=true}) or show it again ({@code hidden=false}). */
+    @PostMapping("/learner-visibility")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId")
+    public ResponseEntity<AssessmentSaveResponseDto> setLearnerVisibility(@RequestAttribute("user") CustomUserDetails user,
+                                                                          @RequestParam(name = "assessmentId") String assessmentId,
+                                                                          @RequestParam(name = "instituteId") String instituteId,
+                                                                          @RequestParam(name = "hidden") boolean hidden) {
+        ResponseEntity<AssessmentSaveResponseDto> response =
+                assessmentBasicDetailsManager.setHiddenFromLearners(assessmentId, instituteId, hidden);
+        auditClient.record(user, instituteId, AssessmentAuditClient.ACTION_UPDATE, assessmentId,
+                (hidden ? "hid assessment from learners " : "showed assessment to learners ") + assessmentId,
+                Map.of("hidden", String.valueOf(hidden)));
+        return response;
+    }
 }

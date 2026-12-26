@@ -373,8 +373,14 @@ public class AssessmentBasicDetailsManager {
         // Publish is idempotent — the endpoint can be hit again on an already-published
         // assessment. Only an actual DRAFT -> PUBLISHED transition should notify anyone,
         // otherwise a re-publish re-blasts every registered learner.
-        boolean wasUnpublished = !AssessmentStatus.PUBLISHED.name().equals(assessment.getStatus());
-        assessment.setStatus(AssessmentStatus.PUBLISHED.name());
+        // A test hidden from learners stays hidden: Publish at the end of an edit saves the
+        // edit, it does not show the test again (the Show to learners switch does that).
+        boolean hiddenFromLearners = AssessmentStatus.HIDDEN.name().equals(assessment.getStatus());
+        boolean wasUnpublished = !hiddenFromLearners
+                && !AssessmentStatus.PUBLISHED.name().equals(assessment.getStatus());
+        if (!hiddenFromLearners) {
+            assessment.setStatus(AssessmentStatus.PUBLISHED.name());
+        }
         assessment = assessmentRepository.save(assessment);
 
         // Trigger ASSESSMENT_PUBLISHED workflow
@@ -385,7 +391,31 @@ public class AssessmentBasicDetailsManager {
             learnerAssessmentNoticeService.sendAssignedOnPublish(assessment.getId());
         }
 
-        return ResponseEntity.ok(new AssessmentSaveResponseDto(assessment.getId(), AssessmentStatus.PUBLISHED.name()));
+        return ResponseEntity.ok(new AssessmentSaveResponseDto(assessment.getId(), assessment.getStatus()));
+    }
+
+    /**
+     * Hide a published test from learners, or show it again. Only PUBLISHED and HIDDEN move;
+     * drafts, deleted tests and exams created through the partner API are refused. Showing it
+     * again does not go through publish, so no workflow, email or reminder is sent twice.
+     */
+    public ResponseEntity<AssessmentSaveResponseDto> setHiddenFromLearners(String assessmentId, String instituteId, boolean hidden) {
+        if (!StringUtils.hasText(assessmentId))
+            throw new VacademyException("Assessment Id cannot be empty");
+        Assessment assessment = assessmentRepository.findByAssessmentIdAndInstituteId(assessmentId, instituteId)
+                .orElseThrow(() -> new VacademyException("Assessment not found"));
+        if (ApiCandidatePolicy.isApiExam(assessment))
+            throw new VacademyException("An exam created through the API cannot be hidden from learners");
+
+        String from = hidden ? AssessmentStatus.PUBLISHED.name() : AssessmentStatus.HIDDEN.name();
+        String to = hidden ? AssessmentStatus.HIDDEN.name() : AssessmentStatus.PUBLISHED.name();
+        if (to.equals(assessment.getStatus()))
+            return ResponseEntity.ok(new AssessmentSaveResponseDto(assessmentId, to));
+        if (!from.equals(assessment.getStatus()))
+            throw new VacademyException("Only a published assessment can be hidden from learners");
+        if (assessmentRepository.updateStatusIfCurrent(assessmentId, from, to) == 0)
+            throw new VacademyException("The assessment changed meanwhile. Reload and try again");
+        return ResponseEntity.ok(new AssessmentSaveResponseDto(assessmentId, to));
     }
 
     public ResponseEntity<AssessmentSaveResponseDto> saveAccessToAssessment(CustomUserDetails user, AddAccessAssessmentDetailsDTO addAccessAssessmentDetailsDTO, String assessmentId, String instituteId, String type) {
