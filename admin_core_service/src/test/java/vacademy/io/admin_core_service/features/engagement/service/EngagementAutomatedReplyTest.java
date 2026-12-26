@@ -210,7 +210,7 @@ class EngagementAutomatedReplyTest {
         @Test
         @DisplayName("the brain calls it automated: nothing is sent, nobody is told, the reply is closed")
         void brainIgnores() {
-            when(brain.decide(any(), anyString(), anyString(), anyList())).thenReturn(
+            when(brain.decide(any(), anyString(), anyString(), anyList(), any())).thenReturn(
                     new EngagementReplyBrain.ReplyDecision("IGNORE", null, "A broadcast advert.", null));
 
             assertTrue(responder.handleReply("i1", "919000000001", "Big sale on phones today", "w1"));
@@ -227,7 +227,7 @@ class EngagementAutomatedReplyTest {
         @Test
         @DisplayName("the brain is not sure: a person is asked, and the team is told")
         void brainEscalates() {
-            when(brain.decide(any(), anyString(), anyString(), anyList())).thenReturn(
+            when(brain.decide(any(), anyString(), anyString(), anyList(), any())).thenReturn(
                     new EngagementReplyBrain.ReplyDecision("ESCALATE", "draft", "Not sure what they mean.", "uncertainty"));
             when(actions.save(any())).thenAnswer(inv -> inv.getArgument(0));
 

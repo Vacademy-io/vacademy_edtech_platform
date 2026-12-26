@@ -230,6 +230,7 @@ class EngagementDesignGapFixesTest {
             when(gate.preDecision(any(), any())).thenReturn(PolicyGate.Verdict.PROCEED);
             when(gate.clampToAllowedWindow(any(), any())).thenAnswer(inv -> inv.getArgument(1));
             when(gate.scheduleSend(any(), any(), any())).thenAnswer(inv -> inv.getArgument(1));
+            when(gate.scheduleSend(any(), any(), any(), any())).thenAnswer(inv -> inv.getArgument(1));
             when(gate.blockedLeads(eq("i1"), anyCollection())).thenReturn(Map.of("r1", PolicyGate.LeadBlock.CONVERTED));
             return service;
         }
@@ -281,6 +282,7 @@ class EngagementDesignGapFixesTest {
             when(gate.optedOutUserIds(anyString(), anyList())).thenReturn(Set.of());
             when(gate.clampToAllowedWindow(any(), any())).thenAnswer(inv -> inv.getArgument(1));
             when(gate.scheduleSend(any(), any(), any())).thenAnswer(inv -> inv.getArgument(1));
+            when(gate.scheduleSend(any(), any(), any(), any())).thenAnswer(inv -> inv.getArgument(1));
             when(gate.leadBlock("i1", "r1")).thenReturn(PolicyGate.LeadBlock.CONVERTED);
             return job;
         }

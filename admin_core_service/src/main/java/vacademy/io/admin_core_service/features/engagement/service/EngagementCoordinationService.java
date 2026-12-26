@@ -63,9 +63,23 @@ public class EngagementCoordinationService {
     private String timezone = "Asia/Kolkata";
 
     /** Per member: whether the contact limit is reached, and why its decision may only draft. */
-    public record Verdict(boolean contactLimitReached, String hold, long touches) {
-        static final Verdict CLEAR = new Verdict(false, null, 0);
+    /**
+     * {@code otherSentAt}: when a campaign (announcement) last reached them (Q10), within the
+     * contact window; null when none did.
+     */
+    public record Verdict(boolean contactLimitReached, String hold, long touches, Instant otherSentAt) {
+        static final Verdict CLEAR = new Verdict(false, null, 0, null);
+
+        public Verdict(boolean contactLimitReached, String hold, long touches) {
+            this(contactLimitReached, hold, touches, null);
+        }
     }
+
+    /**
+     * Q10: after a campaign (announcement), the engine waits this long before its own touch, so the
+     * person does not hear from the institute twice in a day.
+     */
+    public static final Duration OTHER_SEND_GAP = Duration.ofHours(24);
 
     /** One cohort's verdicts; members not in the map are clear. */
     public Map<String, Verdict> forCohort(String instituteId, List<EngagementMember> members,
@@ -95,12 +109,14 @@ public class EngagementCoordinationService {
             long touches = (contact != null ? contact.path("touches").asLong(0) : 0)
                     + (row != null ? aiCalls.getOrDefault(row, 0L) : 0);
             Instant lastInbox = contact != null ? parse(contact.path("lastHumanSentAt").asText(null)) : null;
+            Instant otherSent = contact != null ? parse(contact.path("lastOtherSentAt").asText(null)) : null;
+            if (otherSent != null && !otherSent.plus(OTHER_SEND_GAP).isAfter(now)) otherSent = null;
             String hold = null;
             if (row != null && flagged.contains(row)) hold = HOLD_DO_NOT_AUTOMATE;
             else if (recent(m.getHumanTouchAt(), now) || recent(lastInbox, now)) hold = HOLD_HUMAN_TOUCH;
             else if (row != null && followupToday.contains(row)) hold = HOLD_FOLLOWUP_TODAY;
             boolean limit = touches >= maxTouches;
-            if (limit || hold != null) out.put(m.getId(), new Verdict(limit, hold, touches));
+            if (limit || hold != null || otherSent != null) out.put(m.getId(), new Verdict(limit, hold, touches, otherSent));
         }
         return out;
     }

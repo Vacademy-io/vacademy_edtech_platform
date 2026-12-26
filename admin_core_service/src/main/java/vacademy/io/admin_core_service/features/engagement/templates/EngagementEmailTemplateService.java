@@ -333,7 +333,8 @@ public class EngagementEmailTemplateService implements EngagementEmailTemplateCa
             for (String n : list(t.getVariableNames())) keep.put(n, "{{" + n + "}}");
             String text = EmailTemplateRules.render("", t.getBodyHtml(), List.of(), keep).text();
             out.add(new EngagementBrainClient.TemplateOption(t.getName(),
-                    "SUBJECT: " + t.getSubject() + "\n\n" + text, list(t.getVariableNames()), t.getLanguage()));
+                    "SUBJECT: " + t.getSubject() + "\n\n" + text, list(t.getVariableNames()), t.getLanguage(),
+                    map(t.getVariableSources())));
         }
         return out;
     }

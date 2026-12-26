@@ -123,6 +123,8 @@ public class EngagementDecisionService {
     static final Duration PRIMARY_ELSEWHERE_RECHECK = Duration.ofHours(24);
     static final String BOUNCED_ONLY_CHANNEL_NOTE = "This person's email address bounced and email is this engine's"
             + " only channel, so nothing was decided. Looking again in 7 days.";
+    static final String NO_CHANNEL_LEFT_NOTE = "None of this engine's channels can reach this person (they"
+            + " unsubscribed or opted out), so nothing was decided. Looking again in 7 days.";
     static final String NO_EMAIL_ONLY_CHANNEL_NOTE = "This person has no email address and email is this engine's"
             + " only channel, so nothing was decided. Looking again in 7 days.";
     private static final int MAX_DRAFT_CHARS = 4000;
@@ -213,9 +215,9 @@ public class EngagementDecisionService {
                               EngagementMember member, DataPointRegistry.CohortBundle bundle,
                               Set<String> optedOut, Map<String, PolicyGate.LeadBlock> blockedLeads,
                               boolean dryRun,
-                              Set<String> enabledChannels,
-                              List<EngagementBrainClient.TemplateOption> whatsappTemplates,
-                              Map<String, EngagementBrainClient.TemplateOption> templatesByName,
+                              Set<String> engineChannels,
+                              List<EngagementBrainClient.TemplateOption> engineTemplates,
+                              Map<String, EngagementBrainClient.TemplateOption> engineTemplatesByName,
                               EngagementCoordinationService.Verdict coordinated,
                               EngagementBrainClient.ActionMenu menu, Subject subject,
                               EngagementUpdateService.LiveUpdates updates) {
@@ -233,6 +235,15 @@ public class EngagementDecisionService {
         }
         member = fresh;
         Instant heldLease = fresh.getNextActionAt(); // as stored, so recordDecision can tell it is still ours
+
+        // Q6: a channel the provider told us cannot reach this person (they unsubscribed from email,
+        // replied STOP on WhatsApp) is not offered for them, so the engine uses another one.
+        Set<String> enabledChannels = reachableChannels(engineChannels, member, now);
+        // Q7: the language they write in picks the approved templates in that language, when there are any.
+        String leadLanguage = leadLanguage(member, bundle.payloadsFor(member.getId()), now);
+        List<EngagementBrainClient.TemplateOption> whatsappTemplates = templatesForLanguage(engineTemplates, leadLanguage);
+        Map<String, EngagementBrainClient.TemplateOption> templatesByName = whatsappTemplates == engineTemplates
+                ? engineTemplatesByName : byName(whatsappTemplates);
 
         // 1. Consent — before anything else. The lead row first: an opted-out lead is OPTED_OUT
         // (it survives the reconcile), a lead the admin removed is EXITED (the reconcile revives
@@ -304,6 +315,19 @@ public class EngagementDecisionService {
             return false;
         }
 
+        // 1d-1. Q10: a campaign (announcement) reached them in the last day. The engine's touch waits
+        // until a day after it, so the person does not hear from the institute twice in one day. No LLM.
+        // Someone who wrote in is still answered, and a first touch (a new enquiry) is never delayed.
+        Instant campaignClear = coordinated.otherSentAt() != null
+                ? coordinated.otherSentAt().plus(EngagementCoordinationService.OTHER_SEND_GAP) : null;
+        if (campaignClear != null && campaignClear.isAfter(now) && !hasUnansweredReply(bundle, member)
+                && actionRepository.countTouches(member.getId()) > 0) {
+            log.debug("Member {}: a campaign reached them at {}, waiting", member.getId(),
+                    coordinated.otherSentAt());
+            memberRepository.recordGateSleep(member.getId(), member.getWakeFingerprint(), now, campaignClear);
+            return false;
+        }
+
         // 1d-2. One open action per person: a draft or call still waiting for a person or its time
         // is what happens next. Deciding again only stacks a second one on top (two approvals, two
         // calls), so look again after a gate sleep. Someone who wrote in still gets an answer.
@@ -334,7 +358,9 @@ public class EngagementDecisionService {
 
         // 1f. Email is this engine's only way to act and this person cannot get email: nothing the model
         // could decide would reach them. No LLM; look again weekly in case an address appears or is unblocked.
-        if (emailOnlyAndUnreachable(enabledChannels, menu, subject)) {
+        boolean noChannelLeft = enabledChannels.isEmpty() && !engineChannels.isEmpty()
+                && (menu == null || menu.actions() == null || menu.actions().isEmpty());
+        if (emailOnlyAndUnreachable(enabledChannels, menu, subject) || noChannelLeft) {
             EngagementAction parked = new EngagementAction();
             parked.setEngineId(engine.getId());
             parked.setMemberId(member.getId());
@@ -342,7 +368,8 @@ public class EngagementDecisionService {
             parked.setPromptVersionId(prompt.getId());
             parked.setKind("NO_OP");
             parked.setStatus("DONE");
-            parked.setRationale(subject.isEmailUndeliverable() ? BOUNCED_ONLY_CHANNEL_NOTE : NO_EMAIL_ONLY_CHANNEL_NOTE);
+            parked.setRationale(noChannelLeft ? NO_CHANNEL_LEFT_NOTE
+                    : subject.isEmailUndeliverable() ? BOUNCED_ONLY_CHANNEL_NOTE : NO_EMAIL_ONLY_CHANNEL_NOTE);
             actionRepository.save(parked);
             memberRepository.recordDecision(member.getId(), now, member.getWakeFingerprint(),
                     member.getConsecutiveNoOps(), heldLease, now.plus(UNREACHABLE_RECHECK));
@@ -369,8 +396,15 @@ public class EngagementDecisionService {
         // 3. The LLM.
         java.util.Set<String> updatesAlreadySent = updates.live().isEmpty()
                 ? java.util.Set.of() : new java.util.HashSet<>(actionRepository.updateIdsOfMember(member.getId()));
+        // Q9: their own time zone, for quiet hours and for the "now" the brain reads.
+        ZoneId leadZone = leadZone(member, subject, now);
         Map<String, String> blocks = withUpdatesAlreadySent(updatesAlreadySent, withEmailUnavailable(subject,
                 withCoordination(coordinated, withWhyNow(member, bundle.renderFor(member.getId())))));
+        // Q4, Q7, Q9: what we already sent them, the language they write in, and their local time, first.
+        blocks = withPersonContext(blocks, leadLanguage,
+                localTimeLine(now, leadZone != null ? leadZone : policyGate.floorZone(engine.getInstituteId(), null),
+                        leadZone != null),
+                ourLastSends(member.getId(), latestReply(bundle, member)));
         if (crmActions != null && actionRepository.countTouches(member.getId()) == 0
                 && actionRepository.countExpiredAiCalls(member.getId()) > 0) {
             blocks = withFirstCallExpired(blocks);
@@ -461,16 +495,16 @@ public class EngagementDecisionService {
                     ? Math.min(Math.max(d.scheduleInHours(), 0), maxScheduleHours) : 0;
             Instant proposed = now.plus(Duration.ofHours(hoursOut));
             PolicyGate.SendTiming timing = sendTiming(engine, member, bundle);
-            Instant planned = policyGate.scheduleSend(engine, proposed, timing);
+            Instant planned = policyGate.scheduleSend(engine, proposed, timing, leadZone);
             // R7: an enquiry made a few minutes ago, just after quiet hours began, gets its first message
             // (an acknowledgement) tonight instead of about ten hours later.
             boolean acknowledgement = planned.isAfter(proposed)
-                    && eveningAcknowledgement(engine, member, timing, chosenChannel, proposed, now);
+                    && eveningAcknowledgement(engine, member, timing, chosenChannel, proposed, now, leadZone);
             if (acknowledgement) planned = proposed;
             // Someone who has not answered three messages at the same time of day gets the next one at
             // another time (answers to a message they sent are not planned outreach and keep their time).
             AdaptedTime adapted = timing == PolicyGate.SendTiming.REPLY || acknowledgement ? null
-                    : adaptSendTime(engine, member, bundle, proposed, planned, now);
+                    : adaptSendTime(engine, member, bundle, proposed, planned, now, leadZone);
             Instant scheduledFor = adapted != null ? adapted.time() : planned;
 
             EngagementAction action = new EngagementAction();
@@ -492,8 +526,7 @@ public class EngagementDecisionService {
             // a human to fix; the dispatcher refuses a template-less WhatsApp send, so nothing leaks.
             String missingValue = null;
             if ("WHATSAPP".equals(action.getChannel())) {
-                missingValue = attachWhatsAppTemplate(action, d, templatesByName, payloads,
-                        TemplateVariableSources.briefLinks(brief));
+                missingValue = attachWhatsAppTemplate(action, d, templatesByName, payloads, brief);
             }
             // A template value nobody has: nothing a person could fix by approving, so this touch is
             // skipped (a closed no-op with the reason) and the engine looks again at its next check.
@@ -519,7 +552,7 @@ public class EngagementDecisionService {
             }
             boolean emailTemplateOnly = "EMAIL".equals(action.getChannel()) && menu != null && menu.emailTemplates() != null;
             if (emailTemplateOnly) {
-                attachEmailTemplate(action, d, engine);
+                attachEmailTemplate(action, d, engine, menu, payloads, brief);
             } else if ("EMAIL".equals(action.getChannel()) && d.subject() != null && !d.subject().isBlank()) {
                 action.setVariablesJson(writeJson(Map.of(EngagementDispatcher.VAR_SUBJECT,
                         oneLine(d.subject(), MAX_SUBJECT_CHARS))));
@@ -637,13 +670,24 @@ public class EngagementDecisionService {
      * fix, never an auto-send) when the template is unknown, a variable is missing or it no longer
      * fits the brief.
      */
-    private void attachEmailTemplate(EngagementAction action, EngagementBrainClient.Decision d, EngagementEngine engine) {
+    private void attachEmailTemplate(EngagementAction action, EngagementBrainClient.Decision d, EngagementEngine engine,
+                                     EngagementBrainClient.ActionMenu menu, Map<String, JsonNode> payloads, String brief) {
         String name = d.templateName();
         if (name == null || name.isBlank() || emailCatalog == null) {
             action.setErrorMessage("Template-only email: no approved template chosen.");
             return;
         }
         Map<String, String> vars = d.variables() != null ? d.variables() : Map.of();
+        // Q5: the template's declared sources decide each value, as for WhatsApp. A value nobody has is
+        // left out, so the render reports it missing and the email is not sendable as is.
+        EngagementBrainClient.TemplateOption option = menu == null || menu.emailTemplates() == null ? null
+                : menu.emailTemplates().stream().filter(o -> o.name() != null && o.name().trim().equalsIgnoreCase(name.trim()))
+                        .findFirst().orElse(null);
+        if (option != null && option.variableNames() != null) {
+            Map<String, String> resolved = new java.util.LinkedHashMap<>();
+            resolveTemplateVariables(option, d.variables(), payloads, brief, resolved);
+            vars = resolved;
+        }
         var rendered = emailCatalog.render(engine.getId(), engine.getInstituteId(), name, vars).orElse(null);
         if (rendered == null) {
             action.setErrorMessage("Template-only email: '" + oneLine(name, 80) + "' is not an approved template.");
@@ -736,7 +780,7 @@ public class EngagementDecisionService {
      */
     private String attachWhatsAppTemplate(EngagementAction action, EngagementBrainClient.Decision d,
                                           Map<String, EngagementBrainClient.TemplateOption> byName,
-                                          Map<String, JsonNode> payloads, List<String> briefLinks) {
+                                          Map<String, JsonNode> payloads, String brief) {
         String tn = d.templateName() != null ? d.templateName().trim() : null;
         EngagementBrainClient.TemplateOption t = tn == null || tn.isEmpty() ? null : byName.get(tn);
         if (t == null && tn != null && !tn.isEmpty()) {
@@ -753,30 +797,12 @@ public class EngagementDecisionService {
                     : "the AI chose '" + tn + "', which is not an approved template");
             return null;
         }
-        Map<String, String> supplied = d.variables() != null ? d.variables() : Map.of();
         // Serialize ONLY the template's declared variables (drop any extras the model invented),
-        // and require every one to be present and non-blank. The model may key a value by a
-        // different case or by its position ("1", "2"): both name the same variable.
+        // and require every one to have a value. Q5: the declared source decides where it comes from;
+        // the model's text is used only where the template lets the AI write it.
         Map<String, String> vars = new java.util.LinkedHashMap<>();
-        List<String> names = t.variableNames();
-        for (int i = 0; i < names.size(); i++) {
-            String name = names.get(i);
-            String v = supplied.get(name);
-            if (v == null || v.isBlank()) {
-                for (Map.Entry<String, String> e : supplied.entrySet()) {
-                    String k = e.getKey() == null ? "" : e.getKey().replaceAll("[{}\\s]", "");
-                    if (k.equalsIgnoreCase(name) || k.equals(String.valueOf(i + 1))) { v = e.getValue(); break; }
-                }
-            }
-            if (v == null || v.isBlank()) {
-                // Left out by the model: fill it from the person's own data when that has it.
-                v = TemplateVariableSources.fromLeadData(name, t.variableSources(), payloads, briefLinks);
-            }
-            if (v == null || v.isBlank()) {
-                return "the AI left out the value for '" + name + "' in template '" + t.name() + "'";
-            }
-            vars.put(name, v);
-        }
+        String missing = resolveTemplateVariables(t, d.variables(), payloads, brief, vars);
+        if (missing != null) return missing;
         action.setTemplateName(t.name());
         action.setVariablesJson(writeJson(vars));
         // Meta identifies a template by name+language; the template was registered under the engine's
@@ -788,6 +814,41 @@ public class EngagementDecisionService {
         String rendered = renderTemplate(t.body(), t.variableNames(), vars);
         if (rendered != null && !rendered.isBlank()) action.setDraftBody(cap(rendered));
         return null;
+    }
+
+    /**
+     * Q5: fill {@code out} with a value for each of the template's variables, from its declared source
+     * first (TemplateVariableSources.forSend). The model may key a value by a different case or by its
+     * position ("1", "2"): both name the same variable. Returns why the first variable without a value
+     * has none (the caller does not send), or null when all have one.
+     */
+    static String resolveTemplateVariables(EngagementBrainClient.TemplateOption t, Map<String, String> modelValues,
+                                           Map<String, JsonNode> payloads, String brief, Map<String, String> out) {
+        Map<String, String> supplied = modelValues != null ? modelValues : Map.of();
+        List<String> names = t.variableNames() != null ? t.variableNames() : List.of();
+        String firstMissing = null;
+        for (int i = 0; i < names.size(); i++) {
+            String name = names.get(i);
+            String given = supplied.get(name);
+            if (given == null || given.isBlank()) {
+                for (Map.Entry<String, String> e : supplied.entrySet()) {
+                    String k = e.getKey() == null ? "" : e.getKey().replaceAll("[{}\\s]", "");
+                    if (k.equalsIgnoreCase(name) || k.equals(String.valueOf(i + 1))) { given = e.getValue(); break; }
+                }
+            }
+            String v = TemplateVariableSources.forSend(name, given, t.variableSources(), payloads, brief);
+            if (v == null || v.isBlank()) {
+                if (firstMissing == null) {
+                    firstMissing = given == null || given.isBlank()
+                            ? "the AI left out the value for '" + name + "' in template '" + t.name() + "'"
+                            : "the value for '" + name + "' in template '" + t.name()
+                              + "' must come from the lead's own data or the brief, and they have none";
+                }
+                continue;
+            }
+            out.put(name, v);
+        }
+        return firstMissing;
     }
 
     /**
@@ -933,6 +994,10 @@ public class EngagementDecisionService {
             case EngagementWakeService.RE_ENQUIRY -> "this person came back and enquired again";
             case EngagementWakeService.LIST_CHANGED -> "the lead moved between lead lists";
             case EngagementWakeService.PAYMENT -> "a payment was received from this lead";
+            case EngagementWakeService.TEMPLATE_RETIRED -> "the WhatsApp template of the message planned for them was "
+                    + "paused or retired, so that message was cancelled: choose another one";
+            case EngagementWakeService.NOT_SENT -> "the last message planned for them could not be sent (see the "
+                    + "channels you may use now): choose another message or channel";
             default -> "CRM activity on this lead";
         };
     }
@@ -944,11 +1009,16 @@ public class EngagementDecisionService {
      */
     boolean eveningAcknowledgement(EngagementEngine engine, EngagementMember member, PolicyGate.SendTiming timing,
                                    String channel, Instant at, Instant now) {
+        return eveningAcknowledgement(engine, member, timing, channel, at, now, null);
+    }
+
+    boolean eveningAcknowledgement(EngagementEngine engine, EngagementMember member, PolicyGate.SendTiming timing,
+                                   String channel, Instant at, Instant now, ZoneId leadZone) {
         if (timing != PolicyGate.SendTiming.ANYTIME || readDao == null || member.getAudienceResponseId() == null) {
             return false;
         }
         if (!"EMAIL".equals(channel) && !"WHATSAPP".equals(channel)) return false;
-        if (!policyGate.acknowledgementAllowedAt(engine, at)) return false;
+        if (!policyGate.acknowledgementAllowedAt(engine, at, leadZone)) return false;
         // The first touch only: a wake soon after (a note, a second fill) must not send again tonight.
         if (actionRepository.countTouches(member.getId()) > 0) return false;
         EngagementReadDao.LeadArrival arrival = readDao.leadArrival(member.getAudienceResponseId());
@@ -1077,7 +1147,7 @@ public class EngagementDecisionService {
      */
     private AdaptedTime adaptSendTime(EngagementEngine engine, EngagementMember member,
                                       DataPointRegistry.CohortBundle bundle, Instant proposed,
-                                      Instant planned, Instant now) {
+                                      Instant planned, Instant now, ZoneId leadZone) {
         EngagementSendSchedule schedule = EngagementSendSchedule.of(engine.getQuietHours(), objectMapper);
         ZoneId zone = schedule.zone();
         Instant lastReply = latestReply(bundle, member);
@@ -1102,7 +1172,7 @@ public class EngagementDecisionService {
             int from = stuck.getAsInt();
             IntPredicate allowed = h -> {
                 Instant at = EngagementAdaptiveSendTime.atHour(planned, h, zone, proposed);
-                return policyGate.clampToAllowedWindow(engine, at).equals(at);
+                return at.equals(policyGate.scheduleSend(engine, at, PolicyGate.SendTiming.REPLY, leadZone));
             };
             OptionalInt to = EngagementAdaptiveSendTime.nextHour(from, allowed);
             if (to.isPresent()) {
@@ -1111,13 +1181,13 @@ public class EngagementDecisionService {
                         .formatted(EngagementAdaptiveSendTime.STREAK, from, to.getAsInt());
                 return new AdaptedTime(policyGate.scheduleSend(engine,
                         EngagementAdaptiveSendTime.atHour(planned, to.getAsInt(), zone, proposed),
-                        PolicyGate.SendTiming.ANYTIME), note);
+                        PolicyGate.SendTiming.ANYTIME, leadZone), note);
             }
         }
         if (rememberedHour != null && planned.atZone(zone).getHour() != rememberedHour) {
             return new AdaptedTime(policyGate.scheduleSend(engine,
                     EngagementAdaptiveSendTime.atHour(planned, rememberedHour, zone, proposed),
-                    PolicyGate.SendTiming.ANYTIME), null);
+                    PolicyGate.SendTiming.ANYTIME, leadZone), null);
         }
         return null;
     }
@@ -1134,6 +1204,221 @@ public class EngagementDecisionService {
             if (reply != null && (latest == null || reply.isAfter(latest))) latest = reply;
         }
         return latest;
+    }
+
+    // ------------------------------------------------------------------ Stage 3: the person's own context
+
+    /** Memory key: the language the person writes in (Q7). */
+    static final String MEMORY_LANGUAGE = "lang";
+    /** Memory key: the person's time zone id, or null when it is the institute's (Q9). */
+    static final String MEMORY_ZONE = "tz";
+    /** Memory key: {CHANNEL: {why, at}} for channels the provider said cannot reach them (Q6). */
+    static final String MEMORY_UNREACHABLE = "unreachable";
+    /** A channel marked unreachable is tried again after this long (they may have re-subscribed). */
+    static final Duration UNREACHABLE_FOR = Duration.ofDays(30);
+    /** How many of our own sends the brain sees (Q4). */
+    static final int LAST_SENDS = 5;
+    private static final int LAST_SEND_CHARS = 200;
+
+    /** The language remembered for this member (memory_json.lang), or null. */
+    public static String rememberedLanguage(EngagementMember m) {
+        if (m == null || m.getMemoryJson() == null) return null;
+        try {
+            JsonNode n = new ObjectMapper().readTree(m.getMemoryJson()).path(MEMORY_LANGUAGE);
+            return n.isTextual() && !n.asText().isBlank() ? n.asText() : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * Q7: the language of their latest reply (WhatsApp or email, whichever is newer), remembered on the
+     * member; when that reply does not show it (or they never wrote), the one remembered before.
+     */
+    String leadLanguage(EngagementMember m, Map<String, JsonNode> payloads, Instant now) {
+        String remembered = rememberedLanguage(m);
+        JsonNode ledger = payloads != null ? payloads.get("ledger") : null;
+        if (ledger == null) return remembered;
+        String text = null;
+        Instant at = null;
+        for (String ch : List.of("whatsapp", "email")) {
+            JsonNode c = ledger.get(ch);
+            if (c == null || c.isNull() || !c.hasNonNull("lastReplyText")) continue;
+            Instant reply = parseInstant(c.path("lastReplyAt").asText(null));
+            if (text == null || (reply != null && (at == null || reply.isAfter(at)))) {
+                text = c.get("lastReplyText").asText();
+                at = reply;
+            }
+        }
+        String detected = LeadLanguage.detect(text);
+        if (detected == null) return remembered;
+        if (!detected.equals(remembered)) {
+            try {
+                memberRepository.setMemoryFact(m.getId(), "{" + MEMORY_LANGUAGE + "}", "\"" + detected + "\"", now);
+                ObjectNode memory = memoryOf(m);
+                memory.put(MEMORY_LANGUAGE, detected);
+                m.setMemoryJson(memory.toString());
+            } catch (Exception e) {
+                log.debug("Could not remember the language of member {}: {}", m.getId(), e.getMessage());
+            }
+        }
+        return detected;
+    }
+
+    /**
+     * Q7: the approved templates in the person's language when there are any (Meta has en and hi; a
+     * Hinglish template is registered under en but labelled hinglish), otherwise all of them, so a
+     * person writing Tamil still gets the engine's templates rather than none.
+     */
+    static List<EngagementBrainClient.TemplateOption> templatesForLanguage(
+            List<EngagementBrainClient.TemplateOption> all, String leadLanguage) {
+        String wanted = LeadLanguage.templateLanguage(leadLanguage);
+        if (wanted == null || all == null || all.isEmpty()) return all;
+        List<EngagementBrainClient.TemplateOption> fit = all.stream()
+                .filter(t -> wanted.equals(t.language() == null ? "en" : t.language())).toList();
+        return fit.isEmpty() || fit.size() == all.size() ? all : fit;
+    }
+
+    private static Map<String, EngagementBrainClient.TemplateOption> byName(List<EngagementBrainClient.TemplateOption> list) {
+        Map<String, EngagementBrainClient.TemplateOption> out = new java.util.HashMap<>();
+        if (list != null) list.forEach(t -> out.put(t.name(), t));
+        return out;
+    }
+
+    /**
+     * Q9: the person's zone from their phone's country code (LeadTimeZones), or null for the
+     * institute's. Remembered on the member (memory_json.tz) so the dispatch job, which has no phone,
+     * keeps a send out of their night too.
+     */
+    ZoneId leadZone(EngagementMember m, Subject subject, Instant now) {
+        ZoneId zone = subject != null ? LeadTimeZones.forPhone(subject.getPhone()) : null;
+        String id = zone != null ? zone.getId() : null;
+        if (!Objects.equals(id, rememberedZoneId(m))) {
+            try {
+                memberRepository.setMemoryFact(m.getId(), "{" + MEMORY_ZONE + "}",
+                        id == null ? "null" : "\"" + id + "\"", now);
+                ObjectNode memory = memoryOf(m);
+                if (id == null) memory.putNull(MEMORY_ZONE); else memory.put(MEMORY_ZONE, id);
+                m.setMemoryJson(memory.toString());
+            } catch (Exception e) {
+                log.debug("Could not remember the time zone of member {}: {}", m.getId(), e.getMessage());
+            }
+        }
+        return zone;
+    }
+
+    /** The zone remembered for this member, or null (the institute's). */
+    static String rememberedZoneId(EngagementMember m) {
+        if (m == null || m.getMemoryJson() == null) return null;
+        try {
+            JsonNode n = new ObjectMapper().readTree(m.getMemoryJson()).path(MEMORY_ZONE);
+            return n.isTextual() && !n.asText().isBlank() ? n.asText() : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** {@link #rememberedZoneId} as a zone; null when unset or unknown. */
+    public static ZoneId rememberedZone(EngagementMember m) {
+        String id = rememberedZoneId(m);
+        if (id == null) return null;
+        try {
+            return ZoneId.of(id);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Q9: "now" in the person's zone (or the institute's), for the brain. Null when no zone is known. */
+    static String localTimeLine(Instant now, ZoneId zone, boolean theirs) {
+        if (zone == null || now == null) return null;
+        java.time.ZonedDateTime local = now.atZone(zone);
+        return "LOCAL TIME " + (theirs ? "for this person" : "at the institute") + ": "
+                + local.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM yyyy, HH:mm", java.util.Locale.ENGLISH))
+                + " (" + zone.getId() + ")" + (theirs ? ", from their phone's country code." : ".")
+                + " Use this, not UTC, for \"today\", \"tomorrow\" and times of day.";
+    }
+
+    /**
+     * Q6: the engine's channels minus those the provider said cannot reach this person in the last
+     * {@link #UNREACHABLE_FOR}. Same set object when nothing is removed.
+     */
+    Set<String> reachableChannels(Set<String> engineChannels, EngagementMember m, Instant now) {
+        JsonNode marks = memoryOf(m).path(MEMORY_UNREACHABLE);
+        if (engineChannels == null || !marks.isObject() || marks.isEmpty()) return engineChannels;
+        Set<String> out = new java.util.LinkedHashSet<>(engineChannels);
+        boolean removed = false;
+        for (String ch : engineChannels) {
+            JsonNode mark = marks.get(ch);
+            Instant at = mark != null ? parseInstant(mark.path("at").asText(null)) : null;
+            if (at != null && at.plus(UNREACHABLE_FOR).isAfter(now)) {
+                out.remove(ch);
+                removed = true;
+            }
+        }
+        return removed ? out : engineChannels;
+    }
+
+    /**
+     * Q4: our last few messages to this person (this engine's), newest first, so a follow-up does not
+     * repeat the same pitch. Null when nothing was sent yet.
+     */
+    String ourLastSends(String memberId, Instant lastReply) {
+        List<EngagementAction> sent;
+        try {
+            sent = actionRepository.findTop5ByMemberIdAndStatusOrderByDispatchedAtDesc(memberId, "SENT");
+        } catch (Exception e) {
+            return null;
+        }
+        return renderLastSends(sent, lastReply);
+    }
+
+    static String renderLastSends(List<EngagementAction> sent, Instant lastReply) {
+        if (sent == null || sent.isEmpty()) return null;
+        StringBuilder sb = new StringBuilder("OUR LAST MESSAGES TO THEM (newest first; never repeat one, build on them):\n");
+        int n = 0;
+        for (EngagementAction a : sent) {
+            if (n++ >= LAST_SENDS) break;
+            sb.append("- ").append(a.getDispatchedAt() != null ? a.getDispatchedAt().toString() : "earlier")
+              .append(" ").append(a.getChannel() != null ? a.getChannel() : "MESSAGE");
+            if (a.getTemplateName() != null && !a.getTemplateName().isBlank()) {
+                sb.append(" template=").append(a.getTemplateName());
+            }
+            String subjectLine = subjectOf(a.getVariablesJson());
+            if (subjectLine != null) sb.append(" subject=\"").append(oneLine(subjectLine, 120)).append('"');
+            String body = a.getSentBody() != null ? a.getSentBody() : a.getDraftBody();
+            if (body != null && !body.isBlank()) sb.append(": \"").append(oneLine(body, LAST_SEND_CHARS)).append('"');
+            if (lastReply != null && a.getDispatchedAt() != null && lastReply.isAfter(a.getDispatchedAt())) {
+                sb.append(" (they replied after this)");
+            }
+            sb.append('\n');
+        }
+        return sb.toString().stripTrailing();
+    }
+
+    private static String subjectOf(String variablesJson) {
+        if (variablesJson == null || !variablesJson.contains(EngagementDispatcher.VAR_SUBJECT)) return null;
+        try {
+            JsonNode n = new ObjectMapper().readTree(variablesJson).path(EngagementDispatcher.VAR_SUBJECT);
+            return n.isTextual() && !n.asText().isBlank() ? n.asText() : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** The person's language, local time and our last sends, ahead of the other blocks (Q4, Q7, Q9). */
+    static Map<String, String> withPersonContext(Map<String, String> blocks, String leadLanguage, String localTime,
+                                                 String lastSends) {
+        if (leadLanguage == null && localTime == null && lastSends == null) return blocks;
+        Map<String, String> out = new java.util.LinkedHashMap<>();
+        if (leadLanguage != null) {
+            out.put("leadLanguage", "LANGUAGE: this person writes to us in " + LeadLanguage.name(leadLanguage)
+                    + ". Write to them in it, and for WHATSAPP choose an approved template in it when one fits.");
+        }
+        if (localTime != null) out.put("localTime", localTime);
+        if (lastSends != null) out.put("ourLastSends", lastSends);
+        out.putAll(blocks);
+        return out;
     }
 
     private ObjectNode memoryOf(EngagementMember m) {
