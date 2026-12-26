@@ -16,6 +16,7 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -185,6 +186,71 @@ class ReadRuleTest {
             assertTrue(rule.allows("class.hostLink", "not_staff", user, () -> false));
         }
         assertEquals(3, written().size());
+    }
+
+    @Test
+    void aWatchedRouteOnlyWritesItsLineWhileTheOthersRefuse() {
+        ReadRule rule = new ReadRule("enforce", "0", " class.list:not_member , course.outline,, ");
+        // One reason of a route is watched: the other reason of it refuses.
+        assertTrue(rule.allows("class.list", "not_member", user, () -> false));
+        assertFalse(rule.allows("class.list", "not_own", user, () -> false));
+        // A whole route is watched, whatever the reason.
+        assertDoesNotThrow(() -> rule.require("course.outline", "not_staff", user, () -> false));
+        assertDoesNotThrow(() -> rule.require("course.outline", "not_member", user, () -> false));
+        // Only the exact name counts.
+        assertThrows(VacademyException.class, () -> rule.require("course.outline.detail", "not_staff", user, () -> false));
+        assertThrows(VacademyException.class, () -> rule.require("course", "not_staff", user, () -> false));
+        assertFalse(rule.allows("class.host", "not_member", user, () -> false));
+
+        assertEquals(7, written().size());
+        List<String> kinds = written().stream()
+                .map(line -> line.substring(0, line.indexOf(' ')) + line.substring(line.lastIndexOf(' '))).toList();
+        assertEquals(List.of("READ_WOULD_REFUSE mode=log", "READ_REFUSED mode=enforce", "READ_WOULD_REFUSE mode=log",
+                "READ_WOULD_REFUSE mode=log", "READ_REFUSED mode=enforce", "READ_REFUSED mode=enforce",
+                "READ_REFUSED mode=enforce"), kinds);
+    }
+
+    @Test
+    void aWatchedRouteStillAsksTheRuleAndACheckThatCannotBeMadeSaysSo() {
+        AtomicInteger asked = new AtomicInteger();
+        ReadRule rule = new ReadRule("enforce", "0", "course.outline");
+        assertTrue(rule.allows("course.outline", "not_staff", user, () -> asked.incrementAndGet() > 0));
+        assertEquals(1, asked.get());
+        assertTrue(written().isEmpty());
+        assertTrue(rule.allows("course.outline", "not_staff", user, () -> {
+            throw new IllegalStateException("no answer");
+        }));
+        assertTrue(written().get(0).startsWith("READ_NOT_CHECKED route=course.outline "));
+        assertTrue(written().get(0).endsWith(" mode=log"));
+    }
+
+    @Test
+    void theWatchedRoutesAreReadOnlyWhileTheModeIsEnforce() {
+        ReadRule off = new ReadRule("off", "0", "course.outline");
+        assertTrue(off.allows("course.outline", "not_staff", user, () -> false));
+        assertTrue(written().isEmpty());
+        ReadRule log = new ReadRule("log", "0", "course.outline");
+        assertTrue(log.allows("course.outline", "not_staff", user, () -> false));
+        assertTrue(log.allows("class.list", "not_staff", user, () -> false));
+        assertEquals(2, written().size());
+        lines.list.clear();
+        log.announce();
+        assertEquals(1, written().size());
+    }
+
+    @Test
+    void theWatchedRoutesAreNamedAtStartup() {
+        new ReadRule("enforce", "60", "class.list:not_member, course.outline").announce();
+        assertEquals(List.of("Reads: security.reads.mode=enforce; the same line once in 60 minutes (0 = every line).",
+                "Reads: security.reads.watch-routes: 2 only written, not refused: class.list:not_member, course.outline"),
+                written());
+    }
+
+    @Test
+    void theNamesOfASettingAreSeparatedByCommas() {
+        assertEquals(Set.of(), ReadRule.names(null));
+        assertEquals(Set.of(), ReadRule.names(" , "));
+        assertEquals(Set.of("a.b", "c:d"), ReadRule.names("a.b, c:d ,a.b"));
     }
 
     @Test

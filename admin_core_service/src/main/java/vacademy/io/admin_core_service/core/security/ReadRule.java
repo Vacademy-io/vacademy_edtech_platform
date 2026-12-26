@@ -15,7 +15,9 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.time.Duration;
+import java.util.LinkedHashSet;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -32,6 +34,10 @@ import java.util.function.BooleanSupplier;
  * reason and institute is written once in that many minutes, so a page that asks every few seconds
  * writes one line and not one per request. It decides lines only, never an answer. 0 writes every
  * line; a value that is not a number means 60.
+ *
+ * <p>{@code security.reads.watch-routes} (empty by default): while the mode is {@code enforce}, the
+ * routes that are treated as in {@code log}, separated by commas: the name of a route, or
+ * {@code route:reason} for one reason of it. The other modes do not read it.
  */
 @Slf4j
 @Component
@@ -45,14 +51,18 @@ public class ReadRule {
     private static final long LINES_REMEMBERED = 20_000;
 
     private final Mode mode;
+    /** Names of routes, or {@code route:reason}, that only write their line while the mode is enforce. */
+    private final Set<String> watched;
     private final long sameLineMinutes;
     /** The lines written in the last {@link #sameLineMinutes} minutes; null where every line is written. */
     private final Cache<String, Boolean> written;
 
     @Autowired
     public ReadRule(@Value("${security.reads.mode:log}") String mode,
-            @Value("${security.reads.same-line-minutes:60}") String sameLineMinutes) {
+            @Value("${security.reads.same-line-minutes:60}") String sameLineMinutes,
+            @Value("${security.reads.watch-routes:}") String watchRoutes) {
         this.mode = resolve(mode);
+        this.watched = names(watchRoutes);
         this.sameLineMinutes = minutes(sameLineMinutes);
         this.written = this.sameLineMinutes == 0 ? null : Caffeine.newBuilder()
                 .maximumSize(LINES_REMEMBERED)
@@ -60,9 +70,25 @@ public class ReadRule {
                 .build();
     }
 
-    /** The rule with every line written. */
+    /** The rule for every route. */
+    public ReadRule(String mode, String sameLineMinutes) {
+        this(mode, sameLineMinutes, "");
+    }
+
+    /** The rule for every route, with every line written. */
     public ReadRule(String mode) {
         this(mode, "0");
+    }
+
+    /** The names in a setting separated by commas, in its order; blanks around and between them are dropped. */
+    static Set<String> names(String setting) {
+        Set<String> names = new LinkedHashSet<>();
+        for (String name : (setting == null ? "" : setting).split(",")) {
+            if (!name.isBlank()) {
+                names.add(name.trim());
+            }
+        }
+        return names;
     }
 
     static long minutes(String setting) {
@@ -82,17 +108,27 @@ public class ReadRule {
     @PostConstruct
     void announce() {
         log.info("Reads: security.reads.mode={}; the same line once in {} minutes (0 = every line).",
-                mode.name().toLowerCase(Locale.ROOT), sameLineMinutes);
+                nameOf(mode), sameLineMinutes);
+        if (mode == Mode.ENFORCE && !watched.isEmpty()) {
+            log.info("Reads: security.reads.watch-routes: {} only written, not refused: {}", watched.size(),
+                    String.join(", ", watched));
+        }
     }
 
     public Mode mode() {
         return mode;
     }
 
+    /** The mode for one route and reason: log for one that is only watched, otherwise the mode of the rule. */
+    private Mode modeFor(String route, String reason) {
+        return mode == Mode.ENFORCE && (watched.contains(route) || watched.contains(route + ':' + reason))
+                ? Mode.LOG : mode;
+    }
+
     /**
      * Whether the route goes on as before. {@code allowed} is the rule: it is not asked while the
-     * switch is off. False only in enforce mode for a caller the rule does not allow: the route
-     * then gives its empty answer.
+     * switch is off. False only in enforce mode, on a route that is not only watched, for a caller
+     * the rule does not allow: the route then gives its empty answer.
      *
      * @param route  a fixed name of the route, never text of the request
      * @param reason one fixed word for what the caller lacks
@@ -101,6 +137,7 @@ public class ReadRule {
         if (mode == Mode.OFF) {
             return true;
         }
+        Mode here = modeFor(route, reason);
         boolean ok;
         try {
             ok = allowed.getAsBoolean();
@@ -109,20 +146,20 @@ public class ReadRule {
             String where = clientInstitute();
             if (writesNow("READ_NOT_CHECKED", route, reason, who, where)) {
                 log.warn("READ_NOT_CHECKED route={} reason={} user={} institute={} error={} mode={}", route, reason,
-                        who, where, e.getClass().getSimpleName(), modeName());
+                        who, where, e.getClass().getSimpleName(), nameOf(here));
             }
             return true;
         }
         if (ok) {
             return true;
         }
-        String line = mode == Mode.ENFORCE ? "READ_REFUSED" : "READ_WOULD_REFUSE";
+        String line = here == Mode.ENFORCE ? "READ_REFUSED" : "READ_WOULD_REFUSE";
         String who = userId(user);
         String where = clientInstitute();
         if (writesNow(line, route, reason, who, where)) {
-            log.warn("{} route={} reason={} user={} institute={} mode={}", line, route, reason, who, where, modeName());
+            log.warn("{} route={} reason={} user={} institute={} mode={}", line, route, reason, who, where, nameOf(here));
         }
-        return mode != Mode.ENFORCE;
+        return here != Mode.ENFORCE;
     }
 
     /** False when this line was written for the same caller, route, reason and institute a short while ago. */
@@ -141,7 +178,7 @@ public class ReadRule {
         }
     }
 
-    private String modeName() {
+    private static String nameOf(Mode mode) {
         return mode.name().toLowerCase(Locale.ROOT);
     }
 
