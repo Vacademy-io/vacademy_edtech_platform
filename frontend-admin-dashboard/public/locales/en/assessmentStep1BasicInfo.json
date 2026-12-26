@@ -361,5 +361,16 @@
             "label": "Show passage beside the question",
             "description": "For questions with a passage, the passage sits on the left and the question on the right, each scrolling on its own. Learners can drag the divider. Phones keep the passage above the question."
         }
+    },
+    "learnerVisibility": {
+        "title": "Visibility for learners",
+        "descriptionVisible": "Learners in the assigned batches can see and take this assessment.",
+        "descriptionHidden": "Hidden: learners cannot see this assessment, open it or view its report. A learner already in the middle of it can still submit.",
+        "hideButton": "Hide from learners",
+        "showButton": "Make visible to learners",
+        "appliesNow": "Applies right away. You do not need to press Update.",
+        "hiddenToast": "Assessment hidden from learners",
+        "shownToast": "Assessment is visible to learners again",
+        "failed": "Could not change the visibility. Please try again."
     }
 }

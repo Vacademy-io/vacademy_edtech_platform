@@ -64,6 +64,10 @@ import { ProctoringSettingsCard } from './-components/ProctoringSettingsCard';
 import { ExamInterfaceSettingsCard } from './-components/ExamInterfaceSettingsCard';
 import { ReportOptionsSettingsCard } from './-components/ReportOptionsSettingsCard';
 import {
+    LearnerVisibilityControl,
+    isLearnerVisibilityStatus,
+} from './-components/LearnerVisibilityControl';
+import {
     DEFAULT_REPORT_OPTIONS_FORM,
     reportOptionsFormFromWire,
 } from '@/types/assessments/report-options';
@@ -1004,6 +1008,14 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
     // the API owns release (finalize), and the server refuses a change for
     // source = 'API'. Absent on older payloads, so dashboard exams are unaffected.
     const isApiManaged = isApiSourced(assessmentDetails[currentStep]?.saved_data?.source);
+    // Hide from learners / make visible: only for a saved, published (or already hidden) test.
+    const savedStatus = assessmentDetails[currentStep]?.saved_data?.assessment_status;
+    const showLearnerVisibility =
+        assessmentId !== 'defaultId' &&
+        !!assessmentId &&
+        !!instituteDetails?.id &&
+        !isApiManaged &&
+        isLearnerVisibilityStatus(savedStatus);
 
     if (isLoading || handleSubmitStep1Form.status === 'pending') return <DashboardLoader />;
 
@@ -1029,6 +1041,16 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                 </div>
                 <Separator className="my-4" />
                 <div className="flex flex-col gap-5">
+                    {showLearnerVisibility && isLearnerVisibilityStatus(savedStatus) && (
+                        <SectionCard icon={Eye} title={t('learnerVisibility.title')}>
+                            <LearnerVisibilityControl
+                                key={`${assessmentId}-${savedStatus}`}
+                                assessmentId={assessmentId ?? ''}
+                                instituteId={instituteDetails?.id ?? ''}
+                                initialStatus={savedStatus}
+                            />
+                        </SectionCard>
+                    )}
                     <SectionCard
                         icon={Info}
                         title={

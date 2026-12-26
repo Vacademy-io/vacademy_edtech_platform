@@ -349,5 +349,16 @@
             "label": "Calculatrice à l’écran",
             "description": "Activée, comme à l’examen réel : les apprenants disposent de la calculatrice scientifique pendant le test, même si la calculatrice de l’établissement est désactivée."
         }
+    },
+    "learnerVisibility": {
+        "title": "Visibilité pour les apprenants",
+        "descriptionVisible": "Les apprenants des groupes assignés peuvent voir et passer cette évaluation.",
+        "descriptionHidden": "Masquée : les apprenants ne peuvent ni voir cette évaluation, ni l’ouvrir, ni consulter son rapport. Un apprenant déjà en cours peut quand même la soumettre.",
+        "hideButton": "Masquer aux apprenants",
+        "showButton": "Rendre visible aux apprenants",
+        "appliesNow": "S’applique immédiatement. Inutile de cliquer sur Mettre à jour.",
+        "hiddenToast": "Évaluation masquée aux apprenants",
+        "shownToast": "L’évaluation est de nouveau visible pour les apprenants",
+        "failed": "Impossible de modifier la visibilité. Veuillez réessayer."
     }
 }
