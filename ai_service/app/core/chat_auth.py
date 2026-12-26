@@ -12,6 +12,9 @@ setting decides about a request without a valid one:
   refuse.
 * While it is on, the same violations are refused with 401/403.
 
+Served or not, such a caller never gets the learner's own record: see
+learner_record_open.
+
 Tokens are verified locally (HS256, same secret as the Java services), and
 who the caller is and which institutes they belong to are read from the
 token. The JWT's per-institute `authorities` map is the membership check;
@@ -35,7 +38,7 @@ from typing import Optional
 
 from fastapi import Depends, Header, HTTPException, Request, status
 
-from ..config import get_settings
+from ..config import chat_record_mode, get_settings
 from .security import _extract_bearer, decode_access_token, ended_login_refused
 
 logger = logging.getLogger(__name__)
@@ -194,6 +197,21 @@ def check_owns_session(caller: ChatCaller, session_user_id: Optional[str]) -> No
         _violation("session_mismatch", "This chat belongs to someone else", status.HTTP_403_FORBIDDEN)
 
 
+def learner_record_open(caller_verified: bool, surface: str) -> bool:
+    """May this turn use the learner's own record: name, courses, classes, tests, results,
+    progress, points, a question to their teacher?
+
+    Yes for a caller whose token names the session's learner in the session's institute.
+    For anybody else the learner is only a name the client wrote down, so the chat goes on
+    without the record (AI_CHAT_RECORD_MODE=log: with it).
+    """
+    if caller_verified is True:
+        return True
+    mode = chat_record_mode(get_settings())
+    logger.info("AI_CHAT_RECORD_NOT_CONFIRMED surface=%s mode=%s", surface, mode)
+    return mode == "log"
+
+
 # ── rate limit ───────────────────────────────────────────────────────────────
 # Each message is a billed LLM turn, also when a client sends the same one over
 # and over. In-process sliding window: the limit counts per pod, so with N
@@ -231,6 +249,7 @@ __all__ = [
     "check_can_open",
     "check_owns_session",
     "check_rate_limit",
+    "learner_record_open",
     "require_auth_enabled",
     "shadow_counts",
     "shadow_counts_by_route",

@@ -75,12 +75,12 @@ def _split_for_speech(text: str) -> list[str]:
     return segments
 
 
-def _course_verified(claims: Optional[dict], user_id, institute_id) -> bool:
+def _caller_verified(claims: Optional[dict], user_id, institute_id) -> bool:
     """
-    Whether the auth message proves who is on the call well enough to search
-    their course: the token names the session's user AND lists the session's
-    institute in its per-institute authorities map. is_root_user is never
-    consulted (it is set for ordinary learners).
+    Whether the auth message proves who is on the call well enough to use their
+    record and search their course: the token names the session's user AND lists
+    the session's institute in its per-institute authorities map. is_root_user
+    is never consulted (it is set for ordinary learners).
     """
     if not isinstance(claims, dict) or not user_id or not institute_id:
         return False
@@ -213,8 +213,8 @@ async def voice_session(websocket: WebSocket, session_id: str):
         # Whether auth-service has been asked if the login of the session's user was ended.
         login_asked = False
         # Set by a valid auth message for this user AND this institute; only
-        # then may a doubt call search the learner's course.
-        course_verified = False
+        # then may the call use the learner's record or search their course.
+        caller_verified = False
 
         async def _send(payload: dict) -> None:
             async with send_lock:
@@ -273,6 +273,7 @@ async def voice_session(websocket: WebSocket, session_id: str):
                     user_id=user_id,
                     institute_id=institute_id,
                     model=voice_model,
+                    caller_verified=caller_verified,
                 )
                 # No opening line (a reconnect mid-call, or an empty completion)
                 # still has to end the turn, or the client waits on "connecting"
@@ -354,7 +355,7 @@ async def voice_session(websocket: WebSocket, session_id: str):
                         user_id=user_id,
                         institute_id=institute_id,
                         model=voice_model,
-                        course_verified=course_verified,
+                        caller_verified=caller_verified,
                     )
                     ai_text = result.get("ai_text", "")
                     await _send({
@@ -437,7 +438,7 @@ async def voice_session(websocket: WebSocket, session_id: str):
                     await websocket.close(code=4403)
                     return
                 is_authenticated = True
-                course_verified = _course_verified(claims, user_id, institute_id)
+                caller_verified = _caller_verified(claims, user_id, institute_id)
                 continue
 
             elif not is_authenticated and require_auth:

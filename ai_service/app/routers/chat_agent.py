@@ -58,9 +58,9 @@ def _caller_verified(caller: ChatCaller, identity: dict) -> bool:
 
     chatbot.text.require_auth may still be in shadow mode, which serves a
     tokenless (or mismatched) caller anyway; that session's user_id came from
-    the client, so nothing private to the learner (their course content) may be
-    served to it. The service stamps this on the message; it is never read from
-    the request body.
+    the client, so nothing of the learner's (their record, their course content)
+    may be served to it or written for it. The service stamps this on the
+    message; it is never read from the request body.
     """
     return bool(
         caller.authenticated
@@ -432,12 +432,12 @@ async def stream_session(
     """
     # Checked before the response starts, so a refusal is a real 401/403/404
     # the app can act on, not an error event inside a 200 stream.
-    _owned_session(service, session_id, caller)
+    verified = _caller_verified(caller, _owned_session(service, session_id, caller))
 
     async def event_generator():
         logger.info(f"Starting SSE event generator for session {session_id}")
         try:
-            async for event in service.stream_session(session_id):
+            async for event in service.stream_session(session_id, caller_verified=verified):
                 # Format as SSE event
                 event_type = event.get("event", "message")
                 event_data = event.get("data", {})

@@ -1,10 +1,11 @@
 """Course knowledge on voice doubt calls (CK-11).
 
-  * the socket marks a caller course-verified only when the auth token names
-    the session's user AND lists the session's institute in its authorities;
+  * the socket marks a caller verified only when the auth token names the
+    session's user AND lists the session's institute in its authorities;
   * search_my_course joins the voice tools only for a verified caller, on a
     tutoring / doubt call, while the institute's gate is active in mode 'on';
-    otherwise the tool list and system prompt are exactly today's;
+    otherwise a verified caller's tool list and system prompt are those of the
+    feature being off;
   * voice_interview and voice_oral_test never get it;
   * the tool runs on its own short sessions, never the socket's self.db;
   * the spoken tool text carries at most 3 snippets and no links.
@@ -188,11 +189,12 @@ def first_call(svc, **kw):
 
 # ── The tool list ────────────────────────────────────────────────────────────
 
-def test_unverified_caller_gets_todays_tools_and_prompt(gate):
-    baseline = first_call(make_service())
-    assert baseline["tools"] is vss.VOICE_LEARNER_TOOLS
-    assert "search_my_course" not in tool_names(baseline["tools"])
-    assert vss.VOICE_COURSE_RULE.strip() not in baseline["messages"][0]["content"]
+def test_unverified_caller_gets_no_lookups(gate):
+    call = first_call(make_service())
+    assert call["tools"] is None
+    prompt = call["messages"][0]["content"]
+    assert prompt.endswith(vss.VOICE_RECORD_CLOSED_RULE)
+    assert vss.VOICE_TOOLS_RULE not in prompt and vss.VOICE_COURSE_RULE not in prompt
     assert gate["reads"] == []  # not even the gate is read for an unverified caller
 
 
@@ -201,10 +203,12 @@ def test_unverified_caller_gets_todays_tools_and_prompt(gate):
     settings_store.LearnerGate(active=True, mode="shadow"),
     settings_store.LearnerGate(active=False, mode="off"),
 ])
-def test_inactive_gate_is_identical_to_today(gate, off):
-    baseline = first_call(make_service())  # unverified: today's behaviour
+def test_inactive_gate_adds_nothing(gate, off):
+    gate["gate"] = settings_store.LearnerGate(active=False, mode="off")
+    baseline = first_call(make_service(), caller_verified=True)
+    gate["reads"].clear()
     gate["gate"] = off
-    verified = first_call(make_service(), course_verified=True)
+    verified = first_call(make_service(), caller_verified=True)
     assert verified["tools"] is vss.VOICE_LEARNER_TOOLS
     assert verified["messages"] == baseline["messages"]
     assert gate["reads"] == [INST]
@@ -215,13 +219,13 @@ def test_gate_failure_reads_as_off(monkeypatch):
         raise RuntimeError("settings unreadable")
 
     monkeypatch.setattr(settings_store, "learner_gate", boom)
-    call = first_call(make_service(), course_verified=True)
+    call = first_call(make_service(), caller_verified=True)
     assert call["tools"] is vss.VOICE_LEARNER_TOOLS
 
 
 @pytest.mark.parametrize("mode", ["voice_doubt", "text"])
 def test_verified_doubt_call_with_gate_on_adds_search_my_course(gate, mode):
-    call = first_call(make_service(mode), course_verified=True)
+    call = first_call(make_service(mode), caller_verified=True)
     names = tool_names(call["tools"])
     assert names == [*tool_names(vss.VOICE_LEARNER_TOOLS), "search_my_course"]
     assert call["tools"][-1] is learner_tool.SEARCH_MY_COURSE_TOOL
@@ -235,7 +239,7 @@ def test_verified_doubt_call_with_gate_on_adds_search_my_course(gate, mode):
 
 @pytest.mark.parametrize("mode", ["voice_interview", "voice_oral_test"])
 def test_interview_and_oral_test_never_get_the_tool(gate, mode):
-    call = first_call(make_service(mode), course_verified=True)
+    call = first_call(make_service(mode), caller_verified=True)
     assert call["tools"] is None
     assert "search_my_course" not in call["messages"][0]["content"]
     assert gate["reads"] == []
@@ -250,7 +254,7 @@ def test_search_my_course_runs_without_self_db_and_speaks_at_most_three_snippets
     ])
     svc = make_service(llm=llm)  # self.db explodes on any use
     result = run(svc.process_voice_turn(session_id=SESSION, transcript="What is entropy?", user_id=USER,
-                                        institute_id=INST, course_verified=True))
+                                        institute_id=INST, caller_verified=True))
     assert result["ai_text"] == "That's in Lesson 0, page one."
 
     assert course["db"] is None  # resolve_scope opened its own short session
@@ -312,14 +316,14 @@ from app.routers import voice_agent  # noqa: E402
     ({"user": USER, "authorities": {}, "is_root_user": True}, False),
     (None, False),
 ])
-def test_course_verified_rule(claims, expected):
-    assert voice_agent._course_verified(claims, USER, INST) is expected
+def test_caller_verified_rule(claims, expected):
+    assert voice_agent._caller_verified(claims, USER, INST) is expected
 
 
-def test_course_verified_needs_session_identity():
+def test_caller_verified_needs_session_identity():
     claims = {"user": USER, "authorities": {INST: {}}}
-    assert voice_agent._course_verified(claims, None, INST) is False
-    assert voice_agent._course_verified(claims, USER, None) is False
+    assert voice_agent._caller_verified(claims, None, INST) is False
+    assert voice_agent._caller_verified(claims, USER, None) is False
 
 
 class _FakeVoiceService:
@@ -406,8 +410,8 @@ def _one_turn(token: Optional[str]) -> None:
     ("other-inst", False),
     (None, False),
 ])
-def test_socket_passes_course_verified_to_every_turn(socket_env, token, expected):
+def test_socket_passes_caller_verified_to_every_turn(socket_env, token, expected):
     _one_turn(token)
     assert len(socket_env.turns) == 1
-    assert socket_env.turns[0]["course_verified"] is expected
+    assert socket_env.turns[0]["caller_verified"] is expected
     assert socket_env.turns[0]["user_id"] == USER and socket_env.turns[0]["institute_id"] == INST

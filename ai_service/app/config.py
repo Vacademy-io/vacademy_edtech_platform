@@ -87,6 +87,13 @@ def institute_pin_mode(settings) -> str:
     return _log_or_enforce(getattr(settings, "ai_institute_pin_mode", ""))
 
 
+def chat_record_mode(settings) -> str:
+    """enforce | log for the learner's own record in a chat without a confirmed sign-in
+    (core/chat_auth.learner_record_open). Only "log" logs."""
+    value = getattr(settings, "ai_chat_record_mode", "")
+    return "log" if isinstance(value, str) and value.strip().lower() == "log" else "enforce"
+
+
 def _env_flag(name: str, default: bool) -> bool:
     raw = (os.getenv(name) or "").strip().lower()
     if not raw:
@@ -376,6 +383,13 @@ class Settings(BaseSettings):
     # client ships one, and unauthenticated calls are refused outright.
     voice_require_auth: bool = os.getenv("VOICE_REQUIRE_AUTH", "false").lower() == "true"
     chat_require_auth: bool = os.getenv("CHAT_REQUIRE_AUTH", "false").lower() == "true"
+    # enforce | log (AI_CHAT_RECORD_MODE), for the learner's own record in the learner chat and
+    # its voice calls: name, courses, classes, tests, results, progress, points, a question to
+    # their teacher. enforce (default) = read and written only for a caller whose token names
+    # the session's learner in the session's institute; everybody else gets the chat without
+    # it. log = for every caller. Both write AI_CHAT_RECORD_NOT_CONFIRMED for a turn without
+    # such a token. Only "log" logs; the mode in use is logged at startup.
+    ai_chat_record_mode: str = os.getenv("AI_CHAT_RECORD_MODE", "enforce")
     # log | enforce, for the places that read a token without asking auth-service who the
     # caller is (the voice and tutor sockets, the learner chatbot, own keys and usage, the
     # site assistant, and the routes of core/caller_rules.py): what a login that was ended
@@ -600,6 +614,10 @@ def check_jwt_key_at_startup(settings: "Settings") -> None:
         if not isinstance(configured, str) or configured.strip().lower() not in ("", "log", "enforce"):
             log.warning("%s is not one of log|enforce on service=ai_service; using log.", name)
         log.info("%s: %s=%s on service=ai_service.", subject, name, mode_in_use)
+    configured = getattr(settings, "ai_chat_record_mode", "")
+    if not isinstance(configured, str) or configured.strip().lower() not in ("", "log", "enforce"):
+        log.warning("AI_CHAT_RECORD_MODE is not one of enforce|log on service=ai_service; using enforce.")
+    log.info("Learner record in chats: AI_CHAT_RECORD_MODE=%s on service=ai_service.", chat_record_mode(settings))
     if ended_login_check_mode(settings) == "enforce" and not settings.client_secret:
         log.warning("AI_ENDED_LOGIN_CHECK_MODE is enforce and CLIENT_SECRET is not set on service=ai_service: "
                     "auth-service is not asked about logins, so none counts as ended.")

@@ -254,6 +254,18 @@ TOOL_DEFINITIONS.extend([SHOW_STEPS_TOOL, MAKE_FLASHCARDS_TOOL])
 # card) rather than text for the model.
 ORCHESTRATOR_TOOLS = {"create_practice_quiz"}
 
+# The tools of a turn that may not use the learner's record
+# (chat_auth.learner_record_open): they read and write nothing of the learner's.
+# An allow-list, so a new tool stays out until it is added here.
+RECORD_FREE_TOOLS = frozenset({"create_practice_quiz", "show_steps", "make_flashcards"})
+RECORD_FREE_TOOL_DEFINITIONS = [
+    t for t in TOOL_DEFINITIONS if t["function"]["name"] in RECORD_FREE_TOOLS
+]
+RECORD_CLOSED_RESULT = (
+    "LOOKUP FAILED: this chat has no confirmed sign-in, so nothing in the student's account can "
+    "be looked up or sent. Say so briefly and suggest updating the app and signing in again."
+)
+
 # ── search_related_resources helpers ─────────────────────────────────────────
 
 _SEARCH_STOPWORDS = frozenset(
@@ -384,8 +396,11 @@ class ToolManagerService:
         institute_id: str = "",
         user_id: str = "",
         context_meta: Optional[Dict[str, Any]] = None,
+        record_open: bool = False,
     ):
         self.db = db_session
+        # Whether this turn may use the learner's record (chat_auth.learner_record_open).
+        self.record_open = record_open is True
         self.learning_progress_service = LearningProgressService(db_session)
         self.rag_service = rag_service
         self.analytics_service = analytics_service
@@ -440,6 +455,11 @@ class ToolManagerService:
         Returns:
             Tool execution result as a string
         """
+        if not self.record_open and tool_name not in RECORD_FREE_TOOLS:
+            # Not offered on this turn; a model can still call it from memory.
+            logger.info("Tool not run without a confirmed sign-in: %s", tool_name)
+            return RECORD_CLOSED_RESULT
+
         executor = self.executors.get(tool_name)
         
         if not executor:

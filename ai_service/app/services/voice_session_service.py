@@ -16,6 +16,7 @@ from ..services.context_resolver_service import ContextResolverService
 from ..services.chat_llm_client import ChatLLMClient
 from ..services.institute_settings_service import InstituteSettingsService
 from ..services.token_usage_service import TokenUsageService
+from ..core.chat_auth import learner_record_open
 from ..models.ai_token_usage import ApiProvider, RequestType
 from .course_knowledge import learner_tool, retrieval, settings_store
 
@@ -44,6 +45,14 @@ VOICE_TOOLS_RULE = (
     "these, CALL THE TOOL — never say you don't have access. Then SAY the answer briefly in "
     "plain speech (no lists, no links, no markdown), e.g. 'You have Physics today at 7:30 PM'; "
     "they can see the details in the app. Never guess times, marks or ranks."
+)
+
+# In place of VOICE_TOOLS_RULE on a call that may not use the learner's record
+# (chat_auth.learner_record_open).
+VOICE_RECORD_CLOSED_RULE = (
+    "\n\nThis call has no confirmed sign-in, so you cannot see the student's name, courses, live "
+    "classes, tests, results or progress. If they ask about any of these, say so in one short "
+    "sentence and suggest updating the app and signing in again. Never guess."
 )
 
 # search_my_course joins the voice tools only for a verified caller (token user
@@ -135,6 +144,7 @@ class VoiceSessionService:
         session_id: str,
         user_id: str,
         institute_id: str,
+        record_open: bool = False,
     ) -> tuple:
         """Resolve everything a turn needs:
         (session_mode, system_prompt, temperature, user_name, context_meta)."""
@@ -148,6 +158,7 @@ class VoiceSessionService:
             context_meta=session.context_meta or {},
             user_id=user_id,
             institute_id=institute_id,
+            record_open=record_open,
         )
         ai_settings = self.institute_settings.get_ai_settings(institute_id)
         system_prompt = self._build_voice_system_prompt(
@@ -172,6 +183,7 @@ class VoiceSessionService:
         user_id: str,
         institute_id: str,
         model: Optional[str] = None,
+        caller_verified: bool = False,
     ) -> Optional[dict]:
         """
         Produce the line the agent speaks the moment the student joins the call,
@@ -184,7 +196,8 @@ class VoiceSessionService:
             return None
 
         session_mode, system_prompt, temperature, user_name, _context_meta = await self._prepare_turn(
-            session_id, user_id, institute_id
+            session_id, user_id, institute_id,
+            record_open=learner_record_open(caller_verified, "voice_opening"),
         )
 
         # Spoken aloud, so a guessed name or a literal "[Student's name]" is
@@ -248,14 +261,15 @@ class VoiceSessionService:
         user_id: str,
         institute_id: str,
         model: Optional[str] = None,
-        course_verified: bool = False,
+        caller_verified: bool = False,
     ) -> dict:
         """
         Process a single voice conversation turn.
 
-        course_verified: the socket proved the caller is the session's user and
-        a member of its institute. Only then may a doubt call search the
-        learner's course (and only while the institute's gate is on).
+        caller_verified: the socket proved the caller is the session's user and
+        a member of its institute. Only then may a call use the learner's record,
+        or a doubt call search their course (and that only while the institute's
+        gate is on).
 
         1. Save user message (transcript) to DB
         2. Get session to read session_mode and context
@@ -275,13 +289,15 @@ class VoiceSessionService:
         )
 
         # 2-4. Session mode, resolved context and the mode-specific prompt
+        record_open = learner_record_open(caller_verified, "voice")
         session_mode, system_prompt, temperature, _user_name, context_meta = await self._prepare_turn(
-            session_id, user_id, institute_id
+            session_id, user_id, institute_id, record_open=record_open
         )
-        tools = VOICE_LEARNER_TOOLS if session_mode not in TOOL_FREE_VOICE_MODES else None
-        if tools:
-            system_prompt += VOICE_TOOLS_RULE
-        course_tool = await self._course_tool_allowed(course_verified, session_mode, institute_id)
+        tools = None
+        if session_mode not in TOOL_FREE_VOICE_MODES:
+            tools = VOICE_LEARNER_TOOLS if record_open else None
+            system_prompt += VOICE_TOOLS_RULE if record_open else VOICE_RECORD_CLOSED_RULE
+        course_tool = await self._course_tool_allowed(caller_verified, session_mode, institute_id)
         if course_tool:
             # A new list: VOICE_LEARNER_TOOLS is shared by every call.
             tools = [*(tools or []), learner_tool.SEARCH_MY_COURSE_TOOL]
@@ -313,7 +329,8 @@ class VoiceSessionService:
                 break
             for call in tool_calls:
                 result = await self._run_voice_tool(
-                    call, user_id, institute_id, course_tool=course_tool, context_meta=context_meta
+                    call, user_id, institute_id, course_tool=course_tool, context_meta=context_meta,
+                    record_open=record_open,
                 )
                 messages.append({"role": "assistant", "content": None, "tool_calls": [call]})
                 messages.append({
@@ -348,12 +365,12 @@ class VoiceSessionService:
             "metadata": metadata,
         }
 
-    async def _course_tool_allowed(self, course_verified: bool, session_mode: str, institute_id: str) -> bool:
+    async def _course_tool_allowed(self, caller_verified: bool, session_mode: str, institute_id: str) -> bool:
         """search_my_course is offered only to a verified caller on a tutoring /
         doubt call while the institute's gate is active in mode 'on'. The gate
         reads platform settings and a cached row on its own short session, in a
         worker thread — never self.db."""
-        if not course_verified or session_mode in TOOL_FREE_VOICE_MODES or not institute_id:
+        if not caller_verified or session_mode in TOOL_FREE_VOICE_MODES or not institute_id:
             return False
         try:
             gate = await asyncio.to_thread(settings_store.learner_gate, institute_id)
@@ -369,6 +386,7 @@ class VoiceSessionService:
         institute_id: str,
         course_tool: bool = False,
         context_meta: Optional[Dict[str, Any]] = None,
+        record_open: bool = False,
     ) -> str:
         """Run one learner lookup for a voice turn; the text is all a call can use."""
         from .chat_cards import split_tool_output
@@ -394,7 +412,9 @@ class VoiceSessionService:
             args = json.loads(fn.get("arguments") or "{}")
         except (TypeError, ValueError):
             args = {}
-        manager = ToolManagerService(self.db, institute_id=institute_id, user_id=user_id)
+        manager = ToolManagerService(
+            self.db, institute_id=institute_id, user_id=user_id, record_open=record_open
+        )
         text_out, _card = split_tool_output(await manager.execute_tool(name, args))
         return text_out
 
@@ -412,7 +432,7 @@ class VoiceSessionService:
         """
         context_data = context.get("context_data", {})
         user_details = context.get("user_details", {})
-        user_name = user_details.get("name", "Student")
+        user_name = user_details.get("name") or "the student"
         topic = context_data.get("voice_topic") or context_data.get("chapter") or context_data.get("name") or context_data.get("topic") or "the given subject"
 
         # Performance context snippet

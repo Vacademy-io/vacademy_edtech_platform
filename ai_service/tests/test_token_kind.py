@@ -220,7 +220,7 @@ def test_chatbot(auth, chat, caplog, mode):  # noqa: F811
 def test_voice_socket(auth, voice, caplog, mode):  # noqa: F811
     auth.settings.ai_token_kind_mode = mode
     _one_turn(_token())
-    assert [turn["course_verified"] for turn in voice.turns] == [True] and _lines(caplog) == []
+    assert [turn["caller_verified"] for turn in voice.turns] == [True] and _lines(caplog) == []
     answer = _voice_answer_to(refresh_token())
     assert answer == (({"type": "pong"}, None) if mode == "log" else _voice_answer_to("not-a-token"))
     assert (answer[1] == 4401) is (mode == "enforce")

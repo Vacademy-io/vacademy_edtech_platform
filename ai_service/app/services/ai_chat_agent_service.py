@@ -29,6 +29,9 @@ from ..services.lesson_text_service import apply as apply_lesson_text
 from ..services.lesson_text_service import wait_for_text as wait_for_lesson_text
 from ..services.tool_manager_service import (
     ORCHESTRATOR_TOOLS,
+    RECORD_CLOSED_RESULT,
+    RECORD_FREE_TOOL_DEFINITIONS,
+    RECORD_FREE_TOOLS,
     TOOL_DEFINITIONS,
     ToolManagerService,
 )
@@ -43,6 +46,7 @@ from ..services.api_key_resolver import ApiKeyResolver
 from ..services.embedding_service import EmbeddingService
 from ..services.rag_service import RAGService
 from ..config import get_settings
+from ..core.chat_auth import learner_record_open
 from ..models.chat_message import ChatMessage
 from ..models.chat_quiz_state import ChatQuizStateRepository
 from ..services.mathpix_service import MathpixService
@@ -276,6 +280,30 @@ def _withhold_course_tool_results(history: List[Dict[str, Any]], course_tool_nam
     return [
         {**entry, "content": _COURSE_RESULT_WITHHELD}
         if entry.get("role") == "tool" and entry.get("name") == course_tool_name
+        else entry
+        for entry in history
+    ]
+
+
+# ── a turn that may not use the learner's record ─────────────────────────────
+
+_RECORD_CLOSED_GUIDANCE = (
+    "\n\nNO CONFIRMED SIGN-IN IN THIS CHAT:\n"
+    "You cannot see this student's account: not their name, courses, classes, daily tasks, "
+    "tests, results, progress or points, and you cannot send a question to their teacher. The "
+    "only tools here are create_practice_quiz, show_steps and make_flashcards. If they ask "
+    "about their account, say you can't see it in this chat and suggest updating the app and "
+    "signing in again. Help with everything else as usual."
+)
+
+
+def _withhold_record_tool_results(history: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """history with the result of every tool that used the learner's record stubbed out
+    (an earlier turn of the same chat may have had it). The tool_call/tool pairing is
+    kept; the input list is not mutated."""
+    return [
+        {**entry, "content": RECORD_CLOSED_RESULT}
+        if entry.get("role") == "tool" and entry.get("name") not in RECORD_FREE_TOOLS
         else entry
         for entry in history
     ]
@@ -609,7 +637,7 @@ class AiChatAgentService:
 
         caller_verified comes from the router (a real token for the session's
         own learner and institute), never from the request body; it is what
-        lets this turn read the learner's course content.
+        lets this turn use the learner's record and course content.
         """
         # Validate session
         with self._get_db() as db:
@@ -952,6 +980,7 @@ class AiChatAgentService:
     async def stream_session(
         self,
         session_id: str,
+        caller_verified: bool = False,
     ) -> AsyncGenerator[Dict[str, Any], None]:
         """
         Stream messages for a session via SSE.
@@ -960,6 +989,9 @@ class AiChatAgentService:
         unanswered user message is answered by whichever open stream wins its
         claim; every other stream relays the rows the winner writes. Uses
         short-lived DB sessions so the pool is never held across the loop.
+
+        caller_verified (router-computed) decides about the greeting; an answer
+        goes by the stamp on the message it answers.
         """
         with self._get_db() as db:
             session = ChatSessionRepository(db).get_session_by_id(session_id)
@@ -1004,7 +1036,8 @@ class AiChatAgentService:
 
         if not existing_messages:
             async for event in self._stream_greeting_generation(
-                session_id, user_id, institute_id
+                session_id, user_id, institute_id,
+                record_open=learner_record_open(caller_verified, "greeting"),
             ):
                 if event.get("event") == "message" and event.get("data", {}).get("id"):
                     sent.add(event["data"]["id"])
@@ -1123,8 +1156,9 @@ class AiChatAgentService:
         session_id: str,
         user_id: str,
         institute_id: str,
+        record_open: bool = False,
     ) -> AsyncGenerator[Dict[str, Any], None]:
-        """Generate personalised AI greeting for a new session."""
+        """Greeting for a new session; personal only with record_open."""
         try:
             # ── Phase 1: read context from DB ──
             with self._get_db() as db:
@@ -1137,6 +1171,7 @@ class AiChatAgentService:
                     session.context_meta,
                     user_id,
                     institute_id,
+                    record_open=record_open,
                 )
                 ui_language = (session.context_meta or {}).get("ui_language")
 
@@ -1150,7 +1185,7 @@ class AiChatAgentService:
 
             from .platform_settings_service import get_platform_setting
 
-            use_llm = bool(get_platform_setting("chatbot.text.llm_greeting", default=False))
+            use_llm = record_open and bool(get_platform_setting("chatbot.text.llm_greeting", default=False))
             if not use_llm:
                 greeting_content = template_greeting(
                     assistant_name=str(ai_settings.get("assistant_name") or "").strip(),
@@ -1272,6 +1307,9 @@ class AiChatAgentService:
                 latest_msg_content = latest_msg.content
                 latest_msg_meta_data = latest_msg.meta_data
                 msg_metadata = latest_msg.meta_data or {}
+                # Stamped by the router on the message being answered.
+                caller_verified = msg_metadata.get("caller_verified") is True
+                record_open = learner_record_open(caller_verified, "chat")
 
                 # Resolve context
                 resolver = ContextResolverService(db)
@@ -1280,6 +1318,7 @@ class AiChatAgentService:
                     session.context_meta,
                     user_id,
                     institute_id,
+                    record_open=record_open,
                 )
                 pending_lesson = getattr(resolver, "pending_lesson", None)
                 ui_language = (session.context_meta or {}).get("ui_language")
@@ -1373,6 +1412,7 @@ class AiChatAgentService:
                     institute_id,
                     user_id,
                     llm_client,
+                    record_open=record_open,
                 ):
                     yield event
                 return
@@ -1389,7 +1429,7 @@ class AiChatAgentService:
             logger.info(f"Message intent for session {session_id}: {intent}")
 
             # Track doubt analytics
-            if intent == MessageIntent.DOUBT:
+            if intent == MessageIntent.DOUBT and record_open:
                 try:
                     topic = self.intent_classifier.get_practice_topic(
                         latest_msg_content, context
@@ -1432,7 +1472,7 @@ class AiChatAgentService:
             course_block: Optional[str] = None
             course_result = None
             course_tool_on = False
-            if msg_metadata.get("caller_verified") is True:
+            if caller_verified:
                 try:
                     from .course_knowledge import learner_tool, settings_store
 
@@ -1473,6 +1513,8 @@ class AiChatAgentService:
                 system_prompt += kb_context
             if course_block:
                 system_prompt += "\n\n" + course_block
+            if not record_open:
+                system_prompt += _RECORD_CLOSED_GUIDANCE
 
             messages: List[Dict[str, Any]] = [
                 {"role": "system", "content": system_prompt}
@@ -1484,6 +1526,8 @@ class AiChatAgentService:
                 # that may not read it (unverified caller, gate off, kill switch).
                 # A no-op for sessions that never ran search_my_course.
                 messages.extend(_withhold_course_tool_results(optimized_history, _COURSE_TOOL_NAME))
+            if not record_open:
+                messages = _withhold_record_tool_results(messages)
 
             # Add attachments to the latest user message if present
             if latest_msg_meta_data and latest_msg_meta_data.get("attachments"):
@@ -1496,7 +1540,7 @@ class AiChatAgentService:
 
             max_iterations = 5
             iteration = 0
-            tools = TOOL_DEFINITIONS
+            tools = TOOL_DEFINITIONS if record_open else RECORD_FREE_TOOL_DEFINITIONS
             course_tool_name: Optional[str] = None
             if course_tool_on:
                 # The learner's own course replaces the generic resource search;
@@ -1762,6 +1806,7 @@ class AiChatAgentService:
                                 institute_id=institute_id,
                                 user_id=user_id,
                                 context_meta=session_context_meta,
+                                record_open=record_open,
                             )
                             tool_output = await tool_manager.execute_tool(
                                 tool_name, tool_args
@@ -2046,8 +2091,10 @@ class AiChatAgentService:
         institute_id: str,
         user_id: str,
         llm_client: ChatLLMClient,
+        record_open: bool = False,
     ) -> AsyncGenerator[Dict[str, Any], None]:
-        """Handle quiz submission and generate feedback."""
+        """Handle quiz submission and generate feedback. The score and the points go
+        to the learner's record only with record_open."""
         try:
             submission = QuizSubmission(**submission_data)
 
@@ -2105,25 +2152,26 @@ class AiChatAgentService:
             )
 
             # Track quiz score for analytics
-            try:
-                quiz_topic = quiz_data.topic if quiz_data else "Unknown"
-                with self._get_db() as db:
-                    LearningAnalyticsService(db).track_quiz_score(
-                        user_id=user_id,
-                        institute_id=institute_id,
-                        topic=quiz_topic,
-                        score=feedback.score,
-                        total=feedback.total,
-                        session_id=session_id,
-                    )
-            except Exception as e:
-                logger.warning(f"Failed to track quiz score analytics: {e}")
+            if record_open:
+                try:
+                    quiz_topic = quiz_data.topic if quiz_data else "Unknown"
+                    with self._get_db() as db:
+                        LearningAnalyticsService(db).track_quiz_score(
+                            user_id=user_id,
+                            institute_id=institute_id,
+                            topic=quiz_topic,
+                            score=feedback.score,
+                            total=feedback.total,
+                            session_id=session_id,
+                        )
+                except Exception as e:
+                    logger.warning(f"Failed to track quiz score analytics: {e}")
 
             # Points toward the engagement streak for a pass (small, once per
             # quiz, capped per day — decided in admin_core). Best effort: a
             # points hiccup never holds back the result.
             points_result: Dict[str, Any] = {}
-            if feedback.passed:
+            if feedback.passed and record_open:
                 try:
                     from .learner_tools import award_tutor_quiz_points
 
@@ -2233,6 +2281,11 @@ class AiChatAgentService:
 
         user_details = context.get("user_details", {}) or {}
         user_name = user_details.get("name") or "Student"
+        name_line = (
+            f"The student's name is {user_name}; address them by name naturally."
+            if user_details.get("name")
+            else "You do not know the student's name; never guess one."
+        )
 
         assistant_name = "your AI tutor"
         match = re.search(r"You are ([^,]+),", institute_rules or "")
@@ -2323,7 +2376,7 @@ ADAPTIVE TEACHING:
 
 ABOUT THIS CONVERSATION:
 - Today is {today} (India time).
-- The student's name is {user_name}; address them by name naturally.
+- {name_line}
 - Conversation history (with a running summary when it is long) comes after this prompt.{greeting_instruction}{doubt_instruction}
 
 WHAT THE STUDENT IS LOOKING AT (context_type / context_data) AND THEIR PERFORMANCE (user_performance):

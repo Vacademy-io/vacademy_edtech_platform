@@ -900,7 +900,7 @@ def test_voice_socket_serves_a_live_login_and_an_ended_one_under_log(voice, auth
         auth.end(token)
     _one_turn(token)
     # The caller is known, and was asked about once: not again for the turn's messages.
-    assert [turn["course_verified"] for turn in voice.turns] == [True]
+    assert [turn["caller_verified"] for turn in voice.turns] == [True]
     assert auth.lookups == [ASKED_FOR]
     assert _marker_lines(caplog) == ([f"{MARKER} route=voice_socket user={USER}"] if ended else [])
 
@@ -909,14 +909,14 @@ def test_voice_socket_is_served_when_the_login_cannot_be_checked(voice, auth, ca
     auth.settings.ai_ended_login_check_mode = "enforce"
     auth.fault = httpx.ReadTimeout("timed out")
     _one_turn(_token())
-    assert [turn["course_verified"] for turn in voice.turns] == [True]
+    assert [turn["caller_verified"] for turn in voice.turns] == [True]
     assert len(_unchecked_lines(caplog)) == 1
 
 
 def test_voice_socket_without_a_sign_in_is_served_and_asks_nothing(voice, auth):
     auth.settings.ai_ended_login_check_mode = "enforce"
     _one_turn(None)
-    assert [turn["course_verified"] for turn in voice.turns] == [False]
+    assert [turn["caller_verified"] for turn in voice.turns] == [False]
     assert auth.lookups == []
 
 

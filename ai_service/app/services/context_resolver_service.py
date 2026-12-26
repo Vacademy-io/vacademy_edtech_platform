@@ -62,7 +62,8 @@ class ContextResolverService:
         context_type: str,
         context_meta: Dict[str, Any],
         user_id: str,
-        institute_id: str
+        institute_id: str,
+        record_open: bool = False,
     ) -> Dict[str, Any]:
         """
         Main method to resolve context based on type.
@@ -70,17 +71,28 @@ class ContextResolverService:
         1. Frontend context (slide/course/general data)
         2. User performance data (strengths/weaknesses from user_linked_data)
         3. User details (name, email from student table)
+
+        2 and 3 only with record_open (chat_auth.learner_record_open); without
+        it both come back empty.
       
         Returns:
             Dict with context_type, context_data, user_performance, user_details
         """
         import json
         
-        # Get user details from student table
-        user_details = await self._fetch_user_details(user_id)
-        
-        # Get user performance data from admin_core_service
-        user_performance = await self._fetch_user_performance(user_id, institute_id)
+        if record_open:
+            # Get user details from student table
+            user_details = await self._fetch_user_details(user_id)
+
+            # Get user performance data from admin_core_service
+            user_performance = await self._fetch_user_performance(user_id, institute_id)
+        else:
+            user_details = {"name": None, "email": None}
+            user_performance = {
+                "strengths": [],
+                "weaknesses": [],
+                "note": "Not available in this chat",
+            }
         
         # Clean HTML from content fields before passing to LLM
         cleaned_meta = dict(context_meta) if context_meta else {}

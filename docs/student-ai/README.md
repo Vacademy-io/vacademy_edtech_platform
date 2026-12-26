@@ -249,6 +249,12 @@ map, with **no** `is_root_user` bypass (ordinary learners carry that flag).
   `GET /chat-agent/debug/auth-stats`, and a `[chat-auth]` warning is logged at most once
   a minute. Switch the flag on once real clients stop producing them; violations then
   get 401/403.
+- Whatever that setting is, a turn uses the learner's own record (name, courses, classes,
+  tasks, tests, results, progress, points, a question to a teacher) only when its token
+  names the session's learner in the session's institute: `learner_record_open` in
+  `chat_auth.py`, for typed turns, the greeting and voice calls. Other turns get the chat
+  with `create_practice_quiz`, `show_steps` and `make_flashcards` only.
+  `AI_CHAT_RECORD_MODE=log` serves them everything and only writes the line.
 - `GET /chat-agent/whoami` is a cheap authenticated call. The app makes it before opening
   the stream when its token has expired, so the shared client does the refresh.
 - Rate limit: 12 messages per minute per learner on `message` and `audio-message` (429).

@@ -6,8 +6,8 @@ was given and which course reads happened:
   * an unverified caller never reaches the gate or retrieval (no token,
     another learner's token, a token for another institute, a flag sent in the
     request body);
-  * a verified caller whose institute's gate is off gets today's prompt, tool
-    list and institute-info search, byte for byte;
+  * a verified caller whose institute's gate is off gets the prompt, tool list
+    and institute-info search of the feature being off, byte for byte;
   * gate 'on' injects the COURSE MATERIAL block, swaps search_related_resources
     for search_my_course, and runs that tool with no pooled session held;
   * gate 'shadow' probes and logs but never injects;
@@ -42,7 +42,9 @@ from app.services.course_knowledge import (  # noqa: E402
     access, learner_tool, prompt_blocks, retrieval, settings_store,
 )
 from app.services.kb import retrieval as kb_retrieval  # noqa: E402
-from app.services.tool_manager_service import TOOL_DEFINITIONS  # noqa: E402
+from app.services.tool_manager_service import (  # noqa: E402
+    RECORD_CLOSED_RESULT, RECORD_FREE_TOOL_DEFINITIONS, TOOL_DEFINITIONS,
+)
 
 INST = "inst-1"
 USER = "learner-1"
@@ -409,15 +411,15 @@ def test_unverified_turn_never_calls_gate_or_retrieval(monkeypatch, patched, met
     llm = ScriptedLLM([{"content": "Plants use light [1]."}])
     _run(patched(world, llm))
     assert not course.touched
-    assert llm.calls[0]["tools"] is TOOL_DEFINITIONS
+    assert llm.calls[0]["tools"] is RECORD_FREE_TOOL_DEFINITIONS
     assert prompt_blocks.COURSE_HEADER not in llm.calls[0]["messages"][0]["content"]
     assert not world.of_type("card")
 
 
 # ── 5. gate off: today's chatbot exactly ─────────────────────────────────────
 
-def test_verified_with_gate_off_is_identical_to_today(monkeypatch, patched):
-    baseline_world = World(user_meta={})
+def test_verified_with_gate_off_is_identical_to_the_feature_being_off(monkeypatch, patched):
+    baseline_world = World(user_meta={"caller_verified": True})
     Course(monkeypatch, baseline_world, active=False, mode="off")
     baseline = ScriptedLLM([{"content": "Answer [1]."}])
     _run(patched(baseline_world, baseline))
@@ -547,7 +549,7 @@ def test_mode_on_without_course_hits_still_swaps_tool_but_injects_nothing(monkey
 # ── 7. shadow never injects ──────────────────────────────────────────────────
 
 def test_shadow_mode_probes_and_logs_but_never_injects(monkeypatch, patched, caplog):
-    baseline_world = World(user_meta={})
+    baseline_world = World(user_meta={"caller_verified": True})
     Course(monkeypatch, baseline_world, active=False, mode="off")
     baseline = ScriptedLLM([{"content": "Answer [1]."}])
     _run(patched(baseline_world, baseline))
@@ -743,9 +745,12 @@ def test_replayed_course_results_are_withheld_when_the_turn_may_not_read_them(
     assert len(sent) == len(history)
     assert all(COURSE_TEXT not in str(m.get("content")) for m in sent)
     course_tool_msg = next(m for m in sent if m.get("name") == learner_tool.TOOL_NAME)
-    assert course_tool_msg["content"] == mod._COURSE_RESULT_WITHHELD
+    # Without a confirmed sign-in every lookup of the learner's record goes, not only this one.
+    verified = meta.get("caller_verified") is True
+    assert course_tool_msg["content"] == (mod._COURSE_RESULT_WITHHELD if verified else RECORD_CLOSED_RESULT)
     assert course_tool_msg["tool_call_id"] == "old-1"  # the pair stays intact
-    assert next(m for m in sent if m.get("name") == "get_my_courses")["content"] == "Biology 101"
+    assert next(m for m in sent if m.get("name") == "get_my_courses")["content"] == (
+        "Biology 101" if verified else RECORD_CLOSED_RESULT)
 
 
 def test_replayed_course_results_kept_on_a_mode_on_verified_turn(monkeypatch, patched):
