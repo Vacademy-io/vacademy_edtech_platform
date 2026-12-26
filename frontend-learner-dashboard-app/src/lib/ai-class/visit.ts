@@ -66,12 +66,15 @@ type Shown = Omit<
   AiClassController,
   "face" | "serverNow" | "join" | "retry" | "answer" | "askDoubt" | "upvote" | "setHand" | "sayOnFloor" | "react" | "transcribe"
   | "unblockSound" | "leave" | "speakerView" | "assist"
-> & { faceStatus: ClassFaceStatus; speakerVideo: boolean; floor: ClassAssist["floor"]; publishing: Publishing };
+> & {
+  faceStatus: ClassFaceStatus; speakerVideo: boolean; floor: ClassAssist["floor"]; publishing: Publishing;
+  floorProblem: ClassAssist["problem"];
+};
 
 const NOTHING_YET = (): Shown => ({
   stage: "loading", connection: "idle", problem: null, refusal: null, door: null, details: null, role: null, myName: null,
   state: initialClassState(), reportStatus: "none", soundBlocked: false, voiceLeft: true, teacherSpeaking: false,
-  faceStatus: "none", speakerVideo: false, floor: "none", publishing: NOT_PUBLISHING,
+  faceStatus: "none", speakerVideo: false, floor: "none", publishing: NOT_PUBLISHING, floorProblem: null,
 });
 
 export class ClassVisit {
@@ -615,18 +618,21 @@ export class ClassVisit {
     const { room } = this;
     if (!room?.publish || this.isOver() || !this.shown.state.assistant || this.shown.floor !== "none") return;
     if (this.shown.state.speaker && this.shown.state.speaker.identity !== this.myIdentity) return;
-    this.show({ floor: "asking" });
+    this.show({ floor: "asking", floorProblem: null });
     const sending = await room.publish({ mic: true, camera });
     if (this.room !== room || this.floorNow() !== "asking") return;
     if (!sending.mic) {
-      // No microphone: nobody would hear them, so the AI teacher keeps the room.
+      // No microphone: nobody would hear them, so the AI teacher keeps the room. Why is kept apart from
+      // what is being sent: switching the camera off again reports "nothing sent, no problem" a moment later.
       this.letFloorGo();
-      this.show({ publishing: { ...NOT_PUBLISHING, problem: sending.problem ?? "mic" } });
+      this.show({ floorProblem: "mic" });
       return;
     }
     this.control({ type: "control", action: "take_floor", camera: sending.camera });
     this.later("floor", FLOOR_ASK_MS, () => {
-      if (this.shown.floor === "asking") this.letFloorGo();
+      if (this.shown.floor !== "asking") return;
+      this.letFloorGo();
+      this.show({ floorProblem: "no_answer" });
     });
   };
 
@@ -783,12 +789,12 @@ export class ClassVisit {
   private now = (): number => serverNow(this.shown.state, Date.now());
 
   private build(): AiClassController {
-    const { faceStatus, speakerVideo, floor, publishing, ...rest } = this.shown;
+    const { faceStatus, speakerVideo, floor, publishing, floorProblem, ...rest } = this.shown;
     return {
       ...rest,
       face: { status: faceStatus, mount: this.mountFace },
       speakerView: { video: speakerVideo, mount: this.mountSpeaker },
-      assist: { floor, publishing, ...this.assistActions },
+      assist: { floor, publishing, problem: floorProblem, ...this.assistActions },
       serverNow: this.now,
       join: this.join,
       retry: this.retry,
@@ -839,7 +845,7 @@ export class ClassVisit {
     this.lostTimes = 0;
     if (face) this.show({ faceStatus: "none" });
     this.cancel("floor");
-    this.show({ speakerVideo: false, floor: "none", publishing: NOT_PUBLISHING });
+    this.show({ speakerVideo: false, floor: "none", publishing: NOT_PUBLISHING, floorProblem: null });
     void Promise.resolve(room?.leave())
       .catch(() => undefined)
       .then(() => face?.dispose());

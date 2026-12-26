@@ -20,7 +20,7 @@ import { NoticeStrips } from "./Notices";
 import { OwnCameraThumb, OwnCameraTile } from "./OwnCameraTile";
 import { ReactionButtons } from "./Reactions";
 import { Scores } from "./Scores";
-import { SpeakerTile, TeacherSpot, useSpeakerName } from "./SpeakerTile";
+import { speakerSeen, SpeakerTile, TeacherSpot, useSpeakerName } from "./SpeakerTile";
 import { SpeakingBars } from "./TeacherTile";
 import { useDoubtDraft } from "./use-doubt-draft";
 import { useNumbers } from "./use-numbers";
@@ -130,7 +130,7 @@ export const LiveClass: React.FC<{ controller: AiClassController; onLeave(): voi
           </main>
           <aside className="flex w-80 shrink-0 flex-col gap-4 overflow-y-auto xl:w-96">
             <TeacherSpot controller={controller} teacherName={teacherName} size="wide" />
-            {runs ? <AssistantPanel controller={controller} /> : <OwnCameraTile camera={camera} quiet={taught} />}
+            {runs ? <AssistantPanel controller={controller} camera={camera} /> : <OwnCameraTile camera={camera} quiet={taught} />}
             {taught && (
               <section className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3 shadow-sm">
                 <h2 className="px-2 text-subtitle font-semibold text-foreground">{t("scores.title")}</h2>
@@ -153,7 +153,7 @@ export const LiveClass: React.FC<{ controller: AiClassController; onLeave(): voi
   const asking = moment === "question";
   // On a phone the top row is too small for a person's camera: it gets a corner of the stage,
   // except while a question or a turn to speak needs every bit of it.
-  const floating = speakerName !== null && controller.speakerView.video && moment !== "question" && moment !== "my_turn";
+  const floating = speakerName !== null && speakerSeen(controller) && moment !== "question" && moment !== "my_turn";
   return (
     <div className="flex h-full flex-col bg-canvas">
       <ClassHeader controller={controller} />
@@ -254,7 +254,7 @@ export const LiveClass: React.FC<{ controller: AiClassController; onLeave(): voi
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
               {runs ? (
                 <TabsContent value="run" className="mt-0">
-                  <AssistantPanel controller={controller} className="border-0 p-0 shadow-none" />
+                  <AssistantPanel controller={controller} camera={camera} className="border-0 p-0 shadow-none" />
                 </TabsContent>
               ) : (
                 <TabsContent value="ask" className="mt-0">

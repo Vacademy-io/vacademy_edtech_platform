@@ -71,6 +71,8 @@ describe("a member of staff running the class", () => {
           setSpeaker: vi.fn(), mountSpeaker: vi.fn(), mountOwn: vi.fn(),
           // What the browser really gave: asked for the camera and refused it, the class is told "no camera".
           publish: vi.fn(async (want: { mic: boolean; camera: boolean }) => {
+            // As the real room does it: the browser is asked first, and what is being sent is told afterwards.
+            await Promise.resolve();
             const sending = { mic: want.mic && gives.mic, camera: want.camera && gives.camera, problem: want.mic || want.camera ? gives.problem : null };
             line.onPublishing?.(sending);
             return sending;
@@ -161,8 +163,15 @@ describe("a member of staff running the class", () => {
     await now().assist.takeFloor(false);
     await wait(300);
     expect(controls()).toEqual([]);
-    expect(now().assist).toMatchObject({ floor: "none", publishing: { mic: false, problem: "mic" } });
     expect(room.publish).toHaveBeenLastCalledWith({ mic: false, camera: false });
+    // Why is still said after the device reports that it sends nothing (and has no problem doing so).
+    expect(now().assist).toMatchObject({ floor: "none", problem: "mic", publishing: { mic: false, problem: null } });
+    await wait(30_000);
+    expect(now().assist.problem).toBe("mic");
+    // The next try starts clean.
+    gives = { mic: true, camera: false, problem: null };
+    await now().assist.takeFloor(false);
+    expect(now().assist).toMatchObject({ floor: "asking", problem: null });
   });
 
   it("lets go when the teacher refuses, or never answers", async () => {
@@ -177,7 +186,7 @@ describe("a member of staff running the class", () => {
     await now().assist.takeFloor(false);
     expect(now().assist.floor).toBe("asking");
     await wait(8_500);
-    expect(now().assist.floor).toBe("none");
+    expect(now().assist).toMatchObject({ floor: "none", problem: "no_answer" });
     expect(room.publish).toHaveBeenLastCalledWith({ mic: false, camera: false });
   });
 

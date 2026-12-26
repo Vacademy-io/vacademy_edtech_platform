@@ -108,6 +108,11 @@ export interface ClassAssist {
   floor: "none" | "asking" | "mine";
   /** This device's microphone and camera, as they are being sent. `problem`: the browser would not give one. */
   publishing: Publishing;
+  /**
+   * Why the last try to speak to the class came to nothing, until the next try:
+   * mic = the browser gave no microphone; no_answer = the class did not answer in time.
+   */
+  problem: "mic" | "no_answer" | null;
   /** Begin the class now (in the lobby). */
   start(): void;
   pause(): void;
@@ -139,7 +144,7 @@ const nothing = (): void => undefined;
 /** For a screen with no room behind it (a recording): nobody is speaking, and nothing can be run. */
 export const NO_SPEAKER_VIEW: ClassSpeakerView = { video: false, mount: nothing };
 export const NO_ASSIST: ClassAssist = {
-  floor: "none", publishing: { mic: false, camera: false, problem: null },
+  floor: "none", publishing: { mic: false, camera: false, problem: null }, problem: null,
   start: nothing, pause: nothing, resume: nothing, end: nothing, takeFloor: async () => undefined,
   setCamera: async () => undefined, giveBack: nothing, skip: nothing, repeat: nothing, answerDoubt: nothing,
   removeDoubt: nothing, askNow: nothing, mountOwn: nothing,

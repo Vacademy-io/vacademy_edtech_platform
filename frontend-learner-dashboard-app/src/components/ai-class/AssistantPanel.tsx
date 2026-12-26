@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowCounterClockwise, ChatCircleDots, Check, HandPalm, Info, Microphone, Pause, Play, PlayCircle, Question, SkipForward, Stop, Trash,
-  VideoCamera, VideoCameraSlash, WarningCircle,
+  ArrowCounterClockwise, ChatCircleDots, Check, EyeSlash, HandPalm, Info, Microphone, Pause, Play, PlayCircle, Question, SkipForward, Stop,
+  Trash, VideoCamera, VideoCameraSlash, WarningCircle,
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { QuickQuestionDialog } from "./QuickQuestionDialog";
 import { useSpeakerName } from "./SpeakerTile";
 import { useNumbers } from "./use-numbers";
+import type { OwnCamera } from "./use-own-camera";
 
 /** Why the teacher did not do what was asked, in words; anything new gets the general line. */
 const REFUSALS = new Set(["someone_is_speaking", "not_in_class", "no_question", "bad_options", "too_many_waiting"]);
@@ -51,89 +52,119 @@ const ControlNote: React.FC<{ controller: AiClassController }> = ({ controller }
   return note.action === "ask_now" ? <Line tone="note">{t("assist.ask.taken")}</Line> : null;
 };
 
-/** Speaking to the class in place of the AI teacher, heard by everyone and seen when the camera is on. */
-const Speak: React.FC<{ controller: AiClassController }> = ({ controller }) => {
+/** This person's camera before anyone else sees it. */
+const Preview: React.FC<{ camera: OwnCamera }> = ({ camera }) => {
+  const { t } = useTranslation("aiClass");
+  const video = useRef<HTMLVideoElement>(null);
+  const { stream } = camera;
+  useEffect(() => {
+    if (video.current) video.current.srcObject = stream;
+  }, [stream]);
+  return (
+    // Small on purpose: the button that takes the class over stays in view below it on a laptop.
+    <div className="flex items-center gap-3">
+      <div className="aspect-video w-32 shrink-0 overflow-hidden rounded-xl border border-border bg-card">
+        <video ref={video} autoPlay muted playsInline aria-label={t("assist.speak.preview")} className="size-full -scale-x-100 object-cover" />
+      </div>
+      <p className="flex min-w-0 items-start gap-1 text-caption text-muted-foreground">
+        <EyeSlash size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+        <span>{t("assist.speak.previewNote")}</span>
+      </p>
+    </div>
+  );
+};
+
+/**
+ * Taking the class over from the AI teacher and giving it back. Before going
+ * live the camera is only a preview; live, this person's picture is in the
+ * teacher's place on every screen, their own included.
+ */
+const Speak: React.FC<{ controller: AiClassController; camera: OwnCamera }> = ({ controller, camera }) => {
   const { t } = useTranslation("aiClass");
   const { assist, state } = controller;
-  const { floor, publishing, mountOwn } = assist;
-  const [camera, setCamera] = useState(false);
+  const { floor, publishing } = assist;
   const speakerName = useSpeakerName(controller);
   const other = floor === "none" ? speakerName : null;
-  const preview = useRef<HTMLDivElement>(null);
-  const seen = floor === "mine" && publishing.camera;
+  // Taking over a second time is one press: the camera choice is as they left it when they handed back.
+  const cameraAgain = useRef(false);
+  const liveCamera = floor === "mine" ? publishing.camera : null;
   useEffect(() => {
-    if (!seen) return;
-    mountOwn(preview.current);
-    return () => mountOwn(null);
-  }, [seen, mountOwn]);
-
-  const problems = (
-    <>
-      {publishing.problem === "mic" && <Line tone="problem">{t("assist.speak.noMic")}</Line>}
-      {publishing.problem === "camera" && <Line tone="problem">{t("assist.speak.noCamera")}</Line>}
-    </>
-  );
+    if (liveCamera !== null) cameraAgain.current = liveCamera;
+  }, [liveCamera]);
+  const over = state.phase === "ended";
+  const { turnOn } = camera;
+  useEffect(() => {
+    if (floor !== "none" || !cameraAgain.current) return;
+    cameraAgain.current = false;
+    if (!over) turnOn();
+  }, [floor, over, turnOn]);
 
   if (floor === "mine") {
     return (
-      <div className="flex flex-col gap-3 rounded-xl border border-success-200 bg-success-50 p-3">
+      <div className="flex flex-col gap-3 rounded-xl border border-danger-200 bg-danger-50 p-3">
         <p role="status" className="flex items-center gap-2 text-body font-semibold text-foreground">
-          <Microphone size={18} weight="fill" className="shrink-0 text-success-600" aria-hidden="true" />
+          <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-danger-500 motion-safe:animate-pulse" />
           {t(publishing.camera ? "assist.speak.liveCamera" : "assist.speak.live")}
         </p>
-        {seen && (
-          <div
-            ref={preview}
-            role="img"
-            aria-label={t("assist.speak.preview")}
-            className="relative aspect-video w-full overflow-hidden rounded-xl bg-muted"
-          />
-        )}
-        {problems}
-        <div className="flex flex-col gap-2">
-          <MyButton type="button" onClick={assist.giveBack} className="min-h-11 w-full gap-2">
-            <PlayCircle size={18} weight="fill" />
-            {t("assist.speak.giveBack")}
-          </MyButton>
-          <MyButton
-            type="button"
-            buttonType="secondary"
-            onClick={() => void assist.setCamera(!publishing.camera)}
-            className="min-h-11 w-full gap-2"
-          >
-            {publishing.camera ? <VideoCameraSlash size={18} /> : <VideoCamera size={18} />}
-            {t(publishing.camera ? "assist.speak.cameraOff" : "assist.speak.cameraOn")}
-          </MyButton>
-        </div>
+        {publishing.problem === "camera" && <Line tone="problem">{t("assist.speak.noCamera")}</Line>}
+        <MyButton type="button" scale="large" onClick={assist.giveBack} className="min-h-12 w-full gap-2">
+          <PlayCircle size={20} weight="fill" />
+          {t("assist.speak.giveBack")}
+        </MyButton>
+        <MyButton
+          type="button"
+          buttonType="secondary"
+          onClick={() => void assist.setCamera(!publishing.camera)}
+          className="min-h-11 w-full gap-2"
+        >
+          {publishing.camera ? <VideoCameraSlash size={18} /> : <VideoCamera size={18} />}
+          {t(publishing.camera ? "assist.speak.cameraOff" : "assist.speak.cameraOn")}
+        </MyButton>
       </div>
     );
   }
 
+  const asking = floor === "asking";
+  const withCamera = camera.on;
   return (
-    <div className="flex flex-col gap-2">
-      <p className="text-caption text-muted-foreground">{t("assist.speak.body")}</p>
-      <label className="flex min-h-11 items-center justify-between gap-3 text-body text-foreground">
-        <span className="flex items-center gap-2">
-          <VideoCamera size={18} aria-hidden="true" />
-          {t("assist.speak.camera")}
-        </span>
-        <Switch checked={camera} onCheckedChange={setCamera} disabled={floor === "asking"} />
-      </label>
+    <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted p-3">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-body font-semibold text-foreground">{t("assist.speak.title")}</h3>
+        <p className="text-caption text-muted-foreground">{t("assist.speak.body")}</p>
+      </div>
+      {withCamera && !asking && <Preview camera={camera} />}
+      {camera.supported && (
+        <label className="flex min-h-11 items-center justify-between gap-3 text-body text-foreground">
+          <span className="flex items-center gap-2">
+            <VideoCamera size={18} aria-hidden="true" />
+            {t("assist.speak.camera")}
+          </span>
+          <Switch checked={withCamera} onCheckedChange={(on) => (on ? camera.turnOn() : camera.turnOff())} disabled={asking} />
+        </label>
+      )}
+      {camera.failed && !withCamera && <Line tone="problem">{t("assist.speak.cameraFailed")}</Line>}
       <MyButton
         type="button"
-        disable={floor === "asking" || other !== null || state.phase === "ended"}
-        onClick={() => void assist.takeFloor(camera)}
-        className="min-h-11 w-full gap-2"
+        scale="large"
+        disable={asking || other !== null || state.phase === "ended"}
+        onClick={() => {
+          // The preview lets the camera go first: the class is sent a picture of its own.
+          cameraAgain.current = withCamera;
+          camera.turnOff();
+          void assist.takeFloor(withCamera);
+        }}
+        className="min-h-12 w-full gap-2"
       >
-        <Microphone size={18} weight="fill" />
-        {t(floor === "asking" ? "assist.speak.asking" : "assist.speak.take")}
+        <Microphone size={20} weight="fill" />
+        {t(asking ? "assist.speak.asking" : withCamera ? "assist.speak.takeCamera" : "assist.speak.take")}
       </MyButton>
       {other !== null && (
         <p role="status" className="text-caption text-muted-foreground">
           {t("speaker.speaking", { name: other })}
         </p>
       )}
-      {problems}
+      {assist.problem === "mic" && <Line tone="problem">{t("assist.speak.noMic")}</Line>}
+      {assist.problem === "no_answer" && <Line tone="problem">{t("assist.speak.noAnswer")}</Line>}
     </div>
   );
 };
@@ -194,7 +225,9 @@ const Part: React.FC<{ icon: React.ReactNode; title: string; children: React.Rea
  * it, speak to everyone, pause, skip or repeat a part, put a quick question,
  * deal with learners' questions, and end it.
  */
-export const AssistantPanel: React.FC<{ controller: AiClassController; className?: string }> = ({ controller, className }) => {
+export const AssistantPanel: React.FC<{ controller: AiClassController; camera: OwnCamera; className?: string }> = ({
+  controller, camera, className,
+}) => {
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
   const { assist, state } = controller;
@@ -238,7 +271,7 @@ export const AssistantPanel: React.FC<{ controller: AiClassController; className
         </div>
       )}
 
-      <Speak controller={controller} />
+      <Speak controller={controller} camera={camera} />
 
       {!lobby && (
         <Part icon={<PlayCircle size={18} aria-hidden="true" />} title={t("assist.lesson")}>

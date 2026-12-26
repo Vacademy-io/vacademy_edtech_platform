@@ -230,7 +230,7 @@
         "useHere": "Use this screen",
         "sound": "Your browser is holding back the sound.",
         "soundAction": "Tap to hear the class",
-        "floorMine": "You are speaking to the class. The AI teacher is waiting.",
+        "floorMine": "You are live. The AI teacher is waiting.",
         "floorGiveBack": "Hand back"
     },
     "announce": {
@@ -240,7 +240,8 @@
     "speaker": {
         "speaking": "{{name}} is speaking to the class",
         "label": "Speaking to the class",
-        "fallbackName": "Your teacher"
+        "fallbackName": "Your teacher",
+        "youLive": "You are live"
     },
     "assist": {
         "title": "Run the class",
@@ -258,18 +259,23 @@
         "repeat": "Say it again",
         "jumpHint": "Skip and say it again work while the AI teacher is explaining something.",
         "speak": {
-            "body": "The AI teacher stops and waits while you speak. Everyone hears you.",
-            "camera": "Show my camera too",
-            "take": "Speak to the class",
-            "asking": "Opening your microphone",
+            "body": "The AI teacher stops and waits while you are live. Everyone hears you, and sees you when your camera is on.",
+            "camera": "My camera",
+            "take": "Go live with my voice",
+            "asking": "Going live…",
             "live": "You are live. Everyone hears you.",
             "liveCamera": "You are live. Everyone hears and sees you.",
-            "preview": "Your camera, as the class sees it",
+            "preview": "Your camera",
             "cameraOn": "Turn my camera on",
             "cameraOff": "Turn my camera off",
             "giveBack": "Hand back to the AI teacher",
             "noMic": "We could not open your microphone. Allow it in your browser, then try again.",
-            "noCamera": "We could not open your camera. The class still hears you."
+            "noCamera": "We could not open your camera. The class still hears you.",
+            "title": "Take over from the AI teacher",
+            "previewNote": "Only you see this until you go live",
+            "takeCamera": "Go live with voice and camera",
+            "noAnswer": "The class did not answer. Please try again.",
+            "cameraFailed": "We could not open your camera. You can still go live with your voice."
         },
         "ask": {
             "open": "Ask a question",

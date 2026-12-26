@@ -12,6 +12,7 @@ import en from "@/locales/en/aiClass.json";
 import { AssistantPanel } from "./AssistantPanel";
 import { LobbyCard } from "./LobbyCard";
 import { SpeakerTile } from "./SpeakerTile";
+import type { OwnCamera } from "./use-own-camera";
 
 const snapshot = (over: Partial<SnapshotEvent> = {}): SnapshotEvent => ({
   type: "snapshot", t: 5_000, server_ms: 5_000, seq: 10, phase: "teaching",
@@ -41,6 +42,8 @@ const controller = (s: ClassState, assist: Partial<ClassAssist> = {}, video = fa
     assist: { ...NO_ASSIST, ...assist }, speakerView: { ...NO_SPEAKER_VIEW, video },
   }) as unknown as AiClassController;
 const staff = { staff: true, assistant: true };
+const camera = (over: Partial<OwnCamera> = {}): OwnCamera =>
+  ({ supported: true, on: false, failed: false, stream: null, turnOn: () => undefined, turnOff: () => undefined, ...over }) as OwnCamera;
 
 describe("what staff who run a class are shown", () => {
   beforeAll(async () => {
@@ -48,17 +51,18 @@ describe("what staff who run a class are shown", () => {
   });
 
   it("offers to start a class that waits for them", () => {
-    const html = renderToStaticMarkup(<AssistantPanel controller={controller(state({ ...staff, phase: "lobby", waiting: true }))} />);
+    const html = renderToStaticMarkup(<AssistantPanel controller={controller(state({ ...staff, phase: "lobby", waiting: true }))} camera={camera()} />);
     expect(html).toContain("Start the class");
     expect(html).toContain("Learners are waiting for you to start.");
-    expect(html).toContain("Speak to the class");
+    expect(html).toContain("Take over from the AI teacher");
+    expect(html).toContain("Go live with my voice");
     expect(html).toContain("End class for everyone");
     // The lesson cannot be steered before it has begun.
     expect(html).not.toContain("Skip this part");
   });
 
   it("shows the lesson's controls, learners' questions with who asked, and raised hands", () => {
-    const html = renderToStaticMarkup(<AssistantPanel controller={controller(state(staff, desk))} />);
+    const html = renderToStaticMarkup(<AssistantPanel controller={controller(state(staff, desk))} camera={camera()} />);
     for (const text of [
       "12 learners are here", "Pause", "Ask a question", "Skip this part", "Say it again", "1 question of yours is waiting for a pause.",
       "Learners' questions (2)", "Why does it fall?", "Bela asked", "2 votes", "Kept back for you. The AI teacher will not answer it.",
@@ -74,21 +78,40 @@ describe("what staff who run a class are shown", () => {
     const live = controller(state(staff, desk, { type: "control", t: 1, seq: 11, paused: false, ending: false, speaker: { ...RAVI, identity: "u_me" } }), {
       floor: "mine", publishing: { mic: true, camera: true, problem: null },
     });
-    const html = renderToStaticMarkup(<AssistantPanel controller={live} />);
+    const html = renderToStaticMarkup(<AssistantPanel controller={live} camera={camera()} />);
     expect(html).toContain("You are live. Everyone hears and sees you.");
     expect(html).toContain("Hand back to the AI teacher");
     expect(html).toContain("Turn my camera off");
+    expect(html).not.toContain("Go live");
+    // Their own picture stands in the teacher's place, marked as live.
+    expect(renderToStaticMarkup(<SpeakerTile controller={live} label />)).toContain("You are live");
     // Nothing to skip while a person has the room.
     expect(html).toContain("Skip and say it again work while the AI teacher is explaining something.");
   });
 
+  it("shows the camera as a private preview first, and names the button after what goes live", () => {
+    const off = renderToStaticMarkup(<AssistantPanel controller={controller(state(staff))} camera={camera()} />);
+    expect(off).toContain("Go live with my voice");
+    expect(off).not.toContain("<video");
+    const on = renderToStaticMarkup(<AssistantPanel controller={controller(state(staff))} camera={camera({ on: true })} />);
+    expect(on).toContain("Go live with voice and camera");
+    expect(on).toContain("<video");
+    expect(on).toContain("Only you see this until you go live");
+    const none = renderToStaticMarkup(<AssistantPanel controller={controller(state(staff))} camera={camera({ supported: false })} />);
+    expect(none).not.toContain("My camera");
+    const failed = renderToStaticMarkup(<AssistantPanel controller={controller(state(staff))} camera={camera({ failed: true })} />);
+    expect(failed).toContain("You can still go live with your voice.");
+  });
+
   it("explains a refusal and a browser that gave no microphone", () => {
     const refused = state(staff, { type: "control_refused", t: 1, action: "take_floor", reason: "someone_is_speaking" });
-    expect(renderToStaticMarkup(<AssistantPanel controller={controller(refused)} />)).toContain("Someone else is speaking to the class right now.");
+    expect(renderToStaticMarkup(<AssistantPanel controller={controller(refused)} camera={camera()} />)).toContain("Someone else is speaking to the class right now.");
     const unknown = state(staff, { type: "control_refused", t: 1, action: "x", reason: "a new reason" });
-    expect(renderToStaticMarkup(<AssistantPanel controller={controller(unknown)} />)).toContain("The AI teacher could not do that just now.");
-    const noMic = controller(state(staff), { publishing: { mic: false, camera: false, problem: "mic" } });
-    expect(renderToStaticMarkup(<AssistantPanel controller={noMic} />)).toContain("We could not open your microphone.");
+    expect(renderToStaticMarkup(<AssistantPanel controller={controller(unknown)} camera={camera()} />)).toContain("The AI teacher could not do that just now.");
+    const noMic = controller(state(staff), { problem: "mic" });
+    expect(renderToStaticMarkup(<AssistantPanel controller={noMic} camera={camera()} />)).toContain("We could not open your microphone.");
+    const silent = controller(state(staff), { problem: "no_answer" });
+    expect(renderToStaticMarkup(<AssistantPanel controller={silent} camera={camera()} />)).toContain("The class did not answer. Please try again.");
   });
 });
 

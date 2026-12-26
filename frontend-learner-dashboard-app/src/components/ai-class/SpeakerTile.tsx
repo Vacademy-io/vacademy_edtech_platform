@@ -15,8 +15,17 @@ export function useSpeakerName(controller: Pick<AiClassController, "state">): st
   return speaker.name.trim() || t("speaker.fallbackName");
 }
 
+/**
+ * There is a picture of the speaker to show on this device: somebody else's camera as it arrives, or
+ * this person's own while they are the one speaking to the class.
+ */
+export function speakerSeen(controller: Pick<AiClassController, "speakerView" | "assist">): boolean {
+  const { floor, publishing } = controller.assist;
+  return floor === "mine" ? publishing.camera : controller.speakerView.video;
+}
+
 interface SpeakerTileProps {
-  controller: Pick<AiClassController, "state" | "speakerView">;
+  controller: Pick<AiClassController, "state" | "speakerView" | "assist">;
   /**
    * Their picture goes here (there is one place for it at a time). Without it,
    * or when they chose not to be seen, the tile shows their initial.
@@ -37,7 +46,10 @@ interface SpeakerTileProps {
 export const SpeakerTile: React.FC<SpeakerTileProps> = ({ controller, picture = true, label, compact, className }) => {
   const { t } = useTranslation("aiClass");
   const name = useSpeakerName(controller);
-  const { mount, video } = controller.speakerView;
+  // Whoever is speaking sees their own camera here, as the class sees it: nothing shows more plainly who has the room.
+  const mine = controller.assist.floor === "mine";
+  const mount = mine ? controller.assist.mountOwn : controller.speakerView.mount;
+  const video = speakerSeen(controller);
   const box = useRef<HTMLDivElement>(null);
   const speaking = name !== null;
   useEffect(() => {
@@ -61,9 +73,9 @@ export const SpeakerTile: React.FC<SpeakerTileProps> = ({ controller, picture = 
       )}
       {label ? (
         <p className="absolute bottom-2 start-2 flex max-w-pct-90 items-center gap-2 rounded-full bg-card px-3 py-1 text-caption font-semibold text-foreground shadow-sm">
-          <SpeakingBars on />
-          <span className="truncate">{name}</span>
-          <span className="sr-only">{t("speaker.label")}</span>
+          {mine ? <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-danger-500 motion-safe:animate-pulse" /> : <SpeakingBars on />}
+          <span className="truncate">{mine ? t("speaker.youLive") : name}</span>
+          {!mine && <span className="sr-only">{t("speaker.label")}</span>}
         </p>
       ) : (
         <span className="sr-only">{t("speaker.speaking", { name })}</span>
