@@ -1,6 +1,12 @@
 {
     "poweredBy": "Powered by",
     "logout": "Logout",
+    "loadFailed": {
+        "message": "Couldn't load your account details. Check your internet connection.",
+        "retry": "Retry",
+        "retrying": "Retrying…",
+        "pageWaiting": "This page will open as soon as your account details load."
+    },
     "aria": {
         "goBack": "Go back",
         "openMenu": "Open menu",

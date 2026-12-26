@@ -1,6 +1,12 @@
 {
     "poweredBy": "Desarrollado por",
     "logout": "Cerrar sesión",
+    "loadFailed": {
+        "message": "No se pudieron cargar los datos de tu cuenta. Revisa tu conexión a internet.",
+        "retry": "Reintentar",
+        "retrying": "Reintentando…",
+        "pageWaiting": "Esta página se abrirá en cuanto se carguen los datos de tu cuenta."
+    },
     "aria": {
         "goBack": "Volver",
         "openMenu": "Abrir menú",
