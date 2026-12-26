@@ -25,8 +25,12 @@ type View = InstanceType<AvatarKit["AvatarView"]>;
 type Player = InstanceType<(typeof import("@spatius/avatarkit-rtc"))["AvatarPlayer"]>;
 type Quality = "ultra" | "high" | "standard";
 
-/** The kit and the face's model take longer than this: go on without. */
-const LOAD_MS = 90_000;
+/**
+ * The kit and the face's model take longer than this: go on without. Long on purpose: the first time on a
+ * device about 35 MB comes from the avatar company (kept there afterwards). Nobody waits for it: the class
+ * goes on with her picture, and the face joins at the next quiet moment.
+ */
+const LOAD_MS = 15 * 60_000;
 /** Made, in place and visible, but nothing drawn after this long. */
 const FIRST_PICTURE_MS = 10_000;
 /** This many stalls with no speaking face in between: it is frozen. */

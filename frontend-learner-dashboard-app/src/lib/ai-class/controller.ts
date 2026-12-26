@@ -9,6 +9,7 @@
  */
 import type { ClassState } from "./class-state";
 import type { ClassCallKind, ClassDoorState, ClassReaction, ClassRefusalDetail, ClassRole, QuestionNow, ClassSummary } from "./protocol";
+import type { ListenProblem } from "./listener";
 import type { Publishing } from "./room";
 
 /** Where this visit stands. */
@@ -165,6 +166,15 @@ export interface ClassAssist {
   removeDoubt(doubtId: string): void;
   /** Put a question to the whole class now. */
   askNow(question: QuestionNow): void;
+  /**
+   * Suggestions while this person teaches (`state.suggestions`). `on`: while they are live, what they say is
+   * turned into text and looked at. `available` is false where this device cannot do it.
+   */
+  suggest: { available: boolean; on: boolean; problem: ListenProblem | null };
+  setSuggest(on: boolean): void;
+  /** Give the class this suggestion now. */
+  pickSuggestion(id: string): void;
+  dropSuggestion(id: string): void;
   /** Where this person sees their own camera; null to take it out. */
   mountOwn(container: HTMLElement | null): void;
 }
@@ -191,6 +201,7 @@ export const NO_ASSIST: ClassAssist = {
   start: nothing, pause: nothing, resume: nothing, end: nothing, takeFloor: async () => undefined,
   setCamera: async () => undefined, setScreen: async () => undefined, giveBack: nothing, skip: nothing, repeat: nothing, goTo: nothing, lead: nothing, call: nothing, stopCall: nothing,
   comesBack: false, setComesBack: nothing, letSpeak: nothing, stopSpeak: nothing, answerDoubt: nothing,
+  suggest: { available: false, on: false, problem: null }, setSuggest: nothing, pickSuggestion: nothing, dropSuggestion: nothing,
   removeDoubt: nothing, askNow: nothing, mountOwn: nothing,
 };
 

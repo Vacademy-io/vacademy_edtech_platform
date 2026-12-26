@@ -72,6 +72,15 @@ DESK_TOPICS = 40
 OUTLINE_STEPS = 200                    # steps on the assistant's list of the lesson, over all its topics
 CALLS = ("step", "topic", "quiz", "questions", "rest")   # what a person who leads the class can call the AI teacher for
 GUEST_WAIT_MS = 30_000                 # a learner asked to speak has this long to turn their microphone on
+# Suggestions for the person teaching, from what they say: looked for when they have said this much
+# since the last time, not more often than this, and this many times in one class at most.
+SUGGEST_WORDS = 40
+SUGGEST_EVERY_MS = 45_000
+SUGGEST_MOST_TIMES = 120
+SUGGEST_KEPT = 3                       # on their screen at a time, the newest first
+SUGGEST_BEFORE = 12                    # earlier ones the model is told not to repeat
+HEARD_PIECE_CHARS = 1000
+HEARD_KEPT_CHARS = 3000
 ROSTER_PEOPLE = 300                    # names on the assistant's list of who came
 # "hello" asks for the class as it stands (a whole snapshot): one seat is
 # answered at most this often, however often it asks.
@@ -260,6 +269,16 @@ class ClassEngine:
         self._idling = False               # quiet, waiting to be called (nobody is charged)
         if cfg.led:
             self._lead_on()
+        # ── suggestions for the person teaching (only while their app sends what they say) ──
+        self._heard = ""                   # the last of what they said, as text; never stored
+        self._heard_words = 0              # said since suggestions were last looked for
+        self._suggested: List[Dict[str, Any]] = []   # on their screen now, the newest first
+        self._suggested_before: List[str] = []
+        self._suggested_n = 0
+        self._suggest_ms: Optional[int] = None
+        self._suggest_times = 0
+        self._suggest_task: Optional["asyncio.Future"] = None
+        self._suggest_sent: Dict[str, Any] = {}
         self._save_lock = asyncio.Lock()   # saves reach the store one at a time, newest last
         if resume:
             self._restore(resume)
@@ -582,6 +601,16 @@ class ClassEngine:
             if by == self._speaker:
                 await self._end_guest()
             return
+        if action == "heard":
+            self._hear(data)
+            return
+        if action == "suggestion":
+            await self._use_suggestion(by, data.get("id"))
+            return
+        if action == "drop_suggestion":
+            self._drop_suggestion(data.get("id"))
+            await self._send_desks()
+            return
         if action == "lead":
             await self._take_lead()
             return
@@ -663,11 +692,11 @@ class ClassEngine:
             return
         await self._emit(self._control_event())
 
-    async def _take_question(self, by: Optional[str], data: Dict[str, Any]) -> None:
+    async def _take_question(self, by: Optional[str], data: Dict[str, Any]) -> bool:
         """A question an assistant asks on the spot: a prompt, and either
         2 to 6 options (with or without a right one) or none (everyone
         types a short answer). It is put to the room at the next pause in
-        the teacher's words."""
+        the teacher's words. False = it was not taken (and they were told why)."""
         prompt = data.get("prompt")
         prompt = " ".join(prompt.split())[:ASKED_NOW_PROMPT_CHARS] if isinstance(prompt, str) else ""
         raw = data.get("options") if isinstance(data.get("options"), list) else []
@@ -688,7 +717,7 @@ class ClassEngine:
         if problem is not None:
             if by:
                 await self._send(by, {"type": "control_refused", "action": "ask_now", "reason": problem})
-            return
+            return False
         seconds = data.get("seconds")
         kind = (rounds.MCQ if correct is not None else rounds.POLL) if options else rounds.OPEN
         if not (isinstance(seconds, int) and not isinstance(seconds, bool)):
@@ -702,6 +731,7 @@ class ClassEngine:
             # She stops at once, puts the question, and picks her sentence up again.
             self._cuts += 1
             await self._hush()
+        return True
 
     async def end(self, reason: str) -> None:
         """End the class now (staff said so, or the room is gone for good):
@@ -877,20 +907,27 @@ class ClassEngine:
         await self._emit(self._control_event())
         await self._send_desks()
 
-    async def _called(self, by: Optional[str], data: Dict[str, Any]) -> None:
+    def _call_problem(self, by: Optional[str]) -> Optional[str]:
+        """Why she cannot be called just now, if she cannot."""
+        if not self._led:
+            return "not_led"
+        if self._call is not None:
+            return "busy"
+        return "someone_is_speaking" if self._speaker is not None and self._speaker != by else None
+
+    async def _called(self, by: Optional[str], data: Dict[str, Any]) -> bool:
         """The person who leads calls the AI teacher: to explain a step, to
         give a topic (from a step of it), to ask a step's question, to answer
-        the class's questions, or to go on with the rest of the lesson."""
-        what, place, problem = data.get("what"), None, None
+        the class's questions, or to go on with the rest of the lesson.
+        False = she does not come."""
+        what, place, problem = data.get("what"), None, self._call_problem(by)
         named = data.get("topic") is not None
         if self._stop or self.phase in (LOBBY, ENDED) or self.started_ms is None:
-            return
-        if not self._led or what not in CALLS:
+            return False
+        if problem is not None:
+            pass
+        elif what not in CALLS:
             problem = "not_led"
-        elif self._call is not None:
-            problem = "busy"
-        elif self._speaker is not None and self._speaker != by:
-            problem = "someone_is_speaking"
         elif what == "questions":
             if not self._can_answer():
                 problem = "no_questions"
@@ -906,7 +943,7 @@ class ClassEngine:
         if problem is not None:
             if by:
                 await self._send(by, {"type": "control_refused", "action": "call", "reason": problem})
-            return
+            return False
         title = ""
         if place is not None:
             topic = self.plan.topics[place[0]]
@@ -923,6 +960,99 @@ class ClassEngine:
         self._paused, self._paused_at = False, None
         await self._emit(self._control_event())
         await self._send_desks()
+        return True
+
+    # ── suggestions for the person teaching ──────────────────────────────────
+
+    def _hear(self, data: Dict[str, Any]) -> None:
+        """A piece of what the assistant just said to the class, as text from
+        their own app. Kept only long enough to suggest something from it."""
+        said = data.get("text")
+        said = " ".join(said.split())[:HEARD_PIECE_CHARS] if isinstance(said, str) else ""
+        if not said or self._stop or self.phase in (LOBBY, ENDED) or self.started_ms is None:
+            return
+        self._heard = f"{self._heard} {said}".strip()[-HEARD_KEPT_CHARS:]
+        self._heard_words += len(said.split())
+        now = self.room.now_ms()
+        if getattr(self.brain, "suggest", None) is None or self._heard_words < SUGGEST_WORDS \
+                or (self._suggest_task is not None and not self._suggest_task.done()) \
+                or self._suggest_times >= SUGGEST_MOST_TIMES \
+                or (self._suggest_ms is not None and now - self._suggest_ms < SUGGEST_EVERY_MS):
+            return
+        self._heard_words, self._suggest_ms = 0, now
+        self._suggest_times += 1
+        self._suggest_task = asyncio.ensure_future(self._suggest())
+
+    async def _suggest(self) -> None:
+        """Ask the model once, and put what it suggests on the assistants' screens."""
+        # Only in a class a person leads can the AI teacher be called for one thing and hand back.
+        explain = self._led
+        places = [(ti, ci) for ti, t in enumerate(self.plan.topics) for ci, c in enumerate(t.concepts)
+                  if not c.is_media_task and (ti, ci) not in self._covered] if explain else []
+
+        def titled(place: Tuple[int, int]) -> str:
+            topic = self.plan.topics[place[0]]
+            step = topic.concepts[place[1]].title or ""
+            return f"{topic.title}: {step}" if topic.title and step else (step or topic.title or "")
+        got = await self._ask_brain(self.brain.suggest(
+            heard=self._heard, lesson_title=self.cfg.title or self.plan.slide_title, steps=[titled(p) for p in places],
+            before=self._suggested_before[-SUGGEST_BEFORE:], explain=explain, lang=self.lang))
+        if self._stop or self.phase == ENDED or not isinstance(got, list):
+            return
+        new = []
+        for s in got:
+            item = dict(s)
+            if item.get("kind") == "step":
+                if not 0 <= item["n"] < len(places):
+                    continue
+                place = places[item.pop("n")]
+                item.update(topic=place[0], step=place[1], title=titled(place)[:120])
+            told = str(item.get("prompt") or item.get("title") or "")
+            if told.lower() in [b.lower() for b in self._suggested_before]:
+                continue
+            self._suggested_n += 1
+            self._suggested_before.append(told)
+            new.append({"id": f"s{self._suggested_n}", **item})
+        if new:
+            self._suggested = (new + self._suggested)[:SUGGEST_KEPT]
+            await self._send_desks()
+
+    def _drop_suggestion(self, sid: Any) -> None:
+        self._suggested = [s for s in self._suggested if s["id"] != sid]
+
+    async def _use_suggestion(self, by: Optional[str], sid: Any) -> None:
+        """The assistant chose one: only now does it reach the class."""
+        s = next((x for x in self._suggested if x["id"] == sid), None)
+        if s is None or self._stop or self.phase in (LOBBY, ENDED) or self.started_ms is None:
+            return
+        if s["kind"] == "quiz":
+            taken = await self._take_question(by, {"prompt": s["prompt"], "options": s["options"], "correct": s["correct"]})
+        elif s["kind"] == "step":
+            taken = await self._called(by, {"what": "step", "topic": s["topic"], "step": s["step"]})
+        else:
+            problem = self._call_problem(by)
+            taken = problem is None
+            if problem is not None and by:
+                await self._send(by, {"type": "control_refused", "action": "call", "reason": problem})
+            if taken:
+                self._want = {"what": "say", "place": None, "title": s["title"], "say": s["say"], "board": s["board"]}
+                self._ahead(s["say"])
+                self._paused, self._paused_at = False, None
+                await self._emit(self._control_event())
+        if taken:
+            self._drop_suggestion(sid)
+            await self._send_desks()
+
+    async def _say_suggested(self, call: Dict[str, Any]) -> None:
+        """A short explanation the person teaching picked: on a clean board, once."""
+        if not await self._gate() or self._leaving():
+            return
+        self._suggested_n += 1
+        key = f"now-{self._suggested_n}"
+        ops = [{"op": "heading", "id": f"{key}-h", "text": call["title"], "level": 2}]
+        ops += [{"op": "text", "id": f"{key}-{n}", "text": row} for n, row in enumerate(call["board"])]
+        await self._board(clear=True, ops=ops, topic=None)
+        await self._say(call["say"])
 
     def _can_answer(self) -> bool:
         return bool(self.doubts.open_count() or self.doubts.waiting_count()
@@ -1018,7 +1148,9 @@ class ClassEngine:
                 self._ahead(lines.say("back_to_teacher", self.lang))
             if woken and self.cfg.call_settle_seconds:
                 await self.room.sleep(self.cfg.call_settle_seconds)
-            if what == "questions":
+            if what == "say":
+                await self._say_suggested(call)
+            elif what == "questions":
                 await self._doubt_break(self.plan.topics[min(self.topic_i, len(self.plan.topics) - 1)])
             elif what == "topic" and place is not None:
                 await self._give(place[0], range(place[1], len(self.plan.topics[place[0]].concepts)), recap=True)
@@ -1422,6 +1554,7 @@ class ClassEngine:
         self._desk_sent.pop(identity, None)
         self._roster_sent.pop(identity, None)
         self._outline_sent.pop(identity, None)
+        self._suggest_sent.pop(identity, None)
 
     async def _send_desks(self) -> None:
         """Each assistant in the room is sent their desk, and the list of who
@@ -1432,7 +1565,11 @@ class ClassEngine:
         if not here:
             return
         desk, roster, outline = self.desk(), self.roster(), self.outline()
+        suggested = {"type": "suggestions", "items": [dict(s) for s in self._suggested]}
         for identity in here:
+            if self._suggest_sent.get(identity) != suggested:
+                self._suggest_sent[identity] = suggested
+                await self._send(identity, dict(suggested))
             if self._outline_sent.get(identity) != outline:
                 self._outline_sent[identity] = outline
                 await self._send(identity, dict(outline))

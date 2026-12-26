@@ -100,6 +100,13 @@ class BrainPort(Protocol):
         reply could not be matched to the doubts. The engine says `q`,
         never the learner's own words."""
 
+    async def suggest(self, *, heard: str, lesson_title: str, steps: List[str], before: List[str], explain: bool,
+                      lang: str) -> List[Dict[str, Any]]:
+        """What the class could be given next, from what the person teaching
+        it has just said: a quick question, a short explanation, or one of
+        the prepared `steps`. Shown to them only; they choose. Optional:
+        without it nothing is suggested."""
+
 
 class StorePort(Protocol):
     """Where results are kept. A storage failure never stops a class."""

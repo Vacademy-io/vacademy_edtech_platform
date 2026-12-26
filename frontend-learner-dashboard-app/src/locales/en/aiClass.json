@@ -430,6 +430,23 @@
             "micOff": "Turn my microphone off",
             "speakTitle": "Speak to the class",
             "speakBody": "Everyone hears you, and sees you when your camera is on."
+        },
+        "suggest": {
+            "title": "Suggestions for you",
+            "switch": "Suggest things while I teach",
+            "hint": "While you are live, your words are turned into text to suggest quick questions and explanations. Learners' voices are not used, and we do not keep the recording.",
+            "listening": "Listening to you. Suggestions appear here after a minute or so. Only you see them.",
+            "waiting": "Suggestions start when you are live.",
+            "quiz": "Quick question",
+            "say": "Short explanation by the AI teacher",
+            "step": "Ready in this lesson",
+            "ask": "Ask the class",
+            "explain": "Have the AI teacher explain it",
+            "right": "Right answer",
+            "drop": "Remove this suggestion",
+            "failing": "We cannot make suggestions right now. We keep trying.",
+            "unavailable": "Suggestions are not available on this device or for this class.",
+            "board": "On the board"
         }
     },
     "end": {

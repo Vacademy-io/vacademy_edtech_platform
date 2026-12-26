@@ -17,6 +17,7 @@ export const LeadCard: React.FC<{ controller: AiClassController }> = ({ controll
       quiz: t("assist.lead.quiz", { title: call.title }),
       questions: t("assist.lead.questions"),
       rest: t("assist.lead.rest"),
+      say: t("assist.lead.step", { title: call.title }),
     }[call.what];
     return (
       <div className="flex flex-col gap-3 rounded-xl border border-primary-200 bg-primary-50 p-3">

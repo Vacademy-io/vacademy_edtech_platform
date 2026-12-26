@@ -24,6 +24,7 @@ import {
   type ClassEvent,
   type ClassCall,
   type ClassCallKind,
+  type Suggestion,
   type ClassGuest,
   type ClassPhase,
   type ClassProgress,
@@ -234,6 +235,8 @@ export interface ClassState {
   roster: RosterEvent | null;
   /** Assistants only: the lesson step by step. Null until it arrives (or for good, from an older server). */
   outline: OutlineEvent | null;
+  /** Assistants only: what is suggested to them now. */
+  suggestions: Suggestion[];
   /** A person leads the class: the AI teacher is quiet until she is called. */
   led: boolean;
   /** What she was called for; null when she is not. */
@@ -333,6 +336,7 @@ export function initialClassState(): ClassState {
     desk: null,
     roster: null,
     outline: null,
+    suggestions: [],
     led: false,
     call: null,
     controlNote: null,
@@ -767,6 +771,8 @@ function applyOne(state: ClassState, event: Exclude<ClassEvent, SnapshotEvent>, 
       return state.assistant ? { ...state, roster: event } : state;
     case "outline":
       return state.assistant ? { ...state, outline: event } : state;
+    case "suggestions":
+      return state.assistant ? { ...state, suggestions: readSuggestions(event.items) } : state;
     case "control_refused":
       return { ...state, controlNote: { action: event.action, reason: event.reason, at } };
     case "control_done":
@@ -895,12 +901,16 @@ function readGuest(guest: ClassGuest | null | undefined): ClassGuest | null {
 const sameGuest = (before: ClassGuest | null, now: ClassGuest | null): ClassGuest | null =>
   before && now && before.identity === now.identity && before.name === now.name && before.on === now.on ? before : now;
 
-const CALLS: readonly string[] = ["step", "topic", "quiz", "questions", "rest"] satisfies ClassCallKind[];
+const CALLS: readonly string[] = ["step", "topic", "quiz", "questions", "rest", "say"] satisfies ClassCallKind[];
 
 function readCall(call: ClassCall | null | undefined): ClassCall | null {
   if (!call || !CALLS.includes(call.what)) return null;
   return { what: call.what, title: typeof call.title === "string" ? call.title : "", on: call.on === true };
 }
+
+/** Only the kinds this app can show. */
+const readSuggestions = (items: unknown): Suggestion[] =>
+  (Array.isArray(items) ? (items as Suggestion[]) : []).filter((s) => s && typeof s.id === "string" && ["quiz", "say", "step"].includes(s.kind));
 
 const sameCall = (before: ClassCall | null, now: ClassCall | null): ClassCall | null =>
   before && now && before.what === now.what && before.title === now.title && before.on === now.on ? before : now;

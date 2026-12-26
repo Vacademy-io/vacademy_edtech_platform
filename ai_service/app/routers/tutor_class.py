@@ -68,6 +68,10 @@ STT_AT_ONCE = 8
 STT_WAIT_SECONDS = 10.0
 STT_CLIPS_PER_LEARNER = 24
 STT_CLIPS_PER_CLASS_MINUTE = 240
+# An assistant who wants suggestions sends a clip about every 20 seconds while they speak: enough for the
+# longest class, and a little more than that in a minute.
+LISTEN_CLIPS_PER_PERSON = 700
+LISTEN_CLIPS_A_MINUTE = 8
 _stt_busy = 0
 _stt_used: Dict[Tuple[str, str], int] = {}
 _stt_class: Dict[str, List[float]] = {}
@@ -785,16 +789,17 @@ def _member_class(caller: Caller, schedule_id: str, *, open_only: bool) -> Dict[
         return row
 
 
-def _stt_admit(class_id: str, user_id: str) -> None:
+def _stt_admit(class_id: str, user_id: str, *, most: Optional[int] = None, a_minute: Optional[int] = None) -> None:
     """Count this recording against the learner's allowance for the class
-    and the class's for this minute. Raises 429 when either is used up."""
+    and the class's for this minute. Raises 429 when either is used up.
+    `most`, `a_minute`: other limits than a learner's."""
     now = _now()
     hits = [t for t in _stt_class.get(class_id, ()) if now - t < 60.0]
-    if len(hits) >= STT_CLIPS_PER_CLASS_MINUTE:
+    if len(hits) >= (a_minute or STT_CLIPS_PER_CLASS_MINUTE):
         _stt_class[class_id] = hits
         raise _refuse(429, "voice_busy")
     used = _stt_used.get((class_id, user_id), 0)
-    if used >= STT_CLIPS_PER_LEARNER:
+    if used >= (most or STT_CLIPS_PER_LEARNER):
         raise _refuse(429, "voice_limit")
     if len(_stt_used) > 20000:             # classes long over
         _stt_used.clear()
@@ -841,6 +846,32 @@ async def class_speech_to_text(schedule_id: str, file: UploadFile = File(...), c
     if row["status"] != store.LIVE:
         raise _refuse(409, "not_started")              # the lobby: nothing has been asked yet
     check_rate_limit(f"class-stt:{row['id']}:{caller.user_id}")
+    transcript, spoken = await _read_clip(row, caller, file, count_as=row["id"])
+    if not transcript:
+        raise HTTPException(status_code=422, detail="No speech was heard. Please try again.")
+    return {"transcript": transcript[:1000], "language": spoken}
+
+
+@router.post("/assist/listen", summary="Turn what an assistant is saying to the class into text (for suggestions while they teach)")
+async def assist_listen(ticket: str = Form(..., min_length=10, max_length=2000), file: UploadFile = File(...)) -> Dict[str, Any]:
+    """Multipart `ticket` and `file` (a clip of the assistant's own
+    microphone, up to 30 s). Only for staff who run this class, while it is
+    being given. The text goes back to their app and is not kept here.
+    An empty transcript = no words in this clip."""
+    caller, schedule_id = _ticket_caller(ticket)
+    row = await asyncio.to_thread(_member_class, caller, schedule_id, open_only=True)
+    if not _runs_class(caller, row["config"].get("assistants")):
+        raise _refuse(403, "not_assigned")
+    if row["status"] != store.LIVE:
+        raise _refuse(409, "not_started")
+    transcript, spoken = await _read_clip(row, caller, file, count_as=f"listen:{row['id']}",
+                                                 most=LISTEN_CLIPS_PER_PERSON, a_minute=LISTEN_CLIPS_A_MINUTE)
+    return {"transcript": transcript[:1000], "language": spoken}
+
+
+async def _read_clip(row: Dict[str, Any], caller: Caller, file: UploadFile, *, count_as: str, most: Optional[int] = None,
+                     a_minute: Optional[int] = None) -> Tuple[str, str]:
+    """A recording as (its text, its language), counted against `count_as`. Everything that can go wrong comes out as an HTTP error."""
     content_type = base_mime(file.content_type)
     if not stt.is_accepted_audio_type(content_type):
         raise HTTPException(status_code=415, detail="This recording format is not supported. Please record again.")
@@ -854,9 +885,9 @@ async def class_speech_to_text(schedule_id: str, file: UploadFile = File(...), c
     def _used(seconds: Optional[float], characters: int) -> None:
         billing.record_voice(kind="stt", class_id=row["id"], institute_id=row["institute_id"], language=language,
                              characters=characters, seconds=seconds, user_id=caller.user_id)
-    _stt_admit(row["id"], caller.user_id)
+    _stt_admit(count_as, caller.user_id, most=most, a_minute=a_minute)
     if not await _stt_turn():
-        _stt_give_back(row["id"], caller.user_id)
+        _stt_give_back(count_as, caller.user_id)
         raise _refuse(429, "voice_busy")
     try:
         result = await stt.transcribe_audio(audio, content_type, language=stt.normalize_language(language),
@@ -883,9 +914,7 @@ async def class_speech_to_text(schedule_id: str, file: UploadFile = File(...), c
     transcript = (result.transcript or "").strip()
     if result.provider_called:
         await asyncio.to_thread(_used, result.duration_seconds, len(transcript))
-    if not transcript:
-        raise HTTPException(status_code=422, detail="No speech was heard. Please try again.")
-    return {"transcript": transcript[:1000], "language": result.language or language}
+    return transcript, result.language or language
 
 
 @router.get("/classes/{schedule_id}/my-report", summary="My own result in an AI class")

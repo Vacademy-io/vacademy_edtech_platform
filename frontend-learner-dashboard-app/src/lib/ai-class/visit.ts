@@ -7,6 +7,7 @@
 import { ClassRefusedError, type AiClassApi } from "./api";
 import { classReducer, initialClassState, msUntil, serverNow, type ClassAction, type ClassState } from "./class-state";
 import type { AiClassController, ClassAssist, ClassDoor, ClassFaceStatus, ClassOwnTurn, ReportStatus } from "./controller";
+import { canListen, Listener, type ListenerOptions, type ListenProblem } from "./listener";
 import {
   MAX_ANSWER_CHARS, MAX_DOUBT_CHARS, type ClassJoin, type ClassOutgoing, type ClassReaction, type ClassStatus,
   type ClassCallKind, type QuestionNow,
@@ -16,7 +17,7 @@ import { Outbox } from "./wire";
 
 export type VisitRoom = Pick<
   ClassRoom, "prepare" | "connect" | "setPlayer" | "send" | "unblockSound" | "leave" | "connected"
-> & Partial<Pick<ClassRoom, "setSpeaker" | "setGuest" | "mountSpeaker" | "publish" | "mountOwn" | "mountScreen" | "shareScreen">>;
+> & Partial<Pick<ClassRoom, "setSpeaker" | "setGuest" | "mountSpeaker" | "publish" | "mountOwn" | "ownSound" | "mountScreen" | "shareScreen">>;
 export interface VisitFace extends RoomFacePlayer {
   load(): Promise<boolean>;
   mount(container: HTMLElement | null): void;
@@ -29,6 +30,8 @@ export interface VisitOptions {
   api: AiClassApi;
   makeRoom(events: ClassRoomEvents): VisitRoom;
   makeFace(boot: NonNullable<ClassJoin["face"]>, onStatus: (status: ClassFaceStatus) => void): VisitFace;
+  /** Listens to an assistant for suggestions (a test hands in its own). */
+  makeListener?(options: ListenerOptions): Pick<Listener, "hear" | "close">;
   /** Called once per visit, when this person is let into the class: the moment to mark attendance. */
   onJoined?(join: ClassJoin): void;
 }
@@ -69,13 +72,14 @@ type Shown = Omit<
 > & {
   faceStatus: ClassFaceStatus; speakerVideo: boolean; speakerScreen: boolean; floor: ClassAssist["floor"]; publishing: Publishing;
   comesBack: boolean; floorProblem: ClassAssist["problem"]; turn: ClassOwnTurn["status"]; turnProblem: boolean;
+  suggesting: boolean; suggestProblem: ListenProblem | null;
 };
 
 const NOTHING_YET = (): Shown => ({
   stage: "loading", connection: "idle", problem: null, refusal: null, door: null, details: null, role: null, myName: null,
   state: initialClassState(), reportStatus: "none", summary: null, summaryStatus: "none", soundBlocked: false, voiceLeft: true, teacherSpeaking: false,
   faceStatus: "none", speakerVideo: false, speakerScreen: false, floor: "none", publishing: NOT_PUBLISHING, comesBack: false, floorProblem: null,
-  turn: "none", turnProblem: false,
+  turn: "none", turnProblem: false, suggesting: false, suggestProblem: null,
 });
 
 export class ClassVisit {
@@ -107,6 +111,8 @@ export class ClassVisit {
   private myIdentity: string | null = null;
   /** Whether this assistant was last live with their camera. */
   private liveCamera = false;
+  /** Turns what this assistant says into text, while they are live and want suggestions. */
+  private listener: Pick<Listener, "hear" | "close"> | null = null;
 
   constructor(private readonly options: VisitOptions) {
     this.controller = this.build();
@@ -770,6 +776,34 @@ export class ClassVisit {
     });
   };
 
+  private setSuggest = (on: boolean): void => {
+    if (on === this.shown.suggesting) return;
+    this.show({ suggesting: on, suggestProblem: null });
+    this.listen();
+  };
+
+  /** Listen exactly while this person is live, on this device, and wants suggestions. */
+  private listen(): void {
+    const { suggesting, floor, state } = this.shown;
+    const read = this.options.api.listen;
+    if (!suggesting || !read || this.isOver()) {
+      this.listener?.close();
+      this.listener = null;
+      return;
+    }
+    const sound = floor === "mine" && state.phase !== "lobby" && this.room?.connected ? (this.room.ownSound?.() ?? null) : null;
+    if (!this.listener) {
+      if (!sound) return;
+      const make = this.options.makeListener ?? ((options: ListenerOptions) => new Listener(options));
+      this.listener = make({
+        read,
+        onWords: (text) => this.control({ type: "control", action: "heard", text }),
+        onProblem: (problem) => this.show({ suggestProblem: problem, ...(problem === "unavailable" ? { suggesting: false } : {}) }),
+      });
+    }
+    this.listener.hear(sound);
+  }
+
   private mountSpeaker = (container: HTMLElement | null): void => {
     this.speakerContainer = container;
     this.room?.mountSpeaker?.(container);
@@ -819,6 +853,9 @@ export class ClassVisit {
     },
     answerDoubt: (doubtId: string) => this.control({ type: "control", action: "answer_doubt", doubt_id: doubtId }),
     removeDoubt: (doubtId: string) => this.control({ type: "control", action: "remove_doubt", doubt_id: doubtId }),
+    setSuggest: this.setSuggest,
+    pickSuggestion: (id: string) => this.control({ type: "control", action: "suggestion", id }),
+    dropSuggestion: (id: string) => this.control({ type: "control", action: "drop_suggestion", id }),
     askNow: this.askNow,
     mountOwn: this.mountOwn,
   };
@@ -835,6 +872,7 @@ export class ClassVisit {
     this.dispatch({ type: "tick", at: now });
     this.pump();
     this.bringLateFace(now);
+    this.listen();
     const { state, stage } = this.shown;
     // Away since: she left, or she never answered (this device came in while nobody was giving the class).
     const awaySince = state.oneMomentSince ?? (state.snapshotSeen ? null : this.connectedAt);
@@ -923,12 +961,12 @@ export class ClassVisit {
   private now = (): number => serverNow(this.shown.state, Date.now());
 
   private build(): AiClassController {
-    const { faceStatus, speakerVideo, speakerScreen, floor, publishing, comesBack, floorProblem, turn, turnProblem, ...rest } = this.shown;
+    const { faceStatus, speakerVideo, speakerScreen, floor, publishing, comesBack, floorProblem, turn, turnProblem, suggesting, suggestProblem, ...rest } = this.shown;
     return {
       ...rest,
       face: { status: faceStatus, mount: this.mountFace },
       speakerView: { video: speakerVideo, mount: this.mountSpeaker, screen: speakerScreen, mountScreen: this.mountScreen },
-      assist: { floor, publishing, comesBack, problem: floorProblem, ...this.assistActions },
+      assist: { floor, publishing, comesBack, problem: floorProblem, suggest: { available: Boolean(this.options.api.listen) && canListen(), on: suggesting, problem: suggestProblem }, ...this.assistActions },
       ownTurn: { status: turn, problem: turnProblem, accept: this.acceptTurn, finish: this.finishTurn },
       serverNow: this.now,
       join: this.join,
@@ -973,6 +1011,8 @@ export class ClassVisit {
     this.cancel("back");
     this.cancel("face");
     this.cancel("goodbye");
+    this.listener?.close();
+    this.listener = null;
     this.outbox.clear();
     this.answerMessage = null;
     this.connectedAt = null;

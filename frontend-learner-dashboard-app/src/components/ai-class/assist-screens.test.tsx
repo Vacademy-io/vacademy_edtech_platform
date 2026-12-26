@@ -71,6 +71,28 @@ describe("what staff who run a class are shown", () => {
     expect(renderToStaticMarkup(<AssistantPanel controller={controller(state(staff, desk))} camera={camera()} />)).not.toContain("Here now");
   });
 
+  it("shows what is suggested to them, and what each would give the class", () => {
+    const items = {
+      type: "suggestions", t: 6_000,
+      items: [
+        { id: "s1", kind: "quiz", prompt: "What is a push?", options: ["A colour", "A force"], correct: 1 },
+        { id: "s2", kind: "say", title: "A door", say: "You push it, and it moves.", board: ["push = force"] },
+        { id: "s3", kind: "step", title: "Force: Pull", topic: 0, step: 1 },
+        { id: "s4", kind: "film", title: "Not known here" },
+      ],
+    };
+    const suggest = { available: true, on: true, problem: null };
+    const show = (s: ClassState, assist: Partial<ClassAssist>) =>
+      renderToStaticMarkup(<AssistantPanel controller={controller(s, assist)} camera={camera()} />);
+    const html = show(state({ ...staff, led: true }, desk, items), { suggest, floor: "mine" });
+    for (const text of ["Suggestions for you", "Listening to you", "What is a push?", "Right answer", "Ask the class", "You push it, and it moves.", "On the board", "push = force",
+      "Have the AI teacher explain it", "Force: Pull", "Ready in this lesson"]) expect(html).toContain(text);
+    expect(html).not.toContain("Not known here");
+    expect(show(state(staff, desk), { suggest: { ...suggest, on: false } })).toContain("we do not keep the recording");
+    expect(show(state(staff, desk), {})).not.toContain("Suggestions for you"); // a device that cannot listen
+    expect(state({}, items).suggestions).toEqual([]); // a learner is shown none
+  });
+
   it("offers to start a class that waits for them", () => {
     const html = renderToStaticMarkup(<AssistantPanel controller={controller(state({ ...staff, phase: "lobby", waiting: true }))} camera={camera()} />);
     expect(html).toContain("Start the class");

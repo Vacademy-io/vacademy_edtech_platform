@@ -25,6 +25,8 @@ export interface AiClassApi {
   speechToText(scheduleId: string, recording: Blob): Promise<ClassTranscript>;
   /** This person's own result. */
   myReport(scheduleId: string): Promise<MyClassReport>;
+  /** What an assistant just said to the class, as text ("" = no words in it). Only for staff who run the class. */
+  listen?(recording: Blob): Promise<string>;
   /** The whole class as it went. Staff only. */
   classSummary?(scheduleId: string): Promise<ClassSummary>;
 }
@@ -103,9 +105,9 @@ export function recordingForm(recording: Blob): FormData {
  */
 export function createAssistApi(ticket: string, client: Pick<AxiosInstance, "post">): AiClassApi {
   const url = (call: string) => `${AI_SERVICE_BASE_URL}/tutor-class/v1/assist/${call}`;
-  const ask = async <T>(call: string): Promise<T> => {
+  const ask = async <T>(call: string, body: object = { ticket }): Promise<T> => {
     try {
-      return (await client.post<T>(url(call), { ticket })).data;
+      return (await client.post<T>(url(call), body)).data;
     } catch (e: unknown) {
       const response = (e as { response?: { status?: number; data?: unknown } } | null)?.response;
       throw classErrorFrom(response?.status ?? null, response?.data);
@@ -115,6 +117,11 @@ export function createAssistApi(ticket: string, client: Pick<AxiosInstance, "pos
     status: () => ask<ClassStatus>("status"),
     join: () => ask<ClassJoin>("join"),
     speechToText: () => Promise.reject(new ClassRequestError(404)),
+    listen: async (recording) => {
+      const form = recordingForm(recording);
+      form.append("ticket", ticket);
+      return (await ask<ClassTranscript>("listen", form)).transcript.trim();
+    },
     myReport: () => Promise.reject(new ClassRefusedError({ reason: "not_found" }, 404)),
     classSummary: () => ask<ClassSummary>("report"),
   };

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import recording from "./__fixtures__/class-events.json";
 import type { AiClassApi } from "./api";
+import type { ListenerOptions } from "./listener";
 import type { ClassEvent, ClassJoin, ClassOutgoing, ClassStatus } from "./protocol";
 import type { ClassRoomEvents, Publishing } from "./room";
 import { ClassVisit, type VisitRoom } from "./visit";
@@ -25,6 +26,10 @@ describe("a member of staff running the class", () => {
   };
   let visit: ClassVisit;
   let seq: number;
+  let ears: ListenerOptions | null;
+  let heardOf: (MediaStreamTrack | null)[];
+  let earsClosed: number;
+  const sound = { id: "my-mic" } as MediaStreamTrack;
   const classSummary = vi.fn();
 
   const wait = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
@@ -58,8 +63,16 @@ describe("a member of staff running the class", () => {
       myReport: vi.fn(async () => Promise.reject(new Error("none"))), speechToText: vi.fn(async () => Promise.reject(new Error("none"))),
     };
     api.classSummary = classSummary;
+    api.listen = vi.fn(async () => "");
+    ears = null;
+    heardOf = [];
+    earsClosed = 0;
     visit = new ClassVisit({
       scheduleId: "s1", api,
+      makeListener: (options) => {
+        ears = options;
+        return { hear: (track) => void heardOf.push(track), close: () => void (earsClosed += 1) };
+      },
       makeRoom: (events) => {
         line = events;
         room = {
@@ -71,7 +84,7 @@ describe("a member of staff running the class", () => {
           }),
           send: vi.fn(async (m: ClassOutgoing) => (sent.push(m), true)),
           leave: vi.fn(async () => void (room.connected = false)),
-          setSpeaker: vi.fn(), setGuest: vi.fn(), mountSpeaker: vi.fn(), mountOwn: vi.fn(), mountScreen: vi.fn(),
+          ownSound: vi.fn(() => sound), setSpeaker: vi.fn(), setGuest: vi.fn(), mountSpeaker: vi.fn(), mountOwn: vi.fn(), mountScreen: vi.fn(),
           shareScreen: vi.fn(async (on: boolean) => {
             const sending = { mic: true, camera: false, screen: on, problem: null };
             line.onPublishing?.(sending);
@@ -131,6 +144,35 @@ describe("a member of staff running the class", () => {
       { action: "ask_now", prompt: "Tea or coffee?", options: ["tea", "coffee"] },
       { action: "ask_now", prompt: "Why?", options: [] },
     ]);
+  });
+
+  it("listens only while they are live and want suggestions, and hands the words to the teacher", async () => {
+    vi.stubGlobal("MediaRecorder", class {});
+    vi.stubGlobal("MediaStream", class {});
+    await comeIn({ led: true });
+    expect(now().assist.suggest).toEqual({ available: true, on: false, problem: null });
+    await now().assist.takeFloor(false);
+    control({ led: true, speaker: me() });
+    await wait(500);
+    expect(ears).toBeNull(); // not switched on: nothing is listened to
+    now().assist.setSuggest(true);
+    expect(heardOf.at(-1)).toBe(sound);
+    ears!.onWords("a push is a force");
+    now().assist.pickSuggestion("s1");
+    now().assist.dropSuggestion("s2");
+    await wait(500);
+    expect(controls().slice(-3)).toEqual([
+      { action: "heard", text: "a push is a force" }, { action: "suggestion", id: "s1" }, { action: "drop_suggestion", id: "s2" },
+    ]);
+    control({ led: true, speaker: null });
+    now().assist.setComesBack(false);
+    await wait(500);
+    expect(heardOf.at(-1)).toBeNull(); // off the air: nothing is listened to
+    ears!.onProblem("unavailable");
+    await wait(500);
+    expect(now().assist.suggest).toMatchObject({ on: false, problem: "unavailable" });
+    expect(earsClosed).toBe(1);
+    vi.unstubAllGlobals();
   });
 
   it("speaks to the class: microphone first, then the room, and never plays itself back", async () => {

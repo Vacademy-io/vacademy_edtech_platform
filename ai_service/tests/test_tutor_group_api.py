@@ -596,6 +596,34 @@ def test_voice_is_rationed_for_a_learner_and_for_a_class(world, monkeypatch):
     assert world.as_learner("amit").post(f"/tutor-class/v1/classes/{other}/speech-to-text", files=clip).status_code == 200
 
 
+def test_what_an_assistant_says_becomes_text_for_them_alone(world, monkeypatch):
+    said = ["push and pull", ""]
+
+    async def transcribe(audio, mime, **kw):
+        return stt.SpeechToTextResult(transcript=said.pop(0), language="en-IN", duration_seconds=20.0, input_bytes=len(audio),
+                                      transcode_note="transcoded", provider_called=True)
+    monkeypatch.setattr(api.stt, "transcribe_audio", transcribe)
+    monkeypatch.setattr(api, "SarvamService", lambda: None)
+    monkeypatch.setattr(api, "LISTEN_CLIPS_PER_PERSON", 2)
+    _, ss, _ = scheduled(world)
+    cid = _live_class(world, ss, "amit")
+    world.as_staff()
+    ticket = world.client.post(f"/tutor-class/v1/classes/{ss}/assist-ticket").json()["ticket"]
+    clip = {"file": ("recording.webm", b"\x1aE\xdf\xa3" + b"0" * 2000, "audio/webm")}
+
+    def listen(t):
+        return world.client.post("/tutor-class/v1/assist/listen", data={"ticket": t}, files=clip)
+    assert listen("not-a-ticket-at-all").status_code == 401
+    assert listen(ticket).status_code == 404                        # not in the class yet
+    assert world.client.post("/tutor-class/v1/assist/join", json={"ticket": ticket}).status_code == 200
+    r = listen(ticket)
+    assert r.status_code == 200 and r.json() == {"transcript": "push and pull", "language": "en-IN"}
+    r = listen(ticket)                                              # a silence is no error here
+    assert r.status_code == 200 and r.json()["transcript"] == ""
+    assert listen(ticket).status_code == 429
+    assert not any(key[0] == cid for key in api._stt_used)          # counted apart from the learners' answers
+
+
 def test_only_a_few_recordings_are_read_at_a_time_and_the_rest_are_asked_to_type(world, monkeypatch):
     monkeypatch.setattr(api, "STT_AT_ONCE", 2)
     monkeypatch.setattr(api, "STT_WAIT_SECONDS", 0.2)

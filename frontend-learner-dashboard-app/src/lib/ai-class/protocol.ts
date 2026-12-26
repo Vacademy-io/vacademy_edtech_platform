@@ -315,7 +315,8 @@ export interface ClassGuest {
   on: boolean;
 }
 
-export type ClassCallKind = "step" | "topic" | "quiz" | "questions" | "rest";
+/** `say` = a suggested explanation (`SuggestionsEvent`): picked, never asked for with `call`. */
+export type ClassCallKind = "step" | "topic" | "quiz" | "questions" | "rest" | "say";
 
 /** What the person who leads the class called the AI teacher for. */
 export interface ClassCall {
@@ -577,6 +578,21 @@ export interface RosterEvent {
   left: number;
 }
 
+/** Something the class could be given next. It reaches the class only when the assistant picks it. */
+export type Suggestion =
+  | { id: string; kind: "quiz"; prompt: string; options: string[]; correct: number }
+  /** The AI teacher explains this aloud, with a few lines on the board. */
+  | { id: string; kind: "say"; title: string; say: string; board: string[] }
+  /** A prepared step of the lesson that fits what is being taught now. */
+  | { id: string; kind: "step"; title: string; topic: number; step: number };
+
+/** Assistants only: what is suggested to them now, from what they have been saying (all of it, the newest first). */
+export interface SuggestionsEvent {
+  type: "suggestions";
+  t: number;
+  items: Suggestion[];
+}
+
 /** The teacher did not do what an assistant asked, and why. */
 export interface ControlRefusedEvent {
   type: "control_refused";
@@ -622,6 +638,7 @@ export type ClassPrivateEvent =
   | DeskEvent
   | RosterEvent
   | OutlineEvent
+  | SuggestionsEvent
   | ControlRefusedEvent
   | ControlDoneEvent;
 
@@ -650,6 +667,9 @@ export type ClassOutgoing =
   | { type: "control"; action: "lead" | "call_stop" }
   /** Call her, in a class a person leads (`topic` and `step` as in `goto`). */
   | { type: "control"; action: "call"; what: ClassCallKind; topic?: number; step?: number }
+  /** What this person just said to the class, as text: only suggestions are made from it. */
+  | { type: "control"; action: "heard"; text: string }
+  | { type: "control"; action: "suggestion" | "drop_suggestion"; id: string }
   /** While speaking to the room: give this learner a turn to speak aloud, or end the turn that is on. */
   | { type: "control"; action: "let_speak"; identity: string }
   | { type: "control"; action: "stop_speak" }

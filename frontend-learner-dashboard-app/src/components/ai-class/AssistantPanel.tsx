@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowCounterClockwise, ChalkboardTeacher, ChatCircleDots, Check, EyeSlash, HandPalm, Info, ListNumbers, Microphone, MicrophoneSlash, Pause, Play, PlayCircle, Question, Screencast,
+  ArrowCounterClockwise, ChalkboardTeacher, ChatCircleDots, Check, EyeSlash, HandPalm, Info, Lightbulb, ListNumbers, Microphone, MicrophoneSlash, Pause, Play, PlayCircle, Question, Screencast,
   SkipForward, Stop, Trash, UsersThree, VideoCamera, VideoCameraSlash, WarningCircle,
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
@@ -23,6 +23,7 @@ import { lessonTopics, placeTitle } from "./lesson-topics";
 import { LessonSteps } from "./LessonSteps";
 import { QuickQuestionDialog } from "./QuickQuestionDialog";
 import { useSpeakerName } from "./SpeakerTile";
+import { hasSuggestions, Suggestions } from "./Suggestions";
 import { useNumbers } from "./use-numbers";
 import type { OwnCamera } from "./use-own-camera";
 
@@ -443,6 +444,12 @@ export const AssistantPanel: React.FC<{ controller: AiClassController; camera: O
 
       {/* While she is at work for whoever leads, they are live again by themselves: stopping her is the way to speak sooner. */}
       {!(led && state.call?.on && assist.comesBack && assist.floor === "none") && <Speak controller={controller} camera={camera} />}
+
+      {hasSuggestions(controller) && (
+        <Part icon={<Lightbulb size={18} aria-hidden="true" />} title={t("assist.suggest.title")}>
+          <Suggestions controller={controller} />
+        </Part>
+      )}
 
       {led && !lobby && (
         <Part icon={<ChalkboardTeacher size={18} aria-hidden="true" />} title={t("assist.lead.title")}>

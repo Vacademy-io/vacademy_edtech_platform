@@ -254,6 +254,12 @@ export class ClassRoom {
     return sending;
   }
 
+  /** The sound this assistant is sending right now; null when their microphone is off. */
+  ownSound(): MediaStreamTrack | null {
+    const sent = this.room?.localParticipant.getTrackPublication(Track.Source.Microphone);
+    return sent && !sent.isMuted ? (sent.track?.mediaStreamTrack ?? null) : null;
+  }
+
   /** Where this assistant sees their own camera; null to take it out. */
   mountOwn(place: HTMLElement | null): void {
     this.ownPlace = place;
