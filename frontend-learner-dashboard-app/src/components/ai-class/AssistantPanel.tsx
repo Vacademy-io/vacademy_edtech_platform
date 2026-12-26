@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowCounterClockwise, ChatCircleDots, Check, EyeSlash, HandPalm, Info, Microphone, Pause, Play, PlayCircle, Question, SkipForward, Stop,
-  Trash, VideoCamera, VideoCameraSlash, WarningCircle,
+  ArrowCounterClockwise, ChatCircleDots, Check, EyeSlash, HandPalm, Info, Microphone, Pause, Play, PlayCircle, Question, Screencast,
+  SkipForward, Stop, Trash, VideoCamera, VideoCameraSlash, WarningCircle,
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
@@ -51,6 +51,9 @@ const ControlNote: React.FC<{ controller: AiClassController }> = ({ controller }
   }
   return note.action === "ask_now" ? <Line tone="note">{t("assist.ask.taken")}</Line> : null;
 };
+
+/** A phone's browser cannot share its screen: the button is left out there. */
+const CAN_SHARE_SCREEN = typeof navigator !== "undefined" && Boolean(navigator.mediaDevices?.getDisplayMedia);
 
 /** This person's camera before anyone else sees it. */
 const Preview: React.FC<{ camera: OwnCamera }> = ({ camera }) => {
@@ -120,6 +123,18 @@ const Speak: React.FC<{ controller: AiClassController; camera: OwnCamera }> = ({
           {publishing.camera ? <VideoCameraSlash size={18} /> : <VideoCamera size={18} />}
           {t(publishing.camera ? "assist.speak.cameraOff" : "assist.speak.cameraOn")}
         </MyButton>
+        {CAN_SHARE_SCREEN && (
+          <MyButton
+            type="button"
+            buttonType="secondary"
+            onClick={() => void assist.setScreen(!publishing.screen)}
+            className="min-h-11 w-full gap-2"
+          >
+            <Screencast size={18} />
+            {t(publishing.screen ? "assist.speak.screenOff" : "assist.speak.screenOn")}
+          </MyButton>
+        )}
+        {publishing.problem === "screen" && <Line tone="problem">{t("assist.speak.noScreen")}</Line>}
       </div>
     );
   }

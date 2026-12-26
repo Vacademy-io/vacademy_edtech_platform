@@ -275,7 +275,10 @@
             "previewNote": "Only you see this until you go live",
             "takeCamera": "Go live with voice and camera",
             "noAnswer": "The class did not answer. Please try again.",
-            "cameraFailed": "We could not open your camera. You can still go live with your voice."
+            "cameraFailed": "We could not open your camera. You can still go live with your voice.",
+            "screenOn": "Share my screen",
+            "screenOff": "Stop sharing my screen",
+            "noScreen": "Your screen is not being shared. Choose a screen or a window when your browser asks, then try again."
         },
         "ask": {
             "open": "Ask a question",
@@ -370,5 +373,13 @@
         "weakNone": "Nothing to go over again. You had every topic.",
         "loading": "Getting your report ready",
         "error": "We could not get your report. It is saved, please try again."
+    },
+    "screen": {
+        "label": "Screen shared by {{name}}",
+        "full": "Full screen",
+        "leaveFull": "Leave full screen",
+        "mineTitle": "You are sharing your screen",
+        "mineBody": "Everyone in the class sees it here, in place of the board. Your computer's sound is not shared: they hear your microphone.",
+        "stop": "Stop sharing"
     }
 }

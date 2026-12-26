@@ -119,7 +119,7 @@ def test_an_assistants_pass_may_carry_a_microphone_and_a_camera_and_nothing_else
     server = tokens.RoomServer(url="wss://rtc.example", api_key="key", api_secret="s" * 40)
     grant = jwt.decode(tokens.assistant_token(server, "cls_1", "u_0123456789abcdef"), "s" * 40, algorithms=["HS256"])["video"]
     assert (grant["canPublish"], grant["canSubscribe"], grant["canPublishData"]) == (True, True, True)
-    assert grant["canPublishSources"] == ["camera", "microphone"] and grant["room"] == "cls_1"
+    assert grant["canPublishSources"] == ["camera", "microphone", "screen_share"] and grant["room"] == "cls_1"
     with pytest.raises(ValueError):
         tokens.assistant_token(server, "cls_1", "teacher")                  # never the teacher's own seat
 

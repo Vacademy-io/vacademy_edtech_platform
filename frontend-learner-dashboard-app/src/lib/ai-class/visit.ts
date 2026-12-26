@@ -16,7 +16,7 @@ import { Outbox } from "./wire";
 
 export type VisitRoom = Pick<
   ClassRoom, "prepare" | "connect" | "setPlayer" | "send" | "unblockSound" | "leave" | "connected"
-> & Partial<Pick<ClassRoom, "setSpeaker" | "mountSpeaker" | "publish" | "mountOwn">>;
+> & Partial<Pick<ClassRoom, "setSpeaker" | "mountSpeaker" | "publish" | "mountOwn" | "mountScreen" | "shareScreen">>;
 export interface VisitFace extends RoomFacePlayer {
   load(): Promise<boolean>;
   mount(container: HTMLElement | null): void;
@@ -56,7 +56,7 @@ const REACTION_EVERY_MS = 1_000;
 const ANSWER_GRACE_MS = 3_000;
 /** Asked to speak to the class and heard nothing back for this long: the microphone is let go. */
 const FLOOR_ASK_MS = 8_000;
-const NOT_PUBLISHING: Publishing = { mic: false, camera: false, problem: null };
+const NOT_PUBLISHING: Publishing = { mic: false, camera: false, screen: false, problem: null };
 
 /** The server said no for good. "busy" (no server sends it today) would only mean: try again in a moment. */
 const saidNo = (e: unknown): e is ClassRefusedError => e instanceof ClassRefusedError && (e.detail.reason as string) !== "busy";
@@ -67,14 +67,14 @@ type Shown = Omit<
   "face" | "serverNow" | "join" | "retry" | "answer" | "askDoubt" | "upvote" | "setHand" | "sayOnFloor" | "react" | "transcribe"
   | "unblockSound" | "leave" | "speakerView" | "assist"
 > & {
-  faceStatus: ClassFaceStatus; speakerVideo: boolean; floor: ClassAssist["floor"]; publishing: Publishing;
+  faceStatus: ClassFaceStatus; speakerVideo: boolean; speakerScreen: boolean; floor: ClassAssist["floor"]; publishing: Publishing;
   floorProblem: ClassAssist["problem"];
 };
 
 const NOTHING_YET = (): Shown => ({
   stage: "loading", connection: "idle", problem: null, refusal: null, door: null, details: null, role: null, myName: null,
   state: initialClassState(), reportStatus: "none", soundBlocked: false, voiceLeft: true, teacherSpeaking: false,
-  faceStatus: "none", speakerVideo: false, floor: "none", publishing: NOT_PUBLISHING, floorProblem: null,
+  faceStatus: "none", speakerVideo: false, speakerScreen: false, floor: "none", publishing: NOT_PUBLISHING, floorProblem: null,
 });
 
 export class ClassVisit {
@@ -341,6 +341,7 @@ export class ClassVisit {
         this.dispatch({ type: "connected", at: Date.now() });
         // A room made anew knows nothing yet of where the pictures go, or of who is speaking.
         this.room?.mountSpeaker?.(this.speakerContainer);
+        this.room?.mountScreen?.(this.screenContainer);
         this.room?.mountOwn?.(this.ownContainer);
         this.followSpeaker();
         if (this.shown.floor === "mine") {
@@ -372,6 +373,9 @@ export class ClassVisit {
       },
       onSpeakerVideo: (speakerVideo) => {
         if (live()) this.show({ speakerVideo });
+      },
+      onSpeakerScreen: (speakerScreen) => {
+        if (live()) this.show({ speakerScreen });
       },
       onPublishing: (publishing) => {
         if (live()) this.show({ publishing });
@@ -645,6 +649,12 @@ export class ClassVisit {
     }
   };
 
+  private setScreen = async (on: boolean): Promise<void> => {
+    // Only somebody who has the room shares a screen. What is really sent comes back through `onPublishing`.
+    if (this.shown.floor !== "mine") return;
+    await this.room?.shareScreen?.(on);
+  };
+
   private giveBack = (): void => {
     if (this.shown.floor === "none") return;
     this.control({ type: "control", action: "give_back" });
@@ -667,12 +677,18 @@ export class ClassVisit {
     this.room?.mountSpeaker?.(container);
   };
 
+  private mountScreen = (container: HTMLElement | null): void => {
+    this.screenContainer = container;
+    this.room?.mountScreen?.(container);
+  };
+
   private mountOwn = (container: HTMLElement | null): void => {
     this.ownContainer = container;
     this.room?.mountOwn?.(container);
   };
 
   private speakerContainer: HTMLElement | null = null;
+  private screenContainer: HTMLElement | null = null;
   private ownContainer: HTMLElement | null = null;
 
   private readonly assistActions = {
@@ -682,6 +698,7 @@ export class ClassVisit {
     end: () => this.control({ type: "control", action: "end" }),
     takeFloor: this.takeFloor,
     setCamera: this.setCamera,
+    setScreen: this.setScreen,
     giveBack: this.giveBack,
     skip: () => this.control({ type: "control", action: "skip" }),
     repeat: () => this.control({ type: "control", action: "repeat" }),
@@ -789,11 +806,11 @@ export class ClassVisit {
   private now = (): number => serverNow(this.shown.state, Date.now());
 
   private build(): AiClassController {
-    const { faceStatus, speakerVideo, floor, publishing, floorProblem, ...rest } = this.shown;
+    const { faceStatus, speakerVideo, speakerScreen, floor, publishing, floorProblem, ...rest } = this.shown;
     return {
       ...rest,
       face: { status: faceStatus, mount: this.mountFace },
-      speakerView: { video: speakerVideo, mount: this.mountSpeaker },
+      speakerView: { video: speakerVideo, mount: this.mountSpeaker, screen: speakerScreen, mountScreen: this.mountScreen },
       assist: { floor, publishing, problem: floorProblem, ...this.assistActions },
       serverNow: this.now,
       join: this.join,
@@ -845,7 +862,7 @@ export class ClassVisit {
     this.lostTimes = 0;
     if (face) this.show({ faceStatus: "none" });
     this.cancel("floor");
-    this.show({ speakerVideo: false, floor: "none", publishing: NOT_PUBLISHING, floorProblem: null });
+    this.show({ speakerVideo: false, speakerScreen: false, floor: "none", publishing: NOT_PUBLISHING, floorProblem: null });
     void Promise.resolve(room?.leave())
       .catch(() => undefined)
       .then(() => face?.dispose());

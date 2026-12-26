@@ -11,6 +11,7 @@ import en from "@/locales/en/aiClass.json";
 
 import { AssistantPanel } from "./AssistantPanel";
 import { LobbyCard } from "./LobbyCard";
+import { screenShared, ScreenStage } from "./ScreenStage";
 import { SpeakerTile } from "./SpeakerTile";
 import type { OwnCamera } from "./use-own-camera";
 
@@ -76,7 +77,7 @@ describe("what staff who run a class are shown", () => {
 
   it("says so while this person is live, with the way back", () => {
     const live = controller(state(staff, desk, { type: "control", t: 1, seq: 11, paused: false, ending: false, speaker: { ...RAVI, identity: "u_me" } }), {
-      floor: "mine", publishing: { mic: true, camera: true, problem: null },
+      floor: "mine", publishing: { mic: true, camera: true, screen: false, problem: null },
     });
     const html = renderToStaticMarkup(<AssistantPanel controller={live} camera={camera()} />);
     expect(html).toContain("You are live. Everyone hears and sees you.");
@@ -87,6 +88,26 @@ describe("what staff who run a class are shown", () => {
     expect(renderToStaticMarkup(<SpeakerTile controller={live} label />)).toContain("You are live");
     // Nothing to skip while a person has the room.
     expect(html).toContain("Skip and say it again work while the AI teacher is explaining something.");
+  });
+
+  it("puts a shared screen in the board's place, and tells whoever shares it that it is on", () => {
+    const speaking = { type: "control", t: 1, seq: 11, paused: false, ending: false, speaker: RAVI };
+    const watching = { ...controller(state({}, speaking)), speakerView: { ...NO_SPEAKER_VIEW, screen: true } } as AiClassController;
+    expect(screenShared(watching)).toBe("theirs");
+    expect(renderToStaticMarkup(<ScreenStage controller={watching} shared="theirs" />)).toContain("Screen shared by Ravi");
+    expect(screenShared(controller(state({}, speaking)))).toBeNull();
+
+    const mine = controller(state(staff, { ...speaking, speaker: { ...RAVI, identity: "u_me" } }), {
+      floor: "mine", publishing: { mic: true, camera: false, screen: true, problem: null },
+    });
+    expect(screenShared(mine)).toBe("mine");
+    const html = renderToStaticMarkup(<ScreenStage controller={mine} shared="mine" />);
+    expect(html).toContain("You are sharing your screen");
+    expect(html).toContain("Stop sharing");
+    expect(html).not.toContain("<video");
+    // Whoever has the room is told when the browser gave no screen.
+    const refused = controller(state(staff), { floor: "mine", publishing: { mic: true, camera: false, screen: false, problem: "screen" } });
+    expect(renderToStaticMarkup(<AssistantPanel controller={refused} camera={camera()} />)).toContain("Your screen is not being shared.");
   });
 
   it("shows the camera as a private preview first, and names the button after what goes live", () => {

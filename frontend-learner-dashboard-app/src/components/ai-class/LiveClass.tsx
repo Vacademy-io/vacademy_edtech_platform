@@ -20,6 +20,7 @@ import { NoticeStrips } from "./Notices";
 import { OwnCameraThumb, OwnCameraTile } from "./OwnCameraTile";
 import { ReactionButtons } from "./Reactions";
 import { Scores } from "./Scores";
+import { screenShared } from "./ScreenStage";
 import { speakerSeen, SpeakerTile, TeacherSpot, useSpeakerName } from "./SpeakerTile";
 import { SpeakingBars } from "./TeacherTile";
 import { useDoubtDraft } from "./use-doubt-draft";
@@ -153,7 +154,9 @@ export const LiveClass: React.FC<{ controller: AiClassController; onLeave(): voi
   const asking = moment === "question";
   // On a phone the top row is too small for a person's camera: it gets a corner of the stage,
   // except while a question or a turn to speak needs every bit of it.
-  const floating = speakerName !== null && speakerSeen(controller) && moment !== "question" && moment !== "my_turn";
+  // A shared screen needs the whole stage too: their camera then stays in the top row.
+  const floating =
+    speakerName !== null && speakerSeen(controller) && moment !== "question" && moment !== "my_turn" && !screenShared(controller);
   return (
     <div className="flex h-full flex-col bg-canvas">
       <ClassHeader controller={controller} />

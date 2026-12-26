@@ -97,6 +97,10 @@ export interface ClassSpeakerView {
   video: boolean;
   /** Put the picture into this element (it fills it); null to take it out. */
   mount(container: HTMLElement | null): void;
+  /** They are sharing their screen, and it has arrived. */
+  screen: boolean;
+  /** Put their shared screen into this element (shown whole); null to take it out. */
+  mountScreen(container: HTMLElement | null): void;
 }
 
 /**
@@ -106,7 +110,7 @@ export interface ClassSpeakerView {
 export interface ClassAssist {
   /** none = the AI teacher has the room; asking = taking it; mine = this person is speaking to the class. */
   floor: "none" | "asking" | "mine";
-  /** This device's microphone and camera, as they are being sent. `problem`: the browser would not give one. */
+  /** This device's microphone, camera and screen, as they are being sent. `problem`: the browser would not give one. */
   publishing: Publishing;
   /**
    * Why the last try to speak to the class came to nothing, until the next try:
@@ -123,6 +127,11 @@ export interface ClassAssist {
   takeFloor(camera: boolean): Promise<void>;
   /** Switch this person's camera on or off while speaking. */
   setCamera(on: boolean): Promise<void>;
+  /**
+   * Share this person's screen with the class while speaking, or stop. Call it from a tap (the browser asks
+   * what to share). Everyone sees it in the board's place.
+   */
+  setScreen(on: boolean): Promise<void>;
   /** Hand the room back to the AI teacher. */
   giveBack(): void;
   /** Leave out the rest of the explanation being given (and its question). */
@@ -142,11 +151,11 @@ export interface ClassAssist {
 const nothing = (): void => undefined;
 
 /** For a screen with no room behind it (a recording): nobody is speaking, and nothing can be run. */
-export const NO_SPEAKER_VIEW: ClassSpeakerView = { video: false, mount: nothing };
+export const NO_SPEAKER_VIEW: ClassSpeakerView = { video: false, mount: nothing, screen: false, mountScreen: nothing };
 export const NO_ASSIST: ClassAssist = {
-  floor: "none", publishing: { mic: false, camera: false, problem: null }, problem: null,
+  floor: "none", publishing: { mic: false, camera: false, screen: false, problem: null }, problem: null,
   start: nothing, pause: nothing, resume: nothing, end: nothing, takeFloor: async () => undefined,
-  setCamera: async () => undefined, giveBack: nothing, skip: nothing, repeat: nothing, answerDoubt: nothing,
+  setCamera: async () => undefined, setScreen: async () => undefined, giveBack: nothing, skip: nothing, repeat: nothing, answerDoubt: nothing,
   removeDoubt: nothing, askNow: nothing, mountOwn: nothing,
 };
 

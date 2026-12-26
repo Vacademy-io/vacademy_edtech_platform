@@ -5,13 +5,14 @@
  * allows is its assistant (staff who run it with the AI teacher): a device
  * plays that seat's sound and video only while the teacher names it as the
  * speaker (`setSpeaker`), and only an assistant's own device may send its
- * microphone and camera (`publish`; the room server refuses anyone else's).
+ * microphone, camera and screen (`publish`, `shareScreen`; the room server
+ * refuses anyone else's).
  *
  * It knows nothing of the class itself. It hands over the teacher's messages,
  * says how the line is, plays her voice, and rebuilds the connection when her
  * face moves to another seat.
  */
-import { DisconnectReason, Room, RoomEvent, Track, type LocalTrack, type RemoteTrack } from "livekit-client";
+import { DisconnectReason, Room, RoomEvent, ScreenSharePresets, Track, type LocalTrack, type RemoteTrack } from "livekit-client";
 
 import { AVATAR_IDENTITY, CLASS_BIG_TOPIC, CLASS_TOPIC, TEACHER_IDENTITY, type ClassEvent, type ClassOutgoing } from "./protocol";
 import { encodeClassMessage, readClassMessage } from "./wire";
@@ -39,20 +40,40 @@ export interface ClassRoomEvents {
   onFaceTrouble(): void;
   /** The named speaker's picture came or went (there is something for `mountSpeaker` to show). */
   onSpeakerVideo?(on: boolean): void;
+  /** The named speaker's shared screen came or went (there is something for `mountScreen` to show). */
+  onSpeakerScreen?(on: boolean): void;
   /** An assistant's own microphone and camera, as they are now being sent. */
   onPublishing?(sending: Publishing): void;
   /** True once the class is over: a face that leaves then is not coming back. */
   isOver(): boolean;
 }
 
-/** What an assistant's device is sending to the room. `problem` = the browser would not give the microphone or camera. */
+/**
+ * What an assistant's device is sending to the room. `problem` = the browser would not give the
+ * microphone, the camera or the screen (also when the person closed the browser's own "choose what to share").
+ */
 export interface Publishing {
   mic: boolean;
   camera: boolean;
-  problem: "mic" | "camera" | null;
+  screen: boolean;
+  problem: "mic" | "camera" | "screen" | null;
 }
 
-const NOT_PUBLISHING: Publishing = { mic: false, camera: false, problem: null };
+const NOT_PUBLISHING: Publishing = { mic: false, camera: false, screen: false, problem: null };
+
+/**
+ * A shared screen as it is sent: sharp enough to read, and light enough for a class of two hundred
+ * (a slide or an app, not a film).
+ */
+const SCREEN_ENCODING = { maxBitrate: 1_500_000, maxFramerate: 10 };
+
+type TheirKind = "audio" | "video" | "screen";
+const theirKind = (track: RemoteTrack): TheirKind | null => {
+  if (track.source === Track.Source.ScreenShareAudio) return null; // a computer's own sound is never played
+  if (track.kind === Track.Kind.Audio) return "audio";
+  if (track.kind === Track.Kind.Video) return track.source === Track.Source.ScreenShare ? "screen" : "video";
+  return null;
+};
 
 const VOICES: readonly string[] = [TEACHER_IDENTITY, AVATAR_IDENTITY];
 /** Tidying up an old connection may not hold the new one back for longer than this. */
@@ -92,10 +113,14 @@ export class ClassRoom {
   /** The seat the teacher names as speaking to the room. Nobody else's sound or video is ever played. */
   private speaker: string | null = null;
   /** What that seat sends, as it arrives (kept unplayed until, and unless, the seat is named). */
-  private theirs = new Map<string, { audio?: RemoteTrack; video?: RemoteTrack }>();
+  private theirs = new Map<string, Partial<Record<TheirKind, RemoteTrack>>>();
   private speakerSound: { track: RemoteTrack; el: HTMLMediaElement } | null = null;
   private speakerPicture: { track: RemoteTrack; el: HTMLMediaElement } | null = null;
   private speakerPlace: HTMLElement | null = null;
+  private speakerScreen: { track: RemoteTrack; el: HTMLMediaElement } | null = null;
+  private screenPlace: HTMLElement | null = null;
+  /** Why the last thing asked of this device's microphone, camera or screen did not happen. */
+  private ownProblem: Publishing["problem"] = null;
   /** What this device (an assistant's) should be sending; put back after a connection is made anew. */
   private wanted: { mic: boolean; camera: boolean } = { mic: false, camera: false };
   private ownPicture: { track: LocalTrack; el: HTMLMediaElement } | null = null;
@@ -173,6 +198,38 @@ export class ClassRoom {
     this.showSpeaker();
   }
 
+  /** Where the speaker's shared screen goes (it is shown whole inside the element); null to take it out. */
+  mountScreen(place: HTMLElement | null): void {
+    this.screenPlace = place;
+    this.showSpeaker();
+  }
+
+  /**
+   * An assistant's own screen: share it with the room, or stop. Call it straight from a tap (the browser
+   * asks what to share). Resolves with what is really being sent. Handing the class back stops it too.
+   */
+  async shareScreen(on: boolean): Promise<Publishing> {
+    const room = this.room;
+    if (!room || !this.connected) return { ...NOT_PUBLISHING };
+    const local = room.localParticipant;
+    this.ownProblem = null;
+    try {
+      if (on) {
+        await local.setScreenShareEnabled(
+          true,
+          { audio: false, contentHint: "detail", resolution: ScreenSharePresets.h1080fps15.resolution },
+          { screenShareEncoding: SCREEN_ENCODING },
+        );
+      } else {
+        await local.setScreenShareEnabled(false);
+      }
+    } catch {
+      if (on) this.ownProblem = "screen";
+    }
+    if (room !== this.room) return { ...NOT_PUBLISHING };
+    return this.reportOwn(room);
+  }
+
   /**
    * An assistant's own microphone and camera: send them to the room, or stop.
    * Resolves with what is really being sent (a browser may refuse either).
@@ -242,6 +299,22 @@ export class ClassRoom {
       this.speakerPicture = { track: video, el };
     }
     this.events.onSpeakerVideo?.(video !== null);
+    const screen = got?.screen ?? null;
+    if (this.speakerScreen && (this.speakerScreen.track !== screen || this.speakerScreen.el.parentElement !== this.screenPlace)) {
+      this.speakerScreen.track.detach(this.speakerScreen.el);
+      this.speakerScreen.el.remove();
+      this.speakerScreen = null;
+    }
+    if (screen && this.screenPlace && !this.speakerScreen) {
+      const el = screen.attach();
+      el.autoplay = true;
+      el.muted = true;
+      el.setAttribute("playsinline", "");
+      el.className = "size-full object-contain";
+      this.screenPlace.appendChild(el);
+      this.speakerScreen = { track: screen, el };
+    }
+    this.events.onSpeakerScreen?.(screen !== null);
   }
 
   private async sendOwn(): Promise<Publishing> {
@@ -264,8 +337,26 @@ export class ClassRoom {
     } catch {
       problem = problem ?? "camera";
     }
+    // A screen is only ever shared by somebody who is speaking to the class: it goes when they stop.
+    if (!mic && local.isScreenShareEnabled) {
+      try {
+        await local.setScreenShareEnabled(false);
+      } catch {
+        /* the room is going: nothing is left to stop */
+      }
+    }
     if (room !== this.room) return { ...NOT_PUBLISHING };
-    const sending: Publishing = { mic: local.isMicrophoneEnabled, camera: local.isCameraEnabled, problem };
+    this.ownProblem = problem;
+    return this.reportOwn(room);
+  }
+
+  /** What this device is sending right now, told to whoever shows it. */
+  private reportOwn(room: Room): Publishing {
+    const local = room.localParticipant;
+    const sending: Publishing = {
+      mic: local.isMicrophoneEnabled, camera: local.isCameraEnabled, screen: Boolean(local.isScreenShareEnabled),
+      problem: this.ownProblem,
+    };
     this.showOwn();
     this.events.onPublishing?.(sending);
     return sending;
@@ -425,7 +516,7 @@ export class ClassRoom {
       if (!VOICES.includes(participant.identity)) {
         // Somebody else's sound or picture: kept unplayed. It is only ever played while the teacher
         // names that very seat as the speaker (`showSpeaker`).
-        const kind = track.kind === Track.Kind.Audio ? "audio" : track.kind === Track.Kind.Video ? "video" : null;
+        const kind = theirKind(track);
         if (!kind) return;
         this.theirs.set(participant.identity, { ...this.theirs.get(participant.identity), [kind]: track });
         if (participant.identity === this.speaker) this.showSpeaker();
@@ -449,9 +540,13 @@ export class ClassRoom {
     room.on(RoomEvent.TrackUnsubscribed, (track, _publication, participant) => {
       const who = participant?.identity ?? "";
       const got = this.theirs.get(who);
-      if (got && (got.audio === track || got.video === track)) {
-        const left = { audio: got.audio === track ? undefined : got.audio, video: got.video === track ? undefined : got.video };
-        if (left.audio || left.video) this.theirs.set(who, left);
+      if (got && (got.audio === track || got.video === track || got.screen === track)) {
+        const left = {
+          audio: got.audio === track ? undefined : got.audio,
+          video: got.video === track ? undefined : got.video,
+          screen: got.screen === track ? undefined : got.screen,
+        };
+        if (left.audio || left.video || left.screen) this.theirs.set(who, left);
         else this.theirs.delete(who);
         if (current()) this.showSpeaker();
         return;
@@ -471,7 +566,12 @@ export class ClassRoom {
       if (current()) this.events.onSpeaking(speakers.some((s) => VOICES.includes(s.identity)));
     });
     room.on(RoomEvent.LocalTrackPublished, () => current() && this.showOwn());
-    room.on(RoomEvent.LocalTrackUnpublished, () => current() && this.showOwn());
+    room.on(RoomEvent.LocalTrackUnpublished, (publication) => {
+      if (!current()) return;
+      this.showOwn();
+      // The browser's own "Stop sharing" ends a shared screen without a word from this page: say so.
+      if (publication.source === Track.Source.ScreenShare) this.reportOwn(room);
+    });
     room.on(RoomEvent.TrackMuted, (_publication, participant) => {
       if (current() && participant.identity === this.speaker) this.showSpeaker();
     });

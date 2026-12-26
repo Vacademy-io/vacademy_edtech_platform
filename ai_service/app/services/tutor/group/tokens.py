@@ -117,13 +117,14 @@ def learner_token(server: RoomServer, room: str, identity: str, *, ttl_seconds: 
 
 def assistant_token(server: RoomServer, room: str, identity: str, *, ttl_seconds: int = LEARNER_TTL_SECONDS) -> str:
     """The seat of a member of staff who runs the class with the AI teacher:
-    it may send a microphone and a camera, which learners' devices play only
-    while the class says this person is speaking to the room."""
+    it may send a microphone, a camera and their screen (the picture only,
+    no computer sound), which learners' devices play only while the class
+    says this person is speaking to the room."""
     if not is_learner_identity(identity):
         raise ValueError("not a seat id")
     return _sign(server, identity=identity, room=room, ttl_seconds=ttl_seconds,
                  grant={"canPublish": True, "canSubscribe": True, "canPublishData": True,
-                        "canPublishSources": ["camera", "microphone"]})
+                        "canPublishSources": ["camera", "microphone", "screen_share"]})
 
 
 def _assist_key(platform_secret: bytes) -> bytes:

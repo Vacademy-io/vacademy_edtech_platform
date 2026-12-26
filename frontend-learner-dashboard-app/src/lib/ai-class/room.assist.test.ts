@@ -6,6 +6,7 @@ import { ClassRoom, type ClassRoomEvents } from "./room";
 interface FakeElement {
   parentElement: unknown;
   autoplay?: boolean;
+  className?: string;
   remove: ReturnType<typeof vi.fn>;
   setAttribute: ReturnType<typeof vi.fn>;
 }
@@ -18,10 +19,11 @@ const place = () => {
   return box;
 };
 /** A sound or a picture somebody sends into the room. */
-const track = (kind: "audio" | "video") => {
+const track = (kind: "audio" | "video" | "screen") => {
   const made: FakeElement[] = [];
   return {
     kind: kind === "audio" ? Track.Kind.Audio : Track.Kind.Video,
+    source: kind === "audio" ? Track.Source.Microphone : kind === "screen" ? Track.Source.ScreenShare : Track.Source.Camera,
     isMuted: false,
     made,
     attach: vi.fn(() => (made.push(element()), made.at(-1)!)),
@@ -39,11 +41,16 @@ class FakeRoom {
   canPlaybackAudio = true;
   remoteParticipants = new Map<string, { identity: string }>([["teacher", { identity: "teacher" }]]);
   handlers = new Map<string, ((...args: unknown[]) => void)[]>();
-  refuse: "mic" | "camera" | null = null;
+  refuse: "mic" | "camera" | "screen" | null = null;
   own = track("video");
   localParticipant = {
     isMicrophoneEnabled: false,
     isCameraEnabled: false,
+    isScreenShareEnabled: false,
+    setScreenShareEnabled: vi.fn(async (on: boolean, _capture?: unknown, _publish?: unknown) => {
+      if (on && this.refuse === "screen") throw new Error("NotAllowedError");
+      this.localParticipant.isScreenShareEnabled = on;
+    }),
     publishData: async () => undefined,
     setMicrophoneEnabled: vi.fn(async (on: boolean) => {
       if (on && this.refuse === "mic") throw new Error("NotAllowedError");
@@ -98,7 +105,7 @@ describe("ClassRoom, with staff who speak to the class", () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     events = {
       onEvent: vi.fn(), onConnected: vi.fn(), onReconnecting: vi.fn(), onLost: vi.fn(), onTeacherSeat: vi.fn(), onSpeaking: vi.fn(),
-      onSoundBlocked: vi.fn(), onFaceTrouble: vi.fn(), onSpeakerVideo: vi.fn(), onPublishing: vi.fn(), isOver: vi.fn(() => false),
+      onSoundBlocked: vi.fn(), onFaceTrouble: vi.fn(), onSpeakerVideo: vi.fn(), onSpeakerScreen: vi.fn(), onPublishing: vi.fn(), isOver: vi.fn(() => false),
     };
     fake = new FakeRoom();
     room = new ClassRoom(events as unknown as ClassRoomEvents, () => fake as unknown as Room);
@@ -157,26 +164,84 @@ describe("ClassRoom, with staff who speak to the class", () => {
   });
 
   it("sends this person's microphone and camera, and says what the browser really gave", async () => {
-    expect(await room.publish({ mic: true, camera: true })).toEqual({ mic: true, camera: true, problem: null });
-    expect(events.onPublishing).toHaveBeenLastCalledWith({ mic: true, camera: true, problem: null });
+    expect(await room.publish({ mic: true, camera: true })).toEqual({ mic: true, camera: true, screen: false, problem: null });
+    expect(events.onPublishing).toHaveBeenLastCalledWith({ mic: true, camera: true, screen: false, problem: null });
     const mirror = place();
     room.mountOwn(mirror as never);
     expect(mirror.held).toEqual([fake.own.made[0]]);
-    expect(await room.publish({ mic: false, camera: false })).toEqual({ mic: false, camera: false, problem: null });
+    expect(await room.publish({ mic: false, camera: false })).toEqual({ mic: false, camera: false, screen: false, problem: null });
     expect(fake.own.playing).toBe(false);
 
     fake.refuse = "camera";
-    expect(await room.publish({ mic: true, camera: true })).toEqual({ mic: true, camera: false, problem: "camera" });
+    expect(await room.publish({ mic: true, camera: true })).toEqual({ mic: true, camera: false, screen: false, problem: "camera" });
     await room.publish({ mic: false, camera: false });
     fake.refuse = "mic";
     expect(await room.publish({ mic: true, camera: false })).toMatchObject({ mic: false, problem: "mic" });
+  });
+
+  it("shows the named speaker's shared screen in its own place, whole, beside their camera", () => {
+    const [camera, shared, tile, stage] = [track("video"), track("screen"), place(), place()];
+    room.mountSpeaker(tile as never);
+    room.mountScreen(stage as never);
+    // Somebody the teacher has not named shares a screen: it is never shown.
+    fake.sends("u_learner", track("screen"));
+    expect(stage.held).toHaveLength(0);
+    room.setSpeaker("u_ravi");
+    fake.sends("u_ravi", camera);
+    expect(events.onSpeakerScreen).toHaveBeenLastCalledWith(false);
+    fake.sends("u_ravi", shared);
+    expect(events.onSpeakerScreen).toHaveBeenLastCalledWith(true);
+    expect(stage.held).toEqual([shared.made[0]]);
+    expect((shared.made[0] as { className?: string }).className).toContain("object-contain");
+    // The camera keeps its own tile: the screen did not take its place.
+    expect(tile.held).toEqual([camera.made[0]]);
+    expect(events.onSpeakerVideo).toHaveBeenLastCalledWith(true);
+
+    fake.stops("u_ravi", shared);
+    expect(shared.playing).toBe(false);
+    expect(events.onSpeakerScreen).toHaveBeenLastCalledWith(false);
+    expect(camera.playing).toBe(true);
+
+    fake.sends("u_ravi", shared);
+    room.setSpeaker(null);
+    expect([shared.playing, camera.playing]).toEqual([false, false]);
+    expect(events.onSpeakerScreen).toHaveBeenLastCalledWith(false);
+  });
+
+  it("shares this person's screen, stops it when they hand the class back, and says when the browser stopped it", async () => {
+    await room.publish({ mic: true, camera: false });
+    expect(await room.shareScreen(true)).toEqual({ mic: true, camera: false, screen: true, problem: null });
+    // The picture only, sharp, and light enough for a big class.
+    expect(fake.localParticipant.setScreenShareEnabled).toHaveBeenLastCalledWith(
+      true, expect.objectContaining({ audio: false, contentHint: "detail" }),
+      { screenShareEncoding: { maxBitrate: 1_500_000, maxFramerate: 10 } },
+    );
+    expect(events.onPublishing).toHaveBeenLastCalledWith({ mic: true, camera: false, screen: true, problem: null });
+
+    // The browser's own "Stop sharing".
+    fake.localParticipant.isScreenShareEnabled = false;
+    fake.say(RoomEvent.LocalTrackUnpublished, { source: Track.Source.ScreenShare });
+    expect(events.onPublishing).toHaveBeenLastCalledWith({ mic: true, camera: false, screen: false, problem: null });
+
+    await room.shareScreen(true);
+    expect(await room.publish({ mic: false, camera: false })).toEqual({ mic: false, camera: false, screen: false, problem: null });
+    expect(fake.localParticipant.setScreenShareEnabled).toHaveBeenLastCalledWith(false);
+  });
+
+  it("says so when the browser gave no screen, and goes on speaking", async () => {
+    await room.publish({ mic: true, camera: true });
+    fake.refuse = "screen";
+    expect(await room.shareScreen(true)).toEqual({ mic: true, camera: true, screen: false, problem: "screen" });
+    fake.refuse = null;
+    expect(await room.shareScreen(true)).toEqual({ mic: true, camera: true, screen: true, problem: null });
+    expect(await room.shareScreen(false)).toEqual({ mic: true, camera: true, screen: false, problem: null });
   });
 
   it("sends nothing once it has left", async () => {
     await room.publish({ mic: true, camera: true });
     await room.leave();
     fake.localParticipant.setMicrophoneEnabled.mockClear();
-    expect(await room.publish({ mic: true, camera: true })).toEqual({ mic: false, camera: false, problem: null });
+    expect(await room.publish({ mic: true, camera: true })).toEqual({ mic: false, camera: false, screen: false, problem: null });
     expect(fake.localParticipant.setMicrophoneEnabled).not.toHaveBeenCalled();
   });
 });

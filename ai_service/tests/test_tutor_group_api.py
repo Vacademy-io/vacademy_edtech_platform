@@ -316,7 +316,7 @@ def test_a_learner_comes_in_with_a_pass_that_can_watch_and_answer_but_never_be_s
     teacher = world.as_staff().post(f"/tutor-class/v1/classes/{ss}/join").json()
     assert (teacher["role"], teacher["name"]) == ("assistant", "Meera Nair")
     staff_grant = jwt.decode(teacher["room"]["token"], SECRET, algorithms=["HS256"])["video"]
-    assert staff_grant["canPublish"] is True and staff_grant["canPublishSources"] == ["camera", "microphone"]
+    assert staff_grant["canPublish"] is True and staff_grant["canPublishSources"] == ["camera", "microphone", "screen_share"]
     with world.scratch() as db:
         assert store.seat_of(row["id"], body["identity"]) == ("Amit Shah", False, False)
         assert store.seat_of(row["id"], teacher["identity"]) == ("Meera Nair", True, True)

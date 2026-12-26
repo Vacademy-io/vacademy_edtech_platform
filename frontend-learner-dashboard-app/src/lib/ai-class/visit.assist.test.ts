@@ -50,7 +50,7 @@ describe("a member of staff running the class", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     sent = [];
     seq = 50;
-    gives = { mic: true, camera: true, problem: null };
+    gives = { mic: true, camera: true, screen: false, problem: null };
     const api: AiClassApi = {
       status: vi.fn(async () => ({ ...openDoors, role: "assistant" as const })), join: vi.fn(async () => pass),
       myReport: vi.fn(async () => Promise.reject(new Error("none"))), speechToText: vi.fn(async () => Promise.reject(new Error("none"))),
@@ -68,12 +68,20 @@ describe("a member of staff running the class", () => {
           }),
           send: vi.fn(async (m: ClassOutgoing) => (sent.push(m), true)),
           leave: vi.fn(async () => void (room.connected = false)),
-          setSpeaker: vi.fn(), mountSpeaker: vi.fn(), mountOwn: vi.fn(),
+          setSpeaker: vi.fn(), mountSpeaker: vi.fn(), mountOwn: vi.fn(), mountScreen: vi.fn(),
+          shareScreen: vi.fn(async (on: boolean) => {
+            const sending = { mic: true, camera: false, screen: on, problem: null };
+            line.onPublishing?.(sending);
+            return sending;
+          }),
           // What the browser really gave: asked for the camera and refused it, the class is told "no camera".
           publish: vi.fn(async (want: { mic: boolean; camera: boolean }) => {
             // As the real room does it: the browser is asked first, and what is being sent is told afterwards.
             await Promise.resolve();
-            const sending = { mic: want.mic && gives.mic, camera: want.camera && gives.camera, problem: want.mic || want.camera ? gives.problem : null };
+            const sending = {
+              mic: want.mic && gives.mic, camera: want.camera && gives.camera, screen: false,
+              problem: want.mic || want.camera ? gives.problem : null,
+            };
             line.onPublishing?.(sending);
             return sending;
           }),
@@ -148,9 +156,31 @@ describe("a member of staff running the class", () => {
     expect(now().assist).toMatchObject({ floor: "none", publishing: { mic: false, camera: false } });
   });
 
+  it("shares a screen only while this person has the room, and shows a screen somebody else shares", async () => {
+    await comeIn();
+    await now().assist.setScreen(true);
+    expect(room.shareScreen).not.toHaveBeenCalled();
+    await now().assist.takeFloor(false);
+    await wait(300);
+    control({ speaker: me(false) });
+    await now().assist.setScreen(true);
+    expect(room.shareScreen).toHaveBeenLastCalledWith(true);
+    expect(now().assist.publishing.screen).toBe(true);
+    await now().assist.setScreen(false);
+    expect(now().assist.publishing.screen).toBe(false);
+
+    // On everybody else's device: the screen of whoever is speaking, as the room says it arrived.
+    expect(now().speakerView.screen).toBe(false);
+    line.onSpeakerScreen?.(true);
+    expect(now().speakerView.screen).toBe(true);
+    const stage = {} as HTMLElement;
+    now().speakerView.mountScreen(stage);
+    expect(room.mountScreen).toHaveBeenLastCalledWith(stage);
+  });
+
   it("tells the class there is no camera when the browser gave none", async () => {
     await comeIn();
-    gives = { mic: true, camera: false, problem: "camera" };
+    gives = { mic: true, camera: false, screen: false, problem: "camera" };
     await now().assist.takeFloor(true);
     await wait(300);
     expect(controls()).toEqual([{ action: "take_floor", camera: false }]);
@@ -159,7 +189,7 @@ describe("a member of staff running the class", () => {
 
   it("does not take the room without a microphone", async () => {
     await comeIn();
-    gives = { mic: false, camera: false, problem: "mic" };
+    gives = { mic: false, camera: false, screen: false, problem: "mic" };
     await now().assist.takeFloor(false);
     await wait(300);
     expect(controls()).toEqual([]);
@@ -169,7 +199,7 @@ describe("a member of staff running the class", () => {
     await wait(30_000);
     expect(now().assist.problem).toBe("mic");
     // The next try starts clean.
-    gives = { mic: true, camera: false, problem: null };
+    gives = { mic: true, camera: false, screen: false, problem: null };
     await now().assist.takeFloor(false);
     expect(now().assist).toMatchObject({ floor: "asking", problem: null });
   });

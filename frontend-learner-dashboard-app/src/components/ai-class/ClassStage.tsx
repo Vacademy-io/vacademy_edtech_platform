@@ -16,6 +16,7 @@ import { QuestionCard } from "./QuestionCard";
 import { FloatingReactions } from "./Reactions";
 import { RevealCard } from "./RevealCard";
 import { ScoresOnStage } from "./Scores";
+import { screenShared, ScreenStage } from "./ScreenStage";
 import type { OwnCamera } from "./use-own-camera";
 
 /** The class state as it stands has not arrived yet. */
@@ -85,12 +86,16 @@ interface ClassStageProps {
 
 /**
  * The big part of the screen. The whiteboard is always there (what is written
- * on it is never drawn twice) and steps back while something else needs the room.
+ * on it is never drawn twice) and steps back while something else needs the room:
+ * a question, the scores, or the screen that whoever is speaking shares.
  */
 export const ClassStage: React.FC<ClassStageProps> = ({ controller, teacherName, camera, edgeToEdge }) => {
   const { t } = useTranslation("aiClass");
   const { state } = controller;
-  const onBoard = stageMoment(state) === "board";
+  const moment = stageMoment(state);
+  const onBoard = moment === "board";
+  // A shared screen takes the board's place, except while a question or a learner's turn needs every bit of the stage.
+  const shared = moment === "question" || moment === "my_turn" || moment === "settling" ? null : screenShared(controller);
   const act = <Act controller={controller} teacherName={teacherName} camera={camera} />;
   const blank = state.board.ops.length === 0;
   return (
@@ -115,6 +120,7 @@ export const ClassStage: React.FC<ClassStageProps> = ({ controller, teacherName,
           <div className="flex min-h-full flex-col justify-center p-4 sm:p-6 lg:px-10">{act}</div>
         </div>
       )}
+      {shared && <ScreenStage controller={controller} shared={shared} rounded={!edgeToEdge} />}
       <FloatingReactions bursts={state.reactions} />
       <StageCover controller={controller} />
     </div>
