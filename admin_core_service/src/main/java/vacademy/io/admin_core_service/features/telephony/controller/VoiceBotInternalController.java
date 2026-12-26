@@ -47,6 +47,7 @@ public class VoiceBotInternalController {
     private static final Logger log = LoggerFactory.getLogger(VoiceBotInternalController.class);
 
     @Autowired private TelephonyCallLogRepository callLogRepo;
+    @Autowired private vacademy.io.admin_core_service.config.db.ReplicaThenPrimary replicaThenPrimary;
     @Autowired private TelephonyConfigCache configCache;
     @Autowired private AiCallingSettingsService aiCallingSettingsService;
     @Autowired private AiCallingConfigService aiCallingConfigService;
@@ -139,7 +140,10 @@ public class VoiceBotInternalController {
             @RequestParam("corr") String corr,
             @RequestParam(value = "agent", required = false) String agentId) {
 
-        TelephonyCallLog row = callLogRepo.findById(corr)
+        // An incoming call's row is saved when the call arrives and the bot asks for it about
+        // a tenth of a second later: the read replica may not have it yet, so a miss there is
+        // checked on the primary before the bot is told the call is unknown (it hangs up then).
+        TelephonyCallLog row = replicaThenPrimary.find(() -> callLogRepo.findById(corr))
                 .orElseThrow(() -> new VacademyException("Unknown call " + corr));
         String instituteId = row.getInstituteId();
 

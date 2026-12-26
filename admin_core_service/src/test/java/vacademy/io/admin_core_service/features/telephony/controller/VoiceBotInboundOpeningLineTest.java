@@ -8,6 +8,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.PlatformTransactionManager;
+import vacademy.io.admin_core_service.config.db.ReplicaThenPrimary;
 import vacademy.io.admin_core_service.features.audience.repository.AudienceRepository;
 import vacademy.io.admin_core_service.features.audience.repository.AudienceResponseRepository;
 import vacademy.io.admin_core_service.features.audience.service.AudienceService;
@@ -33,7 +36,11 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /** Which opening line the voice bot is given: the agent's incoming-call line only on INBOUND rows. */
@@ -70,6 +77,8 @@ class VoiceBotInboundOpeningLineTest {
         when(aiAgentService.find("a-1", "inst-1")).thenReturn(Optional.of(agent));
         when(aiCallingSettingsService.get("inst-1")).thenReturn(new AiCallingSettingsPojo());
         when(aiDemoCallService.bindInbound(any())).thenReturn(Optional.empty());
+        ReflectionTestUtils.setField(controller, "replicaThenPrimary",
+                new ReplicaThenPrimary(mock(PlatformTransactionManager.class)));
     }
 
     @SuppressWarnings("unchecked")
@@ -152,5 +161,26 @@ class VoiceBotInboundOpeningLineTest {
         agent.setOpeningLine("  ");
         assertEquals(INCOMING, openingFor("INBOUND", ProviderType.PLIVO));
         assertNoOutboundLine("INBOUND", ProviderType.PLIVO);
+    }
+
+    @Test
+    void aCallTheReplicaDoesNotHaveYetIsReadOnceMore() {
+        // An incoming call's row is a tenth of a second old when the bot asks for it.
+        TelephonyCallLog row = new TelephonyCallLog();
+        row.setInstituteId("inst-1");
+        row.setDirection("INBOUND");
+        row.setProviderType(ProviderType.PLIVO);
+        when(callLogRepo.findById("new-call")).thenReturn(Optional.empty(), Optional.of(row));
+        Map<String, Object> body = controller.callContext("new-call", "a-1").getBody();
+        assertEquals(INCOMING, ((Map<?, ?>) body.get("agent")).get("openingLine"));
+        verify(callLogRepo, times(2)).findById("new-call");
+    }
+
+    @Test
+    void aCallThatIsNowhereIsStillUnknown() {
+        when(callLogRepo.findById("no-such-call")).thenReturn(Optional.empty());
+        assertThrows(vacademy.io.common.exceptions.VacademyException.class,
+                () -> controller.callContext("no-such-call", "a-1"));
+        verify(callLogRepo, times(2)).findById("no-such-call");
     }
 }

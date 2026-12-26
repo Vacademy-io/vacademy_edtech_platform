@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.config.db.ReplicaThenPrimary;
 import vacademy.io.admin_core_service.features.telephony.core.CallEventBus;
 import vacademy.io.admin_core_service.features.telephony.core.CallLogService;
 import vacademy.io.admin_core_service.features.telephony.core.RecordingPersistenceService;
@@ -47,6 +48,7 @@ public class TelephonyWebhookController {
     private static final Logger log = LoggerFactory.getLogger(TelephonyWebhookController.class);
 
     @Autowired private TelephonyCallLogRepository callLogRepo;
+    @Autowired private ReplicaThenPrimary replicaThenPrimary;
     @Autowired private TelephonyConfigCache configCache;
     @Autowired private TelephonyProviderRegistry registry;
     @Autowired private CallLogService callLogService;
@@ -71,7 +73,11 @@ public class TelephonyWebhookController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
 
-        TelephonyCallLog row = callLogRepo.findById(correlationId).orElse(null);
+        // A call that ends within a second of starting reports here before the read replica
+        // has its row. It was answered 410 and the row never got its status: a miss on the
+        // replica is checked on the primary first.
+        final String corrId = correlationId;
+        TelephonyCallLog row = replicaThenPrimary.find(() -> callLogRepo.findById(corrId)).orElse(null);
         if (row == null) {
             log.warn("telephony webhook: no row for corr={} provider={}", correlationId, providerType);
             return ResponseEntity.status(HttpStatus.GONE).build();

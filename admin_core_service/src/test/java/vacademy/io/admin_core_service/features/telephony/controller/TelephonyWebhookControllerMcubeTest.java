@@ -7,8 +7,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.PlatformTransactionManager;
+import vacademy.io.admin_core_service.config.db.ReplicaThenPrimary;
 import vacademy.io.admin_core_service.features.telephony.core.CallEventBus;
 import vacademy.io.admin_core_service.features.telephony.core.CallLogService;
 import vacademy.io.admin_core_service.features.telephony.core.RecordingPersistenceService;
@@ -27,7 +30,9 @@ import java.util.Optional;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -56,6 +61,8 @@ class TelephonyWebhookControllerMcubeTest {
 
     @BeforeEach
     void setUp() {
+        ReflectionTestUtils.setField(controller, "replicaThenPrimary",
+                new ReplicaThenPrimary(mock(PlatformTransactionManager.class)));
         mvc = MockMvcBuilders.standaloneSetup(controller).build();
         row = TelephonyCallLog.builder().id(CORR).instituteId("inst-1").providerType("MCUBE")
                 .providerCallId("80075900081796963386").build();
@@ -95,5 +102,16 @@ class TelephonyWebhookControllerMcubeTest {
         mvc.perform(post(URL).queryParam("provider", "MCUBE").queryParam("corr", CORR)).andExpect(status().isOk());
         verify(callLogService, never()).applyEvent(any(), any());
         verify(mcubeIngest, never()).ingest(any(), any(), any());
+    }
+
+    @Test
+    void anEventForACallTheReplicaDoesNotHaveYetIsNotLost() throws Exception {
+        // A call that ends within a second reports before the read replica has its row.
+        when(callLogRepo.findById(CORR)).thenReturn(Optional.empty(), Optional.of(row));
+        send("""
+                {"starttime":"2026-12-11 09:59:50","callid":"80075900081796963386","dialstatus":"ANSWER",
+                 "direction":"Outbound","endtime":"2026-12-11 10:01:00","answeredtime":"00:00:40"}""");
+        verify(callLogRepo, times(2)).findById(CORR);
+        verify(callLogService).applyEvent(eq(row), any());
     }
 }
