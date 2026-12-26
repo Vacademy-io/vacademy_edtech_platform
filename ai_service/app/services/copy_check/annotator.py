@@ -5711,7 +5711,10 @@ def _write_reason_whole(page: Any, sheet: Any, text: str, near_y: float,
     floor_y = min(b.y0 for b in (wide or bands)) if bands else None
     blockers = list(bands) + list(_PLACED[0] or [])
     x0 = max(sheet.x0 + 6.0, min(sheet.x0 + sheet.width * 0.09, sheet.x1 - widest - 6.0))
-    for _ in range(8):
+    # Every gap, nearest first: the first few near the top of a ruled page are
+    # often slivers between lines, and stopping after eight left a page with
+    # its lower half blank refusing the reason that was then never written.
+    for _ in range(64):
         band = _free_band(sheet, blockers, height, near_y, floor_y=floor_y, max_dist=max_dist)
         if band is None:
             return None
