@@ -94,6 +94,9 @@ public enum InstituteRecord {
     LIVE_SESSION("SELECT t.id, t.institute_id FROM live_session t WHERE t.id IN (:ids)"),
     LIVE_SCHEDULE("SELECT ss.id, ls.institute_id FROM session_schedules ss "
             + "LEFT JOIN live_session ls ON ls.id = ss.session_id WHERE ss.id IN (:ids)"),
+    /** A reminder set for one class. */
+    CLASS_REMINDER("SELECT n.id, ls.institute_id FROM schedule_notifications n "
+            + "LEFT JOIN live_session ls ON ls.id = n.session_id WHERE n.id IN (:ids)"),
     /** A booking type without an institute is offered to every institute. */
     BOOKING_TYPE("SELECT t.id, t.institute_id FROM booking_types t WHERE t.id IN (:ids)");
 

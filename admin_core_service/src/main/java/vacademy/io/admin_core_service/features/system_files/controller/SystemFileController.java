@@ -7,6 +7,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.core.security.InstituteStaffCheck;
+import vacademy.io.admin_core_service.features.audience.service.AudienceRoleAccessService;
 import vacademy.io.admin_core_service.features.system_files.dto.SystemFileAccessDetailsResponseDTO;
 import vacademy.io.admin_core_service.features.system_files.dto.SystemFileAddResponseDTO;
 import vacademy.io.admin_core_service.features.system_files.dto.SystemFileListRequestDTO;
@@ -23,6 +25,10 @@ import vacademy.io.admin_core_service.config.cache.ClientCacheable;
 import vacademy.io.admin_core_service.config.cache.CacheScope;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
 @Slf4j
 @RestController
 @RequestMapping("/admin-core-service/system-files/v1")
@@ -30,6 +36,8 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 public class SystemFileController {
 
         private final SystemFileService systemFileService;
+        private final InstituteStaffCheck staffCheck;
+        private final AudienceRoleAccessService tokenRoles;
 
         @PostMapping("/add")
         @CacheEvict(value = "systemFileList", allEntries = true)
@@ -103,12 +111,27 @@ public class SystemFileController {
                         @RequestParam String instituteId,
                         @RequestAttribute("user") CustomUserDetails user) {
 
+                request.setUserRoles(rolesToLookFor(request.getUserRoles(), instituteId, user));
                 log.info("POST /admin-core-service/system-files/v1/my-files - User: {}, Institute: {}, Roles: {}",
                                 user.getUserId(), instituteId, request.getUserRoles());
 
                 SystemFileListResponseDTO response = systemFileService.getMyFiles(request, instituteId, user);
 
                 return ResponseEntity.ok(response);
+        }
+
+        /**
+         * Files are shared with roles too, and the request says which to look for. Staff of the institute
+         * may name any of its roles; for anyone else those count that they hold in it.
+         */
+        private List<String> rolesToLookFor(List<String> named, String instituteId, CustomUserDetails user) {
+                if (named == null || named.isEmpty() || staffCheck.worksIn(user, instituteId)) {
+                        return named;
+                }
+                Set<String> held = tokenRoles.currentRequestRoles(instituteId);
+                return named.stream()
+                                .filter(role -> role != null && held.contains(role.trim().toUpperCase(Locale.ROOT)))
+                                .toList();
         }
 
         /**

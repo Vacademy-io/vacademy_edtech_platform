@@ -59,6 +59,7 @@ class InstituteRecordDbTest {
             table(named, "id", "institute_id");
         }
         table("session_schedules", "id", "session_id");
+        table("schedule_notifications", "id", "session_id");
         table("audience_response", "enquiry_id", "audience_id");
         DataSourceProperties database = new DataSourceProperties();
         database.setUrl(URL);
@@ -289,6 +290,9 @@ class InstituteRecordDbTest {
         });
         row("session_schedules", "date-1", "live_session-a");
         belongs(InstituteRecord.LIVE_SCHEDULE, Map.of("date-1", Set.of("a")));
+        row("schedule_notifications", "reminder-1", "live_session-a");
+        row("schedule_notifications", "reminder-of-no-class", "no-such-class");
+        belongs(InstituteRecord.CLASS_REMINDER, Map.of("reminder-1", Set.of("a"), "reminder-of-no-class", Set.of()));
         row("audience_response", "enquiry-1", "audience-a");
         belongs(InstituteRecord.ENQUIRY, Map.of("enquiry-1", Set.of("a")));
     }

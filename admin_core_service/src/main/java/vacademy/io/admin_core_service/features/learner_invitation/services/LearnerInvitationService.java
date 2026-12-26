@@ -8,6 +8,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import vacademy.io.admin_core_service.core.security.InstituteStaffCheck;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.learner_invitation.dto.*;
 import vacademy.io.admin_core_service.features.learner_invitation.entity.LearnerInvitation;
@@ -39,6 +40,9 @@ public class LearnerInvitationService {
 
     @Autowired
     private LearnerInvitationNotification notification;
+
+    @Autowired
+    private InstituteStaffCheck staffCheck;
 
     @Transactional
     public LearnerInvitationDTO createLearnerInvitationCode(AddLearnerInvitationDTO addLearnerInvitationDTO, CustomUserDetails user) {
@@ -116,6 +120,8 @@ public class LearnerInvitationService {
             throw new VacademyException("Invalid request!!!");
         }
         List<LearnerInvitation>responses = learnerInvitationRepository.findAllById(statusChangeDTO.getLearnerInvitationIds());
+        responses.stream().map(LearnerInvitation::getInstituteId).distinct()
+                .forEach(instituteId -> staffCheck.requireWorksIn(user, instituteId));
         for (LearnerInvitation learnerInvitation : responses) {
             learnerInvitation.setStatus(statusChangeDTO.getStatus());
         }
@@ -127,6 +133,7 @@ public class LearnerInvitationService {
     public String updateLearnerInvitation(LearnerInvitationDTO learnerInvitationDTO, CustomUserDetails user) {
         LearnerInvitation learnerInvitation = learnerInvitationRepository.findById(learnerInvitationDTO.getId())
                 .orElseThrow(() -> new VacademyException("Learner invitation not found"));
+        staffCheck.requireWorksIn(user, learnerInvitation.getInstituteId());
 
         updateLearnerInvitationDetails(learnerInvitationDTO, learnerInvitation);
 
@@ -176,6 +183,7 @@ public class LearnerInvitationService {
     public LearnerInvitationDTO getLearnerInvitationById(String learnerInvitationId, CustomUserDetails user) {
         LearnerInvitation learnerInvitation = learnerInvitationRepository.findByIdWithFilteredCustomFields(learnerInvitationId,List.of(CustomFieldStatusEnum.ACTIVE.name()))
                 .orElseThrow(() -> new VacademyException("Learner invitation not found"));
+        staffCheck.requireWorksIn(user, learnerInvitation.getInstituteId());
         return learnerInvitation.mapToDTO();
     }
 

@@ -56,12 +56,13 @@ public class CallerRouteRules implements WebMvcConfigurer, HandlerInterceptor {
 
     static final List<String> STAFF = List.of(
             "/admin/course-approval/v1/**", "/admin/offline/v1/**", "/admin/offline-access/v1/**",
-            "/admin/domain-routing/v1/**", "/admin/learner-portal/v1/**",
+            "/admin/domain-routing/v1/**", "/admin/learner-portal/v1/**", "/applicant/v1/enquiry/search",
             "/common/custom-fields/student-values", "/common/field-mapping/**",
             "/institute/institute_learner-operation/v1/**", "/institute/learner-batch/v1/**",
             "/institute/template/v1/**", "/institute/v1/faculty/**", "/instructor-copilot/v1/**",
             "/learner-credentials/v1/**", "/learner-invitation/create", "/learner-invitation/update",
-            "/learner-invitation/update-learner-invitation-status", "/learner-invitation/invitation-details",
+            "/learner-invitation/update-learner-invitation-status",
+            "/learner-invitation/update-learner-invitation-response-status", "/learner-invitation/invitation-details",
             "/learner-invitation/invitation-responses", "/learner-invitation/learner-invitation-detail-by-id",
             "/learner-password-reset/v1/template-config", "/learner-password-reset/v1/link",
             "/learner-password-reset/v1/send",
@@ -71,35 +72,41 @@ public class CallerRouteRules implements WebMvcConfigurer, HandlerInterceptor {
             "/learner-tracking/activity-log/quiz-slide/save-question-feedback",
             "/live-sessions/schedule/*/recording/**", "/live-sessions/recording/*/assessment/*/publish",
             "/lms/v1/**", "/lms-report-setting/**", "/migration/**",
-            "/rating/get-source-ratings-admin", "/slide-activity/admin/v1/**", "/tag-management/**",
-            "/timeline/v1/**", "/translations/v1/**", "/v1/application/stage", "/v1/automations/**",
-            "/v1/counselor-pool/**", "/v1/counsellor-rating/**", "/v1/counsellor-workbench/**",
-            "/v1/oauth/meta/**", "/v1/referral-option/**", "/v1/telephony/ai-config/**",
-            "/v1/telephony/config/**", "/v1/telephony/numbers/**", "/v1/user-account/**",
+            "/rating/get-source-ratings-admin", "/slide-activity/admin/v1/**",
+            "/system-files/v1/access", "/system-files/v1/list", "/tag-management/**",
+            "/timeline/v1/**", "/translations/v1/**", "/v1/agent/**", "/v1/application/stage", "/v1/automations/**",
+            "/v1/communication/**", "/v1/counselor-pool/**", "/v1/counsellor-rating/**", "/v1/counsellor-workbench/**",
+            "/v1/learner-access/**", "/v1/oauth/meta/**", "/v1/referral-option/**", "/v1/telephony/ai-config/**",
+            "/v1/telephony/config/**", "/v1/telephony/exotel/**", "/v1/telephony/numbers/**", "/v1/user-account/**",
             "/v1/workflow/**", "/youtube/**");
 
     /**
-     * Courses and their structure, lessons, prices, invites, product and website pages, form fields,
-     * certificates and the accounts classes are held with. Looked at for every method but GET and HEAD.
-     * The last two read with a POST what only the dashboard shows.
+     * Courses and their structure, lessons, live classes and bookings, prices, invites, product and website
+     * pages, form fields, certificates and the accounts classes are held with. Looked at for every method but
+     * GET and HEAD. The last two read with a POST what only the dashboard shows.
      */
     static final List<String> CHANGES = List.of(
-            "/booking/v1/types/**", "/catalouge-batch/v1/**", "/chapter/v1/**", "/common/custom-fields/**",
+            "/booking/v1/**", "/catalouge-batch/v1/**", "/chapter/v1/**", "/common/custom-fields/**",
             "/course/teacher/v1/**", "/course/v1/**", "/course-settings/v1/**", "/discussion/admin/v1/**",
             "/enquiry/link-counselor", "/enquiry/v1/admin/**", "/institute/v1/add-letterhead-file-id",
             "/institute/v1/certificate/update-*", "/institute/v1/certificate/verification-document/**",
             "/level/v1/**", "/live-presenter/v1/**", "/live-sessions/content/**", "/live-sessions/provider/connect/**",
             "/live-sessions/provider/meeting/create", "/live-sessions/provider/meeting/create-for-session",
             "/live-sessions/provider/meeting/provision-now", "/live-sessions/provider/meeting/recordings/**",
+            "/live-sessions/v1/**",
             "/package-session/v1/**", "/scorm/v1/**", "/sessions/v1/**", "/slide/**", "/subject/v1/**",
             "/system-files/v1/add", "/system-files/v1/email-assets/add", "/teacher/course-approval/v1/**",
             "/v1/course-catalogue/**", "/v1/enroll-invite/**", "/v1/learner-home/admin/**", "/v1/payment-option/**",
             "/v1/payment-plan/**", "/v1/product-page/**", "/v1/regional-pricing/**", "/vimotion/v1/**",
             "/get-sessions/search", "/institute/institute_learner/stats/users");
 
-    /** Below {@link #CHANGES}, but sent from the learner's pages too: lists read with a POST, a form's file. */
+    /**
+     * Below {@link #CHANGES}, but sent from the learner's pages too: lists read with a POST, a form's file,
+     * paying for a class.
+     */
     static final List<String> NOT_CHANGES = List.of(
             "/common/custom-fields/register-enroll-request", "/common/custom-fields/upload-file",
+            "/live-sessions/v1/payment/**",
             "/subject/v1/subjects-by-ids", "/v1/enroll-invite/by-referral-option-ids",
             "/v1/enroll-invite/get-by-payment-option-ids", "/v1/enroll-invite/get-enroll-invite",
             "/v1/payment-option/get-payment-options", "/v1/payment-plan/markdown/lookup");

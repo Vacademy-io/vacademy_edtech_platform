@@ -14,6 +14,12 @@ import vacademy.io.admin_core_service.features.enroll_invite.dto.EnrollInviteDTO
 import vacademy.io.admin_core_service.features.group.dto.AddGroupDTO;
 import vacademy.io.admin_core_service.features.level.dto.AddLevelWithCourseDTO;
 import vacademy.io.admin_core_service.features.level.dto.AddLevelWithSessionDTO;
+import vacademy.io.admin_core_service.features.live_session.dto.CancelBookingRequest;
+import vacademy.io.admin_core_service.features.live_session.dto.DeleteLiveSessionRequest;
+import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionStep1RequestDTO;
+import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionStep2RequestDTO;
+import vacademy.io.admin_core_service.features.live_session.dto.RescheduleBookingRequest;
+import vacademy.io.admin_core_service.features.live_session.dto.RescheduleClassRequestDTO;
 import vacademy.io.admin_core_service.features.session.dto.AddNewSessionDTO;
 import vacademy.io.admin_core_service.features.slide.dto.SlideDTO;
 import vacademy.io.admin_core_service.features.system_files.dto.SystemFileRequestDTO;
@@ -127,6 +133,39 @@ class OwnRecordIdsTest {
     }
 
     @Test
+    @DisplayName("a live class: the class, its dates, batches, reminders and form fields")
+    void aClass() throws Exception {
+        assertEquals(Map.of(INSTITUTE, Set.of("a"), LIVE_SESSION, Set.of("s1"), LIVE_SCHEDULE, Set.of("d1", "d2", "d3")),
+                body("/live-sessions/v1/create/step1", LiveSessionStep1RequestDTO.class, "{\"session_id\":\"s1\",\"institute_id\":\"a\","
+                        + "\"added_schedules\":[{\"id\":\"d1\"},{\"day\":\"MONDAY\"}],\"updated_schedules\":[{\"id\":\"d2\"}],"
+                        + "\"deleted_schedule_ids\":[\"d3\"],\"booking_type_id\":\"t1\",\"venue_id\":\"v1\"}"));
+        assertEquals(Map.of(LIVE_SESSION, Set.of("s1"), BATCH, Set.of("b1", "b2"), LEAD_LIST, Set.of("l1"),
+                        CLASS_REMINDER, Set.of("n1", "n2", "n3"), FORM_FIELD, Set.of("f1", "f2", "f3")),
+                body("/live-sessions/v1/create/step2", LiveSessionStep2RequestDTO.class, "{\"session_id\":\"s1\","
+                        + "\"package_session_ids\":[\"b1\"],\"deleted_package_session_ids\":[\"b2\"],\"audience_push_config\":{\"audience_ids\":[\"l1\"]},"
+                        + "\"individual_user_ids\":[\"u1\"],"
+                        + "\"added_notification_actions\":[{\"id\":\"n1\"}],\"updated_notification_actions\":[{\"id\":\"n2\"}],"
+                        + "\"deleted_notification_action_ids\":[\"n3\"],\"added_fields\":[{\"id\":\"f1\"}],"
+                        + "\"updated_fields\":[{\"id\":\"f2\"}],\"deleted_field_ids\":[\"f3\"]}"));
+    }
+
+    @Test
+    @DisplayName("what a request to delete classes names is said by its type; under bookings a session is a class")
+    void classesNamedInOtherWays() throws Exception {
+        for (String[] typeAndKind : new String[][] {{"session", "LIVE_SESSION"}, {"SCHEDULE", "LIVE_SCHEDULE"}, {"schedule", "LIVE_SCHEDULE"}}) {
+            assertEquals(Map.of(InstituteRecord.valueOf(typeAndKind[1]), Set.of("x", "y")), body("/live-sessions/v1/delete",
+                    DeleteLiveSessionRequest.class, "{\"type\":\"" + typeAndKind[0] + "\",\"ids\":[\"x\",\"y\"]}"), typeAndKind[0]);
+        }
+        assertEquals(Map.of(LIVE_SESSION, Set.of("s1")), address("/booking/v1/s1/status", Map.of(), Map.of("sessionId", "s1")).records());
+        assertEquals(Map.of(LIVE_SCHEDULE, Set.of("d1")), body("/booking/v1/reschedule", RescheduleBookingRequest.class,
+                "{\"schedule_id\":\"d1\"}"));
+        assertEquals(Map.of(LIVE_SESSION, Set.of("s1"), LIVE_SCHEDULE, Set.of("d1")), body("/booking/v1/cancel",
+                CancelBookingRequest.class, "{\"session_id\":\"s1\",\"schedule_id\":\"d1\"}"));
+        assertEquals(Map.of(LIVE_SCHEDULE, Set.of("d1")), body("/live-sessions/v1/reschedule-date",
+                RescheduleClassRequestDTO.class, "{\"schedule_id\":\"d1\"}"));
+    }
+
+    @Test
     @DisplayName("a form field repeats the class it was read for; that id is not looked at")
     void notRead() {
         InstituteCustomFieldDTO field = new InstituteCustomFieldDTO();
@@ -221,7 +260,8 @@ class OwnRecordIdsTest {
         names.put(INSTITUTE, "instituteId");
         names.put(COURSE, "courseId originalCourseId packageId");
         names.put(BATCH, "childPackageSessionIds commaSeparatedHiddenPackageSessionIds commaSeparatedPackageSessionIds "
-                + "commaSeparatedVisiblePackageSessionIds existingPackageSessionId fromPackageSessionId newPackageSessionId "
+                + "commaSeparatedVisiblePackageSessionIds deletedPackageSessionIds existingPackageSessionId "
+                + "fromPackageSessionId newPackageSessionId "
                 + "oldPackageSessionId packageSessionId packageSessionIds parentPackageSessionId sourcePackageSessionId "
                 + "targetPackageSessionIds toPackageSessionId");
         names.put(LEVEL, "levelId");
@@ -240,9 +280,11 @@ class OwnRecordIdsTest {
         names.put(PRODUCT_PAGE, "coursePageId productPageId");
         names.put(COUPON_CODE, "couponCodeId");
         names.put(LIVE_SESSION, "liveSessionId");
-        names.put(LIVE_SCHEDULE, "scheduleId");
+        names.put(LIVE_SCHEDULE, "deletedScheduleIds scheduleId");
+        names.put(CLASS_REMINDER, "deletedNotificationActionIds");
         names.put(ENQUIRY, "enquiryIds");
-        names.put(FORM_FIELD, "commaSeparatedFieldsIds customFieldId fieldId");
+        names.put(LEAD_LIST, "audienceIds");
+        names.put(FORM_FIELD, "commaSeparatedFieldsIds customFieldId deletedFieldIds fieldId removedFieldIds");
         Map<InstituteRecord, String> found = new java.util.EnumMap<>(InstituteRecord.class);
         OwnRecordIds.NAMES.entrySet().stream().sorted(Map.Entry.comparingByKey())
                 .forEach(name -> found.merge(name.getValue(), name.getKey(), (a, b) -> a + " " + b));

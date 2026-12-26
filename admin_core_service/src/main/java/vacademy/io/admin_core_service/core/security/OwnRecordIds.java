@@ -17,6 +17,9 @@ import vacademy.io.admin_core_service.features.group.dto.AddGroupDTO;
 import vacademy.io.admin_core_service.features.level.dto.AddLevelWithCourseDTO;
 import vacademy.io.admin_core_service.features.level.dto.AddLevelWithSessionDTO;
 import vacademy.io.admin_core_service.features.level.service.LevelService;
+import vacademy.io.admin_core_service.features.live_session.dto.DeleteLiveSessionRequest;
+import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionStep1RequestDTO;
+import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionStep2RequestDTO;
 import vacademy.io.admin_core_service.features.module.dto.ModuleDTO;
 import vacademy.io.admin_core_service.features.session.dto.AddNewSessionDTO;
 import vacademy.io.admin_core_service.features.slide.dto.AddAudioSlideDTO;
@@ -83,6 +86,7 @@ final class OwnRecordIds {
             entry("fromPackageSessionId", BATCH), entry("toPackageSessionId", BATCH),
             entry("sourcePackageSessionId", BATCH), entry("targetPackageSessionIds", BATCH),
             entry("parentPackageSessionId", BATCH), entry("childPackageSessionIds", BATCH),
+            entry("deletedPackageSessionIds", BATCH),
             entry("levelId", LEVEL), entry("sessionId", SESSION),
             entry("subjectId", SUBJECT), entry("oldSubjectId", SUBJECT), entry("newSubjectId", SUBJECT),
             entry("moduleId", MODULE), entry("oldModuleId", MODULE), entry("newModuleId", MODULE),
@@ -95,8 +99,11 @@ final class OwnRecordIds {
             entry("psInvitePaymentOptionId", INVITE_OFFER), entry("oldPackageSessionPaymentOptionId", INVITE_OFFER),
             entry("productPageId", PRODUCT_PAGE), entry("coursePageId", PRODUCT_PAGE),
             entry("couponCodeId", COUPON_CODE), entry("liveSessionId", LIVE_SESSION),
-            entry("scheduleId", LIVE_SCHEDULE), entry("enquiryIds", ENQUIRY),
-            entry("customFieldId", FORM_FIELD), entry("fieldId", FORM_FIELD), entry("commaSeparatedFieldsIds", FORM_FIELD));
+            entry("scheduleId", LIVE_SCHEDULE), entry("deletedScheduleIds", LIVE_SCHEDULE),
+            entry("deletedNotificationActionIds", CLASS_REMINDER),
+            entry("enquiryIds", ENQUIRY), entry("audienceIds", LEAD_LIST),
+            entry("customFieldId", FORM_FIELD), entry("fieldId", FORM_FIELD), entry("commaSeparatedFieldsIds", FORM_FIELD),
+            entry("deletedFieldIds", FORM_FIELD), entry("removedFieldIds", FORM_FIELD));
 
     static final Map<Class<?>, InstituteRecord> CLASSES = Map.ofEntries(
             entry(AddCourseDTO.class, COURSE), entry(PackageDTO.class, COURSE),
@@ -113,6 +120,9 @@ final class OwnRecordIds {
             entry(PaymentOptionDTO.class, PAYMENT_OPTION), entry(PaymentPlanDTO.class, PAYMENT_PLAN),
             entry(EnrollInviteDTO.class, ENROLL_INVITE), entry(PackageSessionToPaymentOptionDTO.class, INVITE_OFFER),
             entry(InstituteCustomFieldDTO.class, INSTITUTE_FIELD), entry(CustomFieldDTO.class, FORM_FIELD),
+            entry(LiveSessionStep1RequestDTO.ScheduleDTO.class, LIVE_SCHEDULE),
+            entry(LiveSessionStep2RequestDTO.NotificationActionDTO.class, CLASS_REMINDER),
+            entry(LiveSessionStep2RequestDTO.CustomFieldDTO.class, FORM_FIELD),
             entry(AddGroupDTO.class, COURSE_GROUP));
 
     /** What {@code parentId} names in the classes where it is stored as it was sent. */
@@ -134,6 +144,7 @@ final class OwnRecordIds {
             InstituteCustomFieldDTO.class, FIELD_OF,
             DripConditionItemDTO.class, new Pair("level", "levelId", Map.of("PACKAGE", COURSE, "CHAPTER", CHAPTER, "SLIDE", SLIDE)),
             AccessDTO.class, new Pair("level", "levelId", Map.of("BATCH", BATCH)),
+            DeleteLiveSessionRequest.class, new Pair("type", "ids", Map.of("SESSION", LIVE_SESSION, "SCHEDULE", LIVE_SCHEDULE)),
             LinkCounselorDTO.class, new Pair("sourceType", "sourceId", Map.of("ENQUIRY", ENQUIRY)));
 
     static final Map<String, Pair> PAIRS_IN_ADDRESS = Map.of(
@@ -216,7 +227,7 @@ final class OwnRecordIds {
     }
 
     private InstituteRecord kindOf(String path, String name) {
-        if ("sessionId".equals(name) && path.startsWith("/live-sessions/")) {
+        if ("sessionId".equals(name) && (path.startsWith("/live-sessions/") || path.startsWith("/booking/"))) {
             return LIVE_SESSION;
         }
         if ("sessionId".equals(name) && path.startsWith("/live-presenter/")) {

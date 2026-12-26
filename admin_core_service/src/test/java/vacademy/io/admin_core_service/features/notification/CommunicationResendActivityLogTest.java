@@ -14,6 +14,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import vacademy.io.admin_core_service.core.security.InstituteStaffCheck;
 import vacademy.io.admin_core_service.features.admin_activity_logs.aspect.AuditableAspect;
 import vacademy.io.admin_core_service.features.admin_activity_logs.async.AsyncAuditDispatcher;
 import vacademy.io.admin_core_service.features.admin_activity_logs.config.AuditProperties;
@@ -35,6 +36,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -177,7 +179,8 @@ class CommunicationResendActivityLogTest {
 
         @Bean
         CommunicationResendController communicationResendController(CommunicationResendService service) {
-            return new CommunicationResendController(service);
+            InstituteStaffCheck staff = mock(InstituteStaffCheck.class);
+            return new CommunicationResendController(service, staff);
         }
 
         @Bean

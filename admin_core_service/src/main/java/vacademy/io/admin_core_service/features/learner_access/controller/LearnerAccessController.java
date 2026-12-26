@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import vacademy.io.admin_core_service.core.security.InstituteStaffCheck;
 import vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable;
 import vacademy.io.admin_core_service.features.learner_access.dto.LearnerAccessChangeRequestDTO;
 import vacademy.io.admin_core_service.features.learner_access.dto.LearnerAccessChangeResponseDTO;
@@ -35,6 +36,7 @@ import java.util.List;
 public class LearnerAccessController {
 
     private final LearnerAccessService learnerAccessService;
+    private final InstituteStaffCheck staffCheck;
 
     /**
      * Change the access window for the cross product of the requested learners and
@@ -55,6 +57,7 @@ public class LearnerAccessController {
             @RequestBody LearnerAccessChangeRequestDTO request,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
 
+        staffCheck.requireWorksIn(userDetails, request.getInstituteId());
         log.info("Learner access change: instituteId={}, users={}, sessions={}, dryRun={}, admin={}",
                 request.getInstituteId(),
                 request.getUserIds() != null ? request.getUserIds().size() : 0,

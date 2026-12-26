@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import vacademy.io.admin_core_service.core.security.InstituteStaffCheck;
 import vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable;
 import vacademy.io.admin_core_service.features.notification.dto.ResendCommunicationRequest;
 import vacademy.io.admin_core_service.features.notification.dto.UnifiedSendResponse;
@@ -30,6 +31,7 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 public class CommunicationResendController {
 
     private final CommunicationResendService communicationResendService;
+    private final InstituteStaffCheck staffCheck;
 
     /**
      * Replay one message to the learner it already went to.
@@ -53,6 +55,7 @@ public class CommunicationResendController {
             @RequestBody ResendCommunicationRequest request,
             @RequestAttribute("user") CustomUserDetails user) {
 
+        staffCheck.requireWorksIn(user, request.getInstituteId());
         log.info("Resend requested by {} for institute {} ({} to {})",
                 user != null ? user.getUserId() : "unknown",
                 request.getInstituteId(), request.getChannel(), request.getRecipient());

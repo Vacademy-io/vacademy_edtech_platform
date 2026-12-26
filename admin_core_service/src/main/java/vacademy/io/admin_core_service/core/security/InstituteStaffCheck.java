@@ -4,6 +4,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import vacademy.io.admin_core_service.features.audience.service.AudienceRoleAccessService;
 import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.common.exceptions.ForbiddenException;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -59,6 +60,16 @@ public class InstituteStaffCheck {
         Set<String> names = new HashSet<>(tokenRoles.currentRequestRoles(instituteId));
         names.removeIf(InstituteAccessValidator::isCommerceRoleName);
         return staffAmong(names);
+    }
+
+    /**
+     * Refuses a caller who does not work in this institute. For a staff route whose institute is in the
+     * body or on the stored record: {@link CallerRouteRules} sees only the address and the selected one.
+     */
+    public void requireWorksIn(CustomUserDetails user, String instituteId) {
+        if (!worksIn(user, instituteId)) {
+            throw new ForbiddenException("Only staff of this institute can do this");
+        }
     }
 
     /**

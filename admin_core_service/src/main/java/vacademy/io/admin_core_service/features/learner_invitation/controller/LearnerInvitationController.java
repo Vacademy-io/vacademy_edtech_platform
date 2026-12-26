@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.core.security.InstituteStaffCheck;
 import vacademy.io.admin_core_service.features.learner_invitation.dto.*;
 import vacademy.io.admin_core_service.features.learner_invitation.services.LearnerInvitationResponseService;
 import vacademy.io.admin_core_service.features.learner_invitation.services.LearnerInvitationService;
@@ -20,9 +21,14 @@ public class LearnerInvitationController {
     @Autowired
     private LearnerInvitationResponseService learnerInvitationResponseService;
 
+    @Autowired
+    private InstituteStaffCheck staffCheck;
+
     @PostMapping("/create")
     public ResponseEntity<LearnerInvitationDTO> createInvitation(@RequestBody AddLearnerInvitationDTO addLearnerInvitationDTO,
                                                                  @RequestAttribute("user") CustomUserDetails user) {
+        LearnerInvitationDTO asked = addLearnerInvitationDTO.getLearnerInvitation();
+        staffCheck.requireWorksIn(user, asked == null ? null : asked.getInstituteId());
         LearnerInvitationDTO learnerInvitationDTO = learnerInvitationService.createLearnerInvitationCode(addLearnerInvitationDTO, user);
         return ResponseEntity.ok(learnerInvitationDTO);
     }

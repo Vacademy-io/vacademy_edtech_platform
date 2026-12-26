@@ -99,7 +99,10 @@ class CallerRouteRulesTest {
     @Test
     void dashboardScreensAreForStaff() {
         for (String path : List.of("/v1/telephony/numbers", "/timeline/v1/student/x", "/v1/counselor-pool/1",
-                "/institute/v1/faculty/user-access", "/tag-management/institutes/a/tags")) {
+                "/institute/v1/faculty/user-access", "/tag-management/institutes/a/tags",
+                "/v1/learner-access/change", "/v1/learner-access/history", "/v1/communication/resend",
+                "/v1/telephony/exotel/exophones", "/v1/agent/chat", "/system-files/v1/list", "/system-files/v1/access",
+                "/learner-invitation/update-learner-invitation-response-status", "/applicant/v1/enquiry/search")) {
             refused(learner, path);
             assertTrue(passes("enforce", teacher, path));
         }
@@ -265,7 +268,10 @@ class CallerRouteRulesTest {
             "/v1/product-page/coupon/create", "/v1/course-catalogue/create", "/v1/learner-home/admin/draft",
             "/common/custom-fields/create", "/institute/v1/certificate/update-current-template",
             "/live-sessions/provider/meeting/recordings/sync", "/vimotion/v1/brand-kits/x",
-            "/live-sessions/content/link", "/live-sessions/content/link/x/title");
+            "/live-sessions/content/link", "/live-sessions/content/link/x/title", "/live-sessions/v1/create/step1",
+            "/live-sessions/v1/create/step2", "/live-sessions/v1/create/bulk", "/live-sessions/v1/delete",
+            "/live-sessions/v1/reschedule-date", "/live-sessions/v1/booking/create", "/booking/v1/create",
+            "/booking/v1/reschedule", "/booking/v1/cancel", "/booking/v1/link-users", "/booking/v1/x/status");
 
     @Test
     void changesAreForStaffAndReadingIsLeftAlone() {
@@ -291,7 +297,8 @@ class CallerRouteRulesTest {
                 "/common/custom-fields/register-enroll-request", "/common/custom-fields/upload-file",
                 "/learner-notes/v1/x", "/learner-review/v1/cards", "/discussion/learner/v1/posts",
                 "/course-discussion/x", "/rating", "/learner/v1/get-dashboard-details", "/coursework/v1/x",
-                "/system-files/v1/list", "/system-files/v1/my-files", "/institute/v1/certificate/course/x")) {
+                "/system-files/v1/my-files", "/institute/v1/certificate/course/x",
+                "/live-sessions/v1/payment/register-and-pay", "/live-sessions/v1/payment/status")) {
             assertTrue(changes("enforce", "enforce", "POST", learner, path), path);
         }
     }

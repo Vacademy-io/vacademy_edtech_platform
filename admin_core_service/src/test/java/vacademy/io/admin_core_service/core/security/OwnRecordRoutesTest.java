@@ -53,12 +53,19 @@ class OwnRecordRoutesTest {
         leftOut("not read: an invite is answered with the name and logo of its sub-organisation", "SubOrgInfoDTO.id");
         leftOut("a person: adding people has a rule of its own", "UserDTO.id", "createdByUserId", "facultyUserIds", "counselorId",
                 "vendorUserId", "linkedParentId");
+        leftOut("a person asked to a class, or taken off its list", "participantUserIds", "userIds", "removeUserIds",
+                "individualUserIds", "deletedIndividualUserIds", "instructorUserIds");
         leftOut("a file", "fileId", "thumbnailFileId", "thumbnailId", "profilePicFileId", "courseBannerMediaId", "courseMediaId",
                 "coursePreviewImageMediaId", "imageFileId", "logoFileId", "letterheadFileId", "coverFileId", "audioFileId",
-                "publishedAudioFileId", "originalFileId", "mediaId", "previewId", "commaSeparatedMediaIds", "verificationDocumentFileId");
+                "publishedAudioFileId", "originalFileId", "mediaId", "previewId", "commaSeparatedMediaIds", "verificationDocumentFileId",
+                "backgroundScoreFileId");
         leftOut("a name used by another company's service", "vendorId", "gtmContainerId", "clientId", "externalAvatarId", "voiceId");
         leftOut("only kept with the row that is saved", "aiGenVideoId", "aiRunId", "CourseCatalogueRequest.sourceId",
-                "CreatePresentationDto.sourceId");
+                "CreatePresentationDto.sourceId", "bookingTypeId", "LiveSessionStep1RequestDTO.sourceId",
+                "CreateBookingRequestDTO.sourceId", "FeedbackQuestionDTO.id");
+        leftOut("a room: looked up among those of the class's institute by its service", "venueId");
+        leftOut("a filter: which dates of these people are free", "CheckAvailabilityRequest.sourceId",
+                "CheckAvailabilityRequest.excludeSessionId");
         leftOut("a question or an option of a quiz, question or assignment slide: looked up among the slide's own rows by its "
                 + "service, switch security.slide-part-ids.mode", "OptionDTO.id", "AssignmentSlideQuestionDTO.id",
                 "AssignmentSlideQuestionOptionDTO.id", "QuizSlideQuestionDTO.id", "QuizSlideQuestionOptionDTO.id");
