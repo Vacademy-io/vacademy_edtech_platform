@@ -31,6 +31,7 @@ from . import answer_language, deduction_scheme
 logger = logging.getLogger(__name__)
 
 HIGHLIGHT = "HIGHLIGHT"
+OFF = "OFF"
 
 # Answers the student writes in sentences. Objective answers (an option, a
 # word, a number) are excluded: in a grammar section the "error" is the
@@ -245,13 +246,19 @@ def auto_applies(exam_context: Any, questions: Any) -> bool:
 
 
 def enabled(exam_context: Any, questions: Any = None) -> bool:
-    """HIGHLIGHT asked for, or the paper's written answers are prose (`auto_applies`), on a paper
-    answered in English or Hindi (or no language given - the dashboard sends none)."""
+    """HIGHLIGHT asked for, or the paper's written answers are prose (`auto_applies`) and the check
+    was not turned OFF, on a paper answered in English or Hindi (or no language given - the
+    dashboard sends none)."""
     ctx = exam_context if isinstance(exam_context, dict) else {}
     mode = str(ctx.get("language_feedback") or "").strip().upper()
+    scheme = deduction_scheme.parse(ctx)
     # A paper that marks by a printed deduction scheme needs its errors found
-    # to be marked at all.
-    if mode != HIGHLIGHT and not deduction_scheme.parse(ctx) and not auto_applies(ctx, questions):
+    # to be marked at all. Otherwise a teacher who turned the check off is
+    # obeyed: a costing paper set to OFF came back with "Balance" and
+    # "Purchase" written over its ledger headings.
+    if mode == OFF and not scheme:
+        return False
+    if mode != HIGHLIGHT and not scheme and not auto_applies(ctx, questions):
         return False
     lang = _answer_language(ctx)
     if lang in (_ENGLISH | _HINDI):

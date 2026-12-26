@@ -392,8 +392,8 @@ public class CopyCheckOrchestratorService {
     /**
      * The assessment's AI checking settings, with the institute's instructions and
      * language choice where it has none, sent as exam_context. Partner API traffic
-     * brings its own exam_context and is left as it is; nothing set anywhere leaves
-     * the request exactly as before. A subject chosen here is the subject of every
+     * brings its own exam_context and is left as it is; a test that set nothing still
+     * sends its spelling check (HIGHLIGHT unless turned OFF). A subject chosen here is the subject of every
      * question. Read outside any transaction; a failed lookup means the assessment's
      * own settings only, never a failed check.
      *

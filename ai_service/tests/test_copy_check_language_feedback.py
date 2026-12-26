@@ -37,8 +37,15 @@ def test_prose_papers_are_checked_with_the_switch_off():
     assert lf.enabled({}, written)
     assert lf.enabled({"subject": "Hindi", "language_feedback": None}, [{"question_type": "LONG_ANSWER"}])
     assert lf.enabled({"subject": "Science"}, [{"question_type": "SHORT_ANSWER"}])
-    # ... also when the institute left it OFF (OFF is not in the context at all)
+    # ... also when nothing was chosen (no language_feedback in the context at all)
     assert lf.enabled({"answer_language": "en"}, written)
+    # A test whose teacher turned the check OFF is not, prose or not.
+    assert not lf.enabled({"language_feedback": "OFF", "subject": "Cost and Management Accounting"}, written)
+    assert not lf.enabled({"language_feedback": "off"}, written)
+    # A printed deduction scheme still needs its errors found to be marked at all.
+    assert lf.enabled({"language_feedback": "OFF", "deduction_scheme": [
+        {"symbol": "S", "marks": 0.5, "covers": "spelling"}]}, written) == lf.enabled(
+        {"deduction_scheme": [{"symbol": "S", "marks": 0.5, "covers": "spelling"}]}, written)
     # A maths paper, an all-objective paper and a language it cannot check are not.
     assert not lf.enabled({"subject": "Mathematics"}, [{"question_type": "SUBJECTIVE"}])
     assert not lf.enabled({"subject": "\u0917\u0923\u093f\u0924"}, [{"question_type": "SUBJECTIVE"}])

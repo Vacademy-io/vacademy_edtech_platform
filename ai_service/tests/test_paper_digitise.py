@@ -713,3 +713,84 @@ def test_extract_questions_sends_the_restored_numbers_and_holds_to_the_split(mon
                                              expected_total=None))
     assert "7. Find x." not in prompts[0] and "1. Find x." in prompts[0]
     assert paper.paper_total == 40
+
+
+# ---------------------------------------------------------------------------
+# rubric from a marking scheme that counts its figures differently
+# ---------------------------------------------------------------------------
+
+def test_scheme_figures_split_inside_one_point_are_added_up_for_it():
+    points = ["(i) EOQ = 800 units (1.5 marks); orders per year = 20 (0.5 marks)", "(ii) ROL = 700",
+              "(iii) Minimum = 300", "(iv) Maximum = 1,320", "(v) Average = 810", "(vi) Danger = 150"]
+    raw = _q("Q3", "CALCULATE the stock levels.", marks=10, marking_points=points,
+             marking_point_marks=[1.5, 0.5, 2, 2, 2, 1, 1])
+    rubric = pd.marking_rubric(raw)
+    assert [c["max_marks"] for c in rubric["rubric"]] == [2.0, 2.0, 2.0, 2.0, 1.0, 1.0]
+    assert rubric["rubric"][0]["evaluation_guidelines"] == points[0]
+
+
+def test_points_after_the_scheme_figures_run_out_join_the_last_one():
+    points = ["Cost of materials = 1,26,000 (2 marks)", "Abnormal loss = 6,300 (1.5 marks)",
+              "Cost borne by usable material = 1,19,700 (1.5 marks)", "Effective cost per kg = 66.50"]
+    raw = _q("Q5", "COMPUTE the costs.", marks=5, marking_points=points, marking_point_marks=[2, 1.5, 1.5])
+    rubric = pd.marking_rubric(raw)
+    assert [c["max_marks"] for c in rubric["rubric"]] == [2.0, 1.5, 1.5]
+    assert rubric["rubric"][2]["evaluation_guidelines"] == f"{points[2]}; {points[3]}"
+
+
+def test_fewer_figures_than_points_with_no_figure_in_the_points_keep_the_equal_split():
+    # Which of the four points share the 2 marks is not known: the split stays equal.
+    raw = _q("Q2(a)", "EXPLAIN ABC analysis.", marks=3, marking_points=["concept", "A", "B", "C"],
+             marking_point_marks=[1, 2])
+    assert [c["max_marks"] for c in pd.marking_rubric(raw)["rubric"]] == [0.75, 0.75, 0.75, 0.75]
+
+
+def test_scheme_figures_that_do_not_add_up_keep_the_equal_split():
+    raw = _q("Q6", "Explain.", marks=3, marking_points=["a", "b", "c", "d"], marking_point_marks=[1, 1])
+    assert [c["max_marks"] for c in pd.marking_rubric(raw)["rubric"]] == [0.75, 0.75, 0.75, 0.75]
+
+
+def test_any_two_of_four_listed_points_is_two_criteria_met_by_any_of_them():
+    points = ["Continuity in production", "Lower ordering cost", "Less management attention", "Systematic working"]
+    raw = _q("Q2(b)", "STATE any two advantages of ABC analysis.", marks=2, marking_points=points,
+             marking_point_marks=[1, 1])
+    rubric = pd.marking_rubric(raw)
+    assert [c["max_marks"] for c in rubric["rubric"]] == [1.0, 1.0]
+    assert all(p in rubric["evaluation_instructions"] for p in points)
+    assert "any 2" in rubric["evaluation_instructions"]
+
+
+def test_any_one_without_the_scheme_saying_so_is_not_a_choice():
+    raw = _q("Q7", "Give any one reason and explain its effect.", marks=2,
+             marking_points=["A valid reason", "Its effect explained"], marking_point_marks=[1, 1])
+    rubric = pd.marking_rubric(raw)
+    assert [c["criteria_name"] for c in rubric["rubric"]] == ["Point 1", "Point 2"]
+
+
+def test_any_one_is_never_read_as_a_choice_of_points():
+    raw = _q("Q8", "Write a paragraph on any one of the following topics.", marks=5,
+             marking_points=["intro", "body", "examples", "language", "conclusion"], marking_point_marks=[5])
+    assert [c["criteria_name"] for c in pd.marking_rubric(raw)["rubric"]] == [f"Point {i}" for i in range(1, 6)]
+
+
+def test_any_two_with_unequal_figures_is_two_different_parts():
+    raw = _q("Q9", "Explain any two causes and give one example.", marks=5,
+             marking_points=["cause one", "cause two", "cause three", "an example"], marking_point_marks=[3, 2])
+    assert not any(" of " in c["criteria_name"] for c in pd.marking_rubric(raw)["rubric"])
+
+
+def test_a_point_printing_its_own_marks_after_the_figures_ran_out_is_not_merged():
+    points = ["Cost = 1,26,000 (2 marks)", "Loss = 6,300 (1.5 marks)", "Borne = 1,19,700 (1.5 marks)",
+              "Per kg = 66.50 (1 mark)"]
+    raw = _q("Q5", "COMPUTE.", marks=5, marking_points=points, marking_point_marks=[2, 1.5, 1.5])
+    assert len(pd.marking_rubric(raw)["rubric"]) == 4
+
+
+def test_a_teachers_own_criteria_drop_the_any_n_instructions():
+    from app.services.copy_check import rubric as rb
+    raw = _q("Q2(b)", "STATE any two advantages.", marks=2, marking_points=["a", "b", "c", "d"],
+             marking_point_marks=[1, 1])
+    made = pd.marking_rubric(raw)
+    assert rb.drop_points_instructions(made) is made          # still the paper read's own
+    edited = dict(made, rubric=[{"criteria_name": "Advantages", "max_marks": 2.0}])
+    assert rb.drop_points_instructions(edited)["evaluation_instructions"] == pd.CRITERIA_INSTRUCTIONS

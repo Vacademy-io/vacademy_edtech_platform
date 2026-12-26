@@ -156,7 +156,7 @@ def repair_alternative_split(question: dict[str, Any], rubric: dict[str, Any], m
     return _alternative_rubric(alternatives, [], max_marks)
 
 
-_PAPER_CRITERION = re.compile(r"\s*(point \d+|correct answer)\s*", re.I)
+_PAPER_CRITERION = re.compile(r"\s*(point \d+(?: of \d+)?|correct answer)\s*", re.I)
 
 
 def drop_points_instructions(rubric: dict[str, Any]) -> dict[str, Any]:
@@ -167,10 +167,13 @@ def drop_points_instructions(rubric: dict[str, Any]) -> dict[str, Any]:
     teacher's, it is swapped for one that leaves the marks to their guidelines.
     Instructions anyone wrote themselves are never touched. Applied when the rubric is
     read, so tests already saved are covered."""
-    from ..paper_digitise import CRITERIA_INSTRUCTIONS, POINTS_INSTRUCTIONS
+    from ..paper_digitise import ANY_N_INSTRUCTIONS_START, CRITERIA_INSTRUCTIONS, POINTS_INSTRUCTIONS
 
     items = [c for c in (rubric or {}).get("rubric") or [] if isinstance(c, dict)]
-    if str((rubric or {}).get("evaluation_instructions") or "").strip() != POINTS_INSTRUCTIONS:
+    said = str((rubric or {}).get("evaluation_instructions") or "").strip()
+    # An "any N of these" rubric's instructions list the paper's points: stale too once
+    # a teacher's own criteria replace "Point 1 of N".
+    if said != POINTS_INSTRUCTIONS and not said.startswith(ANY_N_INSTRUCTIONS_START):
         return rubric
     if not items or all(_PAPER_CRITERION.fullmatch(str(c.get("criteria_name") or "")) for c in items):
         return rubric

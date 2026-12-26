@@ -25,6 +25,7 @@ from ..chat_llm_client import ChatLLMClient
 from ...repositories.copy_check_rubric_repository import CopyCheckRubricRepository
 from ...repositories import copy_check_render_snapshot_repository as render_snapshot
 from . import annotator, answer_language, batch_grading, callbacks, cbe_render, cancellation, copy_structure, deduction_check, deduction_scheme, evaluation_table, language_check, language_feedback, language_vision, locate, math_reread, option_letter, orientation, page_order, review, token_ledger, typed_answers, vision_transcript
+from .annotator import numbered_otherwise as _numbered_otherwise
 from .choice_groups import counted_awarded, counted_flags, resolve_paper_max
 from .failure import (
     COPY_UNREADABLE,
@@ -1491,6 +1492,13 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
         # rendered exactly as before.
         panel = ({"comment_placement": "OUTSIDE", "question_labels": _printed_labels(questions)}
                  if str(req.get("comment_placement") or "").strip().upper() == "OUTSIDE" else {})
+        if not panel and not is_api_actor(billing["billing_actor"]):
+            # The inside copy names questions by the numbers printed on the paper
+            # ("Q4(a)", not the running "Q21") when they differ from the running ones.
+            # Partner copies are drawn as before.
+            inside_labels = _numbered_otherwise(_printed_labels(questions), verdicts)
+            if inside_labels:
+                panel["question_labels"] = inside_labels
         if table_data:
             panel["evaluation_table"] = table_data
         if req.get("pen_style"):

@@ -9,6 +9,7 @@ checker.
 from __future__ import annotations
 
 import logging
+import math
 from typing import Any, Optional
 
 logger = logging.getLogger(__name__)
@@ -35,6 +36,59 @@ _DARK_LIMIT = 70
 _BELOW_REACH = 1.8
 
 
+# A straight run this long (pixels at _DPI) is a ruled line, not writing.
+_RULE_RUN = 61
+# The tilts of a photographed page its ruled lines are looked for at, in degrees.
+_RULE_TILTS = (-3.0, -2.5, -2.0, -1.5, -1.0, -0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0)
+
+
+def _long_lines(rules: Any, width: int) -> int:
+    """How many of `rules` run across most of the page."""
+    import cv2
+    import numpy as np
+
+    count, _labels, stats, _ = cv2.connectedComponentsWithStats(rules, connectivity=8)
+    return int(np.count_nonzero(stats[1:, cv2.CC_STAT_WIDTH] >= width * 0.4)) if count > 1 else 0
+
+
+def _ruled_lines(ink: Any) -> Any:
+    """The ruled lines among `ink` (0/1, uint8), level or tilted a little.
+
+    A level line is a long run along one pixel row. On a photo taken at a slight
+    angle the lines slope, step from row to row every few dozen pixels, and no
+    run along one row is long enough: every line of a blank ruled page then
+    counted as writing, the page had no gap two lines tall, and the remarks that
+    belonged on it were written on other pages. Each tilt is straightened by a
+    shear, its long runs found, and the shear undone."""
+    import cv2
+    import numpy as np
+
+    kernel = np.ones((1, _RULE_RUN), np.uint8)
+    rules = cv2.morphologyEx(ink, cv2.MORPH_OPEN, kernel)
+    h, w = ink.shape[:2]
+    if _long_lines(rules, w) >= 3:
+        return rules              # a level page: its lines are found already
+    tilted = np.zeros_like(ink)
+    for deg in _RULE_TILTS:
+        k = math.tan(math.radians(deg))
+        pad = int(math.ceil(abs(k) * w)) + 2
+        # y' = y - k*x (+pad): a line falling by k per pixel comes out level.
+        shear = np.float32([[1.0, 0.0, 0.0], [-k, 1.0, pad if k > 0 else 0.0]])
+        level = cv2.warpAffine(ink, shear, (w, h + pad), flags=cv2.INTER_NEAREST, borderValue=0)
+        # Two pixel rows: a tilt between the ones tried leaves a step every few dozen pixels.
+        level = cv2.dilate(level, np.ones((2, 1), np.uint8))
+        found = cv2.morphologyEx(level, cv2.MORPH_OPEN, kernel)
+        if not found.any():
+            continue
+        back = cv2.warpAffine(found, cv2.invertAffineTransform(shear), (w, h),
+                              flags=cv2.INTER_NEAREST, borderValue=0)
+        tilted |= back
+    if tilted.any():
+        # Undoing the shear on whole pixels leaves the odd pixel of the line behind.
+        tilted = cv2.dilate(tilted, np.ones((3, 1), np.uint8)) & ink
+    return rules | tilted
+
+
 class BlankPage:
     """The free space of one page, updated as the checker writes on it."""
 
@@ -59,8 +113,7 @@ class BlankPage:
         background = cv2.morphologyEx(gray, cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))
         ink = (cv2.subtract(background, gray) > _CONTRAST).astype(np.uint8)
         # Ruled lines are not writing: a teacher writes across them.
-        rules = cv2.morphologyEx(ink, cv2.MORPH_OPEN, np.ones((1, 61), np.uint8))
-        ink = cv2.subtract(ink, rules)
+        ink = cv2.subtract(ink, _ruled_lines(ink))
         # Specks of paper grain are not writing either, nor are the flat dashes
         # of a dashed or dotted ruling.
         count, labels, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)

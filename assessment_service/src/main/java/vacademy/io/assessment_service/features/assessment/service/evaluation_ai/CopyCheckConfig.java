@@ -26,7 +26,7 @@ import java.util.function.Supplier;
  *   <li>{@code subject} / {@code level} - who marks it ("English", "CBSE Class X");</li>
  *   <li>{@code instructions} - the institute's marking instructions for the grader;</li>
  *   <li>{@code language_feedback} - HIGHLIGHT marks spelling and grammar errors with a
- *       correction and deducts nothing; OFF (or unset) leaves them alone.</li>
+ *       correction and deducts nothing; OFF leaves them alone (sent as OFF, never left out).</li>
  *   <li>{@code deduction_scheme} - the mark-deduction scheme printed on the answer sheet
  *       (symbol, marks, what it covers); the copy is then marked in it and each written
  *       answer scores max minus its deductions. Validated by ai_service
@@ -206,7 +206,9 @@ public final class CopyCheckConfig {
         if (own.getLevel() != null) ctx.put("level", own.getLevel());
         if (own.getSubject() != null) ctx.put("subject", own.getSubject());
         if (instructions != null) ctx.put("instructions", instructions);
-        if (HIGHLIGHT.equals(language)) ctx.put("language_feedback", HIGHLIGHT);
+        // OFF goes too: ai_service checks the spelling of a prose paper that says
+        // nothing, so a test that turned the check off must say so.
+        ctx.put("language_feedback", HIGHLIGHT.equals(language) ? HIGHLIGHT : OFF);
         if (own.getDeductionScheme() != null) ctx.put("deduction_scheme", own.getDeductionScheme());
         if (own.getAnswerLanguage() != null) ctx.put("answer_language", own.getAnswerLanguage());
         if (own.getBoard() != null) ctx.put("board", own.getBoard());

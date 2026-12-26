@@ -255,7 +255,7 @@ Rules for the document(s) above (they override rules 4 and 5 where they apply):
 A. Match every entry to its question by the printed question number (and section, when numbering restarts). An entry with no matching question is ignored; never create a question from it.
 B. Answers. When the document gives a question's answer, use it - for MCQS/MCQM/TRUE_FALSE as correct_options (map the printed letter/number or option text to the option's preview_id), otherwise as ans - and set answer_source "paper". Only a question it does not cover falls back to rule 5.
 C. Marks. When the paper prints no marks for a question but the marking scheme does, use the scheme's figure and set marks_source "scheme". When both print a figure, the paper's figure stays.
-D. Marking points. When the marking scheme lists value points or steps for a question, copy them as that question's marking_points (one point or step each, in order, short and verbatim) and add "marking_point_marks": [numbers], the marks the scheme gives each point, same order and length as marking_points (leave it [] when the scheme gives no per-point marks). These replace the points you would otherwise write. For an "Either ... OR ..." question put each alternative's points and marks in its own "marking_alternatives" entry (rule 3).
+D. Marking points. When the marking scheme lists value points or steps for a question, copy them as that question's marking_points (one point or step each, in order, short and verbatim) and add "marking_point_marks": [numbers], the marks the scheme gives each point, same order and length as marking_points (leave it [] when the scheme gives no per-point marks). Exactly one number per point: when the scheme gives one figure for several points together ("the three categories - 2 marks"), write them as ONE point; when it gives two figures inside one step ("EOQ 1.5, orders per year 0.5"), write two points. When the question asks for "any N" of several acceptable points, list every acceptable point and give each the marks one of them earns. These replace the points you would otherwise write. For an "Either ... OR ..." question put each alternative's points and marks in its own "marking_alternatives" entry (rule 3).
 """
 
 
@@ -681,6 +681,124 @@ def _scheme_point_marks(raw: Dict[str, Any], count: int) -> Optional[List[float]
     return [float(v) for v in values if v is not None]
 
 
+# A mark figure written in a scheme point: "... = 800 units (1.5 marks)".
+_POINT_FIGURE = re.compile(r"\((\d+(?:\.\d+)?)\s*marks?\)", re.I)
+
+
+def _regrouped_scheme_points(points: List[str], raw: Dict[str, Any],
+                             max_marks: float) -> Optional[Tuple[List[str], List[float]]]:
+    """The scheme's per-point marks when the model listed them in another count than
+    its points, regrouped so each point carries its own figure: (points, marks).
+
+    A scheme often marks two steps written as one point ("EOQ ... (1.5 marks);
+    orders per year ... (0.5 marks)") or one figure for several points ("the
+    three categories - 2 marks"). With the counts apart, every such question was
+    split equally: a printed 2/2/2/2/1/1 came out 1.67 each, a 2/1.5/1.5 as
+    1.25 four times. A point that names as many figures as come next takes them
+    all; points after the figures run out belong to the last one. Only when the
+    figures add up to the question's marks and every one finds a point; None
+    otherwise (the equal split stands)."""
+    marks = [_num(m) for m in (raw.get("marking_point_marks") or [])]
+    if (not points or not marks or len(marks) == len(points)
+            or any(m is None or m < 0 for m in marks)
+            or abs(sum(m for m in marks if m is not None) - max_marks) > 0.01):
+        return None
+    values = [float(m) for m in marks if m is not None]
+    out_points: List[str] = []
+    out_marks: List[float] = []
+    # Fewer figures than points: which points share a figure is only known when
+    # every point given one prints that figure itself ("... (1.5 marks)").
+    fewer = len(values) < len(points)
+    i = 0
+    for point in points:
+        figures = [float(f) for f in _POINT_FIGURE.findall(point)]
+        if i >= len(values):
+            if figures:
+                return None       # a point printing marks of its own after the figures ran out
+            out_points[-1] = f"{out_points[-1]}; {point}"
+            continue
+        take = 1
+        if (len(figures) > 1 and i + len(figures) <= len(values)
+                and all(abs(values[i + j] - f) < 0.01 for j, f in enumerate(figures))):
+            take = len(figures)
+        if fewer and not (len(figures) == 1 and abs(figures[0] - values[i]) < 0.01):
+            return None
+        out_points.append(point)
+        out_marks.append(round(sum(values[i:i + take]), 2))
+        i += take
+    if i != len(values) or not out_points:
+        return None
+    return out_points, out_marks
+
+
+_ANY_N = re.compile(r"\bany\s+(one|two|three|four|five|six|seven|eight|\d+)\b", re.I)
+_COUNT_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8}
+
+
+def _points_asked(raw: Dict[str, Any], available: int) -> Optional[int]:
+    """"State any two advantages": how many of the listed points the answer needs,
+    when the question asks for fewer than the scheme lists. None otherwise."""
+    text = re.sub(r"<[^>]+>", " ", str((raw.get("question") or {}).get("content") or ""))
+    found = _ANY_N.search(text)
+    if not found:
+        return None
+    word = found.group(1).lower()
+    n = _COUNT_WORDS.get(word) or (int(word) if word.isdigit() else 0)
+    # "Any one" is left alone: a paragraph on "any one of the following topics" or
+    # "can any one person ..." is marked on its points, not on one of them.
+    if not 2 <= n < available:
+        return None
+    # Only when the scheme marks it that way too: N figures making up the question
+    # ("any two, 1 mark each" over four listed points), or the same figure on every
+    # listed point, N of which make up the question. "Give any one reason and
+    # explain it" is two parts to cover, not one of two.
+    marks = [_num(m) for m in (raw.get("marking_point_marks") or [])]
+    if not marks or any(m is None for m in marks):
+        return None
+    values = [float(m) for m in marks if m is not None]
+    total = _num(raw.get("marks")) or 0.0
+    equal = max(values) - min(values) <= 0.01
+    # "Explain any two causes and give one example" (3 + 2) is two different parts.
+    if len(values) == n and equal and abs(sum(values) - total) <= 0.01:
+        return n
+    if len(values) == available and equal and abs(values[0] * n - total) <= 0.01:
+        return n
+    return None
+
+
+# How an "any N of these" rubric's instructions start (copy_check/rubric.py
+# recognises it as written by the paper read).
+ANY_N_INSTRUCTIONS_START = "The question asks for any"
+
+
+def _any_n_rubric(points: List[str], n: int, tags: List[str], max_marks: float) -> Dict[str, Any]:
+    """A rubric for "any N of these": N equal criteria, each met by any listed point
+    not credited already. The scheme's own per-point marks (1 each for "any two",
+    over four listed advantages) were read as four points to cover, so two
+    correct advantages earned half the question."""
+    each = round(max_marks / n, 2)
+    shares = [each] * (n - 1) + [round(max_marks - each * (n - 1), 2)]
+    accepted = "; ".join(f"({i + 1}) {p}" for i, p in enumerate(points))
+    return {
+        "max_marks": max_marks,
+        "partial_marking_enabled": True,
+        "evaluation_instructions": (
+            f"{ANY_N_INSTRUCTIONS_START} {n} of the points listed here, and each criterion is one of them: "
+            f"{accepted}. Credit each point the answer gives once, in any wording, in the order written; "
+            "half marks for a partially correct point. Points beyond the number asked earn nothing more."),
+        "rubric": [
+            {
+                "criteria_name": f"Point {i + 1} of {n}",
+                "max_marks": shares[i],
+                "keywords": tags if i == n - 1 else [],
+                "evaluation_guidelines": ("One valid point from the listed ones, correctly stated, "
+                                          "that no earlier criterion has credited"),
+            }
+            for i in range(n)
+        ],
+    }
+
+
 # What every rubric built from a paper's marking points tells the checker.
 POINTS_INSTRUCTIONS = (
     "Mark against the points below. Award a point's marks when the student's answer "
@@ -832,6 +950,14 @@ def marking_rubric(raw: Dict[str, Any]) -> Dict[str, Any]:
         rest, split = _take_quality_split(points, max_marks)
         if split:
             return _quality_rubric(split, " ".join(rest), tags, max_marks)
+    asked = _points_asked(raw, len(points)) if qtype not in ANSWER_TYPES_WITH_KEY else None
+    if asked and not alternatives:
+        return _any_n_rubric(points, asked, tags, max_marks)
+    regrouped = (_regrouped_scheme_points(points, raw, max_marks)
+                 if qtype not in ANSWER_TYPES_WITH_KEY and not alternatives else None)
+    if regrouped:
+        points = regrouped[0]
+        raw = dict(raw, marking_point_marks=regrouped[1])
     if qtype in ANSWER_TYPES_WITH_KEY or not points:
         source = raw.get("answer_source")
         if qtype in ANSWER_TYPES_WITH_KEY and source == "none":
