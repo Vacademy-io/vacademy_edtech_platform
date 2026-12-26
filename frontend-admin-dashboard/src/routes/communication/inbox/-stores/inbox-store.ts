@@ -1,14 +1,38 @@
 import { create } from 'zustand';
-import { InboxConversation, InboxFilter, InboxMessage } from '../-services/inbox-api';
+import {
+    InboxConversation,
+    InboxFilter,
+    InboxLeadFilters,
+    InboxMessage,
+} from '../-services/inbox-api';
 import type { ApiErrorInfo } from '../-utils/whatsapp-errors';
+
+export const NO_LEAD_FILTERS: InboxLeadFilters = {
+    tiers: [],
+    notMarked: false,
+    audienceIds: [],
+    statusKeys: [],
+    counsellorIds: [],
+    unassigned: false,
+};
+
+/** How many of the lead filters are in use. */
+export const countLeadFilters = (f: InboxLeadFilters): number =>
+    f.tiers.length +
+    f.audienceIds.length +
+    f.statusKeys.length +
+    f.counsellorIds.length +
+    Number(f.notMarked) +
+    Number(f.unassigned);
 
 interface InboxState {
     conversations: InboxConversation[];
     selectedPhone: string | null;
     messages: InboxMessage[];
     searchQuery: string;
-    /** ALL | UNANSWERED (bot handed over, nobody replied) | FAILED (a send was refused). */
+    /** UNANSWERED: they wrote last. HANDED_OVER: the bot stepped aside. FAILED: a send was refused. */
     filter: InboxFilter;
+    leadFilters: InboxLeadFilters;
     isLoadingConversations: boolean;
     isLoadingMessages: boolean;
     /**
@@ -32,6 +56,7 @@ interface InboxState {
     appendMessage: (message: InboxMessage) => void;
     setSearchQuery: (query: string) => void;
     setFilter: (filter: InboxFilter) => void;
+    setLeadFilters: (patch: Partial<InboxLeadFilters>) => void;
     setIsLoadingConversations: (loading: boolean) => void;
     setIsLoadingMessages: (loading: boolean) => void;
     setConversationsError: (error: ApiErrorInfo | null) => void;
@@ -53,6 +78,7 @@ export const useInboxStore = create<InboxState>((set) => ({
     messages: [],
     searchQuery: '',
     filter: 'ALL',
+    leadFilters: NO_LEAD_FILTERS,
     isLoadingConversations: false,
     isLoadingMessages: false,
     conversationsError: null,
@@ -84,10 +110,15 @@ export const useInboxStore = create<InboxState>((set) => ({
     setMessages: (messages) => set({ messages }),
     prependMessages: (olderMessages) =>
         set((state) => ({ messages: [...olderMessages, ...state.messages] })),
-    appendMessage: (message) =>
-        set((state) => ({ messages: [...state.messages, message] })),
+    appendMessage: (message) => set((state) => ({ messages: [...state.messages, message] })),
     setSearchQuery: (query) => set({ searchQuery: query }),
     setFilter: (filter) => set({ filter, conversationOffset: 0, hasMoreConversations: true }),
+    setLeadFilters: (patch) =>
+        set((state) => ({
+            leadFilters: { ...state.leadFilters, ...patch },
+            conversationOffset: 0,
+            hasMoreConversations: true,
+        })),
     setIsLoadingConversations: (loading) => set({ isLoadingConversations: loading }),
     setIsLoadingMessages: (loading) => set({ isLoadingMessages: loading }),
     setConversationsError: (conversationsError) => set({ conversationsError }),
@@ -118,8 +149,8 @@ export const useInboxStore = create<InboxState>((set) => ({
     markConversationAnswered: (phone) =>
         set((state) => ({
             conversations:
-                // On the Unanswered tab an answered conversation no longer belongs in the list.
-                state.filter === 'UNANSWERED'
+                // On these tabs an answered conversation no longer belongs in the list.
+                state.filter === 'UNANSWERED' || state.filter === 'HANDED_OVER'
                     ? state.conversations.filter((c) => c.phone !== phone)
                     : state.conversations.map((c) =>
                           c.phone === phone

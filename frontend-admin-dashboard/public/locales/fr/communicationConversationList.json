@@ -20,6 +20,10 @@
             "label": "Sans réponse",
             "title": "Le chatbot les a transmises et personne n'a encore répondu"
         },
+        "handedOver": {
+            "label": "Transmis par le bot",
+            "title": "Le chatbot s'est retiré ici et personne n'a encore répondu"
+        },
         "failed": {
             "label": "Non livré",
             "title": "Conversations où un message a été refusé par WhatsApp"
@@ -28,7 +32,9 @@
     "empty": {
         "unanswered": "Toutes les conversations ont reçu une réponse",
         "failed": "Tous les messages ont été livrés",
-        "all": "Aucune conversation pour l'instant"
+        "all": "Aucune conversation pour l'instant",
+        "handedOver": "Aucun chat transmis par le bot n'attend",
+        "leadFilters": "Aucun chat ne correspond à ces filtres"
     },
     "escalation": {
         "maxTurns": "La conversation a atteint sa limite de réponses automatiques",

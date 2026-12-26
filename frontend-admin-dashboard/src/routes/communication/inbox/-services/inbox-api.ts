@@ -3,7 +3,19 @@ import { WHATSAPP_INBOX_BASE } from '@/constants/urls';
 import type { WhatsAppTemplateButton } from '@/components/shared/whatsapp/whatsapp-template-buttons';
 import type { MessageOrigin } from '@/components/shared/whatsapp/message-origin';
 
-export type InboxFilter = 'ALL' | 'UNANSWERED' | 'FAILED';
+export type InboxFilter = 'ALL' | 'UNANSWERED' | 'HANDED_OVER' | 'FAILED';
+
+/** Keep only the chats of these leads. Empty lists and false mean "do not narrow by this". */
+export interface InboxLeadFilters {
+    /** Tier keys set by a person; what a lead's score alone suggests does not count. */
+    tiers: string[];
+    /** Chats nobody has marked yet, people who are not leads included. */
+    notMarked: boolean;
+    audienceIds: string[];
+    statusKeys: string[];
+    counsellorIds: string[];
+    unassigned: boolean;
+}
 
 /**
  * Why the chatbot handed a conversation to a human. EXISTING_LEAD: a lead already in the CRM
@@ -207,10 +219,17 @@ export async function getConversations(
     instituteId: string,
     offset = 0,
     limit = 30,
-    filter: InboxFilter = 'ALL'
+    filter: InboxFilter = 'ALL',
+    leads?: InboxLeadFilters
 ): Promise<InboxConversation[]> {
-    const params: Record<string, string | number> = { instituteId, offset, limit };
+    const params: Record<string, string | number | boolean> = { instituteId, offset, limit };
     if (filter !== 'ALL') params.filter = filter;
+    if (leads?.tiers.length) params.leadTiers = leads.tiers.join(',');
+    if (leads?.notMarked) params.leadNotMarked = true;
+    if (leads?.audienceIds.length) params.leadAudienceIds = leads.audienceIds.join(',');
+    if (leads?.statusKeys.length) params.leadStatusKeys = leads.statusKeys.join(',');
+    if (leads?.counsellorIds.length) params.leadCounsellorIds = leads.counsellorIds.join(',');
+    if (leads?.unassigned) params.leadUnassigned = true;
     const { data } = await authenticatedAxiosInstance.get(`${WHATSAPP_INBOX_BASE}/conversations`, {
         params,
     });

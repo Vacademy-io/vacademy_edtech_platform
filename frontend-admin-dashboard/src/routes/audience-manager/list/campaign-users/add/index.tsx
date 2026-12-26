@@ -91,10 +91,10 @@ function buildAddResponseSearchSchema(t: TFunction) {
         campaignId: z.string().min(1, t('schema.campaignIdRequired')),
         campaignName: z.string().optional(),
         customFields: z.string().optional(), // JSON string of custom fields
-        // Opened from All Leads / Check Lead → Add New Lead: assign the lead (see
+        // Opened from All Leads / Check Lead / a WhatsApp chat → Add New Lead: assign the lead (see
         // handleSubmit) and go back to that page instead of the audience's users list.
-        from: z.enum(['all-leads', 'lead-lookup']).optional(),
-        // Check Lead hands over the number / address it just searched for.
+        from: z.enum(['all-leads', 'lead-lookup', 'whatsapp-inbox']).optional(),
+        // The number / address Check Lead searched for, or the chat's number.
         prefillPhone: z.string().optional(),
         prefillEmail: z.string().optional(),
     });
@@ -223,11 +223,11 @@ export function AddResponsePage() {
     const { instituteDetails } = useInstituteDetailsStore();
     const instituteId = instituteDetails?.id;
 
-    // From All Leads (or Check Lead) the lead always gets an owner: an admin picks
+    // From All Leads (or Check Lead, or a WhatsApp chat) the lead always gets an owner: an admin picks
     // the counsellor, anyone else (the counsellor filling the form) becomes the owner
     // themselves. From a list, an admin may pick one too; left empty, the usual
     // routing applies.
-    const fromAllLeads = search.from === 'all-leads' || search.from === 'lead-lookup';
+    const fromAllLeads = search.from !== undefined;
     const canPickCounsellor = isAdminForInstitute(instituteId);
     const [assignedCounsellor, setAssignedCounsellor] = useState<CounsellorOption | null>(null);
 
@@ -482,6 +482,10 @@ export function AddResponsePage() {
     };
 
     const handleBack = () => {
+        if (search.from === 'whatsapp-inbox') {
+            navigate({ to: '/communication/inbox', search: { phone: search.prefillPhone } });
+            return;
+        }
         if (search.from === 'lead-lookup') {
             navigate({ to: '/audience-manager/lead-lookup' });
             return;
@@ -667,6 +671,7 @@ export function AddResponsePage() {
             // Invalidate the campaign users query to refresh the list
             queryClient.invalidateQueries({ queryKey: ['campaignUsers'] });
             queryClient.invalidateQueries({ queryKey: ['recent-leads'] });
+            queryClient.invalidateQueries({ queryKey: ['inbox-leads'] });
 
             // An intake that takes applications now: they may want to apply while they are here.
             const intake = activeIntakes.find((i) => i.id === interest.intakeId);

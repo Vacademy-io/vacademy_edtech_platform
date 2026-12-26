@@ -1,19 +1,43 @@
-import { useEffect, useCallback, useRef } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { getInstituteId } from '@/constants/helper';
-import { useInboxStore } from '../-stores/inbox-store';
+import { SidebarProvider } from '@/components/ui/sidebar';
+import { useOpenLeadProfile } from '@/routes/engagement-engines/dashboard/outcomes/-hooks/use-open-lead-profile';
+import { useDebouncedValue } from '@/routes/erp/people/-hooks/use-debounced-value';
+import { countLeadFilters, useInboxStore } from '../-stores/inbox-store';
 import { getConversations, getMessages, searchConversations } from '../-services/inbox-api';
 import { ConversationList } from './conversation-list';
 import { ChatPanel } from './chat-panel';
+import { LeadFilters } from './lead-filters';
+import { LeadPanel } from './lead-panel';
+import { inboxLeadsQuery, useInboxLead, useInboxLeads } from '../-hooks/use-inbox-leads';
+import { mainEntry, nextToMark } from '../-utils/inbox-leads';
+import type { InboxLeadEntry } from '../-services/inbox-leads-api';
 import { describeApiError } from '../-utils/whatsapp-errors';
 import { ArrowClockwise } from '@phosphor-icons/react';
 import { shouldAdoptUrlPhone, urlSearchFor } from '../-utils/inbox-url-sync';
 
+const StudentSidebar = lazy(() =>
+    import(
+        '@/routes/manage-students/students-list/-components/students-list/student-side-view/student-side-view'
+    ).then((m) => ({ default: m.StudentSidebar }))
+);
+
 const POLL_INTERVAL = 20000; // 20 seconds
+
+/** The lead side sheet is this wide wherever it opens. A variable the sheet reads. */
+const LEAD_SHEET_STYLE = { ['--sidebar-width' as string]: '565px' };
+
+/** From this width up (Tailwind xl) the lead sits beside the chat; below it covers part of it. */
+const hasRoomForLead = () => window.matchMedia('(min-width: 1280px)').matches;
 
 export function InboxPage() {
     const { t } = useTranslation('communicationInboxPage');
+    const { t: tLead } = useTranslation('communicationLeadPanel');
+    const queryClient = useQueryClient();
     const instituteId = getInstituteId() || '';
     // The inbox is also embedded as a tab inside /communication/notification-hub, where the
     // /communication/inbox route is not active. Reading its search with `from` would throw
@@ -28,6 +52,8 @@ export function InboxPage() {
         selectedPhone,
         searchQuery,
         filter,
+        leadFilters,
+        conversations,
         setConversations,
         appendConversations,
         setMessages,
@@ -43,6 +69,28 @@ export function InboxPage() {
     } = useInboxStore();
 
     const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const latestLoad = useRef(0);
+    /** What the chats on screen were loaded for. */
+    const shownView = useRef('');
+    // Searching also asks the CRM for the name, so not on every key; an emptied box answers at once.
+    const typed = useDebouncedValue(searchQuery);
+    const searchText = searchQuery ? typed : '';
+    const view = JSON.stringify([instituteId, searchText, filter, leadFilters]);
+    const [isLeadOpen, setIsLeadOpen] = useState(hasRoomForLead);
+    const [isFindingNext, setIsFindingNext] = useState(false);
+    const [isProfileOpen, setIsProfileOpen] = useState(false);
+
+    const phones = useMemo(() => conversations.map((c) => c.phone), [conversations]);
+    const { leads, offered: leadsOffered } = useInboxLeads(instituteId, phones);
+    const isLeadFiltered = countLeadFilters(leadFilters) > 0;
+    // The panel's own query: it still names the open chat when a filter takes it off the list.
+    const knownLead = selectedPhone ? leads[selectedPhone] : undefined;
+    const openChat = useInboxLead(
+        instituteId,
+        leadsOffered === false ? '' : selectedPhone ?? '',
+        knownLead
+    );
+    const openLead = (selectedPhone && openChat.data?.[selectedPhone]) || knownLead;
 
     // The open conversation and ?phone= are kept in step in both directions. URL -> store covers
     // the first paint after a refresh, a pasted link and the browser's back button; store -> URL
@@ -76,60 +124,75 @@ export function InboxPage() {
         }
     }, [isInboxRoute, selectedPhone, selectedFromUrl, navigate]);
 
-    const loadConversations = useCallback(async (reset = false) => {
-        setIsLoadingConversations(true);
-        try {
-            const offset = reset ? 0 : conversationOffset;
-            if (reset) resetOffset();
+    const loadConversations = useCallback(
+        async (reset = false) => {
+            // Only the newest answer counts: a slow one for an earlier filter must not replace it.
+            const load = ++latestLoad.current;
+            setIsLoadingConversations(true);
+            try {
+                const offset = reset ? 0 : conversationOffset;
+                if (reset) resetOffset();
 
-            // Search spans every conversation regardless of the active filter — a name you type
-            // should be findable whether or not it is currently waiting on a reply.
-            const data = searchQuery
-                ? await searchConversations(instituteId, searchQuery)
-                : await getConversations(instituteId, offset, 30, filter);
+                // Search spans every conversation regardless of the active filter — a name you type
+                // should be findable whether or not it is currently waiting on a reply.
+                const data = searchText
+                    ? await searchConversations(instituteId, searchText)
+                    : await getConversations(instituteId, offset, 30, filter, leadFilters);
+                if (load !== latestLoad.current) return;
 
-            if (reset || searchQuery) {
-                setConversations(data);
-            } else {
-                appendConversations(data);
+                shownView.current = view;
+                if (reset || searchText) {
+                    setConversations(data);
+                } else {
+                    appendConversations(data);
+                }
+                setHasMoreConversations(data.length >= 30);
+                setConversationsError(null);
+            } catch (err) {
+                if (load !== latestLoad.current) return;
+                console.error('Failed to load conversations', err);
+                // The chats of the previous filter must not stay under the new one.
+                if (shownView.current !== view) setConversations([]);
+                // Shown in the list rather than swallowed: an inbox that silently renders "No
+                // conversations yet" on a failed request reads as "nobody has ever written to us".
+                setConversationsError(describeApiError(err, t('errors.conversationsFallback')));
+            } finally {
+                if (load === latestLoad.current) setIsLoadingConversations(false);
             }
-            setHasMoreConversations(data.length >= 30);
-            setConversationsError(null);
-        } catch (err) {
-            console.error('Failed to load conversations', err);
-            // Shown in the list rather than swallowed: an inbox that silently renders "No
-            // conversations yet" on a failed request reads as "nobody has ever written to us".
-            setConversationsError(describeApiError(err, t('errors.conversationsFallback')));
-        } finally {
-            setIsLoadingConversations(false);
-        }
-    }, [instituteId, searchQuery, filter, conversationOffset, t]);
+        },
+        [instituteId, searchText, filter, leadFilters, view, conversationOffset, t]
+    );
 
-    const loadMessages = useCallback(async (phone: string, cursor?: string) => {
-        setIsLoadingMessages(true);
-        try {
-            const data = await getMessages(phone, instituteId, cursor);
-            if (cursor) {
-                // Loading older messages — prepend (data is newest-first, reverse for display)
-                useInboxStore.getState().prependMessages(data.reverse());
-            } else {
-                // Initial load — reverse for chronological display
-                setMessages(data.reverse());
+    const loadMessages = useCallback(
+        async (phone: string, cursor?: string) => {
+            setIsLoadingMessages(true);
+            try {
+                const data = await getMessages(phone, instituteId, cursor);
+                // Another chat was opened meanwhile: these are not its messages.
+                if (useInboxStore.getState().selectedPhone !== phone) return;
+                if (cursor) {
+                    // Loading older messages — prepend (data is newest-first, reverse for display)
+                    useInboxStore.getState().prependMessages(data.reverse());
+                } else {
+                    // Initial load — reverse for chronological display
+                    setMessages(data.reverse());
+                }
+                setHasMoreMessages(data.length >= 50);
+                setMessagesError(null);
+            } catch (err) {
+                console.error('Failed to load messages', err);
+                setMessagesError(describeApiError(err, t('errors.messagesFallback')));
+            } finally {
+                setIsLoadingMessages(false);
             }
-            setHasMoreMessages(data.length >= 50);
-            setMessagesError(null);
-        } catch (err) {
-            console.error('Failed to load messages', err);
-            setMessagesError(describeApiError(err, t('errors.messagesFallback')));
-        } finally {
-            setIsLoadingMessages(false);
-        }
-    }, [instituteId, t]);
+        },
+        [instituteId, t]
+    );
 
     // Initial load
     useEffect(() => {
         loadConversations(true);
-    }, [instituteId, searchQuery, filter]);
+    }, [instituteId, searchText, filter, leadFilters]);
 
     // Load messages when phone selected
     useEffect(() => {
@@ -161,6 +224,57 @@ export function InboxPage() {
         loadConversations(false);
     };
 
+    // The next chat nobody has marked: from the list on screen, else from the server, and then the
+    // list shows only those, so that a refresh does not bring the marked ones back in between.
+    const handleNext = async () => {
+        const next = nextToMark(phones, selectedPhone, leads);
+        if (next) {
+            useInboxStore.getState().selectPhone(next);
+            return;
+        }
+        setIsFindingNext(true);
+        try {
+            const unmarked = { ...leadFilters, tiers: [], notMarked: true };
+            const found = (await getConversations(instituteId, 0, 30, filter, unmarked)).map(
+                (c) => c.phone
+            );
+            const theirLeads = await queryClient.fetchQuery(inboxLeadsQuery(instituteId, found));
+            const phone = nextToMark(found, selectedPhone, theirLeads);
+            if (!phone) {
+                toast.success(tLead('allMarked'));
+                return;
+            }
+            const store = useInboxStore.getState();
+            // They opened a chat or changed a filter meanwhile: leave them where they went.
+            if (
+                store.selectedPhone !== selectedPhone ||
+                store.leadFilters !== leadFilters ||
+                store.filter !== filter ||
+                store.searchQuery !== searchQuery
+            ) {
+                return;
+            }
+            store.setSearchQuery('');
+            store.setLeadFilters(unmarked);
+            store.selectPhone(phone);
+        } catch {
+            toast.error(tLead('nextFailed'));
+        } finally {
+            setIsFindingNext(false);
+        }
+    };
+
+    const showProfile = useCallback(() => setIsProfileOpen(true), []);
+    const openProfile = useOpenLeadProfile(showProfile);
+    const handleOpenProfile = (entry: InboxLeadEntry) =>
+        void openProfile({
+            userId: entry.user_id ?? null,
+            audienceResponseId: entry.response_id,
+            leadName: entry.lead_name ?? null,
+            email: null,
+            phone: selectedPhone,
+        });
+
     const handleRetryMessages = () => {
         if (selectedPhone) loadMessages(selectedPhone);
     };
@@ -182,41 +296,82 @@ export function InboxPage() {
     const waitingCount = useInboxStore((s) => s.conversations).filter((c) => c.escalationId).length;
 
     return (
-        <div className="flex flex-col h-full">
-            {/* Header */}
-            <div className="flex items-center justify-between px-4 py-2 border-b bg-white shrink-0">
-                <div>
-                    <h2 className="text-lg font-semibold text-gray-800">{t('title')}</h2>
-                    <p className="text-xs text-gray-400">
-                        {t('subtitle')}
-                        {waitingCount > 0 && (
-                            <span className="ms-2 rounded-full bg-amber-100 px-1.5 py-px font-medium text-amber-700">
-                                {t('waitingCount', { count: waitingCount })}
-                            </span>
-                        )}
-                    </p>
+        <SidebarProvider
+            style={LEAD_SHEET_STYLE}
+            className="h-full overflow-hidden"
+            defaultOpen={false}
+            open={isProfileOpen}
+            // Opened only for a lead: this also hears the app's Ctrl/Cmd+B, which must not.
+            onOpenChange={(open) => !open && setIsProfileOpen(false)}
+        >
+            <div className="flex h-full w-full shrink-0 flex-col">
+                {/* Header */}
+                <div className="flex shrink-0 items-center justify-between border-b bg-white px-4 py-2">
+                    <div>
+                        <h2 className="text-lg font-semibold text-gray-800">{t('title')}</h2>
+                        <p className="text-xs text-gray-400">
+                            {t('subtitle')}
+                            {waitingCount > 0 && (
+                                <span className="ms-2 rounded-full bg-amber-100 px-1.5 py-px font-medium text-amber-700">
+                                    {t('waitingCount', { count: waitingCount })}
+                                </span>
+                            )}
+                        </p>
+                    </div>
+                    <button
+                        onClick={handleRefresh}
+                        className="rounded p-2 text-gray-500 hover:bg-gray-100"
+                        title={t('refresh')}
+                    >
+                        <ArrowClockwise size={18} />
+                    </button>
                 </div>
-                <button
-                    onClick={handleRefresh}
-                    className="p-2 rounded hover:bg-gray-100 text-gray-500"
-                    title={t('refresh')}
-                >
-                    <ArrowClockwise size={18} />
-                </button>
-            </div>
 
-            {/* Main content: conversation list + chat panel.
+                {/* Main content: conversation list + chat panel.
                 On mobile only one pane is visible at a time (driven by selectedPhone). */}
-            <div className="flex flex-1 min-h-0 overflow-hidden">
-                <ConversationList
-                    onLoadMore={handleLoadMore}
-                    onRetry={() => loadConversations(true)}
-                />
-                <ChatPanel
-                    onLoadOlder={handleLoadOlderMessages}
-                    onRetry={handleRetryMessages}
-                />
+                <div className="relative flex min-h-0 flex-1 overflow-hidden">
+                    <ConversationList
+                        onLoadMore={handleLoadMore}
+                        onRetry={() => loadConversations(true)}
+                        leads={leads}
+                        leadFilters={
+                            (leadsOffered || isLeadFiltered) && (
+                                <LeadFilters instituteId={instituteId} />
+                            )
+                        }
+                        isLeadFiltered={isLeadFiltered}
+                    />
+                    <ChatPanel
+                        onLoadOlder={handleLoadOlderMessages}
+                        onRetry={handleRetryMessages}
+                        leadName={mainEntry(openLead)?.lead_name}
+                        onToggleLead={
+                            leadsOffered === false
+                                ? undefined
+                                : () => setIsLeadOpen((open) => !open)
+                        }
+                        isLeadOpen={isLeadOpen}
+                    />
+                    {selectedPhone && isLeadOpen && leadsOffered !== false && (
+                        <LeadPanel
+                            key={selectedPhone}
+                            instituteId={instituteId}
+                            phone={selectedPhone}
+                            known={openLead}
+                            onOpenProfile={handleOpenProfile}
+                            onNext={() => void handleNext()}
+                            findingNext={isFindingNext}
+                            onClose={() => setIsLeadOpen(false)}
+                        />
+                    )}
+                </div>
             </div>
-        </div>
+            {/* Loaded on first use: it is the whole lead profile. */}
+            {isProfileOpen && (
+                <Suspense fallback={null}>
+                    <StudentSidebar defaultLeadProfile />
+                </Suspense>
+            )}
+        </SidebarProvider>
     );
 }

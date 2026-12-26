@@ -792,7 +792,8 @@ interface AddNoteFormProps {
     audienceResponseId?: string | null;
 }
 
-function AddNoteForm({ userId, audienceResponseId }: AddNoteFormProps) {
+/** Also the note box of the WhatsApp Inbox's lead panel. */
+export function AddNoteForm({ userId, audienceResponseId }: AddNoteFormProps) {
     const { t } = useTranslation('manageStudentsLeadProfile');
     const [noteText, setNoteText] = useState('');
     const [actionType, setActionType] = useState('NOTE');

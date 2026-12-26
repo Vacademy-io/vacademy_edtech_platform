@@ -12,12 +12,18 @@ import { fetchStudentDetailsOnce } from '@/services/get-student-details';
 import type { ReportItemRow } from '@/services/engagement-daily-report';
 import type { StudentTable } from '@/types/student-table-types';
 
+/** What opening a profile needs of a row. */
+export type LeadProfileRow = Pick<
+    ReportItemRow,
+    'userId' | 'audienceResponseId' | 'leadName' | 'email' | 'phone'
+>;
+
 /** A row can open a profile when it has either handle on the lead. */
-export const canOpenLead = (row: ReportItemRow): boolean =>
+export const canOpenLead = (row: LeadProfileRow): boolean =>
     !!(row.userId || row.audienceResponseId);
 
 /** What the side sheet can show before the lead itself has loaded, from the row alone. */
-const seedStudent = (row: ReportItemRow): StudentTable => {
+const seedStudent = (row: LeadProfileRow): StudentTable => {
     const userId = row.userId ?? '';
     const seed: Record<string, unknown> = {
         id: userId,
@@ -50,7 +56,7 @@ export function useOpenLeadProfile(onOpened: () => void) {
     const latest = useRef(0);
 
     return useCallback(
-        async (row: ReportItemRow) => {
+        async (row: LeadProfileRow) => {
             if (!canOpenLead(row)) return;
             const token = ++latest.current;
             setSelectedStudent(seedStudent(row), { openOverlay: false });

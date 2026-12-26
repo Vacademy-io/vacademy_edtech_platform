@@ -4,6 +4,7 @@
         "subtitle": "Выберите контакт слева, чтобы посмотреть сообщения"
     },
     "backToConversations": "Назад к диалогам",
+    "leadButton": "Данные лида",
     "idLabel": "ID: {{id}}",
     "escalation": {
         "title": "Ожидает вашего ответа",

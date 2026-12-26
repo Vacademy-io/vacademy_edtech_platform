@@ -4,6 +4,7 @@
         "subtitle": "اختر جهة اتصال من اليسار لعرض الرسائل"
     },
     "backToConversations": "العودة إلى المحادثات",
+    "leadButton": "بيانات العميل المحتمل",
     "idLabel": "المعرّف: {{id}}",
     "escalation": {
         "title": "بانتظار ردك",

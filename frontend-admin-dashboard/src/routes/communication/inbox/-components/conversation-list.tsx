@@ -1,15 +1,25 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useInboxStore } from '../-stores/inbox-store';
 import { InboxConversation, InboxFilter } from '../-services/inbox-api';
 import { DeliveryTicks, deliveryState } from './delivery-ticks';
 import { formatConversationTime } from '../-utils/day-labels';
+import { mainEntry, markedTier } from '../-utils/inbox-leads';
+import type { InboxLead, InboxLeads } from '../-services/inbox-leads-api';
+import { tierChipStyle, useLeadTiers } from '@/hooks/use-lead-tiers';
 import { MagnifyingGlass, WarningCircle, HandWaving, ArrowClockwise } from '@phosphor-icons/react';
 
 interface Props {
     onLoadMore: () => void;
     /** Re-run the conversation load after it failed. */
     onRetry: () => void;
+    /** The leads behind these chats, by phone. */
+    leads: InboxLeads;
+    /** Narrowing by lead, shown under the tabs. Absent when this server or person has none. */
+    leadFilters?: ReactNode;
+    /** One of those filters is on. */
+    isLeadFiltered: boolean;
 }
 
 function buildFilters(t: TFunction): Array<{ key: InboxFilter; label: string; title: string }> {
@@ -19,6 +29,11 @@ function buildFilters(t: TFunction): Array<{ key: InboxFilter; label: string; ti
             key: 'UNANSWERED',
             label: t('filters.unanswered.label'),
             title: t('filters.unanswered.title'),
+        },
+        {
+            key: 'HANDED_OVER',
+            label: t('filters.handedOver.label'),
+            title: t('filters.handedOver.title'),
         },
         {
             key: 'FAILED',
@@ -54,7 +69,13 @@ function lastMessagePreview(c: InboxConversation, t: TFunction): string {
     return c.lastMessage ? `${label}: ${c.lastMessage}` : label;
 }
 
-export function ConversationList({ onLoadMore, onRetry }: Props) {
+export function ConversationList({
+    onLoadMore,
+    onRetry,
+    leads,
+    leadFilters,
+    isLeadFiltered,
+}: Props) {
     const { t } = useTranslation('communicationConversationList');
     const conversations = useInboxStore((s) => s.conversations);
     const selectedPhone = useInboxStore((s) => s.selectedPhone);
@@ -97,13 +118,13 @@ export function ConversationList({ onLoadMore, onRetry }: Props) {
 
                 {/* Filters — hidden while searching, since search spans every conversation */}
                 {!searchQuery && (
-                    <div className="mt-2 flex gap-1">
+                    <div className="mt-2 flex flex-wrap gap-1">
                         {filters.map((f) => (
                             <button
                                 key={f.key}
                                 onClick={() => setFilter(f.key)}
                                 title={f.title}
-                                className={`flex-1 rounded-md px-2 py-1 text-caption font-medium transition ${
+                                className={`flex-auto whitespace-nowrap rounded-md px-1.5 py-1 text-caption font-medium transition ${
                                     filter === f.key
                                         ? 'bg-green-100 text-green-700'
                                         : 'text-gray-500 hover:bg-gray-100'
@@ -114,6 +135,7 @@ export function ConversationList({ onLoadMore, onRetry }: Props) {
                         ))}
                     </div>
                 )}
+                {!searchQuery && leadFilters}
             </div>
 
             {/* A load that failed is said out loud. With conversations already on screen it is a
@@ -142,7 +164,11 @@ export function ConversationList({ onLoadMore, onRetry }: Props) {
             {/* Conversation list */}
             <div className="flex-1 overflow-y-auto" onScroll={handleScroll}>
                 {conversations.length === 0 && !isLoading && !error ? (
-                    <p className="p-4 text-sm text-gray-400 text-center">{emptyText(filter, t)}</p>
+                    <p className="p-4 text-sm text-gray-400 text-center">
+                        {isLeadFiltered && !searchQuery
+                            ? t('empty.leadFilters')
+                            : emptyText(filter, t)}
+                    </p>
                 ) : (
                     conversations.map((c) => (
                         <button
@@ -155,9 +181,9 @@ export function ConversationList({ onLoadMore, onRetry }: Props) {
                             <div className="flex justify-between items-start">
                                 <div className="min-w-0 flex-1">
                                     <p className="text-sm font-medium text-gray-800 truncate">
-                                        {c.senderName || c.phone}
+                                        {personName(c, leads[c.phone]) || c.phone}
                                     </p>
-                                    {c.senderName && (
+                                    {personName(c, leads[c.phone]) && (
                                         <p className="text-xs text-gray-400 truncate">{c.phone}</p>
                                     )}
                                 </div>
@@ -176,8 +202,11 @@ export function ConversationList({ onLoadMore, onRetry }: Props) {
                             {/* State badges: the bot handed over, or a message never landed.
                                 A plain unanswered chat gets no chip — its green unread count says
                                 the same thing, and on the Unanswered tab that would be every row. */}
-                            {(!!c.escalationId || (c.failedCount ?? 0) > 0) && (
-                                <div className="mt-1 flex flex-wrap gap-1">
+                            {(!!c.escalationId ||
+                                (c.failedCount ?? 0) > 0 ||
+                                leads[c.phone]?.entries) && (
+                                <div className="mt-1 flex flex-wrap items-center gap-1">
+                                    <LeadTags lead={leads[c.phone]} />
                                     {!!c.escalationId && (
                                         <span
                                             title={escalationTitle(c, t)}
@@ -224,8 +253,38 @@ export function ConversationList({ onLoadMore, onRetry }: Props) {
     );
 }
 
+/** The lead's own name first: WhatsApp gives one for only a few of the chats. */
+const personName = (c: InboxConversation, lead: InboxLead | undefined) =>
+    mainEntry(lead)?.lead_name || c.senderName;
+
+/** The tier somebody marked, and the list the lead is in. */
+function LeadTags({ lead }: { lead: InboxLead | undefined }) {
+    const { labelFor, colorFor } = useLeadTiers();
+    const tier = markedTier(lead);
+    const list = mainEntry(lead)?.list_name;
+    return (
+        <>
+            {tier && (
+                <span
+                    // Tier colour is admin-picked hex: no design token for it.
+                    style={tierChipStyle(colorFor(tier))}
+                    className="rounded-full border px-1.5 text-caption font-medium"
+                >
+                    {labelFor(tier)}
+                </span>
+            )}
+            {list && (
+                <span className="max-w-40 truncate rounded-full bg-neutral-100 px-1.5 py-px text-caption text-neutral-600">
+                    {list}
+                </span>
+            )}
+        </>
+    );
+}
+
 function emptyText(filter: InboxFilter, t: TFunction): string {
     if (filter === 'UNANSWERED') return t('empty.unanswered');
+    if (filter === 'HANDED_OVER') return t('empty.handedOver');
     if (filter === 'FAILED') return t('empty.failed');
     return t('empty.all');
 }

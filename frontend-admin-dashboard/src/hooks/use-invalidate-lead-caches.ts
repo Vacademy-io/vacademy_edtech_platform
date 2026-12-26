@@ -34,6 +34,8 @@ export function invalidateLeadCaches(queryClient: QueryClient, userId: string) {
     queryClient.invalidateQueries({ queryKey: ['campaignUsers'] });
     queryClient.invalidateQueries({ queryKey: ['contacts'] });
     queryClient.invalidateQueries({ queryKey: ['recent-leads'] });
+    // The lead tags and panel of the WhatsApp Inbox.
+    queryClient.invalidateQueries({ queryKey: ['inbox-leads'] });
     queryClient.invalidateQueries({ queryKey: ['user-audiences', userId] });
 }
 

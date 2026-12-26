@@ -18,6 +18,10 @@
             "label": "Unanswered",
             "title": "The chatbot handed these over and nobody has replied yet"
         },
+        "handedOver": {
+            "label": "Handed over",
+            "title": "The chatbot stepped aside here and nobody has replied yet"
+        },
         "failed": {
             "label": "Not delivered",
             "title": "Conversations where a message was refused by WhatsApp"
@@ -26,7 +30,9 @@
     "empty": {
         "unanswered": "Every conversation has been replied to",
         "failed": "Every message was delivered",
-        "all": "No conversations yet"
+        "all": "No conversations yet",
+        "handedOver": "No chat is waiting after a hand-over",
+        "leadFilters": "No chats match these filters"
     },
     "escalation": {
         "maxTurns": "The conversation reached its automated reply limit",

@@ -1191,6 +1191,8 @@ export const CHATBOT_FLOW_AI_USAGE_LOGS = `${BASE_URL}/admin-core-service/ai-usa
 
 // WhatsApp Inbox
 export const WHATSAPP_INBOX_BASE = `${NOTIFICATION_SERVICE_BASE}/inbox`;
+/** The leads behind a page of WhatsApp chats. */
+export const INBOX_LEADS_BY_PHONES = `${BASE_URL}/admin-core-service/v1/inbox-leads/by-phones`;
 
 // Notification Hub (overview + recent incoming activity)
 export const NOTIFICATION_HUB_BASE = `${BASE_URL}/notification-service/v1/hub`;

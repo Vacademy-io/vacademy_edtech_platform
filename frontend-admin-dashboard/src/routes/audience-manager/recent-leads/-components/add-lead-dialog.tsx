@@ -27,8 +27,8 @@ interface AddLeadDialogProps {
     campaignTypeTerm: string;
     audienceTerm: string;
     /** The page the form returns to once the lead is saved. */
-    from?: 'all-leads' | 'lead-lookup';
-    /** Check Lead → the phone / email just searched, so it isn't typed twice. */
+    from?: 'all-leads' | 'lead-lookup' | 'whatsapp-inbox';
+    /** The phone / email already known (Check Lead, a WhatsApp chat), so it isn't typed twice. */
     prefill?: { phone?: string; email?: string };
 }
 

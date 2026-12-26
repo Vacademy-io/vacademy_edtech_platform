@@ -4,6 +4,7 @@
         "subtitle": "Choisissez un contact à gauche pour voir les messages"
     },
     "backToConversations": "Retour aux conversations",
+    "leadButton": "Fiche du lead",
     "idLabel": "ID : {{id}}",
     "escalation": {
         "title": "En attente de votre réponse",

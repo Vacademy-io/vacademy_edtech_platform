@@ -54,11 +54,13 @@ function ChatDialog({
     );
 
     useEffect(() => {
+        // Usually nothing, so the inbox page does not open on this chat by itself. When the profile
+        // was opened from the inbox, the chat that was open there comes back.
+        const before = useInboxStore.getState().selectedPhone;
         useInboxStore.getState().selectPhone(phone);
         setOpened(true);
         void load();
-        // Leave nothing selected, so the inbox page does not open on this chat by itself.
-        return () => useInboxStore.getState().selectPhone(null);
+        return () => useInboxStore.getState().selectPhone(before);
     }, [phone, load]);
 
     // The chat's own "back" button clears the selection: here that means close.

@@ -29,6 +29,7 @@ import {
     ArrowLeft,
     FileText,
     HandWaving,
+    IdentificationCard,
     WarningCircle,
     ArrowClockwise,
     Phone,
@@ -41,9 +42,14 @@ interface Props {
     onLoadOlder: () => void;
     /** Re-run the message load after it failed. */
     onRetry: () => void;
+    /** The lead's name in the CRM, when the chat belongs to one. */
+    leadName?: string;
+    /** Shows or hides the lead beside the chat; no button without it. */
+    onToggleLead?: () => void;
+    isLeadOpen?: boolean;
 }
 
-export function ChatPanel({ onLoadOlder, onRetry }: Props) {
+export function ChatPanel({ onLoadOlder, onRetry, leadName, onToggleLead, isLeadOpen }: Props) {
     const { t } = useTranslation('communicationChatPanel');
     const selectedPhone = useInboxStore((s) => s.selectedPhone);
     const selectPhone = useInboxStore((s) => s.selectPhone);
@@ -56,6 +62,7 @@ export function ChatPanel({ onLoadOlder, onRetry }: Props) {
     const chatContainerRef = useRef<HTMLDivElement>(null);
 
     const selectedConvo = conversations.find((c) => c.phone === selectedPhone);
+    const personName = leadName || selectedConvo?.senderName;
 
     const instituteId = getInstituteId() || '';
     const [callOpen, setCallOpen] = useState(false);
@@ -134,10 +141,10 @@ export function ChatPanel({ onLoadOlder, onRetry }: Props) {
                 </div>
                 <div className="min-w-0">
                     <p className="text-sm font-semibold text-gray-800 truncate">
-                        {selectedConvo?.senderName || selectedPhone}
+                        {personName || selectedPhone}
                     </p>
                     <p className="text-xs text-gray-400 truncate">
-                        {selectedConvo?.senderName ? selectedPhone : ''}
+                        {personName ? selectedPhone : ''}
                         {selectedConvo?.userId && (
                             <span className="ms-2 text-blue-500">{t('idLabel', { id: selectedConvo.userId })}</span>
                         )}
@@ -152,11 +159,27 @@ export function ChatPanel({ onLoadOlder, onRetry }: Props) {
                 >
                     <Phone size={20} weight="fill" />
                 </button>
+                {onToggleLead && (
+                    <button
+                        type="button"
+                        onClick={onToggleLead}
+                        aria-pressed={!!isLeadOpen}
+                        className={`shrink-0 rounded-full p-2 ${
+                            isLeadOpen
+                                ? 'bg-primary-50 text-primary-600'
+                                : 'text-neutral-500 hover:bg-neutral-100'
+                        }`}
+                        title={t('leadButton')}
+                        aria-label={t('leadButton')}
+                    >
+                        <IdentificationCard size={20} />
+                    </button>
+                )}
             </div>
             {callOpen && (
                 <CallDialog
                     phone={selectedPhone}
-                    name={selectedConvo?.senderName}
+                    name={personName}
                     onClose={() => setCallOpen(false)}
                 />
             )}
