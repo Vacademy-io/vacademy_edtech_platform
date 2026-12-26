@@ -84,6 +84,28 @@ public class EngagementReadDao {
     }
 
     /**
+     * R4: for each lead row, (created_by_user_id, ad_campaign_name, the list name): whether staff added
+     * it, and which ad or list it came through, so the engine can tell an enquiry from an import.
+     */
+    public Map<String, String[]> leadOriginsByResponseIds(List<String> responseIds) {
+        Map<String, String[]> out = new HashMap<>();
+        if (responseIds == null || responseIds.isEmpty()) return out;
+        List<?> rows = em.createNativeQuery("""
+                SELECT ar.id, ar.created_by_user_id, ar.ad_campaign_name, a.campaign_name
+                  FROM audience_response ar
+                  LEFT JOIN audience a ON a.id = ar.audience_id
+                 WHERE ar.id IN (:ids)
+                """)
+                .setParameter("ids", responseIds)
+                .getResultList();
+        for (Object r : rows) {
+            Object[] c = (Object[]) r;
+            out.put((String) c[0], new String[]{(String) c[1], (String) c[2], (String) c[3]});
+        }
+        return out;
+    }
+
+    /**
      * The Lead Agents of these lead lists: (audience_id, agent name, brief_json as text). One live
      * agent per list; archived agents are left out.
      */
@@ -333,6 +355,40 @@ public class EngagementReadDao {
                 .getResultList();
     }
 
+    /**
+     * B5: lead rows moved into one of these lists since {@code since}: (id, audience_id, institute_id,
+     * user_id, moved_at), oldest move first, at most {@code limit}. A move keeps submitted_at, so
+     * {@link #leadsSubmittedSince} never sees it; a bulk move skips the in-memory enrolment and left the
+     * lead for the nightly reconcile. Read from the LEAD_LIST_CHANGED journey event a move writes, on
+     * the (action_type, created_at) index; a row moved on again since is matched by its current list.
+     */
+    @SuppressWarnings("unchecked")
+    public List<Object[]> leadsMovedSince(java.util.Collection<String> audienceIds, java.time.Instant since,
+                                          String afterEventId, int limit) {
+        if (audienceIds == null || audienceIds.isEmpty()) return List.of();
+        // Keyset on (created_at, id): one bulk move writes all its events in one transaction, often
+        // with the same created_at, so a page boundary by time alone would re-read the same page.
+        return em.createNativeQuery("""
+                SELECT ar.id, ar.audience_id, a.institute_id, ar.user_id, te.created_at, te.id
+                  FROM timeline_event te
+                  JOIN audience_response ar ON ar.id = te.metadata_json ->> 'response_id'
+                  JOIN audience a ON a.id = ar.audience_id
+                 WHERE te.action_type = 'LEAD_LIST_CHANGED'
+                   AND te.created_at >= :since
+                   AND (te.created_at, te.id) > (:since, :afterId)
+                   AND ar.audience_id IN (:audienceIds)
+                   AND ar.audience_id = te.metadata_json ->> 'to_audience_id'
+                   AND COALESCE(ar.audience_status, 'ACTIVE') = 'ACTIVE'
+                 ORDER BY te.created_at, te.id
+                 LIMIT :limit
+                """)
+                .setParameter("audienceIds", audienceIds)
+                .setParameter("since", java.sql.Timestamp.from(since))
+                .setParameter("afterId", afterEventId == null ? "" : afterEventId)
+                .setParameter("limit", limit)
+                .getResultList();
+    }
+
     public List<Object[]> leadsByAudience(String audienceId, String instituteId) {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = em.createNativeQuery("""
@@ -467,6 +523,108 @@ public class EngagementReadDao {
                 .setParameter("id", audienceResponseId)
                 .getResultList();
         return rows.isEmpty() || rows.get(0) == null ? null : rows.get(0).toString();
+    }
+
+    /**
+     * R6: the name of the live engine that already reaches this person, when another one does: an
+     * ACTIVE, non-holdout member of another ACTIVE engine of the institute (the AI-call system engine
+     * aside) that joined before this member. The earliest membership is the person's primary engine.
+     * The other engine must be reaching them: it joined them in the last {@link #PRIMARY_GRACE} or
+     * sent them something in the last {@link #PRIMARY_REACH}. An engine that cannot reach them (email
+     * only and no address, drafts nobody approves) does not hold them for ever.
+     * An engine whose sequence is finished for them (channels.maxTouches messages sent) no longer
+     * reaches them and does not count. Same person = same account or same lead row. Lead memberships only: a learner engine (members
+     * without a lead row) is about something else and neither blocks nor is blocked. Null when this
+     * member is the primary.
+     */
+    static final java.time.Duration PRIMARY_GRACE = java.time.Duration.ofDays(3);
+    static final java.time.Duration PRIMARY_REACH = java.time.Duration.ofDays(14);
+
+    public String primaryEngineElsewhere(String instituteId, String engineId, String memberId, String userId,
+                                         String audienceResponseId, java.time.Instant memberCreatedAt) {
+        if (instituteId == null || (userId == null && audienceResponseId == null)) return null;
+        List<?> rows = em.createNativeQuery("""
+                SELECT name FROM (
+                    SELECT e.name, m.created_at, m.id
+                      FROM engagement_member m
+                      JOIN engagement_engine e ON e.id = m.engine_id
+                     WHERE m.institute_id = :instituteId AND m.user_id = :userId
+                       AND m.audience_response_id IS NOT NULL
+                       AND m.engine_id <> :engineId AND m.status = 'ACTIVE' AND m.is_holdout = false
+                       AND e.status = 'ACTIVE' AND COALESCE(e.created_by, '') <> 'SYSTEM_AI_CALL'
+                       AND NOT (jsonb_typeof(e.channels -> 'maxTouches') = 'number'
+                                AND CAST(e.channels ->> 'maxTouches' AS numeric) > 0
+                                AND (SELECT count(*) FROM engagement_action a
+                                      WHERE a.member_id = m.id AND a.status = 'SENT')
+                                    >= CAST(e.channels ->> 'maxTouches' AS numeric))
+                       AND (m.created_at >= :freshSince
+                            OR EXISTS (SELECT 1 FROM engagement_action a
+                                        WHERE a.member_id = m.id AND a.status = 'SENT'
+                                          AND a.dispatched_at >= :reachedSince))
+                    UNION ALL
+                    SELECT e.name, m.created_at, m.id
+                      FROM engagement_member m
+                      JOIN engagement_engine e ON e.id = m.engine_id
+                     WHERE m.institute_id = :instituteId AND m.audience_response_id = :responseId
+                       AND m.engine_id <> :engineId AND m.status = 'ACTIVE' AND m.is_holdout = false
+                       AND e.status = 'ACTIVE' AND COALESCE(e.created_by, '') <> 'SYSTEM_AI_CALL'
+                       AND NOT (jsonb_typeof(e.channels -> 'maxTouches') = 'number'
+                                AND CAST(e.channels ->> 'maxTouches' AS numeric) > 0
+                                AND (SELECT count(*) FROM engagement_action a
+                                      WHERE a.member_id = m.id AND a.status = 'SENT')
+                                    >= CAST(e.channels ->> 'maxTouches' AS numeric))
+                       AND (m.created_at >= :freshSince
+                            OR EXISTS (SELECT 1 FROM engagement_action a
+                                        WHERE a.member_id = m.id AND a.status = 'SENT'
+                                          AND a.dispatched_at >= :reachedSince))
+                ) other
+                 WHERE (other.created_at, other.id) < (:createdAt, :memberId)
+                 ORDER BY other.created_at, other.id
+                 LIMIT 1
+                """)
+                .setParameter("instituteId", instituteId)
+                .setParameter("engineId", engineId)
+                .setParameter("memberId", memberId)
+                .setParameter("userId", userId != null ? userId : "")
+                .setParameter("responseId", audienceResponseId != null ? audienceResponseId : "")
+                .setParameter("freshSince", java.sql.Timestamp.from(java.time.Instant.now().minus(PRIMARY_GRACE)))
+                .setParameter("reachedSince", java.sql.Timestamp.from(java.time.Instant.now().minus(PRIMARY_REACH)))
+                .setParameter("createdAt", java.sql.Timestamp.from(
+                        memberCreatedAt != null ? memberCreatedAt : java.time.Instant.now()))
+                .getResultList();
+        return rows.isEmpty() || rows.get(0) == null ? null : rows.get(0).toString();
+    }
+
+    /** True when a staff member created this lead row (Add lead, CSV import): audience_response.created_by_user_id. */
+    public boolean leadAddedByStaff(String audienceResponseId) {
+        if (audienceResponseId == null) return false;
+        List<?> rows = em.createNativeQuery(
+                        "SELECT ar.created_by_user_id FROM audience_response ar WHERE ar.id = :id")
+                .setParameter("id", audienceResponseId)
+                .getResultList();
+        return !rows.isEmpty() && rows.get(0) != null && !rows.get(0).toString().isBlank();
+    }
+
+    /** Where one lead row came from and when it arrived, for the evening acknowledgement (R7). */
+    public record LeadArrival(String sourceType, boolean addedByStaff, java.time.Instant submittedAt) {
+        public vacademy.io.admin_core_service.features.audience.service.LeadSourceFamily family() {
+            return vacademy.io.admin_core_service.features.audience.service.LeadSourceFamily.of(sourceType, addedByStaff);
+        }
+    }
+
+    public LeadArrival leadArrival(String audienceResponseId) {
+        if (audienceResponseId == null) return null;
+        List<?> rows = em.createNativeQuery("""
+                SELECT ar.source_type, ar.created_by_user_id, COALESCE(ar.submitted_at, ar.created_at)
+                  FROM audience_response ar WHERE ar.id = :id
+                """)
+                .setParameter("id", audienceResponseId)
+                .getResultList();
+        if (rows.isEmpty()) return null;
+        Object[] r = (Object[]) rows.get(0);
+        java.time.Instant at = r[2] instanceof java.sql.Timestamp t ? t.toInstant()
+                : r[2] instanceof java.time.Instant i ? i : null;
+        return new LeadArrival((String) r[0], r[1] != null && !r[1].toString().isBlank(), at);
     }
 
     /** The last 10 digits of one lead row's phone, null when it has none (same rule as above). */

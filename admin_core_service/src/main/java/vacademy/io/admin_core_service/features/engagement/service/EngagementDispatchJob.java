@@ -271,6 +271,10 @@ public class EngagementDispatchJob {
         // 1b. The clock: an engine resumed at night (or on a day it doesn't send) must not fire its
         // past-due SENDs then. Not the send window: the decision already placed the send in it.
         Instant allowedAt = policyGate.scheduleSend(engine, now, PolicyGate.SendTiming.ANYTIME);
+        // R7: an evening acknowledgement of a fresh enquiry goes in its window (until 22:30), not at 08:00.
+        if (allowedAt.isAfter(now) && isAcknowledgement(action) && policyGate.acknowledgementAllowedAt(engine, now)) {
+            allowedAt = now;
+        }
         if (allowedAt.isAfter(now)) {
             actionRepository.rescheduleDueSend(action.getId(), allowedAt, now);
             return false;
@@ -366,6 +370,18 @@ public class EngagementDispatchJob {
             return true;
         }
         return false;
+    }
+
+    /** R7: the decision marked this send as an evening acknowledgement (EngagementDispatcher.VAR_ACKNOWLEDGEMENT). */
+    static boolean isAcknowledgement(EngagementAction action) {
+        String vars = action.getVariablesJson();
+        if (vars == null || !vars.contains(EngagementDispatcher.VAR_ACKNOWLEDGEMENT)) return false;
+        try {
+            return "1".equals(new com.fasterxml.jackson.databind.ObjectMapper().readTree(vars)
+                    .path(EngagementDispatcher.VAR_ACKNOWLEDGEMENT).asText(null));
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     /**

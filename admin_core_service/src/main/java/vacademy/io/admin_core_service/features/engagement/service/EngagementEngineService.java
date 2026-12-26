@@ -269,6 +269,19 @@ public class EngagementEngineService {
     /** First look for a lead enrolled at intake: a few minutes out, not jittered across the cadence. */
     static final int INTAKE_FIRST_LOOK_MAX_MINUTES = 15;
 
+    /**
+     * When the engine first looks at a lead that just arrived. Within minutes, unless the engine waits
+     * for its send window for a first touch: then the next window (spread inside it). An engine that
+     * waits but has no send time looks at the start of its next allowed day, not at a random point of
+     * the cadence (B5: that was up to 72 h for a new enquiry).
+     */
+    static Instant intakeFirstLook(EngagementSendSchedule schedule, int cadenceHours, Instant now) {
+        Instant soon = now.plus(java.time.Duration.ofMinutes(
+                java.util.concurrent.ThreadLocalRandom.current().nextLong(1, INTAKE_FIRST_LOOK_MAX_MINUTES + 1)));
+        if (schedule.firstTouchImmediate()) return soon;
+        return schedule.hasSendTime() ? schedule.firstWake(cadenceHours, now) : schedule.nextSendTime(soon);
+    }
+
     /** Lead sources a new lead can be put in the holdout from at intake (X6): cold prospects only. */
     static final java.util.Set<String> HOLDOUT_SOURCES = java.util.Set.of("LEAD_AGENT");
 
@@ -281,11 +294,26 @@ public class EngagementEngineService {
      */
     @Transactional
     public int enrollNewLead(String instituteId, String audienceId, String responseId, String userId) {
+        return enrollLead(instituteId, audienceId, responseId, userId, false);
+    }
+
+    /**
+     * B5: a lead moved into a list. Joins like a new lead, but its first look is spread like "Add people
+     * now" (a bulk move of thousands is not thousands of looks at once) and it keeps the default tier:
+     * it may have enquired months ago.
+     */
+    @Transactional
+    public int enrollMovedLead(String instituteId, String audienceId, String responseId, String userId) {
+        return enrollLead(instituteId, audienceId, responseId, userId, true);
+    }
+
+    private int enrollLead(String instituteId, String audienceId, String responseId, String userId, boolean moved) {
         int joined = 0;
         // Looked up once, and only when some engine targets this list.
         boolean looked = false;
         String phone10 = null;
         boolean coldProspect = false;
+        boolean inbound = false;
         List<EngagementEngine> engines = engineRepository.findByInstituteIdOrderByCreatedAtDesc(instituteId);
         // D10: a list an engine hands interested leads to belongs to the counsellors; no engine takes its
         // leads back in, whatever its audience says.
@@ -306,6 +334,8 @@ public class EngagementEngineService {
                 }
                 String source = dao.leadSourceType(responseId);
                 coldProspect = source != null && HOLDOUT_SOURCES.contains(source);
+                inbound = vacademy.io.admin_core_service.features.audience.service.LeadSourceFamily
+                        .of(source, dao.leadAddedByStaff(responseId)).inbound();
             }
             // The same person already in this engine through another lead row: one member, not two.
             if (dao.liveMembersForSamePerson(engine.getId(), responseId, userId, phone10) > 0) continue;
@@ -314,14 +344,14 @@ public class EngagementEngineService {
             // out: only a cold Lead Agent prospect can be. Lists the nightly reconcile enrols keep the setting.
             int holdoutPct = !coldProspect ? 0
                     : engine.getHoldoutPct() != null ? Math.max(0, Math.min(100, engine.getHoldoutPct())) : 0;
-            // An engine that waits for its send window for a first touch looks at the lead then.
             EngagementSendSchedule schedule = EngagementSendSchedule.of(engine.getQuietHours(), objectMapper);
-            Instant firstLook = schedule.firstTouchImmediate()
-                    ? Instant.now().plus(java.time.Duration.ofMinutes(
-                            java.util.concurrent.ThreadLocalRandom.current().nextLong(1, INTAKE_FIRST_LOOK_MAX_MINUTES + 1)))
-                    : schedule.firstWake(engine.getCadenceHours(), Instant.now());
+            Instant firstLook = moved ? schedule.enrolWake(engine.getCadenceHours(), Instant.now())
+                    : intakeFirstLook(schedule, engine.getCadenceHours(), Instant.now());
             memberRepository.enrollOrStamp(UUID.randomUUID().toString(), engine.getId(), instituteId,
                     userId, responseId, firstLook, "intake:" + UUID.randomUUID(), holdoutPct);
+            // R3: someone who came to us is looked at before the backlog of cold, overdue members
+            // (the due scan orders by tier, and every member started at tier 2).
+            if (inbound && !moved) memberRepository.prioritiseNewLead(engine.getId(), responseId, Instant.now());
             joined++;
         }
         return joined;

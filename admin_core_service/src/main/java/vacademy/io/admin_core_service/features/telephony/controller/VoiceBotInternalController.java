@@ -311,10 +311,15 @@ public class VoiceBotInternalController {
                 return m;
             }
             long windowMs = IMPORT_WINDOW_MINUTES * 60_000L;
-            boolean imported = resp.getAudienceId() != null
+            // R4: a row staff added under a form source name (the CSV import sends AUDIENCE_CAMPAIGN,
+            // like a public form) is an import even when it came alone, not in a burst.
+            boolean staffImport = vacademy.io.admin_core_service.features.audience.service.LeadSourceFamily
+                    .of(resp.getSourceType(), resp.getCreatedByUserId() != null && !resp.getCreatedByUserId().isBlank())
+                    == vacademy.io.admin_core_service.features.audience.service.LeadSourceFamily.IMPORT;
+            boolean imported = staffImport || (resp.getAudienceId() != null
                     && audienceResponseRepo.countByAudienceSubmittedBetween(resp.getAudienceId(),
                             new java.sql.Timestamp(at.getTime() - windowMs),
-                            new java.sql.Timestamp(at.getTime() + windowMs)) >= IMPORT_MIN_ROWS;
+                            new java.sql.Timestamp(at.getTime() + windowMs)) >= IMPORT_MIN_ROWS);
             m.put("dateKnown", !imported);
             m.put(imported ? "recordedAt" : "submittedAt", at.toInstant().toString());
             return m;

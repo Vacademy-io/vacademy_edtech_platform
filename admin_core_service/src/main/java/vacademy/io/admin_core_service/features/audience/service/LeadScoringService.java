@@ -137,7 +137,9 @@ public class LeadScoringService {
         boolean auto = cfg.autoScoring();
 
         // Factor 1: Source Quality (0-100)
-        int sourceScore = auto ? calculateSourceScore(sourceType) : 0;
+        boolean addedByStaff = responseForScoring != null
+                && StringUtils.hasText(responseForScoring.getCreatedByUserId());
+        int sourceScore = auto ? calculateSourceScore(sourceType, addedByStaff) : 0;
 
         // Factor 2: Profile Completeness (0-100)
         int completenessScore = auto ? calculateCompletenessScore(audienceResponseId, enquiryId) : 0;
@@ -347,11 +349,20 @@ public class LeadScoringService {
 
     /**
      * Factor 1: Source Quality (0-100)
-     * Higher-intent sources score higher.
+     * Higher-intent sources score higher. A source name with its own score keeps it; any other name
+     * scores by its family (P11): vendors save ad leads as META_LEAD_ADS or GOOGLE_LEAD_ADS, and
+     * inbound calls, WhatsApp flows, sign-ups and the Lead Agent all used to fall to the same 50.
      */
-    private int calculateSourceScore(String sourceType) {
-        if (sourceType == null) return 40; // default for unknown
-        return DEFAULT_SOURCE_SCORES.getOrDefault(sourceType.toUpperCase(), 50);
+    static int calculateSourceScore(String sourceType, boolean addedByStaff) {
+        if (sourceType == null || sourceType.isBlank()) return 40; // default for unknown
+        LeadSourceFamily family = LeadSourceFamily.of(sourceType, addedByStaff);
+        // A CSV import arrives as AUDIENCE_CAMPAIGN, which has its own (form) score: an import is
+        // still cold, so the family wins for imports and Lead Agent prospects.
+        if (family == LeadSourceFamily.IMPORT || family == LeadSourceFamily.COLD_PROSPECT) {
+            return family.defaultScore();
+        }
+        Integer exact = DEFAULT_SOURCE_SCORES.get(sourceType.trim().toUpperCase());
+        return exact != null ? exact : family.defaultScore();
     }
 
     /**
