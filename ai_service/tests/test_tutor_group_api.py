@@ -448,6 +448,7 @@ def test_the_screens_follow_a_class_from_live_to_its_reports(world):
     store.set_minutes(cid, 7)
     store.save_final(cid, "pod-a", {
         "reason": "completed", "completed": True, "questions": 1, "progress": {"percent": 100},
+        "topics": [{"title": "Speed", "taught": "all"}], "live_ms": 90_000,
         "podium": [{"rank": 1, "name": "Amit", "points": 900}],
         "doubts": [{"id": "d1", "text": "Why?", "by": late["identity"], "by_name": "Bela", "votes": 2, "answered": True}],
         "learners": [{"identity": amit["identity"], "name": "Amit Shah", "points": 900, "rank": 1, "of": 2, "correct": 1,
@@ -478,6 +479,11 @@ def test_the_screens_follow_a_class_from_live_to_its_reports(world):
     assert report["doubts"] == [{"id": "d1", "text": "Why?", "by_name": "Bela", "votes": 2, "answered": True}]
     for seat in (amit["identity"], late["identity"], teacher["identity"]):
         assert seat not in json.dumps(report)
+    assert (report["topics"], report["live_ms"]) == ([{"title": "Speed", "taught": "all"}], 90_000)
+    # The class screen of the staff who ran it asks with their ticket, and is not signed in.
+    ticket = world.client.post(f"/tutor-class/v1/classes/{ss}/assist-ticket").json()["ticket"]
+    assert world.client.post("/tutor-class/v1/assist/report", json={"ticket": ticket}).json() == report
+    assert world.client.post("/tutor-class/v1/assist/report", json={"ticket": "not-a-ticket-at-all"}).status_code == 401
     assert world.as_staff(institute=OTHER_INSTITUTE).get(f"/tutor-class/v1/classes/{ss}/report").status_code == 404
     _, not_given, _ = scheduled(world, starts_in=timedelta(minutes=30))
     assert world.as_staff().get(f"/tutor-class/v1/classes/{not_given}/report").json()["state"] == "not_given"

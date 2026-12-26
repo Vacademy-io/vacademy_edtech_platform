@@ -428,5 +428,41 @@
         "noMic": "We could not open your microphone. Allow it in your browser, then try again.",
         "again": "Try again",
         "other": "{{name}} is speaking to the class"
+    },
+    "summary": {
+        "title": "How the class went",
+        "loading": "Getting the summary ready",
+        "error": "We could not get the summary. It is saved, please try again.",
+        "came": "Learners who came",
+        "stayed": "Stayed at least half",
+        "stayedValue": "{{stayed}} of {{came}}",
+        "length": "Class length",
+        "live": "Taught live by a person",
+        "right": "Right answers",
+        "percent": "{{percent}}%",
+        "open": "Questions still to answer",
+        "openNone": "Every question learners asked was settled.",
+        "asked": "{{name}} asked",
+        "votes_one": "{{votes}} vote",
+        "votes_other": "{{votes}} votes",
+        "topics": "What the AI teacher taught",
+        "taught": {
+            "all": "Taught",
+            "part": "Partly taught",
+            "none": "Not taught"
+        },
+        "upTo": "The class stopped at topic {{topic}} of {{total}}: {{title}}",
+        "questions": "Questions in the class",
+        "result": "{{correct}} of {{answered}} right",
+        "nobody": "Nobody answered",
+        "again": "Go over again",
+        "learners": "Learners",
+        "learner": "{{time}} · {{correct}} of {{questions}} right",
+        "learnerTime": "{{time}} in class",
+        "noResult": "Joined, no result",
+        "copy": "Copy summary",
+        "copied": "Copied",
+        "copyFailed": "This browser did not allow copying.",
+        "more": "The full report stays on this class's page in your admin screen."
     }
 }

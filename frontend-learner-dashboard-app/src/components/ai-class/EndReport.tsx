@@ -9,6 +9,7 @@ import type { AiClassController } from "@/lib/ai-class/controller";
 import type { ClassReport } from "@/lib/ai-class/protocol";
 import { cn } from "@/lib/utils";
 
+import { ClassSummaryCard } from "./ClassSummaryCard";
 import { endingView, wholeMinutes, type EndingView } from "./format";
 import { useNumbers } from "./use-numbers";
 
@@ -187,6 +188,7 @@ export const EndReport: React.FC<{ controller: AiClassController; onExit(): void
           {early && <p className="text-body text-muted-foreground">{t("end.early")}</p>}
         </header>
         {podium.length > 0 && <Podium podium={podium} me={report} myName={myName} />}
+        {staff && <ClassSummaryCard controller={controller} />}
         {plain ? (
           // Staff have the title, and the reason in their own report.
           !staff && <NotGiven kind={plain} />

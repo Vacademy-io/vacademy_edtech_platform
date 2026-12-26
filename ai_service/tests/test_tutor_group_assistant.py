@@ -776,3 +776,66 @@ async def test_the_assistant_sees_every_doubt_and_raised_hand_and_can_settle_a_d
                                               "t": room.to("u0", "doubt_ack")[-1]["t"]}
     assert not any(a["id"] == seen["id"] for a in room.all("doubt_answer"))   # the AI teacher does not answer it again
     assert next(d for d in summary["doubts"] if d["id"] == seen["id"])["answered"] is True
+
+
+# ── the summary for the staff who ran it ─────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_the_summary_says_which_topics_were_taught_and_how_long_a_person_had_the_class():
+    room, _store, e = _class()
+    await _join(e, 2)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+
+    async def take():
+        await e.on_message("s-run", {"type": "control", "action": "take_floor", "camera": False})
+        await e.on_message("s-run", {"type": "control", "action": "goto", "topic": 1})
+
+    async def give():
+        await e.on_message("s-run", {"type": "control", "action": "give_back"})
+    room.on_broadcast = _chain(_everyone_answers(room, e), _when_said(FIRST, lambda: (room.at(300, take), room.at(30_300, give))))
+    summary = await _run(e, room)
+    # The first topic was left in its first explanation: not taught, whatever the place in the lesson says.
+    assert summary["topics"] == [{"title": "Force", "taught": "none"}, {"title": "Examples", "taught": "all"}]
+    assert 29_000 <= summary["live_ms"] <= 31_000
+
+
+@pytest.mark.asyncio
+async def test_a_topic_with_a_skipped_step_is_partly_taught():
+    room, _store, e = _class()
+    await _join(e, 2)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+
+    async def skip():
+        await e.on_message("s-run", {"type": "control", "action": "skip"})
+    room.on_broadcast = _chain(_everyone_answers(room, e), _when_said(FIRST, lambda: room.at(300, skip)))
+    summary = await _run(e, room)
+    assert [t["taught"] for t in summary["topics"]] == ["part", "all"] and summary["live_ms"] == 0
+
+
+@pytest.mark.asyncio
+async def test_a_step_the_class_ended_in_the_middle_of_was_not_taught():
+    room, _store, e = _class()
+    await _join(e, 2)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+
+    async def end():
+        await e.on_message("s-run", {"type": "control", "action": "end"})
+    room.on_broadcast = _chain(_everyone_answers(room, e), _when_said("Kicking a ball is a push.", lambda: room.at(300, end)))
+    summary = await _run(e, room)
+    assert summary["topics"] == [{"title": "Force", "taught": "all"}, {"title": "Examples", "taught": "none"}]
+
+
+@pytest.mark.asyncio
+async def test_time_and_topics_are_kept_when_another_server_carries_the_class_on():
+    room = VoicedRoom()
+    e = await _live_class(room)
+    e._covered.add((0, 0))
+    await _do(e, "s-run", "take_floor", camera=False)
+    room.ms += 60_000
+    saved = e.checkpoint()                                                    # still speaking when it was saved
+    assert saved["live_ms"] == 60_000
+    again = eng.ClassEngine(e.plan, _cfg(), FakeRoom(), resume=saved)
+    assert (again._live_ms, again._covered) == (60_000, {(0, 0)})
+    await _do(e, "s-run", "give_back")
+    room.ms += 60_000
+    assert e._live_ms == 60_000                                               # only while they had the class

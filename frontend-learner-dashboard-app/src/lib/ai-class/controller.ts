@@ -8,7 +8,7 @@
  * sense) and keeps its identity between renders.
  */
 import type { ClassState } from "./class-state";
-import type { ClassDoorState, ClassReaction, ClassRefusalDetail, ClassRole, QuestionNow } from "./protocol";
+import type { ClassDoorState, ClassReaction, ClassRefusalDetail, ClassRole, QuestionNow, ClassSummary } from "./protocol";
 import type { Publishing } from "./room";
 
 /** Where this visit stands. */
@@ -192,6 +192,9 @@ export interface AiClassController {
   /** The class itself, see `class-state.ts`. */
   state: ClassState;
   reportStatus: ReportStatus;
+  /** The whole class as it went, once it is over. Only for staff; `missing` when there is nothing to tell. */
+  summary: ClassSummary | null;
+  summaryStatus: ReportStatus;
   /** The browser will not play sound before a tap: offer `unblockSound`. */
   soundBlocked: boolean;
   /**

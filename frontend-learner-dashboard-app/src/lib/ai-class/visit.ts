@@ -73,7 +73,7 @@ type Shown = Omit<
 
 const NOTHING_YET = (): Shown => ({
   stage: "loading", connection: "idle", problem: null, refusal: null, door: null, details: null, role: null, myName: null,
-  state: initialClassState(), reportStatus: "none", soundBlocked: false, voiceLeft: true, teacherSpeaking: false,
+  state: initialClassState(), reportStatus: "none", summary: null, summaryStatus: "none", soundBlocked: false, voiceLeft: true, teacherSpeaking: false,
   faceStatus: "none", speakerVideo: false, speakerScreen: false, floor: "none", publishing: NOT_PUBLISHING, floorProblem: null,
   turn: "none", turnProblem: false,
 });
@@ -448,11 +448,43 @@ export class ClassVisit {
       this.show({ connection: "idle", teacherSpeaking: false, soundBlocked: false });
     });
     if (this.shown.reportStatus === "loading") this.later("report", REPORT_WAIT_MS, () => void this.fetchReport(1));
+    // Written down a moment after the class is told that it is over.
+    if (this.startSummary()) this.later("summary", REPORT_WAIT_MS, () => void this.fetchSummary(1));
+  }
+
+  private isStaff = (): boolean => this.shown.state.staff || this.shown.role === "staff" || this.shown.role === "assistant";
+
+  /** Whether there is a summary of the class to get for this person. */
+  private startSummary(): boolean {
+    if (!this.isStaff() || !this.options.api.classSummary || this.shown.summary) return false;
+    this.show({ summaryStatus: "loading" });
+    return true;
+  }
+
+  private async fetchSummary(attempt: number): Promise<void> {
+    const { life } = this;
+    const { api, scheduleId } = this.options;
+    this.cancel("summary");
+    const again = () => {
+      if (attempt < REPORT_TRIES) this.later("summary", REPORT_WAIT_MS, () => void this.fetchSummary(attempt + 1));
+      else this.show({ summaryStatus: "error" });
+    };
+    try {
+      const summary = await api.classSummary?.(scheduleId);
+      if (life !== this.life || !summary) return;
+      if (summary.state === "live") again(); // still being written down
+      else if (summary.state === "ended" && summary.started_at_ms) this.show({ summary, summaryStatus: "ready" });
+      else this.show({ summaryStatus: "missing" });
+    } catch (e) {
+      if (life !== this.life) return;
+      if (e instanceof ClassRefusedError) this.show({ summaryStatus: "missing" });
+      else again();
+    }
   }
 
   private reportNow(): ReportStatus {
     if (this.shown.state.report) return "ready";
-    return this.shown.state.staff || this.shown.role === "staff" || this.shown.role === "assistant" ? "missing" : "loading";
+    return this.isStaff() ? "missing" : "loading";
   }
 
   /** The server says so, and this device was not told by the teacher (or was not there). */
@@ -462,6 +494,7 @@ export class ClassVisit {
     const report = reason === "missed" ? "missing" : this.reportNow();
     this.show({ stage: "over", connection: "idle", problem: null, refusal: null, reportStatus: report, teacherSpeaking: false, soundBlocked: false });
     if (report === "loading") void this.fetchReport(1);
+    if (reason !== "missed" && this.startSummary()) void this.fetchSummary(1);
   }
 
   private async fetchReport(attempt: number): Promise<void> {
@@ -503,6 +536,9 @@ export class ClassVisit {
     } else if (stage === "over" && reportStatus === "error") {
       this.show({ reportStatus: "loading" });
       void this.fetchReport(1);
+    } else if (stage === "over" && this.shown.summaryStatus === "error") {
+      this.show({ summaryStatus: "loading" });
+      void this.fetchSummary(1);
     }
   };
 

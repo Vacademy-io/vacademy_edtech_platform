@@ -25,6 +25,7 @@ describe("a member of staff running the class", () => {
   };
   let visit: ClassVisit;
   let seq: number;
+  const classSummary = vi.fn();
 
   const wait = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
   const now = () => visit.get();
@@ -50,11 +51,13 @@ describe("a member of staff running the class", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     sent = [];
     seq = 50;
+    classSummary.mockReset().mockResolvedValue({ state: "ended", started_at_ms: 1, ended_at_ms: 2 });
     gives = { mic: true, camera: true, screen: false, problem: null };
     const api: AiClassApi = {
       status: vi.fn(async () => ({ ...openDoors, role: "assistant" as const })), join: vi.fn(async () => pass),
       myReport: vi.fn(async () => Promise.reject(new Error("none"))), speechToText: vi.fn(async () => Promise.reject(new Error("none"))),
     };
+    api.classSummary = classSummary;
     visit = new ClassVisit({
       scheduleId: "s1", api,
       makeRoom: (events) => {
@@ -359,6 +362,47 @@ describe("a member of staff running the class", () => {
       now().assist.stopSpeak();
       await wait(3_000);
       expect(controls()).toEqual([{ action: "let_speak", identity: "u_divya" }, { action: "stop_speak" }]);
+    });
+  });
+
+  describe("the summary, once the class is over", () => {
+    const over = () => hear({ type: "ended", t: Date.now(), seq: seq++, podium: [], people: 1, questions: 0, reason: "completed", given: true });
+
+    it("is fetched for staff, waiting until it has been written down", async () => {
+      await comeIn();
+      classSummary.mockResolvedValueOnce({ state: "live", started_at_ms: 1 });
+      over();
+      expect(now()).toMatchObject({ stage: "over", summary: null, summaryStatus: "loading" });
+      await wait(3_100);
+      expect(now().summaryStatus).toBe("loading");
+      await wait(3_100);
+      expect(now()).toMatchObject({ summary: { state: "ended" }, summaryStatus: "ready" });
+      expect(classSummary).toHaveBeenCalledTimes(2);
+    });
+
+    it("can be asked for again when it could not be fetched, and says nothing when nothing was taught", async () => {
+      await comeIn();
+      classSummary.mockRejectedValue(new Error("offline"));
+      over();
+      await wait(30_000);
+      expect(now().summaryStatus).toBe("error");
+      classSummary.mockResolvedValue({ state: "ended", started_at_ms: null });
+      now().retry();
+      await wait();
+      expect(now()).toMatchObject({ summary: null, summaryStatus: "missing" });
+    });
+
+    it("is never asked for by a learner", async () => {
+      pass.role = "learner" as never;
+      try {
+        await comeIn({ staff: false, assistant: false });
+        over();
+        await wait(20_000);
+        expect(classSummary).not.toHaveBeenCalled();
+        expect(now().summaryStatus).toBe("none");
+      } finally {
+        pass.role = "assistant";
+      }
     });
   });
 });

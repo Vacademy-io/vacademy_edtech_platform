@@ -10,6 +10,7 @@ import type { ClassEvent, DeskEvent, SnapshotEvent } from "@/lib/ai-class/protoc
 import en from "@/locales/en/aiClass.json";
 
 import { AssistantPanel } from "./AssistantPanel";
+import { ClassSummaryCard } from "./ClassSummaryCard";
 import { LobbyCard } from "./LobbyCard";
 import { NoticeStrips } from "./Notices";
 import { screenShared, ScreenStage } from "./ScreenStage";
@@ -234,5 +235,25 @@ describe("what learners are shown of it", () => {
     expect(strip({ status: "live" })).toContain(en.turn.done);
     expect(strip({}, control)).toContain(en.turn.other.replace("{{name}}", "Amit"));
     expect(strip({}, { ...control, guest: { ...control.guest, on: false } })).not.toContain("Amit");
+  });
+
+  it("shows the summary of a class: what is still open first, then how it went", () => {
+    const over = (more: object) =>
+      renderToStaticMarkup(<ClassSummaryCard controller={{ ...controller(state(staff)), summary: null, summaryStatus: "none", ...more } as unknown as AiClassController} />);
+    const html = over({
+      summaryStatus: "ready",
+      summary: {
+        state: "ended", started_at_ms: 1, ended_at_ms: 600_001, live_ms: 120_000,
+        topics: [{ title: "Force", taught: "all" }, { title: "Friction", taught: "none" }],
+        learners: [{ user_id: "a", name: "Amit Shah", result: { correct: 1, answered: 1, questions: 2, present_ms: 540_000 } }],
+        rounds: [{ round_id: "1", prompt: "What is g?", graded: true, answered: 3, correct: 1 }],
+        doubts: [{ id: "1", text: "How much is it?", by_name: "Bela", votes: 2, answered: false }],
+      },
+    });
+    for (const text of ["How the class went", "1 of 1", "10 minutes", "2 minutes", "33%", "How much is it?", "Bela asked · 2 votes", "Friction", "Not taught",
+      "1 of 3 right", "Go over again", "Amit Shah", "9 minutes · 1 of 2 right", "Copy summary"]) expect(html).toContain(text);
+    expect(html.indexOf("How much is it?")).toBeLessThan(html.indexOf("Amit Shah"));
+    expect(over({ summaryStatus: "loading" })).toContain("Getting the summary ready");
+    expect(over({})).toBe("");
   });
 });

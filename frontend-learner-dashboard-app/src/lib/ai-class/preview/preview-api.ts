@@ -20,5 +20,6 @@ export function createPreviewApi(base: string, user: string): AiClassApi {
     join: (id) => ask(id, "join", { method: "POST" }),
     speechToText: (id, recording) => ask(id, "speech-to-text", { method: "POST", body: recordingForm(recording) }),
     myReport: (id) => ask(id, "my-report"),
+    classSummary: (id) => ask(id, "report"),
   };
 }

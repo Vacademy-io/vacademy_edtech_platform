@@ -14,7 +14,7 @@ import type { AxiosInstance } from "axios";
 import { AI_SERVICE_BASE_URL } from "@/constants/urls";
 import authenticatedAxiosInstance from "@/lib/auth/axiosInstance";
 
-import type { ClassJoin, ClassRefusalDetail, ClassStatus, ClassTranscript, MyClassReport } from "./protocol";
+import type { ClassJoin, ClassRefusalDetail, ClassStatus, ClassSummary, ClassTranscript, MyClassReport } from "./protocol";
 
 export interface AiClassApi {
   /** Where the class stands: not open yet, open, live, over. */
@@ -25,6 +25,8 @@ export interface AiClassApi {
   speechToText(scheduleId: string, recording: Blob): Promise<ClassTranscript>;
   /** This person's own result. */
   myReport(scheduleId: string): Promise<MyClassReport>;
+  /** The whole class as it went. Staff only. */
+  classSummary?(scheduleId: string): Promise<ClassSummary>;
 }
 
 /** The server refused, and said why. */
@@ -114,6 +116,7 @@ export function createAssistApi(ticket: string, client: Pick<AxiosInstance, "pos
     join: () => ask<ClassJoin>("join"),
     speechToText: () => Promise.reject(new ClassRequestError(404)),
     myReport: () => Promise.reject(new ClassRefusedError({ reason: "not_found" }, 404)),
+    classSummary: () => ask<ClassSummary>("report"),
   };
 }
 
@@ -136,5 +139,6 @@ export function createAiClassApi(client: AxiosInstance = authenticatedAxiosInsta
     speechToText: (scheduleId, recording) =>
       ask(() => client.post<ClassTranscript>(url(scheduleId, "speech-to-text"), recordingForm(recording))),
     myReport: (scheduleId) => ask(() => client.get<MyClassReport>(url(scheduleId, "my-report"))),
+    classSummary: (scheduleId) => ask(() => client.get<ClassSummary>(url(scheduleId, "report"))),
   };
 }

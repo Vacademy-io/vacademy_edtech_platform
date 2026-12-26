@@ -900,6 +900,16 @@ def my_report(schedule_id: str, caller: Caller = Depends(_caller), db: Session =
 
 @router.get("/classes/{schedule_id}/report", summary="An AI class as it went: who came, every question, the doubts (staff)")
 def class_report(schedule_id: str, caller: Caller = Depends(_staff), db: Session = Depends(db_dependency)) -> Dict[str, Any]:
+    return _report(db, caller, schedule_id)
+
+
+@router.post("/assist/report", summary="An AI class as it went, asked with a ticket by the staff who ran it")
+def assist_report(body: AssistJoinRequest, db: Session = Depends(db_dependency)) -> Dict[str, Any]:
+    caller, schedule_id = _ticket_caller(body.ticket)
+    return _report(db, caller, schedule_id)
+
+
+def _report(db: Session, caller: Caller, schedule_id: str) -> Dict[str, Any]:
     facts = store.schedule_facts(db, schedule_id)
     if facts is None or facts.institute_id != caller.institute_id:
         raise _refuse(404, "not_found")
@@ -915,6 +925,8 @@ def class_report(schedule_id: str, caller: Caller = Depends(_staff), db: Session
         "end_reason": row["end_reason"], "minutes_charged": int(row["minutes_charged"] or 0),
         "completed": summary.get("completed"), "progress": summary.get("progress"), "questions": summary.get("questions"),
         "podium": summary.get("podium") or [], "doubts": doubts,
+        # Not known of a class given before these were kept.
+        "topics": summary.get("topics"), "live_ms": summary.get("live_ms"),
         **store.staff_report(db, row["id"]),
     }
 

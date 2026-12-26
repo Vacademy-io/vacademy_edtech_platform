@@ -194,6 +194,8 @@ export class ReplayController {
       speakerView: NO_SPEAKER_VIEW,
       assist: NO_ASSIST,
       ownTurn: NO_TURN,
+      summary: null,
+      summaryStatus: "none",
       serverNow: this.serverNow,
       join: this.join,
       retry: this.retry,

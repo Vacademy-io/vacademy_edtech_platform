@@ -215,6 +215,9 @@ class ClassEngine:
         self._speaker: Optional[str] = None  # the assistant speaking to the class right now
         self._speaker_camera = False       # ... and showing their camera
         self._speaker_gone_ms: Optional[int] = None
+        self._live_since_ms: Optional[int] = None
+        self._live_ms = 0                  # total time a person spoke to the class in the AI teacher's place
+        self._covered: set = set()         # (topic, step) taken by the AI teacher, for the class's summary
         self._cuts = 0                     # times the teacher's voice was cut off for the assistant
         # The learner the assistant has given a turn to speak aloud to the class (while the assistant is live).
         self._guest: Optional[str] = None
@@ -424,6 +427,23 @@ class ClassEngine:
             return None
         return {"identity": m.identity, "name": m.name, "camera": self._speaker_camera}
 
+    def _count_live(self) -> None:
+        """A person stops speaking to the class: add the time they had it."""
+        since, self._live_since_ms = self._live_since_ms, None
+        if since is not None:
+            self._live_ms += max(self.room.now_ms() - since, 0)
+
+    def _topics_given(self) -> List[Dict[str, Any]]:
+        """Each topic, and how much of it the AI teacher took: all, part or none."""
+        out = []
+        for ti, topic in enumerate(self.plan.topics):
+            # A video to watch alone is never given in a room (see `_walk_on`): it is not counted.
+            steps = [(ti, ci) for ci, c in enumerate(topic.concepts) if not c.is_media_task]
+            taken = sum(1 for step in steps if step in self._covered)
+            out.append({"title": (topic.title or "")[:120],
+                        "taught": "none" if not taken else ("all" if taken >= len(steps) else "part")})
+        return out
+
     def _guest_public(self) -> Optional[Dict[str, Any]]:
         """The learner who has a turn to speak aloud; the only learner's seat
         whose sound any device plays, and only while named here and `on`."""
@@ -583,6 +603,8 @@ class ClassEngine:
                 await self._send(by, {"type": "control_refused", "action": action, "reason": "someone_is_speaking"})
                 return
             first = self._speaker is None
+            if first:
+                self._live_since_ms = self.room.now_ms()
             self._speaker, self._speaker_camera, self._speaker_gone_ms = by, bool(data.get("camera")), None
             if first:
                 self._cuts += 1
@@ -593,6 +615,7 @@ class ClassEngine:
             if self._speaker is None:
                 return
             self._drop_guest()
+            self._count_live()
             self._speaker, self._speaker_camera, self._speaker_gone_ms = None, False, None
         else:
             return
@@ -647,6 +670,7 @@ class ClassEngine:
         self._stop, self._paused, self._suspended = True, False, False
         self._reason = reason
         self._drop_guest()
+        self._count_live()
         self._speaker, self._speaker_camera, self._waiting = None, False, False
         await self._emit({"type": "control", "paused": False, "ending": True, "waiting": False, "speaker": None,
                           "guest": None})
@@ -671,6 +695,7 @@ class ClassEngine:
         self._suspended, self._stop, self._paused = True, True, False
         # Whoever was speaking to the room is asked to begin again on the next server.
         self._drop_guest()
+        self._count_live()
         self._speaker, self._speaker_camera = None, False
         await self._emit({"type": "control", "paused": False, "ending": False, "handover": True,
                           "waiting": self._waiting, "speaker": None, "guest": None})
@@ -781,6 +806,7 @@ class ClassEngine:
                     self._speaker_gone_ms = self._speaker_gone_ms if self._speaker_gone_ms is not None else now
                     if now - self._speaker_gone_ms >= self.cfg.speaker_gone_seconds * 1000:
                         self._drop_guest()
+                        self._count_live()
                         self._speaker, self._speaker_camera, self._speaker_gone_ms = None, False, None
                         await self._emit(self._control_event())
                         break
@@ -1345,6 +1371,7 @@ class ClassEngine:
             await self._board(clear=True, ops=self._ops_before(topic, start), topic=topic)
             for ci in range(start, len(topic.concepts)):
                 concept = topic.concepts[ci]
+                skipped = False
                 moved_on = False           # the question's marks, once recorded, already saved this step as done
                 if not await self._gate():
                     return
@@ -1383,6 +1410,8 @@ class ClassEngine:
                     break                  # the lesson leaves this topic here
                 if not moved_on:
                     self.done += 1
+                    if not skipped and not self._stop:      # not one the class ended in the middle of
+                        self._covered.add((ti, ci))
                     await self._advance(ti, ci + 1)
                 await self._emit({"type": "progress", "progress": self.progress()})
             if self._goto is not None:
@@ -1502,6 +1531,8 @@ class ClassEngine:
                    for m in self.members.values()]
         out = {"v": 1, "plan_id": self.plan.plan_id, "plan_version": self.plan.version, **self._stable,
                "started_ms": self.started_ms, "mcq_index": dict(self._mcq_index), "doubts": self.doubts.dump(),
+               "live_ms": self._live_ms + (max(now - self._live_since_ms, 0) if self._live_since_ms is not None else 0),
+               "covered": sorted(list(c) for c in self._covered),
                "members": members, "hands": list(self.hands), "seq": self._seq, "saved_ms": now}
         if self._ending is not None:
             # Every screen was told the class is over and the ending could not
@@ -1548,6 +1579,10 @@ class ClassEngine:
         self.done, self.questions = _as_int(state.get("done")), _as_int(state.get("questions"))
         self.marked = min(_as_int(state.get("marked", self.questions)), self.questions)
         self._seq = _as_int(state.get("seq")) + SEQ_JUMP
+        self._live_ms = _as_int(state.get("live_ms"))
+        if same_plan:
+            self._covered = {(c[0], c[1]) for c in (state.get("covered") or [])
+                             if isinstance(c, (list, tuple)) and len(c) == 2 and all(isinstance(x, int) for x in c)}
         ending = state.get("ending")
         if isinstance(ending, dict) and isinstance(ending.get("reason"), str) and ending["reason"]:
             self._ending = ending["reason"]
@@ -1714,6 +1749,7 @@ class ClassEngine:
         saving: Optional["asyncio.Future"] = None
         if after is not None:
             self.done += 1
+            self._covered.add((after[0], after[1] - 1))
             self._cursor = after
             self._stable = self._stable_state()
         saving = asyncio.ensure_future(self._save_marks(rnd, result, graded, step=after is not None))
@@ -2047,6 +2083,7 @@ class ClassEngine:
             "class_id": self.cfg.class_id, "plan_id": self.plan.plan_id, "slide_id": self.plan.slide_id,
             "started_ms": self.started_ms, "ended_ms": now, "language": self.lang,
             "completed": self.done >= self.plan.total_concepts, "reason": reason, "progress": self.progress(),
+            "topics": self._topics_given(), "live_ms": self._live_ms,
             "questions": self.marked, "attended": len(learners), "podium": podium, "learners": learners,
             # held = looked at and not shown to the room; waiting = nobody could look at it.
             "doubts": [{"id": d.id, "text": d.text, "by": d.by, "by_name": d.by_name, "votes": d.votes,

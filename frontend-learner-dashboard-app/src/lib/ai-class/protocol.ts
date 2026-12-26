@@ -734,6 +734,34 @@ export interface ClassTranscript {
   language: string;
 }
 
+/** A question as staff see it afterwards: the tally, never who chose what. */
+export interface ClassSummaryRound {
+  round_id: string;
+  prompt: string;
+  /** false for a quick guess or a poll. */
+  graded: boolean;
+  answered: number | null;
+  correct: number | null;
+}
+
+/**
+ * The class as it went, for the staff who ran it: `POST /assist/report` with their ticket, or
+ * `GET /classes/{schedule_id}/report` signed in. Everything after `state` is absent for a class that was not given.
+ */
+export interface ClassSummary {
+  state: "not_given" | "open" | "live" | "ended";
+  started_at_ms?: number | null;
+  ended_at_ms?: number | null;
+  progress?: { topic_index: number; topic_count: number; topic_title: string } | null;
+  /** Null for a class given before it was kept. */
+  topics?: { title: string; taught: "all" | "part" | "none" }[] | null;
+  /** How long a person spoke to the class in the AI teacher's place. Null when it was not kept. */
+  live_ms?: number | null;
+  learners?: { user_id: string; name: string; result: ClassReport | null }[];
+  rounds?: ClassSummaryRound[];
+  doubts?: { id: string; text: string; by_name: string; votes: number; answered: boolean; removed?: boolean; held?: boolean }[];
+}
+
 /** `GET /classes/{schedule_id}/my-report` (404 `not_found` for someone who was not in the class) */
 export interface MyClassReport {
   state: "live" | "ended";
