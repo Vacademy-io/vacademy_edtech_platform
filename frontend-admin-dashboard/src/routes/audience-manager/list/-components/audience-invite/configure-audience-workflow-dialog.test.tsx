@@ -46,7 +46,13 @@ vi.mock('@/services/message-template-service', () => ({
     getMessageTemplates: async () => ({ templates: [] }),
 }));
 
-type TemplateRow = { id: string; name: string; content: string; dynamic_parameters?: string };
+type TemplateRow = {
+    id: string;
+    name: string;
+    content: string;
+    dynamic_parameters?: string;
+    language?: string;
+};
 let waTemplates: TemplateRow[] = [];
 const createWorkflow = vi.fn();
 vi.mock('@/services/workflow-service', async (importOriginal) => ({
@@ -149,6 +155,7 @@ beforeEach(() => {
             dynamic_parameters: JSON.stringify({ 1: '1', 2: '2' }),
         },
         { id: 'plain_hello', name: 'plain_hello', content: 'Thanks for visiting us!' },
+        { id: 'hindi_welcome', name: 'hindi_welcome', content: 'धन्यवाद।', language: 'hi' },
     ];
 });
 
@@ -168,6 +175,20 @@ describe('ConfigureAudienceWorkflowDialog — WhatsApp template variables', () =
         // Lets the builder show the same pickers when the workflow is opened there.
         expect(config._templateParams).toEqual({ 1: 'Name' });
     });
+
+    // Without it the send asks Meta for English and is refused (#132001).
+    it.each(['confirmation', 'followup'] as const)(
+        'saves the language of the template in a %s',
+        async (kind) => {
+            renderDialog();
+            fireEvent.click(screen.getByText(dialogStrings.kind[kind].title));
+            await pickWhatsappTemplate('hindi_welcome');
+
+            const config = await createAndReadWhatsappConfig();
+            expect(config.templateName).toBe('hindi_welcome');
+            expect(config.languageCode).toBe('hi');
+        }
+    );
 
     it("uses the follow-up row's key for the lead's name in a follow-up", async () => {
         renderDialog();

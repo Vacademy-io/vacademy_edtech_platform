@@ -200,6 +200,11 @@ export function declaredParamsKey(waTemplateAnswerKey: string): string {
     return `${waTemplateAnswerKey}__declaredParams`;
 }
 
+/** Answer key for the language a chosen WhatsApp template is approved in. */
+export function templateLanguageKey(waTemplateAnswerKey: string): string {
+    return `${waTemplateAnswerKey}__language`;
+}
+
 /**
  * Narrow placeholder mappings to the ones a WhatsApp template declares.
  * Returns undefined when nothing survives, so the caller omits templateVars
@@ -275,8 +280,10 @@ function makeChannelSendNodes(
             opts.templateVars,
             answers[declaredParamsKey(waAnswerKey)]
         );
+        const waLanguage = answers[templateLanguageKey(waAnswerKey)];
         nodes.push(makeNode('SEND_WHATSAPP', `WhatsApp: ${waTemplate}`, {
             templateName: waTemplate,
+            ...(waLanguage ? { languageCode: waLanguage } : {}),
             on: opts.waOn ?? opts.on,
             forEach: { operation: 'SEND_WHATSAPP', eval: "#ctx['item']" },
             ...(waVars ? { templateVars: waVars } : {}),

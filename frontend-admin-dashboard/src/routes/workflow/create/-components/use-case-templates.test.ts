@@ -5,7 +5,12 @@
  * number of params (0)". These cover the generator side of that contract.
  */
 import { describe, expect, it } from 'vitest';
-import { declaredParamsKey, getTemplatesForTrigger, isQuestionApplicable } from './use-case-templates';
+import {
+    declaredParamsKey,
+    getTemplatesForTrigger,
+    isQuestionApplicable,
+    templateLanguageKey,
+} from './use-case-templates';
 
 /** The audience-confirmation use case, which maps six named vars for email. */
 function confirmationTemplate() {
@@ -31,6 +36,18 @@ describe('makeChannelSendNodes — WhatsApp templateVars', () => {
         });
         expect(config.templateName).toBe('yoga_leads');
         expect(config.templateVars).toBeUndefined();
+    });
+
+    it('carries the language the template is approved in', () => {
+        const answers = { channel: 'WHATSAPP', waTemplateName: 'hindi_welcome' };
+        expect(
+            whatsappNodeConfig({ ...answers, [templateLanguageKey('waTemplateName')]: 'hi' })
+                .languageCode
+        ).toBe('hi');
+        // Unknown (WATI templates have none): left out, not guessed.
+        expect(
+            whatsappNodeConfig({ ...answers, [templateLanguageKey('waTemplateName')]: '' })
+        ).not.toHaveProperty('languageCode');
     });
 
     it('keeps only the placeholders the template declares', () => {

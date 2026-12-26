@@ -342,9 +342,23 @@ public class UnifiedSendService implements SendChannelRouter {
     private UnifiedSendResponse sendWhatsApp(UnifiedSendRequest request) {
         List<UnifiedSendResponse.RecipientResult> results = new ArrayList<>();
 
+        String requestedLanguage = request.getLanguageCode() != null && !request.getLanguageCode().isBlank()
+                ? request.getLanguageCode() : "en";
         Optional<NotificationTemplate> storedTemplate = findWhatsAppTemplate(
-                request.getInstituteId(), request.getTemplateName(),
-                request.getLanguageCode() != null ? request.getLanguageCode() : "en");
+                request.getInstituteId(), request.getTemplateName(), requestedLanguage);
+        // Callers that only know the template's name ask for "en", and a resend repeats whatever
+        // the first send asked for. Meta refuses a language the template does not have (#132001).
+        String langCode = requestedLanguage;
+        if (storedTemplate.isEmpty() || "DELETED".equals(storedTemplate.get().getStatus())) {
+            Optional<NotificationTemplate> onlyVersion = findOnlyApprovedWhatsAppTemplate(
+                    request.getInstituteId(), request.getTemplateName());
+            if (onlyVersion.isPresent()) {
+                storedTemplate = onlyVersion;
+                langCode = onlyVersion.get().getLanguage();
+                log.info("WhatsApp template {} has no '{}' version for institute {}; sending its '{}' version",
+                        request.getTemplateName(), requestedLanguage, request.getInstituteId(), langCode);
+            }
+        }
 
         // Phase 3: Resolve named variables → positional using stored template
         Map<String, Integer> nameToPosition = resolveTemplateVariablePositions(storedTemplate);
@@ -514,8 +528,6 @@ public class UnifiedSendService implements SendChannelRouter {
         }
 
         try {
-            String langCode = request.getLanguageCode() != null ? request.getLanguageCode() : "en";
-
             // Build buttonIndexParams: read from _buttonIndex variable, default to "0"
             Map<String, String> buttonIndexParams = new HashMap<>();
             for (UnifiedSendRequest.Recipient r2 : request.getRecipients()) {
@@ -1238,6 +1250,29 @@ public class UnifiedSendService implements SendChannelRouter {
                     .findByInstituteIdAndNameAndLanguage(instituteId, templateName, language);
         } catch (Exception e) {
             log.warn("Failed to load template {} for institute {}: {}", templateName, instituteId, e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * The template's one approved version, whatever its language. Empty when there is none, or when
+     * it is approved in several languages: which of them the person should get is not ours to guess.
+     * Templates synced from WATI carry no language and are left out.
+     */
+    private Optional<NotificationTemplate> findOnlyApprovedWhatsAppTemplate(
+            String instituteId, String templateName) {
+        if (templateName == null || instituteId == null) return Optional.empty();
+        try {
+            List<NotificationTemplate> approved = notificationTemplateRepository
+                    .findByInstituteIdAndName(instituteId, templateName).stream()
+                    .filter(t -> "APPROVED".equals(t.getStatus()))
+                    .filter(t -> !"EMAIL".equalsIgnoreCase(t.getChannelType()))
+                    .filter(t -> t.getLanguage() != null && !t.getLanguage().isBlank())
+                    .toList();
+            return approved.size() == 1 ? Optional.of(approved.get(0)) : Optional.empty();
+        } catch (Exception e) {
+            log.warn("Failed to look up the languages of template {} for institute {}: {}",
+                    templateName, instituteId, e.getMessage());
             return Optional.empty();
         }
     }

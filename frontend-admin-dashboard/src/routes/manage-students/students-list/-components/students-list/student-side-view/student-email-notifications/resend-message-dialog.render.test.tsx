@@ -40,6 +40,27 @@ vi.mock('@/hooks/use-message-senders', () => ({
     useEmailSenders: () => ({ data: [], isLoading: false, isError: false }),
 }));
 
+const { otherTemplates } = vi.hoisted(() => {
+    const row = (name: string, language: string, status: string) => ({
+        instituteId: 'inst-1',
+        name,
+        language,
+        category: 'UTILITY',
+        status,
+        headerType: 'NONE',
+        bodyText: 'नमस्ते, संपर्क करने के लिए धन्यवाद।',
+        bodyVariableNames: [],
+    });
+    return {
+        otherTemplates: [
+            row('hindi_welcome', 'en', 'DELETED'),
+            row('hindi_welcome', 'hi', 'APPROVED'),
+            row('two_languages', 'hi', 'APPROVED'),
+            row('two_languages', 'en', 'APPROVED'),
+        ],
+    };
+});
+
 const resendCommunication = vi.fn();
 vi.mock('@/services/communication-resend-service', () => ({
     resendCommunication: (...args: unknown[]) => resendCommunication(...args),
@@ -56,6 +77,7 @@ vi.mock('@/routes/communication/whatsapp-templates/-services/template-api', () =
             bodyText: 'Hi {{1}} 👋 We’ve received your details through the Walk-in Form.',
             bodyVariableNames: ['Name'],
         },
+        ...otherTemplates,
     ],
 }));
 
@@ -100,6 +122,25 @@ const sendButton = (label: string) => screen.getByRole('button', { name: label }
 beforeEach(() => {
     resendCommunication.mockReset();
     resendCommunication.mockResolvedValue({ status: 'SUCCESS', failed: 0, results: [] });
+});
+
+describe('ResendMessageDialog — WhatsApp template language', () => {
+    const resendAs = async (templateName: string, shownText: string) => {
+        renderDialog({ ...whatsappItem({}), templateName });
+        await screen.findByText(shownText);
+        fireEvent.click(sendButton(resend.confirmSame));
+        await waitFor(() => expect(resendCommunication).toHaveBeenCalledTimes(1));
+        return resendCommunication.mock.calls[0]![0].languageCode;
+    };
+
+    // A workflow asked for "en"; the template exists only in Hindi (#132001).
+    it('uses the language the template has, not the one that failed', async () => {
+        expect(await resendAs('hindi_welcome', 'नमस्ते, संपर्क करने के लिए धन्यवाद।')).toBe('hi');
+    });
+
+    it('keeps the language of the first send when the template has it', async () => {
+        expect(await resendAs('two_languages', 'नमस्ते, संपर्क करने के लिए धन्यवाद।')).toBe('en');
+    });
 });
 
 describe('ResendMessageDialog — WhatsApp variables', () => {

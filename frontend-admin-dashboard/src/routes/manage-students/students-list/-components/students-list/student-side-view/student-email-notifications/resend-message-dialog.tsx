@@ -218,11 +218,21 @@ export function ResendMessageDialog({
     // original send may have left out. Only WhatsApp has one; an email's body is stored already
     // rendered. A failed lookup is not fatal — the resend still works off the stored params, it
     // just shows the positional token as the field label.
+    const sentLanguage = item.metadata?.languageCode as string | undefined;
     const { data: template } = useQuery({
-        queryKey: ['wa-template-for-resend', instituteId, item.templateName],
+        queryKey: ['wa-template-for-resend', instituteId, item.templateName, sentLanguage],
         queryFn: async (): Promise<WhatsAppTemplateDTO | null> => {
             const all = await listTemplates(instituteId, 'WHATSAPP');
-            return all.find((tpl) => tpl.name === item.templateName) ?? null;
+            const versions = all.filter((tpl) => tpl.name === item.templateName);
+            // The list keeps deleted templates; Meta no longer has those.
+            const live = versions.filter((tpl) => tpl.status !== 'DELETED');
+            return (
+                live.find((tpl) => tpl.language === sentLanguage) ??
+                live.find((tpl) => tpl.status === 'APPROVED') ??
+                live[0] ??
+                versions[0] ??
+                null
+            );
         },
         enabled: open && isWhatsApp && !!instituteId && !!item.templateName,
         staleTime: 300000,
@@ -281,10 +291,9 @@ export function ResendMessageDialog({
                 ...(isWhatsApp
                     ? {
                           templateName: item.templateName!,
-                          languageCode:
-                              (item.metadata?.languageCode as string | undefined) ||
-                              template?.language ||
-                              'en',
+                          // The template's own language first: a send that failed because it
+                          // asked for a language the template lacks must not be repeated as is.
+                          languageCode: template?.language || sentLanguage || 'en',
                           // Meta rejects a media-header template that arrives without its header
                           // component, so replay the same attachment the original send carried.
                           ...(MEDIA_HEADERS.has(headerKind) && item.headerMediaUrl

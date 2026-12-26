@@ -20,7 +20,7 @@ import { INIT_INSTITUTE, AUDIENCE_CAMPAIGNS_LIST, CREATE_MESSAGE_TEMPLATE, MESSA
 import { getMessageTemplates } from '@/services/message-template-service';
 import { getTemplatesByTypeQuery, whatsappTemplateParamKeys, type TemplateItem } from '@/services/workflow-service';
 import { useWorkflowBuilderStore } from '../-stores/workflow-builder-store';
-import { declaredParamsKey, getTemplatesForTrigger, isQuestionApplicable, type UseCaseTemplate, type WizardQuestion } from './use-case-templates';
+import { declaredParamsKey, getTemplatesForTrigger, isQuestionApplicable, templateLanguageKey, type UseCaseTemplate, type WizardQuestion } from './use-case-templates';
 import { buildSampleTemplates } from './sample-email-templates';
 import { getInstituteId } from '@/constants/helper';
 
@@ -125,7 +125,7 @@ function useWhatsappTemplateOptions(instituteId: string, t: TFunction) {
     const { data, isLoading } = useQuery(getTemplatesByTypeQuery(instituteId, 'WHATSAPP'));
     const options = useMemo(() => {
         const seen = new Set<string>();
-        const list: Array<{ value: string; label: string; params: string[] }> = [];
+        const list: Array<{ value: string; label: string; params: string[]; language: string }> = [];
         for (const tmpl of (data ?? []) as TemplateItem[]) {
             // SEND_WHATSAPP sends by template NAME, so that is the answer value.
             const value = tmpl.name ?? tmpl.id ?? '';
@@ -133,7 +133,7 @@ function useWhatsappTemplateOptions(instituteId: string, t: TFunction) {
             seen.add(value);
             // Carry the declared body placeholders so the generator can trim
             // its templateVars to them — Meta rejects a mismatched count.
-            list.push({ value, label: tmpl.name ?? t('untitled'), params: whatsappTemplateParamKeys(tmpl) });
+            list.push({ value, label: tmpl.name ?? t('untitled'), params: whatsappTemplateParamKeys(tmpl), language: tmpl.language ?? '' });
         }
         return list;
     }, [data, t]);
@@ -430,6 +430,7 @@ function QuestionField({
                             const opt = waTemplateOptions.find((o) => o.value === e.target.value);
                             onChange(e.target.value, {
                                 [declaredParamsKey(question.id)]: opt?.params ?? [],
+                                [templateLanguageKey(question.id)]: opt?.language ?? '',
                             });
                         }}
                     >

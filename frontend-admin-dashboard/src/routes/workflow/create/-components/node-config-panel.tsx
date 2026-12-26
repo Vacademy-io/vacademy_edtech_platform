@@ -762,6 +762,7 @@ export function NodeConfigPanel() {
                                     updateNodeConfig(selectedNode.id, {
                                         ...data.config,
                                         templateName,
+                                        languageCode: tmpl?.language,
                                         forEach: { operation: 'SEND_WHATSAPP', eval: "#ctx['item']" },
                                         _templateParams: templateParams,
                                     });

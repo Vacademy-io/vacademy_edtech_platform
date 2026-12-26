@@ -297,6 +297,8 @@ export function TriggerWorkflowDialog({
                     node_type: 'SEND_WHATSAPP',
                     config: {
                         templateName: selectedTemplate,
+                        languageCode: templates.find((tpl) => tpl.name === selectedTemplate)
+                            ?.language,
                         on: onExpr,
                         forEach: { operation: 'SEND_WHATSAPP', eval: "#ctx['item']" },
                         templateVars,

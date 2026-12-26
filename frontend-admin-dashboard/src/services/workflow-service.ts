@@ -553,6 +553,8 @@ export interface TemplateItem {
     dynamic_parameters?: string; // JSON string
     status: string;
     type: string;
+    /** WhatsApp only: the language the template is approved in, e.g. `hi`. */
+    language?: string;
 }
 
 // Catalog fetch functions
@@ -646,6 +648,7 @@ export function getActionTypesQuery() {
 type WhatsAppTemplateRow = {
     id?: string;
     name: string;
+    language?: string;
     bodyText?: string;
     status?: string;
     bodyVariableNames?: string[];
@@ -673,6 +676,7 @@ function toTemplateItem(t: WhatsAppTemplateRow): TemplateItem {
         content: t.bodyText,
         status: t.status ?? 'APPROVED',
         type: 'WHATSAPP',
+        language: t.language || undefined,
         dynamic_parameters: Object.keys(dynamicParams).length
             ? JSON.stringify(dynamicParams)
             : undefined,

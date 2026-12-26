@@ -277,6 +277,9 @@ export function ConfigureAudienceWorkflowDialog({
                       )
                     : undefined,
                 waTemplateParams: hasWaVars ? waParamSpec : undefined,
+                waTemplateLanguage: ((waTemplates ?? []) as TemplateItem[]).find(
+                    (tpl) => tpl.name === waTemplateName
+                )?.language,
             };
             const dto = kind === 'confirmation'
                 ? buildConfirmationDTO(t, common)
@@ -585,6 +588,8 @@ interface ConfirmationOpts {
     waTemplateVars?: Record<string, string>;
     /** The WhatsApp template's placeholders and labels, stored as _templateParams. */
     waTemplateParams?: Record<string, string>;
+    /** The language the WhatsApp template is approved in. Meta refuses any other. */
+    waTemplateLanguage?: string;
 }
 
 /**
@@ -616,6 +621,7 @@ function buildSendNodes(
         templateVars?: Record<string, string>;
         waTemplateVars?: Record<string, string>;
         waTemplateParams?: Record<string, string>;
+        waTemplateLanguage?: string;
     }
 ): { nodes: WorkflowBuilderNode[]; edges: WorkflowBuilderEdge[] } {
     const nodes: WorkflowBuilderNode[] = [];
@@ -647,6 +653,7 @@ function buildSendNodes(
             node_type: 'SEND_WHATSAPP',
             config: {
                 templateName: opts.waTemplateName,
+                ...(opts.waTemplateLanguage ? { languageCode: opts.waTemplateLanguage } : {}),
                 on: opts.waOn ?? opts.on,
                 forEach: { operation: 'SEND_WHATSAPP', eval: "#ctx['item']" },
                 ...(opts.waTemplateVars ? { templateVars: opts.waTemplateVars } : {}),
@@ -694,6 +701,7 @@ function buildConfirmationDTO(t: TFunction, opts: ConfirmationOpts): WorkflowBui
         templateVars: LEAD_TEMPLATE_VARS,
         waTemplateVars: opts.waTemplateVars,
         waTemplateParams: opts.waTemplateParams,
+        waTemplateLanguage: opts.waTemplateLanguage,
     });
     const firstSend = send.nodes[0]!;
     return {
@@ -752,6 +760,7 @@ function buildFollowupDTO(t: TFunction, opts: FollowupOpts): WorkflowBuilderDTO 
         y: 230,
         waTemplateVars: opts.waTemplateVars,
         waTemplateParams: opts.waTemplateParams,
+        waTemplateLanguage: opts.waTemplateLanguage,
     });
     const firstSend = send.nodes[0]!;
     return {
